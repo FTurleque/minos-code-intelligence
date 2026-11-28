@@ -3,7 +3,7 @@
 En Bash, les guillemets, les commentaires et le corps des heredocs de message (`cat`, `git commit`) ne sont pas
 des commandes. Quand la lecture n'est pas sûre (guillemet non fermé, autre heredoc), le découpage est littéral :
 chaque séparateur coupe, quitte à voir une commande là où il n'y a que du texte. Les substitutions qui
-interrogent la branche courante (`CURRENT_BRANCH_QUERIES`) valent `HEAD` ; les variables et les autres
+interrogent la branche courante (`CURRENT_BRANCH_QUERIES`) valent `SHELL_BRANCH` ; les variables et les autres
 substitutions restent écrites, `$` ou accent grave compris.
 
 En PowerShell, `\\` est un caractère ordinaire et l'accent grave échappe. Le contenu des `( )`, `{ }`, `$( )`,
@@ -28,6 +28,7 @@ DURATION = re.compile(r"^\d+(?:\.\d+)?[smhd]?$")
 GIT_REDIRECTED = re.compile(r"^GIT_(?:DIR|WORK_TREE)=")
 
 UNKNOWN = "\x00"  # variable ou expression PowerShell, connue à l'exécution seulement
+SHELL_BRANCH = "\x01"  # substitution de la branche courante : le shell l'évalue dans son dossier, pas celui du `-C`
 SINGLE_QUOTES = "'\u2018\u2019\u201a\u201b"  # PowerShell tient les guillemets typographiques pour des guillemets
 DOUBLE_QUOTES = '"\u201c\u201d\u201e'
 HERE_STRING = re.compile(f"@([{SINGLE_QUOTES}{DOUBLE_QUOTES}])[ \t]*\r?\n")
@@ -176,7 +177,7 @@ def collapsed_expansions(word: str) -> str:
 
 def bash_commands(command: str) -> list[SimpleCommand]:
     found: list[SimpleCommand] = []
-    command = BASH_CURRENT_BRANCH.sub("HEAD", command)  # avant le découpage, qui sépare les mots du `$( )`
+    command = BASH_CURRENT_BRANCH.sub(SHELL_BRANCH, command)  # avant `tokens`, qui sépare les mots du `$( )`
     for segment, separator in segments(command):
         raw = tokens(segment)
         words = strip_wrappers(raw)
@@ -350,7 +351,7 @@ class PowerShellReader:
             return UNKNOWN
         words, _, grouped = inner[-1]
         self.statements[-1] = (words, "&&", grouped)  # une expression ne rompt pas la chaîne qui la porte
-        return "HEAD" if [item[0] for item in inner] in CURRENT_BRANCH_QUERIES else UNKNOWN
+        return SHELL_BRANCH if [item[0] for item in inner] in CURRENT_BRANCH_QUERIES else UNKNOWN
 
     def dollar(self) -> str:
         if self.text.startswith("$(", self.index):

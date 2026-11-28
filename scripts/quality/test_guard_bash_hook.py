@@ -237,9 +237,21 @@ class CommandShapeTest(GuardCase):
             self.accepted(command, tree)
             self.refused(command, root)
         self.refused("git push origin refs/heads/$(git branch --show-current)", root)
-        self.refused("git push origin heads/HEAD", root)
         self.refused("git checkout -B $(git branch --show-current) && git push", root)
         self.refused('git switch -C "$(git rev-parse --abbrev-ref HEAD)" && git push', root)
+
+    def test_current_branch_substitution_is_the_branch_of_the_shell_directory(self) -> None:
+        root, tree = self.layout.root, self.layout.tree
+        push = "git -C .claude/worktrees/wt push origin "
+        for destination in ("$(git branch --show-current)", '"$(git rev-parse --abbrev-ref HEAD)"',
+                            "HEAD:$(git branch --show-current)", "HEAD:refs/heads/$(git branch --show-current)"):
+            self.refused(push + destination, root)
+        self.accepted(f'git -C {quoted(root)} push origin "$(git branch --show-current)"', tree)
+        self.accepted('cd .claude/worktrees/wt && git push origin "$(git branch --show-current)"', root)
+        self.refused(f'git -C {quoted(tree)} push origin "$(git branch --show-current)"', self.plain)
+        self.refused("git -C .claude/worktrees/wt switch -c fix/neuve && git push origin "
+                     "$(git branch --show-current)", root)
+        self.accepted("git switch -c fix/neuve && git push -u origin $(git branch --show-current)", tree)
 
     def test_variable_outside_the_destination_stays_accepted(self) -> None:
         for command in ("git push $distant fix/theme", 'git push origin "$sha:refs/heads/fix/theme"',
@@ -354,6 +366,13 @@ class PowerShellMainFolderOnMainTest(GuardCase):
         command = "git push origin refs/heads/$(git branch --show-current)"
         self.refused(command, self.layout.root)
         self.accepted(command, self.layout.tree)
+
+    def test_current_branch_substitution_is_the_branch_of_the_shell_directory(self) -> None:
+        root, tree = self.layout.root, self.layout.tree
+        for destination in ("$(git branch --show-current)", '"HEAD:$(git rev-parse --abbrev-ref HEAD)"',
+                            "(git branch --show-current)"):
+            self.refused("git -C .claude/worktrees/wt push origin " + destination, root)
+        self.accepted(f"git -C {literal(root)} push origin $(git branch --show-current)", tree)
 
     def test_quoted_text_comments_and_here_strings_are_data(self) -> None:
         for command in ("git commit -m 'docs: a; git push origin main'; git push",
