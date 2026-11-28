@@ -9,6 +9,8 @@ Un garde qui lit une commande shell se vérifie au-delà de son auto-test, qui n
 
 - comparer ses commandes `git`/`gh` à celles de l'analyseur de PowerShell (`[System.Management.Automation.Language.Parser]::ParseInput`, puis `FindAll` des `CommandAst`) sur un corpus d'écritures courantes ;
 - rejouer chaque forme à plusieurs lignes avec `\r\n` en plus de `\n` ;
-- lui donner des entrées aléatoires : une exception dans un hook laisse passer la commande.
+- lui donner des entrées aléatoires : une exception dans un hook laisse passer la commande ;
+- comparer ses décisions à celles de la version de base sur un même corpus : chaque changement de décision doit être voulu ;
+- quand la lecture remplace une construction du shell par un mot (`$(git branch --show-current)` par `HEAD`), vérifier chaque lecteur de ce mot (création de branche, préfixe `refs/heads/`) et ce qui peut couper la construction (`:`, `|`, parenthèses).
 
 Le hook exécuté est celui du dossier principal (`$CLAUDE_PROJECT_DIR`) : le tester dans un arbre de travail en le lançant à la main avec un événement JSON.
