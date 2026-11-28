@@ -11,6 +11,6 @@ Un garde qui lit une commande shell se vérifie au-delà de son auto-test, qui n
 - rejouer chaque forme à plusieurs lignes avec `\r\n` en plus de `\n` ;
 - lui donner des entrées aléatoires : une exception dans un hook laisse passer la commande ;
 - comparer ses décisions à celles de la version de base sur un même corpus : chaque changement de décision doit être voulu ;
-- quand la lecture remplace une construction du shell par un mot (`$(git branch --show-current)` par `HEAD`), vérifier chaque lecteur de ce mot (création de branche, préfixe `refs/heads/`) et ce qui peut couper la construction (`:`, `|`, parenthèses).
+- quand la lecture remplace une construction du shell par un mot, employer un marqueur propre (un mot écrivable comme `HEAD` n'a pas le même sens : il est lu dans le dossier de `git -C`, la substitution dans celui du shell), vérifier chaque lecteur du marqueur (création de branche, dossier de `cd` ou de `-C`) et ce qui peut couper la construction (`:`, `|`, parenthèses).
 
 Le hook exécuté est celui du dossier principal (`$CLAUDE_PROJECT_DIR`) : le tester dans un arbre de travail en le lançant à la main avec un événement JSON.
