@@ -2,7 +2,9 @@
 
 En Bash, les guillemets, les commentaires et le corps des heredocs de message (`cat`, `git commit`) ne sont pas
 des commandes. Quand la lecture n'est pas sûre (guillemet non fermé, autre heredoc), le découpage est littéral :
-chaque séparateur coupe, quitte à voir une commande là où il n'y a que du texte.
+chaque séparateur coupe, quitte à voir une commande là où il n'y a que du texte. Les substitutions qui
+interrogent la branche courante (`CURRENT_BRANCH_QUERIES`) valent `HEAD` ; les variables et les autres
+substitutions restent écrites, `$` ou accent grave compris.
 
 En PowerShell, `\\` est un caractère ordinaire et l'accent grave échappe. Le contenu des `( )`, `{ }`, `$( )`,
 `@( )` et `@{ }` est lu comme des commandes, avant celle qui les porte ; les chaînes, les here-strings et les
@@ -44,6 +46,9 @@ LOCATION_CHANGES = ("set-location", "sl", "cd", "chdir", "push-location", "pushd
 UNFOLLOWED_CHANGES = ("pop-location", "popd", "cd..", "cd\\", "cd~")
 PATH_PARAMETERS = ("-path", "-literalpath", "-lp", "-pspath")
 CURRENT_BRANCH_QUERIES = ([["git", "branch", "--show-current"]], [["git", "rev-parse", "--abbrev-ref", "HEAD"]])
+QUERY_TEXT = "|".join(r"[ \t]+".join(map(re.escape, query[0])) for query in CURRENT_BRANCH_QUERIES)
+BASH_CURRENT_BRANCH = re.compile(rf"\$\([ \t]*(?:{QUERY_TEXT})[ \t]*\)|`[ \t]*(?:{QUERY_TEXT})[ \t]*`")
+BASH_EXPANSION = re.compile(r"\$\{[^{}]*\}|\$\([^()]*\)")
 
 
 class SimpleCommand(NamedTuple):
@@ -158,8 +163,20 @@ def strip_wrappers(words: list[str]) -> list[str]:
     return words[index:]
 
 
+def collapsed_expansions(word: str) -> str:
+    """Le mot dont les `${…}` et `$(…)` sont réduits à `$` : leurs `:` ne séparent pas un refspec.
+
+    Une substitution qui porte elle-même des parenthèses ou des accolades reste écrite.
+    """
+    found = 1
+    while found:
+        word, found = BASH_EXPANSION.subn("$", word)
+    return word
+
+
 def bash_commands(command: str) -> list[SimpleCommand]:
     found: list[SimpleCommand] = []
+    command = BASH_CURRENT_BRANCH.sub("HEAD", command)  # avant le découpage, qui sépare les mots du `$( )`
     for segment, separator in segments(command):
         raw = tokens(segment)
         words = strip_wrappers(raw)

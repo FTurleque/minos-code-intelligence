@@ -13,8 +13,10 @@ Quand un push dépend de cette branche et qu'elle ne peut pas être établie, il
 illisible, HEAD détachée, `cd` ailleurs qu'en tête, `--git-dir`, `--work-tree`, `GIT_DIR`, autre changement de
 branche dans la même commande.
 
-L'outil de l'événement (`tool_name`) choisit la lecture de la commande (`_shell.py`). En PowerShell, un push
-dont la destination est une variable, un splat ou une expression est refusé.
+L'outil de l'événement (`tool_name`) choisit la lecture de la commande (`_shell.py`). Un push dont la
+destination est une variable, une substitution, un splat ou une expression est refusé ; les deux
+interrogations de la branche courante (`git branch --show-current`, `git rev-parse --abbrev-ref HEAD`) valent
+`HEAD`.
 
 Tout le reste passe. Voir docs/developer/ai-configuration.md.
 """
@@ -25,8 +27,9 @@ import re
 from pathlib import Path
 
 from _common import PROTECTED_BRANCHES, current_branch, permission, read_event
-from _shell import UNKNOWN, bash_commands, powershell_commands
+from _shell import UNKNOWN, bash_commands, collapsed_expansions, powershell_commands
 
+UNREAD_MARKS = (UNKNOWN, "$", "`")  # variable, substitution ou expression laissée dans un mot
 RELEASE_TAG = re.compile(r"^(?:refs/tags/)?v\d+\.\d+\.\d+")
 REDIRECTION = re.compile(r"^(?:\d*|&)(?:>>|>|<<<|<<|<)(.*)$")
 GIT_VALUE_OPTIONS = ("-c", "--namespace", "--config-env", "--attr-source")
@@ -130,9 +133,13 @@ def source_branch(directory: Path | None, known: str | None) -> str:
 
 def check_destinations_are_read(remote: list[str], refspecs: list[str]) -> None:
     named = [spec.split(":", 1)[-1] for spec in refspecs] or remote  # seule, la variable porte tout
-    if any(UNKNOWN in name for name in named):
-        permission("deny", "Push refusé : sa destination dépend d'une variable ou d'une expression PowerShell. "
-                           "Écrire la branche (`git push origin <branche>`) ou `git push origin HEAD`.")
+    # Substitution découpée dans le dépôt distant, ou irréductible : les mots et les `:` lus ne sont pas sûrs.
+    named += [word for word in remote if word.count("$(") > word.count(")") or word.count("`") % 2]
+    named += [spec for spec in refspecs if "$(" in spec or "${" in spec]
+    if any(mark in name for name in named for mark in UNREAD_MARKS):
+        permission("deny", "Push refusé : sa destination dépend d'une variable, d'une substitution ou d'une "
+                           "expression que le garde n'évalue pas. Écrire la branche (`git push origin <branche>`) "
+                           "ou `git push origin HEAD`.")
 
 
 def check_git_push(args: list[str], directory: Path | None, known: str | None) -> None:
@@ -150,15 +157,15 @@ def check_git_push(args: list[str], directory: Path | None, known: str | None) -
             if RELEASE_TAG.match(target):
                 permission("deny", "Suppression d'un tag de release refusée : les tags vX.Y.Z sont immuables.")
     positional = positional_arguments(args)
-    refspecs = [spec.lstrip("+") for spec in positional[1:]]
+    refspecs = [collapsed_expansions(spec.lstrip("+")) for spec in positional[1:]]
     check_destinations_are_read(positional[:1], refspecs)
     if any(a in ("--all", "--mirror", "--branches") for a in args) or ":" in refspecs:
         permission("deny", "Push de toutes les branches refusé : il inclut main. Nommer la branche thématique.")
     for spec in refspecs:
         destination = spec.split(":", 1)[1] if ":" in spec else spec
-        if destination in ("HEAD", "@") or "$" in destination or "`" in destination:
-            destination = source_branch(directory, known)
         short = destination.removeprefix("refs/").removeprefix("heads/")
+        if short in ("HEAD", "@"):  # `refs/heads/HEAD` : écriture d'une substitution de la branche courante
+            short = source_branch(directory, known)
         if short in PROTECTED_BRANCHES:
             permission("deny", f"Push direct vers {short} refusé : passer par une branche thématique et une PR "
                                "(ruleset « Protect main »).")
@@ -208,8 +215,8 @@ def new_branch(words: list[str], sub: str, rest: list[str]) -> str | None:
     if sub not in NEW_BRANCH_OPTIONS or "--" in rest[:-1]:  # `checkout -- fichier` ne change pas de branche
         return None
     for option, name in zip(rest, rest[1:]):
-        if option in NEW_BRANCH_OPTIONS[sub] and not any(c in name for c in ("$", "`", UNKNOWN)):
-            return name
+        if option in NEW_BRANCH_OPTIONS[sub] and name != "HEAD" and not any(c in name for c in UNREAD_MARKS):
+            return name  # `HEAD` : la substitution de la branche courante, dont le nom reste inconnu ici
     return ""
 
 

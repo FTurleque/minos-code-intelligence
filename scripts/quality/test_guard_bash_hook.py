@@ -212,6 +212,42 @@ class CommandShapeTest(GuardCase):
             self.refused(command, root)
         self.accepted("git push -u origin $(git branch --show-current)", self.layout.tree)
 
+    def test_unresolved_destination_is_refused(self) -> None:
+        for command in ("b=main; git push origin $b", "git push origin ${b}", 'git push origin "$b"',
+                        "git push origin +$b", "git push origin HEAD:$b", 'git push origin "HEAD:refs/heads/$b"',
+                        "git push origin ${b:-main}", 'git push origin "${a:-${b}:main}"', "git push origin $'main'",
+                        "git push origin fix/$nom", "git push origin $(cat branche.txt)",
+                        'git push origin "$(cat a:branche.txt)"', "git push origin `cat branche.txt`",
+                        "git push origin $(git -C ailleurs branch --show-current)", "git push $distant",
+                        "git push origin --delete $b", 'for b in a; do git push origin "$b"; done',
+                        "git push $(cat cible.txt)", "git push $(cat cible.txt) 2>&1",
+                        "git push $(git config remote.pushDefault) fix/theme",
+                        "git push origin \"$(git log -1 --grep='fix(x): y'):main\"",
+                        "git push origin \"$(git rev-parse ':/fix (a): b'):refs/heads/main\"",
+                        "git push `git remote | head -1` main", "git push `git remote | head -1`"):
+            self.refused(command, self.layout.tree)
+
+    def test_current_branch_substitution_is_read_as_head(self) -> None:
+        root, tree = self.layout.root, self.layout.tree
+        for command in ('git push -u origin "$(git branch --show-current)"',
+                        "git push -u origin $( git rev-parse --abbrev-ref HEAD ) 2>&1 | tail -5",
+                        "git push -u origin `git branch --show-current`",
+                        "(git push -u origin $(git branch --show-current))",
+                        "git push origin HEAD:refs/heads/$(git branch --show-current)"):
+            self.accepted(command, tree)
+            self.refused(command, root)
+        self.refused("git push origin refs/heads/$(git branch --show-current)", root)
+        self.refused("git push origin heads/HEAD", root)
+        self.refused("git checkout -B $(git branch --show-current) && git push", root)
+        self.refused('git switch -C "$(git rev-parse --abbrev-ref HEAD)" && git push', root)
+
+    def test_variable_outside_the_destination_stays_accepted(self) -> None:
+        for command in ("git push $distant fix/theme", 'git push origin "$sha:refs/heads/fix/theme"',
+                        'git push "$(git config remote.pushDefault)" fix/theme',
+                        'git push origin "${sha:-HEAD}:fix/theme"', 'git push -o "$option" origin fix/theme',
+                        'git push origin fix/theme > "$journal" 2>&1', "git push origin fix/theme; echo $?"):
+            self.accepted(command, self.layout.tree)
+
 
 class DetachedHeadTest(GuardCase):
     def test_detached_head_is_refused(self) -> None:
@@ -313,6 +349,11 @@ class PowerShellMainFolderOnMainTest(GuardCase):
                         "git push @a", "git push origin @a", "1 | ForEach-Object { git push origin $_ }",
                         "git push origin \"$(Get-Content branche.txt)\""):
             self.refused(command, self.layout.tree)
+
+    def test_qualified_current_branch_is_read_as_head(self) -> None:
+        command = "git push origin refs/heads/$(git branch --show-current)"
+        self.refused(command, self.layout.root)
+        self.accepted(command, self.layout.tree)
 
     def test_quoted_text_comments_and_here_strings_are_data(self) -> None:
         for command in ("git commit -m 'docs: a; git push origin main'; git push",
