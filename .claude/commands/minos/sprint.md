@@ -14,6 +14,6 @@ Prépare le sprint `$ARGUMENTS` de l'audit en cours, le dossier daté le plus r�
 5. **Découper** en changements fusionnables seuls (un thème, un module ou une plateforme par changement) et justifier le découpage.
 6. **Rédiger** (`openspec new change <nom-à-l'infinitif>`) : proposal, design (« État vérifié au HEAD », écarts, décisions D1…Dn avec recommandation, Windows et Linux, qualification), specs, tasks (rouge → correction → preuve, `AUD-…` par tâche, tâches **(manuelles)**, gates à rejouer, « Clôture »).
 7. `openspec validate --all --strict`, puis ajouter la section du sprint à `SUIVI.md` (statut, écarts, décisions en attente, ordre d'implémentation).
-8. **Rapport final court** : statut par constat, découpage, décisions en attente, tâches manuelles, commande du premier changement (`/opsx:apply <nom>`).
+8. **Rapport final court** : statut par constat, découpage, décisions en attente, tâches manuelles, commande du premier changement (skill `openspec-apply-change` sur `<nom>`).
 
 Pièges déjà rencontrés : `git add -A docs` indexe des dossiers non suivis ; une exigence > 500 caractères échoue en `--strict` ; `openspec archive` écrit un « Purpose » provisoire à réécrire pour une capacité nouvelle ; une case cochée sans preuve est une erreur ; un check exigé qui n'a jamais tourné bloque le ruleset.

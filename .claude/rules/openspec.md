@@ -5,7 +5,7 @@ paths:
 
 # OpenSpec
 
-`openspec/config.yaml` fait contrat (schéma projet `detailed-uml`, artefacts **en français**). Outil : `openspec` 1.14.x ; commandes `/opsx:*` disponibles. Guide complet : `docs/developer/openspec-detailed-uml.md`. Les consignes détaillées vivent dans `openspec/schemas/detailed-uml/` (schéma et modèles) ; cette règle n'en garde que l'essentiel.
+`openspec/config.yaml` fait contrat (schéma projet `detailed-uml`, artefacts **en français**). Outil : `openspec` 2.2.x ; skills fournis par le plugin `openspec@ai-toolkit-registry` installé sur le poste. Guide complet : `docs/developer/openspec-detailed-uml.md`. Les consignes détaillées vivent dans `openspec/schemas/detailed-uml/` (schéma et modèles) ; cette règle n'en garde que l'essentiel.
 
 ## Rédiger un changement
 - **proposal.md** : titres techniques anglais conservés (`## Why`, `## What Changes`, `## Capabilities`, `## Impact`), contenu en français ; **Hors périmètre** (toujours) ; statut des informations ; Impact (modules du reactor, surfaces publiques CLI/API/MCP/IntelliJ/NEXUS, ADR créé ou amendé, gates à rejouer, plateformes, documentation durable).
@@ -21,4 +21,4 @@ paths:
 - Un ADR n'est ni créé ni amendé pendant la **spécification** : il est nommé dans le design et planifié en tâche.
 - Les changements archivés (`openspec/changes/archive/`) sont de l'historique.
 - Valider avant de commiter : `openspec validate --all --strict` et `python scripts/docs/check-capability-dossiers.py`.
-- Skills disponibles : `openspec-explore`, `openspec-propose`, `openspec-new-change`, `openspec-continue-change`, `openspec-ff-change`, `openspec-apply-change`, `openspec-update-change`, `openspec-verify-change`, `openspec-sync-specs`, `openspec-archive-change`, `openspec-bulk-archive-change`, `openspec-onboard`. Vérifier un changement implémenté avant archivage : `openspec-verify-change` (`/opsx:verify`). Préparer un sprint d'audit : commande `/minos:sprint`.
+- Skills disponibles : `openspec-explore`, `openspec-propose`, `openspec-new-change`, `openspec-continue-change`, `openspec-ff-change`, `openspec-apply-change`, `openspec-update-change`, `openspec-verify-change`, `openspec-sync-specs`, `openspec-archive-change`, `openspec-bulk-archive-change`, `openspec-onboard`. Vérifier un changement implémenté avant archivage : `openspec-verify-change`. Préparer un sprint d'audit : commande `/minos:sprint`.
