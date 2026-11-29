@@ -2,7 +2,7 @@
 
 Date : 2026-10-05. Base d'observation : `develop` à `c9a339088f81b6b31c65c7ad12bc718be2a98a7b`.
 
-Toutes les tâches sont **À faire**, sauf SH-05 (fait le 2026-10-21). P1/P2 indiquent un ordre de travail architectural, pas une nouvelle sévérité de vulnérabilité. Les chemins désignent la base observée ; appliquer la table de migration de SH-01 après déplacement.
+La ligne « État » de chaque tâche porte son avancement. P1/P2 indiquent un ordre de travail architectural, pas une nouvelle sévérité de vulnérabilité. Les chemins désignent la base observée ; appliquer la table de migration de SH-01 après déplacement.
 
 [Backlog et démarrage](README.md) · [ADR 0055](../../../architecture/adr/archive/0055-unifier-les-adaptateurs-de-stockage.md) · [ADR 0056](../../../architecture/adr/ARCH-0056-ports-de-lecture-des-snapshots.md) · [ADR 0057](../../../architecture/adr/ARCH-0057-finaliser-les-frontieres-hexagonales.md)
 
@@ -32,24 +32,24 @@ python scripts/architecture/check-module-boundaries.py ; python scripts/docs/che
 
 ## SH-02 — Fusionner les artefacts local et PostgreSQL dans minos-storage
 
-- État : À faire
+- État : fait (2026-10-27, PR #581 et #582, changement OpenSpec archivé `2026-10-27-fusionner-les-adaptateurs-de-stockage`) ; preuves et limites dans le `tasks.md` du changement. `minos index` n'a pas été lancé sur le JAR ombré (outils des providers absents du poste).
 - Priorité : P1
 - Dépendances : SH-01
 - Point d'entrée : `pom.xml`, `minos-storage-local/pom.xml`, `minos-storage-postgresql/pom.xml`, `minos-bootstrap/pom.xml`, `minos-provider-scip/pom.xml`, `minos-app/pom.xml`, `scripts/architecture/check-module-boundaries.py`
 
 ### Actions
 
-- [ ] Créer minos-storage et déplacer sources, tests et ressources sans renommer les packages backend ; dédoublonner uniquement après comparaison.
-- [ ] Réunir dépendances, configuration Surefire, test-jar et profil Windows/Testcontainers ; maintenir minos.postgresql.tests.required et son mode strict CI.
-- [ ] Réécrire tous les POM consommateurs et le reactor ; remplacer exactement les deux nœuds storage dans la politique de frontières et ses auto-tests, sans autoriser application/surfaces → adaptateurs.
-- [ ] Mettre à jour les chemins des scripts vivants, couverture agrégée, image Docker, installation, packaging, SBOM et services fusionnés du shaded JAR.
-- [ ] Conserver StorageBackendSelection dans minos-bootstrap et les IDs local/postgresql ; documenter l'effet des dépendances JDBC transitives.
+- [x] Créer minos-storage et déplacer sources, tests et ressources sans renommer les packages backend ; dédoublonner uniquement après comparaison.
+- [x] Réunir dépendances, configuration Surefire, test-jar et profil Windows/Testcontainers ; maintenir minos.postgresql.tests.required et son mode strict CI.
+- [x] Réécrire tous les POM consommateurs et le reactor ; remplacer exactement les deux nœuds storage dans la politique de frontières et ses auto-tests, sans autoriser application/surfaces → adaptateurs.
+- [x] Mettre à jour les chemins des scripts vivants, couverture agrégée, image Docker, installation, packaging, SBOM et services fusionnés du shaded JAR.
+- [x] Conserver StorageBackendSelection dans minos-bootstrap et les IDs local/postgresql ; documenter l'effet des dépendances JDBC transitives.
 
 ### Critères d'acceptation
 
-- [ ] Un unique artefact storage est construit, aucune classe dupliquée, aucun package partagé entre modules, services présents une seule fois dans le JAR.
-- [ ] Le backend local démarre et opère sans PostgreSQL/Docker ; PostgreSQL ne se connecte que lorsqu'il est sélectionné.
-- [ ] Les deux suites de stockage, les consommateurs et les auto-tests de frontières passent ; aucun seuil de qualité abaissé.
+- [x] Un unique artefact storage est construit, aucune classe dupliquée, aucun package partagé entre modules, services présents une seule fois dans le JAR.
+- [x] Le backend local démarre et opère sans PostgreSQL/Docker ; PostgreSQL ne se connecte que lorsqu'il est sélectionné.
+- [x] Les deux suites de stockage, les consommateurs et les auto-tests de frontières passent ; aucun seuil de qualité abaissé.
 
 ### Vérification
 
@@ -172,7 +172,7 @@ Tests Ollama existants déplacés, tests de bootstrap/provider absent et tests h
 
 ## SH-08 — Séparer progressivement politiques et mécanismes I/O du moteur
 
-- État : À faire
+- État : En partie (2026-10-25, PR #564, changement OpenSpec archivé `2026-10-25-extraire-le-port-d-acl-de-plateforme`) — port d'ACL de plateforme fait ; les autres mécanismes d'E/S du moteur ne sont pas traités
 - Priorité : P2
 - Dépendances : SH-01
 - Point d'entrée : `minos-engine/src/main/java/com/minos/io`, `scripts/architecture/check-private-io.py`, `scripts/architecture/private-io-allowlist.json`, `docs/project/audits/archive/2026-09/SEC-SUIVI.md`
@@ -195,7 +195,7 @@ Garde private-io et ses auto-tests ; tests ciblés de primitives sous Windows/Li
 
 ## SH-09 — Clarifier les capacités applicatives et les façades publiques
 
-- État : À faire
+- État : En partie (2026-10-26, changement OpenSpec archivé `2026-10-26-faire-consommer-l-export-nexus`) — export NEXUS par le cas d'usage `KnowledgeExportUseCase` ; les façades des autres capacités ne sont pas traitées
 - Priorité : P2
 - Dépendances : SH-04, SH-05
 - Point d'entrée : `minos-application/src/main/java`, `minos-api/src/main/java`, `minos-nexus/src/main/java/com/minos/nexus/NexusExportService.java`, `minos-mcp/src/main/java`, `minos-intellij/src/main/java`
@@ -218,7 +218,7 @@ Tests de contrat existants API/NEXUS/MCP/CLI ; compilation et vérification plug
 
 ## SH-10 — Aligner la découverte SPI dans les hôtes Java embarqués
 
-- État : À faire
+- État : En partie (2026-10-21, changement OpenSpec archivé `2026-10-22-decouvrir-les-fournisseurs-par-chargeur-explicite`) — chargeur explicite fait ; les tests des services dans le JAR ombré et d'un hôte embarqué restent
 - Priorité : P2
 - Dépendances : SH-02
 - Point d'entrée : `minos-bootstrap/src/main/java/com/minos/bootstrap/StorageBackendSelection.java`, `minos-application/src/main/java/com/minos/application/MinosApplicationComposers.java`, `minos-engine/src/main/java/com/minos/orchestration/StableFileSystemIdentity.java`, `docs/architecture/adr/ARCH-0042-racine-de-composition.md`
