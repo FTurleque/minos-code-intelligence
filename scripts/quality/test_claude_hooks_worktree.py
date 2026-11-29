@@ -41,6 +41,7 @@ GENERATED = (
     "minos-domain/target/surefire-reports/x.xml",
     "minos-intellij/build/libs/x.jar",
     ".intellijPlatform/cache.txt",
+    "minos-intellij/.intellijPlatform/cache.txt",
     "docs/developer/generated/product-facts.md",
 )
 ADR = "docs/architecture/adr/ARCH-9999-exemple.md"
@@ -222,6 +223,17 @@ class SessionStartTest(HookCase):
                 self.assertIn("changement-principal", text)
                 self.assertIn("Sprint 1 principal", text)
                 self.assertIn("Branche protégée", text)
+
+    def test_the_audit_in_progress_is_the_most_recent_dated_folder(self) -> None:
+        write(self.tree, "docs/project/audits/2026-11-15/SUIVI.md", "## Sprint 12 recent\n## Recouvrements\n")
+        write(self.tree, "docs/project/audits/archive/2027-01-01/SUIVI.md", "## Sprint 3 archive\n")
+        write(self.tree, "docs/project/audits/brouillon/SUIVI.md", "## Sprint 4 brouillon\n")
+        self.assertIn("Audit en cours : docs/project/audits/2026-11-15/SUIVI.md (dernière section : Sprint 12 recent).",
+                      self.context(self.tree))
+
+    def test_an_older_audit_is_not_announced_for_a_newer_one_without_tracking(self) -> None:
+        write(self.tree, "docs/project/audits/2026-11-15/README.md")
+        self.assertNotIn("Audit en cours", self.context(self.tree))
 
 
 if __name__ == "__main__":

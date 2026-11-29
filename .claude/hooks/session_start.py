@@ -28,11 +28,19 @@ def active_changes(tree: Path) -> str:
 
 
 def audit_progress(tree: Path) -> str:
-    suivi = tree / "docs" / "project" / "audits" / "2026-10-10" / "SUIVI.md"
-    if not suivi.exists():
+    """La dernière section de sprint du suivi de l'audit en cours, ou "".
+
+    L'audit en cours est le dossier daté (`<AAAA-MM-JJ>/`) le plus récent de `docs/project/audits/`.
+    """
+    audits = tree / "docs" / "project" / "audits"
+    folders = sorted(path for path in audits.glob("[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]") if path.is_dir())
+    if not folders or not (folders[-1] / "SUIVI.md").is_file():
         return ""
+    suivi = folders[-1] / "SUIVI.md"
     sprints = re.findall(r"^## (Sprint \d+[^\n]*)", suivi.read_text(encoding="utf-8", errors="ignore"), re.MULTILINE)
-    return sprints[-1][:120] if sprints else ""
+    if not sprints:
+        return ""
+    return f"Audit en cours : {suivi.relative_to(tree).as_posix()} (dernière section : {sprints[-1][:120]})."
 
 
 def main() -> None:
@@ -49,7 +57,7 @@ def main() -> None:
         parts.append(f"Changements OpenSpec actifs : {changes}.")
     audit = audit_progress(tree)
     if audit:
-        parts.append(f"Audit en cours : docs/project/audits/2026-10-10/SUIVI.md (dernière section : {audit}).")
+        parts.append(audit)
     parts.append("Consignes : AGENTS.md et .claude/rules/ ; commandes /minos:* ; réponses en français.")
     add_context("SessionStart", " ".join(parts))
 
