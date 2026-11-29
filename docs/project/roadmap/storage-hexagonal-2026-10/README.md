@@ -1,13 +1,13 @@
 # Backlog — consolidation storage et frontières hexagonales
 
-Date : 2026-10-05. **Décisions acceptées, implémentation non commencée par ce dossier.**
+Date : 2026-10-05. **Décisions acceptées.** L'avancement de chaque tâche est dans [TASKS.md](TASKS.md) et dans le tableau « Suivi GitHub » ci-dessous.
 
-## Commencer maintenant
+## Reprendre le chantier
 
 1. Partir de la tête à jour de `main`, seule branche d'intégration. Ouvrir une branche d'implémentation distincte.
 2. Lire les ADR [0055](../../../architecture/adr/archive/0055-unifier-les-adaptateurs-de-stockage.md), [0056](../../../architecture/adr/ARCH-0056-ports-de-lecture-des-snapshots.md), [0057](../../../architecture/adr/ARCH-0057-finaliser-les-frontieres-hexagonales.md), puis [TASKS.md](TASKS.md).
-3. Commencer par **SH-01** ; préparer les gardes **SH-11**. Première livraison fonctionnelle : **SH-02 + SH-03** (fusion et codec, en commits séparés, ou deux PR chacune verte).
-4. Traiter **SH-04 puis SH-05**, puis les résidus selon leurs dépendances. SH-11 accompagne chaque PR ; ce n'est pas une permission de différer les tests à la fin.
+3. Livrées : **SH-02 à SH-06**. Ouvertes : **SH-01, SH-07, SH-11, SH-12**, et ce qui reste de **SH-08, SH-09, SH-10**.
+4. Traiter les tâches ouvertes selon leurs dépendances. SH-11 accompagne chaque PR ; ce n'est pas une permission de différer les tests à la fin.
 5. Utiliser [START-WITH-CLAUDE.md](START-WITH-CLAUDE.md). Les issues GitHub servent au suivi quotidien ; ce dossier porte le plan versionné. Synchroniser leurs états dans chaque PR.
 
 ## Écart entre main et develop : travaux déjà faits
@@ -129,7 +129,7 @@ Après implémentation, consigner dans `VALIDATION.md` : SHA, environnement, com
 
 Chantier parent : [#334](https://github.com/FTurleque/minos-code-intelligence/issues/334).
 
-| Tâche | Issue | État initial |
+| Tâche | Issue | État |
 |---|---|---|
 | SH-01 | [#335](https://github.com/FTurleque/minos-code-intelligence/issues/335) | À faire |
 | SH-02 | [#336](https://github.com/FTurleque/minos-code-intelligence/issues/336) | Fait (2026-10-27, PR #581 et #582) : un seul module `minos-storage`, backends séparés par des règles de packages |
@@ -140,8 +140,8 @@ Chantier parent : [#334](https://github.com/FTurleque/minos-code-intelligence/is
 | SH-07 | [#341](https://github.com/FTurleque/minos-code-intelligence/issues/341) | À faire |
 | SH-08 | [#342](https://github.com/FTurleque/minos-code-intelligence/issues/342) | Port d'ACL de plateforme fait (2026-10-25, PR #564) ; les autres mécanismes d'E/S du moteur ne sont pas traités |
 | SH-09 | [#343](https://github.com/FTurleque/minos-code-intelligence/issues/343) | Export NEXUS fait (2026-10-26, cas d'usage `KnowledgeExportUseCase`, traduction du contrat dans `minos-nexus`) ; les façades des autres capacités ne sont pas traitées |
-| SH-10 | [#344](https://github.com/FTurleque/minos-code-intelligence/issues/344) | À faire |
+| SH-10 | [#344](https://github.com/FTurleque/minos-code-intelligence/issues/344) | Chargeur explicite fait (2026-10-21) ; les tests des services dans le JAR ombré et d'un hôte embarqué restent |
 | SH-11 | [#345](https://github.com/FTurleque/minos-code-intelligence/issues/345) | À faire |
 | SH-12 | [#346](https://github.com/FTurleque/minos-code-intelligence/issues/346) | À faire |
 
-Les états ci-dessus sont ceux de la création du plan ; consulter les issues pour l'avancement puis synchroniser ce tableau dans les PR d'implémentation.
+Ces états suivent ceux de [TASKS.md](TASKS.md) ; les synchroniser avec les issues dans les PR d'implémentation.

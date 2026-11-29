@@ -219,7 +219,7 @@ La colonne « Écart » décrit l'état au commit de la spécification.
 |---|---|---|
 | AUD-QUA-09 | Ligne de la fabrique décorée : « aucun remplaçant public », suppression, ou méthode rendue publique | « Aucun remplaçant public », titre « prochaine version » |
 | AUD-QUA-10 | Nombre retiré ou lu par `product-facts.py` ; gate ou commande de la spécification | Retiré ; commande rejouée à la clôture, sans gate |
-| AUD-QUA-10 | Joindre `STATUS.md:47`, la roadmap `storage-hexagonal` (réserves d'AUD-DEP-04 et -06) et `quality-gates.md:232` (« 27 cas », 38 au HEAD) | Non : passage `/minos:docs-sync` à part |
+| AUD-QUA-10 | Joindre `STATUS.md:47`, la roadmap `storage-hexagonal` (réserves d'AUD-DEP-04 et -06) et `quality-gates.md:232` (« 27 cas », 38 au HEAD) | Non : passage `/minos:docs-sync` à part (PR #851) |
 | AUD-ARC-17 | Garde Python ou règle ArchUnit sur les signatures effacées ; import joker refusé ou résolu ; retours statiques dans la règle | Garde Python, bornes lues ; joker refusé ; retours statiques refusés |
 | AUD-ARC-18 | Dossier seul ou aussi les scénarios de la spécification (E1, E4, E8) | Dossier seul |
 | AUD-DEP-16 à 18 | Forme de `mvnw` pour le seul wrapper Maven ; nom de base et cible du `curl` ; pin des fichiers batch par extension | Les trois, comme proposé |
