@@ -20,12 +20,12 @@ from _common import locate, permission, read_event
 
 DENY_PREFIXES = (
     ("target/", "fichier généré par Maven : le régénérer par le build"),
-    (".intellijPlatform/", "répertoire généré par Gradle"),
     ("docs/developer/generated/", "document généré : le régénérer par son script (voir docs/developer/quality-gates.md)"),
 )
 DENY_CONTAINS = (
     ("/target/", "fichier généré par Maven : le régénérer par le build"),
     ("/build/", "répertoire généré par Gradle"),
+    ("/.intellijPlatform/", "répertoire généré par Gradle"),
 )
 
 ASK_RULES = (
