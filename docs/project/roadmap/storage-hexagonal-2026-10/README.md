@@ -4,7 +4,7 @@ Date : 2026-10-05. **Décisions acceptées, implémentation non commencée par c
 
 ## Commencer maintenant
 
-1. Partir de la tête à jour de `develop`, pas de `main`. Ouvrir une branche d'implémentation distincte.
+1. Partir de la tête à jour de `main`, seule branche d'intégration. Ouvrir une branche d'implémentation distincte.
 2. Lire les ADR [0055](../../../architecture/adr/archive/0055-unifier-les-adaptateurs-de-stockage.md), [0056](../../../architecture/adr/ARCH-0056-ports-de-lecture-des-snapshots.md), [0057](../../../architecture/adr/ARCH-0057-finaliser-les-frontieres-hexagonales.md), puis [TASKS.md](TASKS.md).
 3. Commencer par **SH-01** ; préparer les gardes **SH-11**. Première livraison fonctionnelle : **SH-02 + SH-03** (fusion et codec, en commits séparés, ou deux PR chacune verte).
 4. Traiter **SH-04 puis SH-05**, puis les résidus selon leurs dépendances. SH-11 accompagne chaque PR ; ce n'est pas une permission de différer les tests à la fin.
@@ -110,7 +110,7 @@ Vue partielle volontaire : les autres adaptateurs restent câblés par bootstrap
 
 ## Règles de livraison et non-objectifs
 
-- Une PR par lot cohérent, vers develop ; aucune promotion main ou release dans ce chantier documentaire.
+- Une PR par lot cohérent, vers `main` ; aucune release dans ce chantier documentaire.
 - Ne pas changer les formats disque, le schéma PostgreSQL, les IDs backend, la licence, les capacités MCP ou les scores hybrides pour réaliser un déplacement.
 - Ne pas régénérer les golden pour rendre un test vert. Chaque incompatibilité doit être expliquée et décidée avant modification du contrat.
 - Préserver ADR 0041 (remote non fiable fermé), les primitives I/O durcies, la portée des baux, la récupération après interruption et les résultats partiels.
@@ -120,7 +120,7 @@ Vue partielle volontaire : les autres adaptateurs restent câblés par bootstrap
 
 ## Validation et retour arrière
 
-Les commandes de TASKS sont des prescriptions futures, pas des résultats annoncés. Utiliser le wrapper et la toolchain du dépôt (Java 24/Maven 3.9 selon politique courante), puis la matrice Windows/Linux pour les garanties OS. La qualification PostgreSQL s'exécute avec Docker et `-Dminos.postgresql.tests.required=true` ; ne pas assimiler des tests sautés à un succès PostgreSQL.
+Les commandes de TASKS sont des prescriptions futures, pas des résultats annoncés. Utiliser le wrapper et la toolchain du dépôt ([politique de toolchain](../../../developer/TOOLCHAIN_POLICY.md)), puis la matrice Windows/Linux pour les garanties OS. La qualification PostgreSQL s'exécute avec Docker et `-Dminos.postgresql.tests.required=true` ; ne pas assimiler des tests sautés à un succès PostgreSQL.
 
 Après implémentation, consigner dans `VALIDATION.md` : SHA, environnement, commandes, sorties synthétiques, preuves de compatibilité, écarts et rollback. Aucun rapport d'implémentation n'est créé comme réussi à l'avance. Le rollback d'une PR de déplacement doit préserver les données grâce à l'absence de changement de format. Examiner séparément la compatibilité des coordonnées Maven et des records publics.
 
