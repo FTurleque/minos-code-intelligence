@@ -167,7 +167,8 @@ def strip_wrappers(words: list[str]) -> list[str]:
 def collapsed_expansions(word: str) -> str:
     """Le mot dont les `${…}` et `$(…)` sont réduits à `$` : leurs `:` ne séparent pas un refspec.
 
-    Une substitution qui porte elle-même des parenthèses ou des accolades reste écrite.
+    La réduction va des substitutions intérieures aux extérieures. Celle que d'autres parenthèses ou accolades
+    empêchent de réduire reste écrite.
     """
     found = 1
     while found:

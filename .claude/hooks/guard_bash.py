@@ -83,25 +83,35 @@ def changed_directory(base: Path | None, arguments: list[str], msys: bool) -> Pa
     return resolve_directory(base, targets[0] if targets else "~", msys)
 
 
+def option_value(words: list[str], index: int, msys: bool) -> tuple[str, int]:
+    """La valeur d'option commencée à `index` et l'index qui la suit.
+
+    En Bash, une substitution non citée arrive découpée en plusieurs mots : ils sont repris jusqu'à sa fermeture.
+    Une ouverture jamais refermée est du texte cité : la valeur tient en un mot.
+    """
+    value = words[index] if index < len(words) else ""
+    end = index + 1
+    while msys and end < len(words) and (value.count("$(") > value.count(")") or value.count("`") % 2):
+        value += " " + words[end]
+        end += 1
+    if value.count("$(") > value.count(")") or value.count("`") % 2:
+        return words[index], index + 1
+    return value, end
+
+
 def parse_git(words: list[str], directory: Path | None, msys: bool) -> tuple[str, list[str], Path | None]:
     """Sous-commande, arguments et dossier effectif, options globales de git (`-C`, `-c`…) retirées."""
     redirected = False
     index = 1
     while index < len(words) and words[index].startswith("-"):
         option = words[index]
-        value = words[index + 1] if index + 1 < len(words) else ""
-        if option == "-C":
-            if value:
-                directory = resolve_directory(directory, value, msys)
-            index += 2
-        elif option in ("--git-dir", "--work-tree"):
-            redirected = True
-            index += 2
-        elif option.startswith(("--git-dir=", "--work-tree=")):
-            redirected = True
-            index += 1
+        if option in ("-C", "--git-dir", "--work-tree", *GIT_VALUE_OPTIONS):
+            value, index = option_value(words, index + 1, msys)
         else:
-            index += 2 if option in GIT_VALUE_OPTIONS else 1
+            value, index = "", index + 1
+        if option == "-C" and value:
+            directory = resolve_directory(directory, value, msys)
+        redirected = redirected or option.startswith(("--git-dir", "--work-tree"))
     sub = words[index] if index < len(words) else ""
     return sub, words[index + 1:], None if redirected else directory
 
@@ -133,7 +143,7 @@ def source_branch(directory: Path | None, known: str | None) -> str:
 
 
 def check_destinations_are_read(remote: list[str], refspecs: list[str]) -> None:
-    named = [spec.split(":", 1)[-1] for spec in refspecs] or remote  # seule, la variable porte tout
+    named = [spec.rsplit(":", 1)[-1] for spec in refspecs] or remote  # seule, la variable porte tout
     # Substitution découpée dans le dépôt distant, ou irréductible : les mots et les `:` lus ne sont pas sûrs.
     named += [word for word in remote if word.count("$(") > word.count(")") or word.count("`") % 2]
     named += [spec for spec in refspecs if "$(" in spec or "${" in spec]
@@ -163,7 +173,7 @@ def check_git_push(args: list[str], push: Place, shell: Place) -> None:
     if any(a in ("--all", "--mirror", "--branches") for a in args) or ":" in refspecs:
         permission("deny", "Push de toutes les branches refusé : il inclut main. Nommer la branche thématique.")
     for spec in refspecs:
-        destination = spec.split(":", 1)[1] if ":" in spec else spec
+        destination = spec.rsplit(":", 1)[-1]  # une branche ne contient pas de `:`, une source citée le peut
         short = destination.removeprefix("refs/").removeprefix("heads/")
         if short == SHELL_BRANCH:
             short = source_branch(*shell)

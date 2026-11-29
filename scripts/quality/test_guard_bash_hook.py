@@ -224,8 +224,23 @@ class CommandShapeTest(GuardCase):
                         "git push $(git config remote.pushDefault) fix/theme",
                         "git push origin \"$(git log -1 --grep='fix(x): y'):main\"",
                         "git push origin \"$(git rev-parse ':/fix (a): b'):refs/heads/main\"",
-                        "git push `git remote | head -1` main", "git push `git remote | head -1`"):
+                        "git push `git remote | head -1` main", "git push `git remote | head -1`",
+                        "git push origin \"$(git log -1 --format=%h --grep='1) fix: x'):main\"",
+                        "git push origin \"$(git rev-parse ':/1) a: b'):refs/heads/main\"",
+                        'git push origin "${a:-{x}:y}:fix/theme"'):
             self.refused(command, self.layout.tree)
+
+    def test_substitution_in_a_global_option_does_not_hide_the_push(self) -> None:
+        root, tree = self.layout.root, self.layout.tree
+        for command in ("git -C $(git rev-parse --show-toplevel) push origin main",
+                        "git -C `git rev-parse --show-toplevel` push origin HEAD:main",
+                        "git -c user.name=$(printf %s moi) push origin main",
+                        "git -C $(git -C $(pwd) rev-parse --show-toplevel) push origin main",
+                        "git -C $(git rev-parse --show-toplevel) push --force origin fix/theme"):
+            self.refused(command, tree)
+        self.refused("git -C $(git rev-parse --show-toplevel) push", root)
+        self.accepted("git -C $(git rev-parse --show-toplevel) push origin fix/theme", root)
+        self.refused("git -c core.hint='$(' push origin main", tree)  # texte cité jamais refermé
 
     def test_current_branch_substitution_is_read_as_head(self) -> None:
         root, tree = self.layout.root, self.layout.tree
@@ -239,6 +254,8 @@ class CommandShapeTest(GuardCase):
         self.refused("git push origin refs/heads/$(git branch --show-current)", root)
         self.refused("git checkout -B $(git branch --show-current) && git push", root)
         self.refused('git switch -C "$(git rev-parse --abbrev-ref HEAD)" && git push', root)
+        self.refused("export GIT_DIR=autre/.git; git push origin $(git branch --show-current)", tree)
+        self.accepted('git push origin "backup/$(git branch --show-current)"', root)  # composée : jamais `main`
 
     def test_current_branch_substitution_is_the_branch_of_the_shell_directory(self) -> None:
         root, tree = self.layout.root, self.layout.tree
@@ -257,6 +274,7 @@ class CommandShapeTest(GuardCase):
         for command in ("git push $distant fix/theme", 'git push origin "$sha:refs/heads/fix/theme"',
                         'git push "$(git config remote.pushDefault)" fix/theme',
                         'git push origin "${sha:-HEAD}:fix/theme"', 'git push -o "$option" origin fix/theme',
+                        'git push origin "$(git rev-parse $(date)):fix/theme"',
                         'git push origin fix/theme > "$journal" 2>&1', "git push origin fix/theme; echo $?"):
             self.accepted(command, self.layout.tree)
 
