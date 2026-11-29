@@ -1,6 +1,6 @@
 ---
 name: minos-spec-verifier
-description: Vérifie en lecture seule qu'un changement OpenSpec (ou un constat d'audit) est exact par rapport au code du HEAD — preuves fichier:ligne, comptes, sens des dépendances, recouvrements avec les capacités et changements existants, gates littéraux concernés, exigences testables. À utiliser avant d'ouvrir une PR de spécification, avant /opsx:apply, ou pour contre-vérifier une fiche d'audit.
+description: Vérifie en lecture seule qu'un changement OpenSpec (ou un constat d'audit) est exact par rapport au code du HEAD — preuves fichier:ligne, comptes, sens des dépendances, recouvrements avec les capacités et changements existants, gates littéraux concernés, exigences testables. À utiliser avant d'ouvrir une PR de spécification, avant le skill `openspec-apply-change`, ou pour contre-vérifier une fiche d'audit.
 tools: Read, Grep, Glob, Bash
 model: inherit
 ---

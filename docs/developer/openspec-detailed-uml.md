@@ -103,14 +103,14 @@ openspec instructions proposal --change <nom-du-changement>
 ```
 
 Puis `instructions specs`, `instructions design`, `instructions tasks` dans l'ordre que donne `status`. Avec
-Claude Code : `/opsx:propose` ou `/opsx:new` puis `/opsx:continue`. Avant de commiter :
+Claude Code : skill `openspec-propose`, ou `openspec-new-change` puis `openspec-continue-change` (plugin `openspec@ai-toolkit-registry`). Avant de commiter :
 
 ```bash
 openspec validate --all --strict
 python scripts/docs/check-capability-dossiers.py
 ```
 
-Une fois le changement implémenté : `/opsx:verify`, puis archivage par `openspec archive <nom> -y` sur demande,
+Une fois le changement implémenté : skill `openspec-verify-change`, puis archivage par `openspec archive <nom> -y` sur demande,
 puis mise à jour du dossier durable si la Clôture ne l'a pas déjà fait.
 
 `python scripts/docs/check-capability-dossiers.py --report` imprime, pour chaque capacité, le nombre
