@@ -15,7 +15,7 @@ Toutes les tâches sont **À faire**, sauf SH-05 (fait le 2026-10-21). P1/P2 ind
 
 ### Actions
 
-- [ ] Relever le SHA de develop, les PR concurrentes #331/#332/#333 et leur état ; ne pas intégrer une PR non fusionnée implicitement.
+- [ ] Relever le SHA de main, les PR concurrentes #331/#332/#333 et leur état ; ne pas intégrer une PR non fusionnée implicitement.
 - [ ] Inventorier tous les consommateurs des deux coordonnées Maven, test-jars, packages, services SPI, codecs, commandes -pl, couverture, scripts vivants et références documentaires.
 - [ ] Capturer les hashes des golden de caractérisation, les fixtures V1/V2/V3, les versions et résultats baseline ; distinguer tests exécutés, indisponibles et déjà rouges.
 - [ ] Produire une table ancien module/package → destination et un ordre de commits ; décider si les anciennes coordonnées nécessitent des POM de relocation.
