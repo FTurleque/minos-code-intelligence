@@ -13,8 +13,10 @@ Quand un push dépend de cette branche et qu'elle ne peut pas être établie, il
 illisible, HEAD détachée, `cd` ailleurs qu'en tête, `--git-dir`, `--work-tree`, `GIT_DIR`, autre changement de
 branche dans la même commande.
 
-L'outil de l'événement (`tool_name`) choisit la lecture de la commande (`_shell.py`). En PowerShell, un push
-dont la destination est une variable, un splat ou une expression est refusé.
+L'outil de l'événement (`tool_name`) choisit la lecture de la commande (`_shell.py`). Un push dont la
+destination est une variable, une substitution, un splat ou une expression est refusé ; les deux
+interrogations de la branche courante (`git branch --show-current`, `git rev-parse --abbrev-ref HEAD`) valent
+la branche du dossier du shell, même quand `git -C` désigne un autre dossier pour le push.
 
 Tout le reste passe. Voir docs/developer/ai-configuration.md.
 """
@@ -25,8 +27,10 @@ import re
 from pathlib import Path
 
 from _common import PROTECTED_BRANCHES, current_branch, permission, read_event
-from _shell import UNKNOWN, bash_commands, powershell_commands
+from _shell import SHELL_BRANCH, UNKNOWN, bash_commands, collapsed_expansions, powershell_commands
 
+Place = tuple[Path | None, str | None]  # arguments de `source_branch` : le dossier, la branche fixée
+UNREAD_MARKS = (UNKNOWN, "$", "`")  # variable, substitution ou expression laissée dans un mot
 RELEASE_TAG = re.compile(r"^(?:refs/tags/)?v\d+\.\d+\.\d+")
 REDIRECTION = re.compile(r"^(?:\d*|&)(?:>>|>|<<<|<<|<)(.*)$")
 GIT_VALUE_OPTIONS = ("-c", "--namespace", "--config-env", "--attr-source")
@@ -54,7 +58,7 @@ def without_redirections(words: list[str]) -> list[str]:
 
 def resolve_directory(base: Path | None, target: str, msys: bool) -> Path | None:
     """Le dossier désigné par `target` depuis `base`, ou None quand il ne peut pas être établi."""
-    if target == "-" or any(character in target for character in ("$", "`", "*", "?", UNKNOWN)):
+    if target == "-" or any(mark in target for mark in (*UNREAD_MARKS, SHELL_BRANCH, "*", "?")):
         return None
     if msys and os.name == "nt":
         target = re.sub(r"^/([A-Za-z])(?=/|$)", r"\1:/", target)  # Git Bash : /n/depot désigne n:/depot
@@ -79,25 +83,35 @@ def changed_directory(base: Path | None, arguments: list[str], msys: bool) -> Pa
     return resolve_directory(base, targets[0] if targets else "~", msys)
 
 
+def option_value(words: list[str], index: int, msys: bool) -> tuple[str, int]:
+    """La valeur d'option commencée à `index` et l'index qui la suit.
+
+    En Bash, une substitution non citée arrive découpée en plusieurs mots : ils sont repris jusqu'à sa fermeture.
+    Une ouverture jamais refermée est du texte cité : la valeur tient en un mot.
+    """
+    value = words[index] if index < len(words) else ""
+    end = index + 1
+    while msys and end < len(words) and (value.count("$(") > value.count(")") or value.count("`") % 2):
+        value += " " + words[end]
+        end += 1
+    if value.count("$(") > value.count(")") or value.count("`") % 2:
+        return words[index], index + 1
+    return value, end
+
+
 def parse_git(words: list[str], directory: Path | None, msys: bool) -> tuple[str, list[str], Path | None]:
     """Sous-commande, arguments et dossier effectif, options globales de git (`-C`, `-c`…) retirées."""
     redirected = False
     index = 1
     while index < len(words) and words[index].startswith("-"):
         option = words[index]
-        value = words[index + 1] if index + 1 < len(words) else ""
-        if option == "-C":
-            if value:
-                directory = resolve_directory(directory, value, msys)
-            index += 2
-        elif option in ("--git-dir", "--work-tree"):
-            redirected = True
-            index += 2
-        elif option.startswith(("--git-dir=", "--work-tree=")):
-            redirected = True
-            index += 1
+        if option in ("-C", "--git-dir", "--work-tree", *GIT_VALUE_OPTIONS):
+            value, index = option_value(words, index + 1, msys)
         else:
-            index += 2 if option in GIT_VALUE_OPTIONS else 1
+            value, index = "", index + 1
+        if option == "-C" and value:
+            directory = resolve_directory(directory, value, msys)
+        redirected = redirected or option.startswith(("--git-dir", "--work-tree"))
     sub = words[index] if index < len(words) else ""
     return sub, words[index + 1:], None if redirected else directory
 
@@ -129,13 +143,17 @@ def source_branch(directory: Path | None, known: str | None) -> str:
 
 
 def check_destinations_are_read(remote: list[str], refspecs: list[str]) -> None:
-    named = [spec.split(":", 1)[-1] for spec in refspecs] or remote  # seule, la variable porte tout
-    if any(UNKNOWN in name for name in named):
-        permission("deny", "Push refusé : sa destination dépend d'une variable ou d'une expression PowerShell. "
-                           "Écrire la branche (`git push origin <branche>`) ou `git push origin HEAD`.")
+    named = [spec.rsplit(":", 1)[-1] for spec in refspecs] or remote  # seule, la variable porte tout
+    # Substitution découpée dans le dépôt distant, ou irréductible : les mots et les `:` lus ne sont pas sûrs.
+    named += [word for word in remote if word.count("$(") > word.count(")") or word.count("`") % 2]
+    named += [spec for spec in refspecs if "$(" in spec or "${" in spec]
+    if any(mark in name for name in named for mark in UNREAD_MARKS):
+        permission("deny", "Push refusé : sa destination dépend d'une variable, d'une substitution ou d'une "
+                           "expression que le garde n'évalue pas. Écrire la branche (`git push origin <branche>`) "
+                           "ou `git push origin HEAD`.")
 
 
-def check_git_push(args: list[str], directory: Path | None, known: str | None) -> None:
+def check_git_push(args: list[str], push: Place, shell: Place) -> None:
     args = without_redirections(args)
     if any(a == "--force" or a.startswith("--force=") or (re.fullmatch(r"-[a-zA-Z]+", a) and "f" in a) for a in args):
         permission("deny", "Push forcé refusé : les branches partagées ne se réécrivent pas. "
@@ -150,30 +168,32 @@ def check_git_push(args: list[str], directory: Path | None, known: str | None) -
             if RELEASE_TAG.match(target):
                 permission("deny", "Suppression d'un tag de release refusée : les tags vX.Y.Z sont immuables.")
     positional = positional_arguments(args)
-    refspecs = [spec.lstrip("+") for spec in positional[1:]]
+    refspecs = [collapsed_expansions(spec.lstrip("+")) for spec in positional[1:]]
     check_destinations_are_read(positional[:1], refspecs)
     if any(a in ("--all", "--mirror", "--branches") for a in args) or ":" in refspecs:
         permission("deny", "Push de toutes les branches refusé : il inclut main. Nommer la branche thématique.")
     for spec in refspecs:
-        destination = spec.split(":", 1)[1] if ":" in spec else spec
-        if destination in ("HEAD", "@") or "$" in destination or "`" in destination:
-            destination = source_branch(directory, known)
+        destination = spec.rsplit(":", 1)[-1]  # une branche ne contient pas de `:`, une source citée le peut
         short = destination.removeprefix("refs/").removeprefix("heads/")
+        if short == SHELL_BRANCH:
+            short = source_branch(*shell)
+        elif destination in ("HEAD", "@"):
+            short = source_branch(*push)
         if short in PROTECTED_BRANCHES:
             permission("deny", f"Push direct vers {short} refusé : passer par une branche thématique et une PR "
                                "(ruleset « Protect main »).")
     if not refspecs and "--tags" not in args:
-        branch = source_branch(directory, known)
+        branch = source_branch(*push)
         if branch in PROTECTED_BRANCHES:
             permission("deny", f"La branche courante est {branch} : pousser depuis une branche thématique "
                                "(docs/, ci/, fix/, feat/, refactor/, build/, sec/, chore/) puis ouvrir une PR.")
 
 
-def check_git(sub: str, rest: list[str], words: list[str], directory: Path | None, known: str | None) -> None:
+def check_git(sub: str, rest: list[str], words: list[str], push: Place, shell: Place) -> None:
     if UNKNOWN in sub:
         permission("ask", "La sous-commande de git est une variable ou un splat que le garde ne lit pas. Confirmer.")
     elif sub == "push":
-        check_git_push(rest, directory, known)
+        check_git_push(rest, push, shell)
     elif sub in ("commit", "merge", "rebase", "cherry-pick", "revert", "pull"):
         if "--no-verify" in rest or (sub == "commit" and "-n" in rest):
             permission("deny", "--no-verify refusé : les hooks ne se contournent pas.")
@@ -208,9 +228,14 @@ def new_branch(words: list[str], sub: str, rest: list[str]) -> str | None:
     if sub not in NEW_BRANCH_OPTIONS or "--" in rest[:-1]:  # `checkout -- fichier` ne change pas de branche
         return None
     for option, name in zip(rest, rest[1:]):
-        if option in NEW_BRANCH_OPTIONS[sub] and not any(c in name for c in ("$", "`", UNKNOWN)):
+        if option in NEW_BRANCH_OPTIONS[sub] and not any(c in name for c in (*UNREAD_MARKS, SHELL_BRANCH)):
             return name
     return ""
+
+
+def fixed_branch(directory: Path | None, created: str | None, created_in: Path | None) -> str | None:
+    """La branche que la commande a fixée pour `directory`, au sens de `source_branch`."""
+    return created if created == "" or (directory and directory == created_in) else None
 
 
 def check_command(command: str, cwd: str, powershell: bool) -> None:
@@ -234,8 +259,9 @@ def check_command(command: str, cwd: str, powershell: bool) -> None:
             if words[0] == "git":
                 sub, rest, target = parse_git(words, directory, msys)
                 target = None if redirected else target
-                known = created if created == "" or (target and target == created_in) else None
-                check_git(sub, rest, words, target, known)
+                shell = None if redirected else directory
+                check_git(sub, rest, words, (target, fixed_branch(target, created, created_in)),
+                          (shell, fixed_branch(shell, created, created_in)))
             check_gh(words)
             branch = new_branch(words, sub, rest)
             if branch is not None:
