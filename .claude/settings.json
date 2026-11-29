@@ -1,4 +1,23 @@
 {
+  "extraKnownMarketplaces": {
+    "archgate": {
+      "source": {
+        "source": "git",
+        "url": "https://plugins.archgate.dev/archgate.git"
+      }
+    },
+    "ai-toolkit-registry": {
+      "source": {
+        "source": "github",
+        "repo": "FTurleque/ai-toolkit-registry"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "archgate@archgate": true,
+    "code-supervisor@ai-toolkit-registry": true,
+    "openspec@ai-toolkit-registry": true
+  },
   "permissions": {
     "allow": [
       "Bash(git status*)",
