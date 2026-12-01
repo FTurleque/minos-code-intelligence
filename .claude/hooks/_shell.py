@@ -527,8 +527,6 @@ def powershell_command(words: list[str], separator: str, grouped: bool) -> Simpl
         words = ["popd"] if target is None else ["cd", target]
     elif name in UNFOLLOWED_CHANGES or re.fullmatch(r"[a-z]:", name):
         words = ["popd"]
-    elif UNKNOWN in words[0] and ["push"] in (words[1:2], words[3:4] if words[1:2] == ["-C"] else []):
-        words = ["git", *words[1:]]  # `& $git push` : le programme est jugé comme git
     else:
         words = canonical_program(words)
     return SimpleCommand(words, separator, grouped, redirects, moves)

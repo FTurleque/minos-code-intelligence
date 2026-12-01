@@ -14,10 +14,10 @@ Les auto-tests lancent le garde avec des événements JSON sur des dépôts temp
 
 ## 3. Destinations, variables et configuration (AUD-SEC-16)
 
-- [ ] 3.1 Rouge : cas des accolades, des motifs, du programme variable et de la sous-commande illisible, avec leurs cas acceptés ; vérifier les rouges
-- [ ] 3.2 Correction (D4) ; vérifier l'auto-test
-- [ ] 3.3 Rouge : cas de `-c` et `--config-env` (« Une configuration de ligne de commande qui redirige git demande confirmation ») ; vérifier le rouge
-- [ ] 3.4 Correction (D5) ; vérifier l'auto-test
+- [x] 3.1 Rouge : cas des accolades, des motifs, du programme variable et de la sous-commande illisible, avec leurs cas acceptés ; vérifier les rouges
+- [x] 3.2 Correction (D4) ; vérifier l'auto-test
+- [x] 3.3 Rouge : cas de `-c` et `--config-env` (« Une configuration de ligne de commande qui redirige git demande confirmation ») ; vérifier le rouge
+- [x] 3.4 Correction (D5) ; vérifier l'auto-test
 - [ ] 3.5 Preuve (D9) : rejouer les nouveaux cas avec des fins de ligne CRLF ; envoyer des commandes aléatoires au garde dans les deux shells sans aucune exception ; comparer la découpe PowerShell des cas ajoutés à celle de `[System.Management.Automation.Language.Parser]::ParseInput`
 
 ## 4. Contrat écrit (AUD-SEC-16)

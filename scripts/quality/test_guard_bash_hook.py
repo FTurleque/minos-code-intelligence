@@ -37,6 +37,19 @@ WRAPPERS = ("exec", "nohup", "nice -n 5", "nice --adjustment=5", "setsid", "stdb
             "env -i", "env -u X", "env --unset X", "env X=1", "sudo -u root", "sudo --user root", "sudo -Eu root",
             "sudo --user=root", "command -p", "time -p", "timeout -s KILL 60", "timeout --signal KILL 60", "timeout 60",
             "/usr/bin/env", "ENV", "env.exe", "rtk proxy", "env -i nohup nice -n 1", "exec -a nom")
+# Command-line configuration that asks for confirmation (the keys are compared whatever their case).
+CONFIGURATION_TO_CONFIRM = (
+    "git -c include.path=x push", "git -c url.a.pushInsteadOf=b push", "git -c core.hooksPath=x commit -m x",
+    "git -c alias.p=push p origin main", "git --config-env=alias.p=V p origin main",
+    "git --config-env alias.p=V p origin main", "git -c push.default=matching push",
+    "git -c remote.origin.mirror=true push origin", "git -c ALIAS.p=push p", "git -c Core.HooksPath=x status",
+    "git -c includeIf.gitdir:x.path=y status", "git -c includeif.gitdir:x.path=y status",
+)
+# Configuration that does not redirect git: a push-only key outside a push, or a harmless key.
+CONFIGURATION_WITHOUT_EFFECT = (
+    "git -c core.quotepath=false push origin fix/theme", "git -c push.default=current status",
+    "git -c remote.origin.url=x fetch", "git -c url.a.insteadOf=b ls-remote", "git -c user.name=x status",
+)
 # Wrapper options that change the directory of the command that carries them.
 DIRECTORY_CHANGES = ("env -C ailleurs", "env --chdir ailleurs", "env --chdir=ailleurs", "sudo -D ailleurs")
 
@@ -351,6 +364,52 @@ class CommandShapeTest(GuardCase):
         for command in CONFIRMATION_ONLY:
             self.asked(command, self.layout.tree)
 
+    def test_a_destination_with_braces_is_refused(self) -> None:
+        tree = self.layout.tree
+        for command in ("git push origin {main,x}", "git push origin refs/heads/ma{in,}", "git push {origin,main}",
+                        "git push origin @{-1}", "git push origin +{main,x}", "git push origin HEAD:ma{in,}"):
+            self.refused(command, tree)
+        self.accepted('git push origin "HEAD@{0}:refs/heads/fix/theme"', tree)
+        self.accepted('git push origin "@{u}:fix/theme"', tree)
+
+    def test_a_pattern_that_covers_main_is_refused(self) -> None:
+        tree = self.layout.tree
+        for command in ('git push origin "refs/heads/*:refs/heads/*"', 'git push origin "refs/*"', "git push origin mai?",
+                        'git push origin "+refs/heads/*:refs/heads/*"', "git push origin 'heads/[m]ain'",
+                        'git push origin "*"', 'git push origin "HEAD:refs/heads/ma*"'):
+            self.refused(command, tree)
+        for command in ('git push origin "refs/tags/*:refs/tags/*"', 'git push origin "refs/heads/fix/*:refs/heads/fix/*"',
+                        'git push origin "refs/heads/Main*:refs/heads/Main*"', "git push origin 'fix/th?me'"):
+            self.accepted(command, tree)
+
+    def test_a_program_held_by_a_variable_is_judged_as_git_when_it_pushes(self) -> None:
+        tree = self.layout.tree
+        for command in ("G=git; $G push origin main", '"$G" -C . push origin main', "$G --no-pager push origin main",
+                        "$G -c a=b push origin main", "$(which git) push origin main", "`which git` push origin main",
+                        "$G push --force origin fix/theme", "${GIT} push origin HEAD:main", '"$(which git)" push origin main'):
+            self.refused(command, tree)
+        self.refused("$G push", self.layout.root)
+        self.accepted("$G push origin fix/theme", tree)
+        self.accepted("$(which git) push origin fix/theme", tree)
+        for command in ('"$MVN" -q test', "$PYTHON run.py push", "$(which python) run.py push", "$G status", "$G -C . log",
+                        "$mode -eq push"):
+            self.accepted(command, tree)
+
+    def test_an_unreadable_subcommand_of_git_asks_for_confirmation(self) -> None:
+        tree = self.layout.tree
+        for command in ("S=push; git $S origin main", "git {push,origin,main}", 'git "$S" origin main',
+                        "git -C . $S origin main", "git $(echo push) origin fix/theme", "git `echo push` origin fix/theme"):
+            self.asked(command, tree)
+
+    def test_a_command_line_configuration_that_redirects_git_asks_for_confirmation(self) -> None:
+        tree = self.layout.tree
+        for command in CONFIGURATION_TO_CONFIRM:
+            self.asked(command, tree)
+        for command in CONFIGURATION_WITHOUT_EFFECT:
+            self.accepted(command, tree)
+        self.refused("git -c include.path=x push origin main", tree)
+        self.refused("git -c push.default=matching push --no-verify", tree)
+
 
 class DeferredConfirmationTest(unittest.TestCase):
     """The guard retains the first confirmation until the whole command is judged (`main` called directly)."""
@@ -557,6 +616,53 @@ class PowerShellMainFolderOnMainTest(GuardCase):
             self.refused(command, self.layout.tree)
         for command in CONFIRMATION_ONLY:
             self.asked(command, self.layout.tree)
+
+    def test_a_destination_with_braces_is_refused(self) -> None:
+        tree = self.layout.tree
+        for command in ("git push origin {main,x}", "git push origin refs/heads/ma{in,}", "git push {origin,main}",
+                        "git push origin @{-1}", "git push origin +{main,x}", "git push origin HEAD:ma{in,}"):
+            self.refused(command, tree)
+        self.accepted('git push origin "HEAD@{0}:refs/heads/fix/theme"', tree)
+        self.accepted("git push origin '@{u}:fix/theme'", tree)
+
+    def test_a_pattern_that_covers_main_is_refused(self) -> None:
+        tree = self.layout.tree
+        for command in ('git push origin "refs/heads/*:refs/heads/*"', 'git push origin "refs/*"', "git push origin mai?",
+                        "git push origin '+refs/heads/*:refs/heads/*'", "git push origin 'heads/[m]ain'",
+                        'git push origin "*"', 'git push origin "HEAD:refs/heads/ma*"'):
+            self.refused(command, tree)
+        for command in ('git push origin "refs/tags/*:refs/tags/*"', 'git push origin "refs/heads/fix/*:refs/heads/fix/*"',
+                        'git push origin "refs/heads/Main*:refs/heads/Main*"', "git push origin 'fix/th?me'"):
+            self.accepted(command, tree)
+
+    def test_a_program_held_by_a_variable_is_judged_as_git_when_it_pushes(self) -> None:
+        tree = self.layout.tree
+        for command in ("$G = 'git'; & $G push origin main", '& "$G" -C . push origin main',
+                        "& $G --no-pager push origin main", "& $G -c a=b push origin main",
+                        "& $(which git) push origin main", "& (Get-Command git) push origin main",
+                        "& $G push --force origin fix/theme", '& "$($G)" push origin main', "& ${env:GIT} push origin main",
+                        "& $G.Source push origin main"):
+            self.refused(command, tree)
+        self.refused("& $G push", self.layout.root)
+        self.accepted("& $G push origin fix/theme", tree)
+        self.accepted("& (Get-Command git) push origin fix/theme", tree)
+        for command in ('& "$MVN" -q test', "& $PYTHON run.py push", "& $G status", "& $G -C . log"):
+            self.accepted(command, tree)
+
+    def test_an_unreadable_subcommand_of_git_asks_for_confirmation(self) -> None:
+        tree = self.layout.tree
+        for command in ("$S = 'push'; git $S origin main", "git {push,origin,main}", 'git "$S" origin main',
+                        "git -C . $S origin main", "git $(Get-Date) origin fix/theme", "$a = 'push'; git @a"):
+            self.asked(command, tree)
+
+    def test_a_command_line_configuration_that_redirects_git_asks_for_confirmation(self) -> None:
+        tree = self.layout.tree
+        for command in CONFIGURATION_TO_CONFIRM:
+            self.asked(command, tree)
+        for command in CONFIGURATION_WITHOUT_EFFECT:
+            self.accepted(command, tree)
+        self.refused("git -c include.path=x push origin main", tree)
+        self.refused("git -c push.default=matching push --no-verify", tree)
 
     def test_crlf_line_endings_are_read_like_lf(self) -> None:
         tree = self.layout.tree
