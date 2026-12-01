@@ -129,21 +129,22 @@ Non applicable : une chaîne de contrôles linéaire.
 
 ## Documentation durable à mettre à jour
 
-`docs/developer/ai-configuration.md` (tableau des hooks, « Branche d'un push », « Outil PowerShell »), docstrings des trois fichiers ; dossier `garde-fous-d-agent.md` avec l'archivage.
+`docs/developer/ai-configuration.md` (tableau des hooks, « Branche d'un push », « Outil PowerShell », ligne de `guard_paths.py`) : fait (tâches 4.2 et 5.2). Docstrings de `guard_bash.py`, `_shell.py`, `_common.py` et `guard_paths.py` : faites. Restes nommés : dossier `garde-fous-d-agent.md` (`docs/architecture/diagrams/capacites/`), indexation et `## Documentation liée`, réécriture du « Purpose » provisoire, avec l'archivage (section « Workflow follow-up »). Suivi et constats de l'audit (`findings.*`, `ETAT-*`, `sprints*`) : tenus par l'auditeur, non touchés ici.
 
 ## Traçabilité
 
 | Exigence (capacité garde-fous-d-agent) | Scénario | Conception ou diagramme | Tâche | Test ou preuve |
 |---|---|---|---|---|
-| `git` et `gh` sont reconnus… | les trois | D2, D3 | 2.1, 2.2 | à écrire |
-| Une destination à accolades est refusée | les deux | D4 | 3.1, 3.2 | à écrire |
-| Un motif de destination qui couvre `main`… | les deux | D4 | 3.1, 3.2 | à écrire |
-| Un programme variable suivi de `push`… | les deux | D4 | 3.1, 3.2 | à écrire |
-| Une sous-commande de git illisible… | tous | D4 | 3.1, 3.2 | à écrire |
-| Une configuration de ligne de commande… | les deux | D5 | 3.3, 3.4 | à écrire |
-| Un refus l'emporte… | les deux | D6 | 1.1, 1.2 | à écrire |
-| La documentation des garde-fous… | les deux | D1, D8 | 4.1, 4.2 | à écrire |
-| Les réglages et les hooks de l'agent… | les deux | D7 | 5.1, 5.2 | à écrire |
+| `git` et `gh` sont reconnus… | les trois | D2, D3 | 2.1, 2.2 | `test_a_program_is_recognised_whatever_its_spelling`, `test_wrappers_and_their_options_do_not_hide_the_program`, `test_a_wrapper_that_changes_directory_makes_the_directory_of_its_command_unreadable` (Bash et PowerShell) |
+| Une destination à accolades est refusée | les deux | D4 | 3.1, 3.2 | `test_a_destination_with_braces_is_refused` (Bash et PowerShell) |
+| Un motif de destination qui couvre `main`… | les deux | D4 | 3.1, 3.2 | `test_a_pattern_that_covers_main_is_refused` (Bash et PowerShell) |
+| Un programme variable suivi de `push`… | les deux | D4 | 3.1, 3.2 | `test_a_program_held_by_a_variable_is_judged_as_git_when_it_pushes` (Bash et PowerShell) |
+| Une sous-commande de git illisible… | tous | D4 | 3.1, 3.2 | `test_an_unreadable_subcommand_of_git_asks_for_confirmation` (Bash et PowerShell) |
+| Une configuration de ligne de commande… | les deux | D5 | 3.3, 3.4 | `test_a_command_line_configuration_that_redirects_git_asks_for_confirmation` (Bash et PowerShell) |
+| Un refus l'emporte… | les deux | D6 | 1.1, 1.2 | `test_a_refusal_wins_over_a_confirmation` (Bash et PowerShell), `DeferredConfirmationTest` |
+| La documentation des garde-fous… | les deux | D1, D8 | 4.1, 4.2 | `DocumentationTest` (`test_the_documentation_names_every_wrapper_and_the_unfollowed_writings`, `test_a_documentation_without_a_wrapper_is_refused_by_naming_it`, `test_a_documentation_without_an_unfollowed_term_is_refused_by_naming_it`) ; `git grep -n eval`, `xargs`, `MCP` sur la page |
+| Les réglages et les hooks de l'agent… | les deux | D7 | 5.1, 5.2 | `scripts/quality/test_claude_hooks_worktree.py` : `test_protected_files_ask_in_the_main_folder_and_in_a_tree`, `test_the_files_of_the_agent_guards_are_matched_whatever_their_case`, `test_ordinary_files_pass` |
+| Preuve du garde qui lit du shell (D9, sans exigence propre) | — | D9 | 3.5 | `test_the_new_cases_keep_their_decision_with_crlf_line_endings` (Bash et PowerShell), `PowerShellReadingTest`, `RandomCommandsTest` |
 
 ## Questions ouvertes
 

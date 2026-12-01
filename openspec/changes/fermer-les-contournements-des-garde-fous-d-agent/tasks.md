@@ -33,9 +33,9 @@ Les auto-tests lancent le garde avec des événements JSON sur des dépôts temp
 
 ## 6. Clôture
 
-- [ ] 6.1 Mettre à jour la matrice de traçabilité du design avec les noms réels des cas
-- [ ] 6.2 `check-ci-wiring.py`, `check-single-execution.py`, `python .claude/scripts/run_gates.py` et `openspec validate --all --strict`
-- [ ] 6.3 Lister les documents à mettre à jour avant archivage ; vérifier que chacun est fait ou nommé comme reste
+- [x] 6.1 Mettre à jour la matrice de traçabilité du design avec les noms réels des cas
+- [x] 6.2 `check-ci-wiring.py`, `check-single-execution.py`, `python .claude/scripts/run_gates.py` et `openspec validate --all --strict`
+- [x] 6.3 Lister les documents à mettre à jour avant archivage ; vérifier que chacun est fait ou nommé comme reste
 - [ ] 6.4 Constater le job `invariants` vert sous la CI (Linux)
 
 ## Workflow follow-up
