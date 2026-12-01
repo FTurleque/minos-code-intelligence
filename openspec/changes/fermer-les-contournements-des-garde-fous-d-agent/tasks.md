@@ -27,8 +27,8 @@ Les auto-tests lancent le garde avec des événements JSON sur des dépôts temp
 
 ## 5. Chemins protégés (AUD-SEC-16)
 
-- [ ] 5.1 Rouge : ajouter `.claude/settings.json`, `.claude/settings.local.json` et `.claude/hooks/guard_bash.py` à `PROTECTED` de `scripts/quality/test_claude_hooks_worktree.py`, et un cas accepté `.claude/rules/exemple.md` ; vérifier le rouge
-- [ ] 5.2 Correction : règle de `guard_paths.py` (D7) ; vérifier l'auto-test ; compléter la ligne de `guard_paths.py` dans `ai-configuration.md`
+- [x] 5.1 Rouge : ajouter `.claude/settings.json`, `.claude/settings.local.json` et `.claude/hooks/guard_bash.py` à `PROTECTED` de `scripts/quality/test_claude_hooks_worktree.py`, et un cas accepté `.claude/rules/exemple.md` ; vérifier le rouge
+- [x] 5.2 Correction : règle de `guard_paths.py` (D7) ; vérifier l'auto-test ; compléter la ligne de `guard_paths.py` dans `ai-configuration.md`
 - [ ] 5.3 **(manuelle)** Dans une session neuve, tenter d'éditer `.claude/hooks/guard_bash.py` et constater la demande de confirmation
 
 ## 6. Clôture
