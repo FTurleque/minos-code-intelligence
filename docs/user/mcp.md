@@ -419,12 +419,12 @@ Pour retirer les intégrations gérées par le setup, préférer le wrapper cano
 Version de développement courante :
 
 ```text
-1.3.0-SNAPSHOT
+1.4.0-SNAPSHOT
 ```
 
 ```powershell
 $env:MINOS_HOME = 'N:\minos-data'
-java -jar .\target\minos-code-intelligence-1.3.0-SNAPSHOT-all.jar mcp
+java -jar .\target\minos-code-intelligence-1.4.0-SNAPSHOT-all.jar mcp
 ```
 
 Pour activer le sémantique local :
@@ -432,13 +432,13 @@ Pour activer le sémantique local :
 ```powershell
 $env:MINOS_SEMANTIC_PROVIDER = 'local-hash'
 minos.cmd index my-project
-java -jar .\target\minos-code-intelligence-1.3.0-SNAPSHOT-all.jar mcp
+java -jar .\target\minos-code-intelligence-1.4.0-SNAPSHOT-all.jar mcp
 ```
 
 Le point d'entrée direct reste disponible :
 
 ```powershell
-java -cp .\target\minos-code-intelligence-1.3.0-SNAPSHOT-all.jar `
+java -cp .\target\minos-code-intelligence-1.4.0-SNAPSHOT-all.jar `
   com.minos.mcp.MinosMcpServer
 ```
 
@@ -490,7 +490,7 @@ Par conséquence, `minos_index_status` et `minos_project_structure` n'inspectent
 
 **Erreur interne et référence.** Un échec interne d'un tool répond `error: MINOS tool execution failed (ref 3f9a01cc)` : la référence (huit chiffres hexadécimaux, tirée au hasard) est aussi sur la ligne de stderr du serveur, qui nomme l'outil, la classe de l'exception, celle de sa cause racine et la première trame de code MINOS (`at=`), jamais le message ni un argument. Un client qui comparait la réponse à l'égalité doit la comparer au préfixe `error: MINOS tool execution failed`. La pile elle-même ne se garde que dans le journal privé, désactivé par défaut : voir [`diagnostic-d-un-echec-interne.md`](diagnostic-d-un-echec-interne.md).
 
-**Racine du projet.** `minos_project_structure` ne rend jamais le chemin absolu de la racine d'un projet (il révélerait le nom du compte local et l'arborescence du poste au modèle connecté) : `rootPath` reste présent, mais ne porte que le **nom du répertoire racine** (dernier segment, par exemple `typescript-modules`), ou `(filesystem root)` pour une racine de volume ; `rootAvailable` est inchangé. Limite : un client qui utilisait `rootPath` comme chemin obtient une valeur inutilisable, sans erreur ; il doit lire la racine par la CLI (`minos project inspect <projet> --format json`, qui garde le chemin absolu) ou par l'API Java. Cette limite figure aussi dans les notes de la prochaine version.
+**Racine du projet.** `minos_project_structure` ne rend jamais le chemin absolu de la racine d'un projet (il révélerait le nom du compte local et l'arborescence du poste au modèle connecté) : `rootPath` reste présent, mais ne porte que le **nom du répertoire racine** (dernier segment, par exemple `typescript-modules`), ou `(filesystem root)` pour une racine de volume ; `rootAvailable` est inchangé. Limite : un client qui utilisait `rootPath` comme chemin obtient une valeur inutilisable, sans erreur ; il doit lire la racine par la CLI (`minos project inspect <projet> --format json`, qui garde le chemin absolu) ou par l'API Java. Ce comportement est celui des versions 1.3.0 et suivantes.
 
 ### Analyses avancées
 

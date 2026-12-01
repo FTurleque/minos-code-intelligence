@@ -1,6 +1,6 @@
 # État courant — MINOS
 
-État produit revérifié le : **7 octobre 2026** ; mis à jour le **13 octobre 2026** (sprints 1 et 2 de l'audit du 10 octobre, sprint 3 en partie). Planification additionnelle : **5 octobre 2026**.
+État produit revérifié le : **7 octobre 2026** ; mis à jour le **13 octobre 2026** (sprints 1 et 2 de l'audit du 10 octobre, sprint 3 en partie). Planification additionnelle : **5 octobre 2026**. Releases revérifiées le : **1er décembre 2026**.
 
 Ce fichier est la synthèse autoritative de l'état produit courant. Les réconciliations détaillées antérieures restent archivées sous [`history/reconciliations/`](../history/reconciliations/). Une capacité présente sur une branche ou une PR n'est dite intégrée dans `main` qu'après merge ; le présent document décrit néanmoins les garanties du HEAD qui le contient afin qu'il reste exact avant et après fusion.
 
@@ -37,7 +37,7 @@ Les cinq changements du sprint 3 (« socle d'exécution supporté ») sont **fus
 
 - **Java 21 LTS** : le noyau, la CLI, le MCP, le stockage et les providers sont compilés pour Java 21 (enforcer `[21,22)`), les deux images partent d'`eclipse-temurin:21` sur Ubuntu 24.04, le runtime de l'installateur Windows est produit par le JDK 21 ; le plugin IntelliJ est en Java 21 aussi. La version est énoncée une fois (POM racine) et gardée par `check-toolchain-baseline.py` ; la politique de toolchain date la fin de support (GEN-0077). Une installation par jar demande un JDK 21.
 - **Node.js 24 LTS dans l'image Docker**, la même ligne que la distribution Windows ; l'inventaire de provenance lit les versions de .NET, Go, Rust et Node sur les binaires installés, et la qualification d'image les compare.
-- **Veille des dépendances livrées** : les deux verrous npm embarqués sont analysés par le gate OSV de chaque PR ; une veille hebdomadaire, non exigée, interroge une base d'avis pour le catalogue d'outils et le classpath de scip-java. Elle ne tournera qu'après la promotion vers `main`. L'avis sur guava du classpath de scip-java est corrigé par un forçage nominatif (ADR SEC-0080) ; aucune dérogation n'est en cours sur ce classpath.
+- **Veille des dépendances livrées** : les deux verrous npm embarqués sont analysés par le gate OSV de chaque PR ; une veille hebdomadaire, non exigée, interroge une base d'avis pour le catalogue d'outils et le classpath de scip-java. Elle tourne depuis `main`. L'avis sur guava du classpath de scip-java est corrigé par un forçage nominatif (ADR SEC-0080) ; aucune dérogation n'est en cours sur ce classpath.
 - **Notices et licences tierces** : le jar ombré et les images conservent les notices (agrégées) et un fichier de licence par dépendance ; `META-INF/LICENSE` est la licence de MINOS. Douze dépendances ne livrent aucun fichier de licence dans leur jar et ne sont couvertes que par le SBOM ; les outils non Maven de l'image sont hors périmètre.
 
 - **Image de requête séparée** : le plan de requête MCP et les amorçages tournent sur une image de 355 Mo (JRE et jar, aucun outil de compilation) ; l'indexation et les outils de provider gardent l'image complète. Une installation à une image reçoit la seconde à l'`Install` suivant.
@@ -60,7 +60,7 @@ Les huit changements du sprint 4 (« chemin de requête : ne plus relire le snap
 
 Mesures sur un index réel de ce dépôt (2026-10-15, produit sous Linux) : sur le code de production du reactor (snapshot de 114 Mo), une seconde lecture de la même vue passe de 2 chargements complets et environ 0,9 s à 1 chargement et environ 0,5 ms ; sur un index sémantique réel de 25 210 documents (`embeddinggemma`, PostgreSQL), synchroniser après une ligne modifiée passe de 10,4–10,9 s à 3,2–4,2 s et de 117–218 Mo à 33–55 Mo de journal, et une synchronisation sans changement de ≈ 11 s à ≈ 50 ms. Limites relevées par ces mesures : le reactor complet, tests compris, produit un snapshot de 300 Mo, sous la limite de persistance de 400 Mio ; l'indexation de ce dépôt ne retenait que `minos-app` (build de `minos-app` dans le `target/` racine, qui effaçait les fichiers intermédiaires de scip-java) : scip-java écrit désormais ces fichiers dans le répertoire du run et les 14 modules sont indexés ; le code de production complet dépasse le budget de vecteurs de la synchronisation sémantique. Détail et preuves : [`docs/project/audits/archive/2026-10-10/SUIVI.md`](../audits/archive/2026-10-10/SUIVI.md).
 
-## Audit 2026-10-10 — sprint 5 (2026-10-16, preuves de release en attente)
+## Audit 2026-10-10 — sprint 5 (2026-10-16, preuves relevées à la release 1.3.0)
 
 Les cinq changements du sprint 5 (« chaîne de release et d'approvisionnement ») sont **fusionnés dans `develop`** (PR #467, #468, #469, #470, #472) :
 
@@ -69,7 +69,7 @@ Les cinq changements du sprint 5 (« chaîne de release et d'approvisionnement �
 - **Release Windows** : les artefacts reçoivent une attestation de provenance GitHub. Les exécutables **ne sont pas signés** (risque accepté R-28 : aucun service de signature accessible au mainteneur ; révision au plus tard le 2027-10-24) ; le manifeste et le texte de la release le disent, avec la commande `gh attestation verify` ; quand la signature est exigée (variable `MINOS_REQUIRE_SIGNED_RELEASE`), le workflow échoue sur tout exécutable publié sans signature Authenticode valide et horodatée.
 - **Build Maven reproductible** : deux constructions du même commit donnent le même jar ombré, sous Linux d'une machine à l'autre ; toutes les versions de plugins sont épinglées. Un jar construit sous Windows diffère d'un jar Linux par les fins de ligne de 20 fichiers texte (aucune classe) : la reproductibilité vaut par plateforme.
 
-Reste à faire : relever, au prochain candidat de release, la construction du plugin par le wrapper, le zip du plugin attaché et l'attestation. Détail et preuves : [`docs/project/audits/archive/2026-10-10/SUIVI.md`](../audits/archive/2026-10-10/SUIVI.md).
+Le run de publication de la release 1.3.0 (`42756786543`) montre la construction du plugin par le wrapper Gradle, le zip du plugin attaché à la release et l'étape d'attestation réussie (voir [Release 1.3.0](#release-130)). Détail et preuves : [`docs/project/audits/archive/2026-10-10/SUIVI.md`](../audits/archive/2026-10-10/SUIVI.md).
 
 ## Audit 2026-10-10 — sprint 6 (2026-10-16)
 
@@ -193,7 +193,7 @@ Restes manuels : référence complète du banc sur la machine de référence (Po
 - **#224–#248** : campagne de confinement provider/filesystem, provenance, egress, installateur et Windows non-admin intégrée.
 - **#258/#260** : audit du 28 août 2026 — politique sécurité, Dependabot, CODEOWNERS futur, toolchain, couverture, confinement secrets/fingerprints, simplification des qualifications historiques et hardening exact-head intégrés dans la ligne `develop` auditée.
 - **Audit du 10 octobre 2026, sprints 1 à 9** : constats corrigés et intégrés dans `develop` (voir les sections dédiées ci-dessus).
-- Ligne de développement : **1.3.0-SNAPSHOT**.
+- Ligne de développement : **1.4.0-SNAPSHOT** (`<revision>` du `pom.xml`).
 - **Exploration de l'index sémantique** (ARCH-0082, changement `explorer-l-index-semantique-dans-un-navigateur`) : module `minos-explorer`, commande `minos explorer serve` (page locale en lecture seule, boucle locale, jeton de session), `SemanticExplorationApi` v1, lectures paginées du port vectoriel sur les deux stockages. Testé automatiquement sous Windows et Linux ; **parcours dans un navigateur partiel** (2026-11-14, Windows, navigateur intégré : 18 états sur 24 conformes ; non parcourus : provider indisponible, index obsolète, snapshot changé en cours, index absent, aucun document, message d'arrêt ; Linux non fait). Service Compose `minos-explorer` déclaré et **non qualifié** (relevé sur Docker Desktop avec un `MINOS_HOME` vide seulement ; sortie réseau du conteneur non coupée). Voir [`docs/user/semantic-explorer.md`](../../user/semantic-explorer.md).
 - **Carte 2D de l'index sémantique** (changement `projeter-l-index-semantique-en-2d`) : commandes `minos semantic projection prepare` et `status`, projection PCA en Java sans dépendance, calculée par la commande seule (lecture des vecteurs par lots sur les deux stockages, budget de mémoire, échantillon reproductible), cache fichier `semantic-projections/` publié atomiquement et lié à l'identité de l'index, deux routes HTTP en lecture, carte Canvas 2D dans la page. Testée automatiquement sous Windows ; Linux et PostgreSQL par la CI. **Qualification partielle** : états parcourus dans Chrome sous Windows le 2026-11-14 (15 lignes sur 15, 42 documents `local-hash`) ; mesures sous Windows sur des corpus synthétiques `local-hash` de 1 000 à 100 000 documents, rendu de 100 000 points dans Chrome compris ; seuils décidés par le propriétaire (préparation en 30 s au plus pour 25 000 documents). Non parcourus ni mesurés : Linux, les autres navigateurs, un index réel, PostgreSQL, un modèle appris ; carte en runtime Docker non supportée. UMAP, WebGL et 3D : non livrés, sans engagement.
 
@@ -243,7 +243,22 @@ La release **v1.2.0 est PUBLIÉE et immuable**.
 - couvre la remédiation d'audit `develop` (fuite de `RemoteMaterialization` sur échec d'acquisition du lease de réindexation distante, résolution PATH POSIX acceptant un fichier non exécutable, gates JaCoCo d'orchestration critique) et le rafraîchissement Dependabot (jackson, mcp-sdk, testcontainers, jgit, junit-jupiter, actions GitHub) promus vers `main` par les PR #259, #284 ;
 - setup Windows, distribution et plugin IntelliJ restent soumis aux gates OSV, provenance et **Plugin Verifier** applicables.
 
-Aucune release 1.3.0 n'est publiée à ce jour.
+## Release 1.3.0
+
+La release **MINOS v1.3.0** a été publiée le **10 novembre 2026**.
+
+```text
+v1.3.0 → 2631623029b0a87559cde4574317de615867de0e
+```
+
+La release **v1.3.0 est PUBLIÉE et immuable**.
+
+- URL : https://github.com/FTurleque/minos-code-intelligence/releases/tag/v1.3.0
+- publication : **16 assets**, soit **8 paires** artefact/checksum : setup Windows, distributions zip complète et lite, SBOM CycloneDX complet et lite, notices tierces complètes et lite, plugin IntelliJ ;
+- workflow de publication : `42756786543` (le job du Plugin Verifier IntelliJ et celui qui exige le plugin sur la release ont réussi) ;
+- provenance : GitHub porte une attestation pour chacun des huit artefacts, hors fichiers `.sha256` ; `gh attestation verify` sur un fichier téléchargé n'est pas relevé ici ;
+- les exécutables ne sont pas signés Authenticode (R-28) ;
+- contenu : les sprints 1 à 11 de l'audit du 10 octobre et la résorption de la dette d'architecture figée. L'explorateur de l'index sémantique, la carte 2D, le service pgAdmin et l'audit du 15 novembre sont **postérieurs au tag** : ils ne sont pas dans la 1.3.0.
 
 ## Répartition autoritative des gates CI
 
