@@ -1,6 +1,6 @@
 # Feuille de route — MINOS
 
-État produit revérifié le **7 octobre 2026**, mis à jour le **13 octobre 2026** (sprints 1 et 2 de l'audit du 10 octobre, sprint 3 en partie) ; planification additionnelle du **4 au 5 octobre 2026** : **C0 → M30 terminés et intégrés ; MINOS 1.0.1, 1.1.0 et 1.2.0 publiées ; hardening #113–#260, remédiation d'audit `develop` (PR #259, PR #272) et rafraîchissement Dependabot intégrés dans `main` (PR #284) ; 1.3.0-SNAPSHOT ouverte.**
+État produit revérifié le **7 octobre 2026**, mis à jour le **13 octobre 2026** (sprints 1 et 2 de l'audit du 10 octobre, sprint 3 en partie) ; planification additionnelle du **4 au 5 octobre 2026** : **C0 → M30 terminés et intégrés ; MINOS 1.0.1, 1.1.0, 1.2.0 et 1.3.0 publiées ; hardening #113–#260, remédiation d'audit `develop` (PR #259, PR #272) et rafraîchissement Dependabot intégrés dans `main` (PR #284) ; `pom.xml` en 1.3.0-SNAPSHOT.** Releases revérifiées le **1er décembre 2026**.
 
 Les versions historiques détaillées restent archivées sous [`history/reconciliations/`](../history/reconciliations/). L'état opérationnel courant est dans [`STATUS.md`](STATUS.md).
 
@@ -145,7 +145,7 @@ La **Release 1.0.1 est publiée** et reste immuable :
 - **10 assets** publiés ;
 - qualification incluant OSV, packaging et **Plugin Verifier**.
 
-Les releases 1.1.0 et 1.2.0 ont été publiées depuis (voir [`STATUS.md`](STATUS.md)) ; la ligne de développement courante est la `<revision>` du `pom.xml` (**1.3.0-SNAPSHOT**).
+Les releases 1.1.0, 1.2.0 et 1.3.0 ont été publiées depuis (voir [`STATUS.md`](STATUS.md)) ; la ligne de développement courante est la `<revision>` du `pom.xml` (**1.3.0-SNAPSHOT**).
 
 ## Suite
 
