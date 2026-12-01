@@ -1,5 +1,6 @@
 """A11 reading of the MinosApplication facade for check-module-boundaries.py: its public accessors, signatures,
-fields, nested types and wildcard imports, read from its source, and the surfaces reaching its composition root.
+throws clauses, class declaration, fields, nested types and wildcard imports, read from its source, and the surfaces
+reaching its composition root.
 
 This module is not a gate: check-module-boundaries.py imports it and runs its rules; its self-tests are
 the test_check_module_boundaries*.py files.
@@ -28,9 +29,11 @@ from module_boundary_sources import (
 # public method or constructor of the class body takes an engine type; the nested Builder, which customises the
 # composition, is out of the rule. The static returns (minos_application_static_engine_returns) and the wildcard imports
 # reaching the engine (minos_application_engine_wildcard_imports) are held at zero without a table too. Generic
-# members are read, bounds included, and neither annotations, the case of a name nor line breaks hide a member. No
-# public field is typed with an engine type or the composition root (minos_application_engine_fields), and the nested
-# Builder is the only public nested type (minos_application_public_nested_types). The services and use cases the facade
+# members are read, bounds included, and neither annotations, the case of a name nor line breaks hide a member. The
+# class declaration and the throws clauses are held at zero without a table too (minos_application_engine_declaration,
+# minos_application_engine_throws). No public field is typed with an engine type or the composition root
+# (minos_application_engine_fields), and the nested Builder is the only public nested type
+# (minos_application_public_nested_types). The services and use cases the facade
 # hands out are held on the surface side.
 MINOS_APPLICATION_ENGINE_ACCESSORS: dict[str, str] = {}
 
@@ -42,6 +45,8 @@ JAVA_IDENTIFIER = r"(?:[^\W\d]|\$)[\w$]*"
 # a method or a constructor, ';' or '=' for a field. The header itself is not matched against a list of the characters
 # a type may hold.
 HEADER_END = re.compile(r"[(;={}]")
+# The end of a signature past its parameters: the body of a method or constructor, or the semicolon of an abstract one.
+SIGNATURE_END = re.compile(r"[;{]")
 MEMBER_NAME = re.compile(r"(?<![\w$])" + JAVA_IDENTIFIER + r"(?=\s*$)")
 FIELD_NAME = re.compile(r"(?<![\w$])" + JAVA_IDENTIFIER + r"(?=(?:\s*\[\s*\])*\s*$)")
 # `class`, `interface`, `enum` are keywords and `record` cannot name a type, so one of them followed by a name declares
@@ -181,6 +186,25 @@ def parameter_declarations(code: str, open_parenthesis: int) -> list[str]:
     return [declaration.strip() for declaration in declarations if declaration.strip()]
 
 
+def signature_tail(code: str, open_parenthesis: int) -> str:
+    """The text between the parenthesis closing the parameters of the signature that opens at the given index and the
+    first '{' or ';' after it: the array brackets written after the parameters and the throws clause. An unbalanced
+    signature, or one without body or semicolon, fails the guard."""
+    depth = 0
+    for index in range(open_parenthesis, len(code)):
+        if code[index] == "(":
+            depth += 1
+        elif code[index] == ")":
+            depth -= 1
+            if depth == 0:
+                stopper = SIGNATURE_END.search(code, index)
+                if stopper is None:
+                    break
+                return code[index + 1:stopper.start()]
+    fail("A11 unbalanced MinosApplication signature")
+    return ""
+
+
 IDENTIFIER = re.compile(JAVA_IDENTIFIER)
 
 
@@ -204,6 +228,8 @@ def minos_application_source(root: Path, group: str) -> Path:
 
 
 COMPOSITION_ROOT_TYPE = re.compile(r"\bMinosApplicationComposer\b")
+# The class keyword and name of the facade: its declaration runs from there to the opening brace of the body.
+FACADE_CLASS = re.compile(r"(?<![\w$.])class\s+MinosApplication(?![\w$])")
 
 
 def without_annotations(code: str) -> str:
@@ -371,6 +397,56 @@ def minos_application_engine_parameters(root: Path = ROOT, group_id: str | None 
     return found
 
 
+def facade_declaration(code: str) -> str | None:
+    """The declaration of the MinosApplication class in code, from after its name to the opening brace of its body: type
+    parameters and their bounds, extends, implements and permits. None when the class or the brace is not found."""
+    declared = FACADE_CLASS.search(code)
+    brace = code.find("{", declared.end()) if declared else -1
+    return code[declared.end():brace] if brace >= 0 else None
+
+
+def minos_application_engine_declaration(root: Path = ROOT, group_id: str | None = None) -> list[str]:
+    """A11 / AUD-ARC-19 — the minos-engine types, relative to the groupId, and MinosApplicationComposer that the
+    declaration of the MinosApplication class names: a type parameter, a bound, extends, implements or permits. The
+    declaration is read as one block up to the body, so a clause added later is read too. Read from the source; empty
+    when the source is missing (minos_application_accessors fails closed on it); a source whose class declaration is
+    not found fails the guard."""
+    group = group_id or repository_group_id(root)
+    code = minos_application_code(root, group)
+    if code is None:
+        return []
+    declaration = facade_declaration(code)
+    if declaration is None:
+        source = minos_application_source(root, group)
+        fail("A11 cannot read the declaration of MinosApplication: class MinosApplication, or the opening brace of its "
+             f"body, is not found in {source.relative_to(root).as_posix()}")
+    types = engine_type_reader(root, group, code)(declaration)
+    if COMPOSITION_ROOT_TYPE.search(declaration):
+        types.append("application.MinosApplicationComposer")
+    return types
+
+
+def minos_application_engine_throws(root: Path = ROOT, group_id: str | None = None) -> list[tuple[str, str]]:
+    """A11 / AUD-ARC-19 — the minos-engine types, relative to the groupId, and MinosApplicationComposer that the
+    throws clause of a public method (instance or static) or constructor of the MinosApplication class body names:
+    (method, type). The text read runs from the parenthesis closing the parameters to the body, so the array brackets
+    written after the parameters are read with it. The nested Builder is out of the rule. Read from the source; empty
+    when the source is missing (minos_application_accessors fails closed on it)."""
+    group = group_id or repository_group_id(root)
+    code = minos_application_code(root, group)
+    if code is None:
+        return []
+    engine_types_in = engine_type_reader(root, group, code)
+    found = []
+    for member in public_members(code, "MinosApplication"):
+        tail = signature_tail(code, member.open_parenthesis)
+        types = engine_types_in(tail)
+        if COMPOSITION_ROOT_TYPE.search(tail):
+            types.append("application.MinosApplicationComposer")
+        found += [(member.name, engine_type) for engine_type in types]
+    return found
+
+
 COMPOSITION_ROOT_USE = re.compile(r"\bcompositionRoot\s*\(|::\s*compositionRoot\b|\bMinosApplicationComposers?\b")
 
 
@@ -385,7 +461,16 @@ def check_minos_application_accessors(root: Path = ROOT, group_id: str | None = 
     as returned and taken; a member is read whatever its annotations, the case of its name and its line breaks, and an
     unreadable header fails. A type brought in by a static import counts like an imported one. MinosApplication has no
     wildcard import, static or not, of a minos-engine package or type. No public field is typed with a minos-engine type
-    or the composition root, and no nested type other than the Builder is public. Comments and literals are ignored."""
+    or the composition root, and no nested type other than the Builder is public. The declaration of the class (type
+    parameters and their bounds, extends, implements, permits: minos_application_engine_declaration) and the end of the
+    signature of each public method and constructor, from the parenthesis closing the parameters to the body (throws
+    clause, array brackets written after the parameters: minos_application_engine_throws) name no minos-engine type nor
+    the composition root, held at zero without a table; a class declaration that is not found fails the guard.
+    Comments and literals are ignored.
+
+    Limits of this source reading, not supported: a method inherited from an interface, a member type inherited and
+    named without an import, an identifier holding a character the compiler ignores, and a type named by an annotation
+    (annotations are removed before any reading; minos-engine declares no annotation type)."""
     listed = MINOS_APPLICATION_ENGINE_ACCESSORS if listed is None else listed
     accessors = minos_application_accessors(root, group_id)
     problems = []
@@ -410,6 +495,12 @@ def check_minos_application_accessors(root: Path = ROOT, group_id: str | None = 
     problems += [f"MinosApplication.{name} is public and takes parameter {parameter} of type {engine_type}; keep it "
                  "package-private (tests reach it through MinosApplicationTestAccess)"
                  for name, parameter, engine_type in minos_application_engine_parameters(root, group_id)]
+    problems += [f"the declaration of MinosApplication names {engine_type}; its type parameters, bounds, extends, "
+                 "implements and permits name no minos-engine type nor the composition root"
+                 for engine_type in minos_application_engine_declaration(root, group_id)]
+    problems += [f"MinosApplication.{name} is public and declares throws {engine_type}; keep it package-private "
+                 "(tests reach it through MinosApplicationTestAccess)"
+                 for name, engine_type in minos_application_engine_throws(root, group_id)]
     problems += [f"MinosApplication.{name} is a public field of type {field_type}; keep it package-private (tests reach "
                  "it through MinosApplicationTestAccess)"
                  for name, field_type in minos_application_engine_fields(root, group_id)]
