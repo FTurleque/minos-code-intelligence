@@ -6,6 +6,10 @@ chaque séparateur coupe, quitte à voir une commande là où il n'y a que du te
 interrogent la branche courante (`CURRENT_BRANCH_QUERIES`) valent `SHELL_BRANCH` ; les variables et les autres
 substitutions restent écrites, `$` ou accent grave compris.
 
+Dans les deux shells, la même table `WRAPPERS` donne les enveloppes lues devant `git` et `gh` (avec leurs options),
+et le programme est reconnu par son nom de fichier (`program_name`) : chemin, casse et `.exe` ne comptent pas.
+Les autres lanceurs (`eval`, `xargs`, alias, fonctions, `bash -c`) ne sont pas suivis.
+
 En PowerShell, `\\` est un caractère ordinaire et l'accent grave échappe. Le contenu des `( )`, `{ }`, `$( )`,
 `@( )` et `@{ }` est lu comme des commandes, avant celle qui les porte ; les chaînes, les here-strings et les
 commentaires n'en sont pas, sauf les `$( )` d'une chaîne entre guillemets doubles et le corps d'une here-string

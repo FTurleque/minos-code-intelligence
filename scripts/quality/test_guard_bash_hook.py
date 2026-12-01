@@ -870,6 +870,45 @@ class RandomCommandsTest(unittest.TestCase):
                                   f"{command!r}")
 
 
+DOCUMENTATION = HOOK.parents[2] / "docs" / "developer" / "ai-configuration.md"
+# What the documentation says the guard does not follow: each term is written in the page.
+UNFOLLOWED_TERMS = ("eval", "xargs", "MCP")
+
+
+def documentation_gaps(text: str) -> list[str]:
+    """What the documentation text omits: the name of a wrapper of the guard in backticks, a listed limit."""
+    wrappers = load_shell().WRAPPERS
+    gaps = [f"enveloppe `{name}` non nommée entre accents graves" for name in wrappers if f"`{name}`" not in text]
+    return gaps + [f"limite `{term}` non écrite" for term in UNFOLLOWED_TERMS if term not in text]
+
+
+class DocumentationTest(unittest.TestCase):
+    """The documentation lists what the guard judges, and says that anything else is not followed."""
+
+    def test_the_documentation_names_every_wrapper_and_the_unfollowed_writings(self) -> None:
+        self.assertEqual([], documentation_gaps(DOCUMENTATION.read_text(encoding="utf-8")))
+
+    @staticmethod
+    def complete_text() -> str:
+        """A documentation text that omits nothing."""
+        return " ".join([*(f"`{name}`" for name in load_shell().WRAPPERS), *UNFOLLOWED_TERMS])
+
+    def test_a_complete_text_has_no_gap(self) -> None:
+        self.assertEqual([], documentation_gaps(self.complete_text()))
+
+    def test_a_documentation_without_a_wrapper_is_refused_by_naming_it(self) -> None:
+        for name in load_shell().WRAPPERS:
+            with self.subTest(wrapper=name):
+                gaps = documentation_gaps(self.complete_text().replace(f"`{name}`", name))
+                self.assertEqual([f"enveloppe `{name}` non nommée entre accents graves"], gaps)
+
+    def test_a_documentation_without_an_unfollowed_term_is_refused_by_naming_it(self) -> None:
+        for term in UNFOLLOWED_TERMS:
+            with self.subTest(term=term):
+                gaps = documentation_gaps(self.complete_text().replace(term, ""))
+                self.assertEqual([f"limite `{term}` non écrite"], gaps)
+
+
 class SettingsWiringTest(unittest.TestCase):
     def test_the_guard_is_wired_to_both_shells(self) -> None:
         settings = json.loads((HOOK.parents[1] / "settings.json").read_text(encoding="utf-8"))

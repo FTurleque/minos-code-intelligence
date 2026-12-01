@@ -1,11 +1,18 @@
 """PreToolUse (Bash, PowerShell) : garde-fous de gouvernance Git et GitHub de MINOS.
 
-Refuse : push forcé, push qui met à jour `main` (destination `main`, ou push sans destination nommée ou vers
-`HEAD` depuis `main`), contournement des hooks (`--no-verify`, signature désactivée), `gh pr merge --admin`,
-suppression ou déplacement d'un tag de release (les tags `vX.Y.Z` sont immuables, jamais retaguées),
-suppression d'une release.
+Refuse : push forcé, push qui met à jour `main` (destination `main`, motif de destination qui peut la désigner,
+destination illisible, ou push sans destination nommée ou vers `HEAD` depuis `main`), contournement des hooks
+(`--no-verify`, signature désactivée), `gh pr merge --admin`, suppression ou déplacement d'un tag de release (les
+tags `vX.Y.Z` sont immuables, jamais retaguées), suppression d'une release.
 Demande confirmation : `git reset --hard`, `git clean`, `git push --force-with-lease`,
-`git checkout -- .` / `git restore .` (travail local perdu).
+`git checkout -- .` / `git restore .` (travail local perdu), sous-commande de git illisible, configuration de
+ligne de commande (`-c`, `--config-env`) qui définit un alias, une inclusion, un dossier de hooks ou un réglage de
+push. Un refus l'emporte sur une confirmation de la même commande : la première confirmation est retenue et
+émise après le jugement de toute la commande.
+
+Le programme est reconnu par son nom de fichier (`git`, `gh` et les enveloppes de `_shell.WRAPPERS`, quels que
+soient le chemin, la casse et `.exe`). Un programme tenu par une variable ou une substitution, dont la
+sous-commande est `push`, est jugé comme `git push`.
 
 La branche d'un push est celle du dossier où la commande s'exécute : le `cwd` de l'événement, modifié par les
 `cd` en tête de commande et par `git -C`, ou la branche que la commande crée avant lui dans une chaîne `&&`.
@@ -18,7 +25,8 @@ destination est une variable, une substitution, un splat ou une expression est r
 interrogations de la branche courante (`git branch --show-current`, `git rev-parse --abbrev-ref HEAD`) valent
 la branche du dossier du shell, même quand `git -C` désigne un autre dossier pour le push.
 
-Tout le reste passe. Voir docs/developer/ai-configuration.md.
+Le garde juge ce qui est énuméré ici et dans docs/developer/ai-configuration.md ; tout le reste passe, sans
+être suivi (`eval`, alias, fonctions, `xargs`, substitutions de commande, configuration git déjà en place).
 """
 from __future__ import annotations
 

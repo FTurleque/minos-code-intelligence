@@ -22,8 +22,8 @@ Les auto-tests lancent le garde avec des événements JSON sur des dépôts temp
 
 ## 4. Contrat écrit (AUD-SEC-16)
 
-- [ ] 4.1 Rouge : cas qui exige dans `docs/developer/ai-configuration.md` le nom entre accents graves de chaque enveloppe du garde, la vérification recevant le texte en paramètre pour éprouver le refus ; vérifier qu'il échoue
-- [ ] 4.2 Documentation : réécrire le tableau des hooks, « Branche d'un push » et « Outil PowerShell » (D1, D8) et les docstrings ; vérifier le cas de 4.1 et les trois commandes du scénario « Limite non écrite »
+- [x] 4.1 Rouge : cas qui exige dans `docs/developer/ai-configuration.md` le nom entre accents graves de chaque enveloppe du garde, la vérification recevant le texte en paramètre pour éprouver le refus ; vérifier qu'il échoue
+- [x] 4.2 Documentation : réécrire le tableau des hooks, « Branche d'un push » et « Outil PowerShell » (D1, D8) et les docstrings ; vérifier le cas de 4.1 et les trois commandes du scénario « Limite non écrite »
 
 ## 5. Chemins protégés (AUD-SEC-16)
 
