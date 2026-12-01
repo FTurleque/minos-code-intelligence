@@ -964,6 +964,15 @@ class RandomCommandsTest(unittest.TestCase):
     )
     COMMANDS = 1500
 
+    def judge(self, guard, command: str, cwd: str, powershell: bool) -> None:
+        """Judge one command; the guard ending the process is a decision, any other exception fails the test."""
+        guard.CONFIRMATIONS.clear()
+        try:
+            with contextlib.suppress(SystemExit), contextlib.redirect_stdout(io.StringIO()):
+                guard.check_command(command, cwd, powershell)
+        except Exception as error:
+            self.fail(f"{type(error).__name__}: {error} ({'PowerShell' if powershell else 'Bash'}) {command!r}")
+
     def test_no_command_makes_the_guard_raise_in_either_shell(self) -> None:
         guard = load_guard()
         rng = random.Random(20261201)
@@ -973,15 +982,7 @@ class RandomCommandsTest(unittest.TestCase):
                 for _ in range(self.COMMANDS):
                     command = "".join(rng.choice(self.PIECES) + rng.choice(("", " ", " ", " ", "\t"))
                                       for _ in range(rng.randint(1, 14)))
-                    guard.CONFIRMATIONS.clear()
-                    try:
-                        with contextlib.redirect_stdout(io.StringIO()):
-                            guard.check_command(command, cwd, powershell)
-                    except SystemExit:
-                        pass  # a decision: the process ends
-                    except Exception as error:  # noqa: BLE001 - any exception is the defect under test
-                        self.fail(f"{type(error).__name__}: {error} ({'PowerShell' if powershell else 'Bash'}) "
-                                  f"{command!r}")
+                    self.judge(guard, command, cwd, powershell)
 
 
 DOCUMENTATION = HOOK.parents[2] / "docs" / "developer" / "ai-configuration.md"
