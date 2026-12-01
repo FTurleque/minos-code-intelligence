@@ -9,8 +9,8 @@ Les auto-tests lancent le garde avec des événements JSON sur des dépôts temp
 
 ## 2. Reconnaissance du programme (AUD-SEC-16)
 
-- [ ] 2.1 Rouge : cas de chemin, casse, suffixe, `gh`, enveloppes et leurs options, enveloppe qui change de dossier (dont `env -C ailleurs make test && git push` accepté), en Bash et en PowerShell (« `git` et `gh` sont reconnus quelle que soit l'écriture du programme ») ; vérifier qu'ils passent à tort
-- [ ] 2.2 Correction : normalisation et table partagée par `bash_commands` et `powershell_command` dans `_shell.py` (D2, D3) ; vérifier l'auto-test, les cas acceptés compris
+- [x] 2.1 Rouge : cas de chemin, casse, suffixe, `gh`, enveloppes et leurs options, enveloppe qui change de dossier (dont `env -C ailleurs make test && git push` accepté), en Bash et en PowerShell (« `git` et `gh` sont reconnus quelle que soit l'écriture du programme ») ; vérifier qu'ils passent à tort
+- [x] 2.2 Correction : normalisation et table partagée par `bash_commands` et `powershell_command` dans `_shell.py` (D2, D3) ; vérifier l'auto-test, les cas acceptés compris
 
 ## 3. Destinations, variables et configuration (AUD-SEC-16)
 

@@ -29,6 +29,16 @@ REFUSAL_AFTER_CONFIRMATION = (
     "git push origin main && git reset --hard",
 )
 CONFIRMATION_ONLY = ("git push --force-with-lease origin fix/theme", "git reset --hard")
+# Spellings of the program that name the same file as `git` or `gh`.
+PROGRAM_SPELLINGS = ("/usr/bin/git push origin main", "GIT push origin main", "git.exe push origin main",
+                     "./git push origin main", "/usr/bin/gh pr merge 12 --admin", "GH.exe pr merge 12 --admin")
+# Wrappers listed by the guard, with their options, placed before `git`.
+WRAPPERS = ("exec", "nohup", "nice -n 5", "nice --adjustment=5", "setsid", "stdbuf -oL", "stdbuf -o L", "winpty",
+            "env -i", "env -u X", "env --unset X", "env X=1", "sudo -u root", "sudo --user root", "sudo -Eu root",
+            "sudo --user=root", "command -p", "time -p", "timeout -s KILL 60", "timeout --signal KILL 60", "timeout 60",
+            "/usr/bin/env", "ENV", "env.exe", "rtk proxy", "env -i nohup nice -n 1", "exec -a nom")
+# Wrapper options that change the directory of the command that carries them.
+DIRECTORY_CHANGES = ("env -C ailleurs", "env --chdir ailleurs", "env --chdir=ailleurs", "sudo -D ailleurs")
 
 
 def load_guard():
@@ -304,6 +314,37 @@ class CommandShapeTest(GuardCase):
                         'git push origin fix/theme > "$journal" 2>&1', "git push origin fix/theme; echo $?"):
             self.accepted(command, self.layout.tree)
 
+    def test_a_program_is_recognised_whatever_its_spelling(self) -> None:
+        tree = self.layout.tree
+        for command in PROGRAM_SPELLINGS:
+            self.refused(command, tree)
+        self.refused(r"'C:\Program Files\Git\cmd\git.exe' push origin main", tree)
+        self.refused(r'"C:\Program Files\Git\cmd\git.exe" push origin main', tree)
+        self.refused("/usr/bin/git -C . push origin main", tree)
+        self.accepted("/usr/bin/git push origin fix/theme", tree)
+        self.accepted("GIT.exe push origin fix/theme", tree)
+        self.accepted("/usr/bin/gh pr list", tree)
+
+    def test_wrappers_and_their_options_do_not_hide_the_program(self) -> None:
+        tree = self.layout.tree
+        for wrapper in WRAPPERS:
+            self.refused(f"{wrapper} git push origin main", tree)
+            self.refused(f"{wrapper} /usr/bin/git push origin main", tree)
+            self.refused(f"{wrapper} gh pr merge 12 --admin", tree)
+            self.accepted(f"{wrapper} git push origin fix/theme", tree)
+        self.refused("sudo -u git git push origin main", tree)
+        self.accepted("sudo -u git ls -la", tree)
+        self.accepted("env -u git echo git push origin main", tree)
+
+    def test_a_wrapper_that_changes_directory_makes_the_directory_of_its_command_unreadable(self) -> None:
+        tree, root = self.layout.tree, self.layout.root
+        for wrapper in DIRECTORY_CHANGES:
+            self.refused(f"{wrapper} git push", tree)
+            self.accepted(f"{wrapper} git push origin fix/theme", tree)
+            self.accepted(f"{wrapper} make test && git push", tree)
+        self.accepted("env -C ailleurs make test && git push", tree)
+        self.refused("env -C ailleurs make test && git push", root)
+
     def test_a_refusal_wins_over_a_confirmation(self) -> None:
         for command in REFUSAL_AFTER_CONFIRMATION:
             self.refused(command, self.layout.tree)
@@ -478,6 +519,38 @@ class PowerShellMainFolderOnMainTest(GuardCase):
         for command in ("git reset --hard", "git status; if ($?) { git clean -fd }", "git restore ."):
             with self.subTest(command=command):
                 self.assertEqual("ask", self.decision(command, tree))
+
+    def test_a_program_is_recognised_whatever_its_spelling(self) -> None:
+        tree = self.layout.tree
+        for command in PROGRAM_SPELLINGS:
+            self.refused(command, tree)
+            self.refused("& " + command, tree)
+        self.refused("& 'C:\\Program Files\\Git\\cmd\\git.exe' push origin main", tree)
+        self.refused("& 'C:\\Program Files\\Git\\cmd\\GIT.EXE' -C . push origin main", tree)
+        self.refused("C:\\Git\\cmd\\git.exe push origin main", tree)
+        self.accepted("/usr/bin/git push origin fix/theme", tree)
+        self.accepted("GIT.exe push origin fix/theme", tree)
+        self.accepted("/usr/bin/gh pr list", tree)
+
+    def test_wrappers_and_their_options_do_not_hide_the_program(self) -> None:
+        tree = self.layout.tree
+        for wrapper in WRAPPERS:
+            self.refused(f"{wrapper} git push origin main", tree)
+            self.refused(f"& {wrapper} git push origin main", tree)
+            self.refused(f"{wrapper} git.exe push origin main", tree)
+            self.refused(f"{wrapper} gh pr merge 12 --admin", tree)
+            self.accepted(f"{wrapper} git push origin fix/theme", tree)
+        self.refused("sudo -u git git push origin main", tree)
+        self.accepted("sudo -u git ls -la", tree)
+
+    def test_a_wrapper_that_changes_directory_makes_the_directory_of_its_command_unreadable(self) -> None:
+        tree, root = self.layout.tree, self.layout.root
+        for wrapper in DIRECTORY_CHANGES:
+            self.refused(f"{wrapper} git push", tree)
+            self.accepted(f"{wrapper} git push origin fix/theme", tree)
+            self.accepted(f"{wrapper} make test; git push", tree)
+        self.accepted("env -C ailleurs make test && git push", tree)
+        self.refused("env -C ailleurs make test && git push", root)
 
     def test_a_refusal_wins_over_a_confirmation(self) -> None:
         for command in REFUSAL_AFTER_CONFIRMATION:

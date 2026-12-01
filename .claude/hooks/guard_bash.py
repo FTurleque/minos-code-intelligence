@@ -256,7 +256,7 @@ def check_command(command: str, cwd: str, powershell: bool) -> None:
     at_head = True
     msys = not powershell  # `/n/depot` désigne n:/depot en Git Bash seulement
     commands = powershell_commands(command) if powershell else bash_commands(command)
-    for words, separator, grouped, redirects_git in commands:
+    for words, separator, grouped, redirects_git, moves in commands:
         at_head = at_head and not grouped
         redirected = redirected or redirects_git
         if words[:1] in (["cd"], ["pushd"], ["popd"]):
@@ -266,7 +266,8 @@ def check_command(command: str, cwd: str, powershell: bool) -> None:
             at_head = False
             sub, rest, target = "", [], directory
             if words[0] == "git":
-                sub, rest, target = parse_git(words, directory, msys)
+                # A wrapper option that changes the directory leaves this command's directory unknown (its own only).
+                sub, rest, target = parse_git(words, None if moves else directory, msys)
                 target = None if redirected else target
                 shell = None if redirected else directory
                 check_git(sub, rest, words, (target, fixed_branch(target, created, created_in)),
