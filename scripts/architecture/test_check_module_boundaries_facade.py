@@ -556,5 +556,132 @@ class MinosApplicationAccessorRatchetTest(MinosApplicationTreeTestCase):
         self.assertNotIn("registry.ProjectPathMappings", RATCHETS.ENGINE_TYPES_NAMED_BY_SURFACE["minos-cli"])
 
 
+class MinosApplicationDeclarationRuleTest(MinosApplicationTreeTestCase):
+    """A11 — the declaration of MinosApplication and the throws clauses of its public members name no engine type
+    (AUD-ARC-19)."""
+
+    REGISTRY = ("com.minos.registry.ProjectRegistry",)
+    FAILURE = ("com.minos.io.IndexingFailure",)
+
+    def setUp(self):
+        super().setUp()
+        self.write("minos-engine", "com.minos.registry", "ProjectRegistry", "public interface ProjectRegistry { }")
+        self.write("minos-engine", "com.minos.io", "IndexingFailure", "public class IndexingFailure extends Exception { }")
+
+    def check_accessors(self):
+        return _MODULE.check_minos_application_accessors(self.root, "com.minos", listed={})
+
+    def declared(self, declaration, members="", imports=REGISTRY):
+        """MinosApplication whose declaration, up to the opening brace of its body, is written as given."""
+        self.write("minos-application", "com.minos.application", "MinosApplication",
+                   f"{declaration} {{\n{members}\n}}", list(imports))
+
+    def with_members(self, members, imports=FAILURE):
+        self.declared("public final class MinosApplication implements AutoCloseable", members, imports)
+
+    def test_an_engine_type_in_the_declaration_of_the_class_is_refused(self):
+        variants = (
+            "public final class MinosApplication<T extends ProjectRegistry> implements AutoCloseable",
+            "public final class MinosApplication<T extends java.util.Map<String, ProjectRegistry>> implements AutoCloseable",
+            "public final class MinosApplication<T, U extends T & ProjectRegistry> implements AutoCloseable",
+            "public class MinosApplication extends ProjectRegistry",
+            "public final class MinosApplication implements AutoCloseable, ProjectRegistry",
+            "public final class MinosApplication implements java.util.function.Supplier<ProjectRegistry>",
+            "public sealed class MinosApplication permits ProjectRegistry",
+            "@Tag(v = {1, 2}) public final class MinosApplication implements @Marker(\"x\") ProjectRegistry",
+            "public final class MinosApplication\n        implements AutoCloseable,\n        ProjectRegistry",
+        )
+        for declaration in variants:
+            with self.subTest(declaration=declaration):
+                self.declared(declaration)
+                self.refused(self.check_accessors, "A11", "declaration of MinosApplication", "registry.ProjectRegistry")
+
+    def test_an_engine_type_in_the_declaration_written_in_another_form_is_refused(self):
+        qualified = "com.minos.registry.ProjectRegistry"
+        forms = {"qualified": qualified, f"escape": f"{escaped('P')}rojectRegistry",
+                 **{form: written for form, written in cut_around_dots(qualified).items()}}
+        for form, written in forms.items():
+            with self.subTest(form=form):
+                imports = self.REGISTRY if form == "escape" else ()
+                self.declared(f"public final class MinosApplication implements AutoCloseable, {written}", imports=imports)
+                self.refused(self.check_accessors, "A11", "declaration of MinosApplication", "registry.ProjectRegistry")
+
+    def test_the_composition_root_in_the_declaration_is_refused(self):
+        self.declared("public final class MinosApplication implements "
+                      "java.util.function.Supplier<MinosApplicationComposer>", imports=())
+        self.refused(self.check_accessors, "A11", "declaration of MinosApplication", "MinosApplicationComposer")
+
+    def test_a_declaration_cut_by_any_line_ending_is_read(self):
+        text = ("package com.minos.application;\n\nimport com.minos.registry.ProjectRegistry;\n\n"
+                "public final class MinosApplication\n    implements AutoCloseable,\n    ProjectRegistry {\n}\n")
+        for name, ending in (("CRLF", "\r\n"), ("LF", "\n"), ("CR", "\r")):
+            with self.subTest(ending=name):
+                self.declared("public final class MinosApplication")
+                FACADE.minos_application_source(self.root, "com.minos").write_bytes(
+                    text.replace("\n", ending).encode("utf-8"))
+                self.refused(self.check_accessors, "A11", "declaration of MinosApplication", "registry.ProjectRegistry")
+
+    def test_a_declaration_without_an_engine_type_is_accepted(self):
+        for declaration in ("public final class MinosApplication implements AutoCloseable",
+                            "public final class MinosApplication<T extends Comparable<T>> implements AutoCloseable",
+                            "public final class MinosApplication",
+                            "@Tag(v = {1}) public final class MinosApplication implements @Marker AutoCloseable"):
+            with self.subTest(declaration=declaration):
+                self.declared(declaration, "    public void close() { }")
+                self.assertEqual(0, self.check_accessors())
+
+    def test_a_class_declaration_that_cannot_be_found_fails_closed(self):
+        for body in ("public final class Other implements AutoCloseable {\n}",
+                     "public final class MinosApplicationFactory { }",
+                     "// public final class MinosApplication { }\nfinal class Other { }",
+                     "public final class MinosApplication implements AutoCloseable"):
+            with self.subTest(body=body):
+                self.write("minos-application", "com.minos.application", "MinosApplication", body)
+                self.refused(self.check_accessors, "A11", "declaration of MinosApplication", "not found")
+
+    def test_a_throws_clause_naming_an_engine_type_is_refused(self):
+        variants = (
+            ("    public void leak() throws IndexingFailure { }", "MinosApplication.leak"),
+            ("    public static void leak() throws IndexingFailure { }", "MinosApplication.leak"),
+            ("    public MinosApplication() throws IndexingFailure { }", "MinosApplication.MinosApplication"),
+            ("    public int leak()[] throws IndexingFailure { return null; }", "MinosApplication.leak"),
+            ("    public void leak(@Tag(v = 1) String name, java.util.List<String> more) throws IndexingFailure { }",
+             "MinosApplication.leak"),
+            ("    public <T> void leak(T value) throws java.io.IOException, IndexingFailure { }", "MinosApplication.leak"),
+            ("    public void leak()\n            throws\n            IndexingFailure { }", "MinosApplication.leak"),
+            ("    public void leak() throws com.minos.io.IndexingFailure { }", "MinosApplication.leak"),
+            ("    public void leak() throws @Marker IndexingFailure { }", "MinosApplication.leak"),
+            ("    public void leak() throws com . minos .\n io . IndexingFailure { }", "MinosApplication.leak"),
+            ("    public void leak() throws " + escaped("I") + "ndexingFailure { }", "MinosApplication.leak"),
+        )
+        for members, method in variants:
+            with self.subTest(members=members):
+                self.with_members(members)
+                self.refused(self.check_accessors, "A11", method, "throws", "io.IndexingFailure")
+
+    def test_a_throws_clause_is_read_whatever_the_line_ending(self):
+        members = "    public void leak()\n        throws\n        IndexingFailure { }"
+        for name, ending in (("CRLF", "\r\n"), ("LF", "\n"), ("CR", "\r")):
+            with self.subTest(ending=name):
+                self.with_members(members)
+                source = FACADE.minos_application_source(self.root, "com.minos")
+                source.write_bytes(source.read_text(encoding="utf-8").replace("\n", ending).encode("utf-8"))
+                self.refused(self.check_accessors, "A11", "MinosApplication.leak", "io.IndexingFailure")
+
+    def test_the_jdk_the_builder_and_package_private_members_are_accepted(self):
+        self.with_members("    public void close() throws java.io.IOException { }\n"
+                          "    public void open(java.nio.file.Path home) throws java.io.IOException, InterruptedException { }\n"
+                          "    void internal() throws IndexingFailure { }\n"
+                          "    private void hidden() throws IndexingFailure { }\n"
+                          "    public static final class Builder {\n"
+                          "        public MinosApplication build() throws IndexingFailure { return null; }\n"
+                          "    }")
+        self.assertEqual(0, self.check_accessors())
+
+    def test_the_real_application_names_no_engine_type_in_its_declaration_or_throws_clauses(self):
+        self.assertEqual([], FACADE.minos_application_engine_declaration())
+        self.assertEqual([], FACADE.minos_application_engine_throws())
+
+
 if __name__ == "__main__":
     unittest.main()
