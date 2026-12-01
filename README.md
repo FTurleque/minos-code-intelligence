@@ -13,7 +13,7 @@ MINOS 1.0.1                      ✅ publiée le 9 août 2026 / immuable
 MINOS 1.1.0                      ✅ publiée le 27 août 2026 / immuable
 MINOS 1.2.0                      ✅ publiée le 31 août 2026 / immuable
 MINOS 1.3.0                      ✅ publiée le 10 novembre 2026 / immuable
-ligne de développement           1.3.0-SNAPSHOT (<revision> du pom.xml)
+ligne de développement           1.4.0-SNAPSHOT (<revision> du pom.xml)
 M29 #107                         ✅ CLOSED / PR #108 merged
 M30                              ✅ PR #110 + promotion #111 merged
 hardening #113/#117              ✅ merged
