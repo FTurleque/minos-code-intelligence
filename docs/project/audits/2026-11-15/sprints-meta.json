@@ -54,8 +54,8 @@
     },
     "ordre_interne": [],
     "statuts": {
-      "Fermé avec réserve": 6,
-      "Fermé": 2
+      "Fermé avec réserve": 4,
+      "Fermé": 4
     },
     "fermes": 8
   },
@@ -325,7 +325,32 @@
       "Faible": 8
     },
     "statuts": {
-      "Ouvert": 8
+      "Fermé": 4,
+      "Fermé avec réserve": 4
+    },
+    "fermes": 8
+  },
+  {
+    "numero": 13,
+    "titre": "Reprises de la vérification du 29/11",
+    "pourquoi": "Quatre défauts courts révélés après le sprint 12 : une limite de lecture du garde A11 (clause throws, en-tête de classe), deux restes de documentation (fabrique viaWsl retirée, suivi qui omet un changement archivé) et des garde-fous d'agent qui se contournent simplement ou ne se protègent pas eux-mêmes. Indépendants entre eux, de gravité Faible, sans effet sur le produit livré.",
+    "sortie": "A11 refuse un type du moteur dans throws et dans l'en-tête de classe, prouvé par une mutation rouge ; les documents courants et le suivi décrivent exactement les méthodes et les changements du HEAD ; le garde de push refuse les formes simples listées et les modifications de .claude/hooks et de settings.json demandent une confirmation.",
+    "constats": [
+      "AUD-ARC-19",
+      "AUD-QUA-13",
+      "AUD-QUA-14",
+      "AUD-SEC-16"
+    ],
+    "ordre_interne": [],
+    "charge_jours": [
+      1.0,
+      4
+    ],
+    "composition": {
+      "Faible": 4
+    },
+    "statuts": {
+      "Ouvert": 4
     },
     "fermes": 0
   }
