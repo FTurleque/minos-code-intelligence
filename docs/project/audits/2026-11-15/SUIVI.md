@@ -209,7 +209,7 @@ La colonne « Écart » décrit l'état au commit de la spécification.
 
 **Ordre d'implémentation conseillé.** `aligner-les-gardes-…` et `eprouver-l-assemblage-…` d'abord (aucun fichier partagé) ; puis `aligner-la-documentation-courante-…`, `lire-les-methodes-generiques-…`, et `retirer-les-nombres-…` en dernier, parce qu'il réécrit le dossier `frontieres-de-modules.md` où les deux précédents ajoutent une ligne à l'archivage.
 
-**Recouvrements.** Dossier `frontieres-de-modules.md` : `aligner-la-documentation-…`, `lire-les-methodes-…`, `retirer-les-nombres-…`, `eprouver-l-assemblage-…`. Dossier `controles-de-fusion.md` : `aligner-la-documentation-…` et `aligner-les-gardes-…`. Une seule exigence `MODIFIED` (`frontieres-de-modules` › « La table de rupture de la façade ne promet aucun remplaçant absent », `aligner-la-documentation-…`) ; les sept autres sont `ADDED`.
+**Recouvrements.** Dossier `frontieres-de-modules.md` : `aligner-la-documentation-…`, `lire-les-methodes-…`, `retirer-les-nombres-…`, `eprouver-l-assemblage-…`. Dossier `controles-de-fusion.md` : `aligner-la-documentation-…` et `aligner-les-gardes-…`. Parmi les cinq changements des constats, une seule exigence `MODIFIED` (`frontieres-de-modules` › « La table de rupture de la façade ne promet aucun remplaçant absent », `aligner-la-documentation-…`) ; les sept autres sont `ADDED`.
 
 **ADR.** Aucun créé. Planifiés en tâche : « Compliance and Enforcement » de GEN-0077 et BE-0065 (`aligner-les-gardes-…`) ; une ligne A11 ajoutée à la proposition de mise à jour d'ARCH-0087 déjà attendue du sprint 11 (`lire-les-methodes-…`).
 
@@ -244,6 +244,59 @@ La colonne « Écart » décrit l'état au commit de la spécification.
 > - Revue : une méthode héritée d'une interface, un type membre hérité nommé sans import et un identificateur contenant un caractère que le compilateur ignore échappent à la lecture de la source.
 
 **Reste.** La proposition ci-dessus, avec celle du sprint 11 (« Tâches manuelles »). Limites écrites dans les designs et non traitées : les trois cas de la dernière puce ; les règles Archgate compagnes d'ARCH-0068 lisent les déclarations `package` telles qu'elles sont écrites ; `FOREIGN_IMPORT` d'ARCH-0027 est ancré en début de ligne. Les preuves relevées dans les designs sont des exécutions sous Windows ; Linux n'y est pas mesuré.
+
+**Hors constat.** Les PR #839 à #852 comprennent un changement OpenSpec qui ne porte aucun constat, `viser-le-bon-auto-test-dans-les-scenarios-de-frontieres` (PR #844, archivé par la PR #848) : dix-neuf exigences `MODIFIED` de `frontieres-de-modules`, dont seul l'auto-test désigné par leurs scénarios change.
+
+| PR | Objet |
+|---|---|
+| #839 | Archivage des cinq changements du sprint 12 |
+| #840 | Lecture A11 de la façade isolée dans son module du garde de frontières |
+| #841 | Archivage des cinq changements de suite d'AUD-ARC-17 |
+| #842 | Garde de push : branche du dossier où le push s'exécute |
+| #843 | Gates de baseline et de fins de ligne factorisés |
+| #844 | Changement `viser-le-bon-auto-test-dans-les-scenarios-de-frontieres` |
+| #845 | Hooks : fichiers et sessions jugés dans leur arbre de travail |
+| #846 | Garde de push : commandes PowerShell |
+| #847 | Index des audits aligné et audit du 10 octobre archivé |
+| #848 | Archivage du changement de la PR #844 |
+| #849 | Hooks : audit en cours suivi, cache IntelliJ refusé |
+| #850 | Garde de push : variable ou substitution en destination refusée |
+| #851 | Restes documentaires de l'audit du 15 novembre (`STATUS.md`) |
+| #852 | Roadmap : états du chantier stockage et suivi |
+
+## Sprint 13 — Reprises de la vérification du 29/11 (spécifié le 2026-12-01 ; documentation implémentée en local, deux changements à implémenter)
+
+Quatre constats Faibles de la vérification du 29/11 ([`ETAT-2026-11-29.md`](ETAT-2026-11-29.md)), au commit `b635b9bd`. Chaque preuve a été relue ; les mutations d'A11 ont été rejouées sur des arbres temporaires et les écritures de push envoyées au garde depuis un dépôt temporaire, sans les exécuter. Non fait : build Maven, mesure sous Linux, prototype d'une correction. `openspec validate --all --strict` : 25 éléments sur 25 ; `run_gates.py --fast` : 30 sur 30. Contre-vérification indépendante (agent `minos-spec-verifier`) : sept points bloquants et des points mineurs, reportés dans les changements.
+
+| Constat | Changement OpenSpec | Statut | Écart constaté à l'analyse |
+|---|---|---|---|
+| AUD-ARC-19 | `lire-l-en-tete-et-les-throws-de-la-facade-dans-a11` | Spécifié | Neuf écritures passent A11 : les quatre de l'audit, `permits`, la racine de composition dans `implements`, `throws` d'une méthode statique, d'un constructeur et d'une méthode à crochets après les paramètres. |
+| AUD-QUA-13 | `aligner-la-documentation-courante-apres-le-sprint-12` | Implémenté en local, sans PR | La séquence du dossier de la voie WSL appelle aussi `viaWsl` ; six références `fichier:ligne` de ce dossier désignent un autre code. |
+| AUD-QUA-14 | idem | Implémenté en local, sans PR | Le changement omis vient de la PR #844 (archivé par la PR #848), non des PR #839 à #841. |
+| AUD-SEC-16 | `fermer-les-contournements-des-garde-fous-d-agent` | Spécifié | Au-delà de l'audit : une demande de confirmation masque un refus de la même commande (`--force-with-lease` vers `main`), un motif `refs/heads/*` passe, d'autres écritures du programme et d'autres enveloppes passent. |
+
+**Découpage et ordre.** Trois changements fusionnables : documentation, garde de frontières, garde-fous d'agent. `aligner-la-documentation-…` d'abord : sa PR versionne les fichiers du vérificateur auxquels les deux autres renvoient. Puis `lire-l-en-tete-…`, puis `fermer-les-contournements-…`.
+
+**Recouvrements.** Spécification `frontieres-de-modules` et son dossier : `aligner-la-documentation-…` et `lire-l-en-tete-…`, une exigence `ADDED` chacun. `SUIVI.md` : les mêmes. Aucune exigence `MODIFIED`. Capacité nouvelle : `garde-fous-d-agent`.
+
+**ADR.** Aucun créé. `lire-l-en-tete-…` complète la proposition de texte d'ARCH-0087.
+
+**Restes.** `aligner-la-documentation-…` : branche `docs/aligner-la-documentation-apres-le-sprint-12`, commit et PR à faire avec les fichiers du vérificateur ; à l'archivage, la ligne de traçabilité dans le dossier `frontieres-de-modules.md`. `lire-l-en-tete-…` et `fermer-les-contournements-…` : spécifiés, à implémenter.
+
+**Décision retenue.** AUD-QUA-13 : les fabriques retirées sont tenues par une commande de recherche rejouée à la clôture, sans gate.
+
+**Décisions en attente.**
+
+| Constat | Question | Recommandation du design |
+|---|---|---|
+| AUD-SEC-16 | Programme variable suivi de `push` en Bash : jugé comme git, ou confirmation | Jugé comme git, parité avec PowerShell ; `$DOCKER push org/img:main` devient refusé |
+| AUD-SEC-16 | Enveloppes au-delà de `exec` et `nohup`, clés de configuration jugées | Comme proposé |
+| AUD-SEC-16 | Capacité `garde-fous-d-agent` ou changement sans spécification | Capacité |
+| AUD-SEC-16 | Dépôt public : les écritures non suivies sont décrites avant le correctif | Fusionner spécification et correctif dans la même PR |
+
+**Tâches manuelles.** Confirmer l'entrée des fichiers du vérificateur dans la PR documentaire ; constater dans une session neuve la confirmation demandée pour éditer un garde-fou ; décider du texte d'ARCH-0087.
+
+**Hors constat, traité par la PR #859 (fusionnée le 2026-12-01).** `v1.3.0` est publiée depuis le 2026-11-10 ; `README.md`, `STATUS.md`, `ROADMAP.md` et `docs/user/` la présentent comme publiée, et le `pom.xml` porte `1.4.0-SNAPSHOT`. Le plugin IntelliJ ne suit pas cette ligne : sa version vient du workflow de release, sa valeur par défaut est `1.0.1-SNAPSHOT` (`minos-intellij/build.gradle.kts:37`). Restes hors constat, relus au HEAD `35beaced5` : `docs/user/release-notes/` ne contient pas de `1.3.0.md` ; `STATUS.md:324` et `ROADMAP.md:136` écrivent une base Temurin 25 pour le Dockerfile MCP local, qui part de Temurin 21 (`docker/Dockerfile.mcp:22`).
 
 ## Recouvrements entre changements
 
