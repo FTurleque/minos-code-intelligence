@@ -31,11 +31,15 @@ Sonde : événements JSON envoyés au garde depuis un dépôt temporaire sur une
 | `-c push.default=matching`, `-c remote.origin.mirror=true`, `-c remote.origin.push=HEAD:main` passent | audit : `-c alias` seul | sonde | D5 |
 | `xargs git push`, fonction, `case`, alias git configuré, `send-pack`, `subtree push` passent | audit | sonde | Non suivis, écrits (D8) |
 | L'audit propose de « demander confirmation » pour un programme variable et invoque la parité avec PowerShell, qui refuse un push vers `main` | `findings.json`, AUD-SEC-16 | `_shell.py:466-467` | Parité : jugé comme `git push` (D4) |
+| `gh pr -R x merge 12 --admin`, `gh pr --repo x merge 12 --admin`, `gh pr merge 12 --admin=true`, `gh release -R x delete v1.3.0` passent : `check_gh` lisait `words[1]`, `words[2]` et `--admin` par égalité | contre-vérification indépendante (revue du changement) | sonde au HEAD `63d95ba4e` | D10 |
+| `git push --mirro`, `--al`, `--no-veri`, `--force-w`, `git commit --no-verif`, `--no-gpg-s` passent : git accepte tout préfixe non ambigu d'une option longue, le garde lisait l'option entière | idem | sonde, `git push --mirro --dry-run` sur un remote inexistant | D10 |
+| `env -S`, `env -P`, `env -a`, `sudo -T/-r/-R/-C/-t/-U/-a`, `env --chd`, `sudo --chd`, `time -f/-o` passent : option avec valeur absente de la table, ou forme longue abrégée | idem | table `WRAPPERS` (`_shell.py:47`) | D3 complétée |
+| `git push origin ma` + saut de ligne échappé + `in`, `g{i,}t push origin main`, `{git,x} push …`, `/usr/bin/g*t push …` passent : la continuation était remplacée par une espace, un programme à motif n'était pas jugé | idem | `_shell.py:167`, `guard_bash.py:173` | D10 |
 | Le critère de sortie dit « refuse les formes simples listées » ; `eval` et les alias figurent aussi parmi les non suivis de l'action | `sprints-meta.json`, sprint 13 | `findings.json` | `eval` et `Set-Alias` non suivis, écrits (D8) |
 
 ## Exigences couvertes
 
-Capacité `garde-fous-d-agent` : D1 (documentation), D2 et D3 (reconnaissance), D4 (destinations, variables), D5 (configuration), D6 (refus prioritaire), D7 (chemins protégés).
+Capacité `garde-fous-d-agent` : D1 (documentation), D2, D3 et D10 (reconnaissance, options), D4 (destinations, variables), D5 (configuration), D6 (refus prioritaire), D7 (chemins protégés).
 
 ## Objectifs et non-objectifs
 
@@ -87,7 +91,7 @@ Non applicable : aucune lecture de disque ajoutée.
 
 ## Compatibilité, migration et retour arrière
 
-Commandes qui changent de décision hors des cas visés : `git push origin HEAD@{1}` sans destination (refusé ; git la rejette déjà), `command -v git push` sur `main` (refusé sans rien exécuter) ; en Bash, un programme variable suivi de `push` est jugé comme git : `$DOCKER push org/img:main` et `"$DOCKER" push "$IMAGE"` sont refusés, et écrire le nom du programme lève le refus (D4). Retour arrière : annulation du commit.
+Commandes qui changent de décision hors des cas visés : `git push origin HEAD@{1}` sans destination (refusé ; git la rejette déjà), `command -v git push` sur `main` (refusé sans rien exécuter) ; en Bash, un programme variable suivi de `push` est jugé comme git : `$DOCKER push org/img:main` et `"$DOCKER" push "$IMAGE"` sont refusés, et écrire le nom du programme lève le refus (D4) ; de même, un programme à motif suivi de `push` (`./scripts/*.sh push`) est refusé en Bash (D10). Retour arrière : annulation du commit.
 
 ## Diagrammes
 
@@ -99,7 +103,7 @@ Non applicable : une chaîne de contrôles linéaire.
 
 **D2 — Nom de fichier du programme.** [Décision] Dernier segment après `/` ou `\`, en minuscules, sans `.exe`, pour `git`, `gh` et les enveloppes, dans les deux shells.
 
-**D3 — Une seule table d'enveloppes pour les deux shells.** [Proposition] Ajouter `exec`, `nohup`, `nice`, `setsid`, `stdbuf`, `winpty`. PowerShell, qui ne lit aujourd'hui que `POWERSHELL_PREFIXES` (`_shell.py:45`), applique la même table ; sa sonde laisse passer `env`, `sudo`, `nohup` et `timeout` devant `git push origin main`. Sauter les options, et la valeur de celles listées, en forme courte, longue ou groupée (`env -u/--unset -C/--chdir`, `sudo -u/--user -g/--group -D/--chdir -h/--host -p/--prompt`, `nice -n/--adjustment`, `stdbuf -i -o -e`, `exec -a`, `timeout -s/--signal -k/--kill-after`, `time -p`). Une option qui change de dossier (`env -C`, `env --chdir`, `sudo -D`) rend illisible le dossier de la seule commande qui la porte : le drapeau `GIT_DIR`, qui vaut pour toute la suite de la ligne, n'est pas réutilisé. Alternative écartée : chercher le premier mot `git`, qui se trompe sur `sudo -u git`. `xargs` n'est pas une enveloppe : ses arguments viennent de l'entrée standard.
+**D3 — Une seule table d'enveloppes pour les deux shells.** [Proposition] Ajouter `exec`, `nohup`, `nice`, `setsid`, `stdbuf`, `winpty`. PowerShell, qui ne lit aujourd'hui que `POWERSHELL_PREFIXES` (`_shell.py:45`), applique la même table ; sa sonde laisse passer `env`, `sudo`, `nohup` et `timeout` devant `git push origin main`. Sauter les options, et la valeur de celles listées, en forme courte, longue ou groupée (`env -u/--unset -C/--chdir`, `sudo -u/--user -g/--group -D/--chdir -h/--host -p/--prompt`, `nice -n/--adjustment`, `stdbuf -i -o -e`, `exec -a`, `timeout -s/--signal -k/--kill-after`, `time -p`). Une option qui change de dossier (`env -C`, `env --chdir`, `sudo -D`) rend illisible le dossier de la seule commande qui la porte : le drapeau `GIT_DIR`, qui vaut pour toute la suite de la ligne, n'est pas réutilisé. Alternative écartée : chercher le premier mot `git`, qui se trompe sur `sudo -u git`. `xargs` n'est pas une enveloppe : ses arguments viennent de l'entrée standard. Table complétée par la contre-vérification : `env -S/--split-string -P -a/--argv0`, `sudo -C/--close-from -R/--chroot -r/--role -t/--type -T/--command-timeout -U/--other-user -a/--auth-type -c/--login-class`, `time -f/--format -o/--output`. Une forme longue peut être abrégée à tout préfixe d'une option énumérée (`--chd`), comme le fait getopt ; la valeur de `env -S` est lue comme la suite de la commande ; `sudo -R` rend le dossier illisible, comme `-D`. Seules les options énumérées sont lues : la limite est écrite dans la documentation (D1), qui liste les options.
 
 **D4 — Destination et programme illisibles.** [Décision] Accolades refusées dans les mots qui désignent la destination, après `collapsed_expansions`. Motif : refus s'il peut désigner `main`, `heads/main` ou `refs/heads/main` (`fnmatch` sensible à la casse). Programme variable ou substitution, même découpée en mots, dont la sous-commande lue par `parse_git` (options globales sautées) est `push` : jugé comme `git`, dans les deux shells. Alternative pour Bash : une simple confirmation, qui évite le faux refus de `$DOCKER push`. Recommandation : la parité, règle déjà en vigueur en PowerShell.
 
@@ -109,9 +113,11 @@ Non applicable : une chaîne de contrôles linéaire.
 
 **D7 — Chemins protégés.** [Décision] Une règle de confirmation `^\.claude/(hooks/|settings(\.local)?\.json$)`, sans casse (Windows). Les `permissions` de `settings.json` ne changent pas.
 
-**D8 — Non suivis, écrits.** [Décision] `eval`, `bash -c`, `cmd /c`, `Start-Process`, `Invoke-Expression`, alias et fonctions des deux shells, `xargs`, `find -exec`, `case`, scripts, `send-pack`, `subtree push`, `gh api`, alias et réglages de push déjà configurés, `GIT_CONFIG_*` ; en Bash, substitution de commande (`echo $(git push …)`, accents graves, `<( )`), redirection placée avant le programme, affectation par substitution devant la commande ; pour les fichiers protégés, écritures par le shell, par un outil MCP et réglages hors dépôt.
+**D8 — Non suivis, écrits.** [Décision] `eval`, `bash -c`, `cmd /c`, `Start-Process`, `Invoke-Expression`, alias et fonctions des deux shells, `xargs`, `find -exec`, `case`, scripts, `send-pack`, `subtree push`, `gh api`, alias et réglages de push déjà configurés, `GIT_CONFIG_*`, les enveloppes absentes de la table (`doas`, `ionice`, `chrt`, `script`…), `gh` tenu par une variable ou un motif, un programme à motif en PowerShell ; en Bash, substitution de commande (`echo $(git push …)`, accents graves, `<( )`), redirection placée avant le programme, affectation par substitution devant la commande ; pour les fichiers protégés, écritures par le shell, par un outil MCP et réglages hors dépôt.
 
 **D9 — Preuve d'un garde qui lit du shell.** [Décision] Rejeu en CRLF, comparaison de la découpe PowerShell à celle du langage, entrées aléatoires sans exception.
+
+**D10 — Options de `gh` et de `git`, programme à motif, continuation.** [Décision] `gh` : les options placées avant la sous-commande sont sautées (`-R` et `--repo` avec leur valeur, toute autre option seule), et `--admin=…` vaut `--admin`. `git` : une option longue qui est un préfixe d'une option jugée vaut cette option, préfixe ambigu compris (git le rejette de toute façon ; `--forc` est jugé `--force`, le plus fort) ; options jugées : celles de `push` (`--force`, `--force-with-lease`, `--no-verify`, `--delete`, `--all`, `--mirror`, `--branches`, `--tags`), `--no-verify` et `--no-gpg-sign`, `tag --delete/--force`, `reset --hard`, `clean --force`. Bash : un saut de ligne échappé joint les lignes sans espace (un nombre pair d'antislash ne l'échappe pas), et un programme qui contient `{`, `}`, `*`, `?` ou `[` (hors `[` et `[[`) est jugé comme un programme variable, donc comme `git` quand sa sous-commande est `push`. Alternative écartée pour les enveloppes : rendre illisible toute option inconnue ; l'option inconnue d'un vrai outil est rejetée par lui, la table complète suffit. En PowerShell, un programme à motif n'est pas suivi (écrit dans D8).
 
 ## Qualification des capacités
 
@@ -120,7 +126,7 @@ Non applicable : une chaîne de contrôles linéaire.
 ## Risques et compromis
 
 - [Faux refus qui bloque un travail légitime] → chaque refus nouveau a son cas accepté voisin.
-- [La protection des hooks demande confirmation pendant l'implémentation] → la tâche des chemins protégés vient en dernier.
+- [La protection des hooks demande confirmation pendant l'implémentation] → la tâche des chemins protégés vient en dernier (section 5, avant la contre-vérification de la section 6).
 - [Dépôt public : les écritures non suivies sont décrites] → fusionner la spécification et le correctif dans la même PR si le propriétaire le préfère ; le ruleset protège le serveur.
 
 ## Vérification
@@ -144,6 +150,8 @@ Non applicable : une chaîne de contrôles linéaire.
 | Un refus l'emporte… | les deux | D6 | 1.1, 1.2 | `test_a_refusal_wins_over_a_confirmation` (Bash et PowerShell), `DeferredConfirmationTest` |
 | La documentation des garde-fous… | les deux | D1, D8 | 4.1, 4.2 | `DocumentationTest` (`test_the_documentation_names_every_wrapper_and_the_unfollowed_writings`, `test_a_documentation_without_a_wrapper_is_refused_by_naming_it`, `test_a_documentation_without_an_unfollowed_term_is_refused_by_naming_it`) ; `git grep -n eval`, `xargs`, `MCP` sur la page |
 | Les réglages et les hooks de l'agent… | les deux | D7 | 5.1, 5.2 | `scripts/quality/test_claude_hooks_worktree.py` : `test_protected_files_ask_in_the_main_folder_and_in_a_tree`, `test_the_files_of_the_agent_guards_are_matched_whatever_their_case`, `test_ordinary_files_pass` |
+| `git` et `gh` sont reconnus… (options, abréviations, programme à motif, continuation : contre-vérification) | les trois | D3, D10 | 6.1, 6.2 | `test_the_options_of_gh_do_not_hide_the_subcommand`, `test_an_abbreviated_option_of_git_is_the_option`, `test_the_options_of_a_wrapper_do_not_hide_the_program` (Bash et PowerShell), `test_a_line_continuation_joins_the_words_it_cuts`, `test_a_program_written_as_a_pattern_is_judged_as_git_when_it_pushes` (Bash) |
+| La documentation des garde-fous… (options des enveloppes) | les deux | D1, D3 | 6.3 | `test_a_documentation_without_a_wrapper_option_is_refused_by_naming_it` |
 | Preuve du garde qui lit du shell (D9, sans exigence propre) | — | D9 | 3.5 | `test_the_new_cases_keep_their_decision_with_crlf_line_endings` (Bash et PowerShell), `PowerShellReadingTest`, `RandomCommandsTest` |
 
 ## Questions ouvertes

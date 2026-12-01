@@ -6,9 +6,11 @@ chaque séparateur coupe, quitte à voir une commande là où il n'y a que du te
 interrogent la branche courante (`CURRENT_BRANCH_QUERIES`) valent `SHELL_BRANCH` ; les variables et les autres
 substitutions restent écrites, `$` ou accent grave compris.
 
-Dans les deux shells, la même table `WRAPPERS` donne les enveloppes lues devant `git` et `gh` (avec leurs options),
-et le programme est reconnu par son nom de fichier (`program_name`) : chemin, casse et `.exe` ne comptent pas.
-Les autres lanceurs (`eval`, `xargs`, alias, fonctions, `bash -c`) ne sont pas suivis.
+Dans les deux shells, la même table `WRAPPERS` donne les enveloppes lues devant `git` et `gh` et leurs options
+énumérées (une option longue peut être abrégée à tout préfixe d'une option énumérée ; la valeur de `env -S` est
+lue comme la suite de la commande), et le programme est reconnu par son nom de fichier (`program_name`) : chemin,
+casse et `.exe` ne comptent pas. Les autres lanceurs (`eval`, `xargs`, alias, fonctions, `bash -c`) et les options
+absentes de la table ne sont pas suivis. En Bash, un saut de ligne échappé joint les deux lignes sans espace.
 
 En PowerShell, `\\` est un caractère ordinaire et l'accent grave échappe. Le contenu des `( )`, `{ }`, `$( )`,
 `@( )` et `@{ }` est lu comme des commandes, avant celle qui les porte ; les chaînes, les here-strings et les
@@ -35,21 +37,29 @@ class Wrapper(NamedTuple):
 
     valued: tuple[str, ...] = ()  # options that take a value (separate word, or attached for a short option)
     moves: tuple[str, ...] = ()  # valued options that change the directory of the wrapped command
+    splits: tuple[str, ...] = ()  # valued options whose value is a command line (`env -S`)
     positionals: int = 0  # arguments that precede the wrapped command
 
 
 # The one table for both shells. A program is matched by file name (`program_name`), so `/usr/bin/env`, `ENV`
 # and `env.exe` are all `env`. `xargs` is not a wrapper: its arguments come from the standard input.
+# Only the listed options are read; a long option may be abbreviated to any prefix of a listed one (`--chd`).
 WRAPPERS = {
-    "rtk": Wrapper(), "proxy": Wrapper(), "command": Wrapper(), "time": Wrapper(), "nohup": Wrapper(),
-    "setsid": Wrapper(), "winpty": Wrapper(), "exec": Wrapper(("-a",)),
+    "rtk": Wrapper(), "proxy": Wrapper(), "command": Wrapper(), "nohup": Wrapper(), "setsid": Wrapper(),
+    "winpty": Wrapper(), "exec": Wrapper(("-a",)),
+    "time": Wrapper(("-f", "--format", "-o", "--output")),
     "nice": Wrapper(("-n", "--adjustment")),
     "stdbuf": Wrapper(("-i", "-o", "-e", "--input", "--output", "--error")),
     "timeout": Wrapper(("-s", "--signal", "-k", "--kill-after"), positionals=1),
-    "env": Wrapper(("-u", "--unset", "-C", "--chdir"), moves=("-C", "--chdir")),
-    "sudo": Wrapper(("-u", "--user", "-g", "--group", "-D", "--chdir", "-h", "--host", "-p", "--prompt"),
-                    moves=("-D", "--chdir")),
+    "env": Wrapper(("-u", "--unset", "-C", "--chdir", "-S", "--split-string", "-P", "-a", "--argv0"),
+                   moves=("-C", "--chdir"), splits=("-S", "--split-string")),
+    "sudo": Wrapper(("-u", "--user", "-g", "--group", "-D", "--chdir", "-h", "--host", "-p", "--prompt",
+                     "-C", "--close-from", "-R", "--chroot", "-r", "--role", "-t", "--type",
+                     "-T", "--command-timeout", "-U", "--other-user", "-a", "--auth-type", "-c", "--login-class"),
+                    moves=("-D", "--chdir", "-R", "--chroot")),
 }
+PATTERN_MARKS = ("{", "}", "*", "?", "[")  # a program written with one of them is expanded by Bash before it runs
+CONTINUATION = re.compile(r"(?<!\\)((?:\\\\)*)\\\r?\n")  # a line break escaped by an odd run of backslashes
 GIT_REDIRECTED = re.compile(r"^GIT_(?:DIR|WORK_TREE)=")
 
 UNKNOWN = "\x00"  # variable ou expression PowerShell, connue à l'exécution seulement
@@ -154,7 +164,7 @@ def literal_split(command: str) -> list[tuple[str, str]]:
 
 def segments(command: str) -> list[tuple[str, str]]:
     """Commandes simples, chacune avec le séparateur qui la suit ("" pour la dernière)."""
-    command = command.replace("\\\n", " ").strip()
+    command = CONTINUATION.sub(r"\1", command).strip()  # Bash joins the two lines without a space
     command, other_heredoc = without_message_heredocs(command)
     unquoted = QUOTED.sub("", command)
     if command.startswith("(") and command.endswith(")") and unquoted.count("(") == unquoted.count(")") == 1:
@@ -179,29 +189,59 @@ def program_name(word: str) -> str:
     return re.split(r"[\\/]", word.lower())[-1].removesuffix(".exe")
 
 
-def skip_options(words: list[str], index: int, wrapper: Wrapper) -> tuple[int, bool]:
-    """The index after the options of a wrapper, and whether one of them changes the directory.
+def long_matches(name: str, options: tuple[str, ...]) -> list[str]:
+    """The listed long options that `name` designates: itself, or every one it is a prefix of."""
+    if name in options:
+        return [name]
+    return [option for option in options if option.startswith("--") and len(name) > 2 and option.startswith(name)]
 
-    A short option may be grouped (`-Eu root`) and carry its value attached (`-oL`) or in the next word.
+
+def split_command_line(value: str) -> list[str]:
+    try:
+        return shlex.split(value, posix=True)
+    except ValueError:
+        return value.split()
+
+
+def skip_options(words: list[str], index: int, wrapper: Wrapper) -> tuple[list[str], int, bool]:
+    """The words, the index after the options of a wrapper, and whether one of them changes the directory.
+
+    A short option may be grouped (`-Eu root`) and carry its value attached (`-oL`) or in the next word. A long
+    option may be abbreviated. The value of a command-line option (`env -S 'git push'`) replaces the option in
+    the returned words, so the command it holds is read like the words that follow.
     """
     moves = False
     while index < len(words) and len(words[index]) > 1 and words[index].startswith("-"):
         word = words[index]
+        start = index
         index += 1
         if word == "--":
             break
-        takes = hit = False
+        takes = hit = split = False
+        value = ""
         if word.startswith("--"):
-            name, equals, _ = word.partition("=")
-            takes, hit = name in wrapper.valued and not equals, name in wrapper.moves
+            name, equals, value = word.partition("=")
+            matches = long_matches(name, wrapper.valued)
+            takes = bool(matches) and not equals
+            hit = any(match in wrapper.moves for match in matches)
+            split = any(match in wrapper.splits for match in matches)
         else:
             for position, letter in enumerate(word[1:], 1):
                 if f"-{letter}" in wrapper.valued:
-                    takes, hit = position == len(word) - 1, f"-{letter}" in wrapper.moves
+                    value = word[position + 1:]
+                    takes = not value
+                    hit, split = f"-{letter}" in wrapper.moves, f"-{letter}" in wrapper.splits
                     break
+        if split:
+            if takes:
+                value = words[index] if index < len(words) else ""
+                index += 1
+            words = words[:start] + split_command_line(value) + words[index:]
+            index = start
+            continue
         index += takes
         moves = moves or hit
-    return index, moves
+    return words, index, moves
 
 
 def strip_wrappers(words: list[str], keywords: tuple[str, ...] = KEYWORDS) -> tuple[list[str], bool]:
@@ -216,7 +256,7 @@ def strip_wrappers(words: list[str], keywords: tuple[str, ...] = KEYWORDS) -> tu
         name = program_name(word)
         if name in WRAPPERS:
             wrapper = WRAPPERS[name]
-            index, moved = skip_options(words, index + 1, wrapper)
+            words, index, moved = skip_options(words, index + 1, wrapper)
             index += wrapper.positionals
             moves = moves or moved
         elif word.lower() in keywords or ASSIGNMENT_WORD.match(word):

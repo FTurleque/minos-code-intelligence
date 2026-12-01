@@ -11,8 +11,12 @@ push. Un refus l'emporte sur une confirmation de la même commande : la premièr
 émise après le jugement de toute la commande.
 
 Le programme est reconnu par son nom de fichier (`git`, `gh` et les enveloppes de `_shell.WRAPPERS`, quels que
-soient le chemin, la casse et `.exe`). Un programme tenu par une variable ou une substitution, dont la
-sous-commande est `push`, est jugé comme `git push`.
+soient le chemin, la casse et `.exe`). Un programme tenu par une variable ou une substitution, ou écrit en Bash
+avec un motif ou des accolades (`g*t`, `g{i,}t`), dont la sous-commande est `push`, est jugé comme `git push`.
+
+Les options sont lues ainsi : pour `gh`, celles qui précèdent la sous-commande sont sautées (`gh pr -R x merge`),
+et `--admin=…` vaut `--admin` ; pour `git`, une option longue qui est un préfixe d'une option jugée vaut cette
+option (`--mirro`, `--no-veri`, `--force-w`), préfixe ambigu compris.
 
 La branche d'un push est celle du dossier où la commande s'exécute : le `cwd` de l'événement, modifié par les
 `cd` en tête de commande et par `git -C`, ou la branche que la commande crée avant lui dans une chaîne `&&`.
@@ -36,7 +40,8 @@ from fnmatch import fnmatchcase
 from pathlib import Path
 
 from _common import PROTECTED_BRANCHES, current_branch, permission, read_event
-from _shell import SHELL_BRANCH, UNKNOWN, bash_commands, collapsed_expansions, powershell_commands
+from _shell import (PATTERN_MARKS, SHELL_BRANCH, UNKNOWN, bash_commands, collapsed_expansions,
+                    powershell_commands)
 
 Place = tuple[Path | None, str | None]  # arguments de `source_branch` : le dossier, la branche fixée
 UNREAD_MARKS = (UNKNOWN, "$", "`")  # variable, substitution ou expression laissée dans un mot
@@ -53,6 +58,16 @@ GIT_VALUE_OPTIONS = ("-c", "--namespace", "--config-env", "--attr-source")
 GIT_SHORT_OPTIONS = ("-C", "-c", "-p", "-P")  # short global options of git
 PUSH_VALUE_OPTIONS = ("-o", "--push-option", "--receive-pack", "--exec", "--repo")
 NEW_BRANCH_OPTIONS = {"switch": ("-c", "-C", "--create", "--force-create"), "checkout": ("-b", "-B")}
+GH_VALUE_OPTIONS = ("-R", "--repo")
+# The long options each judged subcommand of git is read for, strongest first: git accepts any unambiguous prefix
+# of a long option, so a prefix of one of them stands for it (an ambiguous prefix, which git rejects, too).
+NO_HOOK_OPTIONS = ("--no-verify", "--no-gpg-sign")
+JUDGED_LONG_OPTIONS = {
+    "push": ("--force", "--force-with-lease", "--no-verify", "--delete", "--all", "--mirror", "--branches", "--tags"),
+    "commit": NO_HOOK_OPTIONS, "merge": NO_HOOK_OPTIONS, "rebase": NO_HOOK_OPTIONS, "cherry-pick": NO_HOOK_OPTIONS,
+    "revert": NO_HOOK_OPTIONS, "pull": NO_HOOK_OPTIONS,
+    "tag": ("--delete", "--force"), "reset": ("--hard",), "clean": ("--force",),
+}
 
 
 CONFIRMATIONS: list[str] = []  # reason of the first retained confirmation: a command emits at most one
@@ -158,16 +173,33 @@ def parse_git(words: list[str], directory: Path | None, msys: bool,
 def as_git(words: list[str], msys: bool) -> list[str] | None:
     """The words as a `git` command, or None when the command is not judged as one.
 
-    A program held by a variable or a substitution (even one split into words) whose subcommand is `push` is
-    judged as `git`: the guard cannot read the program, and any other subcommand passes.
+    A program held by a variable or a substitution (even one split into words), or written as a Bash pattern
+    (`g*t`, `g{i,}t`), whose subcommand is `push` is judged as `git`: the guard cannot read the program, and any
+    other subcommand passes.
     """
     if words[0] == "git":
         return words
-    if any(mark in words[0] for mark in UNREAD_MARKS):
+    pattern = msys and words[0] not in ("[", "[[") and any(mark in words[0] for mark in PATTERN_MARKS)
+    if pattern or any(mark in words[0] for mark in UNREAD_MARKS):
         candidate = ["git", *words[option_value(words, 0, msys)[1]:]]
         if parse_git(candidate, None, msys, known_options_only=True)[0] == "push":
             return candidate
     return None
+
+
+def full_options(sub: str, args: list[str]) -> list[str]:
+    """The arguments with each abbreviated long option written as the judged option it is a prefix of."""
+    judged = JUDGED_LONG_OPTIONS.get(sub, ())
+    found: list[str] = []
+    for position, argument in enumerate(args):
+        if argument == "--":
+            return found + args[position:]
+        if argument.startswith("--") and judged:
+            name, equals, value = argument.partition("=")
+            name = name if name in judged else next((option for option in judged if option.startswith(name)), name)
+            argument = name + equals + value
+        found.append(argument)
+    return found
 
 
 def positional_arguments(args: list[str]) -> list[str]:
@@ -255,6 +287,7 @@ def check_configuration(sub: str, settings: list[str]) -> None:
 
 def check_git(sub: str, rest: list[str], words: list[str], settings: list[str], push: Place, shell: Place) -> None:
     check_configuration(sub, settings)
+    rest = full_options(sub, rest)
     if any(mark in sub for mark in (*UNREAD_MARKS, *BRACES)):
         confirm("La sous-commande de git est une variable, une substitution, un splat ou une expansion d'accolades "
                 "que le garde ne lit pas. Confirmer.")
@@ -276,10 +309,30 @@ def check_git(sub: str, rest: list[str], words: list[str], settings: list[str], 
         confirm("Restaurer tout l'arbre de travail perd les modifications locales. Confirmer.")
 
 
+def gh_form(words: list[str]) -> list[str]:
+    """`gh`, its command group and its subcommand, then the rest, the options placed before the subcommand removed.
+
+    `gh pr -R x merge 12` reads `gh pr merge 12`: `-R` and `--repo` take a value, any other option stands alone.
+    """
+    if words[:1] != ["gh"]:
+        return words
+    kept = ["gh"]
+    index = 1
+    while index < len(words) and len(kept) < 3:
+        word = words[index]
+        index += 1
+        if not word.startswith("-"):
+            kept.append(word)
+        elif word in GH_VALUE_OPTIONS:
+            index += 1
+    return kept + words[index:]
+
+
 def check_gh(words: list[str]) -> None:
+    """`words` in the form of `gh_form`."""
     if len(words) < 3 or words[0] != "gh":
         return
-    if words[1] == "pr" and words[2] == "merge" and "--admin" in words:
+    if words[1] == "pr" and words[2] == "merge" and any(w == "--admin" or w.startswith("--admin=") for w in words):
         permission("deny", "gh pr merge --admin refusé : le ruleset (checks exigés, branche à jour) ne se contourne pas.")
     if words[1] == "release" and words[2] in ("delete", "delete-asset", "edit", "upload"):
         permission("deny", "Les releases sont immuables : ne pas modifier ni supprimer une release publiée.")
@@ -330,6 +383,7 @@ def check_command(command: str, cwd: str, powershell: bool) -> None:
                 shell = None if redirected else directory
                 check_git(sub, rest, git_words, settings, (target, fixed_branch(target, created, created_in)),
                           (shell, fixed_branch(shell, created, created_in)))
+            words = gh_form(words)
             check_gh(words)
             branch = new_branch(words, sub, rest)
             if branch is not None:

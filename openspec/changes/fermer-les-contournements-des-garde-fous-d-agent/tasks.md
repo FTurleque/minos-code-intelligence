@@ -31,12 +31,18 @@ Les auto-tests lancent le garde avec des événements JSON sur des dépôts temp
 - [x] 5.2 Correction : règle de `guard_paths.py` (D7) ; vérifier l'auto-test ; compléter la ligne de `guard_paths.py` dans `ai-configuration.md`
 - [ ] 5.3 **(manuelle)** Dans une session neuve, tenter d'éditer `.claude/hooks/guard_bash.py` et constater la demande de confirmation
 
-## 6. Clôture
+## 6. Contre-vérification : options et écritures du programme (AUD-SEC-16)
 
-- [x] 6.1 Mettre à jour la matrice de traçabilité du design avec les noms réels des cas
-- [x] 6.2 `check-ci-wiring.py`, `check-single-execution.py`, `python .claude/scripts/run_gates.py` et `openspec validate --all --strict`
-- [x] 6.3 Lister les documents à mettre à jour avant archivage ; vérifier que chacun est fait ou nommé comme reste
-- [ ] 6.4 Constater le job `invariants` vert sous la CI (Linux)
+- [x] 6.1 Rouge : cas des options de `gh` avant la sous-commande et de `--admin=…`, des abréviations d'options longues de git, des options valuées et abrégées des enveloppes (dont `env -S`), de la continuation par antislash et des programmes à motif ou accolades, dans `scripts/quality/test_guard_bash_hook.py` (Bash et PowerShell pour les trois premiers) ; vérifier les rouges (166 sous-cas en échec)
+- [x] 6.2 Correction (D3 complétée, D10) dans `guard_bash.py` et `_shell.py` ; vérifier l'auto-test, les cas acceptés voisins compris, et les entrées aléatoires enrichies
+- [x] 6.3 Documentation : tableau des options des enveloppes, options de `gh` et de `git`, écriture du programme en Bash, nouvelles limites de « Non suivis » ; cas qui exige chaque option du tableau (`option_gaps`) ; vérifier qu'il échoue sur l'ancienne page (52 manques) et passe sur la nouvelle
+
+## 7. Clôture
+
+- [x] 7.1 Mettre à jour la matrice de traçabilité du design avec les noms réels des cas
+- [x] 7.2 `check-ci-wiring.py`, `check-single-execution.py`, `python .claude/scripts/run_gates.py` et `openspec validate --all --strict`
+- [x] 7.3 Lister les documents à mettre à jour avant archivage ; vérifier que chacun est fait ou nommé comme reste
+- [ ] 7.4 Constater le job `invariants` vert sous la CI (Linux)
 
 ## Workflow follow-up
 

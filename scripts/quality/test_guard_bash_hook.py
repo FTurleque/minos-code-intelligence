@@ -53,7 +53,65 @@ CONFIGURATION_WITHOUT_EFFECT = (
     "git -c remote.origin.url=x fetch", "git -c url.a.insteadOf=b ls-remote", "git -c user.name=x status",
 )
 # Wrapper options that change the directory of the command that carries them.
-DIRECTORY_CHANGES = ("env -C ailleurs", "env --chdir ailleurs", "env --chdir=ailleurs", "sudo -D ailleurs")
+DIRECTORY_CHANGES = ("env -C ailleurs", "env --chdir ailleurs", "env --chdir=ailleurs", "sudo -D ailleurs",
+                     "env --chd ailleurs", "env --ch=ailleurs", "sudo --chd ailleurs", "sudo --chdir=ailleurs",
+                     "sudo -R /", "sudo --chroot /", "sudo --chr=/")
+CONTINUATION = "\\\n"  # a backslash, then a line break: Bash joins the two lines
+CONTINUATION_CRLF = "\\\r\n"
+# Options of `gh` placed before its subcommand, and the forms of `--admin`.
+GH_REFUSED = (
+    "gh pr -R x merge 12 --admin", "gh pr --repo x merge 12 --admin", "gh pr --repo=x merge 12 --admin",
+    "gh pr merge 12 --admin=true", "gh pr merge 12 --admin=false", "gh pr merge 12 -R x --admin",
+    "gh -R x pr merge 12 --admin", "gh --repo x pr merge 12 --admin", "gh pr -Rx merge 12 --admin",
+    "gh release -R x delete v1.3.0", "gh release --repo x edit v1.3.0", "gh release --repo=x upload v1.3.0 f.zip",
+    "gh release -R x delete-asset v1.3.0 f.zip", "GH.exe pr -R x merge 12 --admin",
+)
+GH_ACCEPTED = (
+    "gh pr -R x merge 12", "gh pr merge 12 -R x --squash", "gh pr merge 12 --auto", "gh release -R x view v1.3.0",
+    "gh pr --repo x list", "gh -R x pr list", "gh release list", "gh pr merge 12 --body --admin-note",
+)
+# Long options of git abbreviated to a prefix that git accepts as the option (or rejects as ambiguous).
+GIT_ABBREVIATIONS_REFUSED = (
+    "git push --mirro origin", "git push --al origin", "git push --branche origin", "git push --no-veri origin fix/theme",
+    "git push --force-w origin main", "git push --forc origin fix/theme", "git push --dele origin v1.3.0",
+    "git commit --no-verif -m x", "git commit --no-gpg-s -m x", "git merge --no-ver topic", "git pull --no-verif",
+    "git tag --dele v1.0.0", "git tag --forc v1.0.0", "git push --force-with-lease origin main",
+)
+GIT_ABBREVIATIONS_ASKED = (
+    "git push --force-w origin fix/theme", "git push --force-with origin fix/theme", "git reset --har",
+    "git clean --forc", "git push --force-w=fix/theme:abc origin fix/theme",
+)
+GIT_ABBREVIATIONS_ACCEPTED = (
+    "git push --dry origin fix/theme", "git push --set-upstream origin fix/theme", "git push --atomic origin fix/theme",
+    "git push --follow-tags origin fix/theme", "git push --force-if-includes origin fix/theme",
+    "git push --verbose origin fix/theme", "git commit --amen -m x", "git commit --no-edit", "git commit --signoff -m x",
+    "git tag --list", "git tag --annotate v1.0.0-rc -m x", "git reset --soft HEAD~1", "git clean --dry-run",
+)
+# Options of wrappers that take a value (or a whole command), and abbreviations of their long names.
+WRAPPER_OPTIONS_REFUSED = (
+    "env -S 'git push origin main'", "env --split-string 'git push origin main'",
+    "env --split-string='git push origin main'", "env --split-s 'git push origin main'",
+    "env -i -S 'git push origin main'", "env -S 'env -u X git push origin main'",
+    "env -S '-i git push origin main'", "env -S 'git push origin' main",
+    "env -P /usr/bin git push origin main", "env -a x git push origin main", "env --argv0 x git push origin main",
+    "env --argv0=x git push origin main", "env --unse X git push origin main", "env --chd ailleurs git push origin main",
+    "sudo -T 5 git push origin main", "sudo -r role git push origin main", "sudo -R / git push origin main",
+    "sudo -C 3 git push origin main", "sudo -t type git push origin main", "sudo -U root git push origin main",
+    "sudo -a bsd git push origin main", "sudo -c class git push origin main",
+    "sudo --command-timeout 5 git push origin main", "sudo --close-from 3 git push origin main",
+    "sudo --close-from=3 git push origin main", "sudo --role r git push origin main",
+    "sudo --other-user root git push origin main", "sudo --use root git push origin main",
+    "sudo --chd ailleurs git push origin main", "sudo --type t git push origin main",
+    "/usr/bin/time -f %e git push origin main", "time -o out git push origin main",
+    "time --format x git push origin main", "time --outp out git push origin main",
+    "sudo -T 5 env -a x git push origin main",
+)
+WRAPPER_OPTIONS_ACCEPTED = (
+    "env -S 'echo git push origin main'", "env -S 'git push origin fix/theme'", "env --split-string='git push origin fix/theme'",
+    "env -a x ls", "env -P /usr/bin ls git push origin main", "sudo -T 5 git push origin fix/theme",
+    "sudo -r role echo git push origin main", "sudo -R / make test", "sudo -C 3 ls", "time -f %e echo git push origin main",
+    "time -o out make test", "env -S 'ls -l' git push origin main",
+)
 
 
 # The tests of both shells that carry the cases of the requirements on program spelling, wrappers, destinations,
@@ -66,6 +124,8 @@ NEW_CASE_TESTS = (
     "test_a_program_held_by_a_variable_is_judged_as_git_when_it_pushes",
     "test_an_unreadable_subcommand_of_git_asks_for_confirmation",
     "test_a_command_line_configuration_that_redirects_git_asks_for_confirmation",
+    "test_the_options_of_gh_do_not_hide_the_subcommand", "test_an_abbreviated_option_of_git_is_the_option",
+    "test_the_options_of_a_wrapper_do_not_hide_the_program",
 )
 
 
@@ -169,6 +229,34 @@ class GuardCase(unittest.TestCase):
             self.crlf = False
 
 
+class OptionCases:
+    """Cases of both shells on options: those of `gh`, abbreviated long options of git, options of wrappers."""
+
+    def test_the_options_of_gh_do_not_hide_the_subcommand(self) -> None:
+        tree = self.layout.tree
+        for command in GH_REFUSED:
+            self.refused(command, tree)
+            self.refused("& " + command if self.tool == "PowerShell" else "sudo " + command, tree)
+        for command in GH_ACCEPTED:
+            self.accepted(command, tree)
+
+    def test_an_abbreviated_option_of_git_is_the_option(self) -> None:
+        tree = self.layout.tree
+        for command in GIT_ABBREVIATIONS_REFUSED:
+            self.refused(command, tree)
+        for command in GIT_ABBREVIATIONS_ASKED:
+            self.asked(command, tree)
+        for command in GIT_ABBREVIATIONS_ACCEPTED:
+            self.accepted(command, tree)
+
+    def test_the_options_of_a_wrapper_do_not_hide_the_program(self) -> None:
+        tree = self.layout.tree
+        for command in WRAPPER_OPTIONS_REFUSED:
+            self.refused(command, tree)
+        for command in WRAPPER_OPTIONS_ACCEPTED:
+            self.accepted(command, tree)
+
+
 class MainFolderOnMainTest(GuardCase):
     """Dossier principal sur `main`, arbre de travail sur une branche thématique."""
 
@@ -246,7 +334,7 @@ class MainFolderOnMainTest(GuardCase):
         self.refused("git --no-pager push origin main", self.layout.tree)
 
 
-class CommandShapeTest(GuardCase):
+class CommandShapeTest(OptionCases, GuardCase):
     """Formes de commande : groupes, commentaires, messages cités, heredocs, branche créée en route."""
 
     def test_directory_of_a_group_or_a_comment_is_not_followed(self) -> None:
@@ -354,6 +442,29 @@ class CommandShapeTest(GuardCase):
                         'git push origin "$(git rev-parse $(date)):fix/theme"',
                         'git push origin fix/theme > "$journal" 2>&1', "git push origin fix/theme; echo $?"):
             self.accepted(command, self.layout.tree)
+
+    def test_a_line_continuation_joins_the_words_it_cuts(self) -> None:
+        tree = self.layout.tree
+        for command in (f"git push origin ma{CONTINUATION}in", f"git pu{CONTINUATION}sh origin main",
+                        f"gi{CONTINUATION}t push origin main", f"git push origin ma{CONTINUATION_CRLF}in",
+                        f"git push origin {CONTINUATION}main", f"git push --mirro{CONTINUATION}r origin",
+                        f"echo a\\\\\ngit push origin main", f"echo ok {CONTINUATION}&& git push origin main"):
+            self.refused(command, tree)
+        for command in (f"git push origin fix/th{CONTINUATION}eme", f"git push {CONTINUATION} origin fix/theme",
+                        "echo a\\\\\ngit status", f"echo 'ma{CONTINUATION}in'; git push origin fix/theme"):
+            self.accepted(command, tree)
+
+    def test_a_program_written_as_a_pattern_is_judged_as_git_when_it_pushes(self) -> None:
+        tree = self.layout.tree
+        for command in ("g{i,}t push origin main", "{git,x} push origin main", "/usr/bin/gi? push origin main",
+                        "/usr/bin/g*t push origin main", "/usr/bin/[g]it push origin main",
+                        "{git,x} -C . push origin main", "/usr/bin/g*t push --force origin fix/theme"):
+            self.refused(command, tree)
+        self.refused("/usr/bin/g*t push", self.layout.root)
+        self.accepted("/usr/bin/g*t push origin fix/theme", tree)
+        for command in ("/usr/bin/g*t status", "g{i,}t log", "ls *.txt", "[ -f x ] && git push origin fix/theme",
+                        "[ push = x ]", "[[ -n $x ]] && git status", "./scripts/*.sh status", "/usr/bin/g?t -C . log"):
+            self.accepted(command, tree)
 
     def test_a_program_is_recognised_whatever_its_spelling(self) -> None:
         tree = self.layout.tree
@@ -503,7 +614,7 @@ def literal(path: Path) -> str:
     return "'" + str(path).replace("'", "''") + "'"
 
 
-class PowerShellMainFolderOnMainTest(GuardCase):
+class PowerShellMainFolderOnMainTest(OptionCases, GuardCase):
     """Outil PowerShell : dossier principal sur `main`, arbre de travail sur une branche thématique."""
 
     tool = "PowerShell"
@@ -769,6 +880,7 @@ POWERSHELL_CORPUS = (
     "git push --force-with-lease origin main", "git reset --hard; git push origin main",
     "git push origin main && git reset --hard", "git -c user.name=x status", "if ($?) { git push origin main }",
     "git status\ngit push `\n  origin main", "git commit -m 'a; git push origin main'; git push",
+    "gh pr -R x merge 12 --admin", "gh release --repo=x delete v1.3.0", "git push --mirro origin",
 )
 # Reads a JSON array of commands from `GUARD_CASES` and prints, for each, the `git` and `gh` commands the PowerShell
 # parser finds: constant words as written, parameters and numbers by their text, every other element as `?`.
@@ -847,6 +959,8 @@ class RandomCommandsTest(unittest.TestCase):
         "@{-1}", "*", "mai?", "refs/heads/*", "&&", "||", ";", "|", "&", "\n", "\r\n", "(", "cd", "pushd", "-D",
         "--chdir", "x", "=", "<", ">", "2>&1", "\\", "$env:GIT_DIR", "@'", "'@", '@"', '"@', "<#", "#>", "#", ".exe",
         "/usr/bin/", "--force", "--no-verify", "-f", "--force-with-lease", "--all", ":", "+", "$", "${", "$((", "))",
+        "-S", "--split-string=git", "--chd", "-R", "--repo", "--admin=true", "--mirro", "--no-veri", "g*t", "g{i,}t",
+        "\\\n", "\\\r\n", "\\", "-T", "--argv0",
     )
     COMMANDS = 1500
 
@@ -875,11 +989,21 @@ DOCUMENTATION = HOOK.parents[2] / "docs" / "developer" / "ai-configuration.md"
 UNFOLLOWED_TERMS = ("eval", "xargs", "MCP")
 
 
+def option_gaps(text: str) -> list[str]:
+    """The options with a value of a wrapper that the table row of the wrapper does not name in backticks."""
+    gaps: list[str] = []
+    for name, wrapper in load_shell().WRAPPERS.items():
+        row = next((line for line in text.splitlines() if line.startswith(f"| `{name}` |")), "")
+        gaps += [f"option `{option}` de `{name}` non nommée dans sa ligne du tableau"
+                 for option in wrapper.valued if f"`{option}`" not in row]
+    return gaps
+
+
 def documentation_gaps(text: str) -> list[str]:
-    """What the documentation text omits: the name of a wrapper of the guard in backticks, a listed limit."""
+    """What the documentation text omits: the name of a wrapper of the guard in backticks, its options, a limit."""
     wrappers = load_shell().WRAPPERS
     gaps = [f"enveloppe `{name}` non nommée entre accents graves" for name in wrappers if f"`{name}`" not in text]
-    return gaps + [f"limite `{term}` non écrite" for term in UNFOLLOWED_TERMS if term not in text]
+    return gaps + option_gaps(text) + [f"limite `{term}` non écrite" for term in UNFOLLOWED_TERMS if term not in text]
 
 
 class DocumentationTest(unittest.TestCase):
@@ -890,8 +1014,10 @@ class DocumentationTest(unittest.TestCase):
 
     @staticmethod
     def complete_text() -> str:
-        """A documentation text that omits nothing."""
-        return " ".join([*(f"`{name}`" for name in load_shell().WRAPPERS), *UNFOLLOWED_TERMS])
+        """A documentation text that omits nothing: a table row per wrapper, then the unfollowed terms."""
+        rows = [f"| `{name}` | " + " ".join(f"`{option}`" for option in wrapper.valued) + " |"
+                for name, wrapper in load_shell().WRAPPERS.items()]
+        return "\n".join([*rows, *UNFOLLOWED_TERMS])
 
     def test_a_complete_text_has_no_gap(self) -> None:
         self.assertEqual([], documentation_gaps(self.complete_text()))
@@ -900,7 +1026,16 @@ class DocumentationTest(unittest.TestCase):
         for name in load_shell().WRAPPERS:
             with self.subTest(wrapper=name):
                 gaps = documentation_gaps(self.complete_text().replace(f"`{name}`", name))
-                self.assertEqual([f"enveloppe `{name}` non nommée entre accents graves"], gaps)
+                self.assertIn(f"enveloppe `{name}` non nommée entre accents graves", gaps)
+
+    def test_a_documentation_without_a_wrapper_option_is_refused_by_naming_it(self) -> None:
+        for name, wrapper in load_shell().WRAPPERS.items():
+            for option in wrapper.valued:
+                with self.subTest(wrapper=name, option=option):
+                    lines = [line.replace(f"`{option}`", "") if line.startswith(f"| `{name}` |") else line
+                             for line in self.complete_text().splitlines()]
+                    self.assertEqual([f"option `{option}` de `{name}` non nommée dans sa ligne du tableau"],
+                                     documentation_gaps("\n".join(lines)))
 
     def test_a_documentation_without_an_unfollowed_term_is_refused_by_naming_it(self) -> None:
         for term in UNFOLLOWED_TERMS:
