@@ -12,7 +12,9 @@ import importlib.util
 import io
 import json
 import os
+import random
 import shlex
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -52,6 +54,19 @@ CONFIGURATION_WITHOUT_EFFECT = (
 )
 # Wrapper options that change the directory of the command that carries them.
 DIRECTORY_CHANGES = ("env -C ailleurs", "env --chdir ailleurs", "env --chdir=ailleurs", "sudo -D ailleurs")
+
+
+# The tests of both shells that carry the cases of the requirements on program spelling, wrappers, destinations,
+# variables and configuration: replayed with CRLF line endings.
+NEW_CASE_TESTS = (
+    "test_a_refusal_wins_over_a_confirmation", "test_a_program_is_recognised_whatever_its_spelling",
+    "test_wrappers_and_their_options_do_not_hide_the_program",
+    "test_a_wrapper_that_changes_directory_makes_the_directory_of_its_command_unreadable",
+    "test_a_destination_with_braces_is_refused", "test_a_pattern_that_covers_main_is_refused",
+    "test_a_program_held_by_a_variable_is_judged_as_git_when_it_pushes",
+    "test_an_unreadable_subcommand_of_git_asks_for_confirmation",
+    "test_a_command_line_configuration_that_redirects_git_asks_for_confirmation",
+)
 
 
 def load_guard():
@@ -115,8 +130,12 @@ class GuardCase(unittest.TestCase):
     def tearDownClass(cls) -> None:
         cls.temporary.cleanup()
 
+    crlf = False  # when set, every command is sent with CRLF line endings (comment line, `; ` as a line break)
+
     def decision(self, command: str, cwd: Path | None) -> str:
         """`deny`, `ask`, ou `passe` quand le garde ne dit rien."""
+        if self.crlf:
+            command = "# envoi\r\n" + command.replace("; ", "\r\n") + "\r\n"
         event = {"tool_name": self.tool, "tool_input": {"command": command}}
         if cwd is not None:
             event["cwd"] = str(cwd)
@@ -139,6 +158,15 @@ class GuardCase(unittest.TestCase):
     def asked(self, command: str, cwd: Path | None) -> None:
         with self.subTest(command=command):
             self.assertEqual("ask", self.decision(command, cwd))
+
+    def replay_with_crlf(self) -> None:
+        """Replay the cases of the guard's later requirements with CRLF line endings: same decisions."""
+        self.crlf = True
+        try:
+            for name in NEW_CASE_TESTS:
+                getattr(self, name)()
+        finally:
+            self.crlf = False
 
 
 class MainFolderOnMainTest(GuardCase):
@@ -410,6 +438,9 @@ class CommandShapeTest(GuardCase):
         self.refused("git -c include.path=x push origin main", tree)
         self.refused("git -c push.default=matching push --no-verify", tree)
 
+    def test_the_new_cases_keep_their_decision_with_crlf_line_endings(self) -> None:
+        self.replay_with_crlf()
+
 
 class DeferredConfirmationTest(unittest.TestCase):
     """The guard retains the first confirmation until the whole command is judged (`main` called directly)."""
@@ -664,6 +695,9 @@ class PowerShellMainFolderOnMainTest(GuardCase):
         self.refused("git -c include.path=x push origin main", tree)
         self.refused("git -c push.default=matching push --no-verify", tree)
 
+    def test_the_new_cases_keep_their_decision_with_crlf_line_endings(self) -> None:
+        self.replay_with_crlf()
+
     def test_crlf_line_endings_are_read_like_lf(self) -> None:
         tree = self.layout.tree
         for command in ("git push `\r\n  origin main", "git push origin `\r\n  main", "git push `\r\n  --force",
@@ -715,6 +749,125 @@ class PowerShellMainFolderOnThematicBranchTest(GuardCase):
         self.refused(f"Set-Location {literal(tree)}; git push", root)
         self.refused(f"git -C {literal(tree)} push", root)
         self.refused("git push -u origin $(git branch --show-current)", tree)
+
+
+# Commands of the later requirements whose program is `git` or `gh`, as the PowerShell parser reads them too
+# (no wrapper, no program held by a variable). `refs/heads/ma{in,}` is left out: PowerShell splits the bareword at
+# the brace, the guard reads one unreadable word and refuses.
+POWERSHELL_CORPUS = (
+    "/usr/bin/git push origin main", "GIT push origin main", "git.exe push origin main", "./git push origin main",
+    "/usr/bin/gh pr merge 12 --admin", "GH.exe pr merge 12 --admin",
+    "& 'C:\\Program Files\\Git\\cmd\\git.exe' push origin main", "C:\\Git\\cmd\\git.exe push origin main",
+    "git push origin {main,x}", "git push {origin,main}", "git push origin @{-1}",
+    'git push origin "HEAD@{0}:refs/heads/fix/theme"', "git push origin '@{u}:fix/theme'",
+    'git push origin "refs/heads/*:refs/heads/*"', 'git push origin "refs/*"', "git push origin mai?",
+    "git push origin 'heads/[m]ain'", 'git push origin "refs/tags/*:refs/tags/*"',
+    "$S = 'push'; git $S origin main", "git {push,origin,main}", "git -C . $S origin main", "$a = 'push'; git @a",
+    "git -c include.path=x push", "git -c url.a.pushInsteadOf=b push", "git -c alias.p=push p origin main",
+    "git --config-env=alias.p=V p origin main", "git --config-env alias.p=V p origin main",
+    "git -c includeIf.gitdir:x.path=y status", "git -c core.quotepath=false push origin fix/theme",
+    "git push --force-with-lease origin main", "git reset --hard; git push origin main",
+    "git push origin main && git reset --hard", "git -c user.name=x status", "if ($?) { git push origin main }",
+    "git status\ngit push `\n  origin main", "git commit -m 'a; git push origin main'; git push",
+)
+# Reads a JSON array of commands from `GUARD_CASES` and prints, for each, the `git` and `gh` commands the PowerShell
+# parser finds: constant words as written, parameters and numbers by their text, every other element as `?`.
+AST_SCRIPT = r"""
+$cases = $env:GUARD_CASES | ConvertFrom-Json
+$result = foreach ($case in $cases) {
+    $tokens = $null
+    $errors = $null
+    $ast = [System.Management.Automation.Language.Parser]::ParseInput($case, [ref]$tokens, [ref]$errors)
+    $commands = $ast.FindAll({ param($node) $node -is [System.Management.Automation.Language.CommandAst] }, $true)
+    $found = foreach ($command in $commands) {
+        $words = foreach ($element in $command.CommandElements) {
+            if ($element -is [System.Management.Automation.Language.StringConstantExpressionAst]) { $element.Value }
+            elseif ($element -is [System.Management.Automation.Language.CommandParameterAst]) { $element.Extent.Text }
+            elseif ($element -is [System.Management.Automation.Language.ConstantExpressionAst]) { $element.Extent.Text }
+            else { '?' }
+        }
+        $words -join [string][char]9
+    }
+    [pscustomobject]@{ commands = @($found) }
+}
+ConvertTo-Json -InputObject @($result) -Depth 5 -Compress
+"""
+
+
+def load_shell():
+    """The `_shell` module of the hooks."""
+    if str(HOOK.parent) not in sys.path:
+        sys.path.insert(0, str(HOOK.parent))
+    import _shell
+    return _shell
+
+
+class PowerShellReadingTest(unittest.TestCase):
+    """The guard splits a PowerShell command into the `git` and `gh` commands the PowerShell parser finds."""
+
+    @unittest.skipUnless(shutil.which("pwsh"), "pwsh absent: no PowerShell parser to compare with")
+    def test_the_commands_of_the_later_requirements_are_split_like_the_powershell_parser(self) -> None:
+        shell = load_shell()
+
+        def normalised(words: list[str]) -> tuple[str, ...]:
+            """Program spelled `git` or `gh`, each unreadable word `?`, a run of them (a splat) kept as one."""
+            kept: list[str] = []
+            for word in words:
+                word = "?" if shell.UNKNOWN in word else str(word)
+                if not (word == "?" and kept[-1:] == ["?"]):
+                    kept.append(word)
+            kept[0] = shell.program_name(kept[0])
+            return tuple(kept)
+
+        done = subprocess.run(
+            [shutil.which("pwsh"), "-NoProfile", "-NonInteractive", "-Command", "& ([scriptblock]::Create($env:GUARD_SCRIPT))"],
+            env={**os.environ, "GUARD_SCRIPT": AST_SCRIPT, "GUARD_CASES": json.dumps(list(POWERSHELL_CORPUS))},
+            capture_output=True, text=True, encoding="utf-8", check=False)
+        self.assertEqual(0, done.returncode, done.stderr)
+        parsed = json.loads(done.stdout)
+        self.assertEqual(len(POWERSHELL_CORPUS), len(parsed))
+        for case, item in zip(POWERSHELL_CORPUS, parsed):
+            found = item["commands"] if isinstance(item["commands"], list) else [item["commands"]]
+            parser_commands = sorted(normalised(line.split("\t")) for line in found
+                                     if line and shell.program_name(line.split("\t")[0]) in ("git", "gh"))
+            guard_commands = sorted(normalised(command.words) for command in shell.powershell_commands(case)
+                                    if command.words[:1] in (["git"], ["gh"]))
+            with self.subTest(command=case):
+                self.assertTrue(guard_commands)
+                self.assertEqual(parser_commands, guard_commands)
+
+
+class RandomCommandsTest(unittest.TestCase):
+    """An exception in a hook lets the command through: no random command may make the guard raise."""
+
+    PIECES = (
+        "git", "gh", "push", "main", "origin", "fix/x", "HEAD", "HEAD:main", "-C", "-c", "--config-env=alias.p=V",
+        "alias.p=push", "-u", "-n", "5", "env", "sudo", "timeout", "nice", "exec", "command", "time", "stdbuf", "-oL",
+        "--", "$G", "${G}", "$(", "$(git", "branch", "--show-current", ")", "`", '"', "'", "{", "}", "{a,b}", "@a",
+        "@{-1}", "*", "mai?", "refs/heads/*", "&&", "||", ";", "|", "&", "\n", "\r\n", "(", "cd", "pushd", "-D",
+        "--chdir", "x", "=", "<", ">", "2>&1", "\\", "$env:GIT_DIR", "@'", "'@", '@"', '"@', "<#", "#>", "#", ".exe",
+        "/usr/bin/", "--force", "--no-verify", "-f", "--force-with-lease", "--all", ":", "+", "$", "${", "$((", "))",
+    )
+    COMMANDS = 1500
+
+    def test_no_command_makes_the_guard_raise_in_either_shell(self) -> None:
+        guard = load_guard()
+        rng = random.Random(20261201)
+        cwd = tempfile.gettempdir()
+        with mock.patch.object(guard, "current_branch", lambda directory=None: "fix/theme"):
+            for powershell in (False, True):
+                for _ in range(self.COMMANDS):
+                    command = "".join(rng.choice(self.PIECES) + rng.choice(("", " ", " ", " ", "\t"))
+                                      for _ in range(rng.randint(1, 14)))
+                    guard.CONFIRMATIONS.clear()
+                    try:
+                        with contextlib.redirect_stdout(io.StringIO()):
+                            guard.check_command(command, cwd, powershell)
+                    except SystemExit:
+                        pass  # a decision: the process ends
+                    except Exception as error:  # noqa: BLE001 - any exception is the defect under test
+                        self.fail(f"{type(error).__name__}: {error} ({'PowerShell' if powershell else 'Bash'}) "
+                                  f"{command!r}")
 
 
 class SettingsWiringTest(unittest.TestCase):
