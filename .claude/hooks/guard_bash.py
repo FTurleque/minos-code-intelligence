@@ -38,6 +38,15 @@ PUSH_VALUE_OPTIONS = ("-o", "--push-option", "--receive-pack", "--exec", "--repo
 NEW_BRANCH_OPTIONS = {"switch": ("-c", "-C", "--create", "--force-create"), "checkout": ("-b", "-B")}
 
 
+CONFIRMATIONS: list[str] = []  # reason of the first retained confirmation: a command emits at most one
+
+
+def confirm(reason: str) -> None:
+    """Retain the first confirmation request: a refusal later in the command wins."""
+    if not CONFIRMATIONS:
+        CONFIRMATIONS.append(reason)
+
+
 def without_redirections(words: list[str]) -> list[str]:
     """Arguments transmis au programme : ni redirections, ni `&` final, ni commentaire."""
     kept: list[str] = []
@@ -159,7 +168,7 @@ def check_git_push(args: list[str], push: Place, shell: Place) -> None:
         permission("deny", "Push forcé refusé : les branches partagées ne se réécrivent pas. "
                            "Corriger par un nouveau commit, ou demander explicitement à l'utilisateur.")
     if any(a.startswith("--force-with-lease") for a in args):
-        permission("ask", "Push avec --force-with-lease : confirmer que la réécriture de l'historique est voulue.")
+        confirm("Push avec --force-with-lease : confirmer que la réécriture de l'historique est voulue.")
     if "--no-verify" in args:
         permission("deny", "--no-verify refusé : les hooks et gates ne se contournent pas.")
     if any(a in ("--delete", "-d") for a in args) or any(a.startswith(":") for a in args):
@@ -191,7 +200,7 @@ def check_git_push(args: list[str], push: Place, shell: Place) -> None:
 
 def check_git(sub: str, rest: list[str], words: list[str], push: Place, shell: Place) -> None:
     if UNKNOWN in sub:
-        permission("ask", "La sous-commande de git est une variable ou un splat que le garde ne lit pas. Confirmer.")
+        confirm("La sous-commande de git est une variable ou un splat que le garde ne lit pas. Confirmer.")
     elif sub == "push":
         check_git_push(rest, push, shell)
     elif sub in ("commit", "merge", "rebase", "cherry-pick", "revert", "pull"):
@@ -203,11 +212,11 @@ def check_git(sub: str, rest: list[str], words: list[str], push: Place, shell: P
         if any(a in ("-d", "-f", "--delete", "--force") for a in rest) and any(RELEASE_TAG.match(a) for a in rest):
             permission("deny", "Suppression ou déplacement d'un tag de release refusé : les tags sont immuables.")
     elif sub == "reset" and "--hard" in rest:
-        permission("ask", "git reset --hard perd le travail local non commité. Confirmer.")
+        confirm("git reset --hard perd le travail local non commité. Confirmer.")
     elif sub == "clean" and any(re.match(r"^-[a-zA-Z]*f", a) or a == "--force" for a in rest):
-        permission("ask", "git clean supprime des fichiers non suivis (dont des audits ou scratchpads locaux). Confirmer.")
+        confirm("git clean supprime des fichiers non suivis (dont des audits ou scratchpads locaux). Confirmer.")
     elif sub in ("checkout", "restore") and (rest[-1:] == ["."] or rest[-2:] == ["--", "."]):
-        permission("ask", "Restaurer tout l'arbre de travail perd les modifications locales. Confirmer.")
+        confirm("Restaurer tout l'arbre de travail perd les modifications locales. Confirmer.")
 
 
 def check_gh(words: list[str]) -> None:
@@ -273,7 +282,13 @@ def check_command(command: str, cwd: str, powershell: bool) -> None:
 def main() -> None:
     event = read_event()
     command = (event.get("tool_input") or {}).get("command") or ""
-    check_command(command, event.get("cwd") or "", event.get("tool_name") == "PowerShell")
+    try:
+        check_command(command, event.get("cwd") or "", event.get("tool_name") == "PowerShell")
+    except Exception:  # a refusal ends the process (SystemExit) and is not caught here
+        if not CONFIRMATIONS:
+            raise  # an internal error lets the action through
+    if CONFIRMATIONS:
+        permission("ask", CONFIRMATIONS[0])
 
 
 if __name__ == "__main__":

@@ -7,6 +7,9 @@ désignant le dossier principal. Les dépôts sont temporaires : un dossier prin
 """
 from __future__ import annotations
 
+import contextlib
+import importlib.util
+import io
 import json
 import os
 import shlex
@@ -15,8 +18,27 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 HOOK = Path(__file__).resolve().parents[2] / ".claude" / "hooks" / "guard_bash.py"
+
+# A case to confirm placed before or after a refused case: the refusal wins whatever the order.
+REFUSAL_AFTER_CONFIRMATION = (
+    "git push --force-with-lease origin main", "git reset --hard && git push origin main",
+    "git clean -fd; git push origin main", "git push --force-with-lease --no-verify origin fix/theme",
+    "git push origin main && git reset --hard",
+)
+CONFIRMATION_ONLY = ("git push --force-with-lease origin fix/theme", "git reset --hard")
+
+
+def load_guard():
+    """The `guard_bash` module loaded afresh: its retained confirmation is per-process state."""
+    if str(HOOK.parent) not in sys.path:
+        sys.path.insert(0, str(HOOK.parent))
+    spec = importlib.util.spec_from_file_location("guard_bash_under_test", HOOK)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
 def environment(**extra: str) -> dict:
@@ -90,6 +112,10 @@ class GuardCase(unittest.TestCase):
     def accepted(self, command: str, cwd: Path | None) -> None:
         with self.subTest(command=command):
             self.assertEqual("passe", self.decision(command, cwd))
+
+    def asked(self, command: str, cwd: Path | None) -> None:
+        with self.subTest(command=command):
+            self.assertEqual("ask", self.decision(command, cwd))
 
 
 class MainFolderOnMainTest(GuardCase):
@@ -278,6 +304,44 @@ class CommandShapeTest(GuardCase):
                         'git push origin fix/theme > "$journal" 2>&1', "git push origin fix/theme; echo $?"):
             self.accepted(command, self.layout.tree)
 
+    def test_a_refusal_wins_over_a_confirmation(self) -> None:
+        for command in REFUSAL_AFTER_CONFIRMATION:
+            self.refused(command, self.layout.tree)
+        for command in CONFIRMATION_ONLY:
+            self.asked(command, self.layout.tree)
+
+
+class DeferredConfirmationTest(unittest.TestCase):
+    """The guard retains the first confirmation until the whole command is judged (`main` called directly)."""
+
+    def run_main(self, command: str, failing: bool) -> str:
+        guard = load_guard()
+
+        def check_gh(words: list[str]) -> None:
+            if failing and words[1:2] == ["status"]:
+                raise RuntimeError("simulated internal error")
+
+        event = {"tool_name": "Bash", "tool_input": {"command": command}}
+        out = io.StringIO()
+        with mock.patch.object(guard, "check_gh", check_gh), mock.patch.object(guard, "read_event", lambda: event):
+            with contextlib.redirect_stdout(out), self.assertRaises(SystemExit):
+                guard.main()
+        return json.loads(out.getvalue())["hookSpecificOutput"]["permissionDecision"] if out.getvalue() else "passe"
+
+    def test_an_internal_error_after_a_retained_confirmation_emits_it(self) -> None:
+        self.assertEqual("ask", self.run_main("git reset --hard && git status", failing=True))
+
+    def test_an_internal_error_without_confirmation_is_not_hidden(self) -> None:
+        guard = load_guard()
+        event = {"tool_name": "Bash", "tool_input": {"command": "git status"}}
+
+        def failing(words: list[str]) -> None:
+            raise RuntimeError("simulated internal error")
+
+        with mock.patch.object(guard, "check_gh", failing), mock.patch.object(guard, "read_event", lambda: event):
+            with self.assertRaises(RuntimeError):
+                guard.main()
+
 
 class DetachedHeadTest(GuardCase):
     def test_detached_head_is_refused(self) -> None:
@@ -414,6 +478,12 @@ class PowerShellMainFolderOnMainTest(GuardCase):
         for command in ("git reset --hard", "git status; if ($?) { git clean -fd }", "git restore ."):
             with self.subTest(command=command):
                 self.assertEqual("ask", self.decision(command, tree))
+
+    def test_a_refusal_wins_over_a_confirmation(self) -> None:
+        for command in REFUSAL_AFTER_CONFIRMATION:
+            self.refused(command, self.layout.tree)
+        for command in CONFIRMATION_ONLY:
+            self.asked(command, self.layout.tree)
 
     def test_crlf_line_endings_are_read_like_lf(self) -> None:
         tree = self.layout.tree
