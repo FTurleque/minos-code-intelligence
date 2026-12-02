@@ -5,7 +5,9 @@
 - demande confirmation pour les surfaces de gouvernance : historique figé (archives OpenSpec, audits
   archivés, docs/project/history), spécifications OpenSpec courantes (elles se modifient par archivage),
   goldens de caractérisation, workflows, liste des checks exigés, listes de tolérance des gardes,
-  licence et sécurité.
+  licence et sécurité, hooks et réglages de l'agent (`.claude/hooks/`, `.claude/settings.json`,
+  `.claude/settings.local.json`).
+  Les écritures par le shell ou par un outil MCP ne passent pas par ce hook : elles ne sont pas suivies.
 
 Les motifs s'appliquent au chemin du fichier dans son arbre de travail (dossier principal ou
 `.claude/worktrees/<nom>`).
@@ -51,6 +53,10 @@ ASK_RULES = (
      "ADR : une décision Accepted ne se réécrit pas ; compléter la section « Mise en œuvre » ou écrire un ADR qui la remplace."),
     (re.compile(r"^(LICENSE|SECURITY\.md|CONTRIBUTING\.md|\.gitleaks\.toml)$"),
      "Document juridique ou de sécurité du dépôt : modification à confirmer par le propriétaire."),
+    # Case-insensitive: the file systems of the contributors' machines may be.
+    (re.compile(r"^\.claude/(hooks/|settings(\.local)?\.json$)", re.IGNORECASE),
+     "Garde-fou de l'agent (hooks, réglages) : une modification change ce que l'agent peut faire sans confirmation ; "
+     "à confirmer par le propriétaire."),
 )
 
 SECRET_PATTERNS = (
