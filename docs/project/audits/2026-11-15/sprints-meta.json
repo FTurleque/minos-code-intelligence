@@ -350,7 +350,36 @@
       "Faible": 4
     },
     "statuts": {
-      "Ouvert": 4
+      "Fermé avec réserve": 3,
+      "Fermé": 1
+    },
+    "fermes": 4
+  },
+  {
+    "numero": 14,
+    "titre": "Reprises de la vérification du 02/12",
+    "pourquoi": "Sept défauts relevés après les PR #859 à #862 : des plugins Claude Code non épinglés (Moyenne), une confirmation de garde de push contournable, une limite de A11 sur les superclasses, six mutants du garde qui survivent aux auto-tests, un suivi du sprint 13 périmé, une base d'image fausse dans STATUS et ROADMAP, et des notes de version manquantes. Indépendants entre eux, aucun ne touche le produit livré.",
+    "sortie": "Les plugins sont épinglés et documentés ; les écritures de configuration git équivalentes sont confirmées ou déclarées non suivies ; A11 refuse une superclasse ; les six mutants sont tués ; le suivi décrit l'état réel du sprint 13 ; STATUS et ROADMAP disent Temurin 21 ; les notes de version 1.3.0 existent.",
+    "constats": [
+      "AUD-SEC-17",
+      "AUD-SEC-18",
+      "AUD-ARC-20",
+      "AUD-TST-16",
+      "AUD-QUA-15",
+      "AUD-QUA-16",
+      "AUD-QUA-17"
+    ],
+    "ordre_interne": [],
+    "charge_jours": [
+      2.5,
+      9
+    ],
+    "composition": {
+      "Moyenne": 1,
+      "Faible": 6
+    },
+    "statuts": {
+      "Ouvert": 7
     },
     "fermes": 0
   }
