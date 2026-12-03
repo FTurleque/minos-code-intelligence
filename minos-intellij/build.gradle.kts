@@ -29,7 +29,7 @@ plugins {
     // Audit only (MINOS-AUD-H09, docs/developer/quality/code-audit.md): their tasks run when called by name, never in
     // `test buildPlugin`. Versions and settings mirror the reactor's audit profiles. Dependency-Check is left out
     // until it can refresh its database (H04): its Gradle task does not reuse the Maven one.
-    id("com.github.spotbugs") version "6.5.13"
+    id("com.github.spotbugs") version "6.5.15"
     id("info.solidsoft.pitest") version "1.19.0"
 }
 
