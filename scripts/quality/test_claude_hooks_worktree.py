@@ -35,6 +35,9 @@ PROTECTED = (
     "SECURITY.md",
     "CONTRIBUTING.md",
     ".gitleaks.toml",
+    ".claude/settings.json",
+    ".claude/settings.local.json",
+    ".claude/hooks/guard_bash.py",
 )
 GENERATED = (
     "target/classes/A.class",
@@ -90,6 +93,11 @@ class GuardPathsTest(HookCase):
                 write(base, relative)
                 self.expect("ask", relative, base)
 
+    def test_the_files_of_the_agent_guards_are_matched_whatever_their_case(self) -> None:
+        for base in (self.root, self.tree):
+            for relative in (".CLAUDE/Hooks/Guard_Bash.py", ".Claude/Settings.JSON", ".claude/settings.local.JSON"):
+                self.expect("ask", relative, base)
+
     def test_generated_files_are_denied_in_the_main_folder_and_in_a_tree(self) -> None:
         for base in (self.root, self.tree):
             for relative in GENERATED:
@@ -98,6 +106,7 @@ class GuardPathsTest(HookCase):
     def test_ordinary_files_pass(self) -> None:
         for base in (self.root, self.tree):
             self.expect("passe", "minos-domain/src/main/java/A.java", base)
+            self.expect("passe", ".claude/rules/exemple.md", base)  # another file of `.claude/` is not protected
         self.expect("passe", "LICENSE", self.base / "hors-depot")
 
     def test_reasons_name_the_path_inside_the_tree(self) -> None:
