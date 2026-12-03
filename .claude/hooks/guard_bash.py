@@ -1,11 +1,22 @@
 """PreToolUse (Bash, PowerShell) : garde-fous de gouvernance Git et GitHub de MINOS.
 
-Refuse : push forcé, push qui met à jour `main` (destination `main`, ou push sans destination nommée ou vers
-`HEAD` depuis `main`), contournement des hooks (`--no-verify`, signature désactivée), `gh pr merge --admin`,
-suppression ou déplacement d'un tag de release (les tags `vX.Y.Z` sont immuables, jamais retaguées),
-suppression d'une release.
+Refuse : push forcé, push qui met à jour `main` (destination `main`, motif de destination qui peut la désigner,
+destination illisible, ou push sans destination nommée ou vers `HEAD` depuis `main`), contournement des hooks
+(`--no-verify`, signature désactivée), `gh pr merge --admin`, suppression ou déplacement d'un tag de release (les
+tags `vX.Y.Z` sont immuables, jamais retaguées), suppression d'une release.
 Demande confirmation : `git reset --hard`, `git clean`, `git push --force-with-lease`,
-`git checkout -- .` / `git restore .` (travail local perdu).
+`git checkout -- .` / `git restore .` (travail local perdu), sous-commande de git illisible, configuration de
+ligne de commande (`-c`, `--config-env`) qui définit un alias, une inclusion, un dossier de hooks ou un réglage de
+push. Un refus l'emporte sur une confirmation de la même commande : la première confirmation est retenue et
+émise après le jugement de toute la commande.
+
+Le programme est reconnu par son nom de fichier (`git`, `gh` et les enveloppes de `_shell.WRAPPERS`, quels que
+soient le chemin, la casse et `.exe`). Un programme tenu par une variable ou une substitution, ou écrit en Bash
+avec un motif ou des accolades (`g*t`, `g{i,}t`), dont la sous-commande est `push`, est jugé comme `git push`.
+
+Les options sont lues ainsi : pour `gh`, celles qui précèdent la sous-commande sont sautées (`gh pr -R x merge`),
+et `--admin=…` vaut `--admin` ; pour `git`, une option longue qui est un préfixe d'une option jugée vaut cette
+option (`--mirro`, `--no-veri`, `--force-w`), préfixe ambigu compris.
 
 La branche d'un push est celle du dossier où la commande s'exécute : le `cwd` de l'événement, modifié par les
 `cd` en tête de commande et par `git -C`, ou la branche que la commande crée avant lui dans une chaîne `&&`.
@@ -18,24 +29,54 @@ destination est une variable, une substitution, un splat ou une expression est r
 interrogations de la branche courante (`git branch --show-current`, `git rev-parse --abbrev-ref HEAD`) valent
 la branche du dossier du shell, même quand `git -C` désigne un autre dossier pour le push.
 
-Tout le reste passe. Voir docs/developer/ai-configuration.md.
+Le garde juge ce qui est énuméré ici et dans docs/developer/ai-configuration.md ; tout le reste passe, sans
+être suivi (`eval`, alias, fonctions, `xargs`, substitutions de commande, configuration git déjà en place).
 """
 from __future__ import annotations
 
 import os
 import re
+from fnmatch import fnmatchcase
 from pathlib import Path
 
 from _common import PROTECTED_BRANCHES, current_branch, permission, read_event
-from _shell import SHELL_BRANCH, UNKNOWN, bash_commands, collapsed_expansions, powershell_commands
+from _shell import (PATTERN_MARKS, SHELL_BRANCH, UNKNOWN, bash_commands, collapsed_expansions,
+                    powershell_commands)
 
 Place = tuple[Path | None, str | None]  # arguments de `source_branch` : le dossier, la branche fixée
 UNREAD_MARKS = (UNKNOWN, "$", "`")  # variable, substitution ou expression laissée dans un mot
+BRACES = ("{", "}")  # expansion d'accolades : le shell la développe avant git
+# Names of the protected refs a destination pattern may designate (matched case-sensitively, as git does).
+PROTECTED_REFS = tuple(ref for branch in PROTECTED_BRANCHES for ref in (branch, f"heads/{branch}", f"refs/heads/{branch}"))
+# Configuration keys (lower-cased) that a command-line `-c` or `--config-env` must not set without confirmation:
+# always, or only on a push.
+CONFIG_ALWAYS = re.compile(r"^(?:alias\.|include\.path$|includeif\.|core\.hookspath$)")
+CONFIG_ON_PUSH = re.compile(r"^(?:push|remote|url)\.")
 RELEASE_TAG = re.compile(r"^(?:refs/tags/)?v\d+\.\d+\.\d+")
 REDIRECTION = re.compile(r"^(?:\d*|&)(?:>>|>|<<<|<<|<)(.*)$")
 GIT_VALUE_OPTIONS = ("-c", "--namespace", "--config-env", "--attr-source")
+GIT_SHORT_OPTIONS = ("-C", "-c", "-p", "-P")  # short global options of git
 PUSH_VALUE_OPTIONS = ("-o", "--push-option", "--receive-pack", "--exec", "--repo")
 NEW_BRANCH_OPTIONS = {"switch": ("-c", "-C", "--create", "--force-create"), "checkout": ("-b", "-B")}
+GH_VALUE_OPTIONS = ("-R", "--repo")
+# The long options each judged subcommand of git is read for, strongest first: git accepts any unambiguous prefix
+# of a long option, so a prefix of one of them stands for it (an ambiguous prefix, which git rejects, too).
+NO_HOOK_OPTIONS = ("--no-verify", "--no-gpg-sign")
+JUDGED_LONG_OPTIONS = {
+    "push": ("--force", "--force-with-lease", "--no-verify", "--delete", "--all", "--mirror", "--branches", "--tags"),
+    "commit": NO_HOOK_OPTIONS, "merge": NO_HOOK_OPTIONS, "rebase": NO_HOOK_OPTIONS, "cherry-pick": NO_HOOK_OPTIONS,
+    "revert": NO_HOOK_OPTIONS, "pull": NO_HOOK_OPTIONS,
+    "tag": ("--delete", "--force"), "reset": ("--hard",), "clean": ("--force",),
+}
+
+
+CONFIRMATIONS: list[str] = []  # reason of the first retained confirmation: a command emits at most one
+
+
+def confirm(reason: str) -> None:
+    """Retain the first confirmation request: a refusal later in the command wins."""
+    if not CONFIRMATIONS:
+        CONFIRMATIONS.append(reason)
 
 
 def without_redirections(words: list[str]) -> list[str]:
@@ -99,21 +140,66 @@ def option_value(words: list[str], index: int, msys: bool) -> tuple[str, int]:
     return value, end
 
 
-def parse_git(words: list[str], directory: Path | None, msys: bool) -> tuple[str, list[str], Path | None]:
-    """Sous-commande, arguments et dossier effectif, options globales de git (`-C`, `-c`…) retirées."""
+def parse_git(words: list[str], directory: Path | None, msys: bool,
+              known_options_only: bool = False) -> tuple[str, list[str], Path | None, list[str]]:
+    """Subcommand, arguments, effective directory and configuration keys, global options (`-C`, `-c`…) removed.
+
+    The configuration keys are those set by `-c` and `--config-env`, lower-cased (names are case-insensitive).
+    With `known_options_only`, a short option that git does not define ends the options and stands for the
+    subcommand: a program held by a variable may be a PowerShell comparison (`$mode -eq 'push'`).
+    """
     redirected = False
+    settings: list[str] = []
     index = 1
     while index < len(words) and words[index].startswith("-"):
         option = words[index]
+        if known_options_only and not (option.startswith("--") or option in GIT_SHORT_OPTIONS):
+            break
         if option in ("-C", "--git-dir", "--work-tree", *GIT_VALUE_OPTIONS):
             value, index = option_value(words, index + 1, msys)
+        elif option.startswith("--config-env="):
+            value, index = option.partition("=")[2], index + 1
         else:
             value, index = "", index + 1
         if option == "-C" and value:
             directory = resolve_directory(directory, value, msys)
+        if option in ("-c", "--config-env") or option.startswith("--config-env="):
+            settings.append(value.partition("=")[0].lower())
         redirected = redirected or option.startswith(("--git-dir", "--work-tree"))
     sub = words[index] if index < len(words) else ""
-    return sub, words[index + 1:], None if redirected else directory
+    return sub, words[index + 1:], None if redirected else directory, settings
+
+
+def as_git(words: list[str], msys: bool) -> list[str] | None:
+    """The words as a `git` command, or None when the command is not judged as one.
+
+    A program held by a variable or a substitution (even one split into words), or written as a Bash pattern
+    (`g*t`, `g{i,}t`), whose subcommand is `push` is judged as `git`: the guard cannot read the program, and any
+    other subcommand passes.
+    """
+    if words[0] == "git":
+        return words
+    pattern = msys and words[0] not in ("[", "[[") and any(mark in words[0] for mark in PATTERN_MARKS)
+    if pattern or any(mark in words[0] for mark in UNREAD_MARKS):
+        candidate = ["git", *words[option_value(words, 0, msys)[1]:]]
+        if parse_git(candidate, None, msys, known_options_only=True)[0] == "push":
+            return candidate
+    return None
+
+
+def full_options(sub: str, args: list[str]) -> list[str]:
+    """The arguments with each abbreviated long option written as the judged option it is a prefix of."""
+    judged = JUDGED_LONG_OPTIONS.get(sub, ())
+    found: list[str] = []
+    for position, argument in enumerate(args):
+        if argument == "--":
+            return found + args[position:]
+        if argument.startswith("--") and judged:
+            name, equals, value = argument.partition("=")
+            name = name if name in judged else next((option for option in judged if option.startswith(name)), name)
+            argument = name + equals + value
+        found.append(argument)
+    return found
 
 
 def positional_arguments(args: list[str]) -> list[str]:
@@ -147,10 +233,10 @@ def check_destinations_are_read(remote: list[str], refspecs: list[str]) -> None:
     # Substitution découpée dans le dépôt distant, ou irréductible : les mots et les `:` lus ne sont pas sûrs.
     named += [word for word in remote if word.count("$(") > word.count(")") or word.count("`") % 2]
     named += [spec for spec in refspecs if "$(" in spec or "${" in spec]
-    if any(mark in name for name in named for mark in UNREAD_MARKS):
-        permission("deny", "Push refusé : sa destination dépend d'une variable, d'une substitution ou d'une "
-                           "expression que le garde n'évalue pas. Écrire la branche (`git push origin <branche>`) "
-                           "ou `git push origin HEAD`.")
+    if any(mark in name for name in named for mark in (*UNREAD_MARKS, *BRACES)):
+        permission("deny", "Push refusé : sa destination dépend d'une variable, d'une substitution, d'une "
+                           "expansion d'accolades ou d'une expression que le garde n'évalue pas. Écrire la branche "
+                           "(`git push origin <branche>`) ou `git push origin HEAD`.")
 
 
 def check_git_push(args: list[str], push: Place, shell: Place) -> None:
@@ -159,7 +245,7 @@ def check_git_push(args: list[str], push: Place, shell: Place) -> None:
         permission("deny", "Push forcé refusé : les branches partagées ne se réécrivent pas. "
                            "Corriger par un nouveau commit, ou demander explicitement à l'utilisateur.")
     if any(a.startswith("--force-with-lease") for a in args):
-        permission("ask", "Push avec --force-with-lease : confirmer que la réécriture de l'historique est voulue.")
+        confirm("Push avec --force-with-lease : confirmer que la réécriture de l'historique est voulue.")
     if "--no-verify" in args:
         permission("deny", "--no-verify refusé : les hooks et gates ne se contournent pas.")
     if any(a in ("--delete", "-d") for a in args) or any(a.startswith(":") for a in args):
@@ -174,6 +260,9 @@ def check_git_push(args: list[str], push: Place, shell: Place) -> None:
         permission("deny", "Push de toutes les branches refusé : il inclut main. Nommer la branche thématique.")
     for spec in refspecs:
         destination = spec.rsplit(":", 1)[-1]  # une branche ne contient pas de `:`, une source citée le peut
+        if any(mark in destination for mark in "*?[") and any(fnmatchcase(ref, destination) for ref in PROTECTED_REFS):
+            permission("deny", "Push refusé : sa destination est un motif qui peut désigner main. Nommer la branche "
+                               "thématique (`git push origin <branche>`).")
         short = destination.removeprefix("refs/").removeprefix("heads/")
         if short == SHELL_BRANCH:
             short = source_branch(*shell)
@@ -189,9 +278,19 @@ def check_git_push(args: list[str], push: Place, shell: Place) -> None:
                                "(docs/, ci/, fix/, feat/, refactor/, build/, sec/, chore/) puis ouvrir une PR.")
 
 
-def check_git(sub: str, rest: list[str], words: list[str], push: Place, shell: Place) -> None:
-    if UNKNOWN in sub:
-        permission("ask", "La sous-commande de git est une variable ou un splat que le garde ne lit pas. Confirmer.")
+def check_configuration(sub: str, settings: list[str]) -> None:
+    """Confirmation for a command-line configuration that defines an alias or changes what a push sends."""
+    if any(CONFIG_ALWAYS.match(key) or (sub == "push" and CONFIG_ON_PUSH.match(key)) for key in settings):
+        confirm("Une configuration de ligne de commande (`-c`, `--config-env`) définit un alias, une inclusion, un "
+                "dossier de hooks ou un réglage de push : elle change ce que git exécute ou envoie. Confirmer.")
+
+
+def check_git(sub: str, rest: list[str], words: list[str], settings: list[str], push: Place, shell: Place) -> None:
+    check_configuration(sub, settings)
+    rest = full_options(sub, rest)
+    if any(mark in sub for mark in (*UNREAD_MARKS, *BRACES)):
+        confirm("La sous-commande de git est une variable, une substitution, un splat ou une expansion d'accolades "
+                "que le garde ne lit pas. Confirmer.")
     elif sub == "push":
         check_git_push(rest, push, shell)
     elif sub in ("commit", "merge", "rebase", "cherry-pick", "revert", "pull"):
@@ -203,17 +302,37 @@ def check_git(sub: str, rest: list[str], words: list[str], push: Place, shell: P
         if any(a in ("-d", "-f", "--delete", "--force") for a in rest) and any(RELEASE_TAG.match(a) for a in rest):
             permission("deny", "Suppression ou déplacement d'un tag de release refusé : les tags sont immuables.")
     elif sub == "reset" and "--hard" in rest:
-        permission("ask", "git reset --hard perd le travail local non commité. Confirmer.")
+        confirm("git reset --hard perd le travail local non commité. Confirmer.")
     elif sub == "clean" and any(re.match(r"^-[a-zA-Z]*f", a) or a == "--force" for a in rest):
-        permission("ask", "git clean supprime des fichiers non suivis (dont des audits ou scratchpads locaux). Confirmer.")
+        confirm("git clean supprime des fichiers non suivis (dont des audits ou scratchpads locaux). Confirmer.")
     elif sub in ("checkout", "restore") and (rest[-1:] == ["."] or rest[-2:] == ["--", "."]):
-        permission("ask", "Restaurer tout l'arbre de travail perd les modifications locales. Confirmer.")
+        confirm("Restaurer tout l'arbre de travail perd les modifications locales. Confirmer.")
+
+
+def gh_form(words: list[str]) -> list[str]:
+    """`gh`, its command group and its subcommand, then the rest, the options placed before the subcommand removed.
+
+    `gh pr -R x merge 12` reads `gh pr merge 12`: `-R` and `--repo` take a value, any other option stands alone.
+    """
+    if words[:1] != ["gh"]:
+        return words
+    kept = ["gh"]
+    index = 1
+    while index < len(words) and len(kept) < 3:
+        word = words[index]
+        index += 1
+        if not word.startswith("-"):
+            kept.append(word)
+        elif word in GH_VALUE_OPTIONS:
+            index += 1
+    return kept + words[index:]
 
 
 def check_gh(words: list[str]) -> None:
+    """`words` in the form of `gh_form`."""
     if len(words) < 3 or words[0] != "gh":
         return
-    if words[1] == "pr" and words[2] == "merge" and "--admin" in words:
+    if words[1] == "pr" and words[2] == "merge" and any(w == "--admin" or w.startswith("--admin=") for w in words):
         permission("deny", "gh pr merge --admin refusé : le ruleset (checks exigés, branche à jour) ne se contourne pas.")
     if words[1] == "release" and words[2] in ("delete", "delete-asset", "edit", "upload"):
         permission("deny", "Les releases sont immuables : ne pas modifier ni supprimer une release publiée.")
@@ -247,7 +366,7 @@ def check_command(command: str, cwd: str, powershell: bool) -> None:
     at_head = True
     msys = not powershell  # `/n/depot` désigne n:/depot en Git Bash seulement
     commands = powershell_commands(command) if powershell else bash_commands(command)
-    for words, separator, grouped, redirects_git in commands:
+    for words, separator, grouped, redirects_git, moves in commands:
         at_head = at_head and not grouped
         redirected = redirected or redirects_git
         if words[:1] in (["cd"], ["pushd"], ["popd"]):
@@ -256,12 +375,15 @@ def check_command(command: str, cwd: str, powershell: bool) -> None:
         elif words and not words[0].startswith("#"):
             at_head = False
             sub, rest, target = "", [], directory
-            if words[0] == "git":
-                sub, rest, target = parse_git(words, directory, msys)
+            git_words = as_git(words, msys)
+            if git_words:
+                # A wrapper option that changes the directory leaves this command's directory unknown (its own only).
+                sub, rest, target, settings = parse_git(git_words, None if moves else directory, msys)
                 target = None if redirected else target
                 shell = None if redirected else directory
-                check_git(sub, rest, words, (target, fixed_branch(target, created, created_in)),
+                check_git(sub, rest, git_words, settings, (target, fixed_branch(target, created, created_in)),
                           (shell, fixed_branch(shell, created, created_in)))
+            words = gh_form(words)
             check_gh(words)
             branch = new_branch(words, sub, rest)
             if branch is not None:
@@ -273,7 +395,13 @@ def check_command(command: str, cwd: str, powershell: bool) -> None:
 def main() -> None:
     event = read_event()
     command = (event.get("tool_input") or {}).get("command") or ""
-    check_command(command, event.get("cwd") or "", event.get("tool_name") == "PowerShell")
+    try:
+        check_command(command, event.get("cwd") or "", event.get("tool_name") == "PowerShell")
+    except Exception:  # a refusal ends the process (SystemExit) and is not caught here
+        if not CONFIRMATIONS:
+            raise  # an internal error lets the action through
+    if CONFIRMATIONS:
+        permission("ask", CONFIRMATIONS[0])
 
 
 if __name__ == "__main__":

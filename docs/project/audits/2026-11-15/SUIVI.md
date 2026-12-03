@@ -2,6 +2,10 @@
 
 Suivi de la correction des constats de [`findings.md`](findings.md), dans l'ordre de [`sprints.md`](sprints.md). Une ligne par constat ; la preuve d'une fermeture est une commande ou une assertion de test, pas « la CI est verte ».
 
+## État au 2026-12-02
+
+Les sprints 1 à 12 sont fusionnés et archivés ; le sprint 13 est fusionné (PR #860 à #862), ses trois changements restent à archiver. La vérification du 02/12 ([`ETAT-2026-12-02.md`](ETAT-2026-12-02.md), commit `b64e8ff6`) compte 77 constats fermés sur 84 et sept ouverts, rangés dans le sprint 14 et spécifiés par quatre changements.
+
 ## État au 2026-11-28
 
 Les sprints 1 à 12 sont fusionnés et leurs changements archivés. Le sprint 12 solde les huit constats Faibles de la vérification du 27/11 par cinq changements (PR #831, #832, #833, #834 et #838, archivés le 2026-11-28). AUD-ARC-17 a en outre cinq changements de suite, fusionnés (PR #835, #836 et #837) et archivés le 2026-11-28.
@@ -209,7 +213,7 @@ La colonne « Écart » décrit l'état au commit de la spécification.
 
 **Ordre d'implémentation conseillé.** `aligner-les-gardes-…` et `eprouver-l-assemblage-…` d'abord (aucun fichier partagé) ; puis `aligner-la-documentation-courante-…`, `lire-les-methodes-generiques-…`, et `retirer-les-nombres-…` en dernier, parce qu'il réécrit le dossier `frontieres-de-modules.md` où les deux précédents ajoutent une ligne à l'archivage.
 
-**Recouvrements.** Dossier `frontieres-de-modules.md` : `aligner-la-documentation-…`, `lire-les-methodes-…`, `retirer-les-nombres-…`, `eprouver-l-assemblage-…`. Dossier `controles-de-fusion.md` : `aligner-la-documentation-…` et `aligner-les-gardes-…`. Une seule exigence `MODIFIED` (`frontieres-de-modules` › « La table de rupture de la façade ne promet aucun remplaçant absent », `aligner-la-documentation-…`) ; les sept autres sont `ADDED`.
+**Recouvrements.** Dossier `frontieres-de-modules.md` : `aligner-la-documentation-…`, `lire-les-methodes-…`, `retirer-les-nombres-…`, `eprouver-l-assemblage-…`. Dossier `controles-de-fusion.md` : `aligner-la-documentation-…` et `aligner-les-gardes-…`. Parmi les cinq changements des constats, une seule exigence `MODIFIED` (`frontieres-de-modules` › « La table de rupture de la façade ne promet aucun remplaçant absent », `aligner-la-documentation-…`) ; les sept autres sont `ADDED`.
 
 **ADR.** Aucun créé. Planifiés en tâche : « Compliance and Enforcement » de GEN-0077 et BE-0065 (`aligner-les-gardes-…`) ; une ligne A11 ajoutée à la proposition de mise à jour d'ARCH-0087 déjà attendue du sprint 11 (`lire-les-methodes-…`).
 
@@ -238,12 +242,97 @@ La colonne « Écart » décrit l'état au commit de la spécification.
 
 **Proposition de texte pour ARCH-0087, « Compliance and Enforcement » (non appliquée, décision du propriétaire).** Elle réunit les tâches du tableau et les lignes d'A11 de `lire-les-methodes-generiques-de-la-facade-dans-a11`, à ajouter après la puce « Contrôle automatique de la façade » :
 
-> - Contrôle automatique des membres de la façade (règle **A11**) : échouent, dans `MinosApplication`, un paramètre d'une méthode ou d'un constructeur public qui nomme un type de `minos-engine` ou `MinosApplicationComposer` ; une méthode publique statique qui rend l'un de ces types (les bornes de paramètre de type d'une méthode ou d'un constructeur génériques comptent comme rendues et prises) ; un champ public de ces types ; un type imbriqué public autre que `Builder` ; un import joker, statique ou non, d'un package de `minos-engine` ou des membres d'un de ses types. Un type obtenu par `import static` compte comme un type importé. Un membre est lu quels que soient ses annotations, la casse de son nom et ses retours à la ligne ; un en-tête public que le garde ne lit pas le fait échouer.
+> - Contrôle automatique des membres de la façade (règle **A11**) : échouent, dans `MinosApplication`, un paramètre d'une méthode ou d'un constructeur public qui nomme un type de `minos-engine` ou `MinosApplicationComposer` ; une méthode publique statique qui rend l'un de ces types (les bornes de paramètre de type d'une méthode ou d'un constructeur génériques comptent comme rendues et prises) ; un champ public de ces types ; un de ces types nommé dans la déclaration de la classe (paramètre de type, borne, `extends`, `implements`, `permits`) ou dans la clause `throws` d'une méthode ou d'un constructeur public ; un type imbriqué public autre que `Builder` ; un import joker, statique ou non, d'un package de `minos-engine` ou des membres d'un de ses types. Un type obtenu par `import static` compte comme un type importé. Un membre est lu quels que soient ses annotations, la casse de son nom et ses retours à la ligne ; un en-tête public que le garde ne lit pas le fait échouer.
 > - Contrôle automatique des imports par joker : un joker sur un type du module visé (**A11**, **A13**) ou sur les membres d'une classe d'adaptateur (**A2**) échoue ; pour **A19**, un joker sur `java.net.http`, `javax.tools`, `com.sun.source` ou un de leurs sous-packages nomme l'API, comme `import java.net.*;` dans une source qui nomme `HttpURLConnection`.
 > - Lecture des sources par le garde : un import est lu où qu'il soit dans sa ligne ; un nom est lu en entier quand des blancs, des retours à la ligne ou des commentaires entourent ses points, quand une annotation de type l'interrompt et quand il est écrit avec des échappements Unicode.
-> - Revue : une méthode héritée d'une interface, un type membre hérité nommé sans import et un identificateur contenant un caractère que le compilateur ignore échappent à la lecture de la source.
+> - Revue : une méthode héritée d'une interface, un type membre hérité nommé sans import, un identificateur contenant un caractère que le compilateur ignore et un type nommé dans une annotation (le garde les retire avant toute lecture ; `minos-engine` n'en déclare aucune) échappent à la lecture de la source.
 
 **Reste.** La proposition ci-dessus, avec celle du sprint 11 (« Tâches manuelles »). Limites écrites dans les designs et non traitées : les trois cas de la dernière puce ; les règles Archgate compagnes d'ARCH-0068 lisent les déclarations `package` telles qu'elles sont écrites ; `FOREIGN_IMPORT` d'ARCH-0027 est ancré en début de ligne. Les preuves relevées dans les designs sont des exécutions sous Windows ; Linux n'y est pas mesuré.
+
+**Hors constat.** Les PR #839 à #852 comprennent un changement OpenSpec qui ne porte aucun constat, `viser-le-bon-auto-test-dans-les-scenarios-de-frontieres` (PR #844, archivé par la PR #848) : dix-neuf exigences `MODIFIED` de `frontieres-de-modules`, dont seul l'auto-test désigné par leurs scénarios change.
+
+| PR | Objet |
+|---|---|
+| #839 | Archivage des cinq changements du sprint 12 |
+| #840 | Lecture A11 de la façade isolée dans son module du garde de frontières |
+| #841 | Archivage des cinq changements de suite d'AUD-ARC-17 |
+| #842 | Garde de push : branche du dossier où le push s'exécute |
+| #843 | Gates de baseline et de fins de ligne factorisés |
+| #844 | Changement `viser-le-bon-auto-test-dans-les-scenarios-de-frontieres` |
+| #845 | Hooks : fichiers et sessions jugés dans leur arbre de travail |
+| #846 | Garde de push : commandes PowerShell |
+| #847 | Index des audits aligné et audit du 10 octobre archivé |
+| #848 | Archivage du changement de la PR #844 |
+| #849 | Hooks : audit en cours suivi, cache IntelliJ refusé |
+| #850 | Garde de push : variable ou substitution en destination refusée |
+| #851 | Restes documentaires de l'audit du 15 novembre (`STATUS.md`) |
+| #852 | Roadmap : états du chantier stockage et suivi |
+
+## Sprint 13 — Reprises de la vérification du 29/11 (fusionné le 2026-12-02 ; trois changements à archiver)
+
+Quatre constats Faibles de la vérification du 29/11 ([`ETAT-2026-11-29.md`](ETAT-2026-11-29.md)), au commit `b635b9bd`, soldés par trois changements fusionnés : PR #860 (2026-12-01), #861 et #862 (2026-12-02). La vérification du 02/12 ([`ETAT-2026-12-02.md`](ETAT-2026-12-02.md)) ferme les quatre constats, AUD-QUA-14 sans réserve, les trois autres avec réserve. La colonne « Écart » décrit l'état au commit de la spécification.
+
+| Constat | Changement OpenSpec | Statut | Écart constaté à l'analyse |
+|---|---|---|---|
+| AUD-ARC-19 | `lire-l-en-tete-et-les-throws-de-la-facade-dans-a11` | Fait (PR #861), 10 tâches sur 10 ; à archiver | Neuf écritures passent A11 : les quatre de l'audit, `permits`, la racine de composition dans `implements`, `throws` d'une méthode statique, d'un constructeur et d'une méthode à crochets après les paramètres. |
+| AUD-QUA-13 | `aligner-la-documentation-courante-apres-le-sprint-12` | Fait (PR #860), 13 tâches sur 13 ; à archiver | La séquence du dossier de la voie WSL appelle aussi `viaWsl` ; six références `fichier:ligne` de ce dossier désignent un autre code. |
+| AUD-QUA-14 | idem | Fait (PR #860) | Le changement omis vient de la PR #844 (archivé par la PR #848), non des PR #839 à #841. |
+| AUD-SEC-16 | `fermer-les-contournements-des-garde-fous-d-agent` | Fait (PR #862), 19 tâches sur 21 ; restent 5.3 (manuelle) et 7.4 ; à archiver | Au-delà de l'audit : une demande de confirmation masque un refus de la même commande (`--force-with-lease` vers `main`), un motif `refs/heads/*` passe, d'autres écritures du programme et d'autres enveloppes passent. |
+
+**Découpage et ordre.** Trois changements, fusionnés dans l'ordre prévu : documentation (PR #860, qui versionne les fichiers du vérificateur), garde de frontières (PR #861), garde-fous d'agent (PR #862, spécification et correctif dans la même PR).
+
+**Recouvrements.** Spécification `frontieres-de-modules` et son dossier : `aligner-la-documentation-…` et `lire-l-en-tete-…`, une exigence `ADDED` chacun. `SUIVI.md` : les mêmes. Aucune exigence `MODIFIED`. Capacité nouvelle : `garde-fous-d-agent`.
+
+**ADR.** Aucun créé. `lire-l-en-tete-…` complète la proposition de texte d'ARCH-0087.
+
+**Restes.**
+
+- Tâche 7.4 de `fermer-les-contournements-…` : le job `Static invariants (single run)` (`ubuntu-24.04`) est vert sur `main` au commit `b64e8ff6` (exécution « PR Validation » sur push, constatée le 2026-12-02) ; la case est à cocher avec cette preuve.
+- Tâche 5.3 **(manuelle)** : dans une session neuve, tenter d'éditer `.claude/hooks/guard_bash.py` et constater la demande de confirmation.
+- Archivage des trois changements. `fermer-les-contournements-…` crée la capacité `garde-fous-d-agent` : son « Purpose » provisoire est à réécrire et son dossier `docs/architecture/diagrams/capacites/garde-fous-d-agent.md` à créer dans le même commit. `aligner-la-documentation-…` et `lire-l-en-tete-…` ajoutent chacun une ligne de traçabilité au dossier `frontieres-de-modules.md`.
+- Avant cet archivage, corriger `design.md:94` de `fermer-les-contournements-…` : `$DOCKER push org/img:main` n'est refusé que si le dossier est sur `main` (réserve d'AUD-SEC-16 au 02/12).
+- Texte d'ARCH-0087 : décision du propriétaire (proposition de la section « Sprint 12 », complétée par le sprint 13).
+
+**Décisions retenues.** AUD-QUA-13 : les fabriques retirées sont tenues par une commande de recherche rejouée à la clôture, sans gate. AUD-SEC-16 : les quatre décisions du design sont appliquées selon sa recommandation et portées par la spécification du changement (PR #862) : programme variable suivi de `push` jugé comme `git push` ; enveloppes et clés de configuration jugées comme proposé ; capacité `garde-fous-d-agent` ; spécification et correctif dans la même PR.
+
+**Hors constat, traité par la PR #859 (fusionnée le 2026-12-01).** `v1.3.0` est publiée depuis le 2026-11-10 ; `README.md`, `STATUS.md`, `ROADMAP.md` et `docs/user/` la présentent comme publiée, et le `pom.xml` porte `1.4.0-SNAPSHOT`. Le plugin IntelliJ ne suit pas cette ligne : sa version vient du workflow de release, sa valeur par défaut est `1.0.1-SNAPSHOT` (`minos-intellij/build.gradle.kts:37`). Les deux restes relevés alors, la note de version 1.3.0 absente et la base « Temurin 25 » de `STATUS.md` et `ROADMAP.md`, sont devenus AUD-QUA-17 et AUD-QUA-16 (sprint 14).
+
+## Sprint 14 — Reprises de la vérification du 02/12 (spécifié le 2026-12-02)
+
+Sept constats de la vérification du 02/12 ([`ETAT-2026-12-02.md`](ETAT-2026-12-02.md)), au commit `b64e8ff6` : une Moyenne (AUD-SEC-17) et six Faibles. Chaque preuve a été relue au HEAD. Rejoués : les écritures de configuration git envoyées au garde (quinze commandes, Bash et PowerShell) ; la lecture du `marketplace.json` d'`ai-toolkit-registry` par l'API GitHub et la documentation officielle des marketplaces de Claude Code ; les notes des releases GitHub `v1.1.0` à `v1.3.0`. Non rejoués, établis par l'audit : la façade à superclasse et les six mutants du garde (le code lu suffit à montrer que la superclasse n'est pas ouverte et que les cas manquent). Non fait : build Maven, mesure sous Linux, prototype d'une correction, lecture du `marketplace.json` d'Archgate. `openspec validate --all --strict` : 29 éléments sur 29 ; `check-capability-dossiers.py` : 22 dossiers ; `run_gates.py --fast` : 30 sur 30. Contre-vérification indépendante (agent `minos-spec-verifier`) : trois points bloquants et une vingtaine de mineurs, reportés dans les changements. Les bloquants : le gate de baseline n'a pas d'option `--self-test` (son auto-test est `test_check_toolchain_baseline.py`) ; cinq arbres temporaires de l'auto-test de la façade la déclarent sans `implements` et rougiraient sous le cliquet ; deux cas de signature illisible ne tuaient pas les mutants visés.
+
+| Constat | Changement OpenSpec | Statut | Écart constaté à l'analyse |
+|---|---|---|---|
+| AUD-SEC-17 | `epingler-les-plugins-d-agent` | Spécifié | `enabledPlugins` n'accepte qu'un booléen : on épingle le marketplace, dont le commit épingle les plugins à source relative. Un `ref` égal à un SHA exige Claude Code 2.1.324, le poste a 2.1.292. `/.claude/` est déjà dans `CODEOWNERS`. La source du plugin Archgate n'est pas lue. |
+| AUD-SEC-18 | `confirmer-les-ecritures-de-configuration-git` | Spécifié | Passent aussi `git config core.hooksPath`, `--global`, `--add`, `git config set`, `--rename-section`, `git remote set-url --push`, `GIT_CONFIG_PARAMETERS`, `env`, `export NOM`, `declare -x`, `$env:` et `Set-Item env:` en PowerShell. Confirmer tout `git config` gênerait `user.*` : la clé écrite est jugée, comme pour `-c` ; une clé sans point ou une option inconnue demande confirmation. `HOME=` et `XDG_CONFIG_HOME=` restent déclarés non suivis. |
+| AUD-ARC-20 | `refuser-la-superclasse-et-eprouver-les-throws-de-la-facade` | Spécifié | Une interface du même module à méthode `default` passe aussi (limite déclarée) : liste fermée des types de `implements`. Exiger `final` ne ferme aucune fuite. |
+| AUD-TST-16 | idem | Spécifié | Le mutant 6 est équivalent tant que les annotations sont retirées avant lecture. Les cas ajoutés passent au HEAD : le rouge est celui des mutants rejoués en copie. Une parenthèse non refermée dans les paramètres échoue avant la lecture des `throws`, et `CommitUncertainException` manque au moteur temporaire : les cas sont écrits en conséquence. |
+| AUD-QUA-15 | aucun | Fait par la PR de spécification du sprint 14 | Section « Sprint 13 » réécrite, « État au 2026-12-02 » ajouté ; restes nommés (7.4 constatée verte, 5.3, archivage, `design.md:94`, ARCH-0087). |
+| AUD-QUA-16 | `aligner-la-documentation-courante-apres-le-sprint-13` | Spécifié | La règle 14 de `check-toolchain-baseline.py` tient déjà les versions de Maven des mêmes documents : une règle 15 sur le majeur de Temurin la suit. |
+| AUD-QUA-17 | idem | Spécifié | `unreleased.md` n'existait pas au tag `v1.3.0` ; la procédure de release ne nomme pas le fichier à écrire. Les titres « version 1.3.0 » de `java-api.md` sont à confronter au tag (le sprint 12 en a trouvé un faux). |
+
+**Découpage.** Quatre changements fusionnables seuls : plugins d'agent (chaîne d'approvisionnement de l'environnement, gate nouveau), garde de push (`guard_bash.py`), règle A11 (AUD-ARC-20 et AUD-TST-16 touchent le même module du garde et le même auto-test), documentation (AUD-QUA-16 et AUD-QUA-17). AUD-QUA-15 ne demande qu'une réécriture de ce suivi, faite ici.
+
+**Ordre d'implémentation conseillé.** `refuser-la-superclasse-…` et `aligner-la-documentation-…` d'abord (aucun fichier partagé avec les autres) ; puis `confirmer-les-ecritures-…` ; puis `epingler-les-plugins-…`, après la décision D1 et la mise à niveau de Claude Code du poste. Les deux derniers modifient `docs/developer/ai-configuration.md` : le second se rebase sur le premier.
+
+**Archivage.** `epingler-…` et `confirmer-…` après `fermer-les-contournements-…`, qui crée la capacité `garde-fous-d-agent` et son dossier ; `refuser-la-superclasse-…` après `lire-l-en-tete-…`.
+
+**Recouvrements.** `docs/developer/ai-configuration.md` : `epingler-…`, `confirmer-…`. Dossier `garde-fous-d-agent.md` : `fermer-les-contournements-…`, `epingler-…`, `confirmer-…`. Dossier `frontieres-de-modules.md` et proposition ARCH-0087 de ce suivi : `lire-l-en-tete-…`, `refuser-la-superclasse-…`. Toutes les exigences sont `ADDED`, sans titre en double ; aucune `MODIFIED`.
+
+**ADR.** Aucun créé. Planifiés en tâche : une ligne de « Compliance and Enforcement » de GEN-0077 (règle 15, `aligner-la-documentation-…`) ; une ligne de la proposition ARCH-0087 (supertypes de la façade, `refuser-la-superclasse-…`). L'épinglage des plugins ne remplit pas le filtre d'un ADR : il vit dans la règle 10 de `.claude/rules/securite.md` et dans `supply-chain.md`.
+
+**Décisions en attente.**
+
+| Constat | Question | Recommandation du design |
+|---|---|---|
+| AUD-SEC-17 | D1 : épinglage par SHA complet, Claude Code 2.1.324 minimum, poste mis à niveau avant la fusion | Oui |
+| AUD-SEC-17 | D2 : plugin Archgate dont la source serait externe et sans `sha` | Le retirer d'`enabledPlugins` tant qu'il n'est pas épinglé |
+| AUD-SEC-18 | D1 : confirmation sur la clé écrite, sur tout `git config`, ou retrait de la confirmation de `-c` | Sur la clé écrite |
+| AUD-ARC-20 | D1 : liste fermée des types de `implements` en plus du refus d'`extends` | Oui, `AutoCloseable` seul |
+| AUD-QUA-16 | D1 : règle 15 de `check-toolchain-baseline.py`, ou correction seule | Règle 15 |
+| AUD-QUA-17 | D2 : notes 1.1.0 et 1.2.0 courtes, ou absence assumée | Notes courtes |
+
+**Tâches manuelles.** Mettre Claude Code du poste à 2.1.324 ou plus, puis constater par `/plugin` que les trois plugins chargent depuis les commits épinglés (`epingler-…`) ; décider du texte d'ARCH-0087.
 
 ## Recouvrements entre changements
 
@@ -329,6 +418,8 @@ Chaque design donne les options et une recommandation. Au 2026-11-24, toutes son
 - **Poste** : remise à niveau du clone et des worktrees après l'attribut `eol=lf` ; échec réel du worker sur une distribution WSL préparée ; rotation des journaux sous Docker ; parcours de la carte dans un navigateur.
 - **Sprint 11** : mise à jour d'ARCH-0087 à proposer au propriétaire (AUD-ARC-13, AUD-SEC-12) et décision D5 (AUD-ARC-14) ; application du skill `minos-dependency-update` à la prochaine PR Dependabot d'image Temurin ou de wrapper Maven (AUD-DEP-11).
 - **Sprint 12** : soumettre au propriétaire, avec cette proposition, le texte d'ARCH-0087 de la section « Sprint 12 » (AUD-ARC-17).
+- **Sprint 13** : tâche 5.3 de `fermer-les-contournements-…` (confirmation constatée dans une session neuve).
+- **Sprint 14** : mise à niveau de Claude Code du poste et constat des plugins épinglés (AUD-SEC-17).
 
 ## Restes de la spécification
 

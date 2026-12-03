@@ -4,7 +4,7 @@ Spec de référence : [openspec/specs/indexation-java-via-wsl/spec.md](../../../
 · Conception : [design du changement archivé](../../../../openspec/changes/archive/2026-11-08-indexer-java-depuis-windows-par-wsl2/design.md)
 · Fonctionnement pour les contributeurs : [java-indexing-via-wsl.md](../../../developer/java-indexing-via-wsl.md)
 · Mise en place : [installation, §2 ter](../../../user/production-installation.md#2-ter-indexer-un-projet-java-depuis-windows-par-wsl2) ·
-Relevé au commit `85754ed8` (2026-11-08).
+Relevé au commit `85754ed8` (2026-11-08) ; références `fichier:ligne` relues au commit `b635b9bd`.
 
 ## Objet et périmètre
 
@@ -43,7 +43,8 @@ flowchart LR
       DOC["DoctorCommand : section wslJava"]
     end
     subgraph APP["minos-application"]
-      UC["ProjectIndexingUseCase.viaWsl"]
+      FACADE["MinosApplication.projectIndexingViaWsl"]
+      UC["ProjectIndexingUseCase"]
       PORT["port WslIndexingRoute.runtimes"]
       DIAG["HostDiagnosticsService.wslJava"]
     end
@@ -72,8 +73,10 @@ flowchart LR
     SANDBOX["bubblewrap + LinuxCgroupJob, réseau DENY"]
     SCIP["scip-java, Maven hors ligne, dépôt désigné"]
   end
-  IDX --> OPS --> UC
-  UC --> PORT
+  IDX --> OPS --> FACADE
+  FACADE --> PORT
+  FACADE --> UC
+  OPS --> UC
   ROUTE -. "implémente" .-> PORT
   ROUTE --> RR
   RR --> PROBE --> RUN
@@ -92,22 +95,22 @@ flowchart LR
   LW -. "bundle v3 par /mnt" .-> STORE
 ```
 
-La voie n'est pas une seconde orchestration : `ProjectIndexingUseCase.viaWsl` construit l'unique cas d'usage avec
-les runtimes que fournit le port `WslIndexingRoute`
-(`minos-application/src/main/java/com/minos/application/indexing/ProjectIndexingUseCase.java:245-251`). Le port est
+La voie n'est pas une seconde orchestration : `MinosApplication.projectIndexingViaWsl(distribution)` construit
+l'unique cas d'usage avec les runtimes que fournit le port `WslIndexingRoute`
+(`minos-application/src/main/java/com/minos/application/MinosApplication.java:386-391`). Le port est
 vide par défaut et `minos-bootstrap` le fournit sous Windows
-(`minos-bootstrap/src/main/java/com/minos/bootstrap/DefaultMinosApplicationComposer.java:197-198`) par
+(`minos-bootstrap/src/main/java/com/minos/bootstrap/DefaultMinosApplicationComposer.java:260-264`) par
 `LocalWslIndexingRoute`, offert seulement quand le code s'exécute depuis le jar de l'installation
 (`minos-bootstrap/src/main/java/com/minos/bootstrap/LocalWslIndexingRoute.java:68-74`). La route rend un
 `WslRoutedRuntimes` (`LocalWslIndexingRoute.java:106-112`) : scip-java y est `READY` ou `BLOCKED` selon la sonde,
 tout autre provider reste natif, et le `BLOCKED` natif de scip-java n'est jamais levé
-(`minos-runtime-local/src/main/java/com/minos/runtime/local/wsl/WslRoutedRuntimes.java:81-114`).
+(`minos-runtime-local/src/main/java/com/minos/runtime/local/wsl/WslRoutedRuntimes.java:81-116`).
 
 Côté Linux, le même jar reçoit la commande interne `internal wsl-worker`, absente de l'aide
 (`minos-cli/src/main/java/com/minos/cli/WslWorkerLaunch.java`), que `minos-bootstrap` relie à `WslLinuxWorker`
-sous Linux seulement (`DefaultMinosApplicationComposer.java:206-224`). Le worker refuse avant tout lancement un autre
+sous Linux seulement (`DefaultMinosApplicationComposer.java:266-289`). Le worker refuse avant tout lancement un autre
 provider, un backend qui ne prend pas en charge le provider local géré ou n'applique pas `DENY`, et un scip-java
-non prêt dans la distribution (`minos-runtime-local/src/main/java/com/minos/runtime/local/wsl/WslLinuxWorker.java:125-149`).
+non prêt dans la distribution (`minos-runtime-local/src/main/java/com/minos/runtime/local/wsl/WslLinuxWorker.java:132-157`).
 En mode `internal wsl-worker --probe`, le même jar applique les contrôles de scip-java de la distribution (Maven du
 `PATH`, JDK du projet, dépôt désigné) sur les réglages MINOS du worker, sans lancer Maven, et écrit une ligne
 `minos-wsl-probe-v1` par contrôle (`minos-bootstrap/src/main/java/com/minos/bootstrap/LocalWslJarChecks.java`).
@@ -124,6 +127,8 @@ sequenceDiagram
   autonumber
   actor U as Utilisateur
   participant C as IndexCommand
+  participant O as LocalAutonomousIndexOperations
+  participant M as MinosApplication
   participant UC as ProjectIndexingUseCase
   participant RR as WslRoutedRuntimes
   participant P as WslPrerequisiteProbe
@@ -134,10 +139,16 @@ sequenceDiagram
   alt hors Windows, avec --scip ou --dry-run, nom de distribution invalide
     C-->>U: erreur d'usage qui nomme l'option, aucun run
   end
+  C->>O: executeViaWsl(projet, distribution)
+  O->>M: projectIndexingViaWsl(distribution)
   alt installation sans voie (non empaquetée, hors Windows)
+    M-->>O: vide
+    O-->>C: refus
     C-->>U: --via-wsl is not available on this installation
+  else voie offerte
+    M-->>O: ProjectIndexingUseCase routé
   end
-  C->>UC: viaWsl(application, distribution)
+  O->>UC: executeSummary(projet)
   UC->>RR: inspect(scip-java)
   RR->>P: probe(distribution), une fois par run
   P->>D: wsl.exe -l -v, puis script constant
@@ -174,14 +185,14 @@ sequenceDiagram
 ```
 
 Les refus d'usage vivent dans `IndexCommand.validateWslRoute`
-(`minos-cli/src/main/java/com/minos/cli/command/IndexCommand.java:300-320`) et le refus d'une installation sans
+(`minos-cli/src/main/java/com/minos/cli/command/IndexCommand.java:300-321`) et le refus d'une installation sans
 voie dans `LocalAutonomousIndexOperations.executeViaWsl`
-(`minos-cli/src/main/java/com/minos/cli/operations/LocalAutonomousIndexOperations.java:64-68`). La sonde ne bloque
+(`minos-cli/src/main/java/com/minos/cli/operations/LocalAutonomousIndexOperations.java:64-69`). La sonde ne bloque
 sur tout contrôle `MISSING`, et sur un contrôle de l'hôte `UNKNOWN`. Un contrôle du jar `UNKNOWN` (jar qui n'a pas
 pu répondre) ne bloque pas
 (`minos-runtime-local/src/main/java/com/minos/runtime/local/wsl/WslProbeReport.java:47-56`) : le worker applique
 les mêmes contrôles dans la distribution avant de lancer le provider. Le lancement, le délai et l'arrêt du scope sont dans `WslIndexWorker`
-(`minos-runtime-local/src/main/java/com/minos/runtime/local/wsl/WslIndexWorker.java:147-230`) ; la vérification, la
+(`minos-runtime-local/src/main/java/com/minos/runtime/local/wsl/WslIndexWorker.java:159-243`) ; la vérification, la
 recopie et la libération du bail dans `WslIndexerExecutor`
 (`minos-runtime-local/src/main/java/com/minos/runtime/local/wsl/WslIndexerExecutor.java:87-202`).
 
@@ -213,8 +224,8 @@ stateDiagram-v2
 
 Seul `SUCCEEDED` change l'instantané actif. `REFUSED` regroupe les refus d'usage, de l'hôte et du worker : aucun
 provider n'est lancé. `INTERRUPTED` arrête le scope par `systemctl --user stop`, qui termine tous les processus du
-run, et supprime l'échange privé côté Windows (`WslIndexWorker.java:197-230`). Le worker Linux supprime le
-répertoire de run de la distribution dans tous les cas (`WslLinuxWorker.java:117-121`) : la distribution ne garde
+run, et supprime l'échange privé côté Windows (`WslIndexWorker.java:159-243`). Le worker Linux supprime le
+répertoire de run de la distribution dans tous les cas (`WslLinuxWorker.java:125-129`) : la distribution ne garde
 ni promotion ni rétention.
 
 ### Par où passe le diagnostic d'un échec du worker WSL ?
@@ -265,7 +276,7 @@ sous Linux et le diagnostic Windows qui cite la voie y sont tracés.
   E3 est mesuré (le JDK des paquets Ubuntu sert au build une fois désigné, voir « Qualification ») ; E5 est tranché
   par SEC-0079, décision 7.
 - **Journal du provider en cas d'échec.** La ligne d'échec renvoie à `runs/<run>/scip-java/provider.stderr.log` du
-  `MINOS_HOME` de la distribution, que le worker supprime à la fin du run (`WslLinuxWorker.java:117-121`) : la cause
+  `MINOS_HOME` de la distribution, que le worker supprime à la fin du run (`WslLinuxWorker.java:125-129`) : la cause
   détaillée ne se lit qu'en rejouant l'indexation dans la distribution. Limite déclarée dans
   `docs/user/production-installation.md` (§2 ter).
 

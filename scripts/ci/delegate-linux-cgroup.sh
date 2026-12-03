@@ -49,7 +49,7 @@ verify_github_actions_sandbox_toolchain() {
   local expected package version actual
   for expected in \
     'bubblewrap=0.9.0-1ubuntu0.3' \
-    'util-linux=2.39.3-9ubuntu6.6' \
+    'util-linux=2.39.3-9ubuntu6.7' \
     'apparmor=4.0.1really4.0.1-0ubuntu0.24.04.9' \
     'apparmor-profiles=4.0.1really4.0.1-0ubuntu0.24.04.9'; do
     package="${expected%%=*}"
