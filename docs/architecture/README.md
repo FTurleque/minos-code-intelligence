@@ -1,8 +1,8 @@
 # Documentation d'architecture MINOS Code Intelligence
 
 > Structure arc42 v8 — diagrammes C4 (Mermaid) — ADR Markdown  
-> Version : 1.3.0-SNAPSHOT · Java 21 · Maven multi-module reactor  
-> Dernière mise à jour : 2026-10-07
+> Version : 1.4.0-SNAPSHOT · Java 21 · Maven multi-module reactor  
+> Dernière mise à jour : 2026-12-01
 
 ---
 

@@ -1,6 +1,6 @@
 # Audit technique du 15 novembre 2026
 
-> **État au 27/11/2026** (`4f4cac81`) : les sprints 1 à 11 sont exécutés et vérifiés ; 65 constats fermés sur 73, **8 restent à traiter** : huit défauts Faible nouveaux, rangés au sprint 12. Notes sur les constats non fermés : Sécurité 100, Qualité 98, Tests 99, Architecture 98, Performance 100, Dépendances 97. Détail : [`ETAT-2026-11-27.md`](ETAT-2026-11-27.md) (vérifications précédentes : [`ETAT-2026-11-25.md`](ETAT-2026-11-25.md), [`ETAT-2026-11-20.md`](ETAT-2026-11-20.md), [`ETAT-2026-11-19.md`](ETAT-2026-11-19.md), [`ETAT-2026-11-17.md`](ETAT-2026-11-17.md)).
+> **État au 02/12/2026** (`b64e8ff6`) : les sprints 1 à 13 sont exécutés et vérifiés ; 77 constats fermés sur 84, **7 restent à traiter** : une Moyenne (plugins Claude Code non épinglés) et six Faibles, rangés au sprint 14. Notes sur les constats non fermés : Sécurité 95, Qualité 97, Tests 99, Architecture 99, Performance 100, Dépendances 100. Détail : [`ETAT-2026-12-02.md`](ETAT-2026-12-02.md) (vérifications précédentes : [`ETAT-2026-11-29.md`](ETAT-2026-11-29.md), [`ETAT-2026-11-27.md`](ETAT-2026-11-27.md), [`ETAT-2026-11-25.md`](ETAT-2026-11-25.md), [`ETAT-2026-11-20.md`](ETAT-2026-11-20.md), [`ETAT-2026-11-19.md`](ETAT-2026-11-19.md), [`ETAT-2026-11-17.md`](ETAT-2026-11-17.md)).
 
 **Cible** : `origin/main` au commit `89be3fb4` (PR #735). **Profil** : complet, six axes. **Résultat** : 58 constats, dont 47 à traiter et 11 Info ; aucun Critique, aucun Élevé.
 
@@ -78,7 +78,9 @@ Charge par sprint en bornes basse et haute (S 0,25 à 1 j, M 1 à 3 j, L 3 à 8 
 - [`sprints.md`](sprints.md) et [`sprints-meta.json`](sprints-meta.json) : ordre de correction.
 - [`architecture.md`](architecture.md) : découpage observé et graphe.
 - [`plan-action.md`](plan-action.md) : classement par urgence.
-- [`ETAT-2026-11-27.md`](ETAT-2026-11-27.md) : vérification du 27/11 (statuts, désaccords avec le suivi, notes recalculées).
+- [`ETAT-2026-12-02.md`](ETAT-2026-12-02.md) : vérification du 02/12 (statuts, désaccords avec le suivi, notes recalculées).
+- [`ETAT-2026-11-29.md`](ETAT-2026-11-29.md) : vérification du 29/11.
+- [`ETAT-2026-11-27.md`](ETAT-2026-11-27.md) : vérification du 27/11.
 - [`ETAT-2026-11-25.md`](ETAT-2026-11-25.md) : vérification du 25/11.
 - [`ETAT-2026-11-20.md`](ETAT-2026-11-20.md) : vérification du 20/11.
 - [`ETAT-2026-11-19.md`](ETAT-2026-11-19.md) : vérification du 19/11.

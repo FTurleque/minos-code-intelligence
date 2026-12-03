@@ -12,7 +12,8 @@ MINOS 1.0.0                      ✅ publiée le 1er août 2026 / immuable
 MINOS 1.0.1                      ✅ publiée le 9 août 2026 / immuable
 MINOS 1.1.0                      ✅ publiée le 27 août 2026 / immuable
 MINOS 1.2.0                      ✅ publiée le 31 août 2026 / immuable
-ligne de développement           1.3.0-SNAPSHOT (aucune release 1.3.0 publiée)
+MINOS 1.3.0                      ✅ publiée le 10 novembre 2026 / immuable
+ligne de développement           1.4.0-SNAPSHOT (<revision> du pom.xml)
 M29 #107                         ✅ CLOSED / PR #108 merged
 M30                              ✅ PR #110 + promotion #111 merged
 hardening #113/#117              ✅ merged
@@ -33,7 +34,7 @@ Release : [MINOS v1.0.1](https://github.com/FTurleque/minos-code-intelligence/re
 
 La publication finale a été effectuée après validation utilisateur réelle du setup Windows. Le workflow transactionnel a reconstruit le candidat exact, rejoué le Plugin Verifier IntelliJ et les smokes Windows, publié **10 assets**, puis re-téléchargé et vérifié les **5 paires payload/SHA-256**.
 
-Les releases 1.1.0 et 1.2.0 sont publiées depuis ; leurs tags, SHA et assets sont consignés dans [`docs/project/governance/STATUS.md`](docs/project/governance/STATUS.md), qui fait foi pour l'état courant.
+Les releases 1.1.0, 1.2.0 et 1.3.0 sont publiées depuis ; leurs tags, SHA et assets sont consignés dans [`docs/project/governance/STATUS.md`](docs/project/governance/STATUS.md), qui fait foi pour l'état courant.
 
 Voir [`docs/project/governance/STATUS.md`](docs/project/governance/STATUS.md), [`docs/project/governance/ROADMAP.md`](docs/project/governance/ROADMAP.md) et [`docs/user/release-notes/1.0.1.md`](docs/user/release-notes/1.0.1.md).
 

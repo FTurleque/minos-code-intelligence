@@ -7,16 +7,136 @@ désignant le dossier principal. Les dépôts sont temporaires : un dossier prin
 """
 from __future__ import annotations
 
+import contextlib
+import importlib.util
+import io
 import json
 import os
+import random
 import shlex
+import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 HOOK = Path(__file__).resolve().parents[2] / ".claude" / "hooks" / "guard_bash.py"
+
+# A case to confirm placed before or after a refused case: the refusal wins whatever the order.
+REFUSAL_AFTER_CONFIRMATION = (
+    "git push --force-with-lease origin main", "git reset --hard && git push origin main",
+    "git clean -fd; git push origin main", "git push --force-with-lease --no-verify origin fix/theme",
+    "git push origin main && git reset --hard",
+)
+CONFIRMATION_ONLY = ("git push --force-with-lease origin fix/theme", "git reset --hard")
+# Spellings of the program that name the same file as `git` or `gh`.
+PROGRAM_SPELLINGS = ("/usr/bin/git push origin main", "GIT push origin main", "git.exe push origin main",
+                     "./git push origin main", "/usr/bin/gh pr merge 12 --admin", "GH.exe pr merge 12 --admin")
+# Wrappers listed by the guard, with their options, placed before `git`.
+WRAPPERS = ("exec", "nohup", "nice -n 5", "nice --adjustment=5", "setsid", "stdbuf -oL", "stdbuf -o L", "winpty",
+            "env -i", "env -u X", "env --unset X", "env X=1", "sudo -u root", "sudo --user root", "sudo -Eu root",
+            "sudo --user=root", "command -p", "time -p", "timeout -s KILL 60", "timeout --signal KILL 60", "timeout 60",
+            "/usr/bin/env", "ENV", "env.exe", "rtk proxy", "env -i nohup nice -n 1", "exec -a nom")
+# Command-line configuration that asks for confirmation (the keys are compared whatever their case).
+CONFIGURATION_TO_CONFIRM = (
+    "git -c include.path=x push", "git -c url.a.pushInsteadOf=b push", "git -c core.hooksPath=x commit -m x",
+    "git -c alias.p=push p origin main", "git --config-env=alias.p=V p origin main",
+    "git --config-env alias.p=V p origin main", "git -c push.default=matching push",
+    "git -c remote.origin.mirror=true push origin", "git -c ALIAS.p=push p", "git -c Core.HooksPath=x status",
+    "git -c includeIf.gitdir:x.path=y status", "git -c includeif.gitdir:x.path=y status",
+)
+# Configuration that does not redirect git: a push-only key outside a push, or a harmless key.
+CONFIGURATION_WITHOUT_EFFECT = (
+    "git -c core.quotepath=false push origin fix/theme", "git -c push.default=current status",
+    "git -c remote.origin.url=x fetch", "git -c url.a.insteadOf=b ls-remote", "git -c user.name=x status",
+)
+# Wrapper options that change the directory of the command that carries them.
+DIRECTORY_CHANGES = ("env -C ailleurs", "env --chdir ailleurs", "env --chdir=ailleurs", "sudo -D ailleurs",
+                     "env --chd ailleurs", "env --ch=ailleurs", "sudo --chd ailleurs", "sudo --chdir=ailleurs",
+                     "sudo -R /", "sudo --chroot /", "sudo --chr=/")
+CONTINUATION = "\\\n"  # a backslash, then a line break: Bash joins the two lines
+CONTINUATION_CRLF = "\\\r\n"
+# Options of `gh` placed before its subcommand, and the forms of `--admin`.
+GH_REFUSED = (
+    "gh pr -R x merge 12 --admin", "gh pr --repo x merge 12 --admin", "gh pr --repo=x merge 12 --admin",
+    "gh pr merge 12 --admin=true", "gh pr merge 12 --admin=false", "gh pr merge 12 -R x --admin",
+    "gh -R x pr merge 12 --admin", "gh --repo x pr merge 12 --admin", "gh pr -Rx merge 12 --admin",
+    "gh release -R x delete v1.3.0", "gh release --repo x edit v1.3.0", "gh release --repo=x upload v1.3.0 f.zip",
+    "gh release -R x delete-asset v1.3.0 f.zip", "GH.exe pr -R x merge 12 --admin",
+)
+GH_ACCEPTED = (
+    "gh pr -R x merge 12", "gh pr merge 12 -R x --squash", "gh pr merge 12 --auto", "gh release -R x view v1.3.0",
+    "gh pr --repo x list", "gh -R x pr list", "gh release list", "gh pr merge 12 --body --admin-note",
+)
+# Long options of git abbreviated to a prefix that git accepts as the option (or rejects as ambiguous).
+GIT_ABBREVIATIONS_REFUSED = (
+    "git push --mirro origin", "git push --al origin", "git push --branche origin", "git push --no-veri origin fix/theme",
+    "git push --force-w origin main", "git push --forc origin fix/theme", "git push --dele origin v1.3.0",
+    "git commit --no-verif -m x", "git commit --no-gpg-s -m x", "git merge --no-ver topic", "git pull --no-verif",
+    "git tag --dele v1.0.0", "git tag --forc v1.0.0", "git push --force-with-lease origin main",
+)
+GIT_ABBREVIATIONS_ASKED = (
+    "git push --force-w origin fix/theme", "git push --force-with origin fix/theme", "git reset --har",
+    "git clean --forc", "git push --force-w=fix/theme:abc origin fix/theme",
+)
+GIT_ABBREVIATIONS_ACCEPTED = (
+    "git push --dry origin fix/theme", "git push --set-upstream origin fix/theme", "git push --atomic origin fix/theme",
+    "git push --follow-tags origin fix/theme", "git push --force-if-includes origin fix/theme",
+    "git push --verbose origin fix/theme", "git commit --amen -m x", "git commit --no-edit", "git commit --signoff -m x",
+    "git tag --list", "git tag --annotate v1.0.0-rc -m x", "git reset --soft HEAD~1", "git clean --dry-run",
+)
+# Options of wrappers that take a value (or a whole command), and abbreviations of their long names.
+WRAPPER_OPTIONS_REFUSED = (
+    "env -S 'git push origin main'", "env --split-string 'git push origin main'",
+    "env --split-string='git push origin main'", "env --split-s 'git push origin main'",
+    "env -i -S 'git push origin main'", "env -S 'env -u X git push origin main'",
+    "env -S '-i git push origin main'", "env -S 'git push origin' main",
+    "env -P /usr/bin git push origin main", "env -a x git push origin main", "env --argv0 x git push origin main",
+    "env --argv0=x git push origin main", "env --unse X git push origin main", "env --chd ailleurs git push origin main",
+    "sudo -T 5 git push origin main", "sudo -r role git push origin main", "sudo -R / git push origin main",
+    "sudo -C 3 git push origin main", "sudo -t type git push origin main", "sudo -U root git push origin main",
+    "sudo -a bsd git push origin main", "sudo -c class git push origin main",
+    "sudo --command-timeout 5 git push origin main", "sudo --close-from 3 git push origin main",
+    "sudo --close-from=3 git push origin main", "sudo --role r git push origin main",
+    "sudo --other-user root git push origin main", "sudo --use root git push origin main",
+    "sudo --chd ailleurs git push origin main", "sudo --type t git push origin main",
+    "/usr/bin/time -f %e git push origin main", "time -o out git push origin main",
+    "time --format x git push origin main", "time --outp out git push origin main",
+    "sudo -T 5 env -a x git push origin main",
+)
+WRAPPER_OPTIONS_ACCEPTED = (
+    "env -S 'echo git push origin main'", "env -S 'git push origin fix/theme'", "env --split-string='git push origin fix/theme'",
+    "env -a x ls", "env -P /usr/bin ls git push origin main", "sudo -T 5 git push origin fix/theme",
+    "sudo -r role echo git push origin main", "sudo -R / make test", "sudo -C 3 ls", "time -f %e echo git push origin main",
+    "time -o out make test", "env -S 'ls -l' git push origin main",
+)
+
+
+# The tests of both shells that carry the cases of the requirements on program spelling, wrappers, destinations,
+# variables and configuration: replayed with CRLF line endings.
+NEW_CASE_TESTS = (
+    "test_a_refusal_wins_over_a_confirmation", "test_a_program_is_recognised_whatever_its_spelling",
+    "test_wrappers_and_their_options_do_not_hide_the_program",
+    "test_a_wrapper_that_changes_directory_makes_the_directory_of_its_command_unreadable",
+    "test_a_destination_with_braces_is_refused", "test_a_pattern_that_covers_main_is_refused",
+    "test_a_program_held_by_a_variable_is_judged_as_git_when_it_pushes",
+    "test_an_unreadable_subcommand_of_git_asks_for_confirmation",
+    "test_a_command_line_configuration_that_redirects_git_asks_for_confirmation",
+    "test_the_options_of_gh_do_not_hide_the_subcommand", "test_an_abbreviated_option_of_git_is_the_option",
+    "test_the_options_of_a_wrapper_do_not_hide_the_program",
+)
+
+
+def load_guard():
+    """The `guard_bash` module loaded afresh: its retained confirmation is per-process state."""
+    if str(HOOK.parent) not in sys.path:
+        sys.path.insert(0, str(HOOK.parent))
+    spec = importlib.util.spec_from_file_location("guard_bash_under_test", HOOK)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
 def environment(**extra: str) -> dict:
@@ -70,8 +190,12 @@ class GuardCase(unittest.TestCase):
     def tearDownClass(cls) -> None:
         cls.temporary.cleanup()
 
+    crlf = False  # when set, every command is sent with CRLF line endings (comment line, `; ` as a line break)
+
     def decision(self, command: str, cwd: Path | None) -> str:
         """`deny`, `ask`, ou `passe` quand le garde ne dit rien."""
+        if self.crlf:
+            command = "# envoi\r\n" + command.replace("; ", "\r\n") + "\r\n"
         event = {"tool_name": self.tool, "tool_input": {"command": command}}
         if cwd is not None:
             event["cwd"] = str(cwd)
@@ -90,6 +214,47 @@ class GuardCase(unittest.TestCase):
     def accepted(self, command: str, cwd: Path | None) -> None:
         with self.subTest(command=command):
             self.assertEqual("passe", self.decision(command, cwd))
+
+    def asked(self, command: str, cwd: Path | None) -> None:
+        with self.subTest(command=command):
+            self.assertEqual("ask", self.decision(command, cwd))
+
+    def replay_with_crlf(self) -> None:
+        """Replay the cases of the guard's later requirements with CRLF line endings: same decisions."""
+        self.crlf = True
+        try:
+            for name in NEW_CASE_TESTS:
+                getattr(self, name)()
+        finally:
+            self.crlf = False
+
+
+class OptionCases:
+    """Cases of both shells on options: those of `gh`, abbreviated long options of git, options of wrappers."""
+
+    def test_the_options_of_gh_do_not_hide_the_subcommand(self) -> None:
+        tree = self.layout.tree
+        for command in GH_REFUSED:
+            self.refused(command, tree)
+            self.refused("& " + command if self.tool == "PowerShell" else "sudo " + command, tree)
+        for command in GH_ACCEPTED:
+            self.accepted(command, tree)
+
+    def test_an_abbreviated_option_of_git_is_the_option(self) -> None:
+        tree = self.layout.tree
+        for command in GIT_ABBREVIATIONS_REFUSED:
+            self.refused(command, tree)
+        for command in GIT_ABBREVIATIONS_ASKED:
+            self.asked(command, tree)
+        for command in GIT_ABBREVIATIONS_ACCEPTED:
+            self.accepted(command, tree)
+
+    def test_the_options_of_a_wrapper_do_not_hide_the_program(self) -> None:
+        tree = self.layout.tree
+        for command in WRAPPER_OPTIONS_REFUSED:
+            self.refused(command, tree)
+        for command in WRAPPER_OPTIONS_ACCEPTED:
+            self.accepted(command, tree)
 
 
 class MainFolderOnMainTest(GuardCase):
@@ -169,7 +334,7 @@ class MainFolderOnMainTest(GuardCase):
         self.refused("git --no-pager push origin main", self.layout.tree)
 
 
-class CommandShapeTest(GuardCase):
+class CommandShapeTest(OptionCases, GuardCase):
     """Formes de commande : groupes, commentaires, messages cités, heredocs, branche créée en route."""
 
     def test_directory_of_a_group_or_a_comment_is_not_followed(self) -> None:
@@ -278,6 +443,147 @@ class CommandShapeTest(GuardCase):
                         'git push origin fix/theme > "$journal" 2>&1', "git push origin fix/theme; echo $?"):
             self.accepted(command, self.layout.tree)
 
+    def test_a_line_continuation_joins_the_words_it_cuts(self) -> None:
+        tree = self.layout.tree
+        for command in (f"git push origin ma{CONTINUATION}in", f"git pu{CONTINUATION}sh origin main",
+                        f"gi{CONTINUATION}t push origin main", f"git push origin ma{CONTINUATION_CRLF}in",
+                        f"git push origin {CONTINUATION}main", f"git push --mirro{CONTINUATION}r origin",
+                        f"echo a\\\\\ngit push origin main", f"echo ok {CONTINUATION}&& git push origin main"):
+            self.refused(command, tree)
+        for command in (f"git push origin fix/th{CONTINUATION}eme", f"git push {CONTINUATION} origin fix/theme",
+                        "echo a\\\\\ngit status", f"echo 'ma{CONTINUATION}in'; git push origin fix/theme"):
+            self.accepted(command, tree)
+
+    def test_a_program_written_as_a_pattern_is_judged_as_git_when_it_pushes(self) -> None:
+        tree = self.layout.tree
+        for command in ("g{i,}t push origin main", "{git,x} push origin main", "/usr/bin/gi? push origin main",
+                        "/usr/bin/g*t push origin main", "/usr/bin/[g]it push origin main",
+                        "{git,x} -C . push origin main", "/usr/bin/g*t push --force origin fix/theme"):
+            self.refused(command, tree)
+        self.refused("/usr/bin/g*t push", self.layout.root)
+        self.accepted("/usr/bin/g*t push origin fix/theme", tree)
+        for command in ("/usr/bin/g*t status", "g{i,}t log", "ls *.txt", "[ -f x ] && git push origin fix/theme",
+                        "[ push = x ]", "[[ -n $x ]] && git status", "./scripts/*.sh status", "/usr/bin/g?t -C . log"):
+            self.accepted(command, tree)
+
+    def test_a_program_is_recognised_whatever_its_spelling(self) -> None:
+        tree = self.layout.tree
+        for command in PROGRAM_SPELLINGS:
+            self.refused(command, tree)
+        self.refused(r"'C:\Program Files\Git\cmd\git.exe' push origin main", tree)
+        self.refused(r'"C:\Program Files\Git\cmd\git.exe" push origin main', tree)
+        self.refused("/usr/bin/git -C . push origin main", tree)
+        self.accepted("/usr/bin/git push origin fix/theme", tree)
+        self.accepted("GIT.exe push origin fix/theme", tree)
+        self.accepted("/usr/bin/gh pr list", tree)
+
+    def test_wrappers_and_their_options_do_not_hide_the_program(self) -> None:
+        tree = self.layout.tree
+        for wrapper in WRAPPERS:
+            self.refused(f"{wrapper} git push origin main", tree)
+            self.refused(f"{wrapper} /usr/bin/git push origin main", tree)
+            self.refused(f"{wrapper} gh pr merge 12 --admin", tree)
+            self.accepted(f"{wrapper} git push origin fix/theme", tree)
+        self.refused("sudo -u git git push origin main", tree)
+        self.accepted("sudo -u git ls -la", tree)
+        self.accepted("env -u git echo git push origin main", tree)
+
+    def test_a_wrapper_that_changes_directory_makes_the_directory_of_its_command_unreadable(self) -> None:
+        tree, root = self.layout.tree, self.layout.root
+        for wrapper in DIRECTORY_CHANGES:
+            self.refused(f"{wrapper} git push", tree)
+            self.accepted(f"{wrapper} git push origin fix/theme", tree)
+            self.accepted(f"{wrapper} make test && git push", tree)
+        self.accepted("env -C ailleurs make test && git push", tree)
+        self.refused("env -C ailleurs make test && git push", root)
+
+    def test_a_refusal_wins_over_a_confirmation(self) -> None:
+        for command in REFUSAL_AFTER_CONFIRMATION:
+            self.refused(command, self.layout.tree)
+        for command in CONFIRMATION_ONLY:
+            self.asked(command, self.layout.tree)
+
+    def test_a_destination_with_braces_is_refused(self) -> None:
+        tree = self.layout.tree
+        for command in ("git push origin {main,x}", "git push origin refs/heads/ma{in,}", "git push {origin,main}",
+                        "git push origin @{-1}", "git push origin +{main,x}", "git push origin HEAD:ma{in,}"):
+            self.refused(command, tree)
+        self.accepted('git push origin "HEAD@{0}:refs/heads/fix/theme"', tree)
+        self.accepted('git push origin "@{u}:fix/theme"', tree)
+
+    def test_a_pattern_that_covers_main_is_refused(self) -> None:
+        tree = self.layout.tree
+        for command in ('git push origin "refs/heads/*:refs/heads/*"', 'git push origin "refs/*"', "git push origin mai?",
+                        'git push origin "+refs/heads/*:refs/heads/*"', "git push origin 'heads/[m]ain'",
+                        'git push origin "*"', 'git push origin "HEAD:refs/heads/ma*"'):
+            self.refused(command, tree)
+        for command in ('git push origin "refs/tags/*:refs/tags/*"', 'git push origin "refs/heads/fix/*:refs/heads/fix/*"',
+                        'git push origin "refs/heads/Main*:refs/heads/Main*"', "git push origin 'fix/th?me'"):
+            self.accepted(command, tree)
+
+    def test_a_program_held_by_a_variable_is_judged_as_git_when_it_pushes(self) -> None:
+        tree = self.layout.tree
+        for command in ("G=git; $G push origin main", '"$G" -C . push origin main', "$G --no-pager push origin main",
+                        "$G -c a=b push origin main", "$(which git) push origin main", "`which git` push origin main",
+                        "$G push --force origin fix/theme", "${GIT} push origin HEAD:main", '"$(which git)" push origin main'):
+            self.refused(command, tree)
+        self.refused("$G push", self.layout.root)
+        self.accepted("$G push origin fix/theme", tree)
+        self.accepted("$(which git) push origin fix/theme", tree)
+        for command in ('"$MVN" -q test', "$PYTHON run.py push", "$(which python) run.py push", "$G status", "$G -C . log",
+                        "$mode -eq push"):
+            self.accepted(command, tree)
+
+    def test_an_unreadable_subcommand_of_git_asks_for_confirmation(self) -> None:
+        tree = self.layout.tree
+        for command in ("S=push; git $S origin main", "git {push,origin,main}", 'git "$S" origin main',
+                        "git -C . $S origin main", "git $(echo push) origin fix/theme", "git `echo push` origin fix/theme"):
+            self.asked(command, tree)
+
+    def test_a_command_line_configuration_that_redirects_git_asks_for_confirmation(self) -> None:
+        tree = self.layout.tree
+        for command in CONFIGURATION_TO_CONFIRM:
+            self.asked(command, tree)
+        for command in CONFIGURATION_WITHOUT_EFFECT:
+            self.accepted(command, tree)
+        self.refused("git -c include.path=x push origin main", tree)
+        self.refused("git -c push.default=matching push --no-verify", tree)
+
+    def test_the_new_cases_keep_their_decision_with_crlf_line_endings(self) -> None:
+        self.replay_with_crlf()
+
+
+class DeferredConfirmationTest(unittest.TestCase):
+    """The guard retains the first confirmation until the whole command is judged (`main` called directly)."""
+
+    def run_main(self, command: str, failing: bool) -> str:
+        guard = load_guard()
+
+        def check_gh(words: list[str]) -> None:
+            if failing and words[1:2] == ["status"]:
+                raise RuntimeError("simulated internal error")
+
+        event = {"tool_name": "Bash", "tool_input": {"command": command}}
+        out = io.StringIO()
+        with mock.patch.object(guard, "check_gh", check_gh), mock.patch.object(guard, "read_event", lambda: event):
+            with contextlib.redirect_stdout(out), self.assertRaises(SystemExit):
+                guard.main()
+        return json.loads(out.getvalue())["hookSpecificOutput"]["permissionDecision"] if out.getvalue() else "passe"
+
+    def test_an_internal_error_after_a_retained_confirmation_emits_it(self) -> None:
+        self.assertEqual("ask", self.run_main("git reset --hard && git status", failing=True))
+
+    def test_an_internal_error_without_confirmation_is_not_hidden(self) -> None:
+        guard = load_guard()
+        event = {"tool_name": "Bash", "tool_input": {"command": "git status"}}
+
+        def failing(words: list[str]) -> None:
+            raise RuntimeError("simulated internal error")
+
+        with mock.patch.object(guard, "check_gh", failing), mock.patch.object(guard, "read_event", lambda: event):
+            with self.assertRaises(RuntimeError):
+                guard.main()
+
 
 class DetachedHeadTest(GuardCase):
     def test_detached_head_is_refused(self) -> None:
@@ -308,7 +614,7 @@ def literal(path: Path) -> str:
     return "'" + str(path).replace("'", "''") + "'"
 
 
-class PowerShellMainFolderOnMainTest(GuardCase):
+class PowerShellMainFolderOnMainTest(OptionCases, GuardCase):
     """Outil PowerShell : dossier principal sur `main`, arbre de travail sur une branche thématique."""
 
     tool = "PowerShell"
@@ -415,6 +721,94 @@ class PowerShellMainFolderOnMainTest(GuardCase):
             with self.subTest(command=command):
                 self.assertEqual("ask", self.decision(command, tree))
 
+    def test_a_program_is_recognised_whatever_its_spelling(self) -> None:
+        tree = self.layout.tree
+        for command in PROGRAM_SPELLINGS:
+            self.refused(command, tree)
+            self.refused("& " + command, tree)
+        self.refused("& 'C:\\Program Files\\Git\\cmd\\git.exe' push origin main", tree)
+        self.refused("& 'C:\\Program Files\\Git\\cmd\\GIT.EXE' -C . push origin main", tree)
+        self.refused("C:\\Git\\cmd\\git.exe push origin main", tree)
+        self.accepted("/usr/bin/git push origin fix/theme", tree)
+        self.accepted("GIT.exe push origin fix/theme", tree)
+        self.accepted("/usr/bin/gh pr list", tree)
+
+    def test_wrappers_and_their_options_do_not_hide_the_program(self) -> None:
+        tree = self.layout.tree
+        for wrapper in WRAPPERS:
+            self.refused(f"{wrapper} git push origin main", tree)
+            self.refused(f"& {wrapper} git push origin main", tree)
+            self.refused(f"{wrapper} git.exe push origin main", tree)
+            self.refused(f"{wrapper} gh pr merge 12 --admin", tree)
+            self.accepted(f"{wrapper} git push origin fix/theme", tree)
+        self.refused("sudo -u git git push origin main", tree)
+        self.accepted("sudo -u git ls -la", tree)
+
+    def test_a_wrapper_that_changes_directory_makes_the_directory_of_its_command_unreadable(self) -> None:
+        tree, root = self.layout.tree, self.layout.root
+        for wrapper in DIRECTORY_CHANGES:
+            self.refused(f"{wrapper} git push", tree)
+            self.accepted(f"{wrapper} git push origin fix/theme", tree)
+            self.accepted(f"{wrapper} make test; git push", tree)
+        self.accepted("env -C ailleurs make test && git push", tree)
+        self.refused("env -C ailleurs make test && git push", root)
+
+    def test_a_refusal_wins_over_a_confirmation(self) -> None:
+        for command in REFUSAL_AFTER_CONFIRMATION:
+            self.refused(command, self.layout.tree)
+        for command in CONFIRMATION_ONLY:
+            self.asked(command, self.layout.tree)
+
+    def test_a_destination_with_braces_is_refused(self) -> None:
+        tree = self.layout.tree
+        for command in ("git push origin {main,x}", "git push origin refs/heads/ma{in,}", "git push {origin,main}",
+                        "git push origin @{-1}", "git push origin +{main,x}", "git push origin HEAD:ma{in,}"):
+            self.refused(command, tree)
+        self.accepted('git push origin "HEAD@{0}:refs/heads/fix/theme"', tree)
+        self.accepted("git push origin '@{u}:fix/theme'", tree)
+
+    def test_a_pattern_that_covers_main_is_refused(self) -> None:
+        tree = self.layout.tree
+        for command in ('git push origin "refs/heads/*:refs/heads/*"', 'git push origin "refs/*"', "git push origin mai?",
+                        "git push origin '+refs/heads/*:refs/heads/*'", "git push origin 'heads/[m]ain'",
+                        'git push origin "*"', 'git push origin "HEAD:refs/heads/ma*"'):
+            self.refused(command, tree)
+        for command in ('git push origin "refs/tags/*:refs/tags/*"', 'git push origin "refs/heads/fix/*:refs/heads/fix/*"',
+                        'git push origin "refs/heads/Main*:refs/heads/Main*"', "git push origin 'fix/th?me'"):
+            self.accepted(command, tree)
+
+    def test_a_program_held_by_a_variable_is_judged_as_git_when_it_pushes(self) -> None:
+        tree = self.layout.tree
+        for command in ("$G = 'git'; & $G push origin main", '& "$G" -C . push origin main',
+                        "& $G --no-pager push origin main", "& $G -c a=b push origin main",
+                        "& $(which git) push origin main", "& (Get-Command git) push origin main",
+                        "& $G push --force origin fix/theme", '& "$($G)" push origin main', "& ${env:GIT} push origin main",
+                        "& $G.Source push origin main"):
+            self.refused(command, tree)
+        self.refused("& $G push", self.layout.root)
+        self.accepted("& $G push origin fix/theme", tree)
+        self.accepted("& (Get-Command git) push origin fix/theme", tree)
+        for command in ('& "$MVN" -q test', "& $PYTHON run.py push", "& $G status", "& $G -C . log"):
+            self.accepted(command, tree)
+
+    def test_an_unreadable_subcommand_of_git_asks_for_confirmation(self) -> None:
+        tree = self.layout.tree
+        for command in ("$S = 'push'; git $S origin main", "git {push,origin,main}", 'git "$S" origin main',
+                        "git -C . $S origin main", "git $(Get-Date) origin fix/theme", "$a = 'push'; git @a"):
+            self.asked(command, tree)
+
+    def test_a_command_line_configuration_that_redirects_git_asks_for_confirmation(self) -> None:
+        tree = self.layout.tree
+        for command in CONFIGURATION_TO_CONFIRM:
+            self.asked(command, tree)
+        for command in CONFIGURATION_WITHOUT_EFFECT:
+            self.accepted(command, tree)
+        self.refused("git -c include.path=x push origin main", tree)
+        self.refused("git -c push.default=matching push --no-verify", tree)
+
+    def test_the_new_cases_keep_their_decision_with_crlf_line_endings(self) -> None:
+        self.replay_with_crlf()
+
     def test_crlf_line_endings_are_read_like_lf(self) -> None:
         tree = self.layout.tree
         for command in ("git push `\r\n  origin main", "git push origin `\r\n  main", "git push `\r\n  --force",
@@ -466,6 +860,189 @@ class PowerShellMainFolderOnThematicBranchTest(GuardCase):
         self.refused(f"Set-Location {literal(tree)}; git push", root)
         self.refused(f"git -C {literal(tree)} push", root)
         self.refused("git push -u origin $(git branch --show-current)", tree)
+
+
+# Commands of the later requirements whose program is `git` or `gh`, as the PowerShell parser reads them too
+# (no wrapper, no program held by a variable). `refs/heads/ma{in,}` is left out: PowerShell splits the bareword at
+# the brace, the guard reads one unreadable word and refuses.
+POWERSHELL_CORPUS = (
+    "/usr/bin/git push origin main", "GIT push origin main", "git.exe push origin main", "./git push origin main",
+    "/usr/bin/gh pr merge 12 --admin", "GH.exe pr merge 12 --admin",
+    "& 'C:\\Program Files\\Git\\cmd\\git.exe' push origin main", "C:\\Git\\cmd\\git.exe push origin main",
+    "git push origin {main,x}", "git push {origin,main}", "git push origin @{-1}",
+    'git push origin "HEAD@{0}:refs/heads/fix/theme"', "git push origin '@{u}:fix/theme'",
+    'git push origin "refs/heads/*:refs/heads/*"', 'git push origin "refs/*"', "git push origin mai?",
+    "git push origin 'heads/[m]ain'", 'git push origin "refs/tags/*:refs/tags/*"',
+    "$S = 'push'; git $S origin main", "git {push,origin,main}", "git -C . $S origin main", "$a = 'push'; git @a",
+    "git -c include.path=x push", "git -c url.a.pushInsteadOf=b push", "git -c alias.p=push p origin main",
+    "git --config-env=alias.p=V p origin main", "git --config-env alias.p=V p origin main",
+    "git -c includeIf.gitdir:x.path=y status", "git -c core.quotepath=false push origin fix/theme",
+    "git push --force-with-lease origin main", "git reset --hard; git push origin main",
+    "git push origin main && git reset --hard", "git -c user.name=x status", "if ($?) { git push origin main }",
+    "git status\ngit push `\n  origin main", "git commit -m 'a; git push origin main'; git push",
+    "gh pr -R x merge 12 --admin", "gh release --repo=x delete v1.3.0", "git push --mirro origin",
+)
+# Reads a JSON array of commands from `GUARD_CASES` and prints, for each, the `git` and `gh` commands the PowerShell
+# parser finds: constant words as written, parameters and numbers by their text, every other element as `?`.
+AST_SCRIPT = r"""
+$cases = $env:GUARD_CASES | ConvertFrom-Json
+$result = foreach ($case in $cases) {
+    $tokens = $null
+    $errors = $null
+    $ast = [System.Management.Automation.Language.Parser]::ParseInput($case, [ref]$tokens, [ref]$errors)
+    $commands = $ast.FindAll({ param($node) $node -is [System.Management.Automation.Language.CommandAst] }, $true)
+    $found = foreach ($command in $commands) {
+        $words = foreach ($element in $command.CommandElements) {
+            if ($element -is [System.Management.Automation.Language.StringConstantExpressionAst]) { $element.Value }
+            elseif ($element -is [System.Management.Automation.Language.CommandParameterAst]) { $element.Extent.Text }
+            elseif ($element -is [System.Management.Automation.Language.ConstantExpressionAst]) { $element.Extent.Text }
+            else { '?' }
+        }
+        $words -join [string][char]9
+    }
+    [pscustomobject]@{ commands = @($found) }
+}
+ConvertTo-Json -InputObject @($result) -Depth 5 -Compress
+"""
+
+
+def load_shell():
+    """The `_shell` module of the hooks."""
+    if str(HOOK.parent) not in sys.path:
+        sys.path.insert(0, str(HOOK.parent))
+    import _shell
+    return _shell
+
+
+class PowerShellReadingTest(unittest.TestCase):
+    """The guard splits a PowerShell command into the `git` and `gh` commands the PowerShell parser finds."""
+
+    @unittest.skipUnless(shutil.which("pwsh"), "pwsh absent: no PowerShell parser to compare with")
+    def test_the_commands_of_the_later_requirements_are_split_like_the_powershell_parser(self) -> None:
+        shell = load_shell()
+
+        def normalised(words: list[str]) -> tuple[str, ...]:
+            """Program spelled `git` or `gh`, each unreadable word `?`, a run of them (a splat) kept as one."""
+            kept: list[str] = []
+            for word in words:
+                word = "?" if shell.UNKNOWN in word else str(word)
+                if not (word == "?" and kept[-1:] == ["?"]):
+                    kept.append(word)
+            kept[0] = shell.program_name(kept[0])
+            return tuple(kept)
+
+        done = subprocess.run(
+            [shutil.which("pwsh"), "-NoProfile", "-NonInteractive", "-Command", "& ([scriptblock]::Create($env:GUARD_SCRIPT))"],
+            env={**os.environ, "GUARD_SCRIPT": AST_SCRIPT, "GUARD_CASES": json.dumps(list(POWERSHELL_CORPUS))},
+            capture_output=True, text=True, encoding="utf-8", check=False)
+        self.assertEqual(0, done.returncode, done.stderr)
+        parsed = json.loads(done.stdout)
+        self.assertEqual(len(POWERSHELL_CORPUS), len(parsed))
+        for case, item in zip(POWERSHELL_CORPUS, parsed):
+            found = item["commands"] if isinstance(item["commands"], list) else [item["commands"]]
+            parser_commands = sorted(normalised(line.split("\t")) for line in found
+                                     if line and shell.program_name(line.split("\t")[0]) in ("git", "gh"))
+            guard_commands = sorted(normalised(command.words) for command in shell.powershell_commands(case)
+                                    if command.words[:1] in (["git"], ["gh"]))
+            with self.subTest(command=case):
+                self.assertTrue(guard_commands)
+                self.assertEqual(parser_commands, guard_commands)
+
+
+class RandomCommandsTest(unittest.TestCase):
+    """An exception in a hook lets the command through: no random command may make the guard raise."""
+
+    PIECES = (
+        "git", "gh", "push", "main", "origin", "fix/x", "HEAD", "HEAD:main", "-C", "-c", "--config-env=alias.p=V",
+        "alias.p=push", "-u", "-n", "5", "env", "sudo", "timeout", "nice", "exec", "command", "time", "stdbuf", "-oL",
+        "--", "$G", "${G}", "$(", "$(git", "branch", "--show-current", ")", "`", '"', "'", "{", "}", "{a,b}", "@a",
+        "@{-1}", "*", "mai?", "refs/heads/*", "&&", "||", ";", "|", "&", "\n", "\r\n", "(", "cd", "pushd", "-D",
+        "--chdir", "x", "=", "<", ">", "2>&1", "\\", "$env:GIT_DIR", "@'", "'@", '@"', '"@', "<#", "#>", "#", ".exe",
+        "/usr/bin/", "--force", "--no-verify", "-f", "--force-with-lease", "--all", ":", "+", "$", "${", "$((", "))",
+        "-S", "--split-string=git", "--chd", "-R", "--repo", "--admin=true", "--mirro", "--no-veri", "g*t", "g{i,}t",
+        "\\\n", "\\\r\n", "\\", "-T", "--argv0",
+    )
+    COMMANDS = 1500
+
+    def judge(self, guard, command: str, cwd: str, powershell: bool) -> None:
+        """Judge one command; the guard ending the process is a decision, any other exception fails the test."""
+        guard.CONFIRMATIONS.clear()
+        try:
+            with contextlib.suppress(SystemExit), contextlib.redirect_stdout(io.StringIO()):
+                guard.check_command(command, cwd, powershell)
+        except Exception as error:
+            self.fail(f"{type(error).__name__}: {error} ({'PowerShell' if powershell else 'Bash'}) {command!r}")
+
+    def test_no_command_makes_the_guard_raise_in_either_shell(self) -> None:
+        guard = load_guard()
+        rng = random.Random(20261201)
+        cwd = tempfile.gettempdir()
+        with mock.patch.object(guard, "current_branch", lambda directory=None: "fix/theme"):
+            for powershell in (False, True):
+                for _ in range(self.COMMANDS):
+                    command = "".join(rng.choice(self.PIECES) + rng.choice(("", " ", " ", " ", "\t"))
+                                      for _ in range(rng.randint(1, 14)))
+                    self.judge(guard, command, cwd, powershell)
+
+
+DOCUMENTATION = HOOK.parents[2] / "docs" / "developer" / "ai-configuration.md"
+# What the documentation says the guard does not follow: each term is written in the page.
+UNFOLLOWED_TERMS = ("eval", "xargs", "MCP")
+
+
+def option_gaps(text: str) -> list[str]:
+    """The options with a value of a wrapper that the table row of the wrapper does not name in backticks."""
+    gaps: list[str] = []
+    for name, wrapper in load_shell().WRAPPERS.items():
+        row = next((line for line in text.splitlines() if line.startswith(f"| `{name}` |")), "")
+        gaps += [f"option `{option}` de `{name}` non nommée dans sa ligne du tableau"
+                 for option in wrapper.valued if f"`{option}`" not in row]
+    return gaps
+
+
+def documentation_gaps(text: str) -> list[str]:
+    """What the documentation text omits: the name of a wrapper of the guard in backticks, its options, a limit."""
+    wrappers = load_shell().WRAPPERS
+    gaps = [f"enveloppe `{name}` non nommée entre accents graves" for name in wrappers if f"`{name}`" not in text]
+    return gaps + option_gaps(text) + [f"limite `{term}` non écrite" for term in UNFOLLOWED_TERMS if term not in text]
+
+
+class DocumentationTest(unittest.TestCase):
+    """The documentation lists what the guard judges, and says that anything else is not followed."""
+
+    def test_the_documentation_names_every_wrapper_and_the_unfollowed_writings(self) -> None:
+        self.assertEqual([], documentation_gaps(DOCUMENTATION.read_text(encoding="utf-8")))
+
+    @staticmethod
+    def complete_text() -> str:
+        """A documentation text that omits nothing: a table row per wrapper, then the unfollowed terms."""
+        rows = [f"| `{name}` | " + " ".join(f"`{option}`" for option in wrapper.valued) + " |"
+                for name, wrapper in load_shell().WRAPPERS.items()]
+        return "\n".join([*rows, *UNFOLLOWED_TERMS])
+
+    def test_a_complete_text_has_no_gap(self) -> None:
+        self.assertEqual([], documentation_gaps(self.complete_text()))
+
+    def test_a_documentation_without_a_wrapper_is_refused_by_naming_it(self) -> None:
+        for name in load_shell().WRAPPERS:
+            with self.subTest(wrapper=name):
+                gaps = documentation_gaps(self.complete_text().replace(f"`{name}`", name))
+                self.assertIn(f"enveloppe `{name}` non nommée entre accents graves", gaps)
+
+    def test_a_documentation_without_a_wrapper_option_is_refused_by_naming_it(self) -> None:
+        for name, wrapper in load_shell().WRAPPERS.items():
+            for option in wrapper.valued:
+                with self.subTest(wrapper=name, option=option):
+                    lines = [line.replace(f"`{option}`", "") if line.startswith(f"| `{name}` |") else line
+                             for line in self.complete_text().splitlines()]
+                    self.assertEqual([f"option `{option}` de `{name}` non nommée dans sa ligne du tableau"],
+                                     documentation_gaps("\n".join(lines)))
+
+    def test_a_documentation_without_an_unfollowed_term_is_refused_by_naming_it(self) -> None:
+        for term in UNFOLLOWED_TERMS:
+            with self.subTest(term=term):
+                gaps = documentation_gaps(self.complete_text().replace(term, ""))
+                self.assertEqual([f"limite `{term}` non écrite"], gaps)
 
 
 class SettingsWiringTest(unittest.TestCase):

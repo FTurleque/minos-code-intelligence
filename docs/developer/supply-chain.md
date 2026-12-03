@@ -121,7 +121,7 @@ Ce script suppose un certificat **déjà installé dans un magasin de la machine
 gh attestation verify .\MINOS-<version>-windows-x64-setup.exe --repo FTurleque/minos-code-intelligence
 ```
 
-La vérification nomme le workflow et le commit qui ont produit le fichier ; elle est indépendante de l'hébergement des `.sha256`. **Non prouvé avant la prochaine release** : aucune attestation n'a encore été émise.
+La vérification nomme le workflow et le commit qui ont produit le fichier ; elle est indépendante de l'hébergement des `.sha256`. GitHub porte une attestation pour chacun des huit artefacts de la release v1.3.0, hors fichiers `.sha256` (run `42756786543`). **Non relevé** : `gh attestation verify` sur un fichier téléchargé.
 
 ## Gate M21-S5
 
@@ -309,7 +309,7 @@ Une release créée par `release-windows.yml` avec le jeton du workflow ne décl
 - `intellij-plugin-release.yml` démarre sur `workflow_call` et `workflow_dispatch` (entrée `tag`), plus jamais sur `release:` ; il garde ses contrôles (format du tag, commit cible de la release en 40 caractères hexadécimaux égal au commit attendu, tag non déplacé, envoi sans écrasement) ;
 - un dernier job, `release-complete`, échoue si la release ne porte pas exactement une `minos-intellij-*.zip` et sa `.sha256`. La release est déjà publiée à ce moment (décision D3, option A) : l'échec est visible et se répare par un **rejeu** de `intellij-plugin-release.yml` par `workflow_dispatch` avec le tag.
 
-Une release créée **à la main** ne reçoit pas le plugin d'elle-même : rejouer `intellij-plugin-release.yml` par `workflow_dispatch`. Les releases immuables de GitHub sont désactivées sur le dépôt ; si elles étaient activées, l'ajout d'un asset après publication serait refusé et le plugin devrait être attaché avant la publication (option B du design). Le lien est gardé par `check-ci-wiring.py` (règle 5). **Non prouvé avant la prochaine release** : les workflows de release ne tournent pas sur une PR ; la preuve est le run réel.
+Une release créée **à la main** ne reçoit pas le plugin d'elle-même : rejouer `intellij-plugin-release.yml` par `workflow_dispatch`. Les releases immuables de GitHub sont désactivées sur le dépôt ; si elles étaient activées, l'ajout d'un asset après publication serait refusé et le plugin devrait être attaché avant la publication (option B du design). Le lien est gardé par `check-ci-wiring.py` (règle 5). Les workflows de release ne tournent pas sur une PR : la preuve est le run réel. Celui de la release v1.3.0 (`42756786543`) a attaché `minos-intellij-1.3.0.zip` et sa `.sha256`, et `release-complete` a réussi.
 
 ## Frontière avec la CI
 
