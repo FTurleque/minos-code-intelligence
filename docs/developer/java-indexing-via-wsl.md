@@ -16,8 +16,9 @@ promotion ni rétention.
 
 ## Une seule orchestration, des runtimes routés
 
-`ProjectIndexingUseCase.viaWsl` construit le cas d'usage d'indexation habituel avec un autre
-`ProviderRuntimeManager`, fourni par le port `WslIndexingRoute` de `minos-application`. `minos-bootstrap`
+`MinosApplication.projectIndexingViaWsl(distribution)` construit le cas d'usage d'indexation habituel avec un autre
+`ProviderRuntimeManager`, fourni par le port `WslIndexingRoute` de `minos-application`, et rend un résultat vide
+quand l'installation n'offre pas la voie. `minos-bootstrap`
 l'implémente sous Windows (`LocalWslIndexingRoute`), et seulement depuis une installation empaquetée : la
 distribution exécute le jar de l'installation, qu'un lancement depuis des répertoires de classes n'a pas.
 
