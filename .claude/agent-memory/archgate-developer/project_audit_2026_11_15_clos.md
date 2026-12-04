@@ -54,6 +54,9 @@ corriger le delta et réarchiver. Un job non exigé rouge laisse la PR `UNSTABLE
 PR Dependabot : relever l'instantané apt `UBUNTU_APT_SNAPSHOT` de `docker/Dockerfile.mcp.release` avec chaque image
 Temurin (un instantané plus ancien que l'image casse l'installation des paquets) ; remettre `mvnw.cmd` en LF quand
 Dependabot le réécrit en CRLF (le candidat Windows refuse l'arbre modifié) ; aligner sur une montée de Gradle tous
-les documents gardés par `check-toolchain-baseline.py` et `check-audit-remediation-v2.py`.
+les documents gardés par `check-toolchain-baseline.py` et `check-audit-remediation-v2.py`. Une montée d'un greffon
+Gradle du plugin arrive sans verrou ni sommes : régénérer `buildscript-gradle.lockfile` (`buildEnvironment
+--write-locks`) et `gradle/verification-metadata.xml` (`--write-verification-metadata sha256 buildEnvironment`), en
+une minute, sans télécharger d'IDE (cas de la #856).
 
 Voir [[fusion-pr-sans-suppression-anticipee]] et [[pr-empilees-sans-ci]].
