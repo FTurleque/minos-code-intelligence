@@ -21,7 +21,7 @@ from module_boundaries_testing import FACADE, RATCHETS, RatchetTreeTestCase, _MO
 class MinosApplicationTreeTestCase(RatchetTreeTestCase):
     """A temporary tree with a MinosApplication whose public accessors return engine types (fixture, no test)."""
 
-    APPLICATION = """public final class MinosApplication {
+    APPLICATION = """public final class MinosApplication implements AutoCloseable {
     public static MinosApplication open(java.nio.file.Path home) { return null; }
     public String storageBackendId() { return ""; }
     public CodeKnowledgeSnapshotStore snapshotStore() { return null; }
@@ -205,7 +205,7 @@ class MinosApplicationAccessorRatchetTest(MinosApplicationTreeTestCase):
     def test_an_engine_accessor_reintroduced_with_an_empty_table_is_refused(self):
         self.write("minos-engine", "com.minos.registry", "ProjectRegistry", "public interface ProjectRegistry { }")
         self.write("minos-application", "com.minos.application", "MinosApplication",
-                   "public final class MinosApplication {\n"
+                   "public final class MinosApplication implements AutoCloseable {\n"
                    "    public ProjectRegistry projectRegistry() { return null; }\n}",
                    ["com.minos.registry.ProjectRegistry"])
         self.refused(lambda: self.check_accessors({}), "A11", "MinosApplication.projectRegistry",
@@ -214,7 +214,7 @@ class MinosApplicationAccessorRatchetTest(MinosApplicationTreeTestCase):
     def application_with(self, members, imports=("com.minos.registry.ProjectRegistry",)):
         self.write("minos-engine", "com.minos.registry", "ProjectRegistry", "public interface ProjectRegistry { }")
         self.write("minos-application", "com.minos.application", "MinosApplication",
-                   "public final class MinosApplication {\n" + members + "\n}", list(imports))
+                   "public final class MinosApplication implements AutoCloseable {\n" + members + "\n}", list(imports))
 
     def test_a_facade_type_written_with_a_unicode_escape_is_read(self):
         self.application_with(f"    public {escaped('P')}rojectRegistry leak() {{ return null; }}")
@@ -308,7 +308,7 @@ class MinosApplicationAccessorRatchetTest(MinosApplicationTreeTestCase):
         """MinosApplication with a header written as is: package line and imports."""
         self.application_with(members, ())
         source = FACADE.minos_application_source(self.root, "com.minos")
-        source.write_text(f"{header}\npublic final class MinosApplication {{\n{members}\n}}\n", encoding="utf-8")
+        source.write_text(f"{header}\npublic final class MinosApplication implements AutoCloseable {{\n{members}\n}}\n", encoding="utf-8")
 
     def test_an_import_is_read_wherever_it_stands_on_its_line(self):
         # AUD-ARC-17: Java does not tie an import to the start of a line.
@@ -545,7 +545,7 @@ class MinosApplicationAccessorRatchetTest(MinosApplicationTreeTestCase):
     def test_an_entry_added_to_the_empty_table_is_refused(self):
         self.write("minos-engine", "com.minos.registry", "ProjectRegistry", "public interface ProjectRegistry { }")
         self.write("minos-application", "com.minos.application", "MinosApplication",
-                   "public final class MinosApplication {\n"
+                   "public final class MinosApplication implements AutoCloseable {\n"
                    "    ProjectRegistry projectRegistry() { return null; }\n}",
                    ["com.minos.registry.ProjectRegistry"])
         self.assertEqual(0, self.check_accessors({}))
@@ -567,6 +567,8 @@ class MinosApplicationDeclarationRuleTest(MinosApplicationTreeTestCase):
         super().setUp()
         self.write("minos-engine", "com.minos.registry", "ProjectRegistry", "public interface ProjectRegistry { }")
         self.write("minos-engine", "com.minos.io", "IndexingFailure", "public class IndexingFailure extends Exception { }")
+        self.write("minos-engine", "com.minos.io", "CommitUncertainException",
+                   "public class CommitUncertainException extends Exception { }")
 
     def check_accessors(self):
         return _MODULE.check_minos_application_accessors(self.root, "com.minos", listed={})
@@ -624,7 +626,6 @@ class MinosApplicationDeclarationRuleTest(MinosApplicationTreeTestCase):
     def test_a_declaration_without_an_engine_type_is_accepted(self):
         for declaration in ("public final class MinosApplication implements AutoCloseable",
                             "public final class MinosApplication<T extends Comparable<T>> implements AutoCloseable",
-                            "public final class MinosApplication",
                             "@Tag(v = {1}) public final class MinosApplication implements @Marker AutoCloseable"):
             with self.subTest(declaration=declaration):
                 self.declared(declaration, "    public void close() { }")
@@ -667,6 +668,95 @@ class MinosApplicationDeclarationRuleTest(MinosApplicationTreeTestCase):
                 source = FACADE.minos_application_source(self.root, "com.minos")
                 source.write_bytes(source.read_text(encoding="utf-8").replace("\n", ending).encode("utf-8"))
                 self.refused(self.check_accessors, "A11", "MinosApplication.leak", "io.IndexingFailure")
+
+    def test_the_composition_root_in_a_throws_clause_is_refused(self):
+        # AUD-TST-16: the throws reading adds the composition root to the engine types.
+        self.with_members("    public void a() throws MinosApplicationComposer {}", ())
+        self.refused(self.check_accessors, "A11", "MinosApplication.a",
+                     "throws application.MinosApplicationComposer")
+
+    def test_each_engine_type_of_a_throws_clause_is_reported(self):
+        self.with_members("    public void b() throws IndexingFailure, CommitUncertainException {}",
+                          self.FAILURE + ("com.minos.io.CommitUncertainException",))
+        message = self.refused(self.check_accessors, "A11", "MinosApplication.b is public and declares throws "
+                               "io.CommitUncertainException", "MinosApplication.b is public and declares throws "
+                               "io.IndexingFailure")
+        self.assertEqual(2, message.count("MinosApplication.b is public and declares throws"))
+
+    def test_a_signature_ended_by_a_semicolon_as_last_member_is_read(self):
+        # No '{' follows the last member: only the semicolon ends its signature.
+        self.with_members("    public native void c() throws IndexingFailure;")
+        self.refused(self.check_accessors, "A11", "MinosApplication.c", "throws io.IndexingFailure")
+
+    def test_a_signature_end_with_unclosed_parentheses_fails_closed(self):
+        # The parameter reading closes '(' with ']' and accepts the list; the signature end counts parentheses only.
+        self.with_members("    public void d(int x( ] ) { }")
+        code = FACADE.minos_application_code(self.root, "com.minos")
+        self.assertEqual(["int x( ]"], FACADE.parameter_declarations(code, code.index("d(") + 1))
+        self.refused(self.check_accessors, "A11", "unbalanced")
+
+    def test_a_signature_without_body_or_semicolon_fails_closed(self):
+        self.with_members("    public void e() throws java.io.IOException")
+        self.refused(self.check_accessors, "A11", "unbalanced")
+
+    LINE_ENDINGS = (("CRLF", "\r\n"), ("LF", "\n"), ("CR", "\r"))
+
+    def declared_with_ending(self, declaration, ending, members="    public void close() { }"):
+        """MinosApplication declared as given, every line ending of its source replaced by ending."""
+        self.declared(declaration, members)
+        source = FACADE.minos_application_source(self.root, "com.minos")
+        source.write_bytes(source.read_text(encoding="utf-8").replace("\n", ending).encode("utf-8"))
+
+    def test_a_superclass_of_the_facade_is_refused(self):
+        # AUD-ARC-20: the members of a superclass are not read, so the facade extends no class.
+        self.write("minos-application", "com.minos.application", "BaseFacade",
+                   "public class BaseFacade {\n    public ProjectRegistry registry() { return null; }\n}",
+                   list(self.REGISTRY))
+        for declaration in ("public final class MinosApplication extends BaseFacade implements AutoCloseable",
+                            "public final class MinosApplication<T extends Comparable<T>>\n"
+                            "        extends BaseFacade implements AutoCloseable"):
+            for name, ending in self.LINE_ENDINGS:
+                with self.subTest(declaration=declaration, ending=name):
+                    self.declared_with_ending(declaration, ending)
+                    message = self.refused(self.check_accessors, "A11", "MinosApplication extends BaseFacade")
+                    self.assertNotIn("Comparable", message)
+
+    def test_a_bounded_type_parameter_is_no_extends_clause(self):
+        for declaration in ("public final class MinosApplication<T extends Comparable<T>> implements AutoCloseable",
+                            "public final class MinosApplication<T extends java.util.List<? extends T>>\n"
+                            "        implements java.lang.AutoCloseable"):
+            for name, ending in self.LINE_ENDINGS:
+                with self.subTest(declaration=declaration, ending=name):
+                    self.declared_with_ending(declaration, ending)
+                    self.assertEqual(0, self.check_accessors())
+
+    def test_an_interface_outside_the_facade_supertypes_is_refused(self):
+        self.write("minos-application", "com.minos.application", "FacadeApi",
+                   "public interface FacadeApi {\n    default ProjectRegistry registry() { return null; }\n}",
+                   list(self.REGISTRY))
+        for declaration in ("public final class MinosApplication implements AutoCloseable, FacadeApi",
+                            "public final class MinosApplication implements AutoCloseable,\n"
+                            "        com.minos.application.FacadeApi"):
+            for name, ending in self.LINE_ENDINGS:
+                with self.subTest(declaration=declaration, ending=name):
+                    self.declared_with_ending(declaration, ending)
+                    self.refused(self.check_accessors, "A11", "FacadeApi", "FACADE_SUPERTYPES")
+
+    def test_an_unreadable_supertype_clause_fails_closed(self):
+        for declaration, expected in (
+                ("public final class MinosApplication implements java.util.function.Supplier<String", "unbalanced"),
+                ("public final class MinosApplication implements AutoCloseable>", "unbalanced"),
+                ("public final class MinosApplication implements AutoCloseable, Comparable<(String)>", "unbalanced"),
+                ("public final class MinosApplication Other implements AutoCloseable", "unreadable")):
+            with self.subTest(declaration=declaration):
+                self.declared(declaration)
+                self.refused(self.check_accessors, "A11", f"{expected} MinosApplication declaration")
+
+    def test_an_unused_entry_of_the_facade_supertypes_is_refused(self):
+        for name, ending in self.LINE_ENDINGS:
+            with self.subTest(ending=name):
+                self.declared_with_ending("public final class MinosApplication", ending)
+                self.refused(self.check_accessors, "A11", "FACADE_SUPERTYPES", "AutoCloseable")
 
     def test_the_jdk_the_builder_and_package_private_members_are_accepted(self):
         self.with_members("    public void close() throws java.io.IOException { }\n"

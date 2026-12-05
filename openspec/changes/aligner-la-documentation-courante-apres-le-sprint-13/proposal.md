@@ -59,4 +59,4 @@ Aucune.
 
 ## Questions ouvertes
 
-- D1 (règle de gate ou correction seule) et D2 (notes 1.1.0 et 1.2.0) : voir le design.
+Aucune : D1 (règle 15 du gate) et D2 (notes courtes pour 1.1.0 et 1.2.0) sont retenues par le propriétaire le 2026-12-05 (voir le design).

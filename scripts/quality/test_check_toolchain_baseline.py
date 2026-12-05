@@ -402,6 +402,72 @@ class MavenMentionTest(unittest.TestCase):
         self.assertGreaterEqual(compared, 1, "docker-runtime.md names the Maven of the image")
 
 
+class TemurinMentionTest(unittest.TestCase):
+    """Rule 15: a Temurin major written in a current document is the Java baseline of the product."""
+
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.root = Path(directory.name)
+        for relative in gate.MAVEN_DOCUMENTS:
+            self.write(relative, "# Page\n\nThe images start from the Java baseline of the root POM.\n")
+
+    def write(self, relative: str, content: str) -> None:
+        path = self.root / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content, encoding="utf-8")
+
+    def failures(self) -> list[str]:
+        return gate.check_temurin_mentions(self.root, "21")[0]
+
+    def test_documents_without_a_temurin_major_are_accepted(self):
+        self.assertEqual(([], 0), gate.check_temurin_mentions(self.root, "21"))
+
+    def test_a_status_line_on_another_temurin_major_is_refused(self):
+        self.write(gate.STATUS, "# Status\n\n- le Dockerfile MCP local utilise une base Temurin 25 JRE par digest.\n")
+        self.assertEqual([f"{gate.STATUS}:3 states Temurin 25; the POM compiles for 21: write Temurin 21"],
+                         self.failures())
+
+    def test_a_policy_on_another_temurin_major_in_bold_is_refused(self):
+        self.write(gate.POLICY, "- Java support: Temurin **25** (LTS) receives updates until at least **2031-09**.\n")
+        self.assertEqual([f"{gate.POLICY}:1 states Temurin 25; the POM compiles for 21: write Temurin 21"],
+                         self.failures())
+
+    def test_an_image_reference_on_another_major_is_refused(self):
+        self.write(gate.DOCKER_RUNTIME, "The image starts from `eclipse-temurin:25.0.1_8-jre-noble`.\n")
+        self.assertEqual([f"{gate.DOCKER_RUNTIME}:1 states Temurin 25; the POM compiles for 21: write Temurin 21"],
+                         self.failures())
+
+    def test_the_same_lines_on_the_baseline_are_accepted(self):
+        self.write(gate.STATUS, "- le Dockerfile MCP local utilise une base Temurin 21 JRE par digest.\n")
+        self.write(gate.POLICY, "- Java support: Temurin **21** (LTS) receives updates until at least **2029-12**.\n")
+        self.write(gate.DOCKER_RUNTIME, "The image starts from `eclipse-temurin:21.0.13.1_2-jre-noble`.\n")
+        self.assertEqual(([], 3), gate.check_temurin_mentions(self.root, "21"))
+
+    def test_temurin_without_a_major_is_ignored(self):
+        self.write(gate.SUPPLY_CHAIN, "| `docker` | l'image de base Temurin (le majeur suit `maven.compiler.release`) |\n"
+                                      "Docker Hub refused `eclipse-temurin` and `golang`.\n")
+        self.assertEqual(([], 0), gate.check_temurin_mentions(self.root, "21"))
+
+    def test_a_missing_document_is_refused(self):
+        (self.root / gate.ROADMAP).unlink()
+        self.assertEqual([f"{gate.ROADMAP} is missing: the Temurin majors it states cannot be checked"],
+                         self.failures())
+
+    def test_the_repository_writes_no_other_temurin_major(self):
+        failures, compared = gate.check_temurin_mentions(REPOSITORY, gate.check_java(REPOSITORY)[1])
+        self.assertEqual([], failures)
+        self.assertGreaterEqual(compared, 1, "the toolchain policy dates the support of its Temurin")
+
+    def test_a_copy_of_the_status_on_another_major_is_refused(self):
+        text = (REPOSITORY / gate.STATUS).read_text(encoding="utf-8")
+        self.write(gate.STATUS, text + "\n- base Temurin 25 JRE.\n")
+        failures = self.failures()
+        self.assertEqual(1, len(failures))
+        self.assertTrue(failures[0].startswith(f"{gate.STATUS}:"), failures[0])
+        self.assertTrue(failures[0].endswith("states Temurin 25; the POM compiles for 21: write Temurin 21"), failures[0])
+
+
 def pom(release: str, enforced: str) -> str:
     return ("<project>\n  <properties>\n"
             f"    <maven.compiler.release>{release}</maven.compiler.release>\n"

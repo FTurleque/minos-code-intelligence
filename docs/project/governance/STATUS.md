@@ -321,7 +321,7 @@ La **gate JaCoCo ciblée** de `PR Validation` (`scripts/quality/check-jacoco.py`
 - Dependabot couvre Maven, GitHub Actions **et le build Gradle `minos-intellij`** ;
 - les actions GitHub sont épinglées sur des SHA immuables ;
 - `docker/Dockerfile.mcp.release` conserve ses images/toolchains/checksums de release reproductibles ;
-- le Dockerfile MCP local utilise lui aussi une base Temurin 25 JRE par digest immuable et n'est plus dépendant d'un tag flottant.
+- le Dockerfile MCP local utilise lui aussi une base Temurin 21 JRE par digest immuable et n'est plus dépendant d'un tag flottant.
 
 ## Garanties structurantes
 

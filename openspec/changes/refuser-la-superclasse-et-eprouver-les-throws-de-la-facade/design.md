@@ -126,13 +126,13 @@ Dossier `docs/architecture/diagrams/capacites/frontieres-de-modules.md` (traçab
 
 | Exigence (capacité › titre) | Scénario | Conception ou diagramme | Tâche | Test ou preuve |
 |---|---|---|---|---|
-| frontieres-de-modules › La façade n'hérite d'aucune classe et n'implémente que des interfaces listées | Superclasse de la façade | D2 | 1.1, 1.2 | `test_check_module_boundaries_facade.py` (cas à nommer) |
-| idem | Interface hors de la liste | D1 | 1.1, 1.2 | idem |
-| idem | Entrée inutilisée de la liste | D1 | 1.1, 1.2 | idem |
-| idem | Façade au HEAD | D1, D2 | 1.3 | `check-module-boundaries.py` (code 0) |
-| frontieres-de-modules › Les clauses `throws` de la façade sont lues en entier | Racine de composition et types multiples | D4 | 2.1 | `test_check_module_boundaries_facade.py` (cas à nommer) ; rejeu des mutants 1 et 2 (2.2) |
-| idem | Signature sans corps | D4 | 2.1 | idem ; mutant 3 (méthode en dernier membre) |
-| idem | Signature illisible | D4 | 2.1 | idem ; mutants 4 et 5 |
+| frontieres-de-modules › La façade n'hérite d'aucune classe et n'implémente que des interfaces listées | Superclasse de la façade | D2 | 1.1, 1.2 | `test_check_module_boundaries_facade.py` : `test_a_superclass_of_the_facade_is_refused`, `test_a_bounded_type_parameter_is_no_extends_clause` (CRLF, LF, CR seul) |
+| idem | Interface hors de la liste | D1 | 1.1, 1.2 | idem : `test_an_interface_outside_the_facade_supertypes_is_refused` |
+| idem | Entrée inutilisée de la liste | D1 | 1.1, 1.2 | idem : `test_an_unused_entry_of_the_facade_supertypes_is_refused` |
+| idem | Façade au HEAD | D1, D2 | 1.3 | `check-module-boundaries.py` (code 0) ; copie du dépôt avec `extends BaseFacade` : code 1 en CRLF, LF et CR seul (code 0 avec le garde d'avant la correction) |
+| frontieres-de-modules › Les clauses `throws` de la façade sont lues en entier | Racine de composition et types multiples | D4 | 2.1 | `test_check_module_boundaries_facade.py` : `test_the_composition_root_in_a_throws_clause_is_refused` (tue le mutant 1), `test_each_engine_type_of_a_throws_clause_is_reported` (tue le mutant 2) |
+| idem | Signature sans corps | D4 | 2.1 | idem : `test_a_signature_ended_by_a_semicolon_as_last_member_is_read` (tue le mutant 3) |
+| idem | Signature illisible | D4 | 2.1 | idem : `test_a_signature_end_with_unclosed_parentheses_fails_closed` (tue le mutant 4), `test_a_signature_without_body_or_semicolon_fails_closed` (tue le mutant 5) |
 
 ## Questions ouvertes
 
