@@ -1,0 +1,8 @@
+# OSV-Scanner applies this file to the npm lockfiles of this directory only; the minos-provider-scip build excludes
+# it from the jar (pom.xml). Each waiver names one advisory, carries a reason and expires: the scan reports the
+# advisory again on that date, to be re-evaluated then (docs/developer/supply-chain.md, "Verrous npm").
+
+[[IgnoredVulns]]
+id = "GHSA-c6wh-w8c3-cv3g"
+ignoreUntil = 2027-01-15
+reason = "glob 7.2.3 in scip-python-package-lock.json, required as ^7.2.0 by scip-python 0.6.6 and by its latest release 0.6.8; the fix (14.0.6) changes the major version under scip-python, which runs confined by the OS sandbox"

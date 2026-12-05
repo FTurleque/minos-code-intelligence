@@ -27,7 +27,8 @@ jobs:
       # AUD-DEP-04: minos-intellij/gradle.lockfile (what the plugin ships and tests with) is scanned. The lock of the
       # plugin's build script classpath (buildscript-gradle.lockfile) and gradle/verification-metadata.xml are scanned
       # too: --experimental-exclude only excludes directories. Jackson and jsoup are raised there by build.gradle.kts;
-      # undertow-core, with no fixed version, is the only exception (minos-intellij/osv-scanner.toml, expiring).
+      # undertow-core, with no fixed version, is waived there (minos-intellij/osv-scanner.toml, expiring). The npm
+      # lockfiles have their own expiring waivers in the osv-scanner.toml of their directory.
       scan-args: |-
         --recursive
         --experimental-exclude=g:**/fixtures/**
