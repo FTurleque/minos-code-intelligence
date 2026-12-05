@@ -1,6 +1,7 @@
 """A11 reading of the MinosApplication facade for check-module-boundaries.py: its public accessors, signatures,
-throws clauses, class declaration, fields, nested types and wildcard imports, read from its source, and the surfaces
-reaching its composition root.
+throws clauses, class declaration and supertypes, fields, nested types and wildcard imports, read from its source, and
+the surfaces reaching its composition root. The members of a supertype are not read: the facade extends no class and
+implements only the interfaces of FACADE_SUPERTYPES.
 
 This module is not a gate: check-module-boundaries.py imports it and runs its rules; its self-tests are
 the test_check_module_boundaries*.py files.
@@ -189,7 +190,11 @@ def parameter_declarations(code: str, open_parenthesis: int) -> list[str]:
 def signature_tail(code: str, open_parenthesis: int) -> str:
     """The text between the parenthesis closing the parameters of the signature that opens at the given index and the
     first '{' or ';' after it: the array brackets written after the parameters and the throws clause. An unbalanced
-    signature, or one without body or semicolon, fails the guard."""
+    signature, or one without body or semicolon, fails the guard.
+
+    Stopping at the first ')' instead of the one that balances the opening parenthesis reads the same text: a
+    parenthesis nested in a parameter list comes from annotation arguments, removed before any reading
+    (without_annotations), and literals are tokens. That mutant is equivalent while annotations are removed first."""
     depth = 0
     for index in range(open_parenthesis, len(code)):
         if code[index] == "(":
@@ -405,6 +410,79 @@ def facade_declaration(code: str) -> str | None:
     return code[declared.end():brace] if brace >= 0 else None
 
 
+def required_facade_declaration(root: Path, group: str, code: str) -> str:
+    """facade_declaration of code; a source whose class declaration is not found fails the guard."""
+    declaration = facade_declaration(code)
+    if declaration is None:
+        source = minos_application_source(root, group)
+        fail("A11 cannot read the declaration of MinosApplication: class MinosApplication, or the opening brace of its "
+             f"body, is not found in {source.relative_to(root).as_posix()}")
+    return declaration
+
+
+# A11 / AUD-ARC-20 — the types the declaration of MinosApplication may implement, by simple name: interfaces of the JDK
+# whose default methods name no minos-engine type. The members of a supertype are not read, so the list is closed and a
+# ratchet: a type outside it fails, an entry the declaration does not implement fails, and an entry is added only after
+# reading the default methods of the interface. No extends clause is allowed (minos_application_supertypes).
+FACADE_SUPERTYPES = frozenset({"AutoCloseable"})
+SUPERTYPE_CLAUSE = re.compile(r"(?<![\w$])(extends|implements|permits)(?![\w$])")
+
+
+def top_level_clauses(text: str) -> dict[str, list[str]]:
+    """The extends, implements and permits clauses of a class declaration without its type parameter section: clause
+    keyword -> the types it lists, split at the top-level commas, as written. Keywords and commas inside type arguments
+    are not read; unbalanced chevrons, a parenthesis or a brace fail the guard."""
+    clauses: dict[str, list[str]] = {}
+    current: list[str] | None = None
+    depth = 0
+    position = 0
+    for index, character in enumerate(text):
+        if character in "(){}" or (character == ">" and depth == 0):
+            fail("A11 unbalanced MinosApplication declaration")
+        if index < position:
+            continue
+        keyword = SUPERTYPE_CLAUSE.match(text, index) if depth == 0 else None
+        if keyword:
+            current = clauses.setdefault(keyword.group(1), [])
+            current.append("")
+            position = keyword.end()
+            continue
+        if current is None:
+            if not character.isspace():
+                fail(f"A11 unreadable MinosApplication declaration: {' '.join(text.split())!r}")
+            continue
+        if character == "," and depth == 0:
+            current.append("")
+            continue
+        depth += {"<": 1, ">": -1}.get(character, 0)
+        current[-1] += character
+    if depth:
+        fail("A11 unbalanced MinosApplication declaration")
+    return clauses
+
+
+def minos_application_supertypes(root: Path = ROOT,
+                                 group_id: str | None = None) -> tuple[list[str], list[str]] | None:
+    """A11 / AUD-ARC-20 — the types the declaration of the MinosApplication class extends and implements, type
+    parameters and their bounds excluded: (extended types as written, implemented types by simple name, type arguments
+    removed). permits is left to minos_application_engine_declaration. Read from the source; None when the source is
+    missing (minos_application_accessors fails closed on it); a source whose class declaration is not found fails the
+    guard."""
+    group = group_id or repository_group_id(root)
+    code = minos_application_code(root, group)
+    if code is None:
+        return None
+    declaration = required_facade_declaration(root, group, code)
+    start = len(declaration) - len(declaration.lstrip())
+    if declaration.startswith("<", start):
+        start = type_parameters_end(declaration, start)
+    clauses = top_level_clauses(declaration[start:])
+    extended = [" ".join(written.split()) for written in clauses.get("extends", [])]
+    implemented = ["".join(written.split()).split("<", 1)[0].rsplit(".", 1)[-1]
+                   for written in clauses.get("implements", [])]
+    return extended, implemented
+
+
 def minos_application_engine_declaration(root: Path = ROOT, group_id: str | None = None) -> list[str]:
     """A11 / AUD-ARC-19 — the minos-engine types, relative to the groupId, and MinosApplicationComposer that the
     declaration of the MinosApplication class names: a type parameter, a bound, extends, implements or permits. The
@@ -415,11 +493,7 @@ def minos_application_engine_declaration(root: Path = ROOT, group_id: str | None
     code = minos_application_code(root, group)
     if code is None:
         return []
-    declaration = facade_declaration(code)
-    if declaration is None:
-        source = minos_application_source(root, group)
-        fail("A11 cannot read the declaration of MinosApplication: class MinosApplication, or the opening brace of its "
-             f"body, is not found in {source.relative_to(root).as_posix()}")
+    declaration = required_facade_declaration(root, group, code)
     types = engine_type_reader(root, group, code)(declaration)
     if COMPOSITION_ROOT_TYPE.search(declaration):
         types.append("application.MinosApplicationComposer")
@@ -465,12 +539,15 @@ def check_minos_application_accessors(root: Path = ROOT, group_id: str | None = 
     parameters and their bounds, extends, implements, permits: minos_application_engine_declaration) and the end of the
     signature of each public method and constructor, from the parenthesis closing the parameters to the body (throws
     clause, array brackets written after the parameters: minos_application_engine_throws) name no minos-engine type nor
-    the composition root, held at zero without a table; a class declaration that is not found fails the guard.
+    the composition root, held at zero without a table; a class declaration that is not found fails the guard. The
+    members of a supertype are not read, so the declaration has no extends clause (type parameter bounds excluded) and
+    implements only the types of FACADE_SUPERTYPES, a closed list whose unused entries fail (minos_application_supertypes).
     Comments and literals are ignored.
 
-    Limits of this source reading, not supported: a method inherited from an interface, a member type inherited and
-    named without an import, an identifier holding a character the compiler ignores, and a type named by an annotation
-    (annotations are removed before any reading; minos-engine declares no annotation type)."""
+    Limits of this source reading, not supported: a method inherited from an interface of FACADE_SUPERTYPES (interfaces
+    of the JDK; a same-package type named like one of them), a member type inherited and named without an import, an
+    identifier holding a character the compiler ignores, and a type named by an annotation (annotations are removed
+    before any reading; minos-engine declares no annotation type)."""
     listed = MINOS_APPLICATION_ENGINE_ACCESSORS if listed is None else listed
     accessors = minos_application_accessors(root, group_id)
     problems = []
@@ -498,6 +575,16 @@ def check_minos_application_accessors(root: Path = ROOT, group_id: str | None = 
     problems += [f"the declaration of MinosApplication names {engine_type}; its type parameters, bounds, extends, "
                  "implements and permits name no minos-engine type nor the composition root"
                  for engine_type in minos_application_engine_declaration(root, group_id)]
+    supertypes = minos_application_supertypes(root, group_id)
+    if supertypes is not None:
+        extended, implemented = supertypes
+        problems += [f"MinosApplication extends {written}; the facade extends no class, whose public members A11 does "
+                     "not read" for written in extended]
+        problems += [f"MinosApplication implements {name}, absent from FACADE_SUPERTYPES; A11 does not read the "
+                     "default methods of an interface outside this list"
+                     for name in implemented if name not in FACADE_SUPERTYPES]
+        problems += [f"FACADE_SUPERTYPES entry {name} is not implemented by MinosApplication; remove it (the list "
+                     "only shrinks)" for name in sorted(FACADE_SUPERTYPES - set(implemented))]
     problems += [f"MinosApplication.{name} is public and declares throws {engine_type}; keep it package-private "
                  "(tests reach it through MinosApplicationTestAccess)"
                  for name, engine_type in minos_application_engine_throws(root, group_id)]
