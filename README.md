@@ -36,7 +36,7 @@ La publication finale a été effectuée après validation utilisateur réelle d
 
 Les releases 1.1.0, 1.2.0 et 1.3.0 sont publiées depuis ; leurs tags, SHA et assets sont consignés dans [`docs/project/governance/STATUS.md`](docs/project/governance/STATUS.md), qui fait foi pour l'état courant.
 
-Voir [`docs/project/governance/STATUS.md`](docs/project/governance/STATUS.md), [`docs/project/governance/ROADMAP.md`](docs/project/governance/ROADMAP.md) et [`docs/user/release-notes/1.0.1.md`](docs/user/release-notes/1.0.1.md).
+Voir [`docs/project/governance/STATUS.md`](docs/project/governance/STATUS.md), [`docs/project/governance/ROADMAP.md`](docs/project/governance/ROADMAP.md), la note de la dernière release [`docs/user/release-notes/1.3.0.md`](docs/user/release-notes/1.3.0.md), celle de [`docs/user/release-notes/1.0.1.md`](docs/user/release-notes/1.0.1.md) et le dossier des [notes de version](docs/user/release-notes/).
 
 ## Capacités principales
 
@@ -191,6 +191,8 @@ La qualification Linux exige en plus un Docker utilisable pour les tests Postgre
 - ADR : [`docs/architecture/adr/README.md`](docs/architecture/adr/README.md)
 - installation Windows : [`docs/user/production-installation.md`](docs/user/production-installation.md)
 - Docker runtime : [`docs/user/docker-runtime.md`](docs/user/docker-runtime.md)
+- dernière release (1.3.0) : [`docs/user/release-notes/1.3.0.md`](docs/user/release-notes/1.3.0.md)
+- notes de version : [`docs/user/release-notes/`](docs/user/release-notes/)
 - release 1.0.1 : [`docs/user/release-notes/1.0.1.md`](docs/user/release-notes/1.0.1.md)
 
 ## Sandbox worker OS
