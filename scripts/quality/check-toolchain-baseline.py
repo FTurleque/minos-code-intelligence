@@ -91,6 +91,15 @@ at the next raise unless it names one of these two. Rule:
 What this rule does not prove: that prose outside the list, or a version written in another form, is current. Dated
 records (audits, history, archived ADRs) are deliberately outside the list.
 
+The images are built on the Java baseline (rule 6); a current document that names their Temurin major in prose is not
+a Dockerfile, and a stale `Temurin 25` stayed in the status and the roadmap under a baseline 21 (AUD-QUA-16). Rule:
+
+15. In the same closed list MAVEN_DOCUMENTS, every Temurin major written (`Temurin N`, `Temurin **N**`, or
+    `eclipse-temurin:N`) is the `maven.compiler.release` of the root POM. A missing document fails.
+
+What this rule does not prove: that prose outside the list, or a Java version written without the word Temurin, is
+current.
+
 Self-test: scripts/quality/test_check_toolchain_baseline.py.
 """
 from __future__ import annotations
@@ -530,6 +539,33 @@ def check_maven_mentions(root: Path) -> tuple[list[str], int]:
     return failures, agreeing
 
 
+# A Temurin major as a document writes it: `Temurin N`, `Temurin **N**` or `eclipse-temurin:N`.
+TEMURIN_MENTIONS = (
+    re.compile(r"\bTemurin\s+\**(?P<major>\d+)(?!\d)"),
+    re.compile(r"\beclipse-temurin:(?P<major>\d+)(?!\d)"),
+)
+
+
+def check_temurin_mentions(root: Path, version: str) -> tuple[list[str], int]:
+    """(failures, number of Temurin majors found in agreement): rule 15, on the closed list MAVEN_DOCUMENTS."""
+    failures: list[str] = []
+    agreeing = 0
+    for relative in MAVEN_DOCUMENTS:
+        text = read(root, relative)
+        if text is None:
+            failures.append(f"{relative} is missing: the Temurin majors it states cannot be checked")
+            continue
+        for number, line in enumerate(text.splitlines(), start=1):
+            stated = {match.group("major") for pattern in TEMURIN_MENTIONS for match in pattern.finditer(line)}
+            for major in sorted(stated):
+                if major == version:
+                    agreeing += 1
+                    continue
+                failures.append(f"{relative}:{number} states Temurin {major}; the POM compiles for {version}: "
+                                f"write Temurin {version}")
+    return failures, agreeing
+
+
 def check(root: Path) -> tuple[list[str], str, int]:
     """(failures, both baselines, number of places compared with their reference)."""
     gradle_failures, gradle, gradle_compared = check_gradle(root)
@@ -537,8 +573,10 @@ def check(root: Path) -> tuple[list[str], str, int]:
     lock_failures, locked = check_plugin_locks(root)
     sum_failures, pinned = check_wrapper_sums(root)
     mention_failures, mentions = check_maven_mentions(root)
-    return (gradle_failures + java_failures + lock_failures + sum_failures + mention_failures,
-            f"gradle={gradle}, java={java}", gradle_compared + java_compared + locked + pinned + mentions)
+    # Without a Java baseline, check_java has already failed: there is no major to compare with.
+    temurin_failures, temurins = check_temurin_mentions(root, java) if java else ([], 0)
+    return (gradle_failures + java_failures + lock_failures + sum_failures + mention_failures + temurin_failures,
+            f"gradle={gradle}, java={java}", gradle_compared + java_compared + locked + pinned + mentions + temurins)
 
 
 def main() -> int:

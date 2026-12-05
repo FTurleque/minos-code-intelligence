@@ -34,9 +34,9 @@ Commit `b64e8ff6` (`origin/main`).
 
 ## Décisions
 
-**D1 — Règle 15 de `check-toolchain-baseline.py`.** [Décision] Recommandation : dans `MAVEN_DOCUMENTS` (nom conservé : l'auto-test le cite), tout « Temurin N », « Temurin **N** » ou `eclipse-temurin:N` écrit a le majeur de la baseline, comme la règle 14 pour Maven, avec auto-test de refus. Alternative : correction seule et commande `git grep` rejouée à la clôture, sans gate (choix retenu pour AUD-QUA-10 au sprint 12). La règle ancre sur la baseline du POM, pas sur une phrase : elle reste dans l'esprit de GEN-0043. **Décision du propriétaire attendue.**
+**D1 — Règle 15 de `check-toolchain-baseline.py`.** [Décision] Recommandation : dans `MAVEN_DOCUMENTS` (nom conservé : l'auto-test le cite), tout « Temurin N », « Temurin **N** » ou `eclipse-temurin:N` écrit a le majeur de la baseline, comme la règle 14 pour Maven, avec auto-test de refus. Alternative : correction seule et commande `git grep` rejouée à la clôture, sans gate (choix retenu pour AUD-QUA-10 au sprint 12). La règle ancre sur la baseline du POM, pas sur une phrase : elle reste dans l'esprit de GEN-0043. **Retenue par le propriétaire le 2026-12-05.**
 
-**D2 — Notes 1.1.0 et 1.2.0 courtes.** [Décision] Recommandation : une page chacune, en français, qui résume la release GitHub (ce qui change pour l'utilisateur, assets, intégrité) et renvoie à elle ; la liste des PR n'est pas recopiée. Alternative : une phrase dans `1.3.0.md` qui assume leur absence. **Décision du propriétaire attendue.**
+**D2 — Notes 1.1.0 et 1.2.0 courtes.** [Décision] Recommandation : une page chacune, en français, qui résume la release GitHub (ce qui change pour l'utilisateur, assets, intégrité) et renvoie à elle ; la liste des PR n'est pas recopiée. Alternative : une phrase dans `1.3.0.md` qui assume leur absence. **Retenue par le propriétaire le 2026-12-05.**
 
 **D3 — La release écrit sa note.** [Décision] L'étape 6 du skill `minos-release-promotion` dit : renommer `unreleased.md` en `<version>.md` par `git mv`, titre et statut mis à jour, nouveau `unreleased.md` vide de contenu, lien du `README.md` déplacé.
 
@@ -50,12 +50,11 @@ Commit `b64e8ff6` (`origin/main`).
 
 | Exigence (capacité › titre) | Scénario | Conception ou diagramme | Tâche | Test ou preuve |
 |---|---|---|---|---|
-| socle-d-execution › Le numéro de Temurin écrit dans la documentation courante est celui de la baseline | Temurin d'un autre majeur | D1 | 1.1, 1.2 | `test_check_toolchain_baseline.py` (cas à nommer) |
-| idem | Documentation du dépôt | D1 | 1.2 | `check-toolchain-baseline.py` (code 0) |
+| socle-d-execution › Le numéro de Temurin écrit dans la documentation courante est celui de la baseline | Temurin d'un autre majeur | D1 | 1.1, 1.2 | `test_check_toolchain_baseline.py`, classe `TemurinMentionTest` : `test_a_status_line_on_another_temurin_major_is_refused`, `test_a_policy_on_another_temurin_major_in_bold_is_refused`, `test_an_image_reference_on_another_major_is_refused`, `test_a_copy_of_the_status_on_another_major_is_refused`, `test_a_missing_document_is_refused` (refus) ; `test_the_same_lines_on_the_baseline_are_accepted`, `test_temurin_without_a_major_is_ignored` (acceptation) |
+| idem | Documentation du dépôt | D1 | 1.2 | `check-toolchain-baseline.py` (code 0) ; `TemurinMentionTest.test_the_repository_writes_no_other_temurin_major` |
 | chaine-de-livraison › Chaque release publiée a sa note de version | Notes des releases publiées | D2, D3 | 2.2 | commande du scénario (aucune ligne affichée) |
 | idem | Lien du README vers la dernière release | D3 | 2.3 | commande du scénario |
 
 ## Questions ouvertes
 
-- D1 : règle de gate ou correction seule.
-- D2 : notes 1.1.0 et 1.2.0 courtes ou absence assumée.
+Aucune : D1 (règle 15) et D2 (notes courtes) sont retenues par le propriétaire le 2026-12-05.
