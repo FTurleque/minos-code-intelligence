@@ -52,6 +52,54 @@ CONFIGURATION_WITHOUT_EFFECT = (
     "git -c core.quotepath=false push origin fix/theme", "git -c push.default=current status",
     "git -c remote.origin.url=x fetch", "git -c url.a.insteadOf=b ls-remote", "git -c user.name=x status",
 )
+# Writes by `git config` that ask for confirmation, whatever their form and file: a judged key (compared whatever
+# its case), a section renamed to a judged one, an unreadable key; `git remote set-url --push` too.
+CONFIGURATION_WRITES_TO_CONFIRM = (
+    "git config alias.p push && git p origin main", "git config set alias.p push", "git config --global alias.p push",
+    "git config --file .git/config alias.p push", "git config --fil .git/config alias.p push",
+    "git config --type bool alias.p push", "git -C . config core.hooksPath x",
+    "git config --add remote.origin.push refs/heads/x:refs/heads/main", "git config --rename-section x alias",
+    "git config alias.$K push", "git remote set-url --push origin u",
+    "git config core.hooksPath /tmp/h", "git config remote.origin.push refs/heads/feat/x:refs/heads/main && git push",
+    "git config ALIAS.P push", "git config -f .git/config alias.p push", "git config -f.git/config alias.p push",
+    "git config --type=bool alias.p push", "git config --replace-all push.default matching",
+    "git config set --append url.a.pushInsteadOf b", "git config --worktree includeIf.onbranch:x.path y",
+    "git config --local include.path x", "git config rename-section x remote.evil", "git config --edit",
+    "git config -e", "git remote set-url --add --push origin u", "git config --no-includes alias.p push",
+)
+# Writes the guard cannot read: a key without a dot (an option value read as the key), an unknown option.
+CONFIGURATION_UNREADABLE_WRITES = (
+    "git config bool x", "git config --option-inconnue x alias.p push", "git config -X alias.p push",
+)
+# Reads, deletions and writes of the other keys pass.
+CONFIGURATION_WRITES_WITHOUT_EFFECT = (
+    "git config user.name x", "git config --get alias.p", "git config get alias.p", "git config --get-regexp alias",
+    "git config -l", "git config --unset alias.p", "git config --list --show-origin", "git config list",
+    "git config --unset-all remote.origin.push", "git config --remove-section alias", "git config unset alias.p",
+    "git config --global user.email x", "git config --type bool core.filemode false", "git config get --all alias.p",
+    "git config --rename-section alias x", "git config alias.p", "git config --file .git/config core.autocrlf false",
+    "git remote -v",
+)
+# Git configuration passed by the environment: assigned or exported, in Bash then in PowerShell.
+ENVIRONMENT_CONFIGURATION_BASH = (
+    "GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=alias.p GIT_CONFIG_VALUE_0=push git p origin main",
+    "env GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=alias.p GIT_CONFIG_VALUE_0=push git p origin main",
+    "export GIT_CONFIG_GLOBAL=x; git status", "GIT_CONFIG_COUNT=1; export GIT_CONFIG_COUNT",
+    "declare -x GIT_CONFIG_COUNT=1", "GIT_CONFIG_PARAMETERS=\"'alias.p'='push'\" git p origin main",
+    "GIT_CONFIG_SYSTEM=x git status", "env -S 'GIT_CONFIG_COUNT=1 git status'", "typeset -x GIT_CONFIG_GLOBAL=x",
+    "export -n X GIT_CONFIG_PARAMETERS", "git_config_count=1 git p origin main",
+)
+ENVIRONMENT_CONFIGURATION_POWERSHELL = (
+    "$env:GIT_CONFIG_COUNT=1; $env:GIT_CONFIG_KEY_0='alias.p'; $env:GIT_CONFIG_VALUE_0='push'; git p origin main",
+    "Set-Item env:GIT_CONFIG_COUNT 1", "${env:GIT_CONFIG_PARAMETERS} = \"'alias.p'='push'\"",
+    "Set-Item -Path Env:\\GIT_CONFIG_GLOBAL -Value x", "$Env:git_config_system = 'x'",
+    "New-Item env:GIT_CONFIG_COUNT -Value 1",
+)
+# Other variables pass: they do not configure git.
+ENVIRONMENT_WITHOUT_CONFIGURATION_BASH = ("GIT_CONFIG_NOSYSTEM=1 git status", "GIT_TRACE=1 git status",
+                                          "export GIT_PAGER=cat; git log", "GIT_CONFIG_KEY_0=alias.p git status")
+ENVIRONMENT_WITHOUT_CONFIGURATION_POWERSHELL = ("$env:GIT_CONFIG_NOSYSTEM = 1; git status",
+                                                "$env:GIT_PAGER = 'cat'; git log", "Set-Item env:GIT_TRACE 1")
 # Wrapper options that change the directory of the command that carries them.
 DIRECTORY_CHANGES = ("env -C ailleurs", "env --chdir ailleurs", "env --chdir=ailleurs", "sudo -D ailleurs",
                      "env --chd ailleurs", "env --ch=ailleurs", "sudo --chd ailleurs", "sudo --chdir=ailleurs",
@@ -126,6 +174,8 @@ NEW_CASE_TESTS = (
     "test_a_command_line_configuration_that_redirects_git_asks_for_confirmation",
     "test_the_options_of_gh_do_not_hide_the_subcommand", "test_an_abbreviated_option_of_git_is_the_option",
     "test_the_options_of_a_wrapper_do_not_hide_the_program",
+    "test_a_configuration_write_that_redirects_git_asks_for_confirmation",
+    "test_a_configuration_passed_by_the_environment_asks_for_confirmation",
 )
 
 
@@ -549,6 +599,22 @@ class CommandShapeTest(OptionCases, GuardCase):
         self.refused("git -c include.path=x push origin main", tree)
         self.refused("git -c push.default=matching push --no-verify", tree)
 
+    def test_a_configuration_write_that_redirects_git_asks_for_confirmation(self) -> None:
+        tree = self.layout.tree
+        for command in (*CONFIGURATION_WRITES_TO_CONFIRM, *CONFIGURATION_UNREADABLE_WRITES):
+            self.asked(command, tree)
+        for command in CONFIGURATION_WRITES_WITHOUT_EFFECT:
+            self.accepted(command, tree)
+        self.refused("git config alias.p push && git push --force origin feat/x", tree)
+
+    def test_a_configuration_passed_by_the_environment_asks_for_confirmation(self) -> None:
+        tree = self.layout.tree
+        for command in ENVIRONMENT_CONFIGURATION_BASH:
+            self.asked(command, tree)
+        for command in ENVIRONMENT_WITHOUT_CONFIGURATION_BASH:
+            self.accepted(command, tree)
+        self.refused("GIT_CONFIG_COUNT=1 git push --force origin feat/x", tree)
+
     def test_the_new_cases_keep_their_decision_with_crlf_line_endings(self) -> None:
         self.replay_with_crlf()
 
@@ -806,6 +872,22 @@ class PowerShellMainFolderOnMainTest(OptionCases, GuardCase):
         self.refused("git -c include.path=x push origin main", tree)
         self.refused("git -c push.default=matching push --no-verify", tree)
 
+    def test_a_configuration_write_that_redirects_git_asks_for_confirmation(self) -> None:
+        tree = self.layout.tree
+        for command in (*CONFIGURATION_WRITES_TO_CONFIRM, *CONFIGURATION_UNREADABLE_WRITES):
+            self.asked(command, tree)
+        for command in CONFIGURATION_WRITES_WITHOUT_EFFECT:
+            self.accepted(command, tree)
+        self.refused("git config alias.p push && git push --force origin feat/x", tree)
+
+    def test_a_configuration_passed_by_the_environment_asks_for_confirmation(self) -> None:
+        tree = self.layout.tree
+        for command in ENVIRONMENT_CONFIGURATION_POWERSHELL:
+            self.asked(command, tree)
+        for command in ENVIRONMENT_WITHOUT_CONFIGURATION_POWERSHELL:
+            self.accepted(command, tree)
+        self.refused("$env:GIT_CONFIG_COUNT=1; git push --force origin feat/x", tree)
+
     def test_the_new_cases_keep_their_decision_with_crlf_line_endings(self) -> None:
         self.replay_with_crlf()
 
@@ -960,7 +1042,9 @@ class RandomCommandsTest(unittest.TestCase):
         "--chdir", "x", "=", "<", ">", "2>&1", "\\", "$env:GIT_DIR", "@'", "'@", '@"', '"@', "<#", "#>", "#", ".exe",
         "/usr/bin/", "--force", "--no-verify", "-f", "--force-with-lease", "--all", ":", "+", "$", "${", "$((", "))",
         "-S", "--split-string=git", "--chd", "-R", "--repo", "--admin=true", "--mirro", "--no-veri", "g*t", "g{i,}t",
-        "\\\n", "\\\r\n", "\\", "-T", "--argv0",
+        "\\\n", "\\\r\n", "\\", "-T", "--argv0", "config", "set", "alias.p", "GIT_CONFIG_COUNT=1",
+        "$env:GIT_CONFIG_COUNT=1", "--rename-section", "--fil", "-f", "-e", "--no-", "remote", "set-url", "--push",
+        "export", "declare", "-x", "Set-Item", "env:GIT_CONFIG_COUNT",
     )
     COMMANDS = 1500
 
