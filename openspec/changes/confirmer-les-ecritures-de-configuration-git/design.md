@@ -104,7 +104,7 @@ Non applicable : quelques comparaisons par commande.
 
 ## Compatibilité, migration et retour arrière
 
-Une commande légitime `git config alias.st status` demande désormais confirmation : bruit accepté, rare. Retour arrière par annulation du commit.
+Une commande légitime `git config alias.st status` demande confirmation : bruit accepté, rare. Retour arrière par annulation du commit.
 
 ## Diagrammes
 
@@ -112,7 +112,7 @@ Non applicable : changement d'outillage.
 
 ## Décisions
 
-**D1 — Juger la clé écrite, pas tout `git config`.** [Décision] Recommandation : confirmation pour une écriture ou un renommage vers une clé `CONFIG_ALWAYS` ou `CONFIG_ON_PUSH`, ou de clé illisible ; lectures, suppressions (`--unset`, `--remove-section`) et autres clés passent. Alternatives : confirmer toute écriture `git config` (bruit sur `user.*`, `core.autocrlf`) ; retirer la confirmation de `-c` et tout déclarer non suivi (perd une protection qui fonctionne). **Décision du propriétaire attendue.**
+**D1 — Juger la clé écrite, pas tout `git config`.** [Décision] Recommandation : confirmation pour une écriture ou un renommage vers une clé `CONFIG_ALWAYS` ou `CONFIG_ON_PUSH`, ou de clé illisible ; lectures, suppressions (`--unset`, `--remove-section`) et autres clés passent. Alternatives : confirmer toute écriture `git config` (bruit sur `user.*`, `core.autocrlf`) ; retirer la confirmation de `-c` et tout déclarer non suivi (perd une protection qui fonctionne). Retenue par le propriétaire le 2026-12-05, avec D2, D3 et D4 selon leur recommandation.
 
 **D2 — L'environnement de configuration demande confirmation sans lire les clés.** [Décision] Une affectation de `GIT_CONFIG_COUNT`, `GIT_CONFIG_PARAMETERS`, `GIT_CONFIG_GLOBAL` ou `GIT_CONFIG_SYSTEM`, n'importe où dans la commande (préfixe, `env`, `export`, `$env:`), demande confirmation. Lire `GIT_CONFIG_KEY_<n>` serait plus fin pour un cas rare ; `GIT_CONFIG_GLOBAL` et `GIT_CONFIG_SYSTEM` désignent un fichier que le garde ne lit pas.
 
@@ -141,13 +141,13 @@ Qualifiée pour les écritures de la commande jugée quand les tâches sont fait
 
 | Exigence (capacité › titre) | Scénario | Conception ou diagramme | Tâche | Test ou preuve |
 |---|---|---|---|---|
-| garde-fous-d-agent › Une écriture de configuration git qui redirige git demande confirmation | Écriture d'une clé jugée | D1, D3 | 1.1, 1.2 | `test_guard_bash_hook.py` (cas à nommer à l'implémentation) |
-| idem | Clé sans point ou option inconnue | D4 | 1.1, 1.2 | idem |
-| idem | Lecture, suppression et autres clés | D1 | 1.1, 1.2 | idem |
-| idem | Refus de la même ligne | D1 | 1.1 | idem |
-| garde-fous-d-agent › Une configuration git passée par l'environnement demande confirmation | Variable de configuration en Bash | D2 | 2.1, 2.2 | idem |
-| idem | Variable de configuration en PowerShell | D2 | 2.1, 2.2 | idem |
+| garde-fous-d-agent › Une écriture de configuration git qui redirige git demande confirmation | Écriture d'une clé jugée | D1, D3 | 1.1, 1.2 | `test_a_configuration_write_that_redirects_git_asks_for_confirmation` (`CommandShapeTest`, `PowerShellMainFolderOnMainTest`, rejoué en CRLF), constante `CONFIGURATION_WRITES_TO_CONFIRM` |
+| idem | Clé sans point ou option inconnue | D4 | 1.1, 1.2 | idem, constante `CONFIGURATION_UNREADABLE_WRITES` |
+| idem | Lecture, suppression et autres clés | D1 | 1.1, 1.2 | idem, constante `CONFIGURATION_WRITES_WITHOUT_EFFECT` |
+| idem | Refus de la même ligne | D1 | 1.1 | idem (dernier cas de la méthode) |
+| garde-fous-d-agent › Une configuration git passée par l'environnement demande confirmation | Variable de configuration en Bash | D2 | 2.1, 2.2 | `test_a_configuration_passed_by_the_environment_asks_for_confirmation` (mêmes classes, rejoué en CRLF), constante `ENVIRONMENT_CONFIGURATION_BASH` |
+| idem | Variable de configuration en PowerShell | D2 | 2.1, 2.2 | idem, constante `ENVIRONMENT_CONFIGURATION_POWERSHELL` |
 
 ## Questions ouvertes
 
-- D1 : portée de la confirmation.
+Aucune : D1 tranchée le 2026-12-05.

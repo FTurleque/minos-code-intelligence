@@ -7,7 +7,9 @@ tags `vX.Y.Z` sont immuables, jamais retaguées), suppression d'une release.
 Demande confirmation : `git reset --hard`, `git clean`, `git push --force-with-lease`,
 `git checkout -- .` / `git restore .` (travail local perdu), sous-commande de git illisible, configuration de
 ligne de commande (`-c`, `--config-env`) qui définit un alias, une inclusion, un dossier de hooks ou un réglage de
-push. Un refus l'emporte sur une confirmation de la même commande : la première confirmation est retenue et
+push, écriture `git config` d'une telle clé (ou renommage vers sa section, clé illisible ou sans point, option
+inconnue, éditeur), `git remote set-url --push`, variable d'environnement de configuration git (`GIT_CONFIG_COUNT`,
+`GIT_CONFIG_PARAMETERS`, `GIT_CONFIG_GLOBAL`, `GIT_CONFIG_SYSTEM`) affectée ou exportée. Un refus l'emporte sur une confirmation de la même commande : la première confirmation est retenue et
 émise après le jugement de toute la commande.
 
 Le programme est reconnu par son nom de fichier (`git`, `gh` et les enveloppes de `_shell.WRAPPERS`, quels que
@@ -52,6 +54,24 @@ PROTECTED_REFS = tuple(ref for branch in PROTECTED_BRANCHES for ref in (branch, 
 # always, or only on a push.
 CONFIG_ALWAYS = re.compile(r"^(?:alias\.|include\.path$|includeif\.|core\.hookspath$)")
 CONFIG_ON_PUSH = re.compile(r"^(?:push|remote|url)\.")
+# Sections a `git config` renaming must not target without confirmation: their keys include the judged ones.
+CONFIG_SECTIONS = ("alias", "include", "includeif", "core", "push", "remote", "url")
+# What `git config` (git 2.51) accepts, by kind: an unknown option asks for confirmation. A long option may be
+# abbreviated to any unambiguous prefix and negated by `--no-`; an action is read, written, deleted or renamed.
+CONFIG_VALUE_OPTIONS = ("--file", "--blob", "--type", "--default", "--comment", "--value", "--url")
+CONFIG_FLAGS = ("--global", "--system", "--local", "--worktree", "--null", "--name-only", "--show-origin",
+                "--show-scope", "--show-names", "--bool", "--int", "--bool-or-int", "--bool-or-str", "--path",
+                "--expiry-date", "--fixed-value", "--includes", "--all", "--regexp", "--append")
+CONFIG_ACTIONS = {
+    "--get": "read", "--get-all": "read", "--get-regexp": "read", "--get-urlmatch": "read", "--get-color": "read",
+    "--get-colorbool": "read", "--list": "read", "--unset": "delete", "--unset-all": "delete",
+    "--remove-section": "delete", "--replace-all": "write", "--add": "write", "--rename-section": "rename",
+    "--edit": "edit",
+}
+CONFIG_SHORT = {"-f": "value", "-t": "value", "-z": "flag", "-l": "read", "-e": "edit"}
+CONFIG_SUBCOMMANDS = {"list": "read", "get": "read", "set": "write", "unset": "delete", "remove-section": "delete",
+                      "rename-section": "rename", "edit": "edit"}
+UNREADABLE_KEY_MARKS = (*UNREAD_MARKS, *BRACES, SHELL_BRANCH, "*", "?", "[")
 RELEASE_TAG = re.compile(r"^(?:refs/tags/)?v\d+\.\d+\.\d+")
 REDIRECTION = re.compile(r"^(?:\d*|&)(?:>>|>|<<<|<<|<)(.*)$")
 GIT_VALUE_OPTIONS = ("-c", "--namespace", "--config-env", "--attr-source")
@@ -285,6 +305,103 @@ def check_configuration(sub: str, settings: list[str]) -> None:
                 "dossier de hooks ou un réglage de push : elle change ce que git exécute ou envoie. Confirmer.")
 
 
+CONFIG_LONG = {**{option: "value" for option in CONFIG_VALUE_OPTIONS}, **{option: "flag" for option in CONFIG_FLAGS},
+               **CONFIG_ACTIONS}
+
+
+def config_option_kind(name: str) -> str | None:
+    """The kind of a long option of `git config` ("value", "flag" or an action), None when it cannot be read.
+
+    An abbreviation stands for the options it is a prefix of when they share one kind; `--no-<option>` negates a
+    value option or a flag and takes no value. An unknown or ambiguous option is None: the guard asks.
+    """
+    if name in CONFIG_LONG:
+        return CONFIG_LONG[name]
+    kinds = {kind for option, kind in CONFIG_LONG.items() if len(name) > 2 and option.startswith(name)}
+    if name.startswith("--no-"):
+        negated = config_option_kind("--" + name.removeprefix("--no-"))
+        kinds |= {"flag"} if negated in ("value", "flag") else set()
+    return kinds.pop() if len(kinds) == 1 else None
+
+
+def judged_key(key: str) -> bool:
+    """Whether writing `key` must be confirmed: a judged key, an unreadable key or a key without a dot."""
+    if any(mark in key for mark in UNREADABLE_KEY_MARKS) or "." not in key:
+        return True
+    key = key.lower()
+    return bool(CONFIG_ALWAYS.match(key) or CONFIG_ON_PUSH.match(key))
+
+
+def judged_section(name: str) -> bool:
+    """Whether renaming a section to `name` must be confirmed: a judged section, or an unreadable name."""
+    unreadable = any(mark in name for mark in UNREADABLE_KEY_MARKS)
+    return unreadable or name.lower().partition(".")[0] in CONFIG_SECTIONS
+
+
+def config_needs_confirmation(args: list[str]) -> bool:
+    """Whether a `git config` command writes or renames to a judged key, or cannot be read.
+
+    Options may stand anywhere among the arguments. The action is an option (`--add`, `--rename-section`…), the
+    first argument in the subcommand form (`set`, `get`…), or in the historical form a read for one argument and a
+    write of the first one for more. Reads and deletions pass; an editor (`--edit`) may write any key.
+    """
+    actions: list[str] = []
+    positional: list[str] = []
+    args = without_redirections(args)
+    index = 0
+    while index < len(args):
+        word = args[index]
+        index += 1
+        if word == "--":
+            positional += args[index:]
+            break
+        if not word.startswith("-") or word == "-":
+            positional.append(word)
+            continue
+        if any(mark in word for mark in UNREAD_MARKS):
+            return True
+        if word.startswith("--"):
+            name, equals, _ = word.partition("=")
+            kinds = [config_option_kind(name)]
+            index += kinds[0] == "value" and not equals
+        else:
+            kinds = []
+            for position, letter in enumerate(word[1:], 1):
+                kinds.append(CONFIG_SHORT.get(f"-{letter}"))
+                if kinds[-1] == "value":
+                    index += position == len(word) - 1  # the value is the next word unless attached (`-f.git/x`)
+                    break
+        if None in kinds:
+            return True
+        actions += [kind for kind in kinds if kind not in ("value", "flag")]
+    if not actions and positional[:1] and positional[0] in CONFIG_SUBCOMMANDS:
+        actions, positional = [CONFIG_SUBCOMMANDS[positional[0]]], positional[1:]
+    if len(set(actions)) > 1:
+        return True
+    action = actions[0] if actions else "write" if len(positional) > 1 else "read"
+    if action == "edit":
+        return True
+    if action == "write":
+        return bool(positional) and judged_key(positional[0])
+    if action == "rename":
+        return len(positional) > 1 and judged_section(positional[1])
+    return False
+
+
+def remote_push_url(args: list[str]) -> bool:
+    """Whether a `git remote` command sets a push URL (`set-url --push`, which writes `remote.<name>.pushurl`).
+
+    A subcommand the guard cannot read, followed by `--push`, is judged the same way.
+    """
+    args = without_redirections(args)
+    position = next((index for index, word in enumerate(args) if not word.startswith("-")), None)
+    if position is None:
+        return False
+    sub = args[position]
+    pushes = any(word.startswith("--p") and "--push".startswith(word) for word in args[position + 1:])
+    return pushes and (sub == "set-url" or any(mark in sub for mark in UNREADABLE_KEY_MARKS))
+
+
 def check_git(sub: str, rest: list[str], words: list[str], settings: list[str], push: Place, shell: Place) -> None:
     check_configuration(sub, settings)
     rest = full_options(sub, rest)
@@ -293,6 +410,10 @@ def check_git(sub: str, rest: list[str], words: list[str], settings: list[str], 
                 "que le garde ne lit pas. Confirmer.")
     elif sub == "push":
         check_git_push(rest, push, shell)
+    elif (sub == "config" and config_needs_confirmation(rest)) or (sub == "remote" and remote_push_url(rest)):
+        confirm("Une écriture de configuration git (`git config`, `git remote set-url --push`) définit un alias, une "
+                "inclusion, un dossier de hooks ou un réglage de push, ou le garde ne peut pas la lire : elle change "
+                "ce que git exécute ou envoie. Confirmer.")
     elif sub in ("commit", "merge", "rebase", "cherry-pick", "revert", "pull"):
         if "--no-verify" in rest or (sub == "commit" and "-n" in rest):
             permission("deny", "--no-verify refusé : les hooks ne se contournent pas.")
@@ -366,9 +487,13 @@ def check_command(command: str, cwd: str, powershell: bool) -> None:
     at_head = True
     msys = not powershell  # `/n/depot` désigne n:/depot en Git Bash seulement
     commands = powershell_commands(command) if powershell else bash_commands(command)
-    for words, separator, grouped, redirects_git, moves in commands:
+    for words, separator, grouped, redirects_git, moves, configures_git in commands:
         at_head = at_head and not grouped
         redirected = redirected or redirects_git
+        if configures_git:
+            confirm("Une variable d'environnement de configuration git (`GIT_CONFIG_COUNT`, `GIT_CONFIG_PARAMETERS`, "
+                    "`GIT_CONFIG_GLOBAL`, `GIT_CONFIG_SYSTEM`) est affectée ou exportée : elle peut définir un alias, "
+                    "une inclusion, un dossier de hooks ou un réglage de push. Confirmer.")
         if words[:1] in (["cd"], ["pushd"], ["popd"]):
             followed = at_head and words[0] == "cd" and separator in ("&&", ";", "\n", "")
             directory = changed_directory(directory, words[1:], msys) if followed else None
