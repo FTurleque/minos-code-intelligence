@@ -321,7 +321,7 @@ Sept constats de la vérification du 02/12 ([`ETAT-2026-12-02.md`](ETAT-2026-12-
 
 **ADR.** Aucun créé. Planifiés en tâche : une ligne de « Compliance and Enforcement » de GEN-0077 (règle 15, `aligner-la-documentation-…`) ; une ligne de la proposition ARCH-0087 (supertypes de la façade, `refuser-la-superclasse-…`). L'épinglage des plugins ne remplit pas le filtre d'un ADR : il vit dans la règle 10 de `.claude/rules/securite.md` et dans `supply-chain.md`.
 
-**Décisions en attente.**
+**Décisions retenues (le 2026-12-05, selon la recommandation du design).**
 
 | Constat | Question | Recommandation du design |
 |---|---|---|
