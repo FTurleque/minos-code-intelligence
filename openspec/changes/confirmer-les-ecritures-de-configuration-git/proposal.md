@@ -53,4 +53,4 @@ Aucune.
 
 ## Questions ouvertes
 
-- D1 (portée de la confirmation) : voir le design.
+Aucune : D1 (portée de la confirmation) tranchée le 2026-12-05, voir le design.

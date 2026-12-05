@@ -61,6 +61,10 @@ WRAPPERS = {
 PATTERN_MARKS = ("{", "}", "*", "?", "[")  # a program written with one of them is expanded by Bash before it runs
 CONTINUATION = re.compile(r"(?<!\\)((?:\\\\)*)\\\r?\n")  # a line break escaped by an odd run of backslashes
 GIT_REDIRECTED = re.compile(r"^GIT_(?:DIR|WORK_TREE)=")
+# A variable that passes git configuration, assigned (`NAME=value`) or named alone (`export NAME`); the case is
+# ignored, as the environment of Windows ignores it.
+GIT_CONFIGURED = re.compile(r"^GIT_CONFIG_(?:COUNT|PARAMETERS|GLOBAL|SYSTEM)(?:=|$)", re.IGNORECASE)
+DECLARATIONS = ("export", "declare", "typeset", "local", "readonly")  # Bash builtins that assign or export
 
 UNKNOWN = "\x00"  # variable ou expression PowerShell, connue à l'exécution seulement
 SHELL_BRANCH = "\x01"  # substitution de la branche courante : le shell l'évalue dans son dossier, pas celui du `-C`
@@ -74,6 +78,7 @@ INTERPRETER_PIPE = re.compile(r"[ \t]*\|\s*(?:iex|invoke-expression|bash|sh|pwsh
 ASSIGNMENT_OPERATOR = re.compile(r"(?:[-+*/%]|\?\?)?=")
 ASSIGNMENT_TARGET = re.compile(rf"^(?:\[(?:[^\[\]]|\[[^\[\]]*\])*\])*{UNKNOWN}")  # `$x`, `[int]$x`, `$h['k']`
 GIT_VARIABLE = re.compile(r"^env(?::\\?|\.)GIT_(?:DIR|WORK_TREE)$", re.IGNORECASE)
+GIT_CONFIG_VARIABLE = re.compile(r"^env(?::\\?|\.)GIT_CONFIG_(?:COUNT|PARAMETERS|GLOBAL|SYSTEM)$", re.IGNORECASE)
 ITEM_WRITERS = ("set-item", "si", "new-item", "ni", "set-content", "sc")
 BLOCK_KEYWORDS = ("if", "elseif", "else", "foreach", "for", "while", "switch", "try", "catch", "finally", "do",
                   "function", "filter", "trap")
@@ -93,6 +98,7 @@ class SimpleCommand(NamedTuple):
     grouped: bool  # dans un groupe ou un bloc : un changement de dossier n'y est pas suivi
     redirects_git: bool  # pose GIT_DIR ou GIT_WORK_TREE
     moves: bool = False  # an option of a wrapper changes the directory of this command alone
+    configures_git: bool = False  # assigns or exports a variable that passes git configuration (`GIT_CONFIGURED`)
 
 
 def without_message_heredocs(command: str) -> tuple[str, bool]:
@@ -249,6 +255,12 @@ def strip_wrappers(words: list[str], keywords: tuple[str, ...] = KEYWORDS) -> tu
 
     Also tells whether an option of a wrapper changes the directory of that command.
     """
+    _, command, moves = split_wrappers(words, keywords)
+    return command, moves
+
+
+def split_wrappers(words: list[str], keywords: tuple[str, ...] = KEYWORDS) -> tuple[list[str], list[str], bool]:
+    """The words removed by `strip_wrappers` (the value of `env -S` read as words), the command, and `moves`."""
     index = 0
     moves = False
     while index < len(words):
@@ -263,7 +275,7 @@ def strip_wrappers(words: list[str], keywords: tuple[str, ...] = KEYWORDS) -> tu
             index += 1
         else:
             break
-    return words[index:], moves
+    return words[:index], words[index:], moves
 
 
 def canonical_program(words: list[str]) -> list[str]:
@@ -290,11 +302,14 @@ def bash_commands(command: str) -> list[SimpleCommand]:
     command = BASH_CURRENT_BRANCH.sub(SHELL_BRANCH, command)  # avant `tokens`, qui sépare les mots du `$( )`
     for segment, separator in segments(command):
         raw = tokens(segment)
-        words, moves = strip_wrappers(raw)
+        stripped, words, moves = split_wrappers(raw)
         grouped = segment.startswith(("(", "{")) or (raw[:1] != [] and raw[0] in KEYWORDS)
         prefix = raw if words[:1] == ["export"] else raw[:len(raw) - len(words)]
         redirects = any(GIT_REDIRECTED.match(word) for word in prefix)
-        found.append(SimpleCommand(canonical_program(words), separator, grouped, redirects, moves))
+        # Assignments before the command, those an `env -S` value holds, and every word of a declaration builtin.
+        declared = [*stripped, *words] if words[:1] and words[0] in DECLARATIONS else stripped
+        configures = any(GIT_CONFIGURED.match(word) for word in declared)
+        found.append(SimpleCommand(canonical_program(words), separator, grouped, redirects, moves, configures))
     return found
 
 
@@ -544,28 +559,30 @@ def location_target(arguments: list[str]) -> str | None:
     return kept[0] if len(kept) == 1 and not kept[0].startswith("-") else None
 
 
-def without_assignment(words: list[str]) -> tuple[list[str], bool]:
-    """La commande qui suit `$x =` ou `$x in` ([] pour une simple valeur), et si `$x` redirige git."""
+def without_assignment(words: list[str]) -> tuple[list[str], list[str]]:
+    """The command that follows `$x =` or `$x in` ([] for a plain value), and the names of the assigned variables."""
     count = 0
     while count < len(words) and ASSIGNMENT_TARGET.match(words[count]):
         count += 1
     if not count or count == len(words) or not (words[count] == "in" or ASSIGNMENT_OPERATOR.fullmatch(words[count])):
-        return words, False
+        return words, []
     value = words[count + 1:]
     literal = len(value) == 1 and (isinstance(value[0], Quoted) or value[0].startswith(UNKNOWN) or value[0].isdigit())
-    redirects = any(GIT_VARIABLE.match(word.split(UNKNOWN)[-1]) for word in words[:count])
-    return [] if literal else value, redirects
+    return [] if literal else value, [word.split(UNKNOWN)[-1] for word in words[:count]]
 
 
 def powershell_command(words: list[str], separator: str, grouped: bool) -> SimpleCommand:
     """L'instruction ramenée au vocabulaire du garde : `cd`, `popd`, `git`, `gh`."""
-    words, redirects = without_assignment([word for word in words if word != "--%"])
+    words, targets = without_assignment([word for word in words if word != "--%"])
+    redirects = any(GIT_VARIABLE.match(target) for target in targets)
+    configures = any(GIT_CONFIG_VARIABLE.match(target) for target in targets)
     words, moves = strip_wrappers(words, POWERSHELL_PREFIXES)
     if not words:
-        return SimpleCommand([], separator, grouped, redirects, moves)
+        return SimpleCommand([], separator, grouped, redirects, moves, configures)
     name = words[0].lower()
     if name in ITEM_WRITERS:
         redirects = redirects or any(GIT_VARIABLE.match(word) for word in words[1:])
+        configures = configures or any(GIT_CONFIG_VARIABLE.match(word) for word in words[1:])
     if name in LOCATION_CHANGES:
         target = location_target(words[1:])
         words = ["popd"] if target is None else ["cd", target]
@@ -573,7 +590,7 @@ def powershell_command(words: list[str], separator: str, grouped: bool) -> Simpl
         words = ["popd"]
     else:
         words = canonical_program(words)
-    return SimpleCommand(words, separator, grouped, redirects, moves)
+    return SimpleCommand(words, separator, grouped, redirects, moves, configures)
 
 
 def powershell_commands(command: str) -> list[SimpleCommand]:
