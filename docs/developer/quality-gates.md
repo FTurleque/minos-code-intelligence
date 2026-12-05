@@ -152,6 +152,8 @@ Le même gate exige que les deux wrappers de build épinglent leur distribution 
 
 Le même gate n'admet qu'une exception à la version Java du produit : les étapes Java 21 du plugin, par liste fermée. Aucun workflow n'installe de baseline précédente, y compris les deux qualifications de montée A → B (`docker-upgrade-qualification.yml`, `release-promotion-gate.yml`) : un candidat A construit pour une autre version de Java (par exemple `v1.2.0`, Java 24) fait échouer `scripts/ci/qualify-docker-upgrade.ps1` avant tout build, en nommant le JDK requis.
 
+Le même gate tient la documentation courante qui décrit l'outillage, liste fermée `MAVEN_DOCUMENTS` (`STATUS.md`, `ROADMAP.md`, politique de toolchain, méthode d'audit, page Docker, chaîne d'approvisionnement), un document absent étant refusé. Règle 14 : une version de Maven écrite est celle du wrapper ou celle de l'image de release. Règle 15 : un numéro de Temurin écrit (`Temurin N`, `Temurin **N**`, `eclipse-temurin:N`) est le `maven.compiler.release` du POM racine ; le refus nomme le fichier, la ligne et le majeur attendu (AUD-QUA-16). La prose hors de cette liste et les relevés datés ne sont pas contrôlés.
+
 ## Fonctions de scripts jumelles (`check-twin-script-functions.py`)
 
 Les scripts livrés ne dot-sourcent aucune bibliothèque : la distribution Windows les copie un par un et l'installateur exécute `detect-mcp-clients.ps1` seul depuis un dossier temporaire. Certaines fonctions sont donc recopiées, dont les fonctions d'ACL du fichier de secret. `python scripts/quality/check-twin-script-functions.py` (job `invariants`, auto-test `test_check_twin_script_functions.py`) garde ces copies identiques (AUD-QUA-09).

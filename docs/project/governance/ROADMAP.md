@@ -133,7 +133,7 @@ Le blocage historique `docker compose` interactif de #246 est ainsi couvert par 
 - Dependabot : Maven + Gradle `minos-intellij` + GitHub Actions ;
 - workflows GitHub : actions épinglées par SHA ;
 - Docker release : toolchains/images/checksums immuables lorsque cette garantie est revendiquée ;
-- Docker MCP local : base Temurin 25 JRE désormais épinglée par digest et non plus par tag flottant.
+- Docker MCP local : base Temurin 21 JRE désormais épinglée par digest et non plus par tag flottant.
 
 ## Release 1.0.1 — publiée
 
