@@ -11,6 +11,6 @@ MINOS indexe du code qui n'est pas de confiance et gère des secrets de plan de 
 7. **Sorties.** Aucun chemin absolu, e-mail d'auteur, cause interne ni HTML non échappé dans une sortie publique ou un journal ; erreurs d'usage actionnables, erreurs internes opaques.
 8. **Réseau.** Un provider a une politique d'egress `DENY` ; les téléchargements d'outils sont faits par MINOS, jamais par un provider, et vérifiés par l'empreinte SHA-256 du catalogue (ADR 0065). TLS PostgreSQL : `verify-full` reconnu à l'identique par le pilote.
 9. **Windows et Linux.** Chaque garantie vaut sur les deux (AppContainer / Job Object d'un côté, bubblewrap / cgroup v2 de l'autre) ; une absence de confinement échoue en CI.
-10. **Chaîne d'approvisionnement.** Actions épinglées par SHA, images par digest, dépendances auditées (OSV), SBOM CycloneDX de release ; pas de nouvelle dépendance sans raison écrite.
+10. **Chaîne d'approvisionnement.** Actions épinglées par SHA, images par digest, plugins d'agent épinglés par commit (marketplaces de `.claude/settings.json`, `check-agent-plugins.py`), dépendances auditées (OSV), SBOM CycloneDX de release ; pas de nouvelle dépendance sans raison écrite.
 
 Une vulnérabilité s'annonce selon `SECURITY.md` ; ne pas ouvrir d'issue publique avec les détails d'une faille.

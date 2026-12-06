@@ -3,13 +3,15 @@
     "archgate": {
       "source": {
         "source": "git",
-        "url": "https://plugins.archgate.dev/archgate.git"
+        "url": "https://plugins.archgate.dev/archgate.git",
+        "ref": "187eddbef8116e82baf27c3df45a8765b8d068e6"
       }
     },
     "ai-toolkit-registry": {
       "source": {
         "source": "github",
-        "repo": "FTurleque/ai-toolkit-registry"
+        "repo": "FTurleque/ai-toolkit-registry",
+        "ref": "f676fb29196874675ea264ae7da6cc7704e1ace1"
       }
     }
   },
