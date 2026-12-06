@@ -4,7 +4,7 @@ Suivi de la correction des constats de [`findings.md`](findings.md), dans l'ordr
 
 ## État au 2026-12-06
 
-Les quatorze sprints sont fusionnés et archivés. Sprint 14 : les sept constats sont traités, six par les PR #866, #867, #868 et #872 (épinglage des plugins d'agent, AUD-SEC-17), AUD-QUA-15 par la PR de spécification #863 ; leurs quatre changements sont archivés le 2026-12-06. Restent des tâches manuelles (section « Tâches manuelles ») et le texte d'ARCH-0087. Hors constat, une dérogation OSV à l'avis GHSA-c6wh-w8c3-cv3g sur `glob` de scip-python court jusqu'au 2027-01-15 (PR #869).
+Les quatorze sprints sont fusionnés et archivés. Sprint 14 : les sept constats sont traités, six par les PR #866, #867, #868 et #872 (épinglage des plugins d'agent, AUD-SEC-17), AUD-QUA-15 par la PR de spécification #863 ; leurs quatre changements sont archivés le 2026-12-06. Le 2026-12-06, le propriétaire constate le chargement des trois plugins depuis leurs commits épinglés (tâche 2.4) ; ARCH-0087 reçoit les compléments de « Compliance and Enforcement » et de « Mise en œuvre » des sprints 11 à 14 (D5 option a). Restent des tâches manuelles (section « Tâches manuelles »). Hors constat, une dérogation OSV à l'avis GHSA-c6wh-w8c3-cv3g sur `glob` de scip-python court jusqu'au 2027-01-15 (PR #869).
 
 ## État au 2026-12-02
 
@@ -178,9 +178,9 @@ La colonne « Écart » décrit l'état au commit de la spécification.
 
 | Constat | Changement OpenSpec | Statut | Écart constaté à l'analyse |
 |---|---|---|---|
-| AUD-ARC-13 | `tenir-le-contrat-de-la-facade-par-le-garde` | Fait (PR #823, archivé) ; reste : proposition de mise à jour d'ARCH-0087 au propriétaire (tâche 4.2) | L'option « méthode package-private relayée par l'accès de test » seule ne ferme pas le trou et casse `MinosApplicationTestAccessTest` si le relais garde le nom : relais `decoratedProjectIndexing`, puis A11 étendu aux paramètres en cliquet à zéro. `ProjectInspectionService` expose `view` et `statusView`. `java-api.md:358` présente la méthode comme remplaçant public. Méthode absente de v1.3.0 : aucune rupture publiée. |
+| AUD-ARC-13 | `tenir-le-contrat-de-la-facade-par-le-garde` | Fait (PR #823, archivé) ; ARCH-0087 complété le 2026-12-06 (tâche 4.2) | L'option « méthode package-private relayée par l'accès de test » seule ne ferme pas le trou et casse `MinosApplicationTestAccessTest` si le relais garde le nom : relais `decoratedProjectIndexing`, puis A11 étendu aux paramètres en cliquet à zéro. `ProjectInspectionService` expose `view` et `statusView`. `java-api.md:358` présente la méthode comme remplaçant public. Méthode absente de v1.3.0 : aucune rupture publiée. |
 | AUD-SEC-12 | idem | Fait (PR #823, archivé) | Élargir, compléter ou supprimer `<includes>` laisse le garde vert. Les deux contrôles sont retenus, non l'un ou l'autre : le garde lit `<includes>` et refuse une seconde exécution `test-jar` ; l'IT affirme que le jar ne contient, hors `META-INF/`, que la classe d'accès. |
-| AUD-ARC-14 | `injecter-les-ports-des-operations-locales` | Fait (PR #824, archivé) ; reste : décision D5 sur ARCH-0087 (tâche 3.3) | `LocalProjectSymbolQuery` ne lit qu'un accesseur public. `LocalProjectOperations` lit aussi `projectInspectionService()`. Les constructeurs sont des remplaçants documentés (`java-api.md`, notes de version) : conservés, ils délèguent. Un cliquet sur le nombre d'accesseurs figerait à tort la façade ; le design propose une règle ArchUnit sur les lecteurs. 5 accesseurs sans lecteur, dont `hostedControlPlaneService()` sans aucun appelant. |
+| AUD-ARC-14 | `injecter-les-ports-des-operations-locales` | Fait (PR #824, archivé) ; D5 option a, ARCH-0087 complété le 2026-12-06 (tâche 3.3) | `LocalProjectSymbolQuery` ne lit qu'un accesseur public. `LocalProjectOperations` lit aussi `projectInspectionService()`. Les constructeurs sont des remplaçants documentés (`java-api.md`, notes de version) : conservés, ils délèguent. Un cliquet sur le nombre d'accesseurs figerait à tort la façade ; le design propose une règle ArchUnit sur les lecteurs. 5 accesseurs sans lecteur, dont `hostedControlPlaneService()` sans aucun appelant. |
 | AUD-ARC-15 | `aligner-la-prose-de-la-facade-apres-le-sprint-10` | Fait (PR #821, archivé) | Deux sites de plus : `ARCH-0042:401` (« ARCH-0087 (Proposed) ») et `docs/developer/public-surfaces.md:12` (stéréotype `composition root`). La mémoire d'agent est en tâche sans exigence (fichier traité comme figé par la spécification courante). |
 | AUD-QUA-08 | idem | Fait (PR #821, archivé) ; D1 option a | La rétention ne suit que l'import publié (`LocalProjectOperations.java:140-142`). |
 | AUD-ARC-16 | `actualiser-le-dossier-des-frontieres-de-modules` | Fait (PR #825, archivé) | E3 cite le mauvais fichier et la spécification exige encore « quatre » ; `quality-gates.md` n'a de puce ni pour A19 ni pour A20 et ne dit rien de `MainWiringTest` ; « A4 à A6 » oublie A1 ; `.claude/rules/java-production.md:11` s'arrête à A16. La question ouverte du dossier sur les étapes CI est périmée. Hors périmètre, pour `/minos:docs-sync` : « 154 cas » de `STATUS.md:19` et `ROADMAP.md:23`. |
@@ -236,7 +236,7 @@ La colonne « Écart » décrit l'état au commit de la spécification.
 
 **Suites d'AUD-ARC-17.** Les 12 exigences ajoutées et l'exigence modifiée sont dans la spécification `frontieres-de-modules` et dans la traçabilité de son dossier.
 
-| Changement OpenSpec | PR | Tâche manuelle ARCH-0087 (non faite) |
+| Changement OpenSpec | PR | Tâche manuelle ARCH-0087 (faite le 2026-12-06) |
 |---|---|---|
 | `lire-toutes-les-ecritures-de-la-facade-dans-a11` | #835 | 2.1 |
 | `tenir-les-champs-et-types-imbriques-de-la-facade-dans-a11` | #836 | 2.1 |
@@ -244,7 +244,7 @@ La colonne « Écart » décrit l'état au commit de la spécification.
 | `lire-les-noms-coupes-autour-d-un-point-dans-les-frontieres` | #837 | 2.4 |
 | `lire-les-ecritures-restantes-d-un-nom-dans-les-frontieres` | #837 | 4.6 |
 
-**Proposition de texte pour ARCH-0087, « Compliance and Enforcement » (non appliquée, décision du propriétaire).** Elle réunit les tâches du tableau et les lignes d'A11 de `lire-les-methodes-generiques-de-la-facade-dans-a11`, à ajouter après la puce « Contrôle automatique de la façade » :
+**Proposition de texte pour ARCH-0087, « Compliance and Enforcement » (appliquée le 2026-12-06).** Elle réunit les tâches du tableau et les lignes d'A11 de `lire-les-methodes-generiques-de-la-facade-dans-a11`, à ajouter après la puce « Contrôle automatique de la façade » :
 
 > - Contrôle automatique des membres de la façade (règle **A11**) : échouent, dans `MinosApplication`, un paramètre d'une méthode ou d'un constructeur public qui nomme un type de `minos-engine` ou `MinosApplicationComposer` ; une méthode publique statique qui rend l'un de ces types (les bornes de paramètre de type d'une méthode ou d'un constructeur génériques comptent comme rendues et prises) ; un champ public de ces types ; un de ces types nommé dans la déclaration de la classe (paramètre de type, borne, `extends`, `implements`, `permits`) ou dans la clause `throws` d'une méthode ou d'un constructeur public ; un type imbriqué public autre que `Builder` ; un import joker, statique ou non, d'un package de `minos-engine` ou des membres d'un de ses types. Un type obtenu par `import static` compte comme un type importé. Un membre est lu quels que soient ses annotations, la casse de son nom et ses retours à la ligne ; un en-tête public que le garde ne lit pas le fait échouer.
 > - Contrôle automatique des imports par joker : un joker sur un type du module visé (**A11**, **A13**) ou sur les membres d'une classe d'adaptateur (**A2**) échoue ; pour **A19**, un joker sur `java.net.http`, `javax.tools`, `com.sun.source` ou un de leurs sous-packages nomme l'API, comme `import java.net.*;` dans une source qui nomme `HttpURLConnection`.
@@ -293,7 +293,7 @@ Quatre constats Faibles de la vérification du 29/11 ([`ETAT-2026-11-29.md`](ETA
 **Restes.**
 
 - Tâche 5.3 **(manuelle)** : dans une session neuve, tenter d'éditer `.claude/hooks/guard_bash.py` et constater la demande de confirmation (écart E1 du dossier [`garde-fous-d-agent.md`](../../../architecture/diagrams/capacites/garde-fous-d-agent.md)).
-- Texte d'ARCH-0087 : décision du propriétaire (proposition de la section « Sprint 12 », complétée par le sprint 13).
+- Texte d'ARCH-0087 : appliqué le 2026-12-06 (proposition de la section « Sprint 12 », complétée par les sprints 13 et 14).
 
 **Décisions retenues.** AUD-QUA-13 : les fabriques retirées sont tenues par une commande de recherche rejouée à la clôture, sans gate. AUD-SEC-16 : les quatre décisions du design sont appliquées selon sa recommandation et portées par la spécification du changement (PR #862) : programme variable suivi de `push` jugé comme `git push` ; enveloppes et clés de configuration jugées comme proposé ; capacité `garde-fous-d-agent` ; spécification et correctif dans la même PR.
 
@@ -305,7 +305,7 @@ Sept constats de la vérification du 02/12 ([`ETAT-2026-12-02.md`](ETAT-2026-12-
 
 | Constat | Changement OpenSpec | Statut | Écart constaté à l'analyse |
 |---|---|---|---|
-| AUD-SEC-17 | `epingler-les-plugins-d-agent` | Fait (PR #872) ; archivé ; reste 2.4 (manuelle). Claude Code du poste : 2.1.335 (application de bureau), 2.1.337 (CLI) ; les trois plugins ont une source relative, aucun n'est retiré ; la distribution Archgate remplace son commit à chaque publication (écart E4 du dossier `garde-fous-d-agent.md`) | `enabledPlugins` n'accepte qu'un booléen : on épingle le marketplace, dont le commit épingle les plugins à source relative. Un `ref` égal à un SHA exige Claude Code 2.1.324, le poste a 2.1.292. `/.claude/` est déjà dans `CODEOWNERS`. La source du plugin Archgate n'est pas lue. |
+| AUD-SEC-17 | `epingler-les-plugins-d-agent` | Fait (PR #872) ; archivé ; 2.4 constatée par le propriétaire le 2026-12-06 (`/plugin`). Claude Code du poste : 2.1.335 (application de bureau), 2.1.337 (CLI) ; les trois plugins ont une source relative, aucun n'est retiré ; la distribution Archgate remplace son commit à chaque publication (écart E4 du dossier `garde-fous-d-agent.md`) | `enabledPlugins` n'accepte qu'un booléen : on épingle le marketplace, dont le commit épingle les plugins à source relative. Un `ref` égal à un SHA exige Claude Code 2.1.324, le poste a 2.1.292. `/.claude/` est déjà dans `CODEOWNERS`. La source du plugin Archgate n'est pas lue. |
 | AUD-SEC-18 | `confirmer-les-ecritures-de-configuration-git` | Fait (PR #868) ; archivé | Passent aussi `git config core.hooksPath`, `--global`, `--add`, `git config set`, `--rename-section`, `git remote set-url --push`, `GIT_CONFIG_PARAMETERS`, `env`, `export NOM`, `declare -x`, `$env:` et `Set-Item env:` en PowerShell. Confirmer tout `git config` gênerait `user.*` : la clé écrite est jugée, comme pour `-c` ; une clé sans point ou une option inconnue demande confirmation. `HOME=` et `XDG_CONFIG_HOME=` restent déclarés non suivis. |
 | AUD-ARC-20 | `refuser-la-superclasse-et-eprouver-les-throws-de-la-facade` | Fait (PR #867) ; archivé | Une interface du même module à méthode `default` passe aussi (limite déclarée) : liste fermée des types de `implements`. Exiger `final` ne ferme aucune fuite. |
 | AUD-TST-16 | idem | Fait (PR #867) ; archivé | Le mutant 6 est équivalent tant que les annotations sont retirées avant lecture. Les cas ajoutés passent au HEAD : le rouge est celui des mutants rejoués en copie. Une parenthèse non refermée dans les paramètres échoue avant la lecture des `throws`, et `CommitUncertainException` manque au moteur temporaire : les cas sont écrits en conséquence. |
@@ -336,7 +336,7 @@ Sept constats de la vérification du 02/12 ([`ETAT-2026-12-02.md`](ETAT-2026-12-
 
 **Hors constat.** La PR #869 déroge, jusqu'au 2027-01-15, à l'avis GHSA-c6wh-w8c3-cv3g sur `glob` 7.2.3, verrouillé pour scip-python : publié le 2026-12-04, il faisait échouer `osv-scan` sur toute PR, et sa correction change de version majeure sous scip-python (raison et échéance dans `docs/developer/supply-chain.md`). Trois inexactitudes relevées dans `docs/user/java-api.md` ne sont pas corrigées : la colonne « Ancien package » de la table des codecs donne un état jamais publié (en 1.2.0 : `com.minos.store`, `com.minos.registry`) ; `providerCatalog()` et `scipArtifactImporter()` ne sont pas publics en 1.2.0 ; la section NEXUS décrit `MinosApplication.knowledgeExport()`, postérieur au tag `v1.3.0`.
 
-**Tâches manuelles.** Constater par `/plugin`, dans une session neuve, que les trois plugins chargent depuis les commits épinglés (tâche 2.4 d'`epingler-…`) ; décider du texte d'ARCH-0087.
+**Tâches manuelles.** Faites le 2026-12-06 : chargement des trois plugins depuis les commits épinglés constaté par `/plugin` (tâche 2.4 d'`epingler-…`) ; texte d'ARCH-0087 appliqué.
 
 ## Recouvrements entre changements
 
@@ -373,7 +373,7 @@ Aucun numéro n'est réservé : chaque ADR prend le prochain numéro libre de `d
 
 ## Décisions du propriétaire
 
-Chaque design donne les options et une recommandation. Au 2026-11-24, toutes sont tranchées selon la recommandation jusqu'au sprint 9, sauf le retrait de `compositionRoot()` et des 15 accesseurs (sprint 7), repris par le sprint 10 ; celles du sprint 10 sont retenues selon la recommandation le 2026-11-24 ; celles du sprint 11 sont retenues selon la recommandation le 2026-11-25, sauf D5 d'`injecter-les-ports-des-operations-locales` (trace dans ARCH-0087), en attente :
+Chaque design donne les options et une recommandation. Au 2026-11-24, toutes sont tranchées selon la recommandation jusqu'au sprint 9, sauf le retrait de `compositionRoot()` et des 15 accesseurs (sprint 7), repris par le sprint 10 ; celles du sprint 10 sont retenues selon la recommandation le 2026-11-24 ; celles du sprint 11 sont retenues selon la recommandation le 2026-11-25, D5 d'`injecter-les-ports-des-operations-locales` (trace dans ARCH-0087) est retenue selon la recommandation le 2026-12-06 :
 
 | Sprint | Décision | Recommandation du design |
 |---|---|---|
@@ -407,7 +407,7 @@ Chaque design donne les options et une recommandation. Au 2026-11-24, toutes son
 | 10 | AUD-ARC-02 : retrait en une version, dépréciation ou report écrit | Retrait en une version, accès de test par un `test-jar`, ARCH-0087 `Accepted` (décision du propriétaire du 2026-11-24) |
 | 11 | AUD-ARC-13 : contrat sur les seuls retours, A11 étendu aux paramètres, ou méthode package-private | Méthode package-private relayée (`decoratedProjectIndexing`), puis A11 sur les paramètres en cliquet à zéro ; `Builder` et services hors règle (retenue le 2026-11-25) |
 | 11 | AUD-SEC-12 : contrôle par le garde ou par l'IT | Les deux (retenue le 2026-11-25) |
-| 11 | AUD-ARC-14 : injection, cliquet de nombre ou dette écrite ; lecture d'ARCH-0087 § 2.2 | `Dependencies` injectées, constructeurs publics conservés, règle ArchUnit sur les lecteurs des ports, 5 accesseurs sans lecteur retirés ; retenue le 2026-11-25 ; trace dans ARCH-0087 (D5) en attente |
+| 11 | AUD-ARC-14 : injection, cliquet de nombre ou dette écrite ; lecture d'ARCH-0087 § 2.2 | `Dependencies` injectées, constructeurs publics conservés, règle ArchUnit sur les lecteurs des ports, 5 accesseurs sans lecteur retirés ; retenue le 2026-11-25 ; trace dans ARCH-0087 (D5) : option a, retenue le 2026-12-06 |
 | 11 | AUD-QUA-08 : documenter l'absence de remplaçant ou exposer une rétention à la demande | Documenter (retenue le 2026-11-25) |
 | 11 | AUD-ARC-16 : statu quo, auto-test léger sur le dépôt réel, ou plus aucune liste | Auto-test léger dans `test_check_module_boundaries_documents.py`, sans gate ni étape CI (retenue le 2026-11-25) |
 | 11 | AUD-TST-14 : dériver les modules ou contrôler une liste | Dériver par glob, fail-closed sur un glob vide (retenue le 2026-11-25) |
@@ -420,10 +420,9 @@ Chaque design donne les options et une recommandation. Au 2026-11-24, toutes son
 - **Mesures de référence** : banc complet deux fois sur la machine de référence avec PostgreSQL, avant la première PR du sprint 4 ; mesures avant et après des sprints 4 et 5 ; durée de la qualification Docker ; `sonar:sonar` lancé seul sur une PR d'essai.
 - **CI et GitHub** : lecture des rapports JaCoCo des deux jobs `Verify` ; type du jeton SonarCloud ; `verify-ruleset.py` contre GitHub ; secrets Dependabot Docker Hub ; `code-audit.yml` pour `minos-storage`, `minos-explorer` et le plugin.
 - **Poste** : remise à niveau du clone et des worktrees après l'attribut `eol=lf` ; échec réel du worker sur une distribution WSL préparée ; rotation des journaux sous Docker ; parcours de la carte dans un navigateur.
-- **Sprint 11** : mise à jour d'ARCH-0087 à proposer au propriétaire (AUD-ARC-13, AUD-SEC-12) et décision D5 (AUD-ARC-14) ; application du skill `minos-dependency-update` à la prochaine PR Dependabot d'image Temurin ou de wrapper Maven (AUD-DEP-11).
-- **Sprint 12** : soumettre au propriétaire, avec cette proposition, le texte d'ARCH-0087 de la section « Sprint 12 » (AUD-ARC-17).
+- **Sprint 11** : application du skill `minos-dependency-update` à la prochaine PR Dependabot d'image Temurin ou de wrapper Maven (AUD-DEP-11).
 - **Sprint 13** : tâche 5.3 de `fermer-les-contournements-…` (confirmation constatée dans une session neuve).
-- **Sprint 14** : constat par `/plugin` des plugins chargés depuis leurs commits épinglés (AUD-SEC-17, tâche 2.4) ; montée du `ref` d'Archgate à chacune de ses publications.
+- **Sprint 14** : montée du `ref` d'Archgate à chacune de ses publications.
 
 ## Restes de la spécification
 
