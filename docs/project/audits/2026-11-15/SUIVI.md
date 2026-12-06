@@ -4,7 +4,7 @@ Suivi de la correction des constats de [`findings.md`](findings.md), dans l'ordr
 
 ## État au 2026-12-06
 
-Les sprints 1 à 13 sont fusionnés et archivés. Sprint 14 : six constats sur sept sont implémentés et fusionnés (PR #866, #867 et #868), leurs trois changements archivés le 2026-12-06. AUD-SEC-17 reste ouvert : `epingler-les-plugins-d-agent` est spécifié et attend Claude Code 2.1.324 sur le poste. Hors constat, une dérogation OSV à l'avis GHSA-c6wh-w8c3-cv3g sur `glob` de scip-python court jusqu'au 2027-01-15 (PR #869).
+Les quatorze sprints sont fusionnés et archivés. Sprint 14 : les sept constats sont traités, six par les PR #866, #867, #868 et #872 (épinglage des plugins d'agent, AUD-SEC-17), AUD-QUA-15 par la PR de spécification #863 ; leurs quatre changements sont archivés le 2026-12-06. Restent des tâches manuelles (section « Tâches manuelles ») et le texte d'ARCH-0087. Hors constat, une dérogation OSV à l'avis GHSA-c6wh-w8c3-cv3g sur `glob` de scip-python court jusqu'au 2027-01-15 (PR #869).
 
 ## État au 2026-12-02
 
@@ -299,13 +299,13 @@ Quatre constats Faibles de la vérification du 29/11 ([`ETAT-2026-11-29.md`](ETA
 
 **Hors constat, traité par la PR #859 (fusionnée le 2026-12-01).** `v1.3.0` est publiée depuis le 2026-11-10 ; `README.md`, `STATUS.md`, `ROADMAP.md` et `docs/user/` la présentent comme publiée, et le `pom.xml` porte `1.4.0-SNAPSHOT`. Le plugin IntelliJ ne suit pas cette ligne : sa version vient du workflow de release, sa valeur par défaut est `1.0.1-SNAPSHOT` (`minos-intellij/build.gradle.kts:37`). Les deux restes relevés alors, la note de version 1.3.0 absente et la base « Temurin 25 » de `STATUS.md` et `ROADMAP.md`, sont devenus AUD-QUA-17 et AUD-QUA-16 (sprint 14).
 
-## Sprint 14 — Reprises de la vérification du 02/12 (spécifié le 2026-12-02 ; six constats fusionnés le 2026-12-05 et archivés le 2026-12-06)
+## Sprint 14 — Reprises de la vérification du 02/12 (spécifié le 2026-12-02, fusionné les 2026-12-05 et 2026-12-06, archivé le 2026-12-06)
 
 Sept constats de la vérification du 02/12 ([`ETAT-2026-12-02.md`](ETAT-2026-12-02.md)), au commit `b64e8ff6` : une Moyenne (AUD-SEC-17) et six Faibles. Chaque preuve a été relue au HEAD. Rejoués : les écritures de configuration git envoyées au garde (quinze commandes, Bash et PowerShell) ; la lecture du `marketplace.json` d'`ai-toolkit-registry` par l'API GitHub et la documentation officielle des marketplaces de Claude Code ; les notes des releases GitHub `v1.1.0` à `v1.3.0`. Non rejoués, établis par l'audit : la façade à superclasse et les six mutants du garde (le code lu suffit à montrer que la superclasse n'est pas ouverte et que les cas manquent). Non fait : build Maven, mesure sous Linux, prototype d'une correction, lecture du `marketplace.json` d'Archgate. `openspec validate --all --strict` : 29 éléments sur 29 ; `check-capability-dossiers.py` : 22 dossiers ; `run_gates.py --fast` : 30 sur 30. Contre-vérification indépendante (agent `minos-spec-verifier`) : trois points bloquants et une vingtaine de mineurs, reportés dans les changements. Les bloquants : le gate de baseline n'a pas d'option `--self-test` (son auto-test est `test_check_toolchain_baseline.py`) ; cinq arbres temporaires de l'auto-test de la façade la déclarent sans `implements` et rougiraient sous le cliquet ; deux cas de signature illisible ne tuaient pas les mutants visés.
 
 | Constat | Changement OpenSpec | Statut | Écart constaté à l'analyse |
 |---|---|---|---|
-| AUD-SEC-17 | `epingler-les-plugins-d-agent` | Spécifié ; en attente de Claude Code 2.1.324 sur le poste | `enabledPlugins` n'accepte qu'un booléen : on épingle le marketplace, dont le commit épingle les plugins à source relative. Un `ref` égal à un SHA exige Claude Code 2.1.324, le poste a 2.1.292. `/.claude/` est déjà dans `CODEOWNERS`. La source du plugin Archgate n'est pas lue. |
+| AUD-SEC-17 | `epingler-les-plugins-d-agent` | Fait (PR #872) ; archivé ; reste 2.4 (manuelle). Claude Code du poste : 2.1.335 (application de bureau), 2.1.337 (CLI) ; les trois plugins ont une source relative, aucun n'est retiré ; la distribution Archgate remplace son commit à chaque publication (écart E4 du dossier `garde-fous-d-agent.md`) | `enabledPlugins` n'accepte qu'un booléen : on épingle le marketplace, dont le commit épingle les plugins à source relative. Un `ref` égal à un SHA exige Claude Code 2.1.324, le poste a 2.1.292. `/.claude/` est déjà dans `CODEOWNERS`. La source du plugin Archgate n'est pas lue. |
 | AUD-SEC-18 | `confirmer-les-ecritures-de-configuration-git` | Fait (PR #868) ; archivé | Passent aussi `git config core.hooksPath`, `--global`, `--add`, `git config set`, `--rename-section`, `git remote set-url --push`, `GIT_CONFIG_PARAMETERS`, `env`, `export NOM`, `declare -x`, `$env:` et `Set-Item env:` en PowerShell. Confirmer tout `git config` gênerait `user.*` : la clé écrite est jugée, comme pour `-c` ; une clé sans point ou une option inconnue demande confirmation. `HOME=` et `XDG_CONFIG_HOME=` restent déclarés non suivis. |
 | AUD-ARC-20 | `refuser-la-superclasse-et-eprouver-les-throws-de-la-facade` | Fait (PR #867) ; archivé | Une interface du même module à méthode `default` passe aussi (limite déclarée) : liste fermée des types de `implements`. Exiger `final` ne ferme aucune fuite. |
 | AUD-TST-16 | idem | Fait (PR #867) ; archivé | Le mutant 6 est équivalent tant que les annotations sont retirées avant lecture. Les cas ajoutés passent au HEAD : le rouge est celui des mutants rejoués en copie. Une parenthèse non refermée dans les paramètres échoue avant la lecture des `throws`, et `CommitUncertainException` manque au moteur temporaire : les cas sont écrits en conséquence. |
@@ -336,7 +336,7 @@ Sept constats de la vérification du 02/12 ([`ETAT-2026-12-02.md`](ETAT-2026-12-
 
 **Hors constat.** La PR #869 déroge, jusqu'au 2027-01-15, à l'avis GHSA-c6wh-w8c3-cv3g sur `glob` 7.2.3, verrouillé pour scip-python : publié le 2026-12-04, il faisait échouer `osv-scan` sur toute PR, et sa correction change de version majeure sous scip-python (raison et échéance dans `docs/developer/supply-chain.md`). Trois inexactitudes relevées dans `docs/user/java-api.md` ne sont pas corrigées : la colonne « Ancien package » de la table des codecs donne un état jamais publié (en 1.2.0 : `com.minos.store`, `com.minos.registry`) ; `providerCatalog()` et `scipArtifactImporter()` ne sont pas publics en 1.2.0 ; la section NEXUS décrit `MinosApplication.knowledgeExport()`, postérieur au tag `v1.3.0`.
 
-**Tâches manuelles.** Mettre Claude Code du poste à 2.1.324 ou plus, puis constater par `/plugin` que les trois plugins chargent depuis les commits épinglés (`epingler-…`) ; décider du texte d'ARCH-0087.
+**Tâches manuelles.** Constater par `/plugin`, dans une session neuve, que les trois plugins chargent depuis les commits épinglés (tâche 2.4 d'`epingler-…`) ; décider du texte d'ARCH-0087.
 
 ## Recouvrements entre changements
 
@@ -423,7 +423,7 @@ Chaque design donne les options et une recommandation. Au 2026-11-24, toutes son
 - **Sprint 11** : mise à jour d'ARCH-0087 à proposer au propriétaire (AUD-ARC-13, AUD-SEC-12) et décision D5 (AUD-ARC-14) ; application du skill `minos-dependency-update` à la prochaine PR Dependabot d'image Temurin ou de wrapper Maven (AUD-DEP-11).
 - **Sprint 12** : soumettre au propriétaire, avec cette proposition, le texte d'ARCH-0087 de la section « Sprint 12 » (AUD-ARC-17).
 - **Sprint 13** : tâche 5.3 de `fermer-les-contournements-…` (confirmation constatée dans une session neuve).
-- **Sprint 14** : mise à niveau de Claude Code du poste et constat des plugins épinglés (AUD-SEC-17).
+- **Sprint 14** : constat par `/plugin` des plugins chargés depuis leurs commits épinglés (AUD-SEC-17, tâche 2.4) ; montée du `ref` d'Archgate à chacune de ses publications.
 
 ## Restes de la spécification
 
