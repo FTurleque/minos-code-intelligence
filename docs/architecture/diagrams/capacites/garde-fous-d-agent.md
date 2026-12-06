@@ -1,0 +1,84 @@
+# Capacité `garde-fous-d-agent` — dossier durable
+
+Spec de référence : [openspec/specs/garde-fous-d-agent/spec.md](../../../../openspec/specs/garde-fous-d-agent/spec.md)
+· Relevé au commit `dd4aecd7` (2026-12-06).
+
+## Objet et périmètre
+
+[Exigence] Les hooks de Claude Code versionnés dans `.claude/hooks/` refusent ou font confirmer, avant leur
+exécution, les commandes `git` et `gh` dangereuses lancées par l'agent en Bash ou en PowerShell (push qui met à
+jour `main`, push forcé, `--no-verify`, `gh pr merge --admin`, modification d'une release ou d'un tag `vX.Y.Z`,
+configuration qui redirige git) et les écritures, par un outil d'édition, des réglages et des hooks de l'agent.
+Le garde lit la commande écrite, sans l'interpréter : il énumère ce qu'il juge et déclare tout le reste non
+suivi. Acteurs : l'agent qui propose une commande ou une écriture, Claude Code qui appelle le hook
+(`PreToolUse`), l'utilisateur qui confirme ou non. Références :
+[configuration des assistants IA](../../../developer/ai-configuration.md) (tableau des hooks, « Branche d'un
+push », « Outil PowerShell », « Non suivis »). Hors périmètre : l'autorité côté serveur, tenue par le ruleset
+« Protect main » de GitHub, dont ces hooks ne sont qu'une défense en profondeur ; les écritures par le shell ou
+par un outil MCP ; les réglages hors dépôt.
+
+## Vues
+
+### Quelle décision le garde rend-il pour une commande Bash ou PowerShell ?
+
+Type : flowchart (organigramme de décision, non UML) · Portée : existant vérifié · Exigences : « `git` et `gh`
+sont reconnus quelle que soit l'écriture du programme », « Un programme variable suivi de `push` est jugé comme
+`git push` », « Une sous-commande de git illisible demande confirmation », « Une configuration de ligne de
+commande qui redirige git demande confirmation », « Un refus l'emporte sur une demande de confirmation »
+
+```mermaid
+flowchart TD
+  EV["événement PreToolUse (Bash ou PowerShell) : commande écrite et dossier courant"] --> CUT["_shell.py : découpe en commandes simples ; enveloppes et leurs options énumérées sautées"]
+  CUT --> NEXT{"commande simple suivante ?"}
+  NEXT -->|non| END{"confirmation retenue ?"}
+  END -->|oui| ASK["ask : première confirmation retenue"]
+  END -->|non| PASS["passe : le hook ne dit rien"]
+  NEXT -->|oui| ENVCFG{"affecte une variable GIT_CONFIG_* ?"}
+  ENVCFG -->|oui| KEEP1["confirmation retenue"]
+  ENVCFG -->|non| PROG
+  KEEP1 --> PROG{"programme git ou gh (chemin, casse, .exe), ou variable, substitution, motif suivi de push ?"}
+  PROG -->|non| NEXT
+  PROG -->|oui| CFG{"-c ou --config-env d'une clé jugée ?"}
+  CFG -->|oui| KEEP2["confirmation retenue"]
+  CFG -->|non| SUB
+  KEEP2 --> SUB{"sous-commande lisible ?"}
+  SUB -->|non| KEEP3["confirmation retenue"] --> NEXT
+  SUB -->|oui| RULE{"règle de refus atteinte ? push vers main, motif ou accolades en destination, destination illisible, branche source main ou illisible, push forcé, --no-verify, --admin, release, tag vX.Y.Z"}
+  RULE -->|oui| DENY["deny : arrêt immédiat, même après une confirmation retenue"]
+  RULE -->|non| CONF{"cas à confirmer ? reset --hard, clean -f, --force-with-lease, écriture git config d'une clé jugée, remote set-url --push"}
+  CONF -->|oui| KEEP4["confirmation retenue"] --> NEXT
+  CONF -->|non| NEXT
+```
+
+`.claude/hooks/guard_bash.py` (fonctions `check_command`, `check_git`, `check_git_push`, `check_gh`) décide ;
+`.claude/hooks/_shell.py` découpe la commande et normalise le programme, avec une seule table d'enveloppes pour
+les deux shells. Une confirmation n'est émise qu'après le jugement de toute la commande (`main`) : un refus,
+même placé après, l'emporte. Une erreur interne laisse passer l'action, sauf si une confirmation est déjà
+retenue, auquel cas elle est émise. `.claude/hooks/guard_paths.py` juge à part les écritures des outils
+d'édition (Edit, Write, MultiEdit, NotebookEdit) : une règle de confirmation, casse ignorée, couvre les hooks et
+les réglages de l'agent. Les deux hooks sont branchés par `.claude/settings.json`.
+
+## Traçabilité
+
+| Exigence | Scénarios couverts | Vue | Preuves | Statut |
+|---|---|---|---|---|
+| `git` et `gh` sont reconnus quelle que soit l'écriture du programme | tous, en Bash et en PowerShell | V1 | `scripts/quality/test_guard_bash_hook.py#test_a_program_is_recognised_whatever_its_spelling`, `scripts/quality/test_guard_bash_hook.py#test_wrappers_and_their_options_do_not_hide_the_program`, `scripts/quality/test_guard_bash_hook.py#test_a_wrapper_that_changes_directory_makes_the_directory_of_its_command_unreadable`, `scripts/quality/test_guard_bash_hook.py#test_the_options_of_gh_do_not_hide_the_subcommand`, `scripts/quality/test_guard_bash_hook.py#test_an_abbreviated_option_of_git_is_the_option`, `scripts/quality/test_guard_bash_hook.py#test_the_options_of_a_wrapper_do_not_hide_the_program`, `scripts/quality/test_guard_bash_hook.py#test_a_line_continuation_joins_the_words_it_cuts`, `scripts/quality/test_guard_bash_hook.py#test_the_new_cases_keep_their_decision_with_crlf_line_endings`, `scripts/quality/test_guard_bash_hook.py#PowerShellReadingTest`, `scripts/quality/test_guard_bash_hook.py#RandomCommandsTest` | couverte |
+| Une destination à accolades est refusée | tous | V1 | `scripts/quality/test_guard_bash_hook.py#test_a_destination_with_braces_is_refused` | couverte |
+| Un motif de destination qui couvre `main` est refusé | tous, en Bash et en PowerShell | V1 | `scripts/quality/test_guard_bash_hook.py#test_a_pattern_that_covers_main_is_refused` | couverte |
+| Un programme variable suivi de `push` est jugé comme `git push` | tous ; faux refus assumé d'un autre programme variable suivi de `push` (E3) | V1 | `scripts/quality/test_guard_bash_hook.py#test_a_program_held_by_a_variable_is_judged_as_git_when_it_pushes`, `scripts/quality/test_guard_bash_hook.py#test_a_program_written_as_a_pattern_is_judged_as_git_when_it_pushes` | couverte |
+| Une sous-commande de git illisible demande confirmation | tous | V1 | `scripts/quality/test_guard_bash_hook.py#test_an_unreadable_subcommand_of_git_asks_for_confirmation` | couverte |
+| Une configuration de ligne de commande qui redirige git demande confirmation | tous | V1 | `scripts/quality/test_guard_bash_hook.py#test_a_command_line_configuration_that_redirects_git_asks_for_confirmation` | couverte |
+| Un refus l'emporte sur une demande de confirmation | tous | V1 | `scripts/quality/test_guard_bash_hook.py#test_a_refusal_wins_over_a_confirmation`, `scripts/quality/test_guard_bash_hook.py#DeferredConfirmationTest` | couverte |
+| Les réglages et les hooks de l'agent ne se modifient pas sans confirmation | tous, par l'auto-test du hook ; constat dans une session réelle de Claude Code non fait (E1) | — | `scripts/quality/test_claude_hooks_worktree.py#test_protected_files_ask_in_the_main_folder_and_in_a_tree`, `scripts/quality/test_claude_hooks_worktree.py#test_the_files_of_the_agent_guards_are_matched_whatever_their_case`, `scripts/quality/test_claude_hooks_worktree.py#test_ordinary_files_pass` | partielle |
+| La documentation des garde-fous énumère ce qu'ils jugent | tous ; la page réelle est lue par l'auto-test | — | `scripts/quality/test_guard_bash_hook.py#test_the_documentation_names_every_wrapper_and_the_unfollowed_writings`, `scripts/quality/test_guard_bash_hook.py#test_a_documentation_without_a_wrapper_is_refused_by_naming_it`, `scripts/quality/test_guard_bash_hook.py#test_a_documentation_without_an_unfollowed_term_is_refused_by_naming_it`, `scripts/quality/test_guard_bash_hook.py#test_a_documentation_without_a_wrapper_option_is_refused_by_naming_it`, `docs/developer/ai-configuration.md` | couverte |
+
+Les deux auto-tests tournent dans le job `invariants` de `pr-ci.yml`, sous Linux. Ils envoient des événements
+JSON au hook sur des dépôts temporaires : aucune commande jugée n'est exécutée.
+
+## Écarts
+
+| Id | Écart | Preuve | Suite proposée |
+|---|---|---|---|
+| E1 | La demande de confirmation à l'édition de `.claude/hooks/guard_bash.py` dans une session neuve de Claude Code n'est pas constatée : seul l'auto-test du hook l'éprouve | tâche 5.3 **(manuelle)** du changement archivé `2026-12-06-fermer-les-contournements-des-garde-fous-d-agent` | Constat manuel par le propriétaire, puis statut `couverte` |
+| E2 | Le garde lit la commande écrite : `eval`, `bash -c`, alias et fonctions, `xargs`, substitutions de commande, configuration git déjà en place, enveloppes hors table, écritures par le shell ou un outil MCP, entre autres, ne sont pas suivis | section « Non suivis » de [ai-configuration.md](../../../developer/ai-configuration.md) | Limite par construction, déclarée ; le ruleset « Protect main » reste l'autorité côté serveur |
+| E3 | En Bash, un programme variable suivi de `push` est jugé comme git : `"$DOCKER" push "$IMAGE"` est refusé sur toute branche (destination tenue par une variable), `$DOCKER push org/img:main` l'est quand la branche du dossier de travail est `main` | section « Compatibilité » du design du changement archivé ; rejeu du hook le 2026-12-06 | Faux refus assumé (parité avec PowerShell) ; écrire le nom du programme lève le refus |
