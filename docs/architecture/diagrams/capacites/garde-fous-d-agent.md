@@ -24,7 +24,9 @@ par un outil MCP ; les réglages hors dépôt.
 Type : flowchart (organigramme de décision, non UML) · Portée : existant vérifié · Exigences : « `git` et `gh`
 sont reconnus quelle que soit l'écriture du programme », « Un programme variable suivi de `push` est jugé comme
 `git push` », « Une sous-commande de git illisible demande confirmation », « Une configuration de ligne de
-commande qui redirige git demande confirmation », « Un refus l'emporte sur une demande de confirmation »
+commande qui redirige git demande confirmation », « Un refus l'emporte sur une demande de confirmation », « Une
+écriture de configuration git qui redirige git demande confirmation », « Une configuration git passée par
+l'environnement demande confirmation »
 
 ```mermaid
 flowchart TD
@@ -71,6 +73,8 @@ les réglages de l'agent. Les deux hooks sont branchés par `.claude/settings.js
 | Un refus l'emporte sur une demande de confirmation | tous | V1 | `scripts/quality/test_guard_bash_hook.py#test_a_refusal_wins_over_a_confirmation`, `scripts/quality/test_guard_bash_hook.py#DeferredConfirmationTest` | couverte |
 | Les réglages et les hooks de l'agent ne se modifient pas sans confirmation | tous, par l'auto-test du hook ; constat dans une session réelle de Claude Code non fait (E1) | — | `scripts/quality/test_claude_hooks_worktree.py#test_protected_files_ask_in_the_main_folder_and_in_a_tree`, `scripts/quality/test_claude_hooks_worktree.py#test_the_files_of_the_agent_guards_are_matched_whatever_their_case`, `scripts/quality/test_claude_hooks_worktree.py#test_ordinary_files_pass` | partielle |
 | La documentation des garde-fous énumère ce qu'ils jugent | tous ; la page réelle est lue par l'auto-test | — | `scripts/quality/test_guard_bash_hook.py#test_the_documentation_names_every_wrapper_and_the_unfollowed_writings`, `scripts/quality/test_guard_bash_hook.py#test_a_documentation_without_a_wrapper_is_refused_by_naming_it`, `scripts/quality/test_guard_bash_hook.py#test_a_documentation_without_an_unfollowed_term_is_refused_by_naming_it`, `scripts/quality/test_guard_bash_hook.py#test_a_documentation_without_a_wrapper_option_is_refused_by_naming_it`, `docs/developer/ai-configuration.md` | couverte |
+| Une écriture de configuration git qui redirige git demande confirmation | tous, en Bash et en PowerShell, rejoués en CRLF | V1 | `scripts/quality/test_guard_bash_hook.py#test_a_configuration_write_that_redirects_git_asks_for_confirmation`, `scripts/quality/test_guard_bash_hook.py#CONFIGURATION_WRITES_TO_CONFIRM`, `scripts/quality/test_guard_bash_hook.py#CONFIGURATION_UNREADABLE_WRITES`, `scripts/quality/test_guard_bash_hook.py#CONFIGURATION_WRITES_WITHOUT_EFFECT` | couverte |
+| Une configuration git passée par l'environnement demande confirmation | tous, rejoués en CRLF | V1 | `scripts/quality/test_guard_bash_hook.py#test_a_configuration_passed_by_the_environment_asks_for_confirmation`, `scripts/quality/test_guard_bash_hook.py#ENVIRONMENT_CONFIGURATION_BASH`, `scripts/quality/test_guard_bash_hook.py#ENVIRONMENT_CONFIGURATION_POWERSHELL` | couverte |
 
 Les deux auto-tests tournent dans le job `invariants` de `pr-ci.yml`, sous Linux. Ils envoient des événements
 JSON au hook sur des dépôts temporaires : aucune commande jugée n'est exécutée.
