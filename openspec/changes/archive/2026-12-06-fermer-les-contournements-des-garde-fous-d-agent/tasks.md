@@ -42,7 +42,7 @@ Les auto-tests lancent le garde avec des événements JSON sur des dépôts temp
 - [x] 7.1 Mettre à jour la matrice de traçabilité du design avec les noms réels des cas
 - [x] 7.2 `check-ci-wiring.py`, `check-single-execution.py`, `python .claude/scripts/run_gates.py` et `openspec validate --all --strict`
 - [x] 7.3 Lister les documents à mettre à jour avant archivage ; vérifier que chacun est fait ou nommé comme reste
-- [ ] 7.4 Constater le job `invariants` vert sous la CI (Linux)
+- [x] 7.4 Constater le job `invariants` vert sous la CI (Linux) — preuve : job `Static invariants (single run)` (ubuntu-24.04) vert sur `main` au commit `b64e8ff6` (PR Validation sur push, constaté le 2026-12-02) et sur les PR #866 à #869
 
 ## Workflow follow-up
 

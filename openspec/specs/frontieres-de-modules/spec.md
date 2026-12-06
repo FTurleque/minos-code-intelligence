@@ -2061,6 +2061,93 @@ Dans `minos-application`, A19 SHALL compter comme nommant une API d'infrastructu
 - **WHEN** `python scripts/architecture/check-module-boundaries.py` est exécuté sur le dépôt
 - **THEN** il se termine avec le code 0
 
+### Requirement: La documentation courante ne présente aucune fabrique retirée des cas d'usage
+Dans `docs/` et `README.md`, hors la table de rupture de `docs/user/java-api.md`, les notes de version, les ADR et `docs/project/`, la documentation SHALL NOT présenter une fabrique statique retirée des cas d'usage d'indexation, d'indexation distante ou d'export, dans le texte comme dans un diagramme. Elle SHALL désigner la méthode de `MinosApplication` qui construit le cas d'usage.
+
+#### Scenario: Aucune fabrique retirée
+- **GIVEN** le dépôt après correction
+- **WHEN** `git grep -nE "(ProjectIndexingUseCase|RemoteIndexingUseCase|KnowledgeExportUseCase)(\.|::)(of|viaWsl)|viaWsl\(application" -- docs README.md ":!docs/project" ":!docs/user/java-api.md" ":!docs/user/release-notes" ":!docs/architecture/adr"` est exécuté
+- **THEN** la commande ne rend aucune ligne et se termine avec le code 1
+
+#### Scenario: Fabrique retirée réintroduite
+- **GIVEN** une copie de travail où `docs/developer/java-indexing-via-wsl.md` écrit de nouveau `ProjectIndexingUseCase.viaWsl`
+- **WHEN** la même commande est exécutée
+- **THEN** elle rend le fichier et la ligne et se termine avec le code 0, ce qui fait échouer la vérification
+
+### Requirement: La déclaration de la façade et ses clauses `throws` ne contournent pas A11
+A11 SHALL lire la déclaration de `MinosApplication` jusqu'au corps de la classe et la fin de signature de chacun de ses constructeurs et méthodes publics. Un type de `minos-engine` ou `MinosApplicationComposer` nommé dans un paramètre de type, une borne, `extends`, `implements`, `permits` ou `throws` SHALL faire échouer le garde, qui nomme l'endroit et le type. Une déclaration de classe introuvable SHALL le faire échouer.
+
+#### Scenario: Type du moteur dans la déclaration de la classe
+- **GIVEN** l'auto-test de la façade, avec tour à tour un paramètre de type borné par `ProjectRegistry`, `extends ProjectRegistry`, `implements AutoCloseable, ProjectRegistry` et `permits ProjectRegistry`, le type écrit importé, qualifié, coupé autour de ses points ou avec un échappement Unicode
+- **WHEN** `python scripts/architecture/test_check_module_boundaries_facade.py` est exécuté
+- **THEN** chaque variante est refusée en A11, message nommant la déclaration de `MinosApplication` et `registry.ProjectRegistry`
+
+#### Scenario: Type du moteur dans une clause throws
+- **GIVEN** l'auto-test de la façade, avec une méthode d'instance, une méthode statique, un constructeur et une méthode à crochets après les paramètres, chacun déclarant `throws` d'un type de `com.minos.io`
+- **WHEN** le même auto-test est exécuté
+- **THEN** chaque variante est refusée en A11, message nommant la méthode et le type du moteur
+
+#### Scenario: Racine de composition dans la déclaration
+- **GIVEN** l'auto-test de la façade, avec `implements java.util.function.Supplier<MinosApplicationComposer>`
+- **WHEN** le même auto-test est exécuté
+- **THEN** la déclaration est refusée en A11, message nommant `MinosApplicationComposer`
+
+#### Scenario: Déclaration et clauses sans type du moteur
+- **GIVEN** l'auto-test de la façade, avec `implements AutoCloseable`, `public void close() throws java.io.IOException`, et un `Builder` dont une méthode déclare `throws` d'un type du moteur
+- **WHEN** le même auto-test est exécuté
+- **THEN** la règle réussit
+
+#### Scenario: Déclaration de classe introuvable
+- **GIVEN** l'auto-test de la façade, avec une source `MinosApplication.java` qui ne déclare pas `class MinosApplication`
+- **WHEN** le même auto-test est exécuté
+- **THEN** le cas constate l'échec du garde en A11, message disant que la déclaration est introuvable
+
+#### Scenario: Façade au HEAD
+- **WHEN** `python scripts/architecture/check-module-boundaries.py` est exécuté sur le dépôt
+- **THEN** il se termine avec le code 0
+
+### Requirement: La façade n'hérite d'aucune classe et n'implémente que des interfaces listées
+A11 SHALL refuser toute clause `extends` dans la déclaration de `MinosApplication`, paramètres de type exclus, et tout type de `implements` absent de `FACADE_SUPERTYPES`, liste fermée qui ne fait que se resserrer. Une entrée de la liste que la déclaration n'utilise pas SHALL faire échouer le garde. `permits` reste lu par la règle des types du moteur.
+
+#### Scenario: Superclasse de la façade
+- **GIVEN** l'auto-test de la façade, avec `public final class MinosApplication extends BaseFacade implements AutoCloseable` et une classe `BaseFacade` du même module dont une méthode publique rend un type de `minos-engine`
+- **WHEN** `python scripts/architecture/test_check_module_boundaries_facade.py` est exécuté
+- **THEN** le cas est refusé en A11, message nommant `extends BaseFacade`
+- **AND** `public final class MinosApplication<T extends Comparable<T>> implements AutoCloseable` est accepté
+
+#### Scenario: Interface hors de la liste
+- **GIVEN** l'auto-test de la façade, avec `implements AutoCloseable, FacadeApi`, `FacadeApi` étant une interface du même module
+- **WHEN** le même auto-test est exécuté
+- **THEN** le cas est refusé en A11, message nommant `FacadeApi` et `FACADE_SUPERTYPES`
+
+#### Scenario: Entrée inutilisée de la liste
+- **GIVEN** l'auto-test de la façade, avec `public final class MinosApplication {` sans `implements` et la liste du dépôt
+- **WHEN** le même auto-test est exécuté
+- **THEN** le cas constate l'échec du garde, message nommant l'entrée `AutoCloseable` inutilisée
+
+#### Scenario: Façade au HEAD
+- **WHEN** `python scripts/architecture/check-module-boundaries.py` est exécuté sur le dépôt
+- **THEN** il se termine avec le code 0
+
+### Requirement: Les clauses `throws` de la façade sont lues en entier
+A11 SHALL refuser une clause `throws` d'un membre public de `MinosApplication` qui nomme `MinosApplicationComposer`, SHALL nommer chaque type du moteur d'une clause qui en cite plusieurs, SHALL lire une signature terminée par `;`, et SHALL échouer, message nommant la signature déséquilibrée, sur une fin de signature dont les parenthèses ne se referment pas ou qui n'a ni `{` ni `;`.
+
+#### Scenario: Racine de composition et types multiples
+- **GIVEN** l'auto-test de la façade, avec `public void a() throws MinosApplicationComposer {}`, puis `public void b() throws IndexingFailure, CommitUncertainException {}`, les deux types écrits dans l'arbre temporaire du moteur
+- **WHEN** `python scripts/architecture/test_check_module_boundaries_facade.py` est exécuté
+- **THEN** le premier cas est refusé en A11, message nommant `MinosApplicationComposer`
+- **AND** le second rend deux problèmes, un par type du moteur
+
+#### Scenario: Signature sans corps
+- **GIVEN** l'auto-test de la façade, avec `public native void c() throws IndexingFailure;` comme dernier membre, sans corps de méthode après lui
+- **WHEN** le même auto-test est exécuté
+- **THEN** le cas est refusé en A11, message nommant `MinosApplication.c`
+
+#### Scenario: Signature illisible
+- **GIVEN** l'auto-test de la façade, avec une méthode publique dont la liste de paramètres est lue mais dont la fin de signature ne referme pas ses parenthèses, puis une méthode publique `throws java.io.IOException` sans `{` ni `;` en fin de fichier
+- **WHEN** le même auto-test est exécuté
+- **THEN** chaque cas constate l'échec du garde en A11, message contenant `unbalanced`
+
 ## Documentation liée
 
 - Dossier durable (vues, traçabilité, écarts) : [frontieres-de-modules](../../../docs/architecture/diagrams/capacites/frontieres-de-modules.md)

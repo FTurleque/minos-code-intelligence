@@ -57,6 +57,7 @@ des gates statiques qui lisent les workflows (`check-workflow-pins.py`, `check-c
 | Les sommes publiées portent sur les artefacts finals | tous au niveau unitaire | V1 | `scripts/release/test-release-signature.ps1:138`, `scripts/release/publish-windows-release.ps1:125` | couverte |
 | Une release publiée par le chemin nominal contient le plugin IntelliJ | contrôle statique ; release réelle et job `release-complete` non testés | V1 | `scripts/quality/test_check_ci_wiring.py#test_a_release_without_the_plugin_call_is_refused`, `scripts/quality/test_check_ci_wiring.py#test_the_repository_publishes_the_plugin_with_its_release` | partielle |
 | La publication du plugin se rejoue pour une release existante | aucun : implémenté dans un workflow à déclenchement manuel, sans test ni gate | V1 | aucune ; implémentation dans `.github/workflows/intellij-plugin-release.yml` | manquante |
+| Chaque release publiée a sa note de version | tous, par les commandes de la spécification rejouées à la clôture du changement ; aucun gate, la copie sans note n'est rejouée qu'à la main | — | `docs/user/release-notes/1.3.0.md`, `docs/user/release-notes/1.2.0.md`, `docs/user/release-notes/1.1.0.md`, `README.md` ; commandes `git tag` et `git grep` des scénarios | partielle |
 
 ## Écarts
 

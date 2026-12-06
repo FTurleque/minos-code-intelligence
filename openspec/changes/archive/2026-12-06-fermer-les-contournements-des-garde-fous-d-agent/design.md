@@ -91,7 +91,7 @@ Non applicable : aucune lecture de disque ajoutée.
 
 ## Compatibilité, migration et retour arrière
 
-Commandes qui changent de décision hors des cas visés : `git push origin HEAD@{1}` sans destination (refusé ; git la rejette déjà), `command -v git push` sur `main` (refusé sans rien exécuter) ; en Bash, un programme variable suivi de `push` est jugé comme git : `$DOCKER push org/img:main` et `"$DOCKER" push "$IMAGE"` sont refusés, et écrire le nom du programme lève le refus (D4) ; de même, un programme à motif suivi de `push` (`./scripts/*.sh push`) est refusé en Bash (D10). Retour arrière : annulation du commit.
+Commandes qui changent de décision hors des cas visés : `git push origin HEAD@{1}` sans destination (refusé ; git la rejette déjà), `command -v git push` sur `main` (refusé sans rien exécuter) ; en Bash, un programme variable suivi de `push` est jugé comme git (D4) : `$DOCKER push org/img:main`, où `org/img:main` se lit comme le dépôt distant, est refusé quand la branche du dossier de travail est `main` et passe sur une branche thématique (`feat/x`) ; `"$DOCKER" push "$IMAGE"` est refusé sur toute branche, sa destination dépendant d'une variable ; écrire le nom du programme (`docker push …`) lève le refus ; de même, un programme à motif suivi de `push` (`./scripts/*.sh push`) est refusé en Bash (D10). Retour arrière : annulation du commit.
 
 ## Diagrammes
 
