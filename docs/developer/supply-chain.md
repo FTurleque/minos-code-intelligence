@@ -311,6 +311,27 @@ Une release créée par `release-windows.yml` avec le jeton du workflow ne décl
 
 Une release créée **à la main** ne reçoit pas le plugin d'elle-même : rejouer `intellij-plugin-release.yml` par `workflow_dispatch`. Les releases immuables de GitHub sont désactivées sur le dépôt ; si elles étaient activées, l'ajout d'un asset après publication serait refusé et le plugin devrait être attaché avant la publication (option B du design). Le lien est gardé par `check-ci-wiring.py` (règle 5). Les workflows de release ne tournent pas sur une PR : la preuve est le run réel. Celui de la release v1.3.0 (`42756786543`) a attaché `minos-intellij-1.3.0.zip` et sa `.sha256`, et `release-complete` a réussi.
 
+## Plugins d'agent
+
+`.claude/settings.json` déclare deux marketplaces de plugins Claude Code et active trois plugins. Ces plugins s'exécutent sur le poste de chaque contributeur qui ouvre le dépôt et accorde sa confiance au dossier, avec ses droits (AUD-SEC-17). Chaque marketplace est épinglé par le SHA complet d'un commit relu (champ `ref` d'une source `github` ou `git`, documentation officielle : <https://code.claude.com/docs/en/plugins/marketplace-reference#marketplace-sources>) ; les trois plugins ont une source relative au marketplace (`./plugins/<nom>`), donc épinglée par ce même commit. Une entrée de marketplace à source distante (`github`, `url`, `git-subdir`) se mettrait à jour indépendamment : elle exigerait son propre `sha`, et un plugin dont la source est distante sans `sha` n'est pas activé tant qu'il n'est pas épinglé. Version minimale de Claude Code : voir `docs/developer/ai-configuration.md`.
+
+| Plugin | Marketplace (source) | Commit épinglé | Ce qu'il exécute | Raison |
+|---|---|---|---|---|
+| `openspec@ai-toolkit-registry` | `FTurleque/ai-toolkit-registry` (`github`) | `f676fb29196874675ea264ae7da6cc7704e1ace1` | Version 1.1.0 : 13 skills et 12 commandes OpenSpec (texte d'instructions) ; ni hook ni serveur MCP | Flux OpenSpec du dépôt (`openspec/config.yaml`), skills générés depuis la CLI OpenSpec |
+| `code-supervisor@ai-toolkit-registry` | `FTurleque/ai-toolkit-registry` (`github`) | `f676fb29196874675ea264ae7da6cc7704e1ace1` | Version 1.5.10 : hooks `Stop` et `SubagentStop` qui lancent `python` sur le `supervisor.py` du plugin (300 s au plus), un agent et un skill `code-supervisor` ; aucun serveur MCP | Relecture automatique du code produit par un agent, configurée par `.claude/supervisor.config.json` et `.claude/rules/code-review.md` |
+| `archgate@archgate` | `https://plugins.archgate.dev/archgate.git` (`git`) | `187eddbef8116e82baf27c3df45a8765b8d068e6` | Version 0.18.0 : 5 skills, agents `developer` et `planner`, réglage de plugin qui fait de `archgate:developer` l'agent par défaut ; ni hook ni serveur MCP | Gouvernance des ADR au format Archgate (`docs/architecture/adr/`, `.claude/agent-memory/archgate-developer/`) |
+
+Relevé du 2026-12-06 : `marketplace.json` de chaque marketplace lu au commit épinglé (API GitHub pour `ai-toolkit-registry`, clone superficiel pour Archgate). Le dépôt de distribution d'Archgate n'a qu'un commit, daté du 1er janvier 1970, remplacé à chaque publication : la tête du 2026-12-02 (`e0bc0ab7`) n'existe plus. Le commit épinglé cesse donc d'être servi à la publication suivante ; le marketplace ne se charge plus et ses skills et agents disparaissent, sans qu'aucun autre code ne soit substitué. La montée devient alors nécessaire.
+
+### Monter le commit d'un marketplace
+
+1. Relever le nouveau commit : `gh api repos/<propriétaire>/<dépôt>/commits/HEAD` pour une source `github`, `git ls-remote <url> HEAD` pour une source `git`.
+2. Lire le `marketplace.json` à ce commit : chaque plugin activé garde une source relative, ou une source distante avec son `sha` ; sinon, il sort d'`enabledPlugins` tant qu'il n'est pas épinglé.
+3. Relire ce qui change dans les plugins activés : `gh api repos/<propriétaire>/<dépôt>/compare/<ancien>...<nouveau>` pour `ai-toolkit-registry` ; pour Archgate, dont l'ancien commit disparaît, comparer le clone du nouveau commit à la copie installée du plugin. Les hooks et les scripts qu'ils lancent se relisent en entier.
+4. Changer le `ref` dans `.claude/settings.json` et le tableau ci-dessus par une PR ; rejouer `python scripts/quality/check-agent-plugins.py`.
+
+Ajouter un plugin suit la même relecture et ajoute une ligne à ce tableau et à `docs/developer/ai-configuration.md` : le gate refuse un plugin activé que l'une des deux pages ne nomme pas.
+
 ## Frontière avec la CI
 
 Aucune modification de workflow GitHub Actions n'est incluse dans S5 en juillet 2026. L'épinglage immuable des actions, les checks distants et la branch protection restent dans M21-S2, explicitement en pause jusqu'en août.

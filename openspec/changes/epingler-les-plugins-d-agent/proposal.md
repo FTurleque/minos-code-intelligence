@@ -38,7 +38,7 @@ Aucune.
 |---|---|---|
 | Deux marketplaces sans `ref`, trois plugins activés | [Existant vérifié] | `.claude/settings.json:2-20` |
 | Les plugins `openspec` et `code-supervisor` ont une source relative à leur marketplace | [Existant vérifié] | `marketplace.json` de `FTurleque/ai-toolkit-registry` au commit `6f8d65ae` (lu par l'API GitHub) |
-| La source du plugin `archgate@archgate` n'est pas lue | [Question] | marketplace hors GitHub ; tâche 2.2 |
+| Le plugin `archgate@archgate` a une source relative à son marketplace (`./plugins/archgate`) | [Existant vérifié] | `marketplace.json` d'Archgate au commit `187eddbe` (clone superficiel du 2026-12-06, tâche 2.2) |
 | Un `ref` égal à un SHA complet exige Claude Code 2.1.324 ou plus ; le poste a 2.1.292 | [Existant vérifié] | documentation officielle des marketplaces (champ `ref`) ; `claude --version` |
 | `enabledPlugins` n'accepte qu'un booléen | [Existant vérifié] | documentation officielle (chargement des plugins) |
 | `/.claude/` est déjà dans `CODEOWNERS` | [Existant vérifié] | `.github/CODEOWNERS` |
@@ -54,4 +54,4 @@ Aucune.
 
 ## Questions ouvertes
 
-- D1 (version minimale de Claude Code) et D2 (source du plugin Archgate) : voir le design.
+Aucune : D1 à D5 retenues par le propriétaire le 2026-12-05 (voir le design).
