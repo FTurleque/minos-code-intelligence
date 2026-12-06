@@ -397,12 +397,14 @@ Les backends de stockage local et PostgreSQL sont livrés dans un seul artefact 
 
 ### Codec des snapshots et correspondance des chemins, version 1.3.0
 
-Les classes que les deux backends de stockage partagent quittent `com.minos.storage.local` pour deux packages de `com.minos:minos-storage` ([ADR 0068](../architecture/adr/ARCH-0068-modules-dependances-et-propriete-des-packages.md) § 4). Seul le package change ; le nom des classes, leur comportement, les formats V1, V2 et V3, le pointeur actif et le fichier de correspondance restent identiques à l'octet près. Un code qui importait l'une de ces classes met à jour son import.
+Les classes que les deux backends de stockage partagent vivent dans deux packages de `com.minos:minos-storage` ([ADR 0068](../architecture/adr/ARCH-0068-modules-dependances-et-propriete-des-packages.md) § 4). Pour les classes qui existaient en 1.2.0, seul le package change : leur nom, leur comportement, les formats V1 et V2, le pointeur actif et le fichier de correspondance restent identiques à l'octet près. Un code qui importait l'une de ces classes met à jour son import.
 
-| Ancien package | Nouveau package | Classes |
+| Package 1.2.0 | Package 1.3.0 | Classes |
 |---|---|---|
-| `com.minos.storage.local.store` | `com.minos.storage.codec` | `CodeKnowledgeSnapshotBinaryCodec`, `KnowledgeSnapshotCodecs`, `SnapshotCodec`, `SnapshotCodecV1`, `SnapshotCodecV2`, `SnapshotCodecV3`, `SnapshotIntegrityService` ; nouvelle classe `SnapshotBinaryPrimitives` (en-tête versionné, chaîne et compte des formats binaires) |
-| `com.minos.storage.local.registry` | `com.minos.storage.home` | `ProjectPathMappingStore` |
+| `com.minos.store` (`minos-storage-local`) | `com.minos.storage.codec` | `CodeKnowledgeSnapshotBinaryCodec`, `SnapshotCodec`, `SnapshotCodecV1`, `SnapshotCodecV2`, `SnapshotIntegrityService` |
+| `com.minos.registry` (`minos-application`) | `com.minos.storage.home` | `ProjectPathMappingStore` |
+
+`com.minos.storage.codec` contient aussi trois classes absentes de la 1.2.0 : `SnapshotCodecV3` (format V3, chaînes en UTF-8), `KnowledgeSnapshotCodecs` et `SnapshotBinaryPrimitives` (en-tête versionné, chaîne et compte des formats binaires).
 
 ### Export NEXUS par un cas d'usage applicatif, version 1.3.0
 
@@ -412,18 +414,18 @@ Aucune signature de `com.minos.api` ne change, et le contrat JSON de l'export NE
 |---|---|
 | `new NexusExportService(ProjectRegistry, CodeKnowledgeSnapshotStore)` | `new NexusExportService(MinosApplication)` |
 
-La sélection de l'export est faite par `com.minos.application.export.KnowledgeExportUseCase`, que le service obtient par `MinosApplication.knowledgeExport()`.
+La sélection de l'export est faite par `com.minos.application.export.KnowledgeExportUseCase`, que le service obtient par `KnowledgeExportUseCase.of(application)`.
 
 ### Accesseurs de `MinosApplication` réservés à l'application, version 1.3.0
 
-Aucune signature de `com.minos.api` ne change, ni aucune sortie de la CLI, du serveur MCP ou du plan Docker. Quatre accesseurs de la classe interne `com.minos.application.MinosApplication`, qui rendaient un port de `minos-engine`, ne sont plus publics : seules les classes de `com.minos.application` les appellent. Un code qui les appelait directement doit passer par la façade indiquée et être recompilé (rupture de source et binaire) :
+Aucune signature de `com.minos.api` ne change, ni aucune sortie de la CLI, du serveur MCP ou du plan Docker. Deux accesseurs publics en 1.2.0 de la classe interne `com.minos.application.MinosApplication`, qui rendaient un port de `minos-engine`, ne sont plus publics : seules les classes de `com.minos.application` les appellent. Un code qui les appelait directement doit passer par la façade indiquée et être recompilé (rupture de source et binaire) :
 
 | Accesseur retiré | Remplaçant |
 |---|---|
 | `gitIntelligence()` | `new LocalProjectGitQuery(application)` (`ProjectGitQuery`) |
 | `hostedControlPlaneService()` | `teamControlPlane()` (`TeamControlPlane`) |
-| `providerCatalog()` | `ProviderPlatformService.defaults(application)` |
-| `scipArtifactImporter()` | `new LocalProjectOperations(application)` (`import-scip`) |
+
+Le catalogue des providers et l'import SCIP, sans accesseur public en 1.2.0, s'obtiennent par `ProviderPlatformService.defaults(application)` et `new LocalProjectOperations(application)` (`import-scip`).
 
 La correspondance des chemins du plan Docker se configure par `com.minos.application.ProjectPathMappingService.forHome(home).configure(mapping)`.
 
