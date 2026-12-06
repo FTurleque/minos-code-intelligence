@@ -4,7 +4,7 @@ Suivi de la correction des constats de [`findings.md`](findings.md), dans l'ordr
 
 ## État au 2026-12-06
 
-Les quatorze sprints sont fusionnés et archivés. Sprint 14 : les sept constats sont traités, six par les PR #866, #867, #868 et #872 (épinglage des plugins d'agent, AUD-SEC-17), AUD-QUA-15 par la PR de spécification #863 ; leurs quatre changements sont archivés le 2026-12-06. Le 2026-12-06, le propriétaire constate le chargement des trois plugins depuis leurs commits épinglés (tâche 2.4) ; ARCH-0087 reçoit les compléments de « Compliance and Enforcement » et de « Mise en œuvre » des sprints 11 à 14 (D5 option a). Restent des tâches manuelles (section « Tâches manuelles »). Hors constat, une dérogation OSV à l'avis GHSA-c6wh-w8c3-cv3g sur `glob` de scip-python court jusqu'au 2027-01-15 (PR #869).
+Les quatorze sprints sont fusionnés et archivés. Sprint 14 : les sept constats sont traités, six par les PR #866, #867, #868 et #872 (épinglage des plugins d'agent, AUD-SEC-17), AUD-QUA-15 par la PR de spécification #863 ; leurs quatre changements sont archivés le 2026-12-06. Le 2026-12-06, le propriétaire constate le chargement des trois plugins depuis leurs commits épinglés (tâche 2.4) et la demande de confirmation à l'édition des hooks de l'agent (tâche 5.3 du sprint 13) ; ARCH-0087 reçoit les compléments de « Compliance and Enforcement » et de « Mise en œuvre » des sprints 11 à 14 (D5 option a). Restent des tâches manuelles (section « Tâches manuelles »). Hors constat, une dérogation OSV à l'avis GHSA-c6wh-w8c3-cv3g sur `glob` de scip-python court jusqu'au 2027-01-15 (PR #869).
 
 ## État au 2026-12-02
 
@@ -282,7 +282,7 @@ Quatre constats Faibles de la vérification du 29/11 ([`ETAT-2026-11-29.md`](ETA
 | AUD-ARC-19 | `lire-l-en-tete-et-les-throws-de-la-facade-dans-a11` | Fait (PR #861), 10 tâches sur 10 ; archivé | Neuf écritures passent A11 : les quatre de l'audit, `permits`, la racine de composition dans `implements`, `throws` d'une méthode statique, d'un constructeur et d'une méthode à crochets après les paramètres. |
 | AUD-QUA-13 | `aligner-la-documentation-courante-apres-le-sprint-12` | Fait (PR #860), 13 tâches sur 13 ; archivé | La séquence du dossier de la voie WSL appelle aussi `viaWsl` ; six références `fichier:ligne` de ce dossier désignent un autre code. |
 | AUD-QUA-14 | idem | Fait (PR #860) | Le changement omis vient de la PR #844 (archivé par la PR #848), non des PR #839 à #841. |
-| AUD-SEC-16 | `fermer-les-contournements-des-garde-fous-d-agent` | Fait (PR #862), 20 tâches sur 21 ; reste 5.3 (manuelle) ; archivé | Au-delà de l'audit : une demande de confirmation masque un refus de la même commande (`--force-with-lease` vers `main`), un motif `refs/heads/*` passe, d'autres écritures du programme et d'autres enveloppes passent. |
+| AUD-SEC-16 | `fermer-les-contournements-des-garde-fous-d-agent` | Fait (PR #862), 21 tâches sur 21 (5.3 constatée le 2026-12-06) ; archivé | Au-delà de l'audit : une demande de confirmation masque un refus de la même commande (`--force-with-lease` vers `main`), un motif `refs/heads/*` passe, d'autres écritures du programme et d'autres enveloppes passent. |
 
 **Découpage et ordre.** Trois changements, fusionnés dans l'ordre prévu : documentation (PR #860, qui versionne les fichiers du vérificateur), garde de frontières (PR #861), garde-fous d'agent (PR #862, spécification et correctif dans la même PR).
 
@@ -292,7 +292,7 @@ Quatre constats Faibles de la vérification du 29/11 ([`ETAT-2026-11-29.md`](ETA
 
 **Restes.**
 
-- Tâche 5.3 **(manuelle)** : dans une session neuve, tenter d'éditer `.claude/hooks/guard_bash.py` et constater la demande de confirmation (écart E1 du dossier [`garde-fous-d-agent.md`](../../../architecture/diagrams/capacites/garde-fous-d-agent.md)).
+- Tâche 5.3 : constatée le 2026-12-06 ; l'édition de `.claude/hooks/guard_bash.py` et celles d'un ADR `Accepted` font afficher la demande de confirmation au propriétaire, session en mode automatique comprise.
 - Texte d'ARCH-0087 : appliqué le 2026-12-06 (proposition de la section « Sprint 12 », complétée par les sprints 13 et 14).
 
 **Décisions retenues.** AUD-QUA-13 : les fabriques retirées sont tenues par une commande de recherche rejouée à la clôture, sans gate. AUD-SEC-16 : les quatre décisions du design sont appliquées selon sa recommandation et portées par la spécification du changement (PR #862) : programme variable suivi de `push` jugé comme `git push` ; enveloppes et clés de configuration jugées comme proposé ; capacité `garde-fous-d-agent` ; spécification et correctif dans la même PR.
@@ -421,7 +421,6 @@ Chaque design donne les options et une recommandation. Au 2026-11-24, toutes son
 - **CI et GitHub** : lecture des rapports JaCoCo des deux jobs `Verify` ; type du jeton SonarCloud ; `verify-ruleset.py` contre GitHub ; secrets Dependabot Docker Hub ; `code-audit.yml` pour `minos-storage`, `minos-explorer` et le plugin.
 - **Poste** : remise à niveau du clone et des worktrees après l'attribut `eol=lf` ; échec réel du worker sur une distribution WSL préparée ; rotation des journaux sous Docker ; parcours de la carte dans un navigateur.
 - **Sprint 11** : application du skill `minos-dependency-update` à la prochaine PR Dependabot d'image Temurin ou de wrapper Maven (AUD-DEP-11).
-- **Sprint 13** : tâche 5.3 de `fermer-les-contournements-…` (confirmation constatée dans une session neuve).
 - **Sprint 14** : montée du `ref` d'Archgate à chacune de ses publications.
 
 ## Restes de la spécification
