@@ -12,6 +12,7 @@ import sys
 import unittest
 
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
@@ -751,6 +752,64 @@ class MinosApplicationDeclarationRuleTest(MinosApplicationTreeTestCase):
             with self.subTest(declaration=declaration):
                 self.declared(declaration)
                 self.refused(self.check_accessors, "A11", f"{expected} MinosApplication declaration")
+
+    def assert_supertypes_read(self, declaration, implemented):
+        """The declaration is valid Java without an extends clause: each implemented type outside FACADE_SUPERTYPES is
+        refused under its simple name alone, and the guard accepts the declaration once the list holds them all."""
+        self.declared(declaration)
+        self.assertEqual(([], implemented), FACADE.minos_application_supertypes(self.root, "com.minos"))
+        outside = [name for name in implemented if name not in FACADE.FACADE_SUPERTYPES]
+        message = self.refused(self.check_accessors, "A11", *(
+            f"MinosApplication implements {name}, absent from FACADE_SUPERTYPES" for name in outside))
+        self.assertEqual(len(outside), message.count("MinosApplication implements "))
+        self.assertNotIn("MinosApplication extends", message)
+        with mock.patch.object(FACADE, "FACADE_SUPERTYPES", frozenset(implemented)):
+            self.assertEqual(0, self.check_accessors())
+
+    def test_a_wildcard_bound_of_a_type_argument_is_no_extends_clause(self):
+        # A wildcard is not legal as the direct type argument of a supertype, only deeper.
+        self.assert_supertypes_read("public final class MinosApplication implements AutoCloseable, "
+                                    "java.util.function.Supplier<java.util.List<? extends Number>>",
+                                    ["AutoCloseable", "Supplier"])
+
+    def test_an_implemented_generic_interface_is_read_by_its_simple_name(self):
+        # The comma between two type arguments separates no implemented type.
+        for written, name in (("Comparable<String>", "Comparable"),
+                              ("java.util.function.Function<String, Integer>", "Function")):
+            with self.subTest(written=written):
+                self.assert_supertypes_read(f"public final class MinosApplication implements AutoCloseable, {written}",
+                                            ["AutoCloseable", name])
+
+    def test_a_type_parameter_section_after_a_blank_is_read(self):
+        for blank in (" ", "\n        ", " /* note */ "):
+            with self.subTest(blank=blank):
+                self.declared(f"public final class MinosApplication{blank}<T extends Number> implements AutoCloseable")
+                self.assertEqual(0, self.check_accessors())
+
+    def test_a_name_ending_with_a_clause_keyword_is_no_clause(self):
+        for name in ("Reextends", "Reimplements", "Repermits", "$extends"):
+            with self.subTest(name=name):
+                self.assert_supertypes_read(f"public final class MinosApplication implements AutoCloseable, {name}",
+                                            ["AutoCloseable", name])
+
+    def test_a_name_starting_with_a_clause_keyword_is_no_clause(self):
+        for name in ("extendsApi", "implementsApi", "permitsApi", "extends$"):
+            with self.subTest(name=name):
+                self.assert_supertypes_read(f"public final class MinosApplication implements AutoCloseable, {name}",
+                                            ["AutoCloseable", name])
+
+    def test_a_permitted_subclass_is_no_implemented_type(self):
+        self.write("minos-application", "com.minos.application", "Sub", "final class Sub extends MinosApplication { }")
+        self.declared("public sealed class MinosApplication implements AutoCloseable permits Sub")
+        self.assertEqual(([], ["AutoCloseable"]), FACADE.minos_application_supertypes(self.root, "com.minos"))
+        self.assertEqual(0, self.check_accessors())
+
+    def test_a_closing_chevron_balanced_by_a_later_opening_one_fails_closed(self):
+        # The chevron counts are equal in both clauses; the second one reads as AutoCloseable once cut at its first '<'.
+        for clause in ("AutoCloseable> Other<", "AutoCloseable<String>> Other<"):
+            with self.subTest(clause=clause):
+                self.declared(f"public final class MinosApplication implements {clause}")
+                self.refused(self.check_accessors, "A11", "unbalanced MinosApplication declaration")
 
     def test_an_unused_entry_of_the_facade_supertypes_is_refused(self):
         for name, ending in self.LINE_ENDINGS:
