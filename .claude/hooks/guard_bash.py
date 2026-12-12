@@ -337,8 +337,9 @@ def check_configuration(sub: str, settings: list[Setting]) -> None:
         confirm("Une configuration de ligne de commande (`-c`, `--config-env`) définit un alias, une inclusion, un "
                 "dossier de hooks ou un réglage de push : elle change ce que git exécute ou envoie. Confirmer.")
     for key, value in settings if sub in COMMITTING else ():
-        if key == SIGNING_KEY and value is not None:  # without `=`, the key is true
-            check_signing_value(value)
+        if key.lstrip("$") == SIGNING_KEY:  # a Bash `$'…'` string keeps its `$` here
+            if value is not None:  # without `=`, the key is true
+                check_signing_value(value)
         elif may_be_signing_key(key):
             check_signing_value(UNKNOWN)
 
@@ -382,10 +383,12 @@ def config_needs_confirmation(args: list[str]) -> bool:
     A write of `commit.gpgsign` is judged by its value (`check_signing_value`), which may refuse the command.
     Options may stand anywhere among the arguments. The action is an option (`--add`, `--rename-section`…), the
     first argument in the subcommand form (`set`, `get`…), or in the historical form a read for one argument and a
-    write of the first one for more. Reads and deletions pass; an editor (`--edit`) may write any key.
+    write of the first one for more. Reads and deletions pass; an editor (`--edit`) may write any key. An option
+    whose attached value cannot be read (`--file=$X`) asks for confirmation, without hiding a refusal.
     """
     actions: list[str] = []
     positional: list[str] = []
+    unreadable = False
     args = without_redirections(args)
     index = 0
     while index < len(args):
@@ -397,32 +400,35 @@ def config_needs_confirmation(args: list[str]) -> bool:
         if not word.startswith("-") or word == "-":
             positional.append(word)
             continue
-        if any(mark in word for mark in UNREAD_MARKS):
-            return True
+        word, index = option_value(args, index - 1, True)  # an attached substitution may hold spaces
+        unreadable = unreadable or any(mark in word for mark in UNREAD_MARKS)
         if word.startswith("--"):
             name, equals, _ = word.partition("=")
             kinds = [config_option_kind(name)]
-            index += kinds[0] == "value" and not equals
+            value_follows = kinds[0] == "value" and not equals
         else:
             kinds = []
+            value_follows = False
             for position, letter in enumerate(word[1:], 1):
                 kinds.append(CONFIG_SHORT.get(f"-{letter}"))
                 if kinds[-1] == "value":
-                    index += position == len(word) - 1  # the value is the next word unless attached (`-f.git/x`)
+                    value_follows = position == len(word) - 1  # unless the value is attached (`-f.git/x`)
                     break
         if None in kinds:
             return True
+        if value_follows:
+            index = option_value(args, index, True)[1]
         actions += [kind for kind in kinds if kind not in ("value", "flag")]
     if not actions and positional[:1] and positional[0] in CONFIG_SUBCOMMANDS:
         actions, positional = [CONFIG_SUBCOMMANDS[positional[0]]], positional[1:]
     if len(set(actions)) > 1:
         return True
     action = actions[0] if actions else "write" if len(positional) > 1 else "read"
-    if action == "edit":
+    if action == "write" and len(positional) > 1 and positional[0].lower() == SIGNING_KEY:
+        check_signing_value(positional[1])
+    if unreadable or action == "edit":
         return True
     if action == "write":
-        if len(positional) > 1 and positional[0].lower() == SIGNING_KEY:
-            check_signing_value(positional[1])
         return bool(positional) and judged_key(positional[0])
     if action == "rename":
         return len(positional) > 1 and judged_section(positional[1])
@@ -458,7 +464,9 @@ def check_git(sub: str, rest: list[str], settings: list[Setting], push: Place, s
     elif sub in COMMITTING:
         if "--no-verify" in rest or (sub == "commit" and "-n" in rest):
             permission("deny", "--no-verify refusé : les hooks ne se contournent pas.")
-        if "--no-gpg-sign" in rest:
+        # The commands that `git rebase --exec` runs are read as text: a rebase takes no message that could quote it.
+        executed = sub == "rebase" and any(f"{SIGNING_KEY}=false" in argument.lower() for argument in rest)
+        if "--no-gpg-sign" in rest or executed:
             permission("deny", "Désactiver la signature des commits est refusé.")
     elif sub == "tag":
         if any(a in ("-d", "-f", "--delete", "--force") for a in rest) and any(RELEASE_TAG.match(a) for a in rest):

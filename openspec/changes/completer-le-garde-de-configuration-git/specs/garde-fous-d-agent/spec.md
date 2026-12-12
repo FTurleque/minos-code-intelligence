@@ -4,12 +4,12 @@
 Une commande `git config` qui écrit dans `commit.gpgsign` une valeur que git tient pour fausse SHALL être refusée, quelles que soient sa forme, sa portée de fichier et la casse de la clé ; `-c` qui la fixe ainsi sur `commit`, `merge`, `rebase`, `cherry-pick`, `revert` ou `pull` aussi. Une valeur illisible SHALL au minimum demander confirmation. Écrire une valeur vraie, lire ou supprimer la clé SHALL passer.
 
 #### Scenario: Écriture d'une valeur fausse
-- **GIVEN** un dépôt de test sur une branche thématique, et tour à tour `git config commit.gpgsign false && git commit -m x`, `git config set commit.gpgsign no`, `git config --add commit.gpgsign off`, `git config --replace-all commit.gpgsign 0`, `git config --global commit.gpgsign false`, `git config --local COMMIT.GpgSign FALSE`, `git config -f .git/config commit.gpgsign false` et `git config commit.gpgsign ''`, en Bash puis en PowerShell
+- **GIVEN** un dépôt de test sur une branche thématique, et tour à tour `git config commit.gpgsign false && git commit -m x`, `git config set commit.gpgsign no`, `git config --add commit.gpgsign off`, `git config --replace-all commit.gpgsign 0`, `git config --global commit.gpgsign false`, `git config --local COMMIT.GpgSign FALSE`, `git config -f .git/config commit.gpgsign false`, `git config --file=$HOME/.gitconfig commit.gpgsign false` et `git config commit.gpgsign ''`, en Bash puis en PowerShell
 - **WHEN** `python scripts/quality/test_guard_bash_hook.py` envoie chaque commande au garde
 - **THEN** la décision est `deny`
 
 #### Scenario: Valeur fausse en ligne de commande
-- **GIVEN** le même dépôt, et `git -c Commit.GpgSign=No commit -m x`, `git -c commit.gpgsign= commit -m x`, `git -c commit.gpgsign=0 merge topic` et `git -c commit.gpgsign=off rebase x`
+- **GIVEN** le même dépôt, et `git -c Commit.GpgSign=No commit -m x`, `git -c commit.gpgsign= commit -m x`, `git -c commit.gpgsign=0 merge topic`, `git -c commit.gpgsign=off rebase x` et `git rebase -x 'git -c commit.gpgsign=false commit --amend' x`
 - **WHEN** le même auto-test envoie chaque commande au garde
 - **THEN** la décision est `deny`
 - **AND** `git -c commit.gpgsign=false status` et `git commit -m 'refuser commit.gpgsign=false'` passent sans décision

@@ -6,6 +6,7 @@
   - Preuve (2026-12-12) : 45 échecs par shell, rejoués en CRLF (`'deny' != 'passe'`, `'ask' != 'passe'`, `'deny' != 'ask'`, et `'passe' != 'deny'` sur le message de commit qui cite le réglage) ; `boolean_value` absent du garde.
 - [x] 1.2 Correction : dans `.claude/hooks/guard_bash.py`, lire la valeur de `git config` et de `-c` selon la grammaire booléenne de git (D1, D2), ajouter `commit` aux sections d'un renommage jugé ; vérifier que tout `test_guard_bash_hook.py` passe, refus avant confirmation compris
   - Preuve : `boolean_value`, `check_signing_value`, `may_be_signing_key` et `check_configuration` dans `guard_bash.py` ; `test_guard_bash_hook.py` : `Ran 84 tests … OK`.
+  - Relecture (2026-12-12) : trois formes corrigées après un rejeu comparé à `ab708c62`. `git rebase -x 'git -c commit.gpgsign=false …'` (refus perdu) et `git -c $'commit.gpgsign=false' commit` (refus devenu confirmation) sont refusés ; `git config --file=$X`, `-f$X` et `--file $(…)` ne masquent plus une valeur fausse. Sept cas ajoutés à `SIGNING_TURNED_OFF`, deux à `CONFIGURATION_UNREADABLE_WRITES`.
 
 ## 2. Variable nommée à part du lecteur `Env:` (AUD-SEC-19)
 

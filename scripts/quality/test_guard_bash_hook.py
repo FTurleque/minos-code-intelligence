@@ -72,6 +72,7 @@ CONFIGURATION_WRITES_TO_CONFIRM = (
 CONFIGURATION_UNREADABLE_WRITES = (
     "git config bool x", "git config --option-inconnue x alias.p push", "git config -X alias.p push",
     "git config --frobnicate user.name x", "git config -X user.name x", "git config --get --add user.name x",
+    "git config --file=$F user.name x", "git config --file $(dirname a.txt)/c alias.p push",
 )
 # Configuration that turns commit signing off: written by `git config`, then set by `-c` on a command that commits.
 SIGNING_TURNED_OFF = (
@@ -89,7 +90,11 @@ SIGNING_TURNED_OFF = (
     "git -c commit.gpgsign=0 merge topic", "git -c commit.gpgsign=off rebase x", "git -c commit.gpgsign=FALSE cherry-pick x",
     "git -c commit.gpgsign=00 revert x", "git -c commit.gpgsign=no pull", "git -c user.name=x -c commit.gpgsign=no commit",
     "git -c alias.p=push -c commit.gpgsign=no commit -m x", "git -c 'commit.gpgsign=false' commit -m x",
-    "git -c commit.gpgsign=$V -c commit.gpgsign=no commit -m x",
+    "git -c commit.gpgsign=$V -c commit.gpgsign=no commit -m x", "git -c $'commit.gpgsign=false' commit -m x",
+    "git rebase -x 'git -c commit.gpgsign=false commit --amend' x",
+    "git rebase --exec='git -c Commit.gpgsign=false commit --amend' x",
+    "git config --file=$HOME/.gitconfig commit.gpgsign false", "git config -f$HOME/.gitconfig commit.gpgsign false",
+    "git config --file $(dirname a.txt)/c commit.gpgsign false", "git config --file=$(dirname a.txt)/c commit.gpgsign false",
 )
 # The value or the key cannot be read, or git rejects the value; a section renamed to `commit` may carry the value.
 SIGNING_UNREADABLE = (
