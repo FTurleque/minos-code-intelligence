@@ -449,6 +449,76 @@ class TemurinMentionTest(unittest.TestCase):
                                       "Docker Hub refused `eclipse-temurin` and `golang`.\n")
         self.assertEqual(([], 0), gate.check_temurin_mentions(self.root, "21"))
 
+    def assert_major(self, written: str, line: int = 1) -> None:
+        """``written`` holds one ``{}``: refused at ``line`` with 25, accepted and counted with 21."""
+        with self.subTest(written=written):
+            self.write(gate.STATUS, written.format("25") + "\n")
+            self.assertEqual([f"{gate.STATUS}:{line} states Temurin 25; the POM compiles for 21: write Temurin 21"],
+                             self.failures())
+            self.write(gate.STATUS, written.format("21") + "\n")
+            failures, agreeing = gate.check_temurin_mentions(self.root, "21")
+            self.assertEqual([], failures)
+            self.assertGreaterEqual(agreeing, 1, "the accepted form is read, not ignored")
+
+    def test_a_major_is_read_whatever_the_case(self):
+        for written in ("base temurin {} JRE", "base TEMURIN {}", "`Eclipse-Temurin:{}`"):
+            self.assert_major(written)
+
+    def test_a_major_after_a_hyphen_is_read(self):
+        for written in ("base Temurin-{}.", "`temurin-{}-jre`"):
+            self.assert_major(written)
+
+    def test_a_major_after_jdk_or_jre_is_read(self):
+        for written in ("Temurin JDK {} en CI", "Temurin JRE {} dans l'image", "temurin-jdk-{}", "Temurin JDK **{}**"):
+            self.assert_major(written)
+
+    def test_a_major_between_backticks_or_in_bold_is_read(self):
+        for written in ("Temurin `{}`", "Temurin **`{}`**", "Temurin __{}__", "`Temurin` {}", "**Temurin** **{}**",
+                        "`eclipse-temurin` {}"):
+            self.assert_major(written)
+
+    def test_a_major_on_the_next_line_is_read_and_named_by_its_own_line(self):
+        for written in ("Une base Temurin\n{} JRE.", "- une base Temurin\n  {} JRE.", "> une base Temurin\n> `{}`.",
+                        "Une base Temurin JDK\n{}."):
+            self.assert_major(written, line=2)
+        self.assert_major("Temurin 21 ou\n{} selon l'image", line=2)
+
+    def test_the_second_major_of_an_enumeration_is_read(self):
+        for written in ("Temurin 21 ou {}", "Temurin 21/{}", "Temurin 21 et {} selon l'image", "Temurin 21, {}.",
+                        "Temurin 21 or {}", "Temurin 21 and {}", "Temurin **21** ou **{}**", "Temurin 21 JDK ou {} JRE",
+                        "Temurin 21 ou JDK {}", "Temurin 21, 21 ou {}", "Temurin 21.0.13 ou {}", "eclipse-temurin:21 / {}"):
+            self.assert_major(written)
+
+    def test_every_stale_major_of_an_enumeration_is_named(self):
+        self.write(gate.STATUS, "Temurin 17, 21 ou 25, puis Temurin 25.\n")
+        self.assertEqual([f"{gate.STATUS}:1 states Temurin {major}; the POM compiles for 21: write Temurin 21"
+                          for major in ("17", "25")], self.failures())
+
+    def test_an_unrelated_number_after_the_baseline_is_not_read(self):
+        for written in ("Temurin 21, 25 octobre 2026", "Temurin 21 et 25 October 2026", "Temurin 21, 2029-12", "Temurin 21, 25/12/2026",
+                        "Temurin 21 et 12 mois", "Temurin 21, 24.04", "Temurin 21/24.04", "Temurin 21, Maven 3.9.16",
+                        "Temurin 21 et 64 bits", "Temurin 21, 95 % des cas", "Temurin 21 sur Ubuntu 24.04",
+                        "Temurin **21** (LTS) until **2029-12**, **12 months** before", "Temurin 21 et 3 images", "Temurin 21\n\n25"):
+            with self.subTest(written=written):
+                self.write(gate.STATUS, written + "\n")
+                self.assertEqual(([], 1), gate.check_temurin_mentions(self.root, "21"))
+
+    def test_an_unrelated_number_after_temurin_alone_is_not_read(self):
+        for written in ("Temurin, 25 images", "Temurin\n\n25 images", "Temurin 2029-12", "Temurin\n25 octobre 2026", "Temurin 25/12/2026",
+                        "Les images de Temurin\n1. Construire", "1. Installer Temurin\n2. Construire",
+                        "1. Installer Temurin\n2) Construire", "Temurin " + "*" * 40 + "25", "- Temurin\n- 25 images", "Temurin et Maven 3.9.16"):
+            with self.subTest(written=written):
+                self.write(gate.STATUS, written + "\n")
+                self.assertEqual(([], 0), gate.check_temurin_mentions(self.root, "21"))
+
+    def test_a_month_that_is_also_a_verb_does_not_hide_a_major(self):
+        self.assert_major("Temurin {} may be used")
+
+    def test_a_document_outside_the_closed_list_is_not_read(self):
+        self.write("docs/user/java-api.md", "Temurin 25\n")
+        self.assertEqual(6, len(gate.MAVEN_DOCUMENTS))
+        self.assertEqual(([], 0), gate.check_temurin_mentions(self.root, "21"))
+
     def test_a_missing_document_is_refused(self):
         (self.root / gate.ROADMAP).unlink()
         self.assertEqual([f"{gate.ROADMAP} is missing: the Temurin majors it states cannot be checked"],
@@ -648,6 +718,10 @@ PLUGIN_BUILD = """buildscript {
     }
 }
 
+plugins {
+    java
+}
+
 // Not lockAllConfigurations(): IDE distributions differ by system.
 dependencyLocking {
     lockMode = LockMode.STRICT
@@ -704,7 +778,8 @@ class PluginLockTest(unittest.TestCase):
         self.root = Path(directory.name)
         self.write(gate.PLUGIN_BUILD, PLUGIN_BUILD)
         self.write(gate.PLUGIN_LOCK, PLUGIN_LOCK)
-        self.write(gate.PLUGIN_BUILDSCRIPT_LOCK, "org.jetbrains.intellij.platform:intellij-platform-gradle-plugin:2.19.0=classpath\n")
+        self.write(gate.PLUGIN_SETTINGS, "rootProject.name = \"plugin\"\n")
+        self.write(gate.PLUGIN_BUILDSCRIPT_LOCK, "empty=classpath\n")
         self.write(gate.PLUGIN_VERIFICATION, VERIFICATION)
 
     def write(self, relative: str, content: str) -> None:
@@ -787,6 +862,200 @@ class PluginLockTest(unittest.TestCase):
 
     def test_the_repository_locks_its_plugin_dependencies(self):
         failures, agreeing = gate.check_plugin_locks(REPOSITORY)
+        self.assertEqual([], failures)
+        self.assertGreaterEqual(agreeing, 3)
+
+
+BUILD = gate.PLUGIN_BUILD
+SETTINGS = gate.PLUGIN_SETTINGS
+LOCK = gate.PLUGIN_BUILDSCRIPT_LOCK
+PLATFORM = 'id("org.jetbrains.intellij.platform") version "2.19.0"'
+
+GRADLE_PLUGINS = f"""// A plugin named in a comment, id("com.example.old") version "1.0", is not declared.
+buildscript {{
+    repositories {{ maven("https://example.org/a//b") }}
+}}
+
+plugins {{
+    java
+    `java-library`
+    id("jacoco")
+    {PLATFORM}
+    /* id("com.example.older") version "0.9" */
+    id("com.github.spotbugs") version "6.5.15" apply false // audit only
+}}
+"""
+
+GRADLE_LOCK = """# This is a Gradle generated file for dependency locking.
+com.example:platform-bom:1.0=classpath
+com.github.spotbugs.snom:spotbugs-gradle-plugin:6.5.15=classpath
+com.github.spotbugs:com.github.spotbugs.gradle.plugin:6.5.15=classpath
+org.jetbrains.intellij.platform:org.jetbrains.intellij.platform.gradle.plugin:2.19.0=classpath
+empty=
+"""
+
+
+def component(coordinate: str, extension: str = "pom", value: str = "ab" * 32) -> str:
+    group, name, version = coordinate.split(":")
+    return (f'<component group="{group}" name="{name}" version="{version}"><artifact name="{name}-{version}.{extension}">'
+            f'<sha256 value="{value}" origin="Generated by Gradle"/></artifact></component>\n')
+
+
+def metadata(*components: str) -> str:
+    return VERIFICATION.replace("   </components>", "".join(components) + "   </components>")
+
+
+SPOTBUGS = component("com.github.spotbugs.snom:spotbugs-gradle-plugin:6.5.15", "jar")
+COMPONENTS = (component("com.example:platform-bom:1.0"), SPOTBUGS,
+              component("com.github.spotbugs:com.github.spotbugs.gradle.plugin:6.5.15"),
+              component("org.jetbrains.intellij.platform:org.jetbrains.intellij.platform.gradle.plugin:2.19.0"))
+
+
+class GradlePluginLockTest(unittest.TestCase):
+    """Rule 11 for the Gradle plugins: declaration, build script lock and SHA-256 sums agree."""
+
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.root = Path(directory.name)
+        self.write(BUILD, GRADLE_PLUGINS)
+        self.write(SETTINGS, "pluginManagement {\n    repositories { mavenCentral() }\n}\n")
+        self.write(LOCK, GRADLE_LOCK)
+        self.write(gate.PLUGIN_VERIFICATION, metadata(*COMPONENTS))
+
+    def write(self, relative: str, content: str) -> None:
+        path = self.root / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content, encoding="utf-8")
+
+    def failures(self) -> list[str]:
+        return gate.check_gradle_plugins(self.root)[0]
+
+    def assert_refused(self, *expected: str) -> None:
+        failures = self.failures()
+        self.assertEqual(len(expected), len(failures), failures)
+        for start, failure in zip(expected, failures):
+            self.assertTrue(failure.startswith(start), failure)
+
+    def declare(self, written: str) -> None:
+        self.write(BUILD, GRADLE_PLUGINS.replace(PLATFORM, written))
+
+    def test_plugins_at_their_locked_version_are_accepted(self):
+        self.assertEqual(([], 2), gate.check_gradle_plugins(self.root))
+
+    def test_a_plugin_raised_without_its_lock_is_refused(self):
+        self.declare(PLATFORM.replace("2.19.0", "2.20.1"))
+        self.assertEqual([f"{BUILD}:10 declares the Gradle plugin org.jetbrains.intellij.platform at 2.20.1 but {LOCK} "
+                          "locks 2.19.0: run --write-locks"], self.failures())
+
+    def test_a_lock_changed_without_its_declaration_is_refused(self):
+        self.write(LOCK, GRADLE_LOCK.replace("spotbugs.gradle.plugin:6.5.15", "spotbugs.gradle.plugin:6.5.13"))
+        self.assert_refused(f"{BUILD}:12 declares the Gradle plugin com.github.spotbugs at 6.5.15 but {LOCK} locks 6.5.13",
+                            f"{LOCK} locks com.github.spotbugs:com.github.spotbugs.gradle.plugin:6.5.13, of which "
+                            f"{gate.PLUGIN_VERIFICATION} records no SHA-256 sum")
+
+    def test_a_plugin_locked_at_two_versions_is_refused(self):
+        self.write(LOCK, GRADLE_LOCK + "com.github.spotbugs:com.github.spotbugs.gradle.plugin:6.5.13=other\n")
+        self.assertIn(f"but {LOCK} locks 6.5.13, 6.5.15", self.failures()[0])
+
+    def test_a_plugin_missing_from_the_lock_is_refused(self):
+        self.declare(PLATFORM + '\n    id("com.example.unlocked") version "1.0"')
+        self.assert_refused(f"{BUILD}:11 declares the Gradle plugin com.example.unlocked at 1.0, which {LOCK} does not lock")
+
+    def test_a_plugin_of_the_settings_is_compared_with_the_same_lock(self):
+        self.write(SETTINGS, 'pluginManagement {\n    plugins {\n        id("com.github.spotbugs") version "6.5.15"\n    }\n}\n')
+        self.assertEqual(([], 3), gate.check_gradle_plugins(self.root))
+        self.write(SETTINGS, 'pluginManagement {\n    plugins {\n        id("com.github.spotbugs") version "6.5.13"\n    }\n}\n'
+                             'plugins { id("com.example.unlocked") version "1.0" }\n')
+        self.assert_refused(f"{SETTINGS}:3 declares the Gradle plugin com.github.spotbugs at 6.5.13 but",
+                            f"{SETTINGS}:6 declares the Gradle plugin com.example.unlocked at 1.0, which")
+
+    def test_the_other_kotlin_forms_of_a_version_are_compared(self):
+        for written in ('id("org.jetbrains.intellij.platform").version("{}")', 'id( "org.jetbrains.intellij.platform" ) version("{}")',
+                        'id("org.jetbrains.intellij.platform")\n        .version("{}")\n        .apply(false)',
+                        'id("org.jetbrains.intellij.platform") version "{}";', 'id("org.jetbrains.intellij.platform") version\n "{}"'):
+            with self.subTest(written=written):
+                self.declare(written.format("2.19.0"))
+                self.assertEqual(([], 2), gate.check_gradle_plugins(self.root))
+                self.declare(written.format("2.20.1"))
+                self.assert_refused(f"{BUILD}:10 declares the Gradle plugin org.jetbrains.intellij.platform at 2.20.1 but")
+
+    def test_the_kotlin_shorthand_is_compared_under_its_full_id(self):
+        self.declare(PLATFORM + '\n    kotlin("jvm") version "2.4.21"')
+        self.assert_refused(f"{BUILD}:11 declares the Gradle plugin org.jetbrains.kotlin.jvm at 2.4.21, which")
+
+    def test_a_declaration_the_gate_cannot_read_is_refused(self):
+        for written in ("alias(libs.plugins.platform)", 'id("org.jetbrains.intellij.platform") version platformVersion',
+                        'id("org.jetbrains.intellij.platform") version "$platform"', 'id("org.jetbrains.intellij.platform")',
+                        'id(platformId) version "2.19.0"', 'id("org.jetbrains.intellij.platform") version "2.19.0" apply maybe',
+                        'if (audit) { id("org.jetbrains.intellij.platform") version "2.19.0" }'):
+            with self.subTest(written=written):
+                self.declare(written)
+                self.assert_refused(f"{BUILD}:10 declares a Gradle plugin in a form this gate does not read: {written}")
+
+    def test_a_missing_or_unclosed_plugins_block_is_refused(self):
+        self.write(BUILD, GRADLE_PLUGINS.replace("plugins {", "dependencies {"))
+        self.assertEqual([f"{BUILD} has no `plugins` block: its Gradle plugins cannot be compared with {LOCK}"], self.failures())
+        self.write(BUILD, GRADLE_PLUGINS.rstrip().removesuffix("}"))
+        self.assertEqual([f"{BUILD}:6 opens a `plugins` block that is not closed"], self.failures())
+
+    def test_a_missing_file_is_refused(self):
+        for relative in (BUILD, SETTINGS, LOCK, gate.PLUGIN_VERIFICATION):
+            with self.subTest(missing=relative):
+                self.setUp()
+                (self.root / relative).unlink()
+                self.assertTrue(any(failure.startswith(f"{relative} is missing")
+                                    for failure in gate.check_plugin_locks(self.root)[0]))
+
+    def test_a_lock_line_the_gate_cannot_read_is_refused(self):
+        self.write(LOCK, GRADLE_LOCK.replace("com.example:platform-bom:1.0=classpath", "com.example:platform-bom"))
+        self.assertEqual([f"{LOCK}:2 is not a `group:name:version=configurations` line: com.example:platform-bom"],
+                         self.failures())
+
+    def test_a_locked_coordinate_without_a_sum_is_refused(self):
+        coordinate = "com.github.spotbugs.snom:spotbugs-gradle-plugin:6.5.15"
+        older = component(coordinate.replace("6.5.15", "6.5.13"), "jar")
+        for written in ("", older, SPOTBUGS.replace("ab" * 32, "ab"), SPOTBUGS.replace("<sha256 ", "<sha1 "),
+                        f"<!-- {SPOTBUGS} -->"):
+            with self.subTest(written=written):
+                self.write(gate.PLUGIN_VERIFICATION, metadata(*(COMPONENTS[:1] + (written,) + COMPONENTS[2:])))
+                self.assertEqual([f"{LOCK} locks {coordinate}, of which {gate.PLUGIN_VERIFICATION} records no SHA-256 sum: "
+                                  "run --write-verification-metadata sha256"], self.failures())
+
+    def test_a_coordinate_whose_only_sum_is_the_one_of_its_pom_or_module_is_accepted(self):
+        for extension in ("pom", "module"):
+            with self.subTest(extension=extension):
+                self.write(gate.PLUGIN_VERIFICATION, metadata(component("com.example:platform-bom:1.0", extension), *COMPONENTS[1:]))
+                self.assertEqual([], self.failures())
+
+    def test_metadata_that_is_not_readable_xml_is_refused(self):
+        self.write(gate.PLUGIN_VERIFICATION, metadata(*COMPONENTS).replace("</components>", ""))
+        self.assert_refused(f"{gate.PLUGIN_VERIFICATION} is not readable XML")
+
+    def copy_the_repository(self) -> None:
+        for relative in (BUILD, SETTINGS, LOCK, gate.PLUGIN_LOCK, gate.PLUGIN_VERIFICATION):
+            self.write(relative, (REPOSITORY / relative).read_text(encoding="utf-8"))
+
+    def replaced(self, relative: str, old: str, new: str) -> None:
+        text = (self.root / relative).read_text(encoding="utf-8")
+        self.assertIn(old, text)
+        self.write(relative, text.replace(old, new))
+
+    def test_a_copy_of_the_repository_with_a_partial_raise_is_refused(self):
+        text = (REPOSITORY / BUILD).read_text(encoding="utf-8")
+        version = text.split('id("com.github.spotbugs") version "')[1].split('"')[0]
+        declaration = 'id("com.github.spotbugs") version "{}"'.format
+        self.copy_the_repository()
+        self.assertEqual([], gate.check_plugin_locks(self.root)[0])
+        self.replaced(BUILD, declaration(version), declaration("99.0"))
+        self.assertEqual(1, len(gate.check_plugin_locks(self.root)[0]), "declaration without its lock")
+        self.replaced(LOCK, f":{version}=", ":99.0=")
+        failures = gate.check_plugin_locks(self.root)[0]
+        self.assertEqual(2, len(failures), "lock without its sums: the marker and the implementation")
+        self.assertTrue(all("records no SHA-256 sum" in failure for failure in failures), failures)
+
+    def test_the_repository_declares_no_plugin_outside_its_lock(self):
+        failures, agreeing = gate.check_gradle_plugins(REPOSITORY)
         self.assertEqual([], failures)
         self.assertGreaterEqual(agreeing, 3)
 
