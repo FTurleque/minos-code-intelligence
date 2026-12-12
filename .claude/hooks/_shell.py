@@ -77,9 +77,13 @@ REDIRECTION_OPERATOR = re.compile(r">>?(&\d)?|<")
 INTERPRETER_PIPE = re.compile(r"[ \t]*\|\s*(?:iex|invoke-expression|bash|sh|pwsh|powershell|cmd|ssh)\b", re.IGNORECASE)
 ASSIGNMENT_OPERATOR = re.compile(r"(?:[-+*/%]|\?\?)?=")
 ASSIGNMENT_TARGET = re.compile(rf"^(?:\[(?:[^\[\]]|\[[^\[\]]*\])*\])*{UNKNOWN}")  # `$x`, `[int]$x`, `$h['k']`
-GIT_VARIABLE = re.compile(r"^env(?::\\?|\.)GIT_(?:DIR|WORK_TREE)$", re.IGNORECASE)
-GIT_CONFIG_VARIABLE = re.compile(r"^env(?::\\?|\.)GIT_CONFIG_(?:COUNT|PARAMETERS|GLOBAL|SYSTEM)$", re.IGNORECASE)
-ITEM_WRITERS = ("set-item", "si", "new-item", "ni", "set-content", "sc")
+# A variable of the environment: `$env:NAME` (read as `env.NAME`) or an item of the `Env:` drive (`Env:\NAME`).
+GIT_VARIABLE = re.compile(r"^env(?::[.\\/]*|\.)GIT_(?:DIR|WORK_TREE)$", re.IGNORECASE)
+GIT_CONFIG_VARIABLE = re.compile(r"^env(?::[.\\/]*|\.)GIT_CONFIG_(?:COUNT|PARAMETERS|GLOBAL|SYSTEM)$", re.IGNORECASE)
+ENVIRONMENT_ROOT = re.compile(r"^env:[.\\/]*$", re.IGNORECASE)
+ITEM_CREATORS = ("new-item", "ni", "mkdir", "md")  # the only item commands whose `-Name` names the item
+ITEM_WRITERS = (*ITEM_CREATORS, "set-item", "si", "set-content", "sc")
+PARAMETER = re.compile(r"^[-–—―]([A-Za-z]+)(?::(.*))?$", re.DOTALL)  # `-Name`, `-Name:value`
 BLOCK_KEYWORDS = ("if", "elseif", "else", "foreach", "for", "while", "switch", "try", "catch", "finally", "do",
                   "function", "filter", "trap")
 POWERSHELL_PREFIXES = (".", "return", "!", "-not")
@@ -571,6 +575,33 @@ def without_assignment(words: list[str]) -> tuple[list[str], list[str]]:
     return [] if literal else value, [word.split(UNKNOWN)[-1] for word in words[:count]]
 
 
+def named_items(words: list[str]) -> list[str]:
+    """The items a PowerShell item command may write: each argument, and `env:<name>` for a name given apart.
+
+    A value attached to its parameter (`-Path:env:X`) is read as an argument. For a command that creates an item,
+    the value of `-Name` (or of a prefix of it: no other parameter starts with `n`) is an item of the environment
+    when another argument is the root of the `Env:` drive, whatever their order.
+    """
+    items: list[str] = []
+    names: list[str] = []
+    creates = words[0].lower() in ITEM_CREATORS
+    name_expected = False
+    for word in words[1:]:
+        parameter = None if isinstance(word, Quoted) else PARAMETER.match(word)
+        if parameter:
+            named = creates and "name".startswith(parameter.group(1).lower())
+            value = parameter.group(2) or ""
+            name_expected = named and not value
+            if not value:
+                continue
+        else:
+            named, value, name_expected = name_expected, word, False
+        (names if named else items).append(value)
+    if any(ENVIRONMENT_ROOT.match(item) for item in items):
+        items += [f"env:{name}" for name in names]
+    return items
+
+
 def powershell_command(words: list[str], separator: str, grouped: bool) -> SimpleCommand:
     """L'instruction ramenée au vocabulaire du garde : `cd`, `popd`, `git`, `gh`."""
     words, targets = without_assignment([word for word in words if word != "--%"])
@@ -581,8 +612,9 @@ def powershell_command(words: list[str], separator: str, grouped: bool) -> Simpl
         return SimpleCommand([], separator, grouped, redirects, moves, configures)
     name = words[0].lower()
     if name in ITEM_WRITERS:
-        redirects = redirects or any(GIT_VARIABLE.match(word) for word in words[1:])
-        configures = configures or any(GIT_CONFIG_VARIABLE.match(word) for word in words[1:])
+        items = named_items(words)
+        redirects = redirects or any(GIT_VARIABLE.match(item) for item in items)
+        configures = configures or any(GIT_CONFIG_VARIABLE.match(item) for item in items)
     if name in LOCATION_CHANGES:
         target = location_target(words[1:])
         words = ["popd"] if target is None else ["cd", target]

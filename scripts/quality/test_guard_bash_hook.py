@@ -67,9 +67,54 @@ CONFIGURATION_WRITES_TO_CONFIRM = (
     "git config --local include.path x", "git config rename-section x remote.evil", "git config --edit",
     "git config -e", "git remote set-url --add --push origin u", "git config --no-includes alias.p push",
 )
-# Writes the guard cannot read: a key without a dot (an option value read as the key), an unknown option.
+# Writes the guard cannot read: a key without a dot (an option value read as the key), an unknown option, two
+# contradictory actions. The last ones carry a key that passes alone: only the option can ask for confirmation.
 CONFIGURATION_UNREADABLE_WRITES = (
     "git config bool x", "git config --option-inconnue x alias.p push", "git config -X alias.p push",
+    "git config --frobnicate user.name x", "git config -X user.name x", "git config --get --add user.name x",
+)
+# Configuration that turns commit signing off: written by `git config`, then set by `-c` on a command that commits.
+SIGNING_TURNED_OFF = (
+    "git config commit.gpgsign false && git commit -m x", "git config commit.gpgsign false",
+    "git config set commit.gpgsign no", "git config --add commit.gpgsign off",
+    "git config --replace-all commit.gpgsign 0", "git config --global commit.gpgsign false",
+    "git config --local COMMIT.GpgSign FALSE", "git config --system commit.gpgsign Off",
+    "git config --worktree commit.gpgsign NO", "git config -f .git/config commit.gpgsign false",
+    "git config --file=.git/config commit.gpgsign 0x0", "git config commit.gpgsign ''", 'git config commit.gpgsign ""',
+    "git config --type=bool commit.gpgsign 00", "git config --type bool --add commit.gpgsign 0k",
+    "git config commit.gpgsign false --global", "git config set --all --global commit.gpgsign false",
+    "git -C . config commit.gpgsign false", "git config -- commit.gpgsign false",
+    "git config alias.p push && git config commit.gpgsign false", "git config commit.gpgsign false; git config alias.p push",
+    "git -c commit.gpgsign=false commit -m x", "git -c Commit.GpgSign=No commit -m x", "git -c commit.gpgsign= commit -m x",
+    "git -c commit.gpgsign=0 merge topic", "git -c commit.gpgsign=off rebase x", "git -c commit.gpgsign=FALSE cherry-pick x",
+    "git -c commit.gpgsign=00 revert x", "git -c commit.gpgsign=no pull", "git -c user.name=x -c commit.gpgsign=no commit",
+    "git -c alias.p=push -c commit.gpgsign=no commit -m x", "git -c 'commit.gpgsign=false' commit -m x",
+    "git -c commit.gpgsign=$V -c commit.gpgsign=no commit -m x",
+)
+# The value or the key cannot be read, or git rejects the value; a section renamed to `commit` may carry the value.
+SIGNING_UNREADABLE = (
+    "git config commit.gpgsign $V", 'git config --global commit.gpgsign "$V"', "git config set commit.gpgsign $(echo false)",
+    "git config commit.gpgsign abc", "git config commit.gpgsign 08", "git config commit.gpgsign -0",
+    "git config --rename-section x commit", "git config rename-section x Commit", "git -c commit.gpgsign=$V commit -m x",
+    "git -c commit.gpgsign=abc commit -m x", "git -c commit.$K=false commit -m x", 'git -c "$REGLAGE" commit -m x',
+    "git --config-env=commit.gpgsign=V commit -m x", "git --config-env Commit.gpgsign=V pull",
+    "git --config-env=commit.gpgsign=ON commit -m x",  # `ON` is the name of a variable, not a value
+)
+# Signing turned on, read or left to the configuration in place; `-c` on a command that does not commit; plain text.
+SIGNING_KEPT = (
+    "git config commit.gpgsign true", "git config set commit.gpgsign 1", "git config --global COMMIT.gpgsign Yes",
+    "git config --add commit.gpgsign on", "git config --get commit.gpgsign", "git config get commit.gpgsign",
+    "git config commit.gpgsign", "git config --unset commit.gpgsign", "git config unset commit.gpgsign",
+    "git config --get commit.gpgsign false", "git config commit.template false", "git config --rename-section commit x",
+    "git -c commit.gpgsign=true commit -m x", "git -c commit.gpgsign commit -m x", "git -c commit.gpgsign=false status",
+    "git -c commit.verbose=false commit -m x", "git -c user.name=$N commit -m x", "git -c remote.$R.url=x pull",
+    "git commit -m 'refuser commit.gpgsign=false'", "git config tag.gpgsign false",
+)
+# Values given to git and to the guard: both read the same boolean, a value that git rejects is unreadable.
+BOOLEAN_VALUES = (
+    "false", "FALSE", "no", "No", "off", "0", "", "00", "0x0", "0X0", "-0", "+0", "0k", "0M", " 0", "true", "True", "yes",
+    "on", "1", "2", "-1", "+3", "1k", "010", "0x1", "0xfF", "10", "f", "n", "t", "y", "08", "0x", "0 ", "false ", " false",
+    "abc", "falsey", "0.0", "0kk", "--0", "nofalse", "1 ",
 )
 # Reads, deletions and writes of the other keys pass.
 CONFIGURATION_WRITES_WITHOUT_EFFECT = (
@@ -94,12 +139,27 @@ ENVIRONMENT_CONFIGURATION_POWERSHELL = (
     "Set-Item env:GIT_CONFIG_COUNT 1", "${env:GIT_CONFIG_PARAMETERS} = \"'alias.p'='push'\"",
     "Set-Item -Path Env:\\GIT_CONFIG_GLOBAL -Value x", "$Env:git_config_system = 'x'",
     "New-Item env:GIT_CONFIG_COUNT -Value 1",
+    "New-Item -Path Env: -Name GIT_CONFIG_COUNT -Value 1", "New-Item -Path Env:\\ -Name GIT_CONFIG_PARAMETERS -Value x",
+    "New-Item -Path Env:/ -Name GIT_CONFIG_SYSTEM -Value x", "ni -Value 1 -N GIT_CONFIG_COUNT Env:\\",
+    "New-Item Env:/ -Name:GIT_CONFIG_GLOBAL -Value x", "new-item -value x -name: git_config_global -path: env:",
+    "ni -Na GIT_CONFIG_COUNT -Pa:Env: -Value 1", "New-Item -Nam 'GIT_CONFIG_COUNT' -ItemType String -Pat \"Env:\"",
+    "New-Item -Path Env:. -Name GIT_CONFIG_COUNT -Value 1", "mkdir -Path Env: -Name GIT_CONFIG_SYSTEM -Value x",
+    "md Env: -Name GIT_CONFIG_COUNT -Value 1", "mkdir Env:GIT_CONFIG_COUNT -Value 1",
+    "if ($true) { New-Item -Path Env: -Name GIT_CONFIG_COUNT -Value 1 }", "Set-Item Env:/GIT_CONFIG_COUNT 1",
+    "Set-Item -Path:env:GIT_CONFIG_COUNT -Value 1", "Set-Content -N env:GIT_CONFIG_GLOBAL x",
 )
 # Other variables pass: they do not configure git.
 ENVIRONMENT_WITHOUT_CONFIGURATION_BASH = ("GIT_CONFIG_NOSYSTEM=1 git status", "GIT_TRACE=1 git status",
                                           "export GIT_PAGER=cat; git log", "GIT_CONFIG_KEY_0=alias.p git status")
 ENVIRONMENT_WITHOUT_CONFIGURATION_POWERSHELL = ("$env:GIT_CONFIG_NOSYSTEM = 1; git status",
-                                                "$env:GIT_PAGER = 'cat'; git log", "Set-Item env:GIT_TRACE 1")
+                                                "$env:GIT_PAGER = 'cat'; git log", "Set-Item env:GIT_TRACE 1",
+                                                "New-Item -Path Env: -Name FOO -Value 1",
+                                                "New-Item -Path Env: -Name FOO -Value GIT_CONFIG_COUNT",
+                                                "New-Item -Path . -Name GIT_CONFIG_COUNT", "ni GIT_CONFIG_COUNT",
+                                                "ni Env: -Name GIT_CONFIG_NOSYSTEM -Value 1",
+                                                "ni Env: -Name GIT_CONFIG_COUNTER -Value 1",
+                                                "New-Item -Path Env:SOUS -Name GIT_CONFIG_COUNT",
+                                                "mkdir -Path build -Name GIT_CONFIG_GLOBAL")
 # Wrapper options that change the directory of the command that carries them.
 DIRECTORY_CHANGES = ("env -C ailleurs", "env --chdir ailleurs", "env --chdir=ailleurs", "sudo -D ailleurs",
                      "env --chd ailleurs", "env --ch=ailleurs", "sudo --chd ailleurs", "sudo --chdir=ailleurs",
@@ -176,6 +236,7 @@ NEW_CASE_TESTS = (
     "test_the_options_of_a_wrapper_do_not_hide_the_program",
     "test_a_configuration_write_that_redirects_git_asks_for_confirmation",
     "test_a_configuration_passed_by_the_environment_asks_for_confirmation",
+    "test_a_configuration_that_turns_commit_signing_off_is_refused",
 )
 
 
@@ -304,6 +365,15 @@ class OptionCases:
         for command in WRAPPER_OPTIONS_REFUSED:
             self.refused(command, tree)
         for command in WRAPPER_OPTIONS_ACCEPTED:
+            self.accepted(command, tree)
+
+    def test_a_configuration_that_turns_commit_signing_off_is_refused(self) -> None:
+        tree = self.layout.tree
+        for command in SIGNING_TURNED_OFF:
+            self.refused(command, tree)
+        for command in SIGNING_UNREADABLE:
+            self.asked(command, tree)
+        for command in SIGNING_KEPT:
             self.accepted(command, tree)
 
 
@@ -651,6 +721,21 @@ class DeferredConfirmationTest(unittest.TestCase):
                 guard.main()
 
 
+class BooleanReadingTest(unittest.TestCase):
+    """The guard reads a boolean value of the configuration as the installed git does."""
+
+    def test_the_guard_and_git_read_the_same_boolean(self) -> None:
+        guard = load_guard()
+        expected = {"true": True, "false": False}
+        with tempfile.TemporaryDirectory() as directory:
+            for value in BOOLEAN_VALUES:
+                done = subprocess.run(
+                    ["git", "-c", f"commit.gpgsign={value}", "config", "--type=bool", "commit.gpgsign"], cwd=directory,
+                    env=environment(), capture_output=True, text=True, encoding="utf-8", check=False)
+                with self.subTest(value=value):
+                    self.assertEqual(expected.get(done.stdout.strip()), guard.boolean_value(value))
+
+
 class DetachedHeadTest(GuardCase):
     def test_detached_head_is_refused(self) -> None:
         run_git(self.layout.tree, "switch", "--detach")
@@ -718,7 +803,8 @@ class PowerShellMainFolderOnMainTest(OptionCases, GuardCase):
         for command in ("Set-Location $env:AILLEURS; git push", "Set-Location absent; git push", "Pop-Location; git push",
                         "Set-Location; git push", "Set-Location -; git push", "cd..; git push", "N:; git push",
                         "$env:GIT_DIR = 'autre'; git push", "$env:GIT_WORK_TREE='autre'; git push",
-                        "Set-Item env:GIT_DIR autre; git push", "git --git-dir=autre/.git push"):
+                        "Set-Item env:GIT_DIR autre; git push", "git --git-dir=autre/.git push",
+                        "New-Item -Path Env: -Name GIT_DIR -Value autre; git push"):
             self.refused(command, tree)
         for command in (f"if ($true) {{ Set-Location {literal(tree)} }}; git push",
                         f"Get-Date; Set-Location {literal(tree)}; git push",
@@ -887,6 +973,7 @@ class PowerShellMainFolderOnMainTest(OptionCases, GuardCase):
         for command in ENVIRONMENT_WITHOUT_CONFIGURATION_POWERSHELL:
             self.accepted(command, tree)
         self.refused("$env:GIT_CONFIG_COUNT=1; git push --force origin feat/x", tree)
+        self.refused("New-Item -Path Env: -Name GIT_CONFIG_COUNT -Value 1; git push --force origin feat/x", tree)
 
     def test_the_new_cases_keep_their_decision_with_crlf_line_endings(self) -> None:
         self.replay_with_crlf()
@@ -1044,7 +1131,8 @@ class RandomCommandsTest(unittest.TestCase):
         "-S", "--split-string=git", "--chd", "-R", "--repo", "--admin=true", "--mirro", "--no-veri", "g*t", "g{i,}t",
         "\\\n", "\\\r\n", "\\", "-T", "--argv0", "config", "set", "alias.p", "GIT_CONFIG_COUNT=1",
         "$env:GIT_CONFIG_COUNT=1", "--rename-section", "--fil", "-f", "-e", "--no-", "remote", "set-url", "--push",
-        "export", "declare", "-x", "Set-Item", "env:GIT_CONFIG_COUNT",
+        "export", "declare", "-x", "Set-Item", "env:GIT_CONFIG_COUNT", "commit", "commit.gpgsign", "commit.gpgsign=",
+        "false", "''", "New-Item", "Env:", "-Name", "-Name:", "GIT_CONFIG_COUNT",
     )
     COMMANDS = 1500
 
