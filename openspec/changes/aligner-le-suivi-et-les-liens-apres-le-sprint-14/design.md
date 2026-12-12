@@ -63,10 +63,16 @@ Ce que le gate ne prouve pas : qu'une ancre existe, que la cible dit ce que le l
 
 | Exigence (capacité › titre) | Scénario | Conception ou diagramme | Tâche | Test ou preuve |
 |---|---|---|---|---|
-| controles-de-fusion › Les liens relatifs des changements archivés mènent à un fichier du dépôt | Archivage sans recalcul, casse, hors du dépôt, texte qui n'est pas un lien, archives absentes | D1, D2 | 1.1, 1.2 | à écrire : `test_check_archived_change_links.py` |
-| idem | Dépôt réel | D1 | 1.3 | à écrire |
-| controles-de-fusion › Un lien archivé sans cible n'est toléré que par une liste nominative | tous | D1, D2 | 1.1, 1.2 | à écrire |
-| controles-de-fusion › Les vues arc42 n'écrivent aucune version de pilote ni de bibliothèque Java | tous | D3 | 2.1 | commande du scénario |
+| controles-de-fusion › Les liens relatifs des changements archivés mènent à un fichier du dépôt | Archivage sans recalcul de la profondeur | D1, D2 | 1.1, 1.2 | `test_check_archived_change_links.py` : `test_an_archiving_without_depth_recomputation_is_refused_with_the_right_target` |
+| idem | Cible qui ne diffère que par la casse | D2 | 1.1, 1.2 | `test_a_target_in_another_case_is_refused` (constaté sous Windows ; Linux par le job `invariants`) |
+| idem | Cible hors du dépôt | D2 | 1.1, 1.2 | `test_a_target_above_the_repository_is_refused` |
+| idem | Texte qui n'est pas un lien relatif | D2 | 1.1, 1.2 | `test_code_blocks_and_code_spans_are_not_links`, `test_urls_and_pure_anchors_are_ignored` |
+| idem | Archives absentes | D2 | 1.1, 1.2 | `test_a_missing_or_empty_archive_is_refused` |
+| idem | Dépôt réel | D1 | 1.3, 1.4 | `check-archived-change-links.py` (code 0) ; `test_the_archives_of_the_repository_hold_no_broken_link` |
+| controles-de-fusion › Un lien archivé sans cible n'est toléré que par une liste nominative | Lien toléré | D1, D2 | 1.1, 1.2 | `test_a_tolerated_link_is_accepted_in_its_file_only` |
+| idem | Entrée obsolète | D1, D2 | 1.1, 1.2 | `test_an_obsolete_tolerance_is_refused` |
+| idem | Entrée sans raison | D1, D2 | 1.1, 1.2 | `test_a_tolerance_without_reason_is_refused` |
+| controles-de-fusion › Les vues arc42 n'écrivent aucune version de pilote ni de bibliothèque Java | tous | D3 | 2.1 | commande du scénario : sept lignes avant correction, aucune après |
 
 ## Questions ouvertes
 
