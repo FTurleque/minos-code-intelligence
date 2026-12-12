@@ -361,7 +361,7 @@ Sept constats Faibles de la vérification du 06/12 ([`ETAT-2026-12-06.md`](ETAT-
 
 **Recouvrements.** `docs/developer/quality-gates.md` est modifié par plusieurs changements, dans des sections distinctes : le second fusionné se met à jour sur le premier. Le gate des liens archivés s'applique à l'archivage des quatre changements : leurs artefacts citent les fichiers d'audit par leur chemin, sans lien relatif.
 
-**ADR.** `aligner-le-suivi-…` n'en crée ni n'en amende aucun.
+**ADR.** Aucun n'est créé. `comparer-les-greffons-…` complète la section « Compliance and Enforcement » de GEN-0077, sans toucher à la décision.
 
 **Décisions du propriétaire (le 2026-12-12).**
 
