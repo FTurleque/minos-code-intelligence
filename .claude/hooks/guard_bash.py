@@ -2,14 +2,16 @@
 
 Refuse : push forcé, push qui met à jour `main` (destination `main`, motif de destination qui peut la désigner,
 destination illisible, ou push sans destination nommée ou vers `HEAD` depuis `main`), contournement des hooks
-(`--no-verify`, signature désactivée), `gh pr merge --admin`, suppression ou déplacement d'un tag de release (les
+(`--no-verify`), signature des commits désactivée (`--no-gpg-sign`, `commit.gpgsign` fixé à une valeur fausse par
+`-c` ou écrit par `git config`), `gh pr merge --admin`, suppression ou déplacement d'un tag de release (les
 tags `vX.Y.Z` sont immuables, jamais retaguées), suppression d'une release.
 Demande confirmation : `git reset --hard`, `git clean`, `git push --force-with-lease`,
 `git checkout -- .` / `git restore .` (travail local perdu), sous-commande de git illisible, configuration de
 ligne de commande (`-c`, `--config-env`) qui définit un alias, une inclusion, un dossier de hooks ou un réglage de
 push, écriture `git config` d'une telle clé (ou renommage vers sa section, clé illisible ou sans point, option
-inconnue, éditeur), `git remote set-url --push`, variable d'environnement de configuration git (`GIT_CONFIG_COUNT`,
-`GIT_CONFIG_PARAMETERS`, `GIT_CONFIG_GLOBAL`, `GIT_CONFIG_SYSTEM`) affectée ou exportée. Un refus l'emporte sur une confirmation de la même commande : la première confirmation est retenue et
+inconnue, éditeur), valeur illisible de `commit.gpgsign`, `git remote set-url --push`, variable d'environnement de
+configuration git (`GIT_CONFIG_COUNT`, `GIT_CONFIG_PARAMETERS`, `GIT_CONFIG_GLOBAL`, `GIT_CONFIG_SYSTEM`) affectée ou
+exportée. Un refus l'emporte sur une confirmation de la même commande : la première confirmation est retenue et
 émise après le jugement de toute la commande.
 
 Le programme est reconnu par son nom de fichier (`git`, `gh` et les enveloppes de `_shell.WRAPPERS`, quels que
@@ -46,6 +48,7 @@ from _shell import (PATTERN_MARKS, SHELL_BRANCH, UNKNOWN, bash_commands, collaps
                     powershell_commands)
 
 Place = tuple[Path | None, str | None]  # arguments de `source_branch` : le dossier, la branche fixée
+Setting = tuple[str, str | None]  # a command-line configuration: the key, lower-cased, and its value if any
 UNREAD_MARKS = (UNKNOWN, "$", "`")  # variable, substitution ou expression laissée dans un mot
 BRACES = ("{", "}")  # expansion d'accolades : le shell la développe avant git
 # Names of the protected refs a destination pattern may designate (matched case-sensitively, as git does).
@@ -54,8 +57,14 @@ PROTECTED_REFS = tuple(ref for branch in PROTECTED_BRANCHES for ref in (branch, 
 # always, or only on a push.
 CONFIG_ALWAYS = re.compile(r"^(?:alias\.|include\.path$|includeif\.|core\.hookspath$)")
 CONFIG_ON_PUSH = re.compile(r"^(?:push|remote|url)\.")
+# The key that turns commit signing on or off (lower-cased), and the subcommands whose commits it applies to.
+SIGNING_KEY = "commit.gpgsign"
+COMMITTING = ("commit", "merge", "rebase", "cherry-pick", "revert", "pull")
+# The boolean values of git: a word, the empty value (false), or an integer (decimal, octal, hexadecimal, scaled).
+GIT_FALSE = re.compile(r"(?:false|no|off|\s*[+-]?(?:0x)?0+[kmg]?)?", re.IGNORECASE)
+GIT_TRUE = re.compile(r"true|yes|on|\s*[+-]?(?:[1-9]\d*|0+[1-7][0-7]*|0x0*[1-9a-f][0-9a-f]*)[kmg]?", re.IGNORECASE)
 # Sections a `git config` renaming must not target without confirmation: their keys include the judged ones.
-CONFIG_SECTIONS = ("alias", "include", "includeif", "core", "push", "remote", "url")
+CONFIG_SECTIONS = ("alias", "include", "includeif", "core", "push", "remote", "url", "commit")
 # What `git config` (git 2.51) accepts, by kind: an unknown option asks for confirmation. A long option may be
 # abbreviated to any unambiguous prefix and negated by `--no-`; an action is read, written, deleted or renamed.
 CONFIG_VALUE_OPTIONS = ("--file", "--blob", "--type", "--default", "--comment", "--value", "--url")
@@ -161,15 +170,16 @@ def option_value(words: list[str], index: int, msys: bool) -> tuple[str, int]:
 
 
 def parse_git(words: list[str], directory: Path | None, msys: bool,
-              known_options_only: bool = False) -> tuple[str, list[str], Path | None, list[str]]:
-    """Subcommand, arguments, effective directory and configuration keys, global options (`-C`, `-c`…) removed.
+              known_options_only: bool = False) -> tuple[str, list[str], Path | None, list[Setting]]:
+    """Subcommand, arguments, effective directory and configuration, global options (`-C`, `-c`…) removed.
 
-    The configuration keys are those set by `-c` and `--config-env`, lower-cased (names are case-insensitive).
+    The configuration is that of `-c` (a key without `=` has no value) and `--config-env`, whose value is held by a
+    variable and reads `UNKNOWN`. The keys are lower-cased (names are case-insensitive).
     With `known_options_only`, a short option that git does not define ends the options and stands for the
     subcommand: a program held by a variable may be a PowerShell comparison (`$mode -eq 'push'`).
     """
     redirected = False
-    settings: list[str] = []
+    settings: list[Setting] = []
     index = 1
     while index < len(words) and words[index].startswith("-"):
         option = words[index]
@@ -184,7 +194,8 @@ def parse_git(words: list[str], directory: Path | None, msys: bool,
         if option == "-C" and value:
             directory = resolve_directory(directory, value, msys)
         if option in ("-c", "--config-env") or option.startswith("--config-env="):
-            settings.append(value.partition("=")[0].lower())
+            key, equals, setting = value.partition("=")
+            settings.append((key.lower(), UNKNOWN if option != "-c" else setting if equals else None))
         redirected = redirected or option.startswith(("--git-dir", "--work-tree"))
     sub = words[index] if index < len(words) else ""
     return sub, words[index + 1:], None if redirected else directory, settings
@@ -298,11 +309,39 @@ def check_git_push(args: list[str], push: Place, shell: Place) -> None:
                                "(docs/, ci/, fix/, feat/, refactor/, build/, sec/, chore/) puis ouvrir une PR.")
 
 
-def check_configuration(sub: str, settings: list[str]) -> None:
-    """Confirmation for a command-line configuration that defines an alias or changes what a push sends."""
-    if any(CONFIG_ALWAYS.match(key) or (sub == "push" and CONFIG_ON_PUSH.match(key)) for key in settings):
+def boolean_value(value: str) -> bool | None:
+    """The boolean git reads in a configuration value, None when it is not one (or not written: a variable)."""
+    return True if GIT_TRUE.fullmatch(value) else False if GIT_FALSE.fullmatch(value) else None
+
+
+def check_signing_value(value: str) -> None:
+    """Refuse a value of `commit.gpgsign` that turns signing off; ask when the guard cannot read it."""
+    signed = boolean_value(value)
+    if signed is False:
+        permission("deny", "Désactiver la signature des commits est refusé, en ligne de commande comme par une "
+                           "écriture de configuration (`commit.gpgsign`).")
+    if signed is None:
+        confirm("Le garde ne peut pas lire la valeur donnée à `commit.gpgsign` : elle peut désactiver la signature "
+                "des commits. Confirmer.")
+
+
+def may_be_signing_key(key: str) -> bool:
+    """Whether a key with a part the guard cannot read may designate `commit.gpgsign`."""
+    read = re.split("[" + re.escape("".join((*UNREAD_MARKS, *BRACES))) + "]", key, maxsplit=1)
+    return len(read) > 1 and SIGNING_KEY.startswith(read[0])
+
+
+def check_configuration(sub: str, settings: list[Setting]) -> None:
+    """Judge a command-line configuration: an alias, what a push sends, the signature of the commits it makes."""
+    if any(CONFIG_ALWAYS.match(key) or (sub == "push" and CONFIG_ON_PUSH.match(key)) for key, _ in settings):
         confirm("Une configuration de ligne de commande (`-c`, `--config-env`) définit un alias, une inclusion, un "
                 "dossier de hooks ou un réglage de push : elle change ce que git exécute ou envoie. Confirmer.")
+    for key, value in settings if sub in COMMITTING else ():
+        if key.lstrip("$") == SIGNING_KEY:  # a Bash `$'…'` string keeps its `$` here
+            if value is not None:  # without `=`, the key is true
+                check_signing_value(value)
+        elif may_be_signing_key(key):
+            check_signing_value(UNKNOWN)
 
 
 CONFIG_LONG = {**{option: "value" for option in CONFIG_VALUE_OPTIONS}, **{option: "flag" for option in CONFIG_FLAGS},
@@ -341,12 +380,15 @@ def judged_section(name: str) -> bool:
 def config_needs_confirmation(args: list[str]) -> bool:
     """Whether a `git config` command writes or renames to a judged key, or cannot be read.
 
+    A write of `commit.gpgsign` is judged by its value (`check_signing_value`), which may refuse the command.
     Options may stand anywhere among the arguments. The action is an option (`--add`, `--rename-section`…), the
     first argument in the subcommand form (`set`, `get`…), or in the historical form a read for one argument and a
-    write of the first one for more. Reads and deletions pass; an editor (`--edit`) may write any key.
+    write of the first one for more. Reads and deletions pass; an editor (`--edit`) may write any key. An option
+    whose attached value cannot be read (`--file=$X`) asks for confirmation, without hiding a refusal.
     """
     actions: list[str] = []
     positional: list[str] = []
+    unreadable = False
     args = without_redirections(args)
     index = 0
     while index < len(args):
@@ -358,28 +400,33 @@ def config_needs_confirmation(args: list[str]) -> bool:
         if not word.startswith("-") or word == "-":
             positional.append(word)
             continue
-        if any(mark in word for mark in UNREAD_MARKS):
-            return True
+        word, index = option_value(args, index - 1, True)  # an attached substitution may hold spaces
+        unreadable = unreadable or any(mark in word for mark in UNREAD_MARKS)
         if word.startswith("--"):
             name, equals, _ = word.partition("=")
             kinds = [config_option_kind(name)]
-            index += kinds[0] == "value" and not equals
+            value_follows = kinds[0] == "value" and not equals
         else:
             kinds = []
+            value_follows = False
             for position, letter in enumerate(word[1:], 1):
                 kinds.append(CONFIG_SHORT.get(f"-{letter}"))
                 if kinds[-1] == "value":
-                    index += position == len(word) - 1  # the value is the next word unless attached (`-f.git/x`)
+                    value_follows = position == len(word) - 1  # unless the value is attached (`-f.git/x`)
                     break
         if None in kinds:
             return True
+        if value_follows:
+            index = option_value(args, index, True)[1]
         actions += [kind for kind in kinds if kind not in ("value", "flag")]
     if not actions and positional[:1] and positional[0] in CONFIG_SUBCOMMANDS:
         actions, positional = [CONFIG_SUBCOMMANDS[positional[0]]], positional[1:]
     if len(set(actions)) > 1:
         return True
     action = actions[0] if actions else "write" if len(positional) > 1 else "read"
-    if action == "edit":
+    if action == "write" and len(positional) > 1 and positional[0].lower() == SIGNING_KEY:
+        check_signing_value(positional[1])
+    if unreadable or action == "edit":
         return True
     if action == "write":
         return bool(positional) and judged_key(positional[0])
@@ -402,7 +449,7 @@ def remote_push_url(args: list[str]) -> bool:
     return pushes and (sub == "set-url" or any(mark in sub for mark in UNREADABLE_KEY_MARKS))
 
 
-def check_git(sub: str, rest: list[str], words: list[str], settings: list[str], push: Place, shell: Place) -> None:
+def check_git(sub: str, rest: list[str], settings: list[Setting], push: Place, shell: Place) -> None:
     check_configuration(sub, settings)
     rest = full_options(sub, rest)
     if any(mark in sub for mark in (*UNREAD_MARKS, *BRACES)):
@@ -412,12 +459,14 @@ def check_git(sub: str, rest: list[str], words: list[str], settings: list[str], 
         check_git_push(rest, push, shell)
     elif (sub == "config" and config_needs_confirmation(rest)) or (sub == "remote" and remote_push_url(rest)):
         confirm("Une écriture de configuration git (`git config`, `git remote set-url --push`) définit un alias, une "
-                "inclusion, un dossier de hooks ou un réglage de push, ou le garde ne peut pas la lire : elle change "
-                "ce que git exécute ou envoie. Confirmer.")
-    elif sub in ("commit", "merge", "rebase", "cherry-pick", "revert", "pull"):
+                "inclusion, un dossier de hooks ou un réglage de push, renomme une section vers `commit`, ou le garde "
+                "ne peut pas la lire : elle change ce que git exécute, envoie ou signe. Confirmer.")
+    elif sub in COMMITTING:
         if "--no-verify" in rest or (sub == "commit" and "-n" in rest):
             permission("deny", "--no-verify refusé : les hooks ne se contournent pas.")
-        if any("commit.gpgsign=false" in a for a in words) or "--no-gpg-sign" in rest:
+        # The commands that `git rebase --exec` runs are read as text: a rebase takes no message that could quote it.
+        executed = sub == "rebase" and any(f"{SIGNING_KEY}=false" in argument.lower() for argument in rest)
+        if "--no-gpg-sign" in rest or executed:
             permission("deny", "Désactiver la signature des commits est refusé.")
     elif sub == "tag":
         if any(a in ("-d", "-f", "--delete", "--force") for a in rest) and any(RELEASE_TAG.match(a) for a in rest):
@@ -506,7 +555,7 @@ def check_command(command: str, cwd: str, powershell: bool) -> None:
                 sub, rest, target, settings = parse_git(git_words, None if moves else directory, msys)
                 target = None if redirected else target
                 shell = None if redirected else directory
-                check_git(sub, rest, git_words, settings, (target, fixed_branch(target, created, created_in)),
+                check_git(sub, rest, settings, (target, fixed_branch(target, created, created_in)),
                           (shell, fixed_branch(shell, created, created_in)))
             words = gh_form(words)
             check_gh(words)
