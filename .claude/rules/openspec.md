@@ -19,6 +19,7 @@ paths:
 - Dossier durable d'une capacité : `docs/architecture/diagrams/capacites/<capacité>.md` (vues, traçabilité, écarts), contrôlé par `python scripts/docs/check-capability-dossiers.py`. Toute exigence ajoutée par archivage à une capacité qui a un dossier doit y entrer, sinon le gate échoue.
 - Un changement garde le schéma de son `.openspec.yaml` ; les changements créés sous `spec-driven` y restent épinglés.
 - Un ADR n'est ni créé ni amendé pendant la **spécification** : il est nommé dans le design et planifié en tâche.
-- Les changements archivés (`openspec/changes/archive/`) sont de l'historique.
+- Les changements archivés (`openspec/changes/archive/`) sont de l'historique : leur prose ne se réécrit pas, leurs liens relatifs doivent mener à un fichier.
+- `openspec archive` descend le changement d'un niveau sans toucher à ses liens : dans le commit d'archivage, recalculer la cible de chaque lien relatif (un `../` de plus vers `docs/`), puis lancer `python scripts/docs/check-archived-change-links.py`. Dans un changement, citer un fichier par son chemin depuis la racine entre accents graves, sans lien, évite ce recalcul.
 - Valider avant de commiter : `openspec validate --all --strict` et `python scripts/docs/check-capability-dossiers.py`.
 - Skills disponibles : `openspec-explore`, `openspec-propose`, `openspec-new-change`, `openspec-continue-change`, `openspec-ff-change`, `openspec-apply-change`, `openspec-update-change`, `openspec-verify-change`, `openspec-sync-specs`, `openspec-archive-change`, `openspec-bulk-archive-change`, `openspec-onboard`. Vérifier un changement implémenté avant archivage : `openspec-verify-change`. Préparer un sprint d'audit : commande `/minos:sprint`.

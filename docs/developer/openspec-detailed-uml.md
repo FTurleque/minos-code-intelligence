@@ -111,7 +111,11 @@ python scripts/docs/check-capability-dossiers.py
 ```
 
 Une fois le changement implémenté : skill `openspec-verify-change`, puis archivage par `openspec archive <nom> -y` sur demande,
-puis mise à jour du dossier durable si la Clôture ne l'a pas déjà fait.
+puis mise à jour du dossier durable si la Clôture ne l'a pas déjà fait. L'archivage descend le changement d'un
+niveau sans toucher à ses liens : recalculer la cible de chaque lien relatif (`../../../docs/…` devient
+`../../../../docs/…`) dans le commit d'archivage, puis lancer `python scripts/docs/check-archived-change-links.py`,
+qui refuse un lien cassé. Citer un fichier par son chemin depuis la racine, entre accents graves et sans lien, évite
+ce recalcul.
 
 `python scripts/docs/check-capability-dossiers.py --report` imprime, pour chaque capacité, le nombre
 d'exigences et de scénarios et la présence d'un dossier.

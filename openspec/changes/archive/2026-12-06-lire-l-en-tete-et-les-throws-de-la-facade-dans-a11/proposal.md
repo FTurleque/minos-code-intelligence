@@ -2,7 +2,7 @@
 
 ## Why
 
-AUD-ARC-19 (audit du 15 novembre 2026, sprint 13, vérification [`ETAT-2026-11-29.md`](../../../docs/project/audits/2026-11-15/ETAT-2026-11-29.md)) : la règle A11 promet une façade `MinosApplication` sans type du moteur, mais elle ne lit ni la déclaration de la classe ni les clauses `throws`. Un type de `minos-engine` placé à l'un de ces deux endroits rouvre l'accès au moteur sans que le garde rougisse.
+AUD-ARC-19 (audit du 15 novembre 2026, sprint 13, vérification [`ETAT-2026-11-29.md`](../../../../docs/project/audits/2026-11-15/ETAT-2026-11-29.md)) : la règle A11 promet une façade `MinosApplication` sans type du moteur, mais elle ne lit ni la déclaration de la classe ni les clauses `throws`. Un type de `minos-engine` placé à l'un de ces deux endroits rouvre l'accès au moteur sans que le garde rougisse.
 
 ## What Changes
 
@@ -25,7 +25,7 @@ Aucune.
 
 ## Hors périmètre
 
-- Les limites de lecture déjà déclarées dans [`SUIVI.md`](../../../docs/project/audits/2026-11-15/SUIVI.md) : méthode héritée d'une interface, type membre hérité nommé sans import, identificateur contenant un caractère que le compilateur ignore.
+- Les limites de lecture déjà déclarées dans [`SUIVI.md`](../../../../docs/project/audits/2026-11-15/SUIVI.md) : méthode héritée d'une interface, type membre hérité nommé sans import, identificateur contenant un caractère que le compilateur ignore.
 - Le texte d'ARCH-0087 : la proposition tenue dans `SUIVI.md` est complétée, la décision reste au propriétaire.
 - Le `Builder` imbriqué, hors de la règle par conception.
 - AUD-QUA-13, AUD-QUA-14 (`aligner-la-documentation-courante-apres-le-sprint-12`) et AUD-SEC-16 (`fermer-les-contournements-des-garde-fous-d-agent`).
