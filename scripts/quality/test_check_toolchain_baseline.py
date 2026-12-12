@@ -505,7 +505,8 @@ class TemurinMentionTest(unittest.TestCase):
 
     def test_an_unrelated_number_after_temurin_alone_is_not_read(self):
         for written in ("Temurin, 25 images", "Temurin\n\n25 images", "Temurin 2029-12", "Temurin\n25 octobre 2026", "Temurin 25/12/2026",
-                        "Les images de Temurin\n1. Construire", "- Temurin\n- 25 images", "Temurin et Maven 3.9.16"):
+                        "Les images de Temurin\n1. Construire", "1. Installer Temurin\n2. Construire",
+                        "1. Installer Temurin\n2) Construire", "Temurin " + "*" * 40 + "25", "- Temurin\n- 25 images", "Temurin et Maven 3.9.16"):
             with self.subTest(written=written):
                 self.write(gate.STATUS, written + "\n")
                 self.assertEqual(([], 0), gate.check_temurin_mentions(self.root, "21"))

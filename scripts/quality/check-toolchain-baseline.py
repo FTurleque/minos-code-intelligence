@@ -113,8 +113,9 @@ a Dockerfile, and a stale `Temurin 25` stayed in the status and the roadmap unde
 What this rule does not prove: that prose outside the list is current. The list is closed on purpose: adding a document
 is a change of MAVEN_DOCUMENTS, and the dated records stay out. Nor does the rule read a major written before the word
 Temurin or without it (`Java N`, `JDK N (Temurin)`), behind another separator (a parenthesis, a table cell, a range
-`21-N`, `21 -> N`), or as the second version of a list when it carries its patch level (`21.0.1 ou N.0.1`). A bare count
-joined to the major (`Temurin 21 et 12 images`) is refused as a major: reword it.
+`21-N`, `21 -> N`) or another word than JDK and JRE (`Temurin LTS N`), or as the second version of a list when it
+carries its patch level (`21.0.1 ou N.0.1`). A bare count joined to the major (`Temurin 21 et 12 images`) is refused as
+a major: reword it.
 
 Self-test: scripts/quality/test_check_toolchain_baseline.py.
 """
@@ -700,9 +701,10 @@ def check_maven_mentions(root: Path) -> tuple[list[str], int]:
 
 
 # What may stand between the word Temurin and a major: bold or code marks, blanks, at most one line break (inside a
-# quotation or not, never into a numbered list).
-MARKS = r"[*_`]*"
-BLANKS = r"[^\S\n]*(?:\n[^\S\n]*(?!1[.)]\s)(?:>[^\S\n]*)*)?"
+# quotation or not, never into the next item of a numbered list up to 9). The marks are bounded: adjacent unbounded runs
+# would make a long row of `*` take a time that grows with a power of its length.
+MARKS = r"[*_`]{0,4}"
+BLANKS = r"[^\S\n]*(?:\n[^\S\n]*(?!\d[.)]\s)(?:>[^\S\n]*)*)?"
 GAP = rf"{MARKS}(?:-|{BLANKS}){MARKS}"
 KIND = rf"(?:(?:JDK|JRE){GAP})?"
 # What tells that a number is no major: a longer number, a date, a month, a duration, bits or a percentage. `may` and

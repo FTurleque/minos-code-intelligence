@@ -21,7 +21,7 @@ Dans la liste fermée `MAVEN_DOCUMENTS` de `check-toolchain-baseline.py`, tout m
 - **THEN** chaque cas est refusé pour le seul majeur 25
 
 #### Scenario: Nombre sans rapport
-- **GIVEN** l'auto-test du gate, avec « Temurin 21, 25 octobre 2026 », « Temurin 21 et 12 mois », « Temurin 21, 24.04 », « Temurin 21, Maven 3.9.16 » et un nombre séparé de « Temurin » par une ligne vide
+- **GIVEN** l'auto-test du gate, avec « Temurin 21, 25 octobre 2026 », « Temurin 21 et 12 mois », « Temurin 21, 24.04 », « Temurin 21, Maven 3.9.16 », « Temurin » suivi du numéro de l'élément suivant d'une liste, et un nombre séparé de « Temurin » par une ligne vide
 - **WHEN** le même auto-test est exécuté
 - **THEN** aucun de ces nombres n'est lu comme un majeur
 
