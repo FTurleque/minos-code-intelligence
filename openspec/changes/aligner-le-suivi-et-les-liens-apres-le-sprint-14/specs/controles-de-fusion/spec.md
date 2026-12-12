@@ -14,6 +14,11 @@ Dans les fichiers Markdown de `openspec/changes/archive/`, la cible de tout lien
 - **WHEN** le gate est exécuté, sous Windows comme sous Linux
 - **THEN** il se termine avec le code 1
 
+#### Scenario: Cible séparée par des barres obliques inverses
+- **GIVEN** un lien archivé vers un fichier existant, écrit avec `\` au lieu de `/`
+- **WHEN** le gate est exécuté, sous Windows comme sous Linux
+- **THEN** il se termine avec le code 1
+
 #### Scenario: Cible hors du dépôt
 - **GIVEN** un lien archivé dont les `..` remontent au-dessus de la racine du dépôt
 - **WHEN** le gate est exécuté

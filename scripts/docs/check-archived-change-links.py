@@ -7,7 +7,7 @@ Markdown file under `openspec/changes/archive/`:
 
 1. The target of every relative link (inline link, image, reference definition) names an existing file or directory
    of the repository, case included: the verdict is the same on Windows and Linux. A target that starts with `/` is
-   read from the repository root, as GitHub does.
+   read from the repository root, as GitHub does. Only `/` separates directories.
 2. Fenced code blocks, code spans, URLs and pure anchors (`#section`) are not relative links.
 3. A link whose target is gone for good is tolerated only by an entry of TOLERATED_LINKS with its reason; an entry
    without a reason, or that matches no broken link, is refused: the list only shrinks.
@@ -23,10 +23,11 @@ Self-test: scripts/docs/test_check_archived_change_links.py.
 from __future__ import annotations
 
 import os
+import posixpath
 import re
 import sys
 from collections.abc import Iterator, Mapping
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from urllib.parse import unquote
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "quality"))
@@ -39,22 +40,25 @@ CI_STEPS = ("scripts/docs/check-archived-change-links.py", "scripts/docs/test_ch
 # (file relative to the repository root, link target as written) -> why the target is gone.
 TOLERATED_LINKS: dict[tuple[str, str], str] = {}
 
-FENCE = re.compile(r"^[\s>]*(?:[-*+]\s+)?(`{3,}|~{3,})(.*)$")
+# An opening fence, possibly the first line of a list item. Backticks after the fence make it a code span instead.
+FENCE = re.compile(r"^[\s>]*(?:(?:[-*+]|\d+[.)])\s+)*(`{3,}(?=[^`]*$)|~{3,})")
 CODE_SPAN = re.compile(r"(?<!`)(`+)(?!`).+?(?<!`)\1(?!`)")
 INLINE_LINK = re.compile(r"\]\(\s*(<[^>]*>|[^)\s]+)")
-REFERENCE_DEFINITION = re.compile(r"^\s{0,3}\[[^\]]+\]:\s*(<[^>]*>|\S+)")
-NOT_RELATIVE = re.compile(r"^(?:[A-Za-z][A-Za-z0-9+.-]*:|//|#)")
+# Only a title may follow the target; `[^1]: ...` is a footnote.
+REFERENCE_DEFINITION = re.compile(r"""^\s{0,3}\[[^\]^][^\]]*\]:\s*(<[^>]*>|\S+)\s*(?:["'(].*)?$""")
+# `design.md:42` and `C:/x` look like a URL scheme; they are broken links, not URLs.
+NOT_RELATIVE = re.compile(r"^(?:[A-Za-z][A-Za-z0-9+-]+:|//|#)")
 
 
 def text_lines(text: str) -> Iterator[tuple[int, str]]:
     """Numbered lines outside the fenced code blocks, with the code spans blanked."""
     fence = ""
     for number, line in enumerate(text.splitlines(), start=1):
-        match = FENCE.match(line)
         if fence:
-            if match and match.group(1).startswith(fence) and not match.group(2).strip():
+            content = line.strip(" \t>")
+            if content.startswith(fence) and not content.strip(fence[0]):
                 fence = ""
-        elif match:
+        elif match := FENCE.match(line):
             fence = match.group(1)
         else:
             yield number, CODE_SPAN.sub("code", line)
@@ -74,11 +78,12 @@ def relative_links(text: str) -> list[tuple[int, str]]:
 def target_exists(root: Path, directory: Path, target: str) -> bool:
     """Whether ``target``, written in a file of ``directory``, names a path of the repository, case included."""
     file_part = unquote(target.split("#", 1)[0])
-    base = root if file_part.startswith("/") else directory
-    relative = os.path.relpath(os.path.normpath(base / file_part.lstrip("/")), root)
+    base = "" if file_part.startswith("/") else directory.relative_to(root).as_posix()
+    # POSIX rules on every system: a backslash is not a separator, so `..\docs` is refused on Windows too.
+    relative = posixpath.normpath(posixpath.join(base, file_part.lstrip("/")))
     current = root
     # A `..` left by a target above the root is in no listing, so it is refused like any missing name.
-    for part in Path(relative).parts:
+    for part in PurePosixPath(relative).parts:
         if not current.is_dir() or part not in os.listdir(current):
             return False
         current /= part

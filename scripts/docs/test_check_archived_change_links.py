@@ -66,6 +66,7 @@ class CheckArchivedChangeLinksTest(unittest.TestCase):
         failures = self.run_gate("[x](../../../../docs/absent.md)\n")
         self.assertEqual(1, len(failures), failures)
         self.assertNotIn("write `", failures[0])
+        self.assert_refused(f"[x]({TARGET}/absent.md)\n", "SUIVI.md/absent.md")
 
     def test_every_broken_link_of_a_line_is_reported(self):
         self.assertEqual(2, len(self.run_gate("[a](a.md) puis [b](b.md)\n")))
@@ -77,12 +78,20 @@ class CheckArchivedChangeLinksTest(unittest.TestCase):
     def test_a_target_above_the_repository_is_refused(self):
         self.assert_refused("[x](../../../../../)\n", "`../../../../../`")
 
+    def test_a_backslash_is_not_a_separator(self):
+        self.assert_refused("[x](..\\..\\..\\..\\docs\\SUIVI.md)\n", "SUIVI.md")
+        self.assert_refused("[x](..%5C..%5C..%5C..%5Cdocs%5CSUIVI.md)\n", "SUIVI.md")
+
+    def test_the_root_of_the_repository_is_a_valid_target(self):
+        self.assertEqual([], self.run_gate("[x](../../../../) [y](/)\n"))
+
     def test_a_target_from_the_root_is_read_from_the_repository(self):
         self.assertEqual([], self.run_gate("[x](/docs/SUIVI.md)\n"))
         self.assert_refused("[x](/docs/absent.md)\n", "`/docs/absent.md`")
 
     def test_a_reference_definition_and_an_image_are_read(self):
         self.assert_refused("[ref]: absent.md\n", "absent.md")
+        self.assert_refused('[ref]: absent.md "titre"\n', "`absent.md`")
         self.assert_refused("![schema](absent.png)\n", "absent.png")
 
     def test_a_percent_encoded_target_is_decoded(self):
@@ -96,16 +105,32 @@ class CheckArchivedChangeLinksTest(unittest.TestCase):
 
     def test_code_blocks_and_code_spans_are_not_links(self):
         self.assertEqual([], self.run_gate("```md\n[x](absent.md)\n```\n~~~\n```\n[x](absent.md)\n~~~\n"
+                                           "```\n```sh\n[x](absent.md)\n```\n"
                                            "`[x](absent.md)` et ``a ` [x](absent.md)``\n"))
 
     def test_a_link_after_a_closed_code_block_or_span_is_read(self):
         self.assert_refused("```\ncode\n```\n`code` [x](absent.md) `code`\n", f"{PROPOSAL}:4:")
+
+    def test_a_code_block_of_a_list_item_ends_at_its_own_fence(self):
+        for marker in ("-", "1.", "2)", "- 1."):
+            with self.subTest(marker=marker):
+                self.assert_refused(f"{marker} ```sh\n   [x](absent.md)\n   - ```\n   ```\n[y](absent.md)\n", f"{PROPOSAL}:5:")
+
+    def test_a_code_span_of_three_backticks_does_not_open_a_block(self):
+        self.assert_refused("```code``` puis\n[x](absent.md)\n", f"{PROPOSAL}:2:")
 
     def test_a_link_whose_label_is_code_is_read(self):
         self.assert_refused("[`SUIVI.md`](absent.md)\n", "absent.md")
 
     def test_urls_and_pure_anchors_are_ignored(self):
         self.assertEqual([], self.run_gate("[a](https://example.org/x.md) [b](#section) [c](mailto:x@example.org)\n"))
+
+    def test_a_file_with_a_line_number_or_a_drive_is_not_a_url(self):
+        self.assert_refused("[x](design.md:42)\n", "`design.md:42`")
+        self.assert_refused("[x](C:/docs/SUIVI.md)\n", "`C:/docs/SUIVI.md`")
+
+    def test_a_footnote_and_a_bracketed_word_before_a_sentence_are_not_definitions(self):
+        self.assertEqual([], self.run_gate("[^1]: note\n\n[Existant]: lu dans le code\n"))
 
     # Rule 3: the tolerance list is a ratchet
 

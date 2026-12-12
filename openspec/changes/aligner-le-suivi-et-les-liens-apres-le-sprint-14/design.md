@@ -47,7 +47,7 @@ Mesure des liens relatifs de `openspec/changes/archive/` (879 fichiers Markdown,
 
 **D1 — Corriger tous les liens, cible seule, et tenir par un gate.** [Décision] Retenue par le propriétaire le 2026-12-12. La prose et les libellés ne changent pas. Les liens cités de `forcer-guava-…` et d'`aligner-la-prose-…` mènent au même ADR que leur libellé nomme, depuis le fichier archivé. Aucune cible n'a disparu : la liste de tolérance naît vide.
 
-**D2 — Un gate à part, `scripts/docs/check-archived-change-links.py`.** [Décision] Alternative écartée : étendre `check-capability-dossiers.py`, dont l'objet (dossiers et spécifications) et l'expression de lien (sans retrait du code) diffèrent. Le gate réutilise `gate_cli.py` (racine en paramètre, rapport, câblage au job `invariants`). Il compare la casse composant par composant, pour un verdict identique sous Windows et Linux. Quand la même cible précédée d'un `../` existe, le message la propose : c'est le cas de l'archivage.
+**D2 — Un gate à part, `scripts/docs/check-archived-change-links.py`.** [Décision] Alternative écartée : étendre `check-capability-dossiers.py`, dont l'objet (dossiers et spécifications) et l'expression de lien (sans retrait du code) diffèrent. Le gate réutilise `gate_cli.py` (racine en paramètre, rapport, câblage au job `invariants`). Il compare la casse composant par composant et n'admet que `/` comme séparateur, pour un verdict identique sous Windows et Linux. Quand la même cible précédée d'un `../` existe, le message la propose : c'est le cas de l'archivage.
 
 **D3 — Retirer les versions plutôt que les corriger.** [Décision] Une version recopiée dérive à chaque montée ; le POM fait foi. Tenue par la commande du scénario, sans gate, comme les décomptes d'auto-test des documents d'état.
 
@@ -65,8 +65,9 @@ Ce que le gate ne prouve pas : qu'une ancre existe, que la cible dit ce que le l
 |---|---|---|---|---|
 | controles-de-fusion › Les liens relatifs des changements archivés mènent à un fichier du dépôt | Archivage sans recalcul de la profondeur | D1, D2 | 1.1, 1.2 | `test_check_archived_change_links.py` : `test_an_archiving_without_depth_recomputation_is_refused_with_the_right_target` |
 | idem | Cible qui ne diffère que par la casse | D2 | 1.1, 1.2 | `test_a_target_in_another_case_is_refused` (constaté sous Windows ; Linux par le job `invariants`) |
+| idem | Cible séparée par des barres obliques inverses | D2 | 1.1, 1.2 | `test_a_backslash_is_not_a_separator` |
 | idem | Cible hors du dépôt | D2 | 1.1, 1.2 | `test_a_target_above_the_repository_is_refused` |
-| idem | Texte qui n'est pas un lien relatif | D2 | 1.1, 1.2 | `test_code_blocks_and_code_spans_are_not_links`, `test_urls_and_pure_anchors_are_ignored` |
+| idem | Texte qui n'est pas un lien relatif | D2 | 1.1, 1.2 | `test_code_blocks_and_code_spans_are_not_links`, `test_a_code_block_of_a_list_item_ends_at_its_own_fence`, `test_urls_and_pure_anchors_are_ignored` |
 | idem | Archives absentes | D2 | 1.1, 1.2 | `test_a_missing_or_empty_archive_is_refused` |
 | idem | Dépôt réel | D1 | 1.3, 1.4 | `check-archived-change-links.py` (code 0) ; `test_the_archives_of_the_repository_hold_no_broken_link` |
 | controles-de-fusion › Un lien archivé sans cible n'est toléré que par une liste nominative | Lien toléré | D1, D2 | 1.1, 1.2 | `test_a_tolerated_link_is_accepted_in_its_file_only` |
