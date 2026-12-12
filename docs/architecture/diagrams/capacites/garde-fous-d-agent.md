@@ -7,7 +7,7 @@ Spec de référence : [openspec/specs/garde-fous-d-agent/spec.md](../../../../op
 
 [Exigence] Les hooks de Claude Code versionnés dans `.claude/hooks/` refusent ou font confirmer, avant leur
 exécution, les commandes `git` et `gh` dangereuses lancées par l'agent en Bash ou en PowerShell (push qui met à
-jour `main`, push forcé, `--no-verify`, `gh pr merge --admin`, modification d'une release ou d'un tag `vX.Y.Z`,
+jour `main`, push forcé, `--no-verify`, signature désactivée, `gh pr merge --admin`, modification d'une release ou d'un tag `vX.Y.Z`,
 configuration qui redirige git) et les écritures, par un outil d'édition, des réglages et des hooks de l'agent.
 Le garde lit la commande écrite, sans l'interpréter : il énumère ce qu'il juge et déclare tout le reste non
 suivi. Acteurs : l'agent qui propose une commande ou une écriture, Claude Code qui appelle le hook
@@ -26,7 +26,8 @@ sont reconnus quelle que soit l'écriture du programme », « Un programme varia
 `git push` », « Une sous-commande de git illisible demande confirmation », « Une configuration de ligne de
 commande qui redirige git demande confirmation », « Un refus l'emporte sur une demande de confirmation », « Une
 écriture de configuration git qui redirige git demande confirmation », « Une configuration git passée par
-l'environnement demande confirmation »
+l'environnement demande confirmation », « Une configuration git qui désactive la signature des commits est
+refusée »
 
 ```mermaid
 flowchart TD
@@ -45,9 +46,9 @@ flowchart TD
   CFG -->|non| SUB
   KEEP2 --> SUB{"sous-commande lisible ?"}
   SUB -->|non| KEEP3["confirmation retenue"] --> NEXT
-  SUB -->|oui| RULE{"règle de refus atteinte ? push vers main, motif ou accolades en destination, destination illisible, branche source main ou illisible, push forcé, --no-verify, --admin, release, tag vX.Y.Z"}
+  SUB -->|oui| RULE{"règle de refus atteinte ? push vers main, motif ou accolades en destination, destination illisible, branche source main ou illisible, push forcé, --no-verify, commit.gpgsign à une valeur fausse (-c ou git config), --admin, release, tag vX.Y.Z"}
   RULE -->|oui| DENY["deny : arrêt immédiat, même après une confirmation retenue"]
-  RULE -->|non| CONF{"cas à confirmer ? reset --hard, clean -f, --force-with-lease, écriture git config d'une clé jugée, remote set-url --push"}
+  RULE -->|non| CONF{"cas à confirmer ? reset --hard, clean -f, --force-with-lease, écriture git config d'une clé jugée, valeur illisible de commit.gpgsign, remote set-url --push"}
   CONF -->|oui| KEEP4["confirmation retenue"] --> NEXT
   CONF -->|non| NEXT
 ```
@@ -78,6 +79,7 @@ les réglages de l'agent. Les deux hooks sont branchés par `.claude/settings.js
 | Les marketplaces de plugins d'agent sont épinglés par commit | tous | — | `scripts/quality/test_check_agent_plugins.py#test_a_marketplace_without_ref_is_refused`, `scripts/quality/test_check_agent_plugins.py#test_a_marketplace_on_an_abbreviated_sha_is_refused`, `scripts/quality/test_check_agent_plugins.py#test_an_invalid_json_settings_file_fails`, `scripts/quality/test_check_agent_plugins.py#test_a_git_marketplace_pinned_by_sha_passes`, `scripts/quality/check-agent-plugins.py` (dépôt réel) | couverte |
 | Chaque plugin d'agent activé est déclaré et documenté | tous | — | `scripts/quality/test_check_agent_plugins.py#test_a_plugin_of_an_undeclared_marketplace_is_refused`, `scripts/quality/test_check_agent_plugins.py#test_a_non_boolean_value_is_refused`, `scripts/quality/test_check_agent_plugins.py#test_a_plugin_missing_from_supply_chain_is_refused`, `scripts/quality/test_check_agent_plugins.py#test_a_disabled_plugin_needs_no_documentation` | couverte |
 | La chaîne d'approvisionnement décrit les plugins d'agent | section relevée par commande (`git grep`), sans gate sur son contenu ; chargement réel depuis le commit épinglé constaté par `/plugin` le 2026-12-06 (tâche 2.4) | — | `docs/developer/supply-chain.md`, `docs/developer/ai-configuration.md`, `scripts/quality/check-agent-plugins.py` (noms des plugins dans les deux pages) | partielle |
+| Une configuration git qui désactive la signature des commits est refusée | tous, en Bash et en PowerShell, rejoués en CRLF | V1 | `scripts/quality/test_guard_bash_hook.py#test_a_configuration_that_turns_commit_signing_off_is_refused`, `scripts/quality/test_guard_bash_hook.py#SIGNING_TURNED_OFF`, `scripts/quality/test_guard_bash_hook.py#SIGNING_UNREADABLE`, `scripts/quality/test_guard_bash_hook.py#SIGNING_KEPT`, `scripts/quality/test_guard_bash_hook.py#test_the_guard_and_git_read_the_same_boolean` | couverte |
 
 Les deux auto-tests tournent dans le job `invariants` de `pr-ci.yml`, sous Linux. Ils envoient des événements
 JSON au hook sur des dépôts temporaires : aucune commande jugée n'est exécutée.

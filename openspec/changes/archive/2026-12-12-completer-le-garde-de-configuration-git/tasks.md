@@ -32,7 +32,7 @@
   - Preuve : chaque décision de la colonne « Attendue » est obtenue, en Bash et en PowerShell.
 - [x] 5.2 `openspec validate --all --strict`, `python scripts/docs/check-capability-dossiers.py`, `check-ci-wiring.py`, `python .claude/scripts/run_gates.py --fast` et `archgate check`
   - Preuve : 24 éléments valides, 23 dossiers cohérents, câblage CI conforme, 31/31 gates, 11/11 règles Archgate.
-- [ ] 5.3 Archiver le changement après fusion : lignes de traçabilité et diagramme du dossier `docs/architecture/diagrams/capacites/garde-fous-d-agent.md`, lignes AUD-SEC-19 et AUD-TST-17 de `docs/project/audits/2026-11-15/SUIVI.md`, puis `check-capability-dossiers.py`
+- [x] 5.3 Archiver le changement après fusion : lignes de traçabilité et diagramme du dossier `docs/architecture/diagrams/capacites/garde-fous-d-agent.md`, lignes AUD-SEC-19 et AUD-TST-17 de `docs/project/audits/2026-11-15/SUIVI.md`, puis `check-capability-dossiers.py`
 
 ## Workflow follow-up
 
