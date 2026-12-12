@@ -2,6 +2,10 @@
 
 Suivi de la correction des constats de [`findings.md`](findings.md), dans l'ordre de [`sprints.md`](sprints.md). Une ligne par constat ; la preuve d'une fermeture est une commande ou une assertion de test, pas « la CI est verte ».
 
+## État au 2026-12-12
+
+Les sprints 1 à 14 sont fusionnés et archivés. La vérification du 06/12 ([`ETAT-2026-12-06.md`](ETAT-2026-12-06.md), commit `bf4ecbb0`) compte 84 constats fermés sur 91 et sept ouverts, tous Faibles, rangés dans le sprint 15. Quatre changements les traitent ; ils sont implémentés et en attente de fusion (section « Sprint 15 »). Les statuts de `findings.json` sont ceux de l'auditeur : ils restent « Ouvert » jusqu'à sa prochaine vérification.
+
 ## État au 2026-12-06
 
 Les quatorze sprints sont fusionnés et archivés. Sprint 14 : les sept constats sont traités, six par les PR #866, #867, #868 et #872 (épinglage des plugins d'agent, AUD-SEC-17), AUD-QUA-15 par la PR de spécification #863 ; leurs quatre changements sont archivés le 2026-12-06. Le 2026-12-06, le propriétaire constate le chargement des trois plugins depuis leurs commits épinglés (tâche 2.4) et la demande de confirmation à l'édition des hooks de l'agent (tâche 5.3 du sprint 13) ; ARCH-0087 reçoit les compléments de « Compliance and Enforcement » et de « Mise en œuvre » des sprints 11 à 14 (D5 option a). Restent des tâches manuelles (section « Tâches manuelles »). Hors constat, une dérogation OSV à l'avis GHSA-c6wh-w8c3-cv3g sur `glob` de scip-python court jusqu'au 2027-01-15 (PR #869).
@@ -307,7 +311,7 @@ Sept constats de la vérification du 02/12 ([`ETAT-2026-12-02.md`](ETAT-2026-12-
 |---|---|---|---|
 | AUD-SEC-17 | `epingler-les-plugins-d-agent` | Fait (PR #872) ; archivé ; 2.4 constatée par le propriétaire le 2026-12-06 (`/plugin`). Claude Code du poste : 2.1.335 (application de bureau), 2.1.337 (CLI) ; les trois plugins ont une source relative, aucun n'est retiré ; la distribution Archgate remplace son commit à chaque publication (écart E4 du dossier `garde-fous-d-agent.md`) | `enabledPlugins` n'accepte qu'un booléen : on épingle le marketplace, dont le commit épingle les plugins à source relative. Un `ref` égal à un SHA exige Claude Code 2.1.324, le poste a 2.1.292. `/.claude/` est déjà dans `CODEOWNERS`. La source du plugin Archgate n'est pas lue. |
 | AUD-SEC-18 | `confirmer-les-ecritures-de-configuration-git` | Fait (PR #868) ; archivé | Passent aussi `git config core.hooksPath`, `--global`, `--add`, `git config set`, `--rename-section`, `git remote set-url --push`, `GIT_CONFIG_PARAMETERS`, `env`, `export NOM`, `declare -x`, `$env:` et `Set-Item env:` en PowerShell. Confirmer tout `git config` gênerait `user.*` : la clé écrite est jugée, comme pour `-c` ; une clé sans point ou une option inconnue demande confirmation. `HOME=` et `XDG_CONFIG_HOME=` restent déclarés non suivis. |
-| AUD-ARC-20 | `refuser-la-superclasse-et-eprouver-les-throws-de-la-facade` | Fait (PR #867) ; archivé | Une interface du même module à méthode `default` passe aussi (limite déclarée) : liste fermée des types de `implements`. Exiger `final` ne ferme aucune fuite. |
+| AUD-ARC-20 | `refuser-la-superclasse-et-eprouver-les-throws-de-la-facade` | Fait (PR #867) ; archivé | Au commit de la spécification, une interface du même module à méthode `default` passait aussi ; la liste fermée des types de `implements` (`FACADE_SUPERTYPES`) la refuse. Cette liste est lue par nom simple : une interface d'un autre package nommée comme l'un de ses types passe encore (réserve de la vérification du 06/12). Exiger `final` ne ferme aucune fuite. |
 | AUD-TST-16 | idem | Fait (PR #867) ; archivé | Le mutant 6 est équivalent tant que les annotations sont retirées avant lecture. Les cas ajoutés passent au HEAD : le rouge est celui des mutants rejoués en copie. Une parenthèse non refermée dans les paramètres échoue avant la lecture des `throws`, et `CommitUncertainException` manque au moteur temporaire : les cas sont écrits en conséquence. |
 | AUD-QUA-15 | aucun | Fait par la PR de spécification du sprint 14 | Section « Sprint 13 » réécrite, « État au 2026-12-02 » ajouté ; restes nommés (7.4 constatée verte, 5.3, archivage, `design.md:94`, ARCH-0087). |
 | AUD-QUA-16 | `aligner-la-documentation-courante-apres-le-sprint-13` | Fait (PR #866) ; archivé | La règle 14 de `check-toolchain-baseline.py` tient déjà les versions de Maven des mêmes documents : une règle 15 sur le majeur de Temurin la suit. |
@@ -334,9 +338,40 @@ Sept constats de la vérification du 02/12 ([`ETAT-2026-12-02.md`](ETAT-2026-12-
 | AUD-QUA-16 | D1 : règle 15 de `check-toolchain-baseline.py`, ou correction seule | Règle 15 |
 | AUD-QUA-17 | D2 : notes 1.1.0 et 1.2.0 courtes, ou absence assumée | Notes courtes |
 
-**Hors constat.** La PR #869 déroge, jusqu'au 2027-01-15, à l'avis GHSA-c6wh-w8c3-cv3g sur `glob` 7.2.3, verrouillé pour scip-python : publié le 2026-12-04, il faisait échouer `osv-scan` sur toute PR, et sa correction change de version majeure sous scip-python (raison et échéance dans `docs/developer/supply-chain.md`). Trois inexactitudes relevées dans `docs/user/java-api.md` ne sont pas corrigées : la colonne « Ancien package » de la table des codecs donne un état jamais publié (en 1.2.0 : `com.minos.store`, `com.minos.registry`) ; `providerCatalog()` et `scipArtifactImporter()` ne sont pas publics en 1.2.0 ; la section NEXUS décrit `MinosApplication.knowledgeExport()`, postérieur au tag `v1.3.0`.
+**Hors constat.** La PR #869 déroge, jusqu'au 2027-01-15, à l'avis GHSA-c6wh-w8c3-cv3g sur `glob` 7.2.3, verrouillé pour scip-python : publié le 2026-12-04, il faisait échouer `osv-scan` sur toute PR, et sa correction change de version majeure sous scip-python (raison et échéance dans `docs/developer/supply-chain.md`). Trois inexactitudes relevées dans `docs/user/java-api.md` sont corrigées par la PR #871 (2026-12-06) : la table des codecs donne les packages de la 1.2.0 (`com.minos.store`, `com.minos.registry`) ; `providerCatalog()` et `scipArtifactImporter()`, jamais publics en 1.2.0, ne figurent plus parmi les accesseurs retirés ; la section NEXUS décrit `KnowledgeExportUseCase.of(application)`, présent au tag `v1.3.0`, au lieu de `MinosApplication.knowledgeExport()`, qui lui est postérieur.
 
 **Tâches manuelles.** Faites le 2026-12-06 : chargement des trois plugins depuis les commits épinglés constaté par `/plugin` (tâche 2.4 d'`epingler-…`) ; texte d'ARCH-0087 appliqué.
+
+## Sprint 15 — Reprises de la vérification du 06/12 (implémenté, en attente de fusion le 2026-12-12)
+
+Sept constats Faibles de la vérification du 06/12 ([`ETAT-2026-12-06.md`](ETAT-2026-12-06.md)), au commit `bf4ecbb0`, relus au HEAD `ab708c62` et traités par quatre changements, chacun sur sa branche. Aucun n'est fusionné : les numéros de PR et l'archivage s'ajoutent ici après la fusion.
+
+| Constat | Changement OpenSpec | Statut | Écart constaté à l'analyse |
+|---|---|---|---|
+| AUD-SEC-19 | `completer-le-garde-de-configuration-git` | Implémenté, en attente de fusion | `mkdir` et `md` acceptent aussi `-Name` sur `Env:` ; la forme `-c` ne reconnaissait que le texte `commit.gpgsign=false`, pas les autres valeurs que git tient pour fausses. |
+| AUD-TST-17 (garde git) | idem | Implémenté, en attente de fusion | Deux mutants : option inconnue et actions contradictoires de `git config`. |
+| AUD-TST-17 (façade) | `eprouver-la-lecture-des-supertypes-de-la-facade` | Implémenté, en attente de fusion | Sept mutants de la lecture des supertypes, tous du côté du sur-refus. |
+| AUD-QUA-18 | `aligner-le-suivi-et-les-liens-apres-le-sprint-14` | Implémenté, en attente de fusion | La ligne d'AUD-ARC-20 du sprint 14 laissait aussi croire qu'une interface du module à méthode `default` passe A11. |
+| AUD-QUA-19 | idem | Implémenté, en attente de fusion | Jackson, JGit, les liaisons SCIP et le SDK MCP avaient dérivé comme le pilote PostgreSQL, dans trois vues arc42 : toutes ces versions sont retirées au profit des POM. |
+| AUD-QUA-20 | idem | Implémenté, en attente de fusion | Quinze liens cassés sur dix-huit dans les archives, et non douze sur quinze ; aucune cible n'a disparu, la liste de tolérance du gate est vide. |
+| AUD-QUA-21 | `comparer-les-greffons-gradle-au-verrou` | Implémenté, en attente de fusion | La liste fermée de documents de la règle 15 est conservée et déclarée. |
+| AUD-DEP-19 | idem | Implémenté, en attente de fusion | La comparaison porte sur la déclaration, le verrou du script de build et les sommes ; les sommes SpotBugs 6.5.12 et 6.5.13 sont sans objet. |
+
+**Découpage.** Quatre changements fusionnables seuls : garde de configuration git, auto-tests de la façade, règles 11 et 15 de `check-toolchain-baseline.py`, documentation et liens. AUD-TST-17 se partage entre les deux premiers, selon le garde touché.
+
+**Recouvrements.** `docs/developer/quality-gates.md` est modifié par plusieurs changements, dans des sections distinctes : le second fusionné se met à jour sur le premier. Le gate des liens archivés s'applique à l'archivage des quatre changements : leurs artefacts citent les fichiers d'audit par leur chemin, sans lien relatif.
+
+**ADR.** `aligner-le-suivi-…` n'en crée ni n'en amende aucun.
+
+**Décisions du propriétaire (le 2026-12-12).**
+
+| Constat | Question | Décision |
+|---|---|---|
+| AUD-SEC-19 | Écriture de configuration qui désactive la signature : confirmation, refus ou limite déclarée | Refus (`deny`) |
+| AUD-QUA-20 | Corriger les huit liens relevés, ou tous les liens cassés des archives, avec ou sans gate | Tous les liens, et un gate qui refuse un lien cassé |
+| AUD-QUA-18 | Verser au dépôt les fichiers de la vérification du 06/12 | Oui, dans la branche d'`aligner-le-suivi-…` |
+
+**Restes.** Fusion et archivage des quatre changements, puis statuts de ce tableau. Les tâches manuelles des sprints précédents sont inchangées (section « Tâches manuelles »).
 
 ## Recouvrements entre changements
 
