@@ -94,15 +94,15 @@ Qualifiée pour les formes énumérées dans les exigences, en Bash et en PowerS
 
 | Exigence (capacité › titre) | Scénario | Conception ou diagramme | Tâche | Test ou preuve |
 |---|---|---|---|---|
-| garde-fous-d-agent › Une configuration git qui désactive la signature des commits est refusée | Écriture d'une valeur fausse | D1 | 1.1, 1.2 | à écrire |
-| idem | Valeur fausse en ligne de commande | D2 | 1.1, 1.2 | à écrire |
-| idem | Valeur ou clé illisible | D1, D2 | 1.1, 1.2 | à écrire |
-| idem | Valeur vraie, lecture et suppression | D1 | 1.1, 1.2 | à écrire |
-| idem | Confirmation et refus dans la même commande | D1 | 1.1, 1.2 | à écrire |
-| idem | Mêmes valeurs fausses que git | D2 | 1.1, 1.2 | à écrire |
-| garde-fous-d-agent › Une écriture de configuration git qui redirige git demande confirmation | Option inconnue ou actions contradictoires sur une clé non jugée | D5 | 3.1 | à écrire |
+| garde-fous-d-agent › Une configuration git qui désactive la signature des commits est refusée | Écriture d'une valeur fausse | D1 | 1.1, 1.2 | `test_a_configuration_that_turns_commit_signing_off_is_refused` (`CommandShapeTest`, `PowerShellMainFolderOnMainTest`, rejoué en CRLF), constante `SIGNING_TURNED_OFF` |
+| idem | Valeur fausse en ligne de commande | D2 | 1.1, 1.2 | idem, constantes `SIGNING_TURNED_OFF` et `SIGNING_KEPT` |
+| idem | Valeur ou clé illisible | D1, D2 | 1.1, 1.2 | idem, constante `SIGNING_UNREADABLE` |
+| idem | Valeur vraie, lecture et suppression | D1 | 1.1, 1.2 | idem, constante `SIGNING_KEPT` |
+| idem | Confirmation et refus dans la même commande | D1 | 1.1, 1.2 | idem, constante `SIGNING_TURNED_OFF` (les deux ordres) |
+| idem | Mêmes valeurs fausses que git | D2 | 1.1, 1.2 | `test_the_guard_and_git_read_the_same_boolean` (`BooleanReadingTest`), constante `BOOLEAN_VALUES` |
+| garde-fous-d-agent › Une écriture de configuration git qui redirige git demande confirmation | Option inconnue ou actions contradictoires sur une clé non jugée | D5 | 3.1 | `test_a_configuration_write_that_redirects_git_asks_for_confirmation`, constante `CONFIGURATION_UNREADABLE_WRITES` |
 | idem | Autres scénarios (inchangés) | — | — | `test_a_configuration_write_that_redirects_git_asks_for_confirmation` |
-| garde-fous-d-agent › Une configuration git passée par l'environnement demande confirmation | Variable nommée à part du lecteur Env ; Autre variable ou autre lecteur | D3 | 2.1, 2.2 | à écrire |
+| garde-fous-d-agent › Une configuration git passée par l'environnement demande confirmation | Variable nommée à part du lecteur Env ; Autre variable ou autre lecteur | D3 | 2.1, 2.2 | `test_a_configuration_passed_by_the_environment_asks_for_confirmation` (PowerShell), constantes `ENVIRONMENT_CONFIGURATION_POWERSHELL` et `ENVIRONMENT_WITHOUT_CONFIGURATION_POWERSHELL` |
 | idem | Autres scénarios (inchangés) | — | — | `test_a_configuration_passed_by_the_environment_asks_for_confirmation` |
 
 ## Questions ouvertes
