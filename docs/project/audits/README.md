@@ -6,7 +6,8 @@ Ce dossier regroupe les audits du dépôt `minos-code-intelligence`. **Seul le d
 
 | Dossier | Audit | État |
 |---|---|---|
-| [`2026-11-15/`](2026-11-15/README.md) | Audit technique complet du 15 novembre 2026 sur `main` `89be3fb4` (6 axes, aucun constat Critique ni Élevé) et ses vérifications successives : `README.md`, `findings.md` / `findings.json`, `sprints.md`, `plan-action.md`, `architecture.md`, `SUIVI.md`, `ETAT-*.md` | Ouvert. Les sprints 1 à 12 sont fusionnés et leurs changements archivés (2026-11-28) ; le sprint 13 est fusionné (PR #860 à #862), ses changements restent à archiver. La dernière vérification indépendante, [`ETAT-2026-12-02.md`](2026-11-15/ETAT-2026-12-02.md), ferme les quatre constats du sprint 13 et compte 7 constats à traiter (une Moyenne, six Faibles), « Ouvert » dans `findings.json`, spécifiés par le sprint 14. Les mesures, preuves manuelles et décisions du propriétaire restantes sont nommées dans le suivi vivant, [`SUIVI.md`](2026-11-15/SUIVI.md). |
+| [`2026-11-15/`](2026-11-15/README.md) | Audit technique complet du 15 novembre 2026 sur `main` `89be3fb4` (6 axes, aucun constat Critique ni Élevé) et ses vérifications successives : `README.md`, `findings.md` / `findings.json`, `sprints.md`, `plan-action.md`, `architecture.md`, `SUIVI.md`, `ETAT-*.md` | Ouvert. Les sprints 1 à 14 sont fusionnés et leurs changements archivés, les derniers le 2026-12-06. La dernière vérification indépendante, [`ETAT-2026-12-06.md`](2026-11-15/ETAT-2026-12-06.md), ferme les sept constats du sprint 14 et compte sept constats à traiter, tous Faibles, « Ouvert » dans `findings.json`. Le sprint 15 les traite par quatre changements OpenSpec, en attente de fusion le 2026-12-12. Les mesures, preuves manuelles et décisions du propriétaire restantes sont nommées dans le suivi vivant, [`SUIVI.md`](2026-11-15/SUIVI.md). |
+
 L'audit outillé du 8 octobre 2026 (SpotBugs, PIT, ArchUnit, Dependency-Check, Gitleaks) est tenu dans [`../quality/`](../../developer/quality/code-audit-couverture.md), non ici. Ses changements OpenSpec sont tous archivés, le dernier (`etendre-audit-outille-a-tout-le-perimetre`) le 2026-11-03.
 
 ## Archive
@@ -22,4 +23,4 @@ L'audit outillé du 8 octobre 2026 (SpotBugs, PIT, ArchUnit, Dependency-Check, G
 1. Un audit est **en cours** tant qu'il a un constat ouvert ou un changement OpenSpec actif.
 2. À la clôture, on déplace le dossier (ou ses fichiers) sous `archive/<date>/` avec `git mv`, on corrige les liens relatifs, et on ajoute la ligne du tableau ci-dessus.
 3. Les prompts d'orchestration (`PROMPT-*.md`) sont des documents à usage unique : ils sont archivés avec le chantier qu'ils pilotaient.
-4. Les changements OpenSpec déjà archivés (`openspec/changes/archive/`) ne sont pas réécrits : leurs références aux anciens chemins de ce dossier sont de l'historique.
+4. Les changements OpenSpec déjà archivés (`openspec/changes/archive/`) ne sont pas réécrits : les anciens chemins que cite leur prose sont de l'historique. Leurs liens relatifs, eux, sont recalculés quand leur cible se déplace ; `scripts/docs/check-archived-change-links.py` refuse un lien cassé.

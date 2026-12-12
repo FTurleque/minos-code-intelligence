@@ -86,3 +86,6 @@ operations:
         (STATUS.md, ROADMAP.md, ADR) avant de conclure.
       - Vérifier que chaque spec de référence touchée garde sa section
         « ## Documentation liée » et que son dossier de capacité est à jour.
+      - Recalculer les liens relatifs du changement archivé, descendu d'un niveau
+        (../../../docs devient ../../../../docs), cible seule ; vérifier par
+        python scripts/docs/check-archived-change-links.py.

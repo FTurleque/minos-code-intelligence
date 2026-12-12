@@ -202,6 +202,13 @@ jobs:
       - name: Capability dossiers checker self-test (one refused mutation per rule)
         run: python scripts/docs/test_check_capability_dossiers.py -v
 
+      # AUD-QUA-20: `openspec archive` moves a change one level down without recomputing its relative links.
+      - name: Archived OpenSpec change links gate
+        run: python scripts/docs/check-archived-change-links.py
+
+      - name: Archived OpenSpec change links gate self-test
+        run: python scripts/docs/test_check_archived_change_links.py -v
+
       - name: Milestone artifact reference guard
         run: python scripts/quality/check-milestone-artifact-references.py
 

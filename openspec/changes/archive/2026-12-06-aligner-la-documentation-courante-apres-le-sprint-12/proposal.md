@@ -2,7 +2,7 @@
 
 ## Why
 
-Sprint 13 de l'audit du 15 novembre 2026 (vérification [`ETAT-2026-11-29.md`](../../../docs/project/audits/2026-11-15/ETAT-2026-11-29.md)) :
+Sprint 13 de l'audit du 15 novembre 2026 (vérification [`ETAT-2026-11-29.md`](../../../../docs/project/audits/2026-11-15/ETAT-2026-11-29.md)) :
 
 - AUD-QUA-13 : deux documents courants présentent `ProjectIndexingUseCase.viaWsl`, fabrique que le code ne déclare plus ;
 - AUD-QUA-14 : le suivi du sprint 12 ne nomme pas le changement archivé `viser-le-bon-auto-test-dans-les-scenarios-de-frontieres`.

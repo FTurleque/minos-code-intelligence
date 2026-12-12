@@ -53,13 +53,15 @@ La direction des dépendances est strictement ascendante : les couches basses ig
 | Java 21 | Langage et runtime | Tous |
 | Maven 3.9 | Build, frontières et releases CI-friendly | `pom.xml` racine |
 | SCIP (protobuf) | Protocole d'indexation sémantique | `minos-provider-scip` |
-| SDK Java MCP 2.0 | Transport MCP STDIO | `minos-mcp` |
-| JGit 7.6 | Intégration Git locale | `minos-integration-git` |
+| SDK Java MCP | Transport MCP STDIO | `minos-mcp` |
+| JGit | Intégration Git locale | `minos-integration-git` |
 | PostgreSQL / pgvector | Stockage avancé optionnel | `minos-storage` |
 | Jackson | Sérialisation JSON (NEXUS, MCP, output) | `minos-storage`, `minos-application` |
 | JUnit 5 / JaCoCo | Tests et couverture | Tous |
 | Conteneur pgvector de test (`scripts/dev/start-test-postgres.sh`) | Serveur des tests d'intégration PostgreSQL, démarré hors de la JVM | `minos-storage` (tests) |
 | Advanced Installer / JPackage | Distribution Windows | `minos-app` build |
+
+La version d'une bibliothèque se lit dans le `pom.xml` racine ou dans celui du module.
 
 ---
 

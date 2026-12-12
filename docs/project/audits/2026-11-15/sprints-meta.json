@@ -379,6 +379,33 @@
       "Faible": 6
     },
     "statuts": {
+      "Fermé avec réserve": 7
+    },
+    "fermes": 7
+  },
+  {
+    "numero": 15,
+    "titre": "Reprises de la vérification du 06/12",
+    "pourquoi": "Sept défauts Faibles relevés après les PR #863 à #873 : deux écritures de configuration git que le garde ne voit pas, des mutants qui survivent aux auto-tests des gardes, un suivi et un index d'audits de nouveau en retard, une version de pilote PostgreSQL périmée dans arc42, des liens cassés dans les propositions archivées, des formes de Temurin que la règle 15 ne lit pas et une montée de greffon Gradle que la règle 11 ne compare pas au verrou. Indépendants entre eux, aucun ne touche le produit livré.",
+    "sortie": "Les deux écritures sont confirmées ou déclarées non suivies ; les mutants survivants sont tués ou déclarés équivalents ; le suivi et l'index décrivent le HEAD ; arc42 cite la version du POM ; les liens archivés sont réparés ou exclus explicitement ; la règle 15 lit les formes relevées ; la règle 11 compare greffons, verrou et sommes.",
+    "constats": [
+      "AUD-SEC-19",
+      "AUD-TST-17",
+      "AUD-QUA-18",
+      "AUD-QUA-19",
+      "AUD-QUA-20",
+      "AUD-QUA-21",
+      "AUD-DEP-19"
+    ],
+    "ordre_interne": [],
+    "charge_jours": [
+      1.75,
+      7
+    ],
+    "composition": {
+      "Faible": 7
+    },
+    "statuts": {
       "Ouvert": 7
     },
     "fermes": 0
