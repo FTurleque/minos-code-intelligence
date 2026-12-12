@@ -2,7 +2,7 @@
 
 ## Why
 
-AUD-SEC-17 (audit du 15 novembre 2026, sprint 14, vérification [`ETAT-2026-12-02.md`](../../../docs/project/audits/2026-11-15/ETAT-2026-12-02.md)) : `.claude/settings.json` déclare deux marketplaces de plugins Claude Code et active trois plugins sans épinglage, sans gate et sans documentation de chaîne d'approvisionnement. Ces plugins (skills, agents, commandes, hooks possibles) s'exécutent avec les droits de quiconque ouvre le dépôt et approuve le dossier. Ils suivent la tête de branche de leur marketplace : un commit sur `FTurleque/ai-toolkit-registry` ou sur `plugins.archgate.dev` change le code exécuté sans passer par une PR de ce dépôt. C'est l'écart que la règle 10 de `.claude/rules/securite.md` interdit pour les Actions et les images.
+AUD-SEC-17 (audit du 15 novembre 2026, sprint 14, vérification [`ETAT-2026-12-02.md`](../../../../docs/project/audits/2026-11-15/ETAT-2026-12-02.md)) : `.claude/settings.json` déclare deux marketplaces de plugins Claude Code et active trois plugins sans épinglage, sans gate et sans documentation de chaîne d'approvisionnement. Ces plugins (skills, agents, commandes, hooks possibles) s'exécutent avec les droits de quiconque ouvre le dépôt et approuve le dossier. Ils suivent la tête de branche de leur marketplace : un commit sur `FTurleque/ai-toolkit-registry` ou sur `plugins.archgate.dev` change le code exécuté sans passer par une PR de ce dépôt. C'est l'écart que la règle 10 de `.claude/rules/securite.md` interdit pour les Actions et les images.
 
 ## What Changes
 

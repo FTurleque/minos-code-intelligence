@@ -147,7 +147,7 @@ Le serveur ne produit aucun texte destiné à l'utilisateur ; la page ne lit que
 
 ### D1 — Langue des constantes : anglais pour le neuf, v1 figé
 
-Statut : [Décision] du propriétaire, 2026-11-17 : option A. ADR : [ARCH-0086](../../../docs/architecture/adr/ARCH-0086-langue-des-constantes-des-contrats-publics.md) « Langue des constantes des contrats publics ».
+Statut : [Décision] du propriétaire, 2026-11-17 : option A. ADR : [ARCH-0086](../../../../docs/architecture/adr/ARCH-0086-langue-des-constantes-des-contrats-publics.md) « Langue des constantes des contrats publics ».
 
 Le sujet passe le filtre des ADR : choix entre options réelles, qui contraint durablement trois surfaces publiques, coûteux à inverser une fois une release publiée.
 

@@ -48,6 +48,8 @@ JSON NEXUS, est un module de contrat, entre l'application et les surfaces ; seul
 
 ## 5.2 Détail des containers
 
+La version d'une dépendance tierce se lit dans le `pom.xml` du module qui la déclare (le pilote PostgreSQL dans `minos-storage/pom.xml`) ou dans les propriétés du `pom.xml` racine ; cette page ne la recopie pas.
+
 ### minos-domain
 - **Responsabilité** : modèle de domaine pur, sans dépendance externe.
 - **Types clés** : `Symbol`, `Relationship`, `Evidence`, `SymbolLocation`, `ProgramGraph`, `SemanticDocument`.
@@ -73,7 +75,7 @@ JSON NEXUS, est un module de contrat, entre l'application et les surfaces ; seul
 - **Responsabilité** : adaptateurs de stockage ([ADR 0068](../adr/ARCH-0068-modules-dependances-et-propriete-des-packages.md) § 4). Le backend local persiste les snapshots, les vecteurs sémantiques, les observations runtime et le control plane tenant. Le backend PostgreSQL/pgvector, optionnel, remplace l'ensemble de la couche locale, pas seulement le port de snapshot (ADR-0025).
 - **Types clés** : `LocalStorageBackend`, `FileSymbolSnapshotStore`, `FileSemanticVectorStore`, `FileRuntimeObservationStore`, `FileHostedControlPlaneStore` ; `PostgresStorageBackend`, `PostgresStorageBackendProvider`.
 - **Interfaces** : implémente `StorageBackend`, `CodeKnowledgeStore`, `ProjectRegistry`, `ProjectFingerprintSnapshotStore`, `RuntimeObservationStore`, `IndexStateStore`, `HostedControlPlaneStore`, définies dans `minos-engine`, et `SemanticVectorStore`, défini dans `minos-domain`. Le module ne dépend pas de `minos-application` (un adaptateur n'en dépend jamais, ADR 0042).
-- **Dépendances** : `minos-domain`, `minos-engine`, `postgresql 42.7.14`, `jackson 2.22`.
+- **Dépendances** : `minos-domain`, `minos-engine`, `org.postgresql:postgresql`, Jackson.
 - **Cloisonnement** : les deux backends sont séparés par des règles de packages, pas par Maven. `com.minos.storage.local` et `com.minos.storage.postgresql` ne se nomment pas l'un l'autre ; ils partagent `com.minos.storage.codec` (le codec des snapshots) et `com.minos.storage.home` (le fichier de correspondance des chemins de `MINOS_HOME`), qui ne nomment aucun backend, ni JDBC. La règle `check_storage_package_isolation` le vérifie sur les sources de production et de test, et `ModuleArchitectureTest` sur le bytecode. Ni `minos-bootstrap` ni `minos-provider-scip` ne nomment le backend PostgreSQL ou son pilote (règles R1 et R2) : la racine de composition le découvre par `ServiceLoader`, son service n'est déclaré que par l'assemblage `minos-app`, et la composition locale ne charge aucune de ses classes (`LocalCompositionLoadsNoPostgresqlClassTest`). Une règle ArchUnit (`ModuleArchitectureTest.onlyThePostgresqlBackendUsesPostgresql`) le vérifie aussi sur le bytecode. Les dépendances JDBC et Jackson sont dans le graphe de tout consommateur du module.
 - **Sources** : `minos-storage/src/main/java/com/minos/storage/codec/`, `minos-storage/src/main/java/com/minos/storage/home/`, `minos-storage/src/main/java/com/minos/storage/local/` (sous-packages `store`, `registry`, `orchestration`, `incremental`) et `minos-storage/src/main/java/com/minos/storage/postgresql/` (racine : le backend et son fournisseur `ServiceLoader` ; sous-packages `support` pour la connexion, la politique d'URL JDBC, les migrations, les codecs et le verrou de mutation, `snapshot` pour les stores de snapshots et d'observations, `project` pour le registre, les états d'index et la rétention, `semantic` pour les requêtes et le store vectoriel ; les dépendances vont vers `support`, jamais l'inverse).
 
@@ -81,14 +83,14 @@ JSON NEXUS, est un module de contrat, entre l'application et les surfaces ; seul
 - **Responsabilité** : adapter SCIP — ingestion des artefacts `.scip`, normalisation vers le domaine MINOS, lifecycle des providers Java/TypeScript/polyglot.
 - **Types clés** : `ScipIngestionAdapter`, `ScipSymbolNormalizer`, `ScipIndexerCatalog`, `ScipJavaProcessPlanFactory`, `ScipTypeScriptProcessPlanFactory`, `ManagedPolyglotScipRuntimeManager`.
 - **Interfaces** : implémente `IndexerProvider`, défini dans `minos-engine`.
-- **Dépendances** : `minos-domain`, `minos-engine`, `minos-runtime-local`, `minos-storage` (test : la production reçoit ses magasins de snapshots par les ports `CodeKnowledgeSnapshotStore` et `StagingSnapshotStores` du moteur, que la racine de composition lui fournit), `scip-java-bindings 0.9.0`.
+- **Dépendances** : `minos-domain`, `minos-engine`, `minos-runtime-local`, `minos-storage` (test : la production reçoit ses magasins de snapshots par les ports `CodeKnowledgeSnapshotStore` et `StagingSnapshotStores` du moteur, que la racine de composition lui fournit), `scip-java-bindings`.
 - **Sources** : `minos-provider-scip/src/main/java/com/minos/adapter/scip/` (racine : `ScipIndexerCatalog` ; sous-packages `ingestion` pour la lecture et la normalisation des artefacts `.scip`, `runtime` pour le cycle de vie du snapshot, `runtime.install` pour l'installation des outils, `runtime.plan` pour les plans d'indexation ; les dépendances vont de `install` vers `plan`, jamais l'inverse). Les ressources empaquetées restent dans `com/minos/adapter/scip/runtime/` et se chargent par chemin absolu.
 
 ### minos-integration-git
 - **Responsabilité** : adapter Git local via JGit — historique, activité, faits Git.
 - **Types clés** : `GitIntelligenceService`.
 - **Interfaces** : implémente le port Git de `minos-engine`.
-- **Dépendances** : `minos-domain`, `minos-engine`, `org.eclipse.jgit 7.6`.
+- **Dépendances** : `minos-domain`, `minos-engine`, `org.eclipse.jgit`.
 - **Sources** : `minos-integration-git/src/main/java/com/minos/integration/git/`.
 
 ### minos-application
@@ -118,7 +120,7 @@ JSON NEXUS, est un module de contrat, entre l'application et les surfaces ; seul
 ### minos-mcp
 - **Responsabilité** : serveur MCP STDIO read-only, catalogue d'outils MCP.
 - **Types clés** : `MinosMcpServer`, `MinosMcpApplicationTools`, `MinosApplicationMcpBackend`.
-- **Dépendances** : `minos-domain`, `minos-engine`, `minos-application`, `minos-bootstrap` (runtime), `io.modelcontextprotocol.sdk:mcp 2.0.0`.
+- **Dépendances** : `minos-domain`, `minos-engine`, `minos-application`, `minos-bootstrap` (runtime), `io.modelcontextprotocol.sdk:mcp`.
 - **Sources** : `minos-mcp/src/main/java/com/minos/mcp/`.
 
 ### minos-explorer

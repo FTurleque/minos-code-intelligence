@@ -2,7 +2,7 @@
 
 ## Why
 
-Deux constats de la vérification du 02/12 ([`ETAT-2026-12-02.md`](../../../docs/project/audits/2026-11-15/ETAT-2026-12-02.md)), audit du 15 novembre 2026, sprint 14, sur la règle A11 du garde de frontières :
+Deux constats de la vérification du 02/12 ([`ETAT-2026-12-02.md`](../../../../docs/project/audits/2026-11-15/ETAT-2026-12-02.md)), audit du 15 novembre 2026, sprint 14, sur la règle A11 du garde de frontières :
 
 - **AUD-ARC-20** : A11 lit la déclaration de `MinosApplication` mais pas les membres d'une superclasse. Une classe du même module, sans type du moteur dans son nom, peut porter des méthodes publiques qui rendent ou lèvent un type de `minos-engine` : la façade en hérite sans que le garde rougisse. Cette limite n'est pas déclarée.
 - **AUD-TST-16** : la lecture des clauses `throws` a des chemins que les auto-tests n'éprouvent pas. Racine de composition dans un `throws`, deux types du moteur dans une clause, signature terminée par `;`, signature déséquilibrée ou sans corps : six mutants du garde survivent aux 424 auto-tests.
