@@ -2,7 +2,7 @@
 
 ## Why
 
-Deux constats documentaires de la vérification du 02/12 ([`ETAT-2026-12-02.md`](../../../docs/project/audits/2026-11-15/ETAT-2026-12-02.md)), audit du 15 novembre 2026, sprint 14 :
+Deux constats documentaires de la vérification du 02/12 ([`ETAT-2026-12-02.md`](../../../../docs/project/audits/2026-11-15/ETAT-2026-12-02.md)), audit du 15 novembre 2026, sprint 14 :
 
 - **AUD-QUA-16** : `STATUS.md` et `ROADMAP.md` écrivent « Temurin 25 » pour le Dockerfile MCP local, qui part de Temurin 21. Ils contredisent la baseline Java 21 (GEN-0077) et une autre ligne du même `STATUS.md`. Aucun gate ne lie ces phrases aux Dockerfiles.
 - **AUD-QUA-17** : `docs/user/release-notes/` n'a aucune note pour 1.1.0, 1.2.0 et 1.3.0, alors que la 1.3.0 est publiée et présentée comme telle. Le `README.md` ne renvoie qu'à la note de 1.0.1.

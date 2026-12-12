@@ -2,7 +2,7 @@
 
 ## Why
 
-AUD-SEC-18 (audit du 15 novembre 2026, sprint 14, vérification [`ETAT-2026-12-02.md`](../../../docs/project/audits/2026-11-15/ETAT-2026-12-02.md)) : `guard_bash.py` demande confirmation quand `-c` ou `--config-env` définit un alias, une inclusion, un dossier de hooks ou un réglage de push, mais la même configuration écrite par `git config` ou passée par l'environnement (`GIT_CONFIG_COUNT`, `GIT_CONFIG_PARAMETERS`) passe sans demande. La confirmation laisse croire qu'un alias qui redirige un push est vu, alors que les écritures voisines ne le sont pas.
+AUD-SEC-18 (audit du 15 novembre 2026, sprint 14, vérification [`ETAT-2026-12-02.md`](../../../../docs/project/audits/2026-11-15/ETAT-2026-12-02.md)) : `guard_bash.py` demande confirmation quand `-c` ou `--config-env` définit un alias, une inclusion, un dossier de hooks ou un réglage de push, mais la même configuration écrite par `git config` ou passée par l'environnement (`GIT_CONFIG_COUNT`, `GIT_CONFIG_PARAMETERS`) passe sans demande. La confirmation laisse croire qu'un alias qui redirige un push est vu, alors que les écritures voisines ne le sont pas.
 
 ## What Changes
 

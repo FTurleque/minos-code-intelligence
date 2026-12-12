@@ -59,8 +59,8 @@ Recommandation : (a). Aucun appelant connu, ni dans le reactor ni dans la docume
 
 ### D2 — ARCH-0042 : deux parenthèses des sections de mise en œuvre [Proposition, recommandation]
 
-- § 8.1 (`:333`) : « (via `MinosApplication.compositionRoot()`) » devient « (lu par `MinosApplication` dans son package ; la racine n'est pas publique, [ARCH-0087](ARCH-0087-adaptateurs-embarques-et-facade-reduite.md) § 2) ».
-- § 10 (`:401`) : « [ARCH-0087](…) (Proposed) » devient « [ARCH-0087](…) », sans statut écrit en dur. Le statut vit dans l'ADR et dans l'index ; le recopier crée la dérive constatée.
+- § 8.1 (`:333`) : « (via `MinosApplication.compositionRoot()`) » devient « (lu par `MinosApplication` dans son package ; la racine n'est pas publique, [ARCH-0087](../../../../docs/architecture/adr/ARCH-0087-adaptateurs-embarques-et-facade-reduite.md) § 2) ».
+- § 10 (`:401`) : « [ARCH-0087](../../../../docs/architecture/adr/ARCH-0087-adaptateurs-embarques-et-facade-reduite.md) (Proposed) » devient « [ARCH-0087](../../../../docs/architecture/adr/ARCH-0087-adaptateurs-embarques-et-facade-reduite.md) », sans statut écrit en dur. Le statut vit dans l'ADR et dans l'index ; le recopier crée la dérive constatée.
 
 Ce sont des sections de mise en œuvre d'un ADR accepté : on les complète, on ne touche pas à la décision (option (c) de la racine dans `minos-bootstrap`). L'audit proposait une « note de renvoi » : la parenthèse réécrite au présent en tient lieu, sans phrase de récit.
 

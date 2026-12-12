@@ -43,7 +43,7 @@
 | Surface | Contrat | Versionnement |
 |---------|---------|--------------|
 | CLI | `MinosCli.run(String[], Appendable, Appendable)` | Stable depuis M9, breaking changes interdits (ADR-0016) |
-| MCP | SDK Java MCP 2.0, outils nommés `minos_*` | Tools stables, schémas bornés (ADR-0017) |
+| MCP | SDK Java MCP (version dans le `pom.xml` racine), outils nommés `minos_*` | Tools stables, schémas bornés (ADR-0017) |
 | API Java | `minos-api` artefact Maven | Versionné indépendamment des modèles internes (ADR-0018) |
 | CLI JSON (IDE) | Protocole JSON versionné négocié par `minos ide handshake` | `formatVersion` explicite (ADR-0027) |
 | NEXUS | Contrat JSON local versionné | `schemaVersion` dans chaque export (ADR-0020) |

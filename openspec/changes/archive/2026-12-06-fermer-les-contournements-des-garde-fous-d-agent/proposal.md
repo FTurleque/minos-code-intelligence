@@ -2,7 +2,7 @@
 
 ## Why
 
-AUD-SEC-16 (audit du 15 novembre 2026, sprint 13, vérification [`ETAT-2026-11-29.md`](../../../docs/project/audits/2026-11-15/ETAT-2026-11-29.md)) : des écritures simples d'une mise à jour de `main` passent les garde-fous d'agent de `.claude/hooks`, ces garde-fous se modifient sans confirmation, et leur description promet plus que ce qu'ils font. Le ruleset GitHub reste l'autorité côté serveur : il s'agit d'une défense en profondeur sur le poste.
+AUD-SEC-16 (audit du 15 novembre 2026, sprint 13, vérification [`ETAT-2026-11-29.md`](../../../../docs/project/audits/2026-11-15/ETAT-2026-11-29.md)) : des écritures simples d'une mise à jour de `main` passent les garde-fous d'agent de `.claude/hooks`, ces garde-fous se modifient sans confirmation, et leur description promet plus que ce qu'ils font. Le ruleset GitHub reste l'autorité côté serveur : il s'agit d'une défense en profondeur sur le poste.
 
 ## What Changes
 
