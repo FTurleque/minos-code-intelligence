@@ -16,5 +16,5 @@
 ## 3. Clôture
 
 - [x] 3.1 Rejouer `openspec validate --all --strict`, `check-capability-dossiers.py`, `check-ci-wiring.py`, `check-single-execution.py`, `run_gates.py --fast` et `archgate check` — preuve : OpenSpec 24 sur 24, `run_gates.py --fast` 31 sur 31, `archgate check` 19 sur 19, les trois autres gates verts
-- [ ] 3.2 Constater sur la PR que les jobs du plugin (`IntelliJ plugin (gate)`) passent sous Linux et Windows sans les sommes retirées
-- [ ] 3.3 Archiver après revue ; ajouter dans le même commit les lignes de traçabilité des deux exigences nouvelles à `docs/architecture/diagrams/capacites/client-intellij.md` ; mettre à jour le suivi de l'audit (AUD-DEP-19, AUD-QUA-21) ; vérifier `check-capability-dossiers.py`
+- [x] 3.2 Constater sur la PR que les jobs du plugin (`IntelliJ plugin (gate)`) passent sous Linux et Windows sans les sommes retirées
+- [x] 3.3 Archiver après revue ; ajouter dans le même commit les lignes de traçabilité des deux exigences nouvelles à `docs/architecture/diagrams/capacites/client-intellij.md` ; mettre à jour le suivi de l'audit (AUD-DEP-19, AUD-QUA-21) ; vérifier `check-capability-dossiers.py`

@@ -9,7 +9,7 @@
 
 - [x] 2.1 Matrice de traçabilité du design relue avec les noms réels des tests ; vérifier qu'aucune ligne n'affirme une couverture sans preuve — Fait
 - [x] 2.2 Rejouer les six `test_check_module_boundaries*.py`, `check-module-boundaries.py`, `check-ci-wiring.py`, `check-single-execution.py`, `python scripts/docs/check-capability-dossiers.py`, `openspec validate --all --strict` et `python .claude/scripts/run_gates.py --fast` — Preuve : 441 auto-tests OK, gates nommés à 0, 24 éléments validés, gates rapides tous verts
-- [ ] 2.3 Archiver le changement et ajouter au dossier `docs/architecture/diagrams/capacites/frontieres-de-modules.md` la ligne de traçabilité de l'exigence, puis consigner l'état d'AUD-TST-17 dans `docs/project/audits/2026-11-15/SUIVI.md` ; vérifier par `check-capability-dossiers.py` et `test_check_module_boundaries_documents.py`
+- [x] 2.3 Archiver le changement et ajouter au dossier `docs/architecture/diagrams/capacites/frontieres-de-modules.md` la ligne de traçabilité de l'exigence, puis consigner l'état d'AUD-TST-17 dans `docs/project/audits/2026-11-15/SUIVI.md` ; vérifier par `check-capability-dossiers.py` et `test_check_module_boundaries_documents.py`
 
 ## Workflow follow-up
 

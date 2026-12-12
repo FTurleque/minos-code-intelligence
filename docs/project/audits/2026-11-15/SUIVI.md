@@ -4,7 +4,7 @@ Suivi de la correction des constats de [`findings.md`](findings.md), dans l'ordr
 
 ## État au 2026-12-12
 
-Les sprints 1 à 14 sont fusionnés et archivés. La vérification du 06/12 ([`ETAT-2026-12-06.md`](ETAT-2026-12-06.md), commit `bf4ecbb0`) compte 84 constats fermés sur 91 et sept ouverts, tous Faibles, rangés dans le sprint 15. Quatre changements les traitent ; ils sont implémentés et en attente de fusion (section « Sprint 15 »). Les statuts de `findings.json` sont ceux de l'auditeur : ils restent « Ouvert » jusqu'à sa prochaine vérification.
+Les quinze sprints sont fusionnés et archivés. La vérification du 06/12 ([`ETAT-2026-12-06.md`](ETAT-2026-12-06.md), commit `bf4ecbb0`) compte 84 constats fermés sur 91 et sept ouverts, tous Faibles, rangés dans le sprint 15. Quatre changements les traitent (PR #878 à #881), archivés le 2026-12-12 (section « Sprint 15 »). Les statuts de `findings.json` sont ceux de l'auditeur : ils restent « Ouvert » jusqu'à sa prochaine vérification.
 
 ## État au 2026-12-06
 
@@ -342,20 +342,20 @@ Sept constats de la vérification du 02/12 ([`ETAT-2026-12-02.md`](ETAT-2026-12-
 
 **Tâches manuelles.** Faites le 2026-12-06 : chargement des trois plugins depuis les commits épinglés constaté par `/plugin` (tâche 2.4 d'`epingler-…`) ; texte d'ARCH-0087 appliqué.
 
-## Sprint 15 — Reprises de la vérification du 06/12 (implémenté, en attente de fusion le 2026-12-12)
+## Sprint 15 — Reprises de la vérification du 06/12 (fusionné et archivé le 2026-12-12)
 
-Sept constats Faibles de la vérification du 06/12 ([`ETAT-2026-12-06.md`](ETAT-2026-12-06.md)), au commit `bf4ecbb0`, relus au HEAD `ab708c62` et traités par quatre changements, chacun sur sa branche. Aucun n'est fusionné : les numéros de PR et l'archivage s'ajoutent ici après la fusion.
+Sept constats Faibles de la vérification du 06/12 ([`ETAT-2026-12-06.md`](ETAT-2026-12-06.md)), au commit `bf4ecbb0`, relus au HEAD `ab708c62` et traités par quatre changements, fusionnés par les PR #878 à #881.
 
 | Constat | Changement OpenSpec | Statut | Écart constaté à l'analyse |
 |---|---|---|---|
-| AUD-SEC-19 | `completer-le-garde-de-configuration-git` | Implémenté, en attente de fusion | `mkdir` et `md` acceptent aussi `-Name` sur `Env:` ; la forme `-c` ne reconnaissait que le texte `commit.gpgsign=false`, pas les autres valeurs que git tient pour fausses. |
-| AUD-TST-17 (garde git) | idem | Implémenté, en attente de fusion | Deux mutants : option inconnue et actions contradictoires de `git config`. |
-| AUD-TST-17 (façade) | `eprouver-la-lecture-des-supertypes-de-la-facade` | Implémenté, en attente de fusion | Sept mutants de la lecture des supertypes, tous du côté du sur-refus. |
-| AUD-QUA-18 | `aligner-le-suivi-et-les-liens-apres-le-sprint-14` | Implémenté, en attente de fusion | La ligne d'AUD-ARC-20 du sprint 14 laissait aussi croire qu'une interface du module à méthode `default` passe A11. |
-| AUD-QUA-19 | idem | Implémenté, en attente de fusion | Jackson, JGit, les liaisons SCIP et le SDK MCP avaient dérivé comme le pilote PostgreSQL, dans trois vues arc42 : toutes ces versions sont retirées au profit des POM. |
-| AUD-QUA-20 | idem | Implémenté, en attente de fusion | Quinze liens cassés sur dix-huit dans les archives, et non douze sur quinze ; aucune cible n'a disparu, la liste de tolérance du gate est vide. |
-| AUD-QUA-21 | `comparer-les-greffons-gradle-au-verrou` | Implémenté, en attente de fusion | La liste fermée de documents de la règle 15 est conservée et déclarée. |
-| AUD-DEP-19 | idem | Implémenté, en attente de fusion | La comparaison porte sur la déclaration, le verrou du script de build et les sommes ; les sommes SpotBugs 6.5.12 et 6.5.13 sont sans objet. |
+| AUD-SEC-19 | `completer-le-garde-de-configuration-git` | Fait (PR #878) ; archivé | `mkdir` et `md` acceptent aussi `-Name` sur `Env:` ; la forme `-c` ne reconnaissait que le texte `commit.gpgsign=false`, pas les autres valeurs que git tient pour fausses. |
+| AUD-TST-17 (garde git) | idem | Fait (PR #878) ; archivé | Deux mutants : option inconnue et actions contradictoires de `git config`. |
+| AUD-TST-17 (façade) | `eprouver-la-lecture-des-supertypes-de-la-facade` | Fait (PR #879) ; archivé | Sept mutants de la lecture des supertypes, tous du côté du sur-refus. |
+| AUD-QUA-18 | `aligner-le-suivi-et-les-liens-apres-le-sprint-14` | Fait (PR #881) ; archivé | La ligne d'AUD-ARC-20 du sprint 14 laissait aussi croire qu'une interface du module à méthode `default` passe A11. |
+| AUD-QUA-19 | idem | Fait (PR #881) ; archivé | Jackson, JGit, les liaisons SCIP et le SDK MCP avaient dérivé comme le pilote PostgreSQL, dans trois vues arc42 : toutes ces versions sont retirées au profit des POM. |
+| AUD-QUA-20 | idem | Fait (PR #881) ; archivé | Quinze liens cassés sur dix-huit dans les archives, et non douze sur quinze ; aucune cible n'a disparu, la liste de tolérance du gate est vide. |
+| AUD-QUA-21 | `comparer-les-greffons-gradle-au-verrou` | Fait (PR #880) ; archivé | La liste fermée de documents de la règle 15 est conservée et déclarée. |
+| AUD-DEP-19 | idem | Fait (PR #880) ; archivé | La comparaison porte sur la déclaration, le verrou du script de build et les sommes ; les sommes SpotBugs 6.5.12 et 6.5.13 sont sans objet. |
 
 **Découpage.** Quatre changements fusionnables seuls : garde de configuration git, auto-tests de la façade, règles 11 et 15 de `check-toolchain-baseline.py`, documentation et liens. AUD-TST-17 se partage entre les deux premiers, selon le garde touché.
 
@@ -371,7 +371,7 @@ Sept constats Faibles de la vérification du 06/12 ([`ETAT-2026-12-06.md`](ETAT-
 | AUD-QUA-20 | Corriger les huit liens relevés, ou tous les liens cassés des archives, avec ou sans gate | Tous les liens, et un gate qui refuse un lien cassé |
 | AUD-QUA-18 | Verser au dépôt les fichiers de la vérification du 06/12 | Oui, dans la branche d'`aligner-le-suivi-…` |
 
-**Restes.** Fusion et archivage des quatre changements, puis statuts de ce tableau. Les tâches manuelles des sprints précédents sont inchangées (section « Tâches manuelles »).
+**Restes.** Aucune tâche ouverte dans les quatre changements. Les jobs du plugin IntelliJ passent sous Linux et Windows sans les sommes SpotBugs retirées (PR #880). Les tâches manuelles des sprints précédents sont inchangées (section « Tâches manuelles »).
 
 ## Recouvrements entre changements
 

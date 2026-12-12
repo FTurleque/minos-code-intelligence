@@ -21,7 +21,7 @@
 
 - [x] 4.1 Mettre à jour la matrice de traçabilité du design avec les noms réels des cas d'auto-test — preuve (2026-12-12) : matrice complétée
 - [x] 4.2 `openspec validate --all --strict`, `python scripts/docs/check-capability-dossiers.py`, `python .claude/scripts/run_gates.py --fast` — preuve (2026-12-12) : 24 éléments sur 24, 23 dossiers, 32 gates sur 32 ; `archgate check` : 11 règles sur 11
-- [ ] 4.3 Après fusion : archiver le changement, recalculer ses liens relatifs, ajouter les trois lignes de traçabilité au dossier `docs/architecture/diagrams/capacites/controles-de-fusion.md` et mettre à jour `SUIVI.md`
+- [x] 4.3 Après fusion : archiver le changement, recalculer ses liens relatifs, ajouter les trois lignes de traçabilité au dossier `docs/architecture/diagrams/capacites/controles-de-fusion.md` et mettre à jour `SUIVI.md`
 
 ## Workflow follow-up
 
