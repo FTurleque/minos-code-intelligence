@@ -48,13 +48,22 @@ The dependencies of the IntelliJ plugin are locked (AUD-DEP-04). Rules:
 10. `gradle.lockfile` names no IDE distribution (`idea:*`, `com.jetbrains.intellij.*`): MINOS does not ship it.
 11. Every dependency declared with a version in `build.gradle.kts` (`implementation("g:a:v")`, ...) is locked at that
     version: a lock overrides a declaration silently, so a raise that forgot `--write-locks` would ship the old one.
+    The Gradle plugins follow the same rule (AUD-DEP-19). Every statement of a `plugins` block of `build.gradle.kts` and
+    `settings.gradle.kts` is either a core plugin without a version or `id("...")` / `kotlin("...")` with a literal
+    version, and its marker `<id>:<id>.gradle.plugin` is locked at that version in `buildscript-gradle.lockfile`. Any
+    other statement (catalogue alias, variable, third-party plugin without a version) fails: it would go unchecked.
+    Every `group:name:version` of `buildscript-gradle.lockfile` has at least one SHA-256 sum in
+    `gradle/verification-metadata.xml`, on any artifact: a bom or a plugin marker has no jar, only its pom.
 12. `minos-intellij/gradle/verification-metadata.xml` exists, verifies metadata, records SHA-256 sums, and trusts
     nothing but the closed list TRUSTED_IDE_GROUPS: the components of an IntelliJ distribution, versioned by the IDE
     build selected at run time (option C of the change). Any other `<trust>` is refused.
 
 What these rules do not prove: that the lock matches what Gradle resolves (the strict build of the plugin jobs fails
 on a dependency outside the lock), that the sums cover what each system resolves (the plugin jobs fail on a missing
-or wrong sum), nor that a locked version is free of known vulnerabilities (osv-scan reads it).
+or wrong sum), nor that a locked version is free of known vulnerabilities (osv-scan reads it). Rule 11 compares a Gradle
+plugin by its marker alone: the module that implements it has a name the plugin id does not give. It reads neither the
+`classpath("g:a:v")` dependencies of the `buildscript` block nor a plugin applied outside a `plugins` block, and it does
+not refuse a sum that no lock uses any more: that one is found by reading the diff of a raise.
 
 The build wrappers download a distribution and run it. `mvnw`, `mvnw.cmd` and the Gradle wrapper check its SHA-256
 only when `distributionSha256Sum` is present: a raise that drops or breaks the line would run the archive unverified.
@@ -94,11 +103,18 @@ records (audits, history, archived ADRs) are deliberately outside the list.
 The images are built on the Java baseline (rule 6); a current document that names their Temurin major in prose is not
 a Dockerfile, and a stale `Temurin 25` stayed in the status and the roadmap under a baseline 21 (AUD-QUA-16). Rule:
 
-15. In the same closed list MAVEN_DOCUMENTS, every Temurin major written (`Temurin N`, `Temurin **N**`, or
-    `eclipse-temurin:N`) is the `maven.compiler.release` of the root POM. A missing document fails.
+15. In the same closed list MAVEN_DOCUMENTS, every Temurin major written is the `maven.compiler.release` of the root
+    POM. The major is the number that follows the word Temurin, whatever the case: `Temurin N`, `Temurin-N`,
+    `eclipse-temurin:N`, with `JDK` or `JRE` in between, in bold or between backticks, on the same line or the next one.
+    The numbers joined to it by `,`, `/`, `ou`, `et`, `or` or `and` are majors too (`Temurin 21 ou N`). A date, a
+    duration, a percentage, a number of bits and, after the first major, a number with decimals are not. A missing
+    document fails; the failure names the line of the number (AUD-QUA-21).
 
-What this rule does not prove: that prose outside the list, or a Java version written without the word Temurin, is
-current.
+What this rule does not prove: that prose outside the list is current. The list is closed on purpose: adding a document
+is a change of MAVEN_DOCUMENTS, and the dated records stay out. Nor does the rule read a major written before the word
+Temurin or without it (`Java N`, `JDK N (Temurin)`), behind another separator (a parenthesis, a table cell, a range
+`21-N`, `21 -> N`), or as the second version of a list when it carries its patch level (`21.0.1 ou N.0.1`). A bare count
+joined to the major (`Temurin 21 et 12 images`) is refused as a major: reword it.
 
 Self-test: scripts/quality/test_check_toolchain_baseline.py.
 """
@@ -106,7 +122,9 @@ from __future__ import annotations
 
 import re
 import sys
+from collections.abc import Iterator
 from pathlib import Path
+from xml.etree import ElementTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import gate_cli  # noqa: E402 - après l'ajout du dossier du script au chemin
@@ -315,6 +333,7 @@ def check_java(root: Path) -> tuple[list[str], str, int]:
 
 
 PLUGIN_BUILD = "minos-intellij/build.gradle.kts"
+PLUGIN_SETTINGS = "minos-intellij/settings.gradle.kts"
 PLUGIN_LOCK = "minos-intellij/gradle.lockfile"
 PLUGIN_BUILDSCRIPT_LOCK = "minos-intellij/buildscript-gradle.lockfile"
 STRICT_LOCK_MODE = re.compile(r"^\s*lockMode\s*=\s*LockMode\.STRICT\s*$", re.MULTILINE)
@@ -359,13 +378,153 @@ def verification_failures(root: Path) -> list[str]:
     return failures
 
 
+# A string, a character or a comment of a Kotlin script: what must be skipped before its braces and slashes are read.
+KOTLIN_LITERAL = re.compile(r'"""[\s\S]*?"""|"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])\''
+                            r'|(?P<comment>//[^\n]*|/\*[\s\S]*?\*/)')
+PLUGINS_BLOCK = re.compile(r"(?<![\w.])plugins\s*\{")
+# One statement of a `plugins` block, up to its end of line: a third-party plugin, or a core one by its bare name.
+PLUGIN_STATEMENT = re.compile(r"""
+    (?: (?P<form>id|kotlin) \s*\(\s* "(?P<id>[\w.-]+)" \s*\)
+        (?: (?:\s*\.\s*|[ \t]*) version \s* (?P<open>\()? \s* "(?P<version>[\w.+-]+)" (?(open)\s*\)) )?
+        (?: \s*\.\s*apply\s*\(\s*(?:true|false)\s*\) | [ \t]+apply[ \t]+(?:true|false) )?
+      | `?[A-Za-z][\w-]*`? )
+    [ \t]* (?=[;\n]|$)""", re.VERBOSE)
+
+
 def code_of(text: str) -> str:
-    """A Kotlin build script without its `//` comments, which may name what the code must not do."""
-    return "\n".join(line.split("//", 1)[0] for line in text.splitlines())
+    """A Kotlin build script without its comments, which may name what the code must not do; line numbers are kept."""
+    return KOTLIN_LITERAL.sub(
+        lambda match: " " + "\n" * match.group().count("\n") if match.group("comment") else match.group(), text)
+
+
+def plugins_blocks(code: str) -> Iterator[tuple[int, int | None]]:
+    """(offset after the opening brace, offset of the closing one or None) of each `plugins` block of ``code``."""
+    structure = KOTLIN_LITERAL.sub(lambda match: " " * len(match.group()), code)
+    for block in PLUGINS_BLOCK.finditer(structure):
+        depth = 1
+        for brace in re.finditer(r"[{}]", structure[block.end():]):
+            depth += 1 if brace.group() == "{" else -1
+            if depth == 0:
+                yield block.end(), block.end() + brace.start()
+                break
+        else:
+            yield block.end(), None
+
+
+def declared_plugins(relative: str, code: str) -> tuple[list[str], list[tuple[int, str, str]]]:
+    """(failures, [(line, plugin id, version)]) of the `plugins` blocks of a build script: every statement is read or
+    refused."""
+    failures: list[str] = []
+    declared: list[tuple[int, str, str]] = []
+    for start, end in plugins_blocks(code):
+        if end is None:
+            opening = code.count("\n", 0, start) + 1
+            failures.append(f"{relative}:{opening} opens a `plugins` block that is not closed")
+            continue
+        block = code[start:end]
+        for position, statement in plugin_statements(block):
+            number = code.count("\n", 0, start + position) + 1
+            plugin = statement.group("id") if statement else None
+            if plugin and statement.group("form") == "kotlin":
+                plugin = f"org.jetbrains.kotlin.{plugin}"
+            if plugin and statement.group("version"):
+                declared.append((number, plugin, statement.group("version")))
+            elif statement is None or (plugin and "." in plugin):
+                written = block[position:].split("\n", 1)[0].strip()
+                failures.append(f"{relative}:{number} declares a Gradle plugin in a form this gate does not read: {written} "
+                                "(expected `id(\"...\") version \"...\"`)")
+    return failures, declared
+
+
+def plugin_statements(block: str) -> Iterator[tuple[int, re.Match[str] | None]]:
+    """(offset, match or None when unreadable) of each statement of a `plugins` block; an unreadable one ends with its
+    line."""
+    position = 0
+    while True:
+        position += len(re.match(r"[\s;]*", block[position:]).group())
+        if position == len(block):
+            return
+        statement = PLUGIN_STATEMENT.match(block, position)
+        yield position, statement
+        end_of_line = block.find("\n", position)
+        position = statement.end() if statement else end_of_line if end_of_line >= 0 else len(block)
+
+
+def locked_coordinates(relative: str, lock: str) -> tuple[list[str], list[tuple[str, str]]]:
+    """(failures, [(group:name, version)]) of a Gradle lock file; a line that is no coordinate is refused."""
+    failures: list[str] = []
+    locked: list[tuple[str, str]] = []
+    for number, line in enumerate(lock.splitlines(), start=1):
+        if not line.strip() or line.startswith(("#", "empty=")):
+            continue
+        entry = LOCK_ENTRY.match(line)
+        if entry:
+            locked.append((entry.group("module"), entry.group("version")))
+        else:
+            failures.append(f"{relative}:{number} is not a `group:name:version=configurations` line: {line}")
+    return failures, locked
+
+
+def summed_coordinates(verification: str) -> set[str]:
+    """`group:name:version` of every component that records a SHA-256 sum, on any of its artifacts."""
+    return {":".join(component.get(attribute, "") for attribute in ("group", "name", "version"))
+            for component in ElementTree.fromstring(verification).iterfind(".//{*}component")
+            if any(SHA256_SUM.fullmatch(entry.get("value", "")) for entry in component.iterfind("{*}artifact/{*}sha256"))}
+
+
+def check_gradle_plugins(root: Path) -> tuple[list[str], int]:
+    """(failures, number of Gradle plugins found at their locked version): rule 11 for the build script classpath.
+
+    A missing build script, lock or metadata file is refused by `check_plugin_locks`, not here.
+    """
+    lock = read(root, PLUGIN_BUILDSCRIPT_LOCK)
+    if lock is None:
+        return [], 0
+    lock_failures, coordinates = locked_coordinates(PLUGIN_BUILDSCRIPT_LOCK, lock)
+    failures: list[str] = []
+    agreeing = 0
+    for relative in (PLUGIN_BUILD, PLUGIN_SETTINGS):
+        text = read(root, relative)
+        if text is None:
+            if relative == PLUGIN_SETTINGS:
+                failures.append(f"{relative} is missing: the Gradle plugins it declares cannot be compared with "
+                                f"{PLUGIN_BUILDSCRIPT_LOCK}")
+            continue
+        code = code_of(text)
+        if relative == PLUGIN_BUILD and not any(plugins_blocks(code)):
+            failures.append(f"{relative} has no `plugins` block: its Gradle plugins cannot be compared with "
+                            f"{PLUGIN_BUILDSCRIPT_LOCK}")
+        unread, declared = declared_plugins(relative, code)
+        failures.extend(unread)
+        for number, plugin, version in declared:
+            locked = sorted({other for module, other in coordinates if module == f"{plugin}:{plugin}.gradle.plugin"})
+            place = f"{relative}:{number} declares the Gradle plugin {plugin} at {version}"
+            if not locked:
+                failures.append(f"{place}, which {PLUGIN_BUILDSCRIPT_LOCK} does not lock: run --write-locks")
+            elif locked != [version]:
+                failures.append(f"{place} but {PLUGIN_BUILDSCRIPT_LOCK} locks {', '.join(locked)}: run --write-locks")
+            else:
+                agreeing += 1
+    return failures + lock_failures + unsummed_failures(root, coordinates), agreeing
+
+
+def unsummed_failures(root: Path, coordinates: list[tuple[str, str]]) -> list[str]:
+    """Rule 11: every coordinate of the build script lock has a recorded SHA-256 sum."""
+    verification = read(root, PLUGIN_VERIFICATION)
+    if verification is None:
+        return []
+    try:
+        summed = summed_coordinates(verification)
+    except ElementTree.ParseError as error:
+        return [f"{PLUGIN_VERIFICATION} is not readable XML ({error}): its sums cannot be compared with "
+                f"{PLUGIN_BUILDSCRIPT_LOCK}"]
+    return [f"{PLUGIN_BUILDSCRIPT_LOCK} locks {module}:{version}, of which {PLUGIN_VERIFICATION} records no SHA-256 sum: "
+            "run --write-verification-metadata sha256"
+            for module, version in coordinates if f"{module}:{version}" not in summed]
 
 
 def check_plugin_locks(root: Path) -> tuple[list[str], int]:
-    """(failures, number of declared dependencies found at their locked version): rules 8 to 11."""
+    """(failures, number of declared dependencies and Gradle plugins found at their locked version): rules 8 to 12."""
     failures: list[str] = []
     build = read(root, PLUGIN_BUILD)
     lock = read(root, PLUGIN_LOCK)
@@ -383,14 +542,15 @@ def check_plugin_locks(root: Path) -> tuple[list[str], int]:
         failures.append(f"{PLUGIN_BUILD} does not lock both the build script classpath and the project "
                         "configurations in strict mode (lockMode = LockMode.STRICT, activateDependencyLocking())")
     failures.extend(verification_failures(root))
+    plugin_failures, agreeing = check_gradle_plugins(root)
+    failures.extend(plugin_failures)
     if lock is None:
-        return failures, 0
+        return failures, agreeing
     locked = {match.group("module"): match.group("version") for match in LOCK_ENTRY.finditer(lock)}
     for module in sorted(locked):
         if IDE_DISTRIBUTION.match(module):
             failures.append(f"{PLUGIN_LOCK} locks the IDE distribution {module}:{locked[module]}, which MINOS does "
                             "not ship: ignore it (dependencyLocking.ignoredDependencies)")
-    agreeing = 0
     for match in DECLARED_DEPENDENCY.finditer(code):
         module, version = match.group("module"), match.group("version")
         if module not in locked:
@@ -539,11 +699,34 @@ def check_maven_mentions(root: Path) -> tuple[list[str], int]:
     return failures, agreeing
 
 
-# A Temurin major as a document writes it: `Temurin N`, `Temurin **N**` or `eclipse-temurin:N`.
-TEMURIN_MENTIONS = (
-    re.compile(r"\bTemurin\s+\**(?P<major>\d+)(?!\d)"),
-    re.compile(r"\beclipse-temurin:(?P<major>\d+)(?!\d)"),
-)
+# What may stand between the word Temurin and a major: bold or code marks, blanks, at most one line break (inside a
+# quotation or not, never into a numbered list).
+MARKS = r"[*_`]*"
+BLANKS = r"[^\S\n]*(?:\n[^\S\n]*(?!1[.)]\s)(?:>[^\S\n]*)*)?"
+GAP = rf"{MARKS}(?:-|{BLANKS}){MARKS}"
+KIND = rf"(?:(?:JDK|JRE){GAP})?"
+# What tells that a number is no major: a longer number, a date, a month, a duration, bits or a percentage. `may` and
+# `march` are also words of a sentence: only a year after them makes a date.
+MONTHS = ("janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre|january|february|april|june|"
+          "july|august|september|october|november|december|(?:may|march)\\s+\\d{4}")
+DURATIONS = "secondes?|minutes?|heures?|jours?|semaines?|mois|ans|années?|seconds?|hours?|days?|weeks?|months?|years?"
+NO_MAJOR = (rf"(?!\d|[-/.]\d{{1,2}}[-/.]\d{{4}}|{MARKS}{BLANKS}(?:(?:{MONTHS}|{DURATIONS})\b|%)|[-\s]?bits?\b)")
+TEMURIN_MAJOR = re.compile(rf"(?<![a-z0-9])temurin{MARKS}(?::|{GAP}){KIND}{MARKS}(?P<major>\d{{1,2}}){NO_MAJOR}", re.IGNORECASE)
+# The next major of an enumeration, read from the end of the previous one (the rest of its version or tag is skipped).
+NEXT_MAJOR = re.compile(
+    rf"[\w.+-]*{MARKS}(?:{BLANKS}(?:JDK|JRE|LTS)\b)?{MARKS}{BLANKS}(?:,{BLANKS}(?:(?:ou|et|or|and)\b)?|/|\b(?:ou|et|or|and)\b)"
+    rf"{BLANKS}{MARKS}{KIND}{MARKS}(?P<major>\d{{2}})(?![.,]\d){NO_MAJOR}", re.IGNORECASE)
+
+
+def temurin_majors(text: str) -> list[tuple[int, str]]:
+    """(line of the number, major) of every Temurin major a document writes, without repeating one on the same line."""
+    found: dict[tuple[int, str], None] = {}
+    for mention in TEMURIN_MAJOR.finditer(text):
+        match: re.Match[str] | None = mention
+        while match:
+            found[text.count("\n", 0, match.start("major")) + 1, match.group("major")] = None
+            match = NEXT_MAJOR.match(text, match.end("major"))
+    return list(found)
 
 
 def check_temurin_mentions(root: Path, version: str) -> tuple[list[str], int]:
@@ -555,14 +738,12 @@ def check_temurin_mentions(root: Path, version: str) -> tuple[list[str], int]:
         if text is None:
             failures.append(f"{relative} is missing: the Temurin majors it states cannot be checked")
             continue
-        for number, line in enumerate(text.splitlines(), start=1):
-            stated = {match.group("major") for pattern in TEMURIN_MENTIONS for match in pattern.finditer(line)}
-            for major in sorted(stated):
-                if major == version:
-                    agreeing += 1
-                    continue
-                failures.append(f"{relative}:{number} states Temurin {major}; the POM compiles for {version}: "
-                                f"write Temurin {version}")
+        for number, major in temurin_majors(text):
+            if major == version:
+                agreeing += 1
+                continue
+            failures.append(f"{relative}:{number} states Temurin {major}; the POM compiles for {version}: "
+                            f"write Temurin {version}")
     return failures, agreeing
 
 
