@@ -30,6 +30,9 @@ Mutations rejouées, une à la fois :
 | (e) | condition `character == ">" and depth == 0` retirée |
 | (f) | `.split("<", 1)[0]` retiré du nom implémenté |
 | (g) | les types de `permits` ajoutés à ceux de `implements` |
+| (h) | `character == ","` sans la condition `depth == 0` (`module_boundary_facade.py:454`) |
+
+(h) est absent de la fiche : trouvé à la relecture, il survit à la suite de la façade du HEAD (75 tests).
 
 ## Écarts
 
@@ -45,7 +48,7 @@ Mutations rejouées, une à la fois :
 
 ## Objectifs et non-objectifs
 
-Objectif : chacun des sept mutants est tué par un cas nommé. Non-objectif : changer le garde, élargir `FACADE_SUPERTYPES` ou fermer la lecture par nom simple.
+Objectif : chacun des huit mutants est tué par un cas nommé. Non-objectif : changer le garde, élargir `FACADE_SUPERTYPES` ou fermer la lecture par nom simple.
 
 ## Responsabilités et frontières des composants
 
@@ -119,7 +122,7 @@ Qualifiée sur la lecture de source, sous Windows par rejeu local et sous Linux 
 
 ## Vérification
 
-Les six fichiers `test_check_module_boundaries*.py`, `check-module-boundaries.py`, `check-ci-wiring.py`, `check-single-execution.py`, `run_gates.py --fast`. Rejeu en copie des sept mutants, contre l'auto-test du HEAD puis contre le nouveau. Formes Java compilées une à une par `javac --release 21`. Pas de build Maven : aucun fichier Java ne change.
+Les six fichiers `test_check_module_boundaries*.py`, `check-module-boundaries.py`, `check-ci-wiring.py`, `check-single-execution.py`, `run_gates.py --fast`. Rejeu en copie des huit mutants, contre l'auto-test du HEAD puis contre le nouveau. Formes Java compilées une à une par `javac --release 21`. Pas de build Maven : aucun fichier Java ne change.
 
 ## Documentation durable à mettre à jour
 
@@ -132,7 +135,7 @@ Exigence unique : frontieres-de-modules › Les clauses de supertypes de la faç
 | Scénario | Conception | Tâche | Test | Mutant |
 |---|---|---|---|---|
 | Joker borné dans un argument de type | D1 | 1.1, 1.2 | `test_a_wildcard_bound_of_a_type_argument_is_no_extends_clause` | (a) |
-| Interface générique | D1, D2 | 1.1, 1.2 | `test_an_implemented_generic_interface_is_read_by_its_simple_name` | (f) |
+| Interface générique | D1, D2 | 1.1, 1.2 | `test_an_implemented_generic_interface_is_read_by_its_simple_name` | (f), (h) |
 | Blanc avant les paramètres de type | D4 | 1.1, 1.2 | `test_a_type_parameter_section_after_a_blank_is_read` | (b) |
 | Identificateur qui contient un mot-clé de clause | D1 | 1.1, 1.2 | `test_a_name_ending_with_a_clause_keyword_is_no_clause`, `test_a_name_starting_with_a_clause_keyword_is_no_clause` | (c), (d) |
 | Sous-classe permise | D4 | 1.1, 1.2 | `test_a_permitted_subclass_is_no_implemented_type` | (g) |

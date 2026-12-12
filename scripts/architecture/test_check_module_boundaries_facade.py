@@ -773,8 +773,12 @@ class MinosApplicationDeclarationRuleTest(MinosApplicationTreeTestCase):
                                     ["AutoCloseable", "Supplier"])
 
     def test_an_implemented_generic_interface_is_read_by_its_simple_name(self):
-        self.assert_supertypes_read("public final class MinosApplication implements AutoCloseable, Comparable<String>",
-                                    ["AutoCloseable", "Comparable"])
+        # The comma between two type arguments separates no implemented type.
+        for written, name in (("Comparable<String>", "Comparable"),
+                              ("java.util.function.Function<String, Integer>", "Function")):
+            with self.subTest(written=written):
+                self.assert_supertypes_read(f"public final class MinosApplication implements AutoCloseable, {written}",
+                                            ["AutoCloseable", name])
 
     def test_a_type_parameter_section_after_a_blank_is_read(self):
         for blank in (" ", "\n        ", " /* note */ "):

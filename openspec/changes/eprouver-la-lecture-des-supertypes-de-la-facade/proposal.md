@@ -6,7 +6,7 @@
 
 ## What Changes
 
-- L'auto-test de la façade gagne un cas isolé par mutant : joker borné dans un argument de type, interface générique, blanc avant les paramètres de type, nom qui finit ou commence par un mot-clé de clause, clause `permits`, chevron fermant compensé par un ouvrant placé plus loin.
+- L'auto-test de la façade gagne un cas isolé par mutant, dont un huitième trouvé à la relecture, (h), la virgule lue entre deux arguments de type : joker borné dans un argument de type, interface générique à un ou deux arguments, blanc avant les paramètres de type, nom qui finit ou commence par un mot-clé de clause, clause `permits`, chevron fermant compensé par un ouvrant placé plus loin.
 - Le comportement du garde, déjà correct, devient une exigence écrite.
 
 Le garde, ses tables et ses messages ne changent pas.

@@ -14,6 +14,7 @@ A11 SHALL ne reconnaître `extends`, `implements` et `permits` que comme mots en
 - **WHEN** le même auto-test est exécuté
 - **THEN** le cas est refusé en A11, message nommant `Comparable` sans son argument de type
 - **AND** il est accepté quand la liste contient `AutoCloseable` et `Comparable`
+- **AND** `implements AutoCloseable, java.util.function.Function<String, Integer>` est refusé pour le seul nom `Function`, et accepté quand la liste le contient
 
 #### Scenario: Blanc avant les paramètres de type
 - **GIVEN** l'auto-test de la façade, avec `public final class MinosApplication <T extends Number> implements AutoCloseable`, le blanc étant tour à tour une espace, une fin de ligne et un commentaire
