@@ -296,8 +296,8 @@
       "Faible": 11
     },
     "statuts": {
-      "Fermé avec réserve": 9,
-      "Fermé": 2
+      "Fermé": 3,
+      "Fermé avec réserve": 8
     },
     "fermes": 11
   },
@@ -406,7 +406,32 @@
       "Faible": 7
     },
     "statuts": {
-      "Ouvert": 7
+      "Fermé avec réserve": 6,
+      "Fermé": 1
+    },
+    "fermes": 7
+  },
+  {
+    "numero": 16,
+    "titre": "Reprises de la vérification du 13/12",
+    "pourquoi": "Quatre défauts Faibles relevés après les PR #874 à #885 : un suivi qui ignore les deux dernières PR de restes, une mémoire d'agent versionnée qui contredit sa règle, un faux positif de la règle 15 sur une liste numérotée et un plancher de couverture qu'aucun gate ne tient. Indépendants entre eux, aucun ne touche le produit livré.",
+    "sortie": "Le suivi consigne les PR #883 et #884 et l'état au 13/12 ; la mémoire d'agent ne garde que des faits durables ; la règle 15 ignore un numéro de liste ; retirer ou abaisser le plancher de TrustedRepositoryOpening rougit.",
+    "constats": [
+      "AUD-QUA-22",
+      "AUD-QUA-23",
+      "AUD-QUA-24",
+      "AUD-TST-19"
+    ],
+    "ordre_interne": [],
+    "charge_jours": [
+      1.0,
+      4
+    ],
+    "composition": {
+      "Faible": 4
+    },
+    "statuts": {
+      "Ouvert": 4
     },
     "fermes": 0
   }
