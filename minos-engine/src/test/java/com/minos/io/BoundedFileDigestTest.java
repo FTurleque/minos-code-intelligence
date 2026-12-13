@@ -1,5 +1,6 @@
 package com.minos.io;
 
+import com.minos.testsupport.TestSymbolicLinks;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -34,11 +35,7 @@ class BoundedFileDigestTest {
         Path target = temp.resolve("target.bin");
         Files.write(target, new byte[]{1});
         Path link = temp.resolve("link.bin");
-        try {
-            Files.createSymbolicLink(link, target.getFileName());
-        } catch (UnsupportedOperationException | IOException exception) {
-            return;
-        }
+        TestSymbolicLinks.createOrSkip(link, target.getFileName());
         assertThrows(IOException.class, () -> BoundedFileDigest.sha256Exact(link, 3, "payload"));
     }
 }

@@ -1,5 +1,6 @@
 package com.minos.bootstrap.application;
 
+import com.minos.testsupport.TestSymbolicLinks;
 import com.minos.application.MinosApplication;
 import com.minos.application.MinosApplicationTestAccess;
 import com.minos.domain.InformationNature;
@@ -133,11 +134,7 @@ class MinosApplicationTest {
         Files.writeString(configDir.resolve(MinosRuntimeSettings.CONFIG_FILE),
                 StorageBackendConfiguration.BACKEND_PROPERTY + "=not-a-real-backend\n", StandardCharsets.UTF_8);
         Path link = root.resolve("home-link");
-        try {
-            Files.createSymbolicLink(link, real);
-        } catch (UnsupportedOperationException | IOException unsupported) {
-            return; // symlink creation is not available here; nothing to assert
-        }
+        TestSymbolicLinks.createOrSkip(link, real);
 
         IOException failure = assertThrows(IOException.class, () -> MinosApplication.open(link));
 
@@ -180,11 +177,7 @@ class MinosApplicationTest {
                 StorageBackendConfiguration.POSTGRES_PASSWORD_PROPERTY + "=test",
                 ""), StandardCharsets.UTF_8);
         Path link = root.resolve("home-link-pg");
-        try {
-            Files.createSymbolicLink(link, real);
-        } catch (UnsupportedOperationException | IOException unsupported) {
-            return;
-        }
+        TestSymbolicLinks.createOrSkip(link, real);
 
         IOException failure = assertThrows(IOException.class, () -> MinosApplication.open(link));
 
@@ -198,11 +191,7 @@ class MinosApplicationTest {
     void builderDirectlyRejectsASymlinkedHomeTooNotOnlyOpen(@TempDir Path root) throws Exception {
         Path real = Files.createDirectories(root.resolve("real-home-builder"));
         Path link = root.resolve("home-link-builder");
-        try {
-            Files.createSymbolicLink(link, real);
-        } catch (UnsupportedOperationException | IOException unsupported) {
-            return;
-        }
+        TestSymbolicLinks.createOrSkip(link, real);
 
         IOException failure = assertThrows(IOException.class, () -> MinosApplication.builder(link).build());
         assertTrue(failure.getMessage().contains("symbolic link"), failure.getMessage());

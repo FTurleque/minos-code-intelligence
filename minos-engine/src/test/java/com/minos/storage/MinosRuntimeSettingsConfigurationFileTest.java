@@ -1,5 +1,6 @@
 package com.minos.storage;
 
+import com.minos.testsupport.TestSymbolicLinks;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -49,7 +50,7 @@ class MinosRuntimeSettingsConfigurationFileTest {
     void aDanglingLinkInPlaceOfTheConfigurationFileIsRefused(@TempDir Path home) throws Exception {
         Path config = Files.createDirectories(home.resolve("config"));
         Path link = config.resolve("minos.properties");
-        if (!createSymbolicLink(link, home.resolve("missing-target.properties"))) return;
+        TestSymbolicLinks.createOrSkip(link, home.resolve("missing-target.properties"));
 
         IOException refused = assertThrows(IOException.class, () -> MinosRuntimeSettings.load(home));
 
@@ -60,17 +61,8 @@ class MinosRuntimeSettingsConfigurationFileTest {
     void aLinkToARegularFileInPlaceOfTheConfigurationFileIsRefused(@TempDir Path home) throws Exception {
         Path config = Files.createDirectories(home.resolve("config"));
         Path target = Files.writeString(home.resolve("outside.properties"), PROPERTY + "=outside\n");
-        if (!createSymbolicLink(config.resolve("minos.properties"), target)) return;
+        TestSymbolicLinks.createOrSkip(config.resolve("minos.properties"), target);
 
         assertThrows(IOException.class, () -> MinosRuntimeSettings.load(home));
-    }
-
-    private static boolean createSymbolicLink(Path link, Path target) {
-        try {
-            Files.createSymbolicLink(link, target);
-            return true;
-        } catch (UnsupportedOperationException | IOException exception) {
-            return false;
-        }
     }
 }

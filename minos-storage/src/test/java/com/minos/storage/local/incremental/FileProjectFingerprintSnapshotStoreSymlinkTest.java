@@ -1,5 +1,6 @@
 package com.minos.storage.local.incremental;
 
+import com.minos.testsupport.TestSymbolicLinks;
 import com.minos.incremental.ProjectFingerprintService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -22,7 +23,7 @@ class FileProjectFingerprintSnapshotStoreSymlinkTest {
     void rejectsSymlinkedStoreRoot(@TempDir Path temp) throws Exception {
         Path outside = Files.createDirectories(temp.resolve("outside"));
         Path storage = temp.resolve("fingerprints");
-        if (!createSymbolicLink(storage, outside)) return;
+        TestSymbolicLinks.createOrSkip(storage, outside);
 
         assertThrows(IOException.class, () -> new FileProjectFingerprintSnapshotStore(storage));
     }
@@ -33,7 +34,7 @@ class FileProjectFingerprintSnapshotStoreSymlinkTest {
         FileProjectFingerprintSnapshotStore store = new FileProjectFingerprintSnapshotStore(storage);
         UUID projectId = UUID.randomUUID();
         Path outside = Files.createDirectories(temp.resolve("outside"));
-        if (!createSymbolicLink(storage.resolve(projectId.toString()), outside)) return;
+        TestSymbolicLinks.createOrSkip(storage.resolve(projectId.toString()), outside);
 
         IOException rejected = assertThrows(IOException.class, () -> store.loadActive(projectId));
         assertTrue(rejected.getMessage().contains("non-symlink directory"));
@@ -45,7 +46,7 @@ class FileProjectFingerprintSnapshotStoreSymlinkTest {
         Path pointer = fixture.storage().resolve(fixture.projectId().toString()).resolve("active.pointer");
         Path outside = temp.resolve("outside.pointer");
         Files.move(pointer, outside, StandardCopyOption.REPLACE_EXISTING);
-        if (!createSymbolicLink(pointer, outside)) return;
+        TestSymbolicLinks.createOrSkip(pointer, outside);
 
         IOException rejected = assertThrows(IOException.class,
                 () -> fixture.store().loadActive(fixture.projectId()));
@@ -59,7 +60,7 @@ class FileProjectFingerprintSnapshotStoreSymlinkTest {
         FileProjectFingerprintSnapshotStore store = new FileProjectFingerprintSnapshotStore(storage);
         UUID projectId = UUID.randomUUID();
         Path outside = Files.createDirectories(temp.resolve("outside"));
-        if (!createSymbolicLink(storage.resolve(projectId.toString()), outside)) return;
+        TestSymbolicLinks.createOrSkip(storage.resolve(projectId.toString()), outside);
 
         IOException rejected = assertThrows(IOException.class, () -> store.loadActive(projectId));
         assertFalse(rejected.getMessage().contains(temp.toString()), rejected.getMessage());
@@ -76,7 +77,7 @@ class FileProjectFingerprintSnapshotStoreSymlinkTest {
         }
         Path outside = temp.resolve("outside.bin");
         Files.move(payload, outside, StandardCopyOption.REPLACE_EXISTING);
-        if (!createSymbolicLink(payload, outside)) return;
+        TestSymbolicLinks.createOrSkip(payload, outside);
 
         assertThrows(IOException.class, () -> fixture.store().loadActive(fixture.projectId()));
         assertThrows(IOException.class, () -> fixture.store().load(fixture.projectId(), "index-1"));
@@ -94,15 +95,6 @@ class FileProjectFingerprintSnapshotStoreSymlinkTest {
         store.publish(projectId, "index-1", fingerprints.capture(project));
         store.promote(projectId, "index-1");
         return new Fixture(storage, projectId, store);
-    }
-
-    private static boolean createSymbolicLink(Path link, Path target) {
-        try {
-            Files.createSymbolicLink(link, target);
-            return true;
-        } catch (UnsupportedOperationException | IOException exception) {
-            return false;
-        }
     }
 
     private record Fixture(Path storage, UUID projectId, FileProjectFingerprintSnapshotStore store) { }

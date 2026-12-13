@@ -1,5 +1,6 @@
 package com.minos.storage.local.store;
 
+import com.minos.testsupport.TestSymbolicLinks;
 import com.minos.semantic.SemanticDocument;
 import com.minos.semantic.SemanticDocumentKind;
 import com.minos.semantic.SemanticVector;
@@ -23,7 +24,7 @@ class FileSemanticVectorStoreSymlinkTest {
     void rejectsSymlinkedStoreRoot(@TempDir Path temp) throws Exception {
         Path outside = Files.createDirectories(temp.resolve("outside"));
         Path root = temp.resolve("semantic");
-        if (!createSymbolicLink(root, outside)) return;
+        TestSymbolicLinks.createOrSkip(root, outside);
 
         assertThrows(IOException.class, () -> new FileSemanticVectorStore(root));
     }
@@ -33,7 +34,7 @@ class FileSemanticVectorStoreSymlinkTest {
         Path root = temp.resolve("semantic");
         FileSemanticVectorStore store = new FileSemanticVectorStore(root);
         Path outside = Files.createDirectories(temp.resolve("outside"));
-        if (!createSymbolicLink(root.resolve("project-1"), outside)) return;
+        TestSymbolicLinks.createOrSkip(root.resolve("project-1"), outside);
 
         assertThrows(IOException.class, () -> store.load("project-1"));
     }
@@ -48,7 +49,7 @@ class FileSemanticVectorStoreSymlinkTest {
         Path index = root.resolve("project-1/index-v2.bin");
         Path outside = temp.resolve("outside-index.bin");
         Files.move(index, outside, StandardCopyOption.REPLACE_EXISTING);
-        if (!createSymbolicLink(index, outside)) return;
+        TestSymbolicLinks.createOrSkip(index, outside);
 
         IOException rejected = assertThrows(IOException.class, () -> store.load("project-1"));
         assertTrue(rejected.getMessage().contains("symbolic link"));
@@ -59,7 +60,7 @@ class FileSemanticVectorStoreSymlinkTest {
         Path root = temp.resolve("semantic");
         FileSemanticVectorStore store = new FileSemanticVectorStore(root);
         Path outside = Files.createDirectories(temp.resolve("outside"));
-        if (!createSymbolicLink(root.resolve(".sync-locks"), outside)) return;
+        TestSymbolicLinks.createOrSkip(root.resolve(".sync-locks"), outside);
 
         assertThrows(IOException.class, () -> store.replaceConditionally(
                 index(), "snapshot-1", () -> Optional.of("snapshot-1")));
@@ -71,7 +72,7 @@ class FileSemanticVectorStoreSymlinkTest {
         FileSemanticVectorStore store = new FileSemanticVectorStore(root);
         Path locks = Files.createDirectories(root.resolve(".sync-locks"));
         Path outside = Files.writeString(temp.resolve("outside.lock"), "outside");
-        if (!createSymbolicLink(locks.resolve("project-1.lock"), outside)) return;
+        TestSymbolicLinks.createOrSkip(locks.resolve("project-1.lock"), outside);
 
         assertThrows(IOException.class, () -> store.replaceConditionally(
                 index(), "snapshot-1", () -> Optional.of("snapshot-1")));
@@ -100,14 +101,5 @@ class FileSemanticVectorStoreSymlinkTest {
                 1234L,
                 List.of(new SemanticVectorStore.IndexedDocument(
                         document, new SemanticVector(stableKey, List.of(1.0, 0.0)))));
-    }
-
-    private static boolean createSymbolicLink(Path link, Path target) {
-        try {
-            Files.createSymbolicLink(link, target);
-            return true;
-        } catch (UnsupportedOperationException | IOException exception) {
-            return false;
-        }
     }
 }

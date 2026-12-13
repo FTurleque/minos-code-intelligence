@@ -1,5 +1,6 @@
 package com.minos.storage.local.store;
 
+import com.minos.testsupport.TestSymbolicLinks;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -16,7 +17,7 @@ class FileRuntimeObservationStoreSymlinkTest {
     void rejectsSymlinkedStoreRoot(@TempDir Path temp) throws Exception {
         Path outside = Files.createDirectories(temp.resolve("outside"));
         Path root = temp.resolve("runtime-observations");
-        if (!createSymbolicLink(root, outside)) return;
+        TestSymbolicLinks.createOrSkip(root, outside);
 
         assertThrows(IOException.class, () -> new FileRuntimeObservationStore(root));
     }
@@ -28,7 +29,7 @@ class FileRuntimeObservationStoreSymlinkTest {
         UUID projectId = UUID.randomUUID();
         Path project = Files.createDirectories(root.resolve(projectId.toString()));
         Path outside = Files.writeString(temp.resolve("outside.lock"), "outside");
-        if (!createSymbolicLink(project.resolve(".lock"), outside)) return;
+        TestSymbolicLinks.createOrSkip(project.resolve(".lock"), outside);
 
         assertThrows(IOException.class, () -> store.list(projectId));
     }
@@ -40,17 +41,8 @@ class FileRuntimeObservationStoreSymlinkTest {
         UUID projectId = UUID.randomUUID();
         Path project = Files.createDirectories(root.resolve(projectId.toString()));
         Path outside = Files.writeString(temp.resolve("outside.mrt"), "outside");
-        if (!createSymbolicLink(project.resolve("session-fixture.mrt"), outside)) return;
+        TestSymbolicLinks.createOrSkip(project.resolve("session-fixture.mrt"), outside);
 
         assertThrows(IOException.class, () -> store.list(projectId));
-    }
-
-    private static boolean createSymbolicLink(Path link, Path target) {
-        try {
-            Files.createSymbolicLink(link, target);
-            return true;
-        } catch (UnsupportedOperationException | IOException exception) {
-            return false;
-        }
     }
 }
