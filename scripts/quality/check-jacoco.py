@@ -222,11 +222,16 @@ SCOPES = {
             "com/minos/cli/command/RemoteIndexCommand",
             # AUD-SEC-11: the fail-closed clone budget (vanished measured root) shared by the materializer.
             "com/minos/integration/git/RemoteCloneBudget",
+            # AUD-SEC-01: the owner check and the filter neutralisation every analysed repository is opened through.
+            "com/minos/integration/git/TrustedRepositoryOpening",
         ),
         "line": 0.70,
         "branch": 0.50,
         "prefixMinimums": {
             "com/minos/integration/git/JGitCloneDeadline": {"line": 0.48, "branch": 0.42},
+            # TrustedRepositoryOpening, nested classes included: 73/80 lines (0.912), 19/26 branches (0.731), identical on
+            # both systems (pr-ci.yml run 49031702940, 2026-12-12, aggregate reports); floor = measure minus about 5 points.
+            "com/minos/integration/git/TrustedRepositoryOpening": {"line": 0.86, "branch": 0.68},
             # RemoteIndexingUseCase owns the RemoteMaterialization release lifecycle (AUDIT-01):
             # a per-class floor stops that specific coverage from being able to hide behind the
             # rest of this scope's well-covered siblings while quietly regressing itself.
