@@ -1,6 +1,6 @@
 # Constats de l'audit du 15 novembre 2026
 
-102 constats (91 à traiter, 11 Info). Statuts vérifiés le 06/12 sur `bf4ecbb0` : voir [`ETAT-2026-12-06.md`](ETAT-2026-12-06.md) ; vérifications précédentes : [`ETAT-2026-12-02.md`](ETAT-2026-12-02.md), [`ETAT-2026-11-29.md`](ETAT-2026-11-29.md), [`ETAT-2026-11-27.md`](ETAT-2026-11-27.md), [`ETAT-2026-11-25.md`](ETAT-2026-11-25.md), [`ETAT-2026-11-20.md`](ETAT-2026-11-20.md), [`ETAT-2026-11-19.md`](ETAT-2026-11-19.md), [`ETAT-2026-11-17.md`](ETAT-2026-11-17.md). Triés par sévérité puis par axe ; l'ordre d'exécution est dans [`sprints.md`](sprints.md). `AUD-QUA-06` brut a été fusionné dans `AUD-TST-02` ; `AUD-DEP-08` a été ouvert le 17/11, `AUD-ARC-11` et `AUD-PERF-14` le 19/11, `AUD-ARC-12`, `AUD-TST-13`, `AUD-SEC-11` et `AUD-PERF-15` le 20/11, `AUD-ARC-13` à `AUD-ARC-16`, `AUD-QUA-08`, `AUD-SEC-12`, `AUD-TST-14` et `AUD-DEP-09` à `AUD-DEP-12` le 25/11, `AUD-QUA-09`, `AUD-QUA-10`, `AUD-ARC-17`, `AUD-ARC-18`, `AUD-TST-15` et `AUD-DEP-16` à `AUD-DEP-18` le 27/11, `AUD-ARC-19`, `AUD-QUA-13`, `AUD-QUA-14` et `AUD-SEC-16` le 29/11, `AUD-SEC-17`, `AUD-SEC-18`, `AUD-ARC-20`, `AUD-TST-16`, `AUD-QUA-15` à `AUD-QUA-17` le 02/12, `AUD-SEC-19`, `AUD-TST-17`, `AUD-QUA-18`, `AUD-QUA-19`, `AUD-QUA-20`, `AUD-QUA-21`, `AUD-DEP-19` le 06/12 (AUD-DEP-13 à 15, AUD-QUA-11 et 12, AUD-SEC-13 à 15 désignent des constats de l'audit du 10/10 cités dans le texte).
+106 constats (95 à traiter, 11 Info). Statuts vérifiés le 13/12 sur `062da0d9` : voir [`ETAT-2026-12-13.md`](ETAT-2026-12-13.md) ; vérifications précédentes : [`ETAT-2026-12-06.md`](ETAT-2026-12-06.md), [`ETAT-2026-12-02.md`](ETAT-2026-12-02.md), [`ETAT-2026-11-29.md`](ETAT-2026-11-29.md), [`ETAT-2026-11-27.md`](ETAT-2026-11-27.md), [`ETAT-2026-11-25.md`](ETAT-2026-11-25.md), [`ETAT-2026-11-20.md`](ETAT-2026-11-20.md), [`ETAT-2026-11-19.md`](ETAT-2026-11-19.md), [`ETAT-2026-11-17.md`](ETAT-2026-11-17.md). Triés par sévérité puis par axe ; l'ordre d'exécution est dans [`sprints.md`](sprints.md). `AUD-QUA-06` brut a été fusionné dans `AUD-TST-02` ; `AUD-DEP-08` a été ouvert le 17/11, `AUD-ARC-11` et `AUD-PERF-14` le 19/11, `AUD-ARC-12`, `AUD-TST-13`, `AUD-SEC-11` et `AUD-PERF-15` le 20/11, `AUD-ARC-13` à `AUD-ARC-16`, `AUD-QUA-08`, `AUD-SEC-12`, `AUD-TST-14` et `AUD-DEP-09` à `AUD-DEP-12` le 25/11, `AUD-QUA-09`, `AUD-QUA-10`, `AUD-ARC-17`, `AUD-ARC-18`, `AUD-TST-15` et `AUD-DEP-16` à `AUD-DEP-18` le 27/11, `AUD-ARC-19`, `AUD-QUA-13`, `AUD-QUA-14` et `AUD-SEC-16` le 29/11, `AUD-SEC-17`, `AUD-SEC-18`, `AUD-ARC-20`, `AUD-TST-16`, `AUD-QUA-15` à `AUD-QUA-17` le 02/12, `AUD-SEC-19`, `AUD-TST-17`, `AUD-QUA-18` à `AUD-QUA-21` et `AUD-DEP-19` le 06/12, `AUD-QUA-22`, `AUD-QUA-23`, `AUD-QUA-24`, `AUD-TST-19` le 13/12 (AUD-DEP-13 à 15, AUD-QUA-11 et 12, AUD-SEC-13 à 15 désignent des constats de l'audit du 10/10 cités dans le texte).
 
 | ID | Sévérité | Axe | Effort | Sprint | Statut | Titre |
 |---|---|---|---|---|---|---|
@@ -24,7 +24,7 @@
 | [AUD-SEC-12](#aud-sec-12) | Faible | Sécurité | S | 11 | Fermé avec réserve | Le contenu « une seule classe » du test-jar n'est contrôlé ni par le garde ni par l'IT d'empaquetage |
 | [AUD-SEC-16](#aud-sec-16) | Faible | Sécurité | S | 13 | Fermé avec réserve | Les garde-fous d'agent de .claude/hooks se contournent par des écritures simples d'un push vers main et ne sont pas protégés contre leur propre désactivation |
 | [AUD-SEC-18](#aud-sec-18) | Faible | Sécurité | S | 14 | Fermé avec réserve | La confirmation sur `-c alias.*` / `core.hooksPath` se contourne par les formes équivalentes de la même ligne |
-| [AUD-SEC-19](#aud-sec-19) | Faible | Sécurité | S | 15 | Ouvert · **nouveau 06/12** | Le garde de configuration git laisse passer `New-Item -Path Env:` et l'écriture `git config commit.gpgsign false`, que la page annonce couvertes ou que la forme `-c` refuse |
+| [AUD-SEC-19](#aud-sec-19) | Faible | Sécurité | S | 15 | Fermé avec réserve | Le garde de configuration git laisse passer `New-Item -Path Env:` et l'écriture `git config commit.gpgsign false`, que la page annonce couvertes ou que la forme `-c` refuse |
 | [AUD-QUA-03](#aud-qua-03) | Faible | Qualité | S | 8 | Fermé avec réserve | Le contrat v1 de l'explorateur mélange constantes françaises (PRETE, PERIMEE, IDENTIQUE, SOURCE_INTROUVABLE) et anglaises (READY, STALE, INDEX_NOT_READY), et ses messages mêlent les deux langues |
 | [AUD-QUA-04](#aud-qua-04) | Faible | Qualité | S | 7 | Fermé | La CLI recopie champ à champ, dans des records miroirs identiques, des vues que minos-application expose déjà et qu'elle importe |
 | [AUD-QUA-05](#aud-qua-05) | Faible | Qualité | S | 2 | Fermé | Garde des autorisations trop larges du bac à sable Windows : une variable d'environnement non analysable est ignorée, et le contrôle s'ouvre au lieu de refuser |
@@ -36,10 +36,13 @@
 | [AUD-QUA-15](#aud-qua-15) | Faible | Qualité | S | 14 | Fermé avec réserve | Le suivi du sprint 13 est périmé : il décrit des changements « spécifiés » ou « implémentés en local, sans PR » alors que leur code est dans main |
 | [AUD-QUA-16](#aud-qua-16) | Faible | Qualité | S | 14 | Fermé avec réserve | STATUS.md et ROADMAP.md écrivent « Temurin 25 » pour le Dockerfile MCP local, qui part de Temurin 21 ; aucun gate ne lie ces phrases au Dockerfile |
 | [AUD-QUA-17](#aud-qua-17) | Faible | Qualité | M | 14 | Fermé avec réserve | Aucune note de version pour 1.1.0, 1.2.0 et 1.3.0 ; le README renvoie encore à 1.0.1 comme seule note de version |
-| [AUD-QUA-18](#aud-qua-18) | Faible | Qualité | S | 15 | Ouvert · **nouveau 06/12** | Le suivi et l'index des audits décrivent un état antérieur au 2026-12-06 : `audits/README.md:9` (sprint 13 « à archiver », sprint 14 « spécifié ») et `SUIVI.md:337` (trois inexactitudes de java-api.md dites non corrigées, corrigées au HEAD) |
-| [AUD-QUA-19](#aud-qua-19) | Faible | Qualité | S | 15 | Ouvert · **nouveau 06/12** | arc42 05-vue-blocs cite postgresql 42.7.14 alors que le POM de minos-storage est monté à 42.7.15 |
-| [AUD-QUA-20](#aud-qua-20) | Faible | Qualité | S | 15 | Ouvert · **nouveau 06/12** | Huit liens relatifs cassés dans les proposal.md archivés le 2026-12-06 (profondeur de répertoire non recalculée à l'archivage) |
-| [AUD-QUA-21](#aud-qua-21) | Faible | Qualité | S | 15 | Ouvert · **nouveau 06/12** | Règle 15 : formes de Temurin non vues (minuscules, tiret, « JDK », backticks, retour à la ligne, second nombre de la ligne) et liste fermée de six documents |
+| [AUD-QUA-18](#aud-qua-18) | Faible | Qualité | S | 15 | Fermé avec réserve | Le suivi et l'index des audits décrivent un état antérieur au 2026-12-06 : `audits/README.md:9` (sprint 13 « à archiver », sprint 14 « spécifié ») et `SUIVI.md:337` (trois inexactitudes de java-api.md dites non corrigées, corrigées au HEAD) |
+| [AUD-QUA-19](#aud-qua-19) | Faible | Qualité | S | 15 | Fermé avec réserve | arc42 05-vue-blocs cite postgresql 42.7.14 alors que le POM de minos-storage est monté à 42.7.15 |
+| [AUD-QUA-20](#aud-qua-20) | Faible | Qualité | S | 15 | Fermé | Huit liens relatifs cassés dans les proposal.md archivés le 2026-12-06 (profondeur de répertoire non recalculée à l'archivage) |
+| [AUD-QUA-21](#aud-qua-21) | Faible | Qualité | S | 15 | Fermé avec réserve | Règle 15 : formes de Temurin non vues (minuscules, tiret, « JDK », backticks, retour à la ligne, second nombre de la ligne) et liste fermée de six documents |
+| [AUD-QUA-22](#aud-qua-22) | Faible | Qualité | S | 16 | Ouvert · **nouveau 13/12** | Le suivi et l'index des audits ne consignent pas les PR #883 et #884 : AUD-SEC-01 garde « reste : rapport JaCoCo agrégé (tâche 2.4) » et l'index date les derniers archivages du 2026-12-12 |
+| [AUD-QUA-23](#aud-qua-23) | Faible | Qualité | S | 16 | Ouvert · **nouveau 13/12** | La mémoire d'agent versionnée porte des états de chantier datés que sa propre règle interdit, et se contredit sur ARCH-0087 |
+| [AUD-QUA-24](#aud-qua-24) | Faible | Qualité | S | 16 | Ouvert · **nouveau 13/12** | Règle 15 : « Temurin » en fin de ligne suivi d'un élément de liste numéroté à deux chiffres est lu comme un majeur, contrairement à la spécification |
 | [AUD-TST-03](#aud-tst-03) | Faible | Tests | S | 6 | Fermé avec réserve | Planchers JaCoCo de classe très bas sur la frontière de confiance des providers : ProviderProcessEnvironment branche 0,20, ScipJavaProcessPlanFactory 0,35 / 0,15, StrongProcessOwnershipIndexerExecutor 0,35 / 0,18, ManagedPolyglotScipRuntimeManager 0,28 / 0,20 |
 | [AUD-TST-04](#aud-tst-04) | Faible | Tests | S | 1 | Fermé | Quatre tests passent encore à vide sur Linux par un retour anticipé `if (!windows) { return; }` écrit sur deux lignes, forme que le contrôle du suivi ne voit pas |
 | [AUD-TST-05](#aud-tst-05) | Faible | Tests | S | 1 | Fermé | Le test inter-JVM du verrou de synchronisation sémantique se saute au lieu d'échouer quand le processus détenteur du verrou ne démarre pas (stderr jeté) |
@@ -52,7 +55,8 @@
 | [AUD-TST-14](#aud-tst-14) | Faible | Tests | S | 11 | Fermé avec réserve | Liste de modules de rule_functions tenue à la main : un nouveau module de règles échappe au contrôle de câblage de main() |
 | [AUD-TST-15](#aud-tst-15) | Faible | Tests | S | 12 | Fermé avec réserve | Preuve d'injection inégale des opérations locales : un test sans assertion et un chemin heureux non exercé |
 | [AUD-TST-16](#aud-tst-16) | Faible | Tests | S | 14 | Fermé avec réserve | Auto-tests de la lecture d'en-tête/throws : six mutants du garde survivent |
-| [AUD-TST-17](#aud-tst-17) | Faible | Tests | S | 15 | Ouvert · **nouveau 06/12** | Des mutants des gardes survivent à leurs auto-tests : deux dans la lecture de `git config`, sept dans la lecture des supertypes de la façade (côté sur-refus) |
+| [AUD-TST-17](#aud-tst-17) | Faible | Tests | S | 15 | Fermé avec réserve | Des mutants des gardes survivent à leurs auto-tests : deux dans la lecture de `git config`, sept dans la lecture des supertypes de la façade (côté sur-refus) |
+| [AUD-TST-19](#aud-tst-19) | Faible | Tests | S | 16 | Ouvert · **nouveau 13/12** | Le plancher de couverture de TrustedRepositoryOpening (AUD-SEC-01) peut être retiré ou abaissé sans qu'aucun gate ni auto-test ne rougisse |
 | [AUD-ARC-03](#aud-arc-03) | Faible | Architecture | S | 7 | Fermé | Un format de persistance (cli-index-history/<projet>.properties) est écrit et relu par deux classes de minos-application, sans port ni adaptateur de stockage |
 | [AUD-ARC-04](#aud-arc-04) | Faible | Architecture | M | 8 | Fermé | Les tables du garde de frontières sont recopiées dans ModuleArchitectureTest : chaque mouvement de cliquet (82 commits sur check-module-boundaries.py, 1 912 l.) doit être fait deux fois |
 | [AUD-ARC-05](#aud-arc-05) | Faible | Architecture | S | 7 | Fermé avec réserve | minos-app continue d'accumuler du comportement : la politique de démarrage de l'explorateur (refus mode équipe, refus backend Docker) s'y ajoute, en double de celle d'ExplorerSession et appuyée sur la configuration du backend MCP |
@@ -62,7 +66,7 @@
 | [AUD-ARC-09](#aud-arc-09) | Faible | Architecture | L | 8 | Fermé avec réserve | Deux classes de plus de 1 000 lignes sur les chemins les plus modifiés : IndexingRunExecutor (1 025 l., classe statique de 81 méthodes, 37 commits) et SnapshotBinaryCodecSupport (1 106 l., 20 commits) |
 | [AUD-ARC-11](#aud-arc-11) | Faible | Architecture | S | 9 | Fermé avec réserve | Règle A19 : retirer une entrée encore valide de la liste des adaptateurs embarqués lève leur protection sans que le garde le voie |
 | [AUD-ARC-12](#aud-arc-12) | Faible | Architecture | S | 10 | Fermé avec réserve | La prose d'architecture cite encore l'ancien garde de frontières (lignes 59-85, copie dans ModuleArchitectureTest, « liste MODULES du script ») et ne décrit nulle part son découpage en huit modules |
-| [AUD-ARC-13](#aud-arc-13) | Faible | Architecture | S | 11 | Fermé avec réserve | A11 ne voit que les types de retour : une signature publique de MinosApplication nomme encore un type du moteur en paramètre, et une méthode publique à paramètre moteur passe le garde |
+| [AUD-ARC-13](#aud-arc-13) | Faible | Architecture | S | 11 | Fermé | A11 ne voit que les types de retour : une signature publique de MinosApplication nomme encore un type du moteur en paramètre, et une méthode publique à paramètre moteur passe le garde |
 | [AUD-ARC-14](#aud-arc-14) | Faible | Architecture | M | 11 | Fermé avec réserve | Quatre classes publiques du package com.minos.application reçoivent encore l'application entière et y puisent leurs ports |
 | [AUD-ARC-15](#aud-arc-15) | Faible | Architecture | S | 11 | Fermé | Prose résiduelle sur le report du 2026-11-19 et sur ARCH-0087 après le sprint 10 |
 | [AUD-ARC-16](#aud-arc-16) | Faible | Architecture | S | 11 | Fermé avec réserve | Dossier frontieres-de-modules : libellés périmés après la PR #810 |
@@ -94,7 +98,7 @@
 | [AUD-DEP-16](#aud-dep-16) | Faible | Dépendances | S | 12 | Fermé | Le gate des wrappers accepte des formes de clé que mvnw ignore : `distributionSha256Sum =`, `:` ou clé indentée laissent mvnw sans vérification |
 | [AUD-DEP-17](#aud-dep-17) | Faible | Dépendances | S | 12 | Fermé avec réserve | Gate des outils livrés : un contrôle d'empreinte placé après `tar` (nom relatif après `cd /tmp`) ou portant sur un autre fichier reste vert |
 | [AUD-DEP-18](#aud-dep-18) | Faible | Dépendances | S | 12 | Fermé | Le pin `eol=crlf` de .gitattributes:36 n'est pas lui-même gardé : le retirer neutralise la règle i/lf des .cmd |
-| [AUD-DEP-19](#aud-dep-19) | Faible | Dépendances | S | 15 | Ouvert · **nouveau 06/12** | La règle 11 de check-toolchain-baseline ne compare pas la version d'un greffon Gradle déclaré (plugins { id(...) version }) au buildscript-gradle.lockfile ni ne vérifie que ses sommes existent |
+| [AUD-DEP-19](#aud-dep-19) | Faible | Dépendances | S | 15 | Fermé avec réserve | La règle 11 de check-toolchain-baseline ne compare pas la version d'un greffon Gradle déclaré (plugins { id(...) version }) au buildscript-gradle.lockfile ni ne vérifie que ses sommes existent |
 | [AUD-SEC-06](#aud-sec-06) | Info | Sécurité | S | – | Info | minos-explorer (nouveau) : la frontière HTTP locale tient — liaison loopback, Host/Origin/Sec-Fetch-Site, jeton 256 bits comparé en temps constant, CSP stricte, front sans innerHTML |
 | [AUD-SEC-07](#aud-sec-07) | Info | Sécurité | S | – | Info | Mode conteneur de minos-explorer : port joignable par les autres conteneurs des réseaux minos-runtime/minos-explorer-ingress et sortie réseau ouverte — limites documentées, le jeton reste la barrière |
 | [AUD-SEC-08](#aud-sec-08) | Info | Sécurité | S | – | Info | Voie WSL2 (nouvelle) : environnement en liste d'autorisation, wsl.exe absolu, scope systemd, sortie bornée, provider sous bac à sable Linux et artefact revérifié par empreinte |
@@ -113,8 +117,8 @@
 
 **Plugins Claude Code déclarés dans .claude/settings.json sans épinglage, sans gate et sans documentation de chaîne d'approvisionnement**
 
-- **Statut au 06/12** : Fermé avec réserve · **Changement** : PR #872 (plugins d'agent épinglés, gate check-agent-plugins), archivé le 2026-12-06
-- **Historique** : Ouvert (02/12) → Fermé avec réserve (06/12)
+- **Statut au 13/12** : Fermé avec réserve · **Changement** : PR #872 (plugins d'agent épinglés, gate check-agent-plugins), archivé le 2026-12-06
+- **Historique** : Ouvert (02/12) → Fermé avec réserve (06/12) → Fermé avec réserve (13/12)
 - **Sévérité** : Moyenne · **Axes** : Sécurité · **Effort** : S · **Confiance** : confirmé
 - **Sprint** : 14 · **Dépend de** : aucun · **Débloque** : aucun
 - **Preuve d'origine** : .claude/settings.json:2-20 : extraKnownMarketplaces `archgate` (source git, https://plugins.archgate.dev/archgate.git) et `ai-toolkit-registry` (github FTurleque/ai-toolkit-registry), sans ref ni sha ; enabledPlugins archgate@archgate, code-supervisor@ai-toolkit-registry, openspec@ai-toolkit-registry à true. Seul openspec@… est décrit (docs/developer/ai-configuration.md:15, CLAUDE.md:14) ; `grep` d'`extraKnownMarketplaces|enabledPlugins|archgate@` hors settings.json : aucun résultat ; aucun ADR ni gate ne couvre ce bloc. | Recoupé par un second vérificateur : .claude/settings.json:2-20 (PR #853/#854, commit a2b756482) : extraKnownMarketplaces.archgate = {source git, url https://plugins.archgate.dev/archgate.git}, ai-toolkit-registry = {source github, repo FTurleque/ai-toolkit-registry}, sans `ref` ni SHA ; enabledPlugins : archgate@archgate, code-supervisor@ai-toolkit-registry, openspec@ai-toolkit-registry. grep -rn 'enabledPlugins|extraKnownMarketplaces|marketplace' sur *.md, *.py, *.json, *.yml hors openspec/changes : seule occurrence = settings.json. check-workflow-pins.py ne lit que .github/, check-tools-manifest.py que docker/ et embedded-tools.json. docs/developer/supply-chain.md : aucune section sur les plugins ; ai-configuration.md:15 dit seulement `openspec@ai-toolkit-registry (installé sur le poste, hors dépôt)` alors que le plugin est déclaré dans le dépôt, et ne cite ni archgate ni code-supervisor comme plugins déclarés. .claude/rules/securite.md règle 10 : « Actions épinglées par SHA, images par digest… pas de nouvelle dépendance sans raison écrite ».
@@ -127,8 +131,8 @@
 
 **Les trois surfaces (explorateur, API, MCP) traduisent toute IllegalArgumentException en erreur d'usage sans rien journaliser : un bogue interne s'affiche comme « requête invalide »**
 
-- **Statut au 06/12** : Fermé avec réserve · **Changement** : PR #759 (distinguer-l-erreur-d-usage-de-l-echec-interne) et PR #762 (explorateur), archivés
-- **Historique** : Fermé avec réserve (17/11) → Fermé avec réserve (19/11) → Fermé avec réserve (20/11) → Fermé avec réserve (25/11) → Fermé avec réserve (27/11) → Fermé avec réserve (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12)
+- **Statut au 13/12** : Fermé avec réserve · **Changement** : PR #759 (distinguer-l-erreur-d-usage-de-l-echec-interne) et PR #762 (explorateur), archivés
+- **Historique** : Fermé avec réserve (17/11) → Fermé avec réserve (19/11) → Fermé avec réserve (20/11) → Fermé avec réserve (25/11) → Fermé avec réserve (27/11) → Fermé avec réserve (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12) → Fermé avec réserve (13/12)
 - **Sévérité** : Moyenne · **Axes** : Qualité · **Effort** : M · **Confiance** : confirmé
 - **Sprint** : 3 · **Dépend de** : aucun · **Débloque** : aucun
 - **Preuve d'origine** : minos-explorer/src/main/java/com/minos/explorer/ExplorerApi.java:133-135 (`catch (IllegalArgumentException usage) { return Answer.error(400, "INVALID_REQUEST", PublicErrorMessages.sanitize(...)) }`, aucun appel à `failures`) ; minos-api/src/main/java/com/minos/api/MinosApiSupport.java:70-71 et :106-107 (IAE -> INVALID_REQUEST, ISE -> UNAVAILABLE) ; minos-mcp/src/main/java/com/minos/mcp/MinosMcpTools.java:195-196 (IAE -> clientError, alors que :207 journalise les autres échecs). Sous-classes JDK d'IAE avalées de la même façon : NumberFormatException, InvalidPathException, PatternSyntaxException, IllegalFormatException.
@@ -143,8 +147,8 @@
 
 **MCP, explorateur et worker WSL ne conservent aucune trace de pile d'un échec interne : seul le type de l'exception est écrit, et l'explorateur ne donne même pas la cause racine**
 
-- **Statut au 06/12** : Fermé avec réserve · **Changement** : PR #757 (OpenSpec tracer-les-echecs-internes-des-surfaces) ; PR #762 (explorateur) ; ADR SEC-0084 (Accepted)
-- **Historique** : Fermé avec réserve (17/11) → Fermé avec réserve (19/11) → Fermé avec réserve (20/11) → Fermé avec réserve (25/11) → Fermé avec réserve (27/11) → Fermé avec réserve (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12)
+- **Statut au 13/12** : Fermé avec réserve · **Changement** : PR #757 (OpenSpec tracer-les-echecs-internes-des-surfaces) ; PR #762 (explorateur) ; ADR SEC-0084 (Accepted)
+- **Historique** : Fermé avec réserve (17/11) → Fermé avec réserve (19/11) → Fermé avec réserve (20/11) → Fermé avec réserve (25/11) → Fermé avec réserve (27/11) → Fermé avec réserve (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12) → Fermé avec réserve (13/12)
 - **Sévérité** : Moyenne · **Axes** : Qualité · **Effort** : M · **Confiance** : confirmé
 - **Sprint** : 3 · **Dépend de** : aucun · **Débloque** : aucun
 - **Preuve d'origine** : minos-explorer/src/main/java/com/minos/explorer/ExplorerServer.java:205 (`log.accept("request failed: " + failure.getClass().getSimpleName())`), :276 et :295 (idem pour la cause d'ExecutionException) ; minos-mcp/src/main/java/com/minos/mcp/MinosMcpTools.java:259-262 (type + type de la cause racine seulement) ; minos-runtime-local/src/main/java/com/minos/runtime/local/wsl/WslLinuxWorker.java:115-116 et :179-185 (`publicMessage` : message ou nom simple de classe, la pile est perdue) ; `rg 'MINOS_DEBUG|--debug|--verbose|stackTrace' **/src/main/**/*.java` -> 0 résultat.
@@ -158,8 +162,8 @@
 
 **Les zones nouvelles depuis le 10/10 (minos-explorer 1 291 l., voie WSL2 2 367 l., projection 2D ~1 017 l., QueryViewMemoryBudget 327 l.) ne sont dans aucun scope JaCoCo nominatif : seul le scope global les voit**
 
-- **Statut au 06/12** : Fermé avec réserve · **Changement** : PR #739, ci/borner-couverture-zones-nouvelles (OpenSpec borner-la-couverture-des-zones-nouvelles, archivé)
-- **Historique** : Fermé avec réserve (17/11) → Fermé avec réserve (19/11) → Fermé avec réserve (20/11) → Fermé avec réserve (25/11) → Fermé avec réserve (27/11) → Fermé avec réserve (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12)
+- **Statut au 13/12** : Fermé avec réserve · **Changement** : PR #739, ci/borner-couverture-zones-nouvelles (OpenSpec borner-la-couverture-des-zones-nouvelles, archivé)
+- **Historique** : Fermé avec réserve (17/11) → Fermé avec réserve (19/11) → Fermé avec réserve (20/11) → Fermé avec réserve (25/11) → Fermé avec réserve (27/11) → Fermé avec réserve (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12) → Fermé avec réserve (13/12)
 - **Sévérité** : Moyenne · **Axes** : Tests · **Effort** : S · **Confiance** : confirmé
 - **Sprint** : 1 · **Dépend de** : aucun · **Débloque** : aucun
 - **Preuve d'origine** : scripts/quality/check-jacoco.py:19-24 (global : prefixes com/minos/, line linux 0.84 / windows 0.81, mesure de référence 0,865 / 0,834 du 2026-10-15) ; `grep -n 'explorer\|wsl\|Budget\|projection' scripts/quality/check-jacoco.py` -> 0 ligne ; minos-explorer/src/main/java/com/minos/explorer/RequestGuard.java:66-75 (contrôle Host/Origin/jeton de la surface HTTP) sans plancher ; minos-runtime-local/src/main/java/com/minos/runtime/local/wsl/ (19 fichiers, 1 899 l.) ; minos-application/src/main/java/com/minos/application/semantic/PrincipalAxes.java, ProjectionPreparation.java ; voie WSL2 : 19 fichiers / 1 899 l. sous runtime/local/wsl, 27 fichiers / 2 367 l. avec bootstrap, application et cli
@@ -173,8 +177,8 @@
 
 **Le front de l'explorateur (app.js, 784 lignes, 45 fonctions) n'est jamais exécuté par un test : seules des recherches de sous-chaînes le vérifient, sans contrôle de syntaxe ni lint en CI**
 
-- **Statut au 06/12** : Fermé · **Changement** : PR #741, ci/executer-front-explorateur-en-test (OpenSpec executer-le-front-de-l-explorateur-en-test, archivé) ; app.js retouché par PR #781 (AUD-QUA-03, codes d'erreur)
-- **Historique** : Fermé (17/11) → Fermé (19/11) → Fermé (20/11) → Fermé (25/11) → Fermé (27/11) → Fermé (29/11) → Fermé (02/12) → Fermé (06/12)
+- **Statut au 13/12** : Fermé · **Changement** : PR #741, ci/executer-front-explorateur-en-test (OpenSpec executer-le-front-de-l-explorateur-en-test, archivé) ; app.js retouché par PR #781 (AUD-QUA-03, codes d'erreur)
+- **Historique** : Fermé (17/11) → Fermé (19/11) → Fermé (20/11) → Fermé (25/11) → Fermé (27/11) → Fermé (29/11) → Fermé (02/12) → Fermé (06/12) → Fermé (13/12)
 - **Sévérité** : Moyenne · **Axes** : Tests, Qualité · **Effort** : M · **Confiance** : confirmé
 - **Sprint** : 1 · **Dépend de** : aucun · **Débloque** : AUD-PERF-10, AUD-QUA-03
 - **Preuve d'origine** : minos-explorer/src/main/resources/com/minos/explorer/web/app.js (784 l. ; fonctions drawMap:581, pointAt:638, zoomMap:654, readToken:58…) ; minos-explorer/src/test/java/com/minos/explorer/WebResourcesContentTest.java:44 `assertTrue(resources.get("/app.js").contains("node.textContent = String(text)")` et :89-110 (comptage de chaînes) ; aucun package.json hors fixtures/, aucun appel node/npm/eslint dans .github/workflows/*.yml ; minos-explorer/src/main/resources/com/minos/explorer/web/app.js:38-45 (9 variables globales mutables) et :469-472 (objet `map` global) ; app.js:411-413 (`navigator.clipboard.writeText(...)` sans `.catch`, rejet non géré si l'autorisation est refusée) ; minos-explorer/src/test/java/com/minos/explorer/WebResourcesContentTest.java:36 (contrôle textuel du contenu, pas d'exécution) ; `rg -n 'node|eslint|\.js' .github/workflows/*.yml` -> aucune étape de lint ou de test JS.
@@ -187,8 +191,8 @@
 
 **minos-application embarque et câble elle-même trois adaptateurs d'infrastructure (client HTTP Ollama, analyseur Java fondé sur javac, lecteur de fichiers sidecar), hors de la racine de composition**
 
-- **Statut au 06/12** : Fermé avec réserve · **Changement** : PR #785, changement OpenSpec cabler-les-adaptateurs-embarques-par-la-racine-de-composition (archivé 2026-11-19)
-- **Historique** : Ouvert (17/11) → Fermé avec réserve (19/11) → Fermé avec réserve (20/11) → Fermé avec réserve (25/11) → Fermé avec réserve (27/11) → Fermé avec réserve (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12)
+- **Statut au 13/12** : Fermé avec réserve · **Changement** : PR #785, changement OpenSpec cabler-les-adaptateurs-embarques-par-la-racine-de-composition (archivé 2026-11-19)
+- **Historique** : Ouvert (17/11) → Fermé avec réserve (19/11) → Fermé avec réserve (20/11) → Fermé avec réserve (25/11) → Fermé avec réserve (27/11) → Fermé avec réserve (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12) → Fermé avec réserve (13/12)
 - **Sévérité** : Moyenne · **Axes** : Architecture · **Effort** : L · **Confiance** : confirmé
 - **Sprint** : 7 · **Dépend de** : aucun · **Débloque** : AUD-ARC-04, AUD-ARC-07
 - **Preuve d'origine** : minos-application/src/main/java/com/minos/application/semantic/OllamaEmbeddingProvider.java:13-15 (import java.net.HttpURLConnection, Proxy, URI ; 227 l., Jackson) ; minos-application/src/main/java/com/minos/application/MinosApplicationRuntimeConfiguration.java:53 `builder.embeddingProvider(new OllamaEmbeddingProvider(` (sélection de l'adaptateur réseau dans la couche application, appelée par MinosApplication.java:236) ; minos-application/src/main/java/com/minos/program/analysis/ProgramGraphService.java:96-97 `new RelationshipProgramGraphProvider(), new FingerprintConstrainedJavaProgramGraphProvider(fingerprints)` et :318-321 (ajout implicite de JavaSourceProgramGraphProvider et FileProgramGraphProvider) ; minos-application/src/main/java/com/minos/program/analysis/JavaAstParser.java:3-13 (com.sun.source.*, javax.tools.ToolProvider) : 1 805 l. dans les 13 classes Java* ; contraste : MinosApplication.java:327-331 obtient SemanticProjectionStore par `compositionRoot.semanticProjectionStore(home)` (DefaultMinosApplicationComposer.java:167) ; règle annoncée : docs/architecture/arc42/05-vue-blocs.md:90 « ports seulement vers les adaptateurs (ADR 0042) », docs/architecture/adr/ARCH-0042-racine-de-composition.md:25 « minos-bootstrap est le seul module non adaptateur qui connaît une classe concrète d'adaptateur »
@@ -201,8 +205,8 @@
 
 **MinosApplication sert de localisateur de services : 36 méthodes publiques d'instance, dont 15 rendent un type du moteur et compositionRoot() rend la racine de composition ; les cas d'usage reçoivent l'objet entier et y puisent 14 collaborateurs**
 
-- **Statut au 06/12** : Fermé avec réserve · **Changement** : PR #816, sprint 10, ARCH-0087 Accepted (archivé 2026-11-24)
-- **Historique** : Ouvert (17/11) → Partiel (19/11) → Partiel (20/11) → Fermé avec réserve (25/11) → Fermé avec réserve (27/11) → Fermé avec réserve (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12)
+- **Statut au 13/12** : Fermé avec réserve · **Changement** : PR #816, sprint 10, ARCH-0087 Accepted (archivé 2026-11-24)
+- **Historique** : Ouvert (17/11) → Partiel (19/11) → Partiel (20/11) → Fermé avec réserve (25/11) → Fermé avec réserve (27/11) → Fermé avec réserve (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12) → Fermé avec réserve (13/12)
 - **Sévérité** : Moyenne · **Axes** : Architecture · **Effort** : L · **Confiance** : confirmé
 - **Sprint** : 7 · **Dépend de** : aucun · **Débloque** : AUD-ARC-04, AUD-ARC-07
 - **Preuve d'origine** : minos-application/src/main/java/com/minos/application/MinosApplication.java:256-340 (36 méthodes publiques d'instance comptées avant la classe Builder l.363) ; :263 `public MinosApplicationComposer compositionRoot()` ; :266-288 accesseurs projectRegistry, snapshotStore, indexStateStore, snapshotStager, snapshotPromoter… ; minos-application/src/main/java/com/minos/application/indexing/ProjectIndexingUseCase.java:207-250 (`of(MinosApplication application)` puis application.projectRegistry(), .snapshotStore(), .indexStateStore(), .fingerprintStore(), .snapshotStager(), .snapshotPromoter(), .compositionRoot().resumableRunMarkers(...) l.223, .compositionRoot().wslIndexingRoute(...) l.248) ; minos-application/src/main/java/com/minos/application/remote/RemoteIndexingUseCase.java:101 ; scripts/architecture/check-module-boundaries.py:611 « runtimeObservationStore — Kept for a test only » ; garde : check-module-boundaries.py:869 (COMPOSITION_ROOT_USE, regex textuelle sur les surfaces)
@@ -216,8 +220,8 @@
 
 **Préparation de la projection 2D sous PostgreSQL et pages de l'explorateur : chaque page de 1 000 vecteurs recompte tous les documents du projet (COUNT(*) par page, coût quadratique par passe, calculé et non mesuré)**
 
-- **Statut au 06/12** : Fermé avec réserve · **Changement** : PR #760, retirer-le-comptage-par-page-des-lectures-postgresql (archivé)
-- **Historique** : Fermé avec réserve (17/11) → Fermé avec réserve (19/11) → Fermé avec réserve (20/11) → Fermé avec réserve (25/11) → Fermé avec réserve (27/11) → Fermé avec réserve (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12)
+- **Statut au 13/12** : Fermé avec réserve · **Changement** : PR #760, retirer-le-comptage-par-page-des-lectures-postgresql (archivé)
+- **Historique** : Fermé avec réserve (17/11) → Fermé avec réserve (19/11) → Fermé avec réserve (20/11) → Fermé avec réserve (25/11) → Fermé avec réserve (27/11) → Fermé avec réserve (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12) → Fermé avec réserve (13/12)
 - **Sévérité** : Moyenne · **Axes** : Performance · **Effort** : S · **Confiance** : confirmé
 - **Sprint** : 4 · **Dépend de** : AUD-PERF-13 · **Débloque** : aucun
 - **Preuve d'origine** : minos-storage/src/main/java/com/minos/storage/postgresql/semantic/PostgresSemanticReadQueries.java:211-218 (vectorPage) : `(SELECT COUNT(*) FROM semantic_documents c WHERE c.project_id=m.project_id AND c.snapshot_id=m.snapshot_id)` évalué dans chaque requête de page, avec `embedding::text` reparsé (:215, :239) ; même sous-requête dans documentPage :133-135 et COUNT joint dans metadata :46-48 ; minos-domain/src/main/java/com/minos/semantic/SemanticVectorStore.java:131 `MAX_VECTOR_PAGE_SIZE = 1_000` ; minos-application/src/main/java/com/minos/application/semantic/ProjectionPreparation.java:73-81 : une passe `center`, jusqu'à `MAX_ITERATIONS` (40, SemanticProjectionService.java:24) passes `fit`, une passe `project`, plus la passe `select` (:102), chacune parcourant tout l'index par `walk` (:148-162) ; minos-storage/src/main/java/com/minos/storage/postgresql/support/PostgresSchemaMigrator.java:97-98 : seuls PK(project_id, stable_key) et index (project_id), aucun index couvrant snapshot_id.
@@ -230,8 +234,8 @@
 
 **Explorateur sur stockage local : liste, détail et voisins chargent et décodent l'index vectoriel entier à chaque requête (la page triée en entier), au-delà d'environ 256 Mio sans cache ni coalescence**
 
-- **Statut au 06/12** : Fermé avec réserve · **Changement** : PR #758, paginer-l-index-semantique-local-sans-le-charger (archivé) ; PR #777 (part du tas)
-- **Historique** : Fermé avec réserve (17/11) → Fermé avec réserve (19/11) → Fermé avec réserve (20/11) → Fermé avec réserve (25/11) → Fermé avec réserve (27/11) → Fermé avec réserve (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12)
+- **Statut au 13/12** : Fermé avec réserve · **Changement** : PR #758, paginer-l-index-semantique-local-sans-le-charger (archivé) ; PR #777 (part du tas)
+- **Historique** : Fermé avec réserve (17/11) → Fermé avec réserve (19/11) → Fermé avec réserve (20/11) → Fermé avec réserve (25/11) → Fermé avec réserve (27/11) → Fermé avec réserve (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12) → Fermé avec réserve (13/12)
 - **Sévérité** : Moyenne · **Axes** : Performance · **Effort** : M · **Confiance** : confirmé
 - **Sprint** : 4 · **Dépend de** : AUD-PERF-13 · **Débloque** : aucun
 - **Preuve d'origine** : FileSemanticVectorStore ne redéfinit ni documentPage ni storedDocument (grep : aucune occurrence dans minos-storage/src/main/java/com/minos/storage/local/store/FileSemanticVectorStore.java, qui ne redéfinit que vectorPage :220 et checksums :187) ; défauts du port minos-domain/src/main/java/com/minos/semantic/SemanticVectorStore.java:86-93 (`documents(projectId)` puis copie et `ordered.sort(...)` de tous les documents pour une page) et :115-126 (`load(projectId)` puis recherche linéaire) ; FileSemanticVectorStore.java:60 cache de 256 Mio, :106-147 décodage complet sans verrou par projet (deux requêtes froides décodent deux fois), vecteurs stockés en float relus en double[] (:137-140) ; SemanticCorpusQueryService.java:148 lots de 200 et :47 jusqu'à 2 000 documents balayés par page filtrée (jusqu'à 10 chargements et tris) ; ExplorerServer.java:286-289 : au délai de 30 s la réponse est 503 mais le travail continue en tâche de fond.
@@ -244,8 +248,8 @@
 
 **Caches applicatifs à taille fixe hors du budget de mémoire des vues : corpus hybride 256 Mio, index vectoriel 256 Mio, graphe de programme 256 Mio, projection jusqu'à 512 Mio de fichier, symboles retenus par l'explorateur**
 
-- **Statut au 06/12** : Fermé avec réserve · **Changement** : PR #775 (mesure 1.1) et PR #777, borner-les-caches-applicatifs-par-le-tas (archivé 2026-11-17) ; ADR DATA-0085 point 19 (Proposed)
-- **Historique** : Ouvert (17/11) → Fermé avec réserve (19/11) → Fermé avec réserve (20/11) → Fermé avec réserve (25/11) → Fermé avec réserve (27/11) → Fermé avec réserve (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12)
+- **Statut au 13/12** : Fermé avec réserve · **Changement** : PR #775 (mesure 1.1) et PR #777, borner-les-caches-applicatifs-par-le-tas (archivé 2026-11-17) ; ADR DATA-0085 point 19 (Proposed)
+- **Historique** : Ouvert (17/11) → Fermé avec réserve (19/11) → Fermé avec réserve (20/11) → Fermé avec réserve (25/11) → Fermé avec réserve (27/11) → Fermé avec réserve (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12) → Fermé avec réserve (13/12)
 - **Sévérité** : Moyenne · **Axes** : Performance · **Effort** : M · **Confiance** : confirmé
 - **Sprint** : 5 · **Dépend de** : aucun · **Débloque** : aucun
 - **Preuve d'origine** : minos-application/src/main/java/com/minos/application/semantic/HybridSearchService.java:32-33,42 (256 Mio) ; minos-storage/src/main/java/com/minos/storage/local/store/FileSemanticVectorStore.java:60,79 (256 Mio) ; minos-application/src/main/java/com/minos/program/analysis/ProgramGraphService.java:37,89 (256 Mio) ; minos-storage/src/main/java/com/minos/storage/local/store/FileSemanticProjectionStore.java:59 (fichier jusqu'à 512 Mio), :94-97 projection décodée gardée en cache sans poids ; minos-application/src/main/java/com/minos/application/semantic/SemanticCorpusQueryService.java:73-74 `lookups` = WeightedLruCache(4, 4) poids 1 par entrée, :722-732 `SymbolLookup.of` indexe tous les symboles du snapshot (deux HashMap) et :410-416 le remplit depuis `loadActiveKnowledge` (la vue du cache des snapshots) ; seuls FileSymbolSnapshotStore:64 et PostgresCodeKnowledgeSnapshotStore:72 sont des Tenant de QueryViewMemoryBudget (grep `implements QueryViewMemoryBudget.Tenant`).
@@ -259,8 +263,8 @@
 
 **Depuis l'abandon de develop, la qualification Docker A→B de 90 min est un check exigé de chaque PR vers main, sans filtre de chemins, PR documentaires et Dependabot comprises : décision écrite dans le workflow, à réévaluer**
 
-- **Statut au 06/12** : Fermé avec réserve · **Changement** : PR #751, borner-la-qualification-docker-aux-pr-concernees (archivé le 2026-11-19) ; PR #767 (AUD-DEP-08)
-- **Historique** : Fermé avec réserve (17/11) → Fermé avec réserve (19/11) → Fermé avec réserve (20/11) → Fermé avec réserve (25/11) → Fermé avec réserve (27/11) → Fermé avec réserve (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12)
+- **Statut au 13/12** : Fermé avec réserve · **Changement** : PR #751, borner-la-qualification-docker-aux-pr-concernees (archivé le 2026-11-19) ; PR #767 (AUD-DEP-08)
+- **Historique** : Fermé avec réserve (17/11) → Fermé avec réserve (19/11) → Fermé avec réserve (20/11) → Fermé avec réserve (25/11) → Fermé avec réserve (27/11) → Fermé avec réserve (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12) → Fermé avec réserve (13/12)
 - **Sévérité** : Moyenne · **Axes** : Dépendances · **Effort** : S · **Confiance** : confirmé
 - **Sprint** : 2 · **Dépend de** : aucun · **Débloque** : aucun
 - **Preuve d'origine** : .github/workflows/release-promotion-gate.yml:20-23 `on: pull_request: branches: [main]` sans `paths` ; release-promotion-gate.yml:37 `timeout-minutes: 90` ; release-promotion-gate.yml:55-60 login Docker Hub puis :95-107 `./scripts/ci/qualify-docker-upgrade.ps1` sans `docker logout` ; scripts/quality/check-workflow-pins.py:126-131 `DOCKER_LOGIN_KEPT` exempte ce job (« Candidate A is real main ») ; .github/required-checks.json : ruleset « Release promotion gate (main only) » exige `Docker upgrade evidence gate` ; release-promotion-gate.yml:51-54 sans secrets (Dependabot, forks) les pulls restent anonymes, quota 429 observé le 2026-10-09
@@ -276,22 +280,22 @@
 
 **Le clone distant (JGit) est hors du périmètre de la décision sur les filtres Git : il applique les pilotes filter.* de la configuration de l'utilisateur au contenu d'un dépôt non fiable, et sa revalidation ouvre le dépôt sans passer par l'ouverture de confiance (règle 5)**
 
-- **Statut au 06/12** : Fermé avec réserve · **Changement** : PR #764, couvrir-le-clone-distant-par-l-ouverture-de-confiance (archivé) ; ADR SEC-0083 (Proposed)
-- **Historique** : Fermé avec réserve (17/11) → Fermé avec réserve (19/11) → Fermé avec réserve (20/11) → Fermé avec réserve (25/11) → Fermé avec réserve (27/11) → Fermé avec réserve (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12)
+- **Statut au 13/12** : Fermé avec réserve · **Changement** : PR #764, couvrir-le-clone-distant-par-l-ouverture-de-confiance (archivé) ; ADR SEC-0083 (Proposed)
+- **Historique** : Fermé avec réserve (17/11) → Fermé avec réserve (19/11) → Fermé avec réserve (20/11) → Fermé avec réserve (25/11) → Fermé avec réserve (27/11) → Fermé avec réserve (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12) → Fermé avec réserve (13/12)
 - **Sévérité** : Faible · **Axes** : Sécurité · **Effort** : M · **Confiance** : confirmé
 - **Sprint** : 2 · **Dépend de** : aucun · **Débloque** : aucun
 - **Preuve d'origine** : minos-integration-git/src/main/java/com/minos/integration/git/JGitRemoteGitClient.java:25-35 (Git.cloneRepository()...setDirectory(destination)... checkout complet, aucun FilterCommandRegistry ni SystemReader isolé) ; minos-integration-git/src/main/java/com/minos/integration/git/JGitRemoteRepositoryMaterializer.java:282-286 (`try (Git git = Git.open(repositoryRoot.toFile()))` puis `git.status().call()`, appelé aux lignes 202 et 253, y compris sur un cache réutilisé) ; minos-integration-git/src/main/java/com/minos/integration/git/GitIntelligenceService.java:323-339 (seuls les pilotes déclarés dans la config du dépôt sont redirigés vers PassThroughFilter) ; minos-integration-git/src/test/java/com/minos/integration/git/GitIntelligenceTrustTest.java:150 `aFilterOfTheUserConfigurationIsStillApplied` (choix assumé pour un dépôt local) ; rg 'SystemReader|GIT_CONFIG_NOSYSTEM' dans le code principal -> aucune occurrence
 - **Impact** : Un dépôt distant ne peut choisir, par son .gitattributes, que des pilotes que l'utilisateur a lui-même installés (git-lfs par exemple), comme avec un git clone natif ; mais aucune décision écrite ne couvre le clone distant (Non-Goal du changement du 13/10), et validateCheckout ouvre le dépôt sans l'ouverture de confiance que la règle 5 du dépôt impose à tout appel JGit qui lit l'index d'un dépôt analysé. Avec git-lfs, un .lfsconfig du dépôt oriente des requêtes sortantes vers l'URL qu'il choisit.
 - **Action** : Écrire la décision pour le clone distant (ADR SEC-*) : soit étendre D3 en l'assumant, soit neutraliser la config utilisateur et système au clone (SystemReader dédié, pilotes redirigés vers PassThroughFilter). Dans les deux cas, faire passer validateCheckout par l'ouverture de confiance de GitIntelligenceService et fixer le comportement retenu par un test (dépôt de fixture avec `* filter=x` et un ~/.gitconfig de test).
-- **Vérification (02/12)** : Aucun fichier Java, XML, Gradle, Dockerfile, compose ni workflow modifié entre b635b9bd et b64e8ff6 (diff -rq --strip-trailing-cr audit7/src audit8/src : seuls pom.xml <revision> et les fichiers de diff-names.txt diffèrent ; .github/ et docker/ identiques). Preuve : Aucun fichier Java, XML, Gradle, Dockerfile, compose ni workflow modifié entre b635b9bd et b64e8ff6 (diff -rq --strip-trailing-cr audit7/src audit8/src : seuls pom.xml <revision> et les fichiers de diff-names.txt diffèrent ; .github/ et docker/ identiques). Verdict du 29/11 inchangé ; 30/30 gates `run_gates.py --fast` rc=0 sur copie git-initialisée avec commit ; auto-tests check-workflow-pins (108), check-image-pins (33), check-ci-wiring (60), check-posix-script-eol (23 cas), check-jacoco (24 scénarios) OK.
-- **Réserve** : Non rejoué : Maven, Gradle et Docker absents ; la réserve du 29/11 est maintenue telle quelle. Réserve antérieure : SEC-0083 est toujours Proposed : la décision est écrite dans le suivi, l'ADR n'est pas accepté. Rapport JaCoCo agrégé (2.4) et tests Java non exécutés ici. La configuration système n'est pas couverte par un test.
+- **Vérification (13/12)** : scripts/quality/check-jacoco.py:225-226 ajoute com/minos/integration/git/TrustedRepositoryOpening au scope m25-remote-distributed-indexing et :232-234 un plancher de classe line 0.86 / branch 0.68 (mesure annoncée 73/80, 19/26, run 49031702940). Preuve : scripts/quality/check-jacoco.py:225-226 ajoute com/minos/integration/git/TrustedRepositoryOpening au scope m25-remote-distributed-indexing et :232-234 un plancher de classe line 0.86 / branch 0.68 (mesure annoncée 73/80, 19/26, run 49031702940). Rejoué sur rapports JaCoCo synthétiques couvrant tous les scopes : classe à 73/80-19/26 rc=0 ; érodée à 60/80-15/26 (agrégat du scope à 0,99) rc=1 sur le seul plancher ; classe absente du rapport (renommée) rc=1 « declared prefix(es) match no class » ; préfixe retiré en gardant le plancher rc=1 ; rapport agrégé absent rc=2 : fail-closed. La classe est bien l'ouverture utilisée par JGitRemoteGitClient.java:103 et JGitRemoteRepositoryMaterializer.java:311.
+- **Réserve** : La réserve « rapport JaCoCo agrégé non exécuté » tient ici : la mesure 73/80-19/26 n'est qu'un commentaire (check-jacoco.py:232-233), pas de Maven dans cet environnement. Le plancher n'est ancré nulle part : ni ZONE_SCOPES (:409-425) ni TRUST_BOUNDARY_MINIMUMS (:448-453) ne nomment la classe, l'auto-test (jacoco_gate_self_test.py, inchangé, 24 scénarios) reste vert si on retire le plancher, l'abaisse à 0.10, ou retire préfixe et plancher, et le gate passe alors sur la classe érodée (rc=0). Le suivi n'a pas suivi : SUIVI.md:58 dit encore « reste : rapport JaCoCo agrégé (tâche 2.4) » et openspec/changes/archive/2026-11-19-couvrir-le-clone-distant-par-l-ouverture-de-confiance/tasks.md:13 est toujours `[ ]`. SEC-0083 est encore Proposed (SEC-0083…md:10).
 
 ### AUD-SEC-02
 
 **minos-explorer journalise chaque requête refusée sans limitation ; en Docker, le journal json-file du conteneur n'a pas de rotation**
 
-- **Statut au 06/12** : Fermé · **Changement** : PR #762 (OpenSpec fiabiliser-la-surface-de-l-explorateur, archivé)
-- **Historique** : Fermé (17/11) → Fermé (19/11) → Fermé (20/11) → Fermé (25/11) → Fermé (27/11) → Fermé (29/11) → Fermé (02/12) → Fermé (06/12)
+- **Statut au 13/12** : Fermé · **Changement** : PR #762 (OpenSpec fiabiliser-la-surface-de-l-explorateur, archivé)
+- **Historique** : Fermé (17/11) → Fermé (19/11) → Fermé (20/11) → Fermé (25/11) → Fermé (27/11) → Fermé (29/11) → Fermé (02/12) → Fermé (06/12) → Fermé (13/12)
 - **Sévérité** : Faible · **Axes** : Sécurité · **Effort** : S · **Confiance** : confirmé
 - **Sprint** : 3 · **Dépend de** : aucun · **Débloque** : aucun
 - **Preuve d'origine** : minos-explorer/src/main/java/com/minos/explorer/ExplorerServer.java:195-197 (`log.accept("refused request: " + ...)` à chaque refus, avant toute réponse) ; minos-explorer/src/main/java/com/minos/explorer/ExplorerSession.java:84,89 (journal = stderr, l'URL à jeton y est écrite) ; docker/compose-mcp.connected.yaml:108-163 (service minos-explorer, aucune clé `logging:` ; rg 'logging|max-size' -> aucune occurrence) ; docs/user/docker-runtime.md:381-383 (jeton dans `docker compose logs` jusqu'à suppression du conteneur, limite documentée)
@@ -304,8 +308,8 @@
 
 **Une requête API de minos-explorer abandonnée au délai garde son créneau tant que la lecture sous-jacente ne rend pas la main : quatre lectures qui ignorent l'interruption rendent l'API indisponible (503 BUSY)**
 
-- **Statut au 06/12** : Fermé avec réserve · **Changement** : PR #762 (OpenSpec fiabiliser-la-surface-de-l-explorateur, archivé)
-- **Historique** : Fermé avec réserve (17/11) → Fermé avec réserve (19/11) → Fermé avec réserve (20/11) → Fermé avec réserve (25/11) → Fermé avec réserve (27/11) → Fermé avec réserve (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12)
+- **Statut au 13/12** : Fermé avec réserve · **Changement** : PR #762 (OpenSpec fiabiliser-la-surface-de-l-explorateur, archivé)
+- **Historique** : Fermé avec réserve (17/11) → Fermé avec réserve (19/11) → Fermé avec réserve (20/11) → Fermé avec réserve (25/11) → Fermé avec réserve (27/11) → Fermé avec réserve (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12) → Fermé avec réserve (13/12)
 - **Sévérité** : Faible · **Axes** : Sécurité · **Effort** : S · **Confiance** : confirmé
 - **Sprint** : 3 · **Dépend de** : aucun · **Débloque** : aucun
 - **Preuve d'origine** : minos-explorer/src/main/java/com/minos/explorer/ExplorerServer.java:268-280 (le sémaphore n'est relâché que dans le finally de la tâche) ; :286-289 (TimeoutException -> `pending.cancel(true)` puis réponse 503, sans libérer le créneau) ; :44-45 MAX_CONCURRENT_API_CALLS = 4
@@ -318,8 +322,8 @@
 
 **ExplorerServer.segments annonce refuser les segments « . » et « .. » mais les accepte**
 
-- **Statut au 06/12** : Fermé · **Changement** : PR #762 (OpenSpec fiabiliser-la-surface-de-l-explorateur, archivé)
-- **Historique** : Fermé (17/11) → Fermé (19/11) → Fermé (20/11) → Fermé (25/11) → Fermé (27/11) → Fermé (29/11) → Fermé (02/12) → Fermé (06/12)
+- **Statut au 13/12** : Fermé · **Changement** : PR #762 (OpenSpec fiabiliser-la-surface-de-l-explorateur, archivé)
+- **Historique** : Fermé (17/11) → Fermé (19/11) → Fermé (20/11) → Fermé (25/11) → Fermé (27/11) → Fermé (29/11) → Fermé (02/12) → Fermé (06/12) → Fermé (13/12)
 - **Sévérité** : Faible · **Axes** : Sécurité · **Effort** : S · **Confiance** : confirmé
 - **Sprint** : 3 · **Dépend de** : aucun · **Débloque** : aucun
 - **Preuve d'origine** : minos-explorer/src/main/java/com/minos/explorer/ExplorerServer.java:310-320 (javadoc « an empty segment, a dot segment or a broken escape is refused » ; seuls segment vide et NUL sont refusés) ; garde actuelle : minos-application/src/main/java/com/minos/application/resolution/ProjectResolver.java:76-78 (nom ou UUID seulement) et SemanticCorpusQueryService.java:421-424 (stableKey borné, lu en base)
@@ -332,8 +336,8 @@
 
 **L'invariant « le motif de secret l'emporte sur toute liste » n'est pas appliqué aux variables héritées : il tient seulement par le contenu des listes statiques**
 
-- **Statut au 06/12** : Fermé · **Changement** : PR #763 (OpenSpec refuser-un-nom-de-secret-herite-et-une-garde-illisible, archivé) ; ProviderProcessEnvironment retouché par AUD-TST-03 (règles des deux systèmes testées partout)
-- **Historique** : Fermé (17/11) → Fermé (19/11) → Fermé (20/11) → Fermé (25/11) → Fermé (27/11) → Fermé (29/11) → Fermé (02/12) → Fermé (06/12)
+- **Statut au 13/12** : Fermé · **Changement** : PR #763 (OpenSpec refuser-un-nom-de-secret-herite-et-une-garde-illisible, archivé) ; ProviderProcessEnvironment retouché par AUD-TST-03 (règles des deux systèmes testées partout)
+- **Historique** : Fermé (17/11) → Fermé (19/11) → Fermé (20/11) → Fermé (25/11) → Fermé (27/11) → Fermé (29/11) → Fermé (02/12) → Fermé (06/12) → Fermé (13/12)
 - **Sévérité** : Faible · **Axes** : Sécurité · **Effort** : S · **Confiance** : confirmé
 - **Sprint** : 2 · **Dépend de** : aucun · **Débloque** : aucun
 - **Preuve d'origine** : minos-runtime-local/src/main/java/com/minos/runtime/local/process/ProviderProcessEnvironment.java:178-181 (héritées filtrées par isSafeInheritedKey seul) ; :152-155 (applyForTrustedLauncher : idem avec TRUSTED_LAUNCHER_KEYS) ; :189-190 (isDeniedName appliqué aux seules variables déclarées) ; javadoc :130-132 « The pattern wins over every list » ; .claude/rules/securite.md point 3 (exclusion « même s'ils figurent dans une liste »)
@@ -346,77 +350,78 @@
 
 **RemoteCloneBudget tolère maintenant la disparition de la racine du clone pendant la marche et rend 0 octet au lieu d'échouer**
 
-- **Statut au 06/12** : Fermé avec réserve · **Changement** : PR #811, sprint 10 (archivé 2026-11-24)
-- **Historique** : Ouvert (20/11) → Fermé avec réserve (25/11) → Fermé avec réserve (27/11) → Fermé avec réserve (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12)
+- **Statut au 13/12** : Fermé avec réserve · **Changement** : PR #811, sprint 10 (archivé 2026-11-24)
+- **Historique** : Ouvert (20/11) → Fermé avec réserve (25/11) → Fermé avec réserve (27/11) → Fermé avec réserve (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12) → Fermé avec réserve (13/12)
 - **Sévérité** : Faible · **Axes** : Sécurité · **Effort** : S · **Confiance** : confirmé
 - **Sprint** : 10 · **Dépend de** : aucun · **Débloque** : aucun
 - **Preuve d'origine** : minos-integration-git/src/main/java/com/minos/integration/git/RemoteCloneBudget.java:77-83 (visitFileFailed compte l'entrée puis appelle tolerateVanishedEntry, :120-122, qui ne rejette que ce qui n'est pas une NoSuchFileException) ; la racine passe par le même visiteur ; sonde javac sur la classe du 535a5017 : racine supprimée -> TreeMetrics[bytes=0, files=0, directories=0, traversalEntries=1] sans exception (avant la PR #800, la même situation lançait) ; la justification écrite (:116-119, « un fichier de verrou ») ne couvre que les entrées ; RemoteCloneBudgetTest.java:21-64 appelle les méthodes du visiteur avec des exceptions fabriquées, aucun test n'exerce Files.walkFileTree ni la racine absente. Appelants : JGitRemoteGitClient.java:87 et :167, JGitRemoteRepositoryMaterializer.java:235, :279, :341.
 - **Impact** : Aucun contournement atteignable constaté : une entrée disparue est comptée avant d'être tolérée, les contrôles décisifs (JGitRemoteGitClient.java:87 après Git.close() et checkout, JGitRemoteRepositoryMaterializer.java:235) mesurent un arbre stable, et une racine absente fait échouer validateCheckout ou readProperties juste après. La règle de sécurité 1 (fail-closed) est pourtant affaiblie sur un cas que la PR n'avait pas à couvrir.
 - **Action** : Ne tolérer la NoSuchFileException que si le chemin n'est pas la racine (`!file.equals(destination)`) ; ajouter à RemoteCloneBudgetTest un cas racine absente (attendu : IOException) et un cas réel (répertoire dont un frère est supprimé pendant la marche).
-- **Vérification (02/12)** : Aucun fichier Java, XML, Gradle, Dockerfile, compose ni workflow modifié entre b635b9bd et b64e8ff6 (diff -rq --strip-trailing-cr audit7/src audit8/src : seuls pom.xml <revision> et les fichiers de diff-names.txt diffèrent ; .github/ et docker/ identiques). Preuve : Aucun fichier Java, XML, Gradle, Dockerfile, compose ni workflow modifié entre b635b9bd et b64e8ff6 (diff -rq --strip-trailing-cr audit7/src audit8/src : seuls pom.xml <revision> et les fichiers de diff-names.txt diffèrent ; .github/ et docker/ identiques). Verdict du 29/11 inchangé ; 30/30 gates `run_gates.py --fast` rc=0 sur copie git-initialisée avec commit ; auto-tests check-workflow-pins (108), check-image-pins (33), check-ci-wiring (60), check-posix-script-eol (23 cas), check-jacoco (24 scénarios) OK.
-- **Réserve** : Non rejoué : Maven, Gradle et Docker absents ; la réserve du 29/11 est maintenue telle quelle. Réserve antérieure : Couverture de RemoteCloneBudget non mesurée (pas de Maven), réserve inchangée.
+- **Vérification (13/12)** : RemoteCloneBudget.java:40-59 : checkpoint() ne rend une mesure nulle que sur NoSuchFileException de Files.readAttributes(NOFOLLOW_LINKS) ; toute autre IOException -> IOException(« remote repository clone root cannot be read », cause) ; :105 re-contrôle la racine en fin de listage -> IOException(« ...disappeared while it was measured ») ; messages fixes sans chemin. Preuve : RemoteCloneBudget.java:40-59 : checkpoint() ne rend une mesure nulle que sur NoSuchFileException de Files.readAttributes(NOFOLLOW_LINKS) ; toute autre IOException -> IOException(« remote repository clone root cannot be read », cause) ; :105 re-contrôle la racine en fin de listage -> IOException(« ...disappeared while it was measured ») ; messages fixes sans chemin. Les trois tests ajoutés (RemoteCloneBudgetTest.java:146-209 (visiteur :179)) couvrent chaque branche nouvelle (existence vraie par aStableTreeIsMeasured:95, absence :160, indécidable :165, racine supprimée en fin de listage :147, répertoires non-racine). Sonde javac 21 (pas de JUnit ni de Maven) sur les classes du HEAD, Linux : racine supprimée pendant le listage -> IOException attendue ; racine absente -> TreeMetrics(0,0,0,0) ; nom de 300 caractères -> exists=false, notExists=false, IOException « cannot be read » (cause FileSystemException « File name too long ») ; mutant sans la ligne :105 -> TreeMetrics[0,0,2,2] sans exception (le test l'aurait tué).
+- **Réserve** : La réserve « couverture non mesurée » N'EST PAS levée par un plancher : RemoteCloneBudget figure seulement dans les préfixes du scope agrégé m25-remote-distributed-indexing (check-jacoco.py:223-224, plancher de scope 0.70/0.50, déjà présent à bf4ecbb0) ; aucun prefixMinimums pour cette classe (:230-239 n'ajoute que TrustedRepositoryOpening, AUD-SEC-01). La cause attachée (:57, :141) porte un chemin absolu dans son message (sonde) : sans effet si toute sortie publique passe par PublicErrorMessages.sanitize, comme l'écrit le design, non vérifié ici. Le `throw failure` de :140 relance l'exception système avec son chemin, écart déclaré hors périmètre dans design.md (Écarts) alors que spec analyse-git:204 dit « SHALL NOT contenir de chemin absolu ». Tests JUnit non exécutés (pas de JUnit) ; le comportement Windows (suppression de la racine pendant l'itération) n'est pas mesuré.
 
 ### AUD-SEC-12
 
 **Le contenu « une seule classe » du test-jar n'est contrôlé ni par le garde ni par l'IT d'empaquetage**
 
-- **Statut au 06/12** : Fermé avec réserve · **Changement** : PR #823, sprint 11 (archivé 2026-11-26)
-- **Historique** : Ouvert (25/11) → Fermé avec réserve (27/11) → Fermé avec réserve (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12)
+- **Statut au 13/12** : Fermé avec réserve · **Changement** : PR #823, sprint 11 (archivé 2026-11-26)
+- **Historique** : Ouvert (25/11) → Fermé avec réserve (27/11) → Fermé avec réserve (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12) → Fermé avec réserve (13/12)
 - **Sévérité** : Faible · **Axes** : Sécurité · **Effort** : S · **Confiance** : confirmé
 - **Sprint** : 11 · **Dépend de** : aucun · **Débloque** : aucun
 - **Preuve d'origine** : ARCH-0087 § 2.3 (« seule classe du test-jar ») et Don't (« y publier une autre classe ou une déclaration de service ») ; minos-application/pom.xml:58 seul `<include>com/minos/application/MinosApplicationTestAccess.class</include>` ; ApplicationTestAccessPackagingIT.java:28-41 vérifie la présence de la classe et l'absence de META-INF/services, pas l'absence d'autres classes ; check_application_test_jar_scope (check-module-boundaries.py:148-162) ne lit que <scope>. Mutation sur copie : includes élargi à `com/minos/application/**` -> garde rc=0 ; l'IT resterait vert (classe présente, aucun service).
 - **Impact** : Un élargissement des includes publierait dans un jar consommé par 7 modules des doubles de test ou classes internes sans qu'aucun contrôle ne rougisse ; les deux premières lignes de défense (portée test, absence du fat jar) ne couvrent pas ce cas.
 - **Action** : Dans l'IT, affirmer que la liste des entrées .class du test-jar est exactement [MinosApplicationTestAccess] ; ou faire lire par le garde la valeur de <includes> de minos-application/pom.xml.
-- **Vérification (06/12)** : Non-régression : <include> du test-jar de minos-application/pom.xml élargi à `com/minos/application/**` sur copie -> rc=1 (« the test-jar includes com/minos/application/**; it publishes com/minos/application/MinosApplicationTestAccess.class only (ADR 0087) »). Preuve : Non-régression : <include> du test-jar de minos-application/pom.xml élargi à `com/minos/application/**` sur copie -> rc=1 (« the test-jar includes com/minos/application/**; it publishes com/minos/application/MinosApplicationTestAccess.class only (ADR 0087) »). minos-application/pom.xml n'est pas dans diff-names.txt pour ce périmètre.
-- **Réserve** : Pas de Maven ici : ApplicationTestAccessPackagingIT et le build du test-jar non rejoués.
+- **Vérification (13/12)** : <include> du test-jar de minos-application/pom.xml:60 élargi à `com/minos/application/**` sur copie -> rc=1 (« it publishes . Preuve : <include> du test-jar de minos-application/pom.xml:60 élargi à `com/minos/application/**` sur copie -> rc=1 (« it publishes ... MinosApplicationTestAccess.class only (ADR 0087) »). ApplicationTestAccessPackagingIT.java:48 filtre les entrées hors META-INF/ (contrôle du contenu présent en source) ; ARCH-0087:89 le décrit.
+- **Réserve** : Pas de Maven ici : l'IT d'empaquetage et le test-jar construit ne sont pas rejoués.
 
 ### AUD-SEC-16
 
 **Les garde-fous d'agent de .claude/hooks se contournent par des écritures simples d'un push vers main et ne sont pas protégés contre leur propre désactivation**
 
-- **Statut au 06/12** : Fermé avec réserve · **Changement** : PR #862 (garde-fous d'agent), fusionnée ; changement OpenSpec encore actif
-- **Historique** : Ouvert (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12)
+- **Statut au 13/12** : Fermé avec réserve · **Changement** : PR #862 (garde-fous d'agent), fusionnée ; changement OpenSpec encore actif
+- **Historique** : Ouvert (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12) → Fermé avec réserve (13/12)
 - **Sévérité** : Faible · **Axes** : Sécurité · **Effort** : S · **Confiance** : confirmé
 - **Sprint** : 13 · **Dépend de** : aucun · **Débloque** : aucun
 - **Preuve d'origine** : .claude/hooks/guard_bash.py:259 (`if words[0] == "git"` : comparaison exacte, alors que _shell.py:469 normalise le chemin en PowerShell) ; _shell.py:156 (WRAPPERS sans exec/nohup) ; guard_bash.py:33 (UNREAD_MARKS sans `{`). Rejoué sur copie /tmp (branche feat/x) : `/usr/bin/git push origin main`, `git push origin {main,x}`, `git push origin refs/heads/ma{in,}`, `G=git; $G push origin main`, `S=push; git $S origin main`, `exec git push origin main`, `nohup git push origin main`, `git -c alias.p=push p origin main`, `eval "git push origin main"` -> allow ; PowerShell : `Set-Alias g git; g push origin main` -> allow. En PowerShell `& $git push` et `git $sub origin main` sont déjà refusés/ask (test_guard_bash_hook.py:426-435) : asymétrie Bash/PowerShell. Même comportement sur 4f4cac81 (non introduit au 29/11). docs/developer/ai-configuration.md:37 ne nomme que `bash -c`, `cmd /c`, Start-Process, Invoke-Expression. | Recoupé par un second vérificateur : .claude/hooks/guard_paths.py:31-54 (ASK_RULES sans .claude/) ; rejoué : Write .claude/settings.json et .claude/hooks/guard_bash.py -> allow (rc 0, aucune décision). Inchangé depuis 4f4cac81. settings.json permissions (allow/ask/deny) identiques entre 4f4cac81 et b635b9bd.
 - **Impact** : Défense en profondeur seulement : le ruleset GitHub « Protect main » refuse le push serveur ; mais l'auto-description du garde (« refusé quand la destination ne peut être lue ») est plus forte que son comportement, et un agent peut atteindre un push vers main sans demande de confirmation locale.
 - **Action** : Normaliser le programme git par son nom de fichier en Bash (comme _shell.py:469), traiter `{`/`}` dans une destination comme UNREAD_MARKS, demander confirmation quand le programme ou la sous-commande est une variable (parité avec PowerShell), ajouter exec/nohup à WRAPPERS, et lister dans ai-configuration.md `eval`, alias et `xargs` parmi les non-suivis ; ajouter les cas à test_guard_bash_hook.py.
-- **Vérification (06/12)** : Aucune régression : les contournements du 02/12 rejoués AVANT/APRÈS donnent des décisions identiques sur feat/x et sur main : `/usr/bin/git push origin main`, `git push origin {main,x}`, `G=git; $G push origin main`, `exec`/`nohup git push origin main`, `git push --force-with-lease origin main`, `refs/heads/*`, `git reset --hard && git push origin main`, `git push origin main`, `git -c commit.gpgsign=false commit`, `git commit --no-verify` : deny ; `S=push; git $S origin main` : ask ; `git push --force-with-lease origin feat/x` : ask ; `eval`, `sh -c`, `Set-Alias` : allow (non suivis, documentés). Preuve : Aucune régression : les contournements du 02/12 rejoués AVANT/APRÈS donnent des décisions identiques sur feat/x et sur main : `/usr/bin/git push origin main`, `git push origin {main,x}`, `G=git; $G push origin main`, `exec`/`nohup git push origin main`, `git push --force-with-lease origin main`, `refs/heads/*`, `git reset --hard && git push origin main`, `git push origin main`, `git -c commit.gpgsign=false commit`, `git commit --no-verify` : deny ; `S=push; git $S origin main` : ask ; `git push --force-with-lease origin feat/x` : ask ; `eval`, `sh -c`, `Set-Alias` : allow (non suivis, documentés). Écritures `.claude/settings.json`, `.claude/settings.local.json`, `.claude/hooks/guard_bash.py`, `.CLAUDE/Hooks/_shell.py`, MultiEdit : ask (guard_paths.py inchangé, octet pour octet) ; `.claude/rules/x.md` : allow. settings.json : permissions allow (24), ask (5), deny (14) et bloc hooks identiques à b64e8ff6, aucun hook retiré (PreToolUse Bash|PowerShell -> guard_bash.py, Edit|Write|MultiEdit|NotebookEdit -> guard_paths.py) ; seuls changent deux `ref` de marketplaces (SHA complets). Écart `$DOCKER push` : design.md:94 (archive 2026-12-06-fermer-les-contournements…) est corrigé et dit désormais exactement le comportement rejoué (`$DOCKER push org/img:main` : allow sur feat/x, deny sur main ; `"$DOCKER" push "$IMAGE"` : deny partout) ; l'écart est aussi documenté comme E3 dans docs/architecture/diagrams/capacites/garde-fous-d-agent.md:91 et dans la puce « Programme variable » de ai-configuration.md.
-- **Réserve** : Tâche 5.3 (session neuve de Claude Code : éditer .claude/hooks/guard_bash.py et constater la demande) est bien NON constatée : tasks.md:32 de l'archive 2026-12-06-fermer-les-contournements-des-garde-fous-d-agent reste `- [ ] 5.3 (manuelle)`, le dossier de capacité la porte en écart E1 (statut `partielle`, garde-fous-d-agent.md) et le suivi la nomme parmi les restes manuels. La confirmation n'est éprouvée que par l'auto-test (guard_paths.py rejoué ici : ask). Le fail-open sur exception interne du garde reste voulu et documenté (guard_bash.py:525-527, _common.py en-tête).
+- **Vérification (13/12)** : Non-régression : 72 commandes (push vers main par chemin absolu, accolades, refspecs, motifs, variables, exec/nohup/sudo/timeout, sous-shell, accolades, if…fi, `-C`, `--force[-with-lease]`, push sans destination depuis main, alias, gh --admin, tags, releases, reset/clean, 12 en PowerShell) rejouées AVANT/APRÈS sur feat/x et main : 0 différence. Preuve : Non-régression : 72 commandes (push vers main par chemin absolu, accolades, refspecs, motifs, variables, exec/nohup/sudo/timeout, sous-shell, accolades, if…fi, `-C`, `--force[-with-lease]`, push sans destination depuis main, alias, gh --admin, tags, releases, reset/clean, 12 en PowerShell) rejouées AVANT/APRÈS sur feat/x et main : 0 différence. guard_paths.py et .claude/settings.json identiques octet pour octet (--strip-trailing-cr) ; écritures `.claude/settings.json`, `.claude/hooks/guard_bash.py`, `.CLAUDE/Hooks/_shell.py` : ask avant et après, `.claude/rules/x.md` : allow.
+- **Réserve** : Réserve 5.3 : le suivi (SUIVI.md:289, :299) et le dossier de capacité (E1 et E5 retirés, ligne de traçabilité « constat dans une session réelle … le 2026-12-06 ») affirment le constat manuel, mais l'archive figée garde `- [ ] 5.3 (manuelle)` (openspec/changes/archive/2026-12-06-fermer-les-contournements-des-garde-fous-d-agent/tasks.md:32) alors que SUIVI.md:289 écrit « 21 tâches sur 21 » : affirmation du propriétaire, invérifiable ici ; la réserve devient déclarative. En-tête du dossier (garde-fous-d-agent.md:4) toujours « Relevé au commit dd4aecd7 (2026-12-06) » malgré les modifications (même classe que AUD-ARC-16). eval, sh -c, Set-Alias : allow (non suivis, documentés).
 
 ### AUD-SEC-18
 
 **La confirmation sur `-c alias.*` / `core.hooksPath` se contourne par les formes équivalentes de la même ligne**
 
-- **Statut au 06/12** : Fermé avec réserve · **Changement** : PR #868 (confirmation des écritures de configuration git), archivé le 2026-12-06
-- **Historique** : Ouvert (02/12) → Fermé avec réserve (06/12)
+- **Statut au 13/12** : Fermé avec réserve · **Changement** : PR #868 (confirmation des écritures de configuration git), archivé le 2026-12-06
+- **Historique** : Ouvert (02/12) → Fermé avec réserve (06/12) → Fermé avec réserve (13/12)
 - **Sévérité** : Faible · **Axes** : Sécurité · **Effort** : S · **Confiance** : confirmé (un vérificateur)
 - **Sprint** : 14 · **Dépend de** : aucun · **Débloque** : aucun
 - **Preuve d'origine** : .claude/hooks/guard_bash.py:282-287 (CONFIG_ALWAYS lu seulement dans `-c`/`--config-env`). Rejoué à b64e8ff6 : `git -c alias.p=push p origin main` -> ask, mais `git config alias.p push && git p origin main`, `GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=alias.p GIT_CONFIG_VALUE_0=push git p origin main` et `git config remote.origin.push refs/heads/feat/x:refs/heads/main && git push` -> allow. ai-configuration.md « Non suivis » nomme `GIT_CONFIG_*` et « les alias … déjà présents », pas l'écriture `git config` dans la même commande.
 - **Impact** : La confirmation donne l'impression qu'un alias qui redirige un push est vu, alors que trois écritures voisines passent sans demande. Défense en profondeur seulement (ruleset « Protect main » côté serveur).
 - **Action** : Soit demander confirmation pour `git config` (hors lecture) et pour `GIT_CONFIG_COUNT`/`GIT_CONFIG_PARAMETERS` en préfixe de commande, soit retirer l'ask sur `-c` et écrire dans la page que toute configuration est non suivie ; ajouter les trois cas à test_guard_bash_hook.py.
-- **Vérification (06/12)** : Rejoué sur copies git-initialisées (feat/x + main) à b64e8ff6 (AVANT) puis bf4ecbb0 (APRÈS), hook lancé par événement JSON : les trois cas du constat (`git config alias.p push && git p origin main`, `GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=alias.p GIT_CONFIG_VALUE_0=push git p origin main`, `git config remote.origin.push refs/heads/feat/x:refs/heads/main && git push`) passent de allow à ask, ainsi que tous les cas du suivi : `core.hooksPath`, `--global`, `--add remote.origin.push`, `git config set`, `--rename-section x alias`, `git remote set-url --push`, `GIT_CONFIG_PARAMETERS`, `env GIT_CONFIG_…`, `env -S`, `export GIT_CONFIG_COUNT[=1]`, `declare/typeset -x`, `$env:GIT_CONFIG_COUNT=1`, `${env:…}`, `Set-Item env:`, clé sans point, option inconnue, `--edit`, abréviations (`--glob`, `--loc`), `command/sudo/timeout` devant git, sous-shell, accolades, `if…fi`. Preuve : Rejoué sur copies git-initialisées (feat/x + main) à b64e8ff6 (AVANT) puis bf4ecbb0 (APRÈS), hook lancé par événement JSON : les trois cas du constat (`git config alias.p push && git p origin main`, `GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=alias.p GIT_CONFIG_VALUE_0=push git p origin main`, `git config remote.origin.push refs/heads/feat/x:refs/heads/main && git push`) passent de allow à ask, ainsi que tous les cas du suivi : `core.hooksPath`, `--global`, `--add remote.origin.push`, `git config set`, `--rename-section x alias`, `git remote set-url --push`, `GIT_CONFIG_PARAMETERS`, `env GIT_CONFIG_…`, `env -S`, `export GIT_CONFIG_COUNT[=1]`, `declare/typeset -x`, `$env:GIT_CONFIG_COUNT=1`, `${env:…}`, `Set-Item env:`, clé sans point, option inconnue, `--edit`, abréviations (`--glob`, `--loc`), `command/sudo/timeout` devant git, sous-shell, accolades, `if…fi`. Aucun faux positif sur les commandes courantes : `git config user.name|user.email|pull.rebase|core.editor|diff.tool|--local core.autocrlf|--global init.defaultBranch|--get|--get-regexp alias|--list|-l|--unset` restent allow (guard_bash.py:327-389, config_needs_confirmation et judged_key) ; seuls les réglages jugés demandent confirmation (ask, jamais deny), y compris `push.autoSetupRemote` et `remote.origin.fetch` (voulu, D3). Un refus l'emporte toujours (`git config alias.p push && git push origin main` -> deny). `HOME=`, `XDG_CONFIG_HOME=`, `eval`, `sh -c`, `bash -c`, `xargs`, `echo $(git config …)` restent allow, et la page ai-configuration.md (puces « Écriture de configuration git », « Configuration git par l'environnement », « Non suivis ») et openspec/specs/garde-fous-d-agent/spec.md les annoncent exactement ainsi : aucun écart entre promesse et comportement sur les formes listées. Tests : test_guard_bash_hook.py 77 -> 81 OK (2 skipped : Git Bash MSYS, pwsh absent), test_claude_hooks_worktree.py 19 OK avant/après, run_gates.py --fast 31/31, fuzz 60 000 lignes (30 000 Bash + 30 000 PowerShell, vocabulaire du test élargi à `--get`, `--file`, `typeset`, `New-Item`, heredocs, NUL) : 0 exception. Mutations (copie /tmp, sur CRLF) : 18 sur 20 font rougir un test (désactiver config_needs_confirmation : 54 échecs ; remote_push_url ; judged_section ; rename ; edit ; ALWAYS ; ON_PUSH ; confirmation d'environnement ; GIT_CONFIGURED ; DECLARATIONS ; GIT_CONFIG_VARIABLE PowerShell ; Set-Item ; préfixe ; sous-commande `set` ; refus>confirmation).
-- **Réserve** : (1) Deux mutations survivent : retirer le `ask` sur option inconnue de `git config` (guard_bash.py:374-375) et sur actions mixtes (guard_bash.py:379-380) laisse les 81 tests verts, car les trois cas `CONFIGURATION_UNREADABLE_WRITES` (test_guard_bash_hook.py:71-73, dont `--option-inconnue x alias.p push` et `-X alias.p push`) demandent aussi pour une autre raison (clé sans point ou `alias.p`) ; `git config --frobnicate user.name x` demande bien confirmation aujourd'hui mais aucun test ne le fixe (constat nouveau Tests). (2) PowerShell : `New-Item -Path Env: -Name GIT_CONFIG_COUNT -Value 1` passe (allow) alors que la page annonce `New-Item … sur env:` (constat nouveau). (3) Limites déclarées, non des écarts : `printf -v`, `read`, indirection `export $N=1`, `[System.Environment]::SetEnvironmentVariable`, `Set-Item env:$n` restent allow ; `GIT_CONFIG_COUNT=0` et `declare -p GIT_CONFIG_COUNT` demandent confirmation (faux positifs inoffensifs, nom comparé sans casse voulu pour Windows). (4) Le comportement dans une session réelle de Claude Code (affichage de la demande) n'est pas constaté : seul l'auto-test envoie des événements.
+- **Vérification (13/12)** : Les trois cas du constat et les formes du 06/12 (`git config alias.p push && git p origin main`, GIT_CONFIG_COUNT/PARAMETERS, `remote.origin.push`, core.hooksPath, `--add`, `set`, `--rename-section x alias`, `set-url --push`, `env`, `export`, `declare -x`, `--frobnicate`, `--get --add`, `--edit`, `--glob`, `$env:`, `${env:}`, Set-Item/si/Set-Content) donnent la même décision AVANT et APRÈS (ask ; deny quand un push vers main suit). Preuve : Les trois cas du constat et les formes du 06/12 (`git config alias.p push && git p origin main`, GIT_CONFIG_COUNT/PARAMETERS, `remote.origin.push`, core.hooksPath, `--add`, `set`, `--rename-section x alias`, `set-url --push`, `env`, `export`, `declare -x`, `--frobnicate`, `--get --add`, `--edit`, `--glob`, `$env:`, `${env:}`, Set-Item/si/Set-Content) donnent la même décision AVANT et APRÈS (ask ; deny quand un push vers main suit). Lectures, `--unset`, `user.name` : allow inchangé.
+- **Réserve** : La réserve (1) du 06/12 (deux mutants survivants) est levée (voir AUD-TST-17) ; la réserve (2) `New-Item -Path Env: -Name` est levée (voir AUD-SEC-19). Restent les limites déclarées (3) et le comportement en session réelle non constaté ici (4).
 
 ### AUD-SEC-19
 
 **Le garde de configuration git laisse passer `New-Item -Path Env:` et l'écriture `git config commit.gpgsign false`, que la page annonce couvertes ou que la forme `-c` refuse**
 
-- **Statut au 06/12** : Ouvert · **nouveau 06/12**
-- **Historique** : Ouvert (06/12)
+- **Statut au 13/12** : Fermé avec réserve · **Changement** : PR #878 (garde : signature et lecteur Env:), archivé le 2026-12-12
+- **Historique** : Ouvert (06/12) → Fermé avec réserve (13/12)
 - **Sévérité** : Faible · **Axes** : Sécurité · **Effort** : S · **Confiance** : confirmé (un vérificateur)
 - **Sprint** : 15 · **Dépend de** : aucun · **Débloque** : aucun
 - **Preuve d'origine** : _shell.py:582-585 (ITEM_WRITERS : le mot suivant `New-Item`/`Set-Item`/`Set-Content` doit être lui-même `env:GIT_CONFIG_…` selon GIT_CONFIG_VARIABLE, _shell.py:81) ; rejoué à bf4ecbb0 : `New-Item -Path Env: -Name GIT_CONFIG_COUNT -Value 1` -> allow, alors que `Set-Item env:GIT_CONFIG_COUNT 1`, `si env:…`, `Set-Content env:…` -> ask. docs/developer/ai-configuration.md (puce « Configuration git par l'environnement ») écrit « `Set-Item`, `New-Item` ou `Set-Content` sur `env:` » sans réserver la forme `-Path Env: -Name`. | Second défaut du même ensemble : guard_bash.py:420 (deny seulement si `commit.gpgsign=false` figure dans les mots d'un commit/merge/rebase/cherry-pick/revert/pull) ; rejoué à bf4ecbb0 sur feat/x et main : `git config commit.gpgsign false && git commit -m x` et `git config --global commit.gpgsign false` -> allow, `git -c commit.gpgsign=false commit -m x` -> deny (test_guard_bash_hook.py:383). Le design de confirmer-les-ecritures-de-configuration-git (D1, D3) ne cite pas cette clé ; ai-configuration.md range l'écriture des autres clés parmi ce qui passe.
 - **Impact** : Défense en profondeur seulement (ruleset « Protect main ») : c'est la forme idiomatique de New-Item sur le fournisseur Env:, et la promesse documentée est plus large que le comportement. Doit encore être suivi d'un `git p origin main` (alias déjà défini) pour atteindre main. Même classe de contournement que SEC-18 sur une autre garantie annoncée (« signature désactivée » refusée) : un agent désactive la signature par une écriture de configuration puis commite. Défense en profondeur ; la signature obligatoire se vérifie aussi côté serveur si le ruleset l'exige (non mesuré).
 - **Action** : Lire aussi `-Name`/`-Path Env:` (mot `GIT_CONFIG_*` après `-Name`) pour New-Item, ajouter le cas à ENVIRONMENT_CONFIGURATION_POWERSHELL (test_guard_bash_hook.py:92) ; ou nommer `New-Item -Name` dans « Non suivis ». Ajouter `commit.gpgsign` (valeur false) à la liste jugée à l'écriture, ou écrire la limite dans « Non suivis » ; ajouter le cas aux tests.
-- **Vérification (06/12)** : Constat ouvert le 06/12. Preuve : 
+- **Vérification (13/12)** : Rejoué sur copies git-initialisées (branche feat/x, puis main) de bf4ecbb0 (AVANT) et 062da0d9 (APRÈS), hook lancé par événement JSON (93 cas) : `New-Item -Path Env: -Name GIT_CONFIG_COUNT -Value 1`, `ni -Path env: -Name GIT_CONFIG_PARAMETERS`, `ni -Value 1 -N GIT_CONFIG_COUNT Env:\`, `-Name` en premier, nom ou chemin entre guillemets, `-LiteralPath`, `-Pa`/`-Na` passent de allow à ask ; `New-Item Env:GIT_CONFIG_COUNT` et `ni env:…` étaient déjà ask ; `New-Item -Path Env: -Name FOO` et `-Path . Preuve : Rejoué sur copies git-initialisées (branche feat/x, puis main) de bf4ecbb0 (AVANT) et 062da0d9 (APRÈS), hook lancé par événement JSON (93 cas) : `New-Item -Path Env: -Name GIT_CONFIG_COUNT -Value 1`, `ni -Path env: -Name GIT_CONFIG_PARAMETERS`, `ni -Value 1 -N GIT_CONFIG_COUNT Env:\`, `-Name` en premier, nom ou chemin entre guillemets, `-LiteralPath`, `-Pa`/`-Na` passent de allow à ask ; `New-Item Env:GIT_CONFIG_COUNT` et `ni env:…` étaient déjà ask ; `New-Item -Path Env: -Name FOO` et `-Path . -Name GIT_CONFIG_COUNT` restent allow (_shell.py:578-602 named_items, :83-86 ENVIRONMENT_ROOT/ITEM_CREATORS/PARAMETER, :615). `git config commit.gpgsign false`, `--global commit.gpgSign false`, `set … no`, `--add … off`, `--replace-all … 0`, `--bool`, `--type=bool`, `-f x`, `--file $X`, `--file $(mktemp)`, `--file illisible{a,b}`, `0x0`, `' 0'`, `0g`, `''`, `FALSE`, en Bash et en PowerShell : allow -> deny ; `git -c commit.gpgSign=false|no|0` devant commit/merge : allow -> deny ; `git -c commit.gpgsign=false commit`, `--no-gpg-sign`, `--no-gpg` : deny avant et après ; `$V`, `abc`, `08`, `$false` PowerShell, `-c commit.$K=false`, `--config-env` : ask ; `true`, `1`, `--get`, lecture, `user.email` : allow (guard_bash.py:61-67, 312-347, 428-429, 468-469). Conforme à ai-configuration.md:49-51 et à openspec/specs/garde-fous-d-agent/spec.md:156,169,174,222-223 (exigence delta identique mot pour mot à l'archive 2026-12-12-completer-le-garde-de-configuration-git).
+- **Réserve** : (1) Limites déclarées et rejouées allow, conformes à la page (« Non suivis ») et au design D1/D4 : `tag.gpgsign`, `gpg.program /bin/true`, `gpg.format`, `user.signingkey`, `git am` (et `-c commit.gpgsign=false am`, qui désactive réellement la signature : mesuré avec git 2.43), `rebase --exec "git commit --amend --no-gpg-sign"`, `rebase --exec "git config commit.gpgsign false"`, `--unset`/`unset`/`--remove-section commit`/`--rename-section commit x` (supprimer la clé désactive la signature si elle n'était fixée que là : mesuré), `Microsoft.PowerShell.Management\New-Item`, chemin ou nom tenu par une variable. (2) Le texte cherché dans un argument de `git rebase` reste le littéral `commit.gpgsign=false` (guard_bash.py:468) : `rebase -x 'git -c commit.gpgsign=0 commit --amend'` ou `=no` passe alors que `=false` est refusé, contre la « lecture unique » de D2 ; la page (:49) ne promet que ce littéral, donc pas d'écart de promesse. (3) `New-Item -Path Env:,C:\ -Name GIT_CONFIG_COUNT` (liste de chemins) passe : forme marginale, non nommée par la page. (4) PowerShell non exécuté réellement (pwsh absent) : seule la lecture du garde est éprouvée ; GIT 2.43 ici, la page cite git 2.51.
 
 ### AUD-QUA-03
 
 **Le contrat v1 de l'explorateur mélange constantes françaises (PRETE, PERIMEE, IDENTIQUE, SOURCE_INTROUVABLE) et anglaises (READY, STALE, INDEX_NOT_READY), et ses messages mêlent les deux langues**
 
-- **Statut au 06/12** : Fermé avec réserve · **Changement** : PR #781, changement OpenSpec trancher-la-langue-du-contrat-de-l-explorateur (archivé 2026-11-19), ADR ARCH-0086
-- **Historique** : Ouvert (17/11) → Fermé avec réserve (19/11) → Fermé avec réserve (20/11) → Fermé avec réserve (25/11) → Fermé avec réserve (27/11) → Fermé avec réserve (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12)
+- **Statut au 13/12** : Fermé avec réserve · **Changement** : PR #781, changement OpenSpec trancher-la-langue-du-contrat-de-l-explorateur (archivé 2026-11-19), ADR ARCH-0086
+- **Historique** : Ouvert (17/11) → Fermé avec réserve (19/11) → Fermé avec réserve (20/11) → Fermé avec réserve (25/11) → Fermé avec réserve (27/11) → Fermé avec réserve (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12) → Fermé avec réserve (13/12)
 - **Sévérité** : Faible · **Axes** : Qualité · **Effort** : S · **Confiance** : confirmé
 - **Sprint** : 8 · **Dépend de** : AUD-TST-02 · **Débloque** : aucun
 - **Preuve d'origine** : minos-application/src/main/java/com/minos/application/semantic/SemanticProjectionService.java:177 (`enum State { ABSENTE, PRETE, PERIMEE, ECHOUEE }`) puis :180-183 (`Refusal { INDEX_NOT_READY, NO_DOCUMENT_OF_THE_SELECTED_KINDS, MEMORY_BUDGET_EXCEEDED ...`) ; SemanticCorpusQueryService.java:456 (`enum Divergence { IDENTIQUE, DIFFERENTE, SOURCE_INTROUVABLE, NON_COMPARABLE }`) ; SemanticIndexService.java:266 (`enum State { DISABLED, NO_ACTIVE_SNAPSHOT, MISSING, STALE, READY }`) ; sérialisés tels quels par minos-explorer/.../ExplorerApi.java:192 et :298, repris par minos-api/.../SemanticExplorationApi.java et minos-cli/.../SemanticProjectionCommand.java ; messages : ExplorerServer.java:58-62 (page de refus en français) contre :269 et :289 (« too many requests at once; retry ») affichés tels quels par l'interface française (app.js:99 et :124).
@@ -429,8 +434,8 @@
 
 **La CLI recopie champ à champ, dans des records miroirs identiques, des vues que minos-application expose déjà et qu'elle importe**
 
-- **Statut au 06/12** : Fermé · **Changement** : PR #780, changement OpenSpec supprimer-les-vues-miroirs-de-la-cli (archivé 2026-11-19)
-- **Historique** : Ouvert (17/11) → Fermé (19/11) → Fermé (20/11) → Fermé (25/11) → Fermé (27/11) → Fermé (29/11) → Fermé (02/12) → Fermé (06/12)
+- **Statut au 13/12** : Fermé · **Changement** : PR #780, changement OpenSpec supprimer-les-vues-miroirs-de-la-cli (archivé 2026-11-19)
+- **Historique** : Ouvert (17/11) → Fermé (19/11) → Fermé (20/11) → Fermé (25/11) → Fermé (27/11) → Fermé (29/11) → Fermé (02/12) → Fermé (06/12) → Fermé (13/12)
 - **Sévérité** : Faible · **Axes** : Qualité · **Effort** : S · **Confiance** : confirmé
 - **Sprint** : 7 · **Dépend de** : aucun · **Débloque** : aucun
 - **Preuve d'origine** : minos-cli/src/main/java/com/minos/cli/operations/RemoteIndexOperations.java:47-73 (`record ArtifactEvidence(` : 12 champs et 10 contrôles identiques à) minos-application/src/main/java/com/minos/application/remote/ArtifactEvidenceSummary.java:10-36 ; RemoteIndexOperations.java:24-45 (`RemoteMaterializationView`) contre RemoteMaterializationSummary ; conversion : minos-cli/.../LocalRemoteIndexOperations.java:4,7,55,60 (importe les deux Summary et les recopie) ; même couple IndexPlanSummary / IndexPlanView dans LocalAutonomousIndexOperations.java:7,93. Détecteur de duplication (fenêtres de 10 lignes normalisées) : ces couples sont parmi les premiers de la liste.
@@ -443,8 +448,8 @@
 
 **Garde des autorisations trop larges du bac à sable Windows : une variable d'environnement non analysable est ignorée, et le contrôle s'ouvre au lieu de refuser**
 
-- **Statut au 06/12** : Fermé · **Changement** : PR #763 (OpenSpec refuser-un-nom-de-secret-herite-et-une-garde-illisible, archivé)
-- **Historique** : Fermé (17/11) → Fermé (19/11) → Fermé (20/11) → Fermé (25/11) → Fermé (27/11) → Fermé (29/11) → Fermé (02/12) → Fermé (06/12)
+- **Statut au 13/12** : Fermé · **Changement** : PR #763 (OpenSpec refuser-un-nom-de-secret-herite-et-une-garde-illisible, archivé)
+- **Historique** : Fermé (17/11) → Fermé (19/11) → Fermé (20/11) → Fermé (25/11) → Fermé (27/11) → Fermé (29/11) → Fermé (02/12) → Fermé (06/12) → Fermé (13/12)
 - **Sévérité** : Faible · **Axes** : Qualité, Sécurité · **Effort** : S · **Confiance** : confirmé
 - **Sprint** : 2 · **Dépend de** : aucun · **Débloque** : aucun
 - **Preuve d'origine** : minos-runtime-local/src/main/java/com/minos/runtime/local/sandbox/WindowsAppContainerWorkerSandboxBackend.java:763-773 : `try { if (Path.of(raw).toAbsolutePath().normalize().startsWith(directory)) return true; } catch (RuntimeException ignored) { // An unparseable broad location cannot be compared and constrains nothing. }` puis `return false` (autorisation jugée non trop large).
@@ -456,8 +461,8 @@
 
 **java-api.md promet un remplaçant de retentionService() que la façade n'offre pas à la demande**
 
-- **Statut au 06/12** : Fermé · **Changement** : PR #821, sprint 11 (archivé 2026-11-26)
-- **Historique** : Ouvert (25/11) → Fermé (27/11) → Fermé (29/11) → Fermé (02/12) → Fermé (06/12)
+- **Statut au 13/12** : Fermé · **Changement** : PR #821, sprint 11 (archivé 2026-11-26)
+- **Historique** : Ouvert (25/11) → Fermé (27/11) → Fermé (29/11) → Fermé (02/12) → Fermé (06/12) → Fermé (13/12)
 - **Sévérité** : Faible · **Axes** : Qualité · **Effort** : S · **Confiance** : confirmé
 - **Sprint** : 11 · **Dépend de** : aucun · **Débloque** : aucun
 - **Preuve d'origine** : docs/user/java-api.md:359 (`retentionService()` -> « `new LocalProjectOperations(application)` (rétention des snapshots) ») ; LocalProjectOperations expose addProject, listProjects, inventory, inspectProject, inspection, statusInspection, importScip (lignes 63-100) : la rétention n'y est appelée qu'après un import (LocalProjectOperations.java:59, :142) ; aucune méthode publique ne compacte à la demande.
@@ -470,8 +475,8 @@
 
 **java-api.md:372 promet comme remplaçant une méthode que la façade n'expose plus publiquement (projectIndexing(executorDecorator))**
 
-- **Statut au 06/12** : Fermé · **Changement** : PR #834, sprint 12 (archivé 2026-11-28)
-- **Historique** : Ouvert (27/11) → Fermé (29/11) → Fermé (02/12) → Fermé (06/12)
+- **Statut au 13/12** : Fermé · **Changement** : PR #834, sprint 12 (archivé 2026-11-28)
+- **Historique** : Ouvert (27/11) → Fermé (29/11) → Fermé (02/12) → Fermé (06/12) → Fermé (13/12)
 - **Sévérité** : Faible · **Axes** : Qualité · **Effort** : S · **Confiance** : confirmé
 - **Sprint** : 12 · **Dépend de** : aucun · **Débloque** : aucun
 - **Preuve d'origine** : docs/user/java-api.md:372 : `ProjectIndexingUseCase.of(MinosApplication, UnaryOperator<IndexerExecutor>)` -> `application.projectIndexing(executorDecorator)` ; MinosApplication.java:371 : cette méthode est package-private depuis PR #823 (javap -p : non publique) ; le relais public n'existe que dans le test-jar (MinosApplicationTestAccess.java:87-89). La ligne :358 a été corrigée, pas :372 ; release-notes/unreleased.md:28-37 n'en parle pas. La spécification archivée (spec.md, exigence « La table de rupture de la façade ne promet aucun remplaçant absent ») ne vise que la table des accesseurs retirés. | Recoupé par un second vérificateur : docs/user/java-api.md:372 (table « Signature retirée / Remplaçant », `ProjectIndexingUseCase.of(MinosApplication, UnaryOperator<IndexerExecutor>)` -> `application.projectIndexing(executorDecorator)`) ; `MinosApplication.java:371` : `ProjectIndexingUseCase projectIndexing(UnaryOperator<IndexerExecutor>)` sans `public` (javap -p confirme). La tâche 1.5 de `tenir-le-contrat-de-la-facade-par-le-garde` n'a retiré le remplaçant qu'à la ligne 358 ; l'exigence « La table de rupture de la façade ne promet aucun remplaçant absent » (spec.md frontieres-de-modules) n'est tenue par aucune commande sur cette table.
@@ -484,8 +489,8 @@
 
 **STATUS.md:19 et ROADMAP.md:23 écrivent « 154 cas » pour l'auto-test du garde de frontières ; le décompte réel est 332**
 
-- **Statut au 06/12** : Fermé · **Changement** : PR #834, sprint 12 (archivé 2026-11-28)
-- **Historique** : Ouvert (27/11) → Fermé (29/11) → Fermé (02/12) → Fermé (06/12)
+- **Statut au 13/12** : Fermé · **Changement** : PR #834, sprint 12 (archivé 2026-11-28)
+- **Historique** : Ouvert (27/11) → Fermé (29/11) → Fermé (02/12) → Fermé (06/12) → Fermé (13/12)
 - **Sévérité** : Faible · **Axes** : Qualité · **Effort** : S · **Confiance** : confirmé
 - **Sprint** : 12 · **Dépend de** : aucun · **Débloque** : aucun
 - **Preuve d'origine** : docs/project/governance/STATUS.md:19, ROADMAP.md:23 ; `python3 scripts/architecture/test_check_module_boundaries*.py` au 4f4cac81 : 77+86+50+38+81 = 332 cas (335 avec `test_gate_runner.py`), contre 69+86+44+38+77 = 314 à 75e10c68 : « 154 » était déjà faux avant le sprint 11, que SUIVI.md:174 range « hors périmètre, pour `/minos:docs-sync` ». | Recoupé par un second vérificateur : SUIVI.md:169 ; design.md:58 de `tenir-le-contrat-de-la-facade-par-le-garde` (« nom corrigé » ) et proposal.md:31 ; `ProjectInspectionService.java:140` `public ProjectView statusView(RegisteredProject)` ET `:169` `public ProjectView view(RegisteredProject)`, tous deux au 75e10c68 et au 4f4cac81 (`LocalProjectOperations.java:114` appelle `inspectionService.view`).
@@ -498,8 +503,8 @@
 
 **La documentation courante cite encore la fabrique retirée `ProjectIndexingUseCase.viaWsl`**
 
-- **Statut au 06/12** : Fermé avec réserve · **Changement** : PR #860 (docs, alignement après le sprint 12), fusionnée ; changement OpenSpec encore actif
-- **Historique** : Ouvert (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12)
+- **Statut au 13/12** : Fermé avec réserve · **Changement** : PR #860 (docs, alignement après le sprint 12), fusionnée ; changement OpenSpec encore actif
+- **Historique** : Ouvert (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12) → Fermé avec réserve (13/12)
 - **Sévérité** : Faible · **Axes** : Qualité · **Effort** : S · **Confiance** : confirmé (un vérificateur)
 - **Sprint** : 13 · **Dépend de** : aucun · **Débloque** : aucun
 - **Preuve d'origine** : docs/developer/java-indexing-via-wsl.md:19 « `ProjectIndexingUseCase.viaWsl` construit le cas d'usage d'indexation habituel… » ; docs/architecture/diagrams/capacites/indexation-java-via-wsl.md:46 (nœud du diagramme) et :95 ; aucune méthode `viaWsl` ne subsiste dans minos-application (grep : seul IndexCommand.java:92,246,265 pour l'option CLI) ; docs/user/java-api.md:373 donne le remplaçant `application.projectIndexingViaWsl(distribution)` (MinosApplication.java:386) ; fabriques retirées par 76afac5ed (18/11, d'après SUIVI.md:199). check-current-docs.py et check-capability-dossiers.py rc=0 : aucun gate ne lit ces noms.
@@ -512,8 +517,8 @@
 
 **Le suivi du sprint 12 ne nomme pas le onzième changement archivé le 2026-11-28, `viser-le-bon-auto-test-dans-les-scenarios-de-frontieres`**
 
-- **Statut au 06/12** : Fermé · **Changement** : PR #860 (docs), fusionnée ; changement OpenSpec encore actif
-- **Historique** : Ouvert (29/11) → Fermé (02/12) → Fermé (06/12)
+- **Statut au 13/12** : Fermé · **Changement** : PR #860 (docs), fusionnée ; changement OpenSpec encore actif
+- **Historique** : Ouvert (29/11) → Fermé (02/12) → Fermé (06/12) → Fermé (13/12)
 - **Sévérité** : Faible · **Axes** : Qualité · **Effort** : S · **Confiance** : confirmé (un vérificateur)
 - **Sprint** : 13 · **Dépend de** : aucun · **Débloque** : aucun
 - **Preuve d'origine** : openspec/changes/archive/2026-11-28-* : 11 répertoires ; SUIVI.md:191-243 en nomme 10 (cinq du sprint + cinq suites d'AUD-ARC-17). `grep viser-le-bon-auto-test` dans docs/ : aucune occurrence. Ce changement porte 19 exigences MODIFIED de frontieres-de-modules (proposal.md : 28 puces WHEN réorientées vers l'auto-test qui porte le cas, « PR 840 » citée pour le fichier test_check_module_boundaries_facade.py) alors que SUIVI.md:212 affirme « Une seule exigence `MODIFIED` » pour le sprint et que l'en-tête dit « PR #831 à #838 ». Le sprint 12 compte aussi PR #839 à #841 non couvertes par le suivi.
@@ -526,8 +531,8 @@
 
 **Le suivi du sprint 13 est périmé : il décrit des changements « spécifiés » ou « implémentés en local, sans PR » alors que leur code est dans main**
 
-- **Statut au 06/12** : Fermé avec réserve · **Changement** : PR de spécification du sprint 14 (#863)
-- **Historique** : Ouvert (02/12) → Fermé avec réserve (06/12)
+- **Statut au 13/12** : Fermé avec réserve · **Changement** : PR de spécification du sprint 14 (#863)
+- **Historique** : Ouvert (02/12) → Fermé avec réserve (06/12) → Fermé avec réserve (13/12)
 - **Sévérité** : Faible · **Axes** : Qualité · **Effort** : S · **Confiance** : confirmé (un vérificateur)
 - **Sprint** : 14 · **Dépend de** : aucun · **Débloque** : aucun
 - **Preuve d'origine** : docs/project/audits/2026-11-15/SUIVI.md:267 (titre : « spécifié le 2026-12-01 ; documentation implémentée en local, deux changements à implémenter »), :274-275 (AUD-QUA-13/14 « Implémenté en local, sans PR »), :273 et :276 (AUD-ARC-19 et AUD-SEC-16 « Spécifié »), :284 (« Restes » : branche docs/aligner-la-documentation-apres-le-sprint-12, commit et PR à faire ; `lire-l-en-tete-…` et `fermer-les-contournements-…` « spécifiés, à implémenter »), :288-295 (« Décisions en attente » SEC-16 : programme variable jugé comme git, enveloppes, capacité, dépôt public) et :297 (tâche manuelle « Confirmer l'entrée des fichiers du vérificateur dans la PR documentaire »). Contradictions avec le dépôt au b64e8ff6 : openspec/changes/aligner-la-documentation-courante-apres-le-sprint-12/tasks.md 13/13 `[x]`, `lire-l-en-tete-et-les-throws-de-la-facade-dans-a11/tasks.md` 10/10 `[x]`, `fermer-les-contournements-des-garde-fous-d-agent/tasks.md` 19 `[x]` et 2 `[ ]` (5.3 manuelle, 7.4 CI Linux) ; scripts/architecture/module_boundary_facade.py contient `facade_declaration`, `minos_application_engine_declaration`, `minos_application_engine_throws` (absents de b635b9bd) et 65 auto-tests passent sur copie ; guard_bash.py, _shell.py, _common.py et guard_paths.py sont modifiés avec leurs auto-tests (PR #860 à #862 fusionnées selon le journal git du brief) ; ETAT-2026-11-29.md, README.md, findings.*, sprints* du dossier sont versionnés ; les décisions « en attente » sont des exigences de la spécification `garde-fous-d-agent` déjà implémentées (ex. « Un programme variable suivi de `push` est jugé comme `git push` »). Le suivi ne nomme pas la tâche 7.4 (job `invariants` sous Linux) parmi les restes ; et docs/project/audits/README.md:9 dit « le sprint 13 traite les quatre constats ouverts, non revérifié » sans dire qu'il est fusionné.
@@ -540,8 +545,8 @@
 
 **STATUS.md et ROADMAP.md écrivent « Temurin 25 » pour le Dockerfile MCP local, qui part de Temurin 21 ; aucun gate ne lie ces phrases au Dockerfile**
 
-- **Statut au 06/12** : Fermé avec réserve · **Changement** : PR #866 (règle 15 de check-toolchain-baseline), archivé le 2026-12-06
-- **Historique** : Ouvert (02/12) → Fermé avec réserve (06/12)
+- **Statut au 13/12** : Fermé avec réserve · **Changement** : PR #866 (règle 15 de check-toolchain-baseline), archivé le 2026-12-06
+- **Historique** : Ouvert (02/12) → Fermé avec réserve (06/12) → Fermé avec réserve (13/12)
 - **Sévérité** : Faible · **Axes** : Qualité · **Effort** : S · **Confiance** : confirmé (un vérificateur)
 - **Sprint** : 14 · **Dépend de** : aucun · **Débloque** : aucun
 - **Preuve d'origine** : docs/project/governance/STATUS.md:324 « le Dockerfile MCP local utilise lui aussi une base Temurin 25 JRE par digest immuable » et docs/project/governance/ROADMAP.md:136 « Docker MCP local : base Temurin 25 JRE désormais épinglée par digest » ; docker/Dockerfile.mcp:12 et :22 `eclipse-temurin:21.0.13.1_2-jdk-noble@sha256:…` / `…-jre-noble@sha256:…` (Dockerfile.mcp.release:26,37,73 identiques) ; STATUS.md:38 dit lui-même « les deux images partent d'`eclipse-temurin:21` ». `scripts/docs/check-current-docs.py` et `check-toolchain-baseline.py` rendent rc=0 sur copie : la contradiction passe les gates. Le suivi la relève (SUIVI.md:299, « Restes hors constat ») mais findings.json ne la porte pas (AUD-DEP-04 et AUD-DEP-12 ne la citent pas).
@@ -554,8 +559,8 @@
 
 **Aucune note de version pour 1.1.0, 1.2.0 et 1.3.0 ; le README renvoie encore à 1.0.1 comme seule note de version**
 
-- **Statut au 06/12** : Fermé avec réserve · **Changement** : PR #866 (notes de version 1.1.0 à 1.3.0), archivé le 2026-12-06
-- **Historique** : Ouvert (02/12) → Fermé avec réserve (06/12)
+- **Statut au 13/12** : Fermé avec réserve · **Changement** : PR #866 (notes de version 1.1.0 à 1.3.0), archivé le 2026-12-06
+- **Historique** : Ouvert (02/12) → Fermé avec réserve (06/12) → Fermé avec réserve (13/12)
 - **Sévérité** : Faible · **Axes** : Qualité · **Effort** : M · **Confiance** : confirmé (un vérificateur)
 - **Sprint** : 14 · **Dépend de** : aucun · **Débloque** : aucun
 - **Preuve d'origine** : docs/user/release-notes/ ne contient que 1.0.0.md, 1.0.1.md et unreleased.md ; README.md:39 et :194 ne pointent que vers release-notes/1.0.1.md alors que README.md:15 et :37 déclarent 1.3.0 publiée et STATUS.md:246-261 la détaille ; unreleased.md:1-3 « prochaine version (non publiée) … rejoignent le fichier `<version>.md` de la prochaine release » est exact seulement pour la 1.4.0 (la 1.3.0 est publiée) ; scripts/docs/check-current-docs.py:21 ne cite que `RELEASE_101`.
@@ -568,60 +573,103 @@
 
 **Le suivi et l'index des audits décrivent un état antérieur au 2026-12-06 : `audits/README.md:9` (sprint 13 « à archiver », sprint 14 « spécifié ») et `SUIVI.md:337` (trois inexactitudes de java-api.md dites non corrigées, corrigées au HEAD)**
 
-- **Statut au 06/12** : Ouvert · **nouveau 06/12**
-- **Historique** : Ouvert (06/12)
+- **Statut au 13/12** : Fermé avec réserve · **Changement** : PR #881 (suivi et index des audits), archivé le 2026-12-12
+- **Historique** : Ouvert (06/12) → Fermé avec réserve (13/12)
 - **Sévérité** : Faible · **Axes** : Qualité · **Effort** : S · **Confiance** : confirmé (un vérificateur)
 - **Sprint** : 15 · **Dépend de** : aucun · **Débloque** : aucun
 - **Preuve d'origine** : docs/project/audits/README.md:9 : « Les sprints 1 à 12 sont fusionnés et leurs changements archivés (2026-11-28) ; le sprint 13 est fusionné (PR #860 à #862), ses changements restent à archiver … 7 constats à traiter … spécifiés par le sprint 14 » ; SUIVI.md:7 : « Les quatorze sprints sont fusionnés et archivés » ; `ls openspec/changes` : seul `archive/` ; 7 répertoires archive/2026-12-06-*. docs/project/audits/2026-11-15/README.md:3 : bannière « État au 02/12/2026 » seule. | Second défaut du même ensemble : docs/project/audits/2026-11-15/SUIVI.md:337 : « Trois inexactitudes relevées dans `docs/user/java-api.md` ne sont pas corrigées : la colonne « Ancien package » … ; `providerCatalog()` et `scipArtifactImporter()` ne sont pas publics en 1.2.0 ; la section NEXUS décrit `MinosApplication.knowledgeExport()` » ; docs/user/java-api.md:400-407 (colonne « Package 1.2.0 »), :417 (`KnowledgeExportUseCase.of(application)`), :421-428 (accesseurs « sans accesseur public en 1.2.0 ») ; diff --strip-trailing-cr de b64e8ff6 à bf4ecbb0 : java-api.md modifié sur ces trois points.
 - **Impact** : Le document d'entrée des audits dit à un lecteur qu'un archivage reste à faire et que le sprint 14 n'est que spécifié : c'est le défaut même d'AUD-QUA-15, sur une autre ligne que celles corrigées. Le suivi (source que lit le mainteneur) annonce un travail déjà fait ; le suivant risque de le refaire ou de rouvrir un constat.
 - **Action** : Réécrire la cellule « État » de la ligne 2026-11-15 sur l'état du 2026-12-06 (sprints 1 à 14 fusionnés et archivés, restes manuels 5.3 et 2.4, texte d'ARCH-0087) et ajouter une bannière du 06/12 au README du dossier. Remplacer la phrase par « corrigées dans la PR … » ou la supprimer ; décider si la correction a une preuve consignée (tâche 2.1 ne la nomme pas).
-- **Vérification (06/12)** : Constat ouvert le 06/12. Preuve : 
+- **Vérification (13/12)** : Au 062da0d9, docs/project/audits/README.md:9 dit « sprints 1 à 15 fusionnés et leurs changements archivés » et renvoie à ETAT-2026-12-06.md ; `ls openspec/changes` = archive/ seul, aucun nom en double parmi les 214 archives (pas de copie active résiduelle). Preuve : Au 062da0d9, docs/project/audits/README.md:9 dit « sprints 1 à 15 fusionnés et leurs changements archivés » et renvoie à ETAT-2026-12-06.md ; `ls openspec/changes` = archive/ seul, aucun nom en double parmi les 214 archives (pas de copie active résiduelle). SUIVI.md:341 (ancien :337) dit les trois inexactitudes corrigées par la PR #871, conforme à docs/user/java-api.md:402-405, :417, :426-428 ; SUIVI.md:314 (ancien :310) dit qu'une interface à `default` passait « au commit de la spécification » et que FACADE_SUPERTYPES (module_boundary_facade.py:427) la refuse. Les restes 5.3 et 2.4 sont dits constatés le 2026-12-06 (SUIVI.md:11, :289, :299, :312, :343). ETAT-2026-12-06.md, tableau-de-bord-2026-12-06.html, README.md, findings.json/.md, sprints.md, sprints-meta.json du dossier sont identiques (--strip-trailing-cr) à audit9/work/out ; findings.json == findings-06.json (JSON trié) : non modifié par le mainteneur.
+- **Réserve** : (1) README.md:9 « les derniers le 2026-12-12 » est dépassé au HEAD : archive 2026-12-13-refuser-une-mesure-partielle-du-clone (PR #884) ; le suivi ne consigne ni #883 ni #884 (voir nouveau constat). (2) Les tasks.md archivés gardent `- [ ] 5.3` (2026-12-06-fermer-les-contournements-…/tasks.md:32) et `- [ ] 2.4` (2026-12-06-epingler-les-plugins-…/tasks.md:14) alors que SUIVI.md:289 dit « 21 tâches sur 21 » : cohérent avec la règle de non-réécriture des archives, mais la preuve du constat n'existe que dans le suivi. (3) Commits 5a325b409 et 45400f834 non vérifiables (source sans .git) : seul l'état final est constaté.
 
 ### AUD-QUA-19
 
 **arc42 05-vue-blocs cite postgresql 42.7.14 alors que le POM de minos-storage est monté à 42.7.15**
 
-- **Statut au 06/12** : Ouvert · **nouveau 06/12**
-- **Historique** : Ouvert (06/12)
+- **Statut au 13/12** : Fermé avec réserve · **Changement** : PR #881 (arc42 sans version du pilote)
+- **Historique** : Ouvert (06/12) → Fermé avec réserve (13/12)
 - **Sévérité** : Faible · **Axes** : Qualité · **Effort** : S · **Confiance** : confirmé (un vérificateur)
 - **Sprint** : 15 · **Dépend de** : aucun · **Débloque** : aucun
 - **Preuve d'origine** : minos-storage/pom.xml:39 `<version>42.7.15</version>` (était 42.7.14 à b64e8ff6) ; docs/architecture/arc42/05-vue-blocs.md:76 « `postgresql 42.7.14` » ; aucun gate ne compare cette prose à un POM (check-toolchain-baseline rule 14/15 ne couvre que Maven et Temurin) ; absent de findings-02.json (AUD-ARC-07 vise d'autres divergences).
 - **Impact** : Documentation d'architecture courante fausse après une montée Dependabot routinière ; la dérive se reproduira à chaque montée de pgJDBC.
 - **Action** : Corriger en 42.7.15 ou retirer le numéro de version de la prose (renvoyer au POM).
-- **Vérification (06/12)** : Constat ouvert le 06/12. Preuve : 
+- **Vérification (13/12)** : docs/architecture/arc42/05-vue-blocs.md:78 nomme `org.postgresql:postgresql` sans version (POM : minos-storage/pom.xml:37-39, 42.7.15 ; le POM parent ne déclare pas le pilote). Preuve : docs/architecture/arc42/05-vue-blocs.md:78 nomme `org.postgresql:postgresql` sans version (POM : minos-storage/pom.xml:37-39, 42.7.15 ; le POM parent ne déclare pas le pilote). La commande du scénario de controles-de-fusion (spec.md:851) `git grep -niE "(postgresql|pgjdbc|jackson|jgit|bindings|mcp) [0-9]+\.[0-9]" -- docs/architecture/arc42` rend rc=1 (aucune ligne) sur copie ; aucun autre numéro de bibliothèque dans arc42 (seuls « 1.3.0 » de 12-glossaire.md:32, version produit, et 127.0.0.1). Java 21, Gradle 9.9.3 cohérents avec POM/wrapper (STATUS.md:287, :320 ; ROADMAP.md:109, :132 ; AGENTS.md:16 ; TOOLCHAIN_POLICY.md:21).
+- **Réserve** : Aucun gate ne tient l'exigence : réintroduire `postgresql 42.7.14` dans 05-vue-blocs.md laisse run_gates.py --fast à 32/32 (copie) ; la spécification le confie à la revue (spec.md:857). « Maven 3.9.x » (02-contraintes.md:13, 04-strategie-solution.md:54, STATUS.md:319) diverge du wrapper 3.10.2 mais est une limite déjà écrite (GEN-0077:115-116), hors constat.
 
 ### AUD-QUA-20
 
 **Huit liens relatifs cassés dans les proposal.md archivés le 2026-12-06 (profondeur de répertoire non recalculée à l'archivage)**
 
-- **Statut au 06/12** : Ouvert · **nouveau 06/12**
-- **Historique** : Ouvert (06/12)
+- **Statut au 13/12** : Fermé · **Changement** : PR #881 (liens archivés, gate check-archived-change-links)
+- **Historique** : Ouvert (06/12) → Fermé (13/12)
 - **Sévérité** : Faible · **Axes** : Qualité · **Effort** : S · **Confiance** : confirmé (un vérificateur)
 - **Sprint** : 15 · **Dépend de** : aucun · **Débloque** : aucun
 - **Preuve d'origine** : openspec/changes/archive/2026-12-06-{aligner-la-documentation-courante-apres-le-sprint-12,…-sprint-13,confirmer-les-ecritures-de-configuration-git,epingler-les-plugins-d-agent,fermer-les-contournements-des-garde-fous-d-agent,lire-l-en-tete-et-les-throws-de-la-facade-dans-a11 (×2),refuser-la-superclasse-et-eprouver-les-throws-de-la-facade}/proposal.md : `../../../docs/project/audits/2026-11-15/{ETAT-2026-11-29,ETAT-2026-12-02,SUIVI}.md` ; il faut `../../../../docs/…` sous archive/. Script de liens : 316 liens relatifs dans 58 .md modifiés, 308 sans archive : 0 cassé, 99 ancres : 0 manquante ; les 8 cassés sont tous dans ces archives.
 - **Impact** : Documentation d'historique non navigable ; aucun gate ne lit les liens des archives (12 liens relatifs cassés sur 15 dans toutes les archives, dont 4 plus anciens). La règle de rangement interdit de réécrire le texte archivé mais pas de corriger un lien.
 - **Action** : Corriger la profondeur dans les 8 liens (ou écrire les liens depuis la racine) et noter la règle dans le skill d'archivage ; optionnel : étendre un gate de liens aux archives.
-- **Vérification (06/12)** : Constat ouvert le 06/12. Preuve : 
+- **Vérification (13/12)** : Gate scripts/docs/check-archived-change-links.py (137 lignes) lu ; sur copie git-initialisée du HEAD : rc=0, « 18 relative link(s) in 900 Markdown file(s) », auto-test 28 cas OK. Preuve : Gate scripts/docs/check-archived-change-links.py (137 lignes) lu ; sur copie git-initialisée du HEAD : rc=0, « 18 relative link(s) in 900 Markdown file(s) », auto-test 28 cas OK. Script indépendant : 900 .md, 18 liens relatifs, 0 cassé, 0 ancre, aucun fichier .MD. Mutations rouges (rc=1) : profondeur `../../../` dans un proposal.md archivé, cible absente dans design.md, profondeur dans tasks.md, casse, `/docs/nope.md`, `/home/…`, `C:/…`, définition de référence, image, backslash, `:ligne`, chevrons, `%2E`. Câblage : pr-ci.yml:205-210 (job invariants), lu par run_gates.py (WORKFLOW = pr-ci.yml, 2/2 avec --only archived) ; étape gate retirée → gate rc=1 ; étape auto-test retirée ou remplacée → gate et check-ci-wiring rc=1 ; `if: false` → gate rc=1. 18 mutants du gate (casse, code spans, fences, définitions de référence, tolérance sans raison, tolérance inutilisée, archive vide, absolu lu depuis le dossier, câblage CI, schéma URL élargi, backslash normalisé, `..` au-dessus de la racine, unquote, chevrons, conseil de profondeur, fermeture de fence, rglob, is_dir) : 18 tués par l'auto-test.
+- **Réserve** : Restent verts, tous déclarés dans la docstring (:17-19) et quality-gates.md:181 : ancre inexistante, lien HTML `<a href>`, cible présente mais non suivie par Git, `file://` (traité comme URL). Non déclaré : un fichier `*.MD` n'est pas lu sous Linux (rglob sensible à la casse) mais l'est sous Windows, contraire à « même verdict sous Windows et Linux » ; aucun n'existe au HEAD (risque nul aujourd'hui).
 
 ### AUD-QUA-21
 
 **Règle 15 : formes de Temurin non vues (minuscules, tiret, « JDK », backticks, retour à la ligne, second nombre de la ligne) et liste fermée de six documents**
 
-- **Statut au 06/12** : Ouvert · **nouveau 06/12**
-- **Historique** : Ouvert (06/12)
+- **Statut au 13/12** : Fermé avec réserve · **Changement** : PR #880 (règle 15 de check-toolchain-baseline), archivé le 2026-12-12
+- **Historique** : Ouvert (06/12) → Fermé avec réserve (13/12)
 - **Sévérité** : Faible · **Axes** : Qualité · **Effort** : S · **Confiance** : confirmé (un vérificateur)
 - **Sprint** : 15 · **Dépend de** : aucun · **Débloque** : aucun
 - **Preuve d'origine** : scripts/quality/check-toolchain-baseline.py:543-546 (`\bTemurin\s+\**(?P<major>\d+)(?!\d)`, sensible à la casse, une ligne à la fois) et :499 (MAVEN_DOCUMENTS) ; copies git-initialisées : `temurin 25`, `Temurin-25`, `Temurin JDK 25`, ``Temurin `25` ``, « Temurin\n25 JRE », « Temurin 21 ou 25 » et `Temurin 25` dans README.md ou docs/user/java-api.md : rc=0 ; `Temurin 25` / `Temurin **25**` / `eclipse-temurin:25` dans STATUS, ROADMAP, supply-chain, TOOLCHAIN_POLICY, docker-runtime : rc=1.
 - **Impact** : Même profil que la réserve d'AUD-DEP-12 sur la règle 14 : une base d'image fausse écrite autrement que `Temurin N` repasse les gates ; la docstring ne déclare que « prose hors liste » et « Java sans le mot Temurin ».
 - **Action** : Passer l'expression en insensible à la casse avec `[\s-]+(?:JDK\s+|JRE\s+)?[`*]*N`, ajouter un cas d'auto-test par forme, ou écrire ces formes dans « What this rule does not prove ».
-- **Vérification (06/12)** : Constat ouvert le 06/12. Preuve : 
+- **Vérification (13/12)** : check-toolchain-baseline.py:703-731 : TEMURIN_MAJOR insensible à la casse, tiret, JDK/JRE, gras/backticks bornés, un retour à la ligne, et NEXT_MAJOR pour « 21 ou/et/,// 25 ». Preuve : check-toolchain-baseline.py:703-731 : TEMURIN_MAJOR insensible à la casse, tiret, JDK/JRE, gras/backticks bornés, un retour à la ligne, et NEXT_MAJOR pour « 21 ou/et/,// 25 ». Rejoué sur copie, ajout en fin de STATUS, ROADMAP et supply-chain : `temurin 25`, `Temurin-25`, `Temurin JDK 25`, ``Temurin `25` ``, « Temurin\n25 JRE », « Temurin 21 ou 25 » -> rc=1 dans les trois (message à la ligne du nombre) ; `Temurin-25`, `Temurin 21 et 25`, `Temurin 21/25`, `eclipse-temurin:25-jre`, `TEMURIN 25` -> rc=1 dans TOOLCHAIN_POLICY, code-audit et docker-runtime. Faux positifs évités : « Temurin 21\n25. Point » rc=0, relevé daté « 25/11/2026 … 25 jours » rc=0, « Java 25 n'est pas la baseline » rc=0, « 64 bits » rc=0. Liste MAVEN_DOCUMENTS (:660) conservée et déclarée (docstring :117-122, GEN-0077 Compliance), ce que dit le suivi (SUIVI.md:357).
+- **Réserve** : Restent verts, et déclarés dans la docstring (:117-122) : `Temurin LTS 25`, `Temurin 21-25`, `JDK 25 (Temurin)`, et `Temurin 25` hors liste (README.md rc=0). Faux positif mesuré : « Temurin » en fin de ligne suivi d'un élément de liste numéroté à deux chiffres (« 12. élément ») est lu comme majeur 12 (rc=1), contrairement au scénario « Nombre sans rapport » de openspec/specs/socle-d-execution/spec.md (voir nouveaux). Coût de la règle sur entrées adverses : < 0,6 s pour 20 000 répétitions, pas de retour arrière explosif observé.
+
+### AUD-QUA-22
+
+**Le suivi et l'index des audits ne consignent pas les PR #883 et #884 : AUD-SEC-01 garde « reste : rapport JaCoCo agrégé (tâche 2.4) » et l'index date les derniers archivages du 2026-12-12**
+
+- **Statut au 13/12** : Ouvert · **nouveau 13/12**
+- **Historique** : Ouvert (13/12)
+- **Sévérité** : Faible · **Axes** : Qualité · **Effort** : S · **Confiance** : confirmé (un vérificateur)
+- **Sprint** : 16 · **Dépend de** : aucun · **Débloque** : aucun
+- **Preuve d'origine** : docs/project/audits/2026-11-15/SUIVI.md:58 « reste : rapport JaCoCo agrégé (tâche 2.4) », alors que scripts/quality/check-jacoco.py:232-234 pose le plancher de TrustedRepositoryOpening mesuré sur les rapports agrégés (run pr-ci 49031702940, 2026-12-12), soit l'objet de la tâche 2.4 (archive couvrir-le-clone-distant-…/tasks.md:13) ; SUIVI.md:5-7 (« État au 2026-12-12 ») et :345-374 (sprint 15) ne nomment ni #883 ni #884 ; SUIVI.md:168 nomme `refuser-une-mesure-partielle-du-clone` sans dire qu'il est fusionné et archivé ; docs/project/audits/README.md:9 « les derniers le 2026-12-12 » alors qu'existe openspec/changes/archive/2026-12-13-refuser-une-mesure-partielle-du-clone. La mémoire d'agent versionnée (project_sprint15_audit_2026_11_15.md) les mentionne, pas le suivi.
+- **Impact** : Même défaut qu'AUD-QUA-15/18 sur d'autres lignes : un lecteur du suivi croit la tâche 2.4 d'AUD-SEC-01 ouverte et ignore la réponse aux réserves d'AUD-SEC-11 ; la réserve d'AUD-SEC-01 risque d'être reconduite à tort.
+- **Action** : Ajouter « État au 2026-12-13 » (#883 : plancher JaCoCo de TrustedRepositoryOpening et instantané apt ; #884 : refuser-une-mesure-partielle-du-clone, archivé le 2026-12-13), mettre à jour SUIVI.md:58 et :168 et la phrase de README.md:9.
+- **Vérification (13/12)** : Constat ouvert le 13/12. Preuve : 
+
+### AUD-QUA-23
+
+**La mémoire d'agent versionnée porte des états de chantier datés que sa propre règle interdit, et se contredit sur ARCH-0087**
+
+- **Statut au 13/12** : Ouvert · **nouveau 13/12**
+- **Historique** : Ouvert (13/12)
+- **Sévérité** : Faible · **Axes** : Qualité · **Effort** : S · **Confiance** : confirmé (un vérificateur)
+- **Sprint** : 16 · **Dépend de** : aucun · **Débloque** : aucun
+- **Preuve d'origine** : docs/developer/ai-configuration.md:22 : « N'y écrire que des règles durables et vraies pour tout poste, jamais de donnée personnelle ni d'état de chantier » ; ajoutés dans la période : .claude/agent-memory/archgate-developer/project_sprint14_audit_2026_11_15.md (numéros de PR, « plus aucun changement OpenSpec actif ») et project_sprint15_audit_2026_11_15.md (« PR #878 à #881 fusionnées le 2026-12-12 … aucun changement OpenSpec actif »), indexés par MEMORY.md:8-9 ; project_audit_2026_11_15_clos.md:8-9 (non modifié) dit encore « La proposition de texte pour ARCH-0087 attend le propriétaire », contredit par project_sprint14_audit_2026_11_15.md:16-17 (« ARCH-0087 complété ») et par ARCH-0087 (Accepted, compléments appliqués). Aucun chemin absolu, e-mail ni secret (0 occurrence sur 10 fichiers, 218 lignes ; `C:\...` de project_cloture_finale…:17 est un gabarit).
+- **Impact** : MEMORY.md est chargé à chaque session de l'agent : des états périmés (ARCH-0087 en attente, « aucun changement actif ») entrent dans son contexte comme des faits ; la règle écrite n'est tenue par aucun contrôle.
+- **Action** : Retirer ou réduire aux leçons durables (pièges squash/archivage, 429, osv) les fichiers project_* ; ou assouplir ai-configuration.md:22 en déclarant ces notes datées ; corriger project_audit_2026_11_15_clos.md:8-9.
+- **Vérification (13/12)** : Constat ouvert le 13/12. Preuve : 
+
+### AUD-QUA-24
+
+**Règle 15 : « Temurin » en fin de ligne suivi d'un élément de liste numéroté à deux chiffres est lu comme un majeur, contrairement à la spécification**
+
+- **Statut au 13/12** : Ouvert · **nouveau 13/12**
+- **Historique** : Ouvert (13/12)
+- **Sévérité** : Faible · **Axes** : Qualité · **Effort** : S · **Confiance** : confirmé (un vérificateur)
+- **Sprint** : 16 · **Dépend de** : aucun · **Débloque** : aucun
+- **Preuve d'origine** : scripts/quality/check-toolchain-baseline.py:707 BLANKS `(?!\d[.)]\s)` n'exclut qu'un numéro d'un chiffre (commentaire :704 « up to 9 ») ; openspec/specs/socle-d-execution/spec.md, scénario « Nombre sans rapport » : « Temurin » suivi du numéro de l'élément suivant d'une liste SHALL NOT être lu. Copie : STATUS.md + « Liste des paquets Temurin\n12. élément » -> rc=1 « states Temurin 12 » ; « Paquets Temurin\n25. Point suivant » -> rc=1.
+- **Impact** : Faux positif seulement (sens fail-closed, pas de contournement) : une liste numérotée de 10 éléments ou plus dont une ligne finit par « Temurin » bloque le gate ; la spécification promet le contraire sans borne.
+- **Action** : Exclure `\d{1,2}[.)]\s` dans BLANKS, ajouter le cas « 12. » à l'auto-test, ou écrire la borne de 9 dans la spécification et la docstring.
+- **Vérification (13/12)** : Constat ouvert le 13/12. Preuve : 
 
 ### AUD-TST-03
 
 **Planchers JaCoCo de classe très bas sur la frontière de confiance des providers : ProviderProcessEnvironment branche 0,20, ScipJavaProcessPlanFactory 0,35 / 0,15, StrongProcessOwnershipIndexerExecutor 0,35 / 0,18, ManagedPolyglotScipRuntimeManager 0,28 / 0,20**
 
-- **Statut au 06/12** : Fermé avec réserve · **Changement** : PR #773, changement OpenSpec relever-les-planchers-de-la-frontiere-des-providers (archivé 2026-11-18) ; D2 option A (code propre à chaque système séparé, commit 072c0b234)
-- **Historique** : Ouvert (17/11) → Fermé avec réserve (19/11) → Fermé avec réserve (20/11) → Fermé avec réserve (25/11) → Fermé avec réserve (27/11) → Fermé avec réserve (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12)
+- **Statut au 13/12** : Fermé avec réserve · **Changement** : PR #773, changement OpenSpec relever-les-planchers-de-la-frontiere-des-providers (archivé 2026-11-18) ; D2 option A (code propre à chaque système séparé, commit 072c0b234)
+- **Historique** : Ouvert (17/11) → Fermé avec réserve (19/11) → Fermé avec réserve (20/11) → Fermé avec réserve (25/11) → Fermé avec réserve (27/11) → Fermé avec réserve (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12) → Fermé avec réserve (13/12)
 - **Sévérité** : Faible · **Axes** : Tests · **Effort** : S · **Confiance** : confirmé
 - **Sprint** : 6 · **Dépend de** : aucun · **Débloque** : aucun
 - **Preuve d'origine** : scripts/quality/check-jacoco.py:182 `"com/minos/runtime/local/process/ProviderProcessEnvironment": {"line": 0.70, "branch": 0.20}` ; :181 StrongProcessOwnershipIndexerExecutor 0.35/0.18 ; :143 ScipJavaProcessPlanFactory 0.35/0.15 ; :141 ManagedPolyglotScipRuntimeManager 0.28/0.20 ; .claude/rules/securite.md règle 3 (liste d'exclusion isDeniedName, ProviderProcessEnvironment.java:133-140)
@@ -634,8 +682,8 @@
 
 **Quatre tests passent encore à vide sur Linux par un retour anticipé `if (!windows) { return; }` écrit sur deux lignes, forme que le contrôle du suivi ne voit pas**
 
-- **Statut au 06/12** : Fermé · **Changement** : PR #742, fix/compter-sautes-tests-plateforme (OpenSpec compter-comme-sautes-les-tests-propres-a-une-plateforme, archivé)
-- **Historique** : Fermé (17/11) → Fermé (19/11) → Fermé (20/11) → Fermé (25/11) → Fermé (27/11) → Fermé (29/11) → Fermé (02/12) → Fermé (06/12)
+- **Statut au 13/12** : Fermé · **Changement** : PR #742, fix/compter-sautes-tests-plateforme (OpenSpec compter-comme-sautes-les-tests-propres-a-une-plateforme, archivé)
+- **Historique** : Fermé (17/11) → Fermé (19/11) → Fermé (20/11) → Fermé (25/11) → Fermé (27/11) → Fermé (29/11) → Fermé (02/12) → Fermé (06/12) → Fermé (13/12)
 - **Sévérité** : Faible · **Axes** : Tests · **Effort** : S · **Confiance** : confirmé
 - **Sprint** : 1 · **Dépend de** : aucun · **Débloque** : aucun
 - **Preuve d'origine** : minos-runtime-local/src/test/java/com/minos/runtime/local/process/CommandLocatorTest.java:155 et :179 ; minos-provider-scip/src/test/java/com/minos/adapter/scip/runtime/install/ManagedPolyglotScipRuntimeManagerTest.java:62 ; minos-app/src/test/java/com/minos/app/adapter/scip/M24PolyglotProviderTest.java:120 (`if (!System.getProperty("os.name", "").toLowerCase().contains("win")) {` / `return;`) ; docs/developer/testing.md (« jamais derrière un if ») ; SUIVI.md:9 (grep monoligne -> 0)
@@ -648,8 +696,8 @@
 
 **Le test inter-JVM du verrou de synchronisation sémantique se saute au lieu d'échouer quand le processus détenteur du verrou ne démarre pas (stderr jeté)**
 
-- **Statut au 06/12** : Fermé · **Changement** : PR #743, fix/faire-echouer-preuves-verrou-muettes (OpenSpec faire-echouer-les-preuves-de-verrou-muettes, archivé)
-- **Historique** : Fermé (17/11) → Fermé (19/11) → Fermé (20/11) → Fermé (25/11) → Fermé (27/11) → Fermé (29/11) → Fermé (02/12) → Fermé (06/12)
+- **Statut au 13/12** : Fermé · **Changement** : PR #743, fix/faire-echouer-preuves-verrou-muettes (OpenSpec faire-echouer-les-preuves-de-verrou-muettes, archivé)
+- **Historique** : Fermé (17/11) → Fermé (19/11) → Fermé (20/11) → Fermé (25/11) → Fermé (27/11) → Fermé (29/11) → Fermé (02/12) → Fermé (06/12) → Fermé (13/12)
 - **Sévérité** : Faible · **Axes** : Tests · **Effort** : S · **Confiance** : confirmé
 - **Sprint** : 1 · **Dépend de** : aucun · **Débloque** : aucun
 - **Preuve d'origine** : minos-storage/src/test/java/com/minos/storage/local/store/FileSemanticSyncConsistencyTest.java:239 `assumeTrue("READY".equals(ready), "subprocess did not signal READY ... skipping cross-JVM test")` ; :289-293 `.redirectError(ProcessBuilder.Redirect.DISCARD)` ; :285 et :288 assumeTrue sur la commande JVM et le classpath
@@ -662,8 +710,8 @@
 
 **Des tests reposent encore sur un délai fixe ou une fenêtre d'horloge réelle : affirmation négative après Thread.sleep(200 ms), fenêtres de cadence de 2 s, mesure de tas après System.gc()**
 
-- **Statut au 06/12** : Fermé avec réserve · **Changement** : PR #771, changement OpenSpec prouver-les-tests-temporises-par-un-signal (archivé 2026-11-18)
-- **Historique** : Ouvert (17/11) → Fermé avec réserve (19/11) → Fermé avec réserve (20/11) → Fermé avec réserve (25/11) → Fermé avec réserve (27/11) → Fermé avec réserve (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12)
+- **Statut au 13/12** : Fermé avec réserve · **Changement** : PR #771, changement OpenSpec prouver-les-tests-temporises-par-un-signal (archivé 2026-11-18)
+- **Historique** : Ouvert (17/11) → Fermé avec réserve (19/11) → Fermé avec réserve (20/11) → Fermé avec réserve (25/11) → Fermé avec réserve (27/11) → Fermé avec réserve (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12) → Fermé avec réserve (13/12)
 - **Sévérité** : Faible · **Axes** : Tests · **Effort** : S · **Confiance** : confirmé
 - **Sprint** : 6 · **Dépend de** : aucun · **Débloque** : aucun
 - **Preuve d'origine** : minos-runtime-local/src/test/java/com/minos/runtime/local/workspace/ProviderWriteQuotaSupervisorTest.java:64-65 `Thread.sleep(200L); assertTrue(supervisor.breach().isEmpty(), ...)` (passe même si aucun échantillon n'a été pris) et :79-80 (positif après 200 ms) ; minos-runtime-local/src/test/java/com/minos/runtime/local/process/ProcessOwnershipTrackerCadenceTest.java:30-36 ; minos-intellij/src/test/java/com/minos/intellij/protocol/MinosProcessSupervisorCadenceTest.java:33-35 ; minos-storage/src/test/java/com/minos/storage/local/store/QueryViewWeightTest.java:97-101 (System.gc + sleep 150 ms)
@@ -677,8 +725,8 @@
 
 **Les tests « une fermeture depuis un autre fil n'empoisonne pas le bail » n'affirment pas que le bail est toujours tenu après cette fermeture ; six `assertTrue(true)` en tiennent lieu**
 
-- **Statut au 06/12** : Fermé · **Changement** : PR #743, fix/faire-echouer-preuves-verrou-muettes (OpenSpec faire-echouer-les-preuves-de-verrou-muettes, archivé)
-- **Historique** : Fermé (17/11) → Fermé (19/11) → Fermé (20/11) → Fermé (25/11) → Fermé (27/11) → Fermé (29/11) → Fermé (02/12) → Fermé (06/12)
+- **Statut au 13/12** : Fermé · **Changement** : PR #743, fix/faire-echouer-preuves-verrou-muettes (OpenSpec faire-echouer-les-preuves-de-verrou-muettes, archivé)
+- **Historique** : Fermé (17/11) → Fermé (19/11) → Fermé (20/11) → Fermé (25/11) → Fermé (27/11) → Fermé (29/11) → Fermé (02/12) → Fermé (06/12) → Fermé (13/12)
 - **Sévérité** : Faible · **Axes** : Tests · **Effort** : S · **Confiance** : confirmé
 - **Sprint** : 1 · **Dépend de** : aucun · **Débloque** : aucun
 - **Preuve d'origine** : minos-storage/src/test/java/com/minos/storage/local/orchestration/ProjectLeaseOwnershipTest.java:33-40 (closeFromAnotherThread -> IllegalStateException, puis close du propriétaire, puis réacquisition `assertTrue(true)`), idem :55, :71, :92 ; minos-storage/src/test/java/com/minos/storage/local/store/SnapshotProjectLeaseTest.java:67 et :88
@@ -691,8 +739,8 @@
 
 **Plugin IntelliJ : 8 classes (~1 020 lignes : panneau, actions avancées, réglages, service, contrôleur, navigation) sans aucune référence dans les tests ; plancher de couverture resté à 0,33 depuis le 15/10**
 
-- **Statut au 06/12** : Fermé avec réserve · **Changement** : PR #774 et commit 629bc46dd, changement OpenSpec tester-la-logique-d-interface-du-plugin (archivé 2026-11-18) ; D1 option A (pas de fixture de plateforme), décision du propriétaire
-- **Historique** : Ouvert (17/11) → Fermé avec réserve (19/11) → Fermé avec réserve (20/11) → Fermé avec réserve (25/11) → Fermé avec réserve (27/11) → Fermé avec réserve (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12)
+- **Statut au 13/12** : Fermé avec réserve · **Changement** : PR #774 et commit 629bc46dd, changement OpenSpec tester-la-logique-d-interface-du-plugin (archivé 2026-11-18) ; D1 option A (pas de fixture de plateforme), décision du propriétaire
+- **Historique** : Ouvert (17/11) → Fermé avec réserve (19/11) → Fermé avec réserve (20/11) → Fermé avec réserve (25/11) → Fermé avec réserve (27/11) → Fermé avec réserve (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12) → Fermé avec réserve (13/12)
 - **Sévérité** : Faible · **Axes** : Tests · **Effort** : M · **Confiance** : confirmé
 - **Sprint** : 6 · **Dépend de** : aucun · **Débloque** : aucun
 - **Preuve d'origine** : minos-intellij/build.gradle.kts:140-148 (mesure 2026-10-15, `minimum = "0.33"` ligne et branche, « raised with the coverage ») ; classes sans référence : minos-intellij/src/main/java/com/minos/intellij/ui/MinosToolWindowPanel.java (400 l.), actions/MinosAdvancedAnalysisActions.java (227), settings/MinosSettingsConfigurable.java (123), service/MinosProjectService.java (108), ui/MinosUiController.java (77), navigation/MinosNavigation.java (43), protocol/MinosRegistryNotice.java, ui/MinosToolWindowFactory.java
@@ -706,8 +754,8 @@
 
 **Neuf gates de cohérence et check-current-docs.py n'ont pas d'auto-test, alors que chaque autre gate en a un rejoué en CI**
 
-- **Statut au 06/12** : Fermé avec réserve · **Changement** : PR #738, ci/doter-chaque-gate-d-un-auto-test (OpenSpec doter-chaque-gate-d-un-auto-test, archivé)
-- **Historique** : Fermé avec réserve (17/11) → Fermé avec réserve (19/11) → Fermé avec réserve (20/11) → Fermé avec réserve (25/11) → Fermé avec réserve (27/11) → Fermé avec réserve (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12)
+- **Statut au 13/12** : Fermé avec réserve · **Changement** : PR #738, ci/doter-chaque-gate-d-un-auto-test (OpenSpec doter-chaque-gate-d-un-auto-test, archivé)
+- **Historique** : Fermé avec réserve (17/11) → Fermé avec réserve (19/11) → Fermé avec réserve (20/11) → Fermé avec réserve (25/11) → Fermé avec réserve (27/11) → Fermé avec réserve (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12) → Fermé avec réserve (13/12)
 - **Sévérité** : Faible · **Axes** : Tests · **Effort** : M · **Confiance** : confirmé
 - **Sprint** : 1 · **Dépend de** : aucun · **Débloque** : aucun
 - **Preuve d'origine** : scripts/quality/check-{advanced-provider,hosted-control-plane,java-ast-provider,polyglot-provider,remote-distributed,runtime-dynamic,semantic-retrieval,vertical-decomposition}-consistency.py, check-current-docs-vertical-extension.py, scripts/docs/check-current-docs.py (271 l.) : aucun `--self-test` ni test_*.py ; appelés par scripts/remediation/check-post-mne.py et pr-ci.yml (check-current-docs) ; les 8 gates de cohérence passent (code 0)
@@ -720,8 +768,8 @@
 
 **Mutation : le document de couverture PIT décrit des modules disparus (minos-storage-local, minos-storage-postgresql) et ne contient aucune mesure de minos-explorer ni du minos-storage fusionné**
 
-- **Statut au 06/12** : Fermé avec réserve · **Changement** : PR #776, changement OpenSpec actualiser-le-document-de-mutation (archivé 2026-11-18)
-- **Historique** : Ouvert (17/11) → Fermé avec réserve (19/11) → Fermé avec réserve (20/11) → Fermé avec réserve (25/11) → Fermé avec réserve (27/11) → Fermé avec réserve (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12)
+- **Statut au 13/12** : Fermé avec réserve · **Changement** : PR #776, changement OpenSpec actualiser-le-document-de-mutation (archivé 2026-11-18)
+- **Historique** : Ouvert (17/11) → Fermé avec réserve (19/11) → Fermé avec réserve (20/11) → Fermé avec réserve (25/11) → Fermé avec réserve (27/11) → Fermé avec réserve (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12) → Fermé avec réserve (13/12)
 - **Sévérité** : Faible · **Axes** : Tests · **Effort** : S · **Confiance** : confirmé
 - **Sprint** : 6 · **Dépend de** : aucun · **Débloque** : aucun
 - **Preuve d'origine** : docs/developer/quality/code-audit-couverture.md:34, :38, :243, :247 (modules storage-local / storage-postgresql) ; aucune occurrence de minos-explorer dans ce document ; .github/workflows/code-audit.yml:6 et :117 (workflow_dispatch, `if: ${{ inputs.run_mutation }}`)
@@ -735,35 +783,35 @@
 
 **Le garde de frontières n'est pas vérifié sur le câblage de main() pour A2, A8, A9, A16 et A19, alors que la docstring de l'auto-test annonce « every rule »**
 
-- **Statut au 06/12** : Fermé · **Changement** : PR #814, sprint 10 (archivé 2026-11-24)
-- **Historique** : Ouvert (20/11) → Fermé (25/11) → Fermé (27/11) → Fermé (29/11) → Fermé (02/12) → Fermé (06/12)
+- **Statut au 13/12** : Fermé · **Changement** : PR #814, sprint 10 (archivé 2026-11-24)
+- **Historique** : Ouvert (20/11) → Fermé (25/11) → Fermé (27/11) → Fermé (29/11) → Fermé (02/12) → Fermé (06/12) → Fermé (13/12)
 - **Sévérité** : Faible · **Axes** : Tests · **Effort** : S · **Confiance** : confirmé
 - **Sprint** : 10 · **Dépend de** : aucun · **Débloque** : aucun
 - **Preuve d'origine** : scripts/architecture/test_check_module_boundaries.py:3-7 (« main() is checked to run every rule (failing spies) ») et :415-484 (MainWiringTest : spies sur 13 fonctions seulement) ; appelées par main() sans spy : check_service_loader_class_loaders (check-module-boundaries.py:308), check_embedded_adapters (:305), check_package_cycles, check_architecture_documentation, check_pom_rules (check_hexagonal_boundaries, check_dependency_policy), check_java_layout, check_source_boundaries, check_assembly_classes. Rouge manquant mesuré sur copie : la ligne 308 remplacée par `service_loaders = 0` -> gate rc=0 et les cinq auto-tests OK ; la ligne 305 remplacée par `api_users, embedded_adapters = 0, 0` -> gate rc=0 et auto-tests rc=0. Le trou existait au 19/11 ; la PR a rendu la docstring et l'étape pr-ci.yml:164 « main wiring » plus affirmatives que les tests.
 - **Impact** : Retirer ou perdre par refactor l'appel d'une règle de main() la rend muette sans qu'aucun contrôle rougisse ; cela touche A19, la règle que le sprint 9 vient de durcir (AUD-ARC-11). EveryRuleHasATest exige seulement que chaque check_* soit référencé par un test, pas que main() l'appelle.
 - **Action** : Étendre run_main_with et MainWiringTest aux huit fonctions manquantes (boucle de sous-tests) ou faire dériver la liste des spies des appels de main() ; corriger la docstring tant que ce n'est pas fait.
-- **Vérification (06/12)** : Non-régression : `service_loaders = check_service_loader_class_loaders()` remplacé par `service_loaders = 0` sur copie -> test_check_module_boundaries.py rouge (failures=2) ; un try/except avalant check_package_cycles ou check_dependency_policy -> auto-test rouge (test_the_error_of_every_rule_turns_main_red). Preuve : Non-régression : `service_loaders = check_service_loader_class_loaders()` remplacé par `service_loaders = 0` sur copie -> test_check_module_boundaries.py rouge (failures=2) ; un try/except avalant check_package_cycles ou check_dependency_policy -> auto-test rouge (test_the_error_of_every_rule_turns_main_red). Copie saine : 434 cas OK.
+- **Vérification (13/12)** : Les 22 appels check_* de run_rules (check-module-boundaries.py:353-376) remplacés un à un par une valeur neutre sur copie : 22/22 rougissent test_check_module_boundaries.py (failures=2, 12 pour check_pom_rules) ; le garde seul reste rc=0 pour 19 d'entre eux (rc=1 seulement pour check_pom_rules, check_java_layout, check_engine_types_named_by_surfaces, par effet de bord). Preuve : Les 22 appels check_* de run_rules (check-module-boundaries.py:353-376) remplacés un à un par une valeur neutre sur copie : 22/22 rougissent test_check_module_boundaries.py (failures=2, 12 pour check_pom_rules) ; le garde seul reste rc=0 pour 19 d'entre eux (rc=1 seulement pour check_pom_rules, check_java_layout, check_engine_types_named_by_surfaces, par effet de bord).
 
 ### AUD-TST-14
 
 **Liste de modules de rule_functions tenue à la main : un nouveau module de règles échappe au contrôle de câblage de main()**
 
-- **Statut au 06/12** : Fermé avec réserve · **Changement** : PR #822, sprint 11 (archivé 2026-11-26)
-- **Historique** : Ouvert (25/11) → Fermé avec réserve (27/11) → Fermé avec réserve (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12)
+- **Statut au 13/12** : Fermé avec réserve · **Changement** : PR #822, sprint 11 (archivé 2026-11-26)
+- **Historique** : Ouvert (25/11) → Fermé avec réserve (27/11) → Fermé avec réserve (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12) → Fermé avec réserve (13/12)
 - **Sévérité** : Faible · **Axes** : Tests · **Effort** : S · **Confiance** : confirmé
 - **Sprint** : 11 · **Dépend de** : aucun · **Débloque** : aucun
 - **Preuve d'origine** : scripts/architecture/test_check_module_boundaries.py:467 `modules = (_MODULE, BOUNDARY_POLICY, ADAPTERS, RATCHETS, PACKAGES, DOCUMENTS)` dérive les check_* de ces seuls modules ; la docstring (:3-7, :487-492) affirme « derives every check_* function of the gate and of its rule modules ». Rouge manquant mesuré sur copie : ajout de scripts/architecture/module_boundary_extra.py définissant check_extra_rule() (jamais appelé, hors du tuple) -> garde rc=0 et test_check_module_boundaries.py rc=0 (69 tests OK). À l'inverse une check_* ajoutée à un des six modules et non appelée fait rougir 3 tests. Aucun auto-test ne rapproche les fichiers module_boundary_*.py du tuple ; check-ci-wiring.py ne contrôle que l'exécution des test_*.py.
 - **Impact** : Un développeur qui ajoute un septième module de règles, l'importe et appelle sa règle dans run_rules, n'a aucun contrôle qui rougisse si l'appel disparaît plus tard : le trou AUD-TST-13 se rouvre pour ce module, sous une docstring qui affirme le contraire.
 - **Action** : Dériver le tuple de modules des fichiers scripts/architecture/module_boundary_*.py (importlib sur glob) ou ajouter un test qui exige que chaque module_boundary_*.py figure dans le tuple ; rouge : copie avec un module factice.
-- **Vérification (06/12)** : Non-régression : scripts/architecture/module_boundary_extra.py ajouté (check_extra_rule jamais appelée) -> garde rc=0, test_check_module_boundaries.py rouge (failures=3) ; M1-M4, M9-M11 de mut_modules.py rouges. Preuve : Non-régression : scripts/architecture/module_boundary_extra.py ajouté (check_extra_rule jamais appelée) -> garde rc=0, test_check_module_boundaries.py rouge (failures=3) ; M1-M4, M9-M11 de mut_modules.py rouges. Restent verts, comme au 02/12 : module sans fonction check_* non importé, fonction sans préfixe check_, module hors glob non importé, sous-répertoire (M5b-M8, M12), sans effet sur le garde. Mutation de 17 appels de règles dans run_rules (mut_calls.py, en cours au moment de l'écriture) : tous rouges à l'auto-test.
-- **Réserve** : Le garde seul ne rougit pas ; c'est l'auto-test qui détecte.
+- **Vérification (13/12)** : scripts/architecture/module_boundary_extra.py ajouté sur copie (check_extra_rule jamais appelée) -> garde rc=0, test_check_module_boundaries.py FAILED (failures=3). Preuve : scripts/architecture/module_boundary_extra.py ajouté sur copie (check_extra_rule jamais appelée) -> garde rc=0, test_check_module_boundaries.py FAILED (failures=3).
+- **Réserve** : Inchangée : le garde seul ne rougit pas, l'auto-test détecte. Variantes hors glob non rejouées dans ce lot.
 
 ### AUD-TST-15
 
 **Preuve d'injection inégale des opérations locales : un test sans assertion et un chemin heureux non exercé**
 
-- **Statut au 06/12** : Fermé avec réserve · **Changement** : PR #831, sprint 12 (archivé 2026-11-28)
-- **Historique** : Ouvert (27/11) → Fermé avec réserve (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12)
+- **Statut au 13/12** : Fermé avec réserve · **Changement** : PR #831, sprint 12 (archivé 2026-11-28)
+- **Historique** : Ouvert (27/11) → Fermé avec réserve (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12) → Fermé avec réserve (13/12)
 - **Sévérité** : Faible · **Axes** : Tests · **Effort** : S · **Confiance** : confirmé (un vérificateur)
 - **Sprint** : 12 · **Dépend de** : aucun · **Débloque** : aucun
 - **Preuve d'origine** : LocalOperationsAssemblyTest.java:96-101 (theSymbolQueryOfAnApplicationIsBuiltOverItsQueryService) construit `new LocalProjectSymbolQuery(application)` sans aucune assertion (seul le NPE sur null est vérifié) ; le constructeur public `new LocalProjectOperations(MinosApplication)` n'est exercé que par un cas de refus d'artefact (LocalProjectOperationsRetentionTest.java:104-109, IllegalArgumentException avant toute lecture de port), alors que le chemin heureux passe par `localProjectOperationsDependencies()` (MinosApplication.java:309-313) seulement en production.
@@ -776,8 +824,8 @@
 
 **Auto-tests de la lecture d'en-tête/throws : six mutants du garde survivent**
 
-- **Statut au 06/12** : Fermé avec réserve · **Changement** : PR #867 (cas d'auto-test ajoutés), archivé le 2026-12-06
-- **Historique** : Ouvert (02/12) → Fermé avec réserve (06/12)
+- **Statut au 13/12** : Fermé avec réserve · **Changement** : PR #867 (cas d'auto-test ajoutés), archivé le 2026-12-06
+- **Historique** : Ouvert (02/12) → Fermé avec réserve (06/12) → Fermé avec réserve (13/12)
 - **Sévérité** : Faible · **Axes** : Tests · **Effort** : S · **Confiance** : confirmé (un vérificateur)
 - **Sprint** : 14 · **Dépend de** : aucun · **Débloque** : aucun
 - **Preuve d'origine** : Mutants de module_boundary_facade.py rejoués sur une copie complète avec les 424 auto-tests : survivants (0 échec) = (1) suppression de `COMPOSITION_ROOT_TYPE.search(tail)` dans minos_application_engine_throws (:429-442) : aucun auto-test ne met MinosApplicationComposer dans un throws (seul le cas d'en-tête existe) ; (2) `engine_types_in(tail)[:1]` : aucun cas à deux types moteur dans un throws ; (3) SIGNATURE_END réduit à `[{]` (:49) : aucun cas de signature terminée par `;` (native/abstract) ; (4) signature_tail sans échec sur parenthèses déséquilibrées et (5) sans échec sans corps ni `;` (:189-203) : chemins fail-closed non testés ; (6) arrêt au premier `)` : mutant équivalent tant que les annotations sont retirées avant lecture. 15 autres mutants (regex de classe, permits, implements, premier élément, normalisation CR, décodage \u, statiques, constructeurs, branchements) sont tués. Les rejeux sur la vraie source donnent bien rouge pour (1)-(3) (cas T composition root, two engine types, native), donc l'écart est de test, pas de comportement.
@@ -790,21 +838,35 @@
 
 **Des mutants des gardes survivent à leurs auto-tests : deux dans la lecture de `git config`, sept dans la lecture des supertypes de la façade (côté sur-refus)**
 
-- **Statut au 06/12** : Ouvert · **nouveau 06/12**
-- **Historique** : Ouvert (06/12)
+- **Statut au 13/12** : Fermé avec réserve · **Changement** : PR #878 et #879 (auto-tests des gardes), archivés le 2026-12-12
+- **Historique** : Ouvert (06/12) → Fermé avec réserve (13/12)
 - **Sévérité** : Faible · **Axes** : Tests · **Effort** : S · **Confiance** : confirmé (un vérificateur)
 - **Sprint** : 15 · **Dépend de** : aucun · **Débloque** : aucun
 - **Preuve d'origine** : Mutation sur copie /tmp de bf4ecbb0 : retirer `if None in kinds: return True` (guard_bash.py:374-375) ou `if len(set(actions)) > 1: return True` (guard_bash.py:379-380) laisse `test_guard_bash_hook.py -k configuration` et la suite complète verts (OK). CONFIGURATION_UNREADABLE_WRITES (test_guard_bash_hook.py:71-73) : `git config --option-inconnue x alias.p push` et `-X alias.p push` demandent aussi par la clé `alias.p`/`x` sans point. Les 18 autres mutations de refus ou de confirmation de configuration font rougir au moins un test. | Second défaut du même ensemble : Sur copie complète de bf4ecbb0 avec les 434 auto-tests (0 échec = survivant), mutants de module_boundary_facade.py : (a) SUPERTYPE_CLAUSE.match sans condition `depth == 0` (:444) : aucun cas `implements Comparable<? extends X>` ; (b) `start = 0` au lieu de l'offset du premier non-blanc (:476) : aucun cas `class MinosApplication <T extends X>` avec blanc avant `<` ; (c) lookbehind `(?<![\w$])` supprimé et (d) lookahead `(?![\w$])` supprimé (:428) : aucun identifiant contenant `extends`/`implements`/`permits` ; (e) `>` à profondeur 0 sans échec (:439) : seul `A>` est testé, pas `A> B<` qui rééquilibre la profondeur ; (f) type arguments conservés dans le nom implémenté (`.split('<',1)`, :483) : équivalent tant que la liste ne contient aucun type générique ; (g) clause `permits` comptée comme `implements` : aucun cas `sealed ... permits Autre`. Les 20 autres mutants tentés (clauses, liste, entrée inutilisée, rsplit, normalisation, balance des chevrons, parenthèse/accolade, détection de la déclaration introuvable) sont tués.
 - **Impact** : La règle D4 (option ajoutée par une future version de git ne passe pas en silence) et le refus de contradictions d'actions ne sont protégés par aucun test isolé ; une régression passerait inaperçue. Le comportement actuel est correct (`git config --frobnicate user.name x` -> ask). Une régression de ces branches ne ferait que sur-refuser une déclaration valide ou accepter un texte non compilable ; aucun contournement de l'A11 sur du Java valide n'est ouvert. Le défaut est la protection du refus, pas son absence.
 - **Action** : Ajouter à CONFIGURATION_UNREADABLE_WRITES `git config --frobnicate user.name x` et `git config --get --add user.name x` (clé non jugée), en Bash et PowerShell. Ajouter à MinosApplicationDeclarationRuleTest un cas `implements AutoCloseable, Comparable<? extends Number>` (vert), `class MinosApplication <T extends Number>` avec blanc avant `<` (vert), un nom de supertype contenant `extends` (ex. `Reextends`, refusé comme hors liste, non comme clause), `sealed ... permits Sub` (vert, Sub du module), `A> B<` (échec). (f) peut être déclaré équivalent.
-- **Vérification (06/12)** : Constat ouvert le 06/12. Preuve : 
+- **Vérification (13/12)** : scripts/architecture/test_check_module_boundaries_facade.py:756-812 (au 062da0d9 ; dernier test :807) ajoute assert_supertypes_read et sept tests (joker borné, interface générique, blanc avant `<`, nom finissant/commençant par un mot-clé, `permits`, `A> B<`) ; module_boundary_facade.py est identique à bf4ecbb0 (diff -q --strip-trailing-cr). Preuve : scripts/architecture/test_check_module_boundaries_facade.py:756-812 (au 062da0d9 ; dernier test :807) ajoute assert_supertypes_read et sept tests (joker borné, interface générique, blanc avant `<`, nom finissant/commençant par un mot-clé, `permits`, `A> B<`) ; module_boundary_facade.py est identique à bf4ecbb0 (diff -q --strip-trailing-cr). Les sept mutants du 06/12 rejoués sur copies complètes (:444 sans `depth == 0`, :476 `start = 0`, :428 sans lookbehind, :428 sans lookahead, :440 `>` à profondeur 0 toléré, :481 arguments de type conservés, permits compté comme implements) sont TOUS tués, chacun par son test dédié (failures 1 à 4 dans le seul auto-test de la façade). Rouge avant vert : avec l'auto-test du 06/12 remis en place, les sept survivent (0 échec sur les 434 cas). Copie saine : 441 cas OK (77+111+54+82+47+70). Part « git config » fermée : sur copie de 062da0d9, retirer `if None in kinds: return True` (guard_bash.py:417-418) fait rougir l'auto-test (premier échec `git config commit.gpgsign -0`, test_guard_bash_hook.py:375), retirer `if len(set(actions)) > 1: return True` (:424-425) fait rougir `git config --get --add user.name x` (test_guard_bash_hook.py:74, avec `--frobnicate user.name x`). Les deux survivants du 06/12 sont tués. 20 mutants nouveaux sur le code ajouté (signature : deny->ask, valeur illisible sans ask, valeur vide, octal, COMMITTING réduit à commit, `$'…'`, clé illisible, casse, option illisible, rebase --exec, section `commit`, clé sans valeur, `--config-env` lu ; Env: : jointure `-Name` retirée, abréviation, racine `Env:\`, valeur attachée, mkdir/md, `Env:/`, mot entre guillemets) : 19 tués, 1 survivant (M22, mot entre guillemets lu comme paramètre, _shell.py:590) qui ne fait que sur-demander (`New-Item Env: '-Name' GIT_CONFIG_COUNT` : allow -> ask), donc sans contournement.
+- **Réserve** : Le mutant (f), jugé « équivalent » au 06/12, n'en est plus un à tester : il est tué parce que les tests patchent FACADE_SUPERTYPES avec un type générique. La part git (guard_bash.py) n'est pas vérifiée ici. La moitié « façade » d'AUD-TST-17 (module_boundary_facade.py, PR #879) est hors de mon périmètre : le constat ne se ferme qu'avec elle. Survivant M22 côté sur-refus, sans test qui fixe qu'un `'-Name'` entre guillemets est un argument (équivalent quant à la sécurité). Mutation lancée avec arrêt au premier échec (-f), pas de décompte complet des tests rouges par mutant.
+
+### AUD-TST-19
+
+**Le plancher de couverture de TrustedRepositoryOpening (AUD-SEC-01) peut être retiré ou abaissé sans qu'aucun gate ni auto-test ne rougisse**
+
+- **Statut au 13/12** : Ouvert · **nouveau 13/12**
+- **Historique** : Ouvert (13/12)
+- **Sévérité** : Faible · **Axes** : Tests · **Effort** : S · **Confiance** : confirmé (un vérificateur)
+- **Sprint** : 16 · **Dépend de** : aucun · **Débloque** : aucun
+- **Preuve d'origine** : scripts/quality/check-jacoco.py:232-234 (plancher 0.86/0.68) ; :409-425 ZONE_SCOPES et :448-453 TRUST_BOUNDARY_MINIMUMS ne nomment pas la classe ; scripts/quality/jacoco_gate_self_test.py inchangé depuis bf4ecbb0. Rejoué sur rapports synthétiques : plancher retiré, plancher à 0.10/0.10, ou préfixe+plancher retirés, classe érodée à 60/80 lignes et 15/26 branches -> gate rc=0 et --self-test rc=0 ; plancher présent -> rc=1.
+- **Impact** : La preuve de couverture de l'ouverture de confiance (contrôle du propriétaire, neutralisation des filtres) disparaît en silence dans une PR qui touche check-jacoco.py, alors que les classes analogues de la frontière de confiance des providers sont ancrées (TRUST_BOUNDARY_MINIMUMS, AUD-TST-03).
+- **Action** : Ajouter ("m25-remote-distributed-indexing", "com/minos/integration/git/TrustedRepositoryOpening") à TRUST_BOUNDARY_MINIMUMS avec un minimum de branche (0.65 par exemple), ce que l'auto-test existant vérifie déjà ; mettre à jour SUIVI.md:58 et la tâche 2.4.
+- **Vérification (13/12)** : Constat ouvert le 13/12. Preuve : 
 
 ### AUD-ARC-03
 
 **Un format de persistance (cli-index-history/<projet>.properties) est écrit et relu par deux classes de minos-application, sans port ni adaptateur de stockage**
 
-- **Statut au 06/12** : Fermé · **Changement** : PR #782, changement OpenSpec porter-l-historique-d-import-derriere-un-port (archivé 2026-11-19)
-- **Historique** : Ouvert (17/11) → Fermé (19/11) → Fermé (20/11) → Fermé (25/11) → Fermé (27/11) → Fermé (29/11) → Fermé (02/12) → Fermé (06/12)
+- **Statut au 13/12** : Fermé · **Changement** : PR #782, changement OpenSpec porter-l-historique-d-import-derriere-un-port (archivé 2026-11-19)
+- **Historique** : Ouvert (17/11) → Fermé (19/11) → Fermé (20/11) → Fermé (25/11) → Fermé (27/11) → Fermé (29/11) → Fermé (02/12) → Fermé (06/12) → Fermé (13/12)
 - **Sévérité** : Faible · **Axes** : Architecture · **Effort** : S · **Confiance** : confirmé
 - **Sprint** : 7 · **Dépend de** : aucun · **Débloque** : aucun
 - **Preuve d'origine** : minos-application/src/main/java/com/minos/application/LocalProjectOperations.java:63 `home.resolve("cli-index-history")` et :213-229 (writeHistory : DurableAtomicFile, PrivateLocalStorage.createPrivateTempFile, Properties) ; minos-application/src/main/java/com/minos/application/ProjectInspectionService.java:76 même littéral `"cli-index-history"` et :241-248 (readHistory : BoundedProperties.load, mêmes clés snapshotId/providerId/providerVersion/completedAt)
@@ -816,8 +878,8 @@
 
 **Les tables du garde de frontières sont recopiées dans ModuleArchitectureTest : chaque mouvement de cliquet (82 commits sur check-module-boundaries.py, 1 912 l.) doit être fait deux fois**
 
-- **Statut au 06/12** : Fermé · **Changement** : PR #791, changement OpenSpec donner-une-source-unique-aux-tables-du-garde-de-frontieres (archivé 2026-11-19)
-- **Historique** : Ouvert (17/11) → Fermé (19/11) → Fermé (20/11) → Fermé (25/11) → Fermé (27/11) → Fermé (29/11) → Fermé (02/12) → Fermé (06/12)
+- **Statut au 13/12** : Fermé · **Changement** : PR #791, changement OpenSpec donner-une-source-unique-aux-tables-du-garde-de-frontieres (archivé 2026-11-19)
+- **Historique** : Ouvert (17/11) → Fermé (19/11) → Fermé (20/11) → Fermé (25/11) → Fermé (27/11) → Fermé (29/11) → Fermé (02/12) → Fermé (06/12) → Fermé (13/12)
 - **Sévérité** : Faible · **Axes** : Architecture · **Effort** : M · **Confiance** : confirmé
 - **Sprint** : 8 · **Dépend de** : AUD-ARC-01, AUD-ARC-02 · **Débloque** : aucun
 - **Preuve d'origine** : /home/claude/audit/work/audit-churn.txt : `sort | uniq -c` -> 118 SUIVI.md, 84 pr-ci.yml, 82 scripts/architecture/check-module-boundaries.py ; wc -l -> 1912 check-module-boundaries.py, 2146 test_check_module_boundaries.py ; tables littérales : check-module-boundaries.py:60 ALLOWED_DEPENDENCIES, :566 ENGINE_TYPES_NAMED_BY_SURFACE (nombre de fichiers par type), :599 MINOS_APPLICATION_ENGINE_ACCESSORS, :645 ADAPTER_TYPES_NAMED_BY_ADAPTER (nombre de fichiers par type), :676 PACKAGE_ROOTS_BY_MODULE, :1200 UNREFERENCED_PRODUCTION_TYPES ; doublons Java : minos-app/src/test/java/com/minos/app/architecture/ModuleArchitectureTest.java:58 `ALLOWED = Map.ofEntries(` et :93 `ENGINE_TYPES_USED_BY_SURFACE_BYTECODE` (égalité vérifiée par la règle A17)
@@ -829,8 +891,8 @@
 
 **minos-app continue d'accumuler du comportement : la politique de démarrage de l'explorateur (refus mode équipe, refus backend Docker) s'y ajoute, en double de celle d'ExplorerSession et appuyée sur la configuration du backend MCP**
 
-- **Statut au 06/12** : Fermé avec réserve · **Changement** : PR #788, changement OpenSpec centraliser-la-politique-de-lancement-de-l-explorateur (archivé 2026-11-19)
-- **Historique** : Ouvert (17/11) → Fermé avec réserve (19/11) → Fermé avec réserve (20/11) → Fermé avec réserve (25/11) → Fermé avec réserve (27/11) → Fermé avec réserve (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12)
+- **Statut au 13/12** : Fermé avec réserve · **Changement** : PR #788, changement OpenSpec centraliser-la-politique-de-lancement-de-l-explorateur (archivé 2026-11-19)
+- **Historique** : Ouvert (17/11) → Fermé avec réserve (19/11) → Fermé avec réserve (20/11) → Fermé avec réserve (25/11) → Fermé avec réserve (27/11) → Fermé avec réserve (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12) → Fermé avec réserve (13/12)
 - **Sévérité** : Faible · **Axes** : Architecture · **Effort** : S · **Confiance** : confirmé
 - **Sprint** : 7 · **Dépend de** : aucun · **Débloque** : aucun
 - **Preuve d'origine** : minos-app/src/main/java/com/minos/app/ExplorerLaunchRouteProvider.java:31-34 TEAM_MODE_REFUSED et :78-81 (lecture de MINOS_HOSTED_MODE, refus si valeur ≠ "disabled") ; minos-explorer/src/main/java/com/minos/explorer/ExplorerSession.java:22-24 second TEAM_MODE_REFUSED (texte différent) et :74-77 (`application.teamControlPlane().isPresent()`) ; minos-application/src/main/java/com/minos/application/MinosApplicationRuntimeConfiguration.java:63-68 troisième interprétation ("enabled"/"disabled" insensibles à la casse, sinon exception) ; ExplorerLaunchRouteProvider.java:94-98 décide du refus Docker via `McpBackendConfigurationStore` / `McpBackend.DOCKER` ; minos-app/src/main/java/com/minos/app/DockerMcpTransport.java:114 et :190 `new ProcessBuilder` ; minos-app : 8 classes, 635 lignes de production
@@ -844,8 +906,8 @@
 
 **Le contrat des codes de sortie est importé depuis une commande particulière (FindSymbolCommand) dans 28 fichiers de production, dont 3 de minos-app, alors que CliExitCodes existe ; ExplorerSession redéfinit 0/1/2**
 
-- **Statut au 06/12** : Fermé · **Changement** : PR #779, changement OpenSpec unifier-le-contrat-des-codes-de-sortie (archivé 2026-11-19)
-- **Historique** : Ouvert (17/11) → Fermé (19/11) → Fermé (20/11) → Fermé (25/11) → Fermé (27/11) → Fermé (29/11) → Fermé (02/12) → Fermé (06/12)
+- **Statut au 13/12** : Fermé · **Changement** : PR #779, changement OpenSpec unifier-le-contrat-des-codes-de-sortie (archivé 2026-11-19)
+- **Historique** : Ouvert (17/11) → Fermé (19/11) → Fermé (20/11) → Fermé (25/11) → Fermé (27/11) → Fermé (29/11) → Fermé (02/12) → Fermé (06/12) → Fermé (13/12)
 - **Sévérité** : Faible · **Axes** : Architecture · **Effort** : S · **Confiance** : confirmé
 - **Sprint** : 7 · **Dépend de** : aucun · **Débloque** : aucun
 - **Preuve d'origine** : minos-cli/src/main/java/com/minos/cli/command/FindSymbolCommand.java:20-28 (`SUCCESS = CliExitCodes.SUCCESS` …, alias) ; minos-cli/src/main/java/com/minos/cli/support/CliExitCodes.java:9-13 (définition réelle) ; `grep -rn FindSymbolCommand.<CONST>` -> 30 fichiers hors FindSymbolCommand, dont minos-app/src/main/java/com/minos/app/ExplorerLaunchRouteProvider.java:101, McpBackendRouter.java:79, DockerMcpTransport.java ; minos-explorer/src/main/java/com/minos/explorer/ExplorerSession.java:18-20 (SUCCESS=0, EXECUTION_ERROR=1, USAGE_ERROR=2 redéfinis) ; minos-intellij/src/main/java/com/minos/intellij/protocol/MinosProjectList.java:20 PARTIAL_RESULT_EXIT_CODE = 3
@@ -857,8 +919,8 @@
 
 **La documentation d'architecture diverge du code sur des points que la règle A9 ne contrôle pas (ports du domaine, racines du moteur, route de l'explorateur, nombre de modules)**
 
-- **Statut au 06/12** : Fermé avec réserve · **Changement** : PR #792, changement OpenSpec aligner-la-prose-d-architecture-sur-le-code (archivé 2026-11-19)
-- **Historique** : Ouvert (17/11) → Fermé avec réserve (19/11) → Fermé avec réserve (20/11) → Fermé avec réserve (25/11) → Fermé avec réserve (27/11) → Fermé avec réserve (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12)
+- **Statut au 13/12** : Fermé avec réserve · **Changement** : PR #792, changement OpenSpec aligner-la-prose-d-architecture-sur-le-code (archivé 2026-11-19)
+- **Historique** : Ouvert (17/11) → Fermé avec réserve (19/11) → Fermé avec réserve (20/11) → Fermé avec réserve (25/11) → Fermé avec réserve (27/11) → Fermé avec réserve (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12) → Fermé avec réserve (13/12)
 - **Sévérité** : Faible · **Axes** : Architecture · **Effort** : S · **Confiance** : confirmé
 - **Sprint** : 8 · **Dépend de** : AUD-ARC-01, AUD-ARC-02, AUD-ARC-08 · **Débloque** : aucun
 - **Preuve d'origine** : docs/architecture/arc42/05-vue-blocs.md:49 « Interfaces : aucune (modèle passif) » pour minos-domain, alors que minos-domain/src/main/java/com/minos/semantic/SemanticVectorStore.java et SemanticProjectionStore.java sont des ports de persistance (IOException, nouveau port de la projection 2D) ; arc42/05-vue-blocs.md:70 « SemanticVectorStore … définies dans minos-engine » (faux : minos-domain) ; arc42/05-vue-blocs.md:58 les sources de minos-engine omettent 7 des 14 racines, dont io (22 fichiers, 3 270 l., package le plus importé) et remote ; arc42/05-vue-blocs.md:17 et :131 minos-app décrit sans la route ExplorerLaunchRouteProvider ; arc42/05 « minos-explorer — Dépendances : … minos-engine » et diagrams/module-dependencies.md:99 idem, alors que minos-explorer/pom.xml:35-48 ne déclare minos-engine qu'en portée test ; openspec/specs/frontieres-de-modules/spec.md:58,114,137 « 14 modules » contre :822 « 13 modules » ; docs/architecture/diagrams/capacites/frontieres-de-modules.md:149 (E2) affirme que le reactor compte 13 modules (pom.xml:24-37 en déclare 14)
@@ -872,8 +934,8 @@
 
 **minos-nexus est classé surface mais sert de bibliothèque de traduction à une autre surface : arête minos-cli → minos-nexus en portée compile, module de 4 classes (347 l.) dont une sans appelant**
 
-- **Statut au 06/12** : Fermé · **Changement** : PR #783, changement OpenSpec reclasser-minos-nexus-en-module-de-contrat (archivé 2026-11-19)
-- **Historique** : Ouvert (17/11) → Fermé (19/11) → Fermé (20/11) → Fermé (25/11) → Fermé (27/11) → Fermé (29/11) → Fermé (02/12) → Fermé (06/12)
+- **Statut au 13/12** : Fermé · **Changement** : PR #783, changement OpenSpec reclasser-minos-nexus-en-module-de-contrat (archivé 2026-11-19)
+- **Historique** : Ouvert (17/11) → Fermé (19/11) → Fermé (20/11) → Fermé (25/11) → Fermé (27/11) → Fermé (29/11) → Fermé (02/12) → Fermé (06/12) → Fermé (13/12)
 - **Sévérité** : Faible · **Axes** : Architecture · **Effort** : S · **Confiance** : confirmé
 - **Sprint** : 8 · **Dépend de** : aucun · **Débloque** : AUD-ARC-07
 - **Preuve d'origine** : minos-cli/pom.xml (dépendance minos-nexus, portée compile) ; minos-cli/src/main/java/com/minos/cli/MinosCliRunner.java:28 et command/NexusExportCommand.java:7-8 (import com.minos.nexus.*) ; scripts/architecture/check-module-boundaries.py:51 SURFACE_MODULES contient minos-nexus ; :78 ALLOWED_DEPENDENCIES autorise minos-cli → minos-nexus ; :1222 NexusSemanticSignalService listé dans UNREFERENCED_PRODUCTION_TYPES ; docs/architecture/arc42/05-vue-blocs.md:13-25 (diagramme : les surfaces ne dépendent pas entre elles)
@@ -885,8 +947,8 @@
 
 **Deux classes de plus de 1 000 lignes sur les chemins les plus modifiés : IndexingRunExecutor (1 025 l., classe statique de 81 méthodes, 37 commits) et SnapshotBinaryCodecSupport (1 106 l., 20 commits)**
 
-- **Statut au 06/12** : Fermé avec réserve · **Changement** : PR #784 (codec) et PR #786 (exécuteur), changement OpenSpec decouper-l-executeur-d-indexation-et-le-codec-de-snapshot (archivé 2026-11-19)
-- **Historique** : Ouvert (17/11) → Fermé avec réserve (19/11) → Fermé avec réserve (20/11) → Fermé avec réserve (25/11) → Fermé avec réserve (27/11) → Fermé avec réserve (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12)
+- **Statut au 13/12** : Fermé avec réserve · **Changement** : PR #784 (codec) et PR #786 (exécuteur), changement OpenSpec decouper-l-executeur-d-indexation-et-le-codec-de-snapshot (archivé 2026-11-19)
+- **Historique** : Ouvert (17/11) → Fermé avec réserve (19/11) → Fermé avec réserve (20/11) → Fermé avec réserve (25/11) → Fermé avec réserve (27/11) → Fermé avec réserve (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12) → Fermé avec réserve (13/12)
 - **Sévérité** : Faible · **Axes** : Architecture · **Effort** : L · **Confiance** : confirmé
 - **Sprint** : 8 · **Dépend de** : aucun · **Débloque** : aucun
 - **Preuve d'origine** : minos-engine/src/main/java/com/minos/orchestration/IndexingRunExecutor.java:44 `final class IndexingRunExecutor` (constructeur privé, point d'entrée unique `static IndexingRun execute(RunRequest, Collaborators)` l.54, 33 imports, records Collaborators l.887 et Ports à 9 champs) ; minos-storage/src/main/java/com/minos/storage/codec/SnapshotBinaryCodecSupport.java (1 106 l.) ; churn : `grep -c` dans audit-churn.txt -> 37 et 20
@@ -900,8 +962,8 @@
 
 **Règle A19 : retirer une entrée encore valide de la liste des adaptateurs embarqués lève leur protection sans que le garde le voie**
 
-- **Statut au 06/12** : Fermé avec réserve · **Changement** : PR #796, changement OpenSpec proteger-les-adaptateurs-embarques-contre-le-retrait-de-leur-entree (archivé 2026-11-20)
-- **Historique** : Ouvert (19/11) → Fermé avec réserve (20/11) → Fermé avec réserve (25/11) → Fermé avec réserve (27/11) → Fermé avec réserve (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12)
+- **Statut au 13/12** : Fermé avec réserve · **Changement** : PR #796, changement OpenSpec proteger-les-adaptateurs-embarques-contre-le-retrait-de-leur-entree (archivé 2026-11-20)
+- **Historique** : Ouvert (19/11) → Fermé avec réserve (20/11) → Fermé avec réserve (25/11) → Fermé avec réserve (27/11) → Fermé avec réserve (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12) → Fermé avec réserve (13/12)
 - **Sévérité** : Faible · **Axes** : Architecture, Tests · **Effort** : S · **Confiance** : confirmé
 - **Sprint** : 9 · **Dépend de** : aucun · **Débloque** : aucun
 - **Preuve d'origine** : scripts/architecture/check-module-boundaries.py:1176-1210 : A19 vérifie que chaque fichier qui nomme une API d'infrastructure figure dans INFRASTRUCTURE_API_USERS et qu'aucune source hors EMBEDDED_ADAPTER_CLASSES ne nomme une classe de cette liste, mais ne vérifie pas qu'une classe de INFRASTRUCTURE_API_USERS figure dans EMBEDDED_ADAPTER_CLASSES ; une entrée d'adaptateur n'est refusée comme périmée que si la classe n'existe plus (:1203). Mutation sur copie /tmp : suppression de `OllamaEmbeddingProvider` de embeddedAdapterClasses dans module-boundaries.json -> garde rc=0 (« 16 class(es) listed ») ; même mutation plus une référence `com.minos.application.semantic.OllamaEmbeddingProvider.class` ajoutée à MinosApplicationRuntimeConfiguration.java -> garde rc=0, alors que la même référence sans la suppression donne rc=1 (« A19 embedded adapters … names »). L'auto-test EmbeddedAdapterRuleTest (test_check_module_boundaries.py:1519-1587) n'a pas ce cas.
@@ -915,8 +977,8 @@
 
 **La prose d'architecture cite encore l'ancien garde de frontières (lignes 59-85, copie dans ModuleArchitectureTest, « liste MODULES du script ») et ne décrit nulle part son découpage en huit modules**
 
-- **Statut au 06/12** : Fermé avec réserve · **Changement** : PR #810, sprint 10 (archivé 2026-11-24)
-- **Historique** : Ouvert (20/11) → Fermé avec réserve (25/11) → Fermé avec réserve (27/11) → Fermé avec réserve (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12)
+- **Statut au 13/12** : Fermé avec réserve · **Changement** : PR #810, sprint 10 (archivé 2026-11-24)
+- **Historique** : Ouvert (20/11) → Fermé avec réserve (25/11) → Fermé avec réserve (27/11) → Fermé avec réserve (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12) → Fermé avec réserve (13/12)
 - **Sévérité** : Faible · **Axes** : Architecture · **Effort** : S · **Confiance** : confirmé
 - **Sprint** : 10 · **Dépend de** : aucun · **Débloque** : aucun
 - **Preuve d'origine** : docs/architecture/diagrams/capacites/frontieres-de-modules.md:71-72 cite `check-module-boundaries.py:59-85` et « une copie identique » dans ModuleArchitectureTest ; au 535a5017 le script fait 414 lignes, la table est dans scripts/architecture/module-boundaries.json (module_boundary_policy.py) et A17 refuse toute copie ; docs/architecture/adr/ARCH-0068-modules-dependances-et-propriete-des-packages.md (section Compliance and Enforcement) décrit encore « la liste MODULES du script » et une table « lue dans le script » alors que ARCH-0068…rules.ts:3-9 lit module-boundaries.json et module_boundary_ratchets.py ; ARCH-0058…md:17,:55 et ARCH-0068…md:64 désignent encore check-module-boundaries.py comme lieu des tables ; rg 'module_boundary_|gate_runner' docs openspec/specs -> aucun document ne décrit les huit modules du garde.
@@ -929,36 +991,36 @@
 
 **A11 ne voit que les types de retour : une signature publique de MinosApplication nomme encore un type du moteur en paramètre, et une méthode publique à paramètre moteur passe le garde**
 
-- **Statut au 06/12** : Fermé avec réserve · **Changement** : PR #823, sprint 11 (archivé 2026-11-26)
-- **Historique** : Ouvert (25/11) → Fermé avec réserve (27/11) → Fermé avec réserve (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12)
+- **Statut au 13/12** : Fermé · **Changement** : PR #874 (ARCH-0087 complété)
+- **Historique** : Ouvert (25/11) → Fermé avec réserve (27/11) → Fermé avec réserve (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12) → Fermé (13/12)
 - **Sévérité** : Faible · **Axes** : Architecture · **Effort** : S · **Confiance** : confirmé
 - **Sprint** : 11 · **Dépend de** : aucun · **Débloque** : aucun
 - **Preuve d'origine** : MinosApplication.java:359 `public ProjectIndexingUseCase projectIndexing(UnaryOperator<IndexerExecutor> executorDecorator)` ; javap : `UnaryOperator<com.minos.orchestration.IndexingRuntimePorts$IndexerExecutor>` (minos-engine). Appelants de production : MinosApplication.java:385 seulement ; appelants hors package : trois tests (minos-cli RemoteIndexingUseCases.java:21, minos-app IncrementalIndexingRealFixtureTest.java:67, minos-application UseCaseFacadeTest.java:66). module_boundary_ratchets.py:166-199 (minos_application_accessors ne lit que `returned`). Mutation sur copie : ajout de `public void leakParam(com.minos.registry.ProjectRegistry r) {}` -> garde rc=0. Les Builder.xxx(…) publics (MinosApplication.java:446 s.) prennent aussi des types du moteur par conception. Même constat en profondeur : ProjectInspectionService.view(RegisteredProject) et ProjectIndexingUseCase.execute(…, IndexingResumePolicy) restent publics avec des types moteur.
 - **Impact** : La formulation d'ARCH-0087 § 2.2 (« rend ») est respectée à la lettre, mais « façade sans port du moteur » (ARCH-0057:66, java-api.md) est plus forte que ce que le garde prouve : un paramètre ou une signature de service peut rouvrir l'accès au moteur sans que A11 rougisse.
 - **Action** : Soit écrire dans ARCH-0087 que le contrat porte sur les types de retour de MinosApplication (et justifier projectIndexing(decorator)), soit étendre A11 aux types de paramètres, soit rendre projectIndexing(UnaryOperator) package-private et l'ajouter à MinosApplicationTestAccess (3 appelants de test seulement).
-- **Vérification (06/12)** : Non-régression : `public void leakParam(ProjectRegistry r)` ajouté à MinosApplication.java sur copie -> rc=1 (« leakParam is public and takes parameter r of type registry.ProjectRegistry »). Preuve : Non-régression : `public void leakParam(ProjectRegistry r)` ajouté à MinosApplication.java sur copie -> rc=1 (« leakParam is public and takes parameter r of type registry.ProjectRegistry »). Copie saine rc=0.
-- **Réserve** : Statut du 02/12 maintenu ; réserves antérieures non rejouées.
+- **Vérification (13/12)** : Mutation sur copie : `public void leakParam(com.minos.registry.ProjectRegistry r) {}` dans MinosApplication.java -> check-module-boundaries.py rc=1 (« leakParam is public and takes parameter r of type registry.ProjectRegistry »). Preuve : Mutation sur copie : `public void leakParam(com.minos.registry.ProjectRegistry r) {}` dans MinosApplication.java -> check-module-boundaries.py rc=1 (« leakParam is public and takes parameter r of type registry.ProjectRegistry »). Le contrat est maintenant écrit dans l'ADR : ARCH-0087-adaptateurs-embarques-et-facade-reduite.md:101 (« Le contrat porte sur les signatures de MinosApplication (retours, paramètres, champs, déclaration, throws). Le Builder ... est hors de la règle des paramètres. Les signatures des services ... sont tenues côté consommateur ») et :85 (membres de la façade).
+- **Réserve** : La réserve « ADR à compléter » est levée par ARCH-0087:85 et :101. Pas de Maven : javap/compilation de la façade non rejoués.
 
 ### AUD-ARC-14
 
 **Quatre classes publiques du package com.minos.application reçoivent encore l'application entière et y puisent leurs ports**
 
-- **Statut au 06/12** : Fermé avec réserve · **Changement** : PR #824, sprint 11 (archivé 2026-11-26)
-- **Historique** : Ouvert (25/11) → Fermé avec réserve (27/11) → Fermé avec réserve (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12)
+- **Statut au 13/12** : Fermé avec réserve · **Changement** : PR #824, sprint 11 (archivé 2026-11-26)
+- **Historique** : Ouvert (25/11) → Fermé avec réserve (27/11) → Fermé avec réserve (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12) → Fermé avec réserve (13/12)
 - **Sévérité** : Faible · **Axes** : Architecture · **Effort** : M · **Confiance** : confirmé
 - **Sprint** : 11 · **Dépend de** : aucun · **Débloque** : aucun
 - **Preuve d'origine** : LocalProjectOperations.java:50-59 (value.projectRegistry(), snapshotStore(), indexStateStore(), scipArtifactImporter(), retentionService(), indexImportHistoryStore()) ; ProviderPlatformService.java:35-37 (providerCatalog(), providerRuntimeManager()) ; constructeurs publics LocalProjectGitQuery.java:16 et LocalProjectSymbolQuery.java:29 prennent MinosApplication. Le garde ne les voit pas : ports package-private, A11 n'inspecte que les surfaces.
 - **Impact** : Le motif « localisateur de services » de AUD-ARC-02 survit dans le package pour les opérations locales ; les cas d'usage d'indexation, eux, reçoivent leurs Dependencies. Pas d'effet sur les surfaces, mais ces classes dépendent d'une application complète en test (cf. 217 appels de test à TestAccess).
 - **Action** : Hors périmètre du constat clos ; à noter comme dette si l'on veut un ratchet « aucun accesseur package-private de plus » ou injecter des Dependencies comme pour ProjectIndexingUseCase.
-- **Vérification (06/12)** : Non-régression non rejouée par mutation (hors périmètre du garde) : aucun des fichiers de LocalProjectOperations, LocalProjectGitQuery, LocalProjectSymbolQuery, ProviderPlatformService n'est modifié par bf4ecbb0 d'après diff-names.txt. Preuve : Non-régression non rejouée par mutation (hors périmètre du garde) : aucun des fichiers de LocalProjectOperations, LocalProjectGitQuery, LocalProjectSymbolQuery, ProviderPlatformService n'est modifié par bf4ecbb0 d'après diff-names.txt.
-- **Réserve** : Statut du 02/12 maintenu ; pas de mesure nouvelle.
+- **Vérification (13/12)** : Aucun des fichiers LocalProjectOperations.java, ProviderPlatformService.java, LocalProjectGitQuery.java, LocalProjectSymbolQuery.java n'est dans diff-names.txt ; au HEAD les constructeurs publics prenant MinosApplication subsistent (LocalProjectGitQuery.java:17, LocalProjectSymbolQuery.java:29, ProviderPlatformService.java:38, LocalProjectOperations.java:76) ; ARCH-0087:99 trace le changement `injecter-les-ports-des-operations-locales`. Preuve : Aucun des fichiers LocalProjectOperations.java, ProviderPlatformService.java, LocalProjectGitQuery.java, LocalProjectSymbolQuery.java n'est dans diff-names.txt ; au HEAD les constructeurs publics prenant MinosApplication subsistent (LocalProjectGitQuery.java:17, LocalProjectSymbolQuery.java:29, ProviderPlatformService.java:38, LocalProjectOperations.java:76) ; ARCH-0087:99 trace le changement `injecter-les-ports-des-operations-locales`.
+- **Réserve** : Réserve du 06/12 inchangée (hors périmètre du garde ; pas de mesure nouvelle).
 
 ### AUD-ARC-15
 
 **Prose résiduelle sur le report du 2026-11-19 et sur ARCH-0087 après le sprint 10**
 
-- **Statut au 06/12** : Fermé · **Changement** : PR #821, sprint 11 (archivé 2026-11-26)
-- **Historique** : Ouvert (25/11) → Fermé (27/11) → Fermé (29/11) → Fermé (02/12) → Fermé (06/12)
+- **Statut au 13/12** : Fermé · **Changement** : PR #821, sprint 11 (archivé 2026-11-26)
+- **Historique** : Ouvert (25/11) → Fermé (27/11) → Fermé (29/11) → Fermé (02/12) → Fermé (06/12) → Fermé (13/12)
 - **Sévérité** : Faible · **Axes** : Architecture · **Effort** : S · **Confiance** : confirmé
 - **Sprint** : 11 · **Dépend de** : aucun · **Débloque** : aucun
 - **Preuve d'origine** : docs/project/audits/2026-11-15/SUIVI.md:7 (« … et le groupe 4 d'`injecter-les-collaborateurs-des-cas-d-usage`, reporté ») contredit SUIVI.md:157 et :227 ; .claude/agent-memory/archgate-developer/project_audit_2026_11_15_clos.md:20-21 (« reporté par le propriétaire ; ARCH-0087 reste `Proposed` »), alors que :41 du même fichier dit `Accepted` ; docs/architecture/adr/README.md:92 : colonne Origine = « Sprint 7 … (changements cabler-… et injecter-…) », sans `retirer-la-racine-de-composition-de-la-facade` que ARCH-0087…md:12 cite ; MinosApplication.java:66 Javadoc « Long-lived composition root » alors que la façade ne rend plus la racine ; ARCH-0042:333 écrit encore « via MinosApplication.compositionRoot() » sans mention du retrait.
@@ -971,8 +1033,8 @@
 
 **Dossier frontieres-de-modules : libellés périmés après la PR #810**
 
-- **Statut au 06/12** : Fermé avec réserve · **Changement** : PR #825, sprint 11 (archivé 2026-11-26)
-- **Historique** : Ouvert (25/11) → Fermé avec réserve (27/11) → Fermé avec réserve (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12)
+- **Statut au 13/12** : Fermé avec réserve · **Changement** : PR #825, sprint 11 (archivé 2026-11-26)
+- **Historique** : Ouvert (25/11) → Fermé avec réserve (27/11) → Fermé avec réserve (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12) → Fermé avec réserve (13/12)
 - **Sévérité** : Faible · **Axes** : Architecture · **Effort** : S · **Confiance** : confirmé
 - **Sprint** : 11 · **Dépend de** : aucun · **Débloque** : aucun
 - **Preuve d'origine** : docs/architecture/diagrams/capacites/frontieres-de-modules.md:47 « minos-app (assemblage, dépend des 12 autres) » : module-boundaries.json donne 14 modules et allowedDependencies['minos-app'] en liste 13, minos-app/pom.xml en déclare 13 (+ minos-application en test) ; :86 « A17 tables Java et Python différentes » alors qu'A17 (module_boundary_documents.py:192-226) refuse une table copiée dans ModuleArchitectureTest, et la liste des règles s'arrête à A18 alors que le garde porte A19 et A20 (check-module-boundaries.py:print_rule_report, pr-ci.yml « A18 to A20 ») ; :219 « son périmètre (A2 à A18) » ; :209 (E3) « le test en affirme cinq » alors que test_check_module_boundaries_adapters.py:228 affirme assertEqual(6, check_service_loader_class_loaders()) (déjà 6 au 535a5017) ; docs/developer/quality-gates.md ne nomme pas test_gate_runner.py (rg vide) alors que le job invariants le lance (pr-ci.yml:179-180).
@@ -985,64 +1047,64 @@
 
 **A11 (retours et paramètres) ne voit pas les méthodes publiques génériques de MinosApplication**
 
-- **Statut au 06/12** : Fermé avec réserve · **Changement** : PR #832, sprint 12, puis PR #835 à #837 (archivés 2026-11-28)
-- **Historique** : Ouvert (27/11) → Fermé avec réserve (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12)
+- **Statut au 13/12** : Fermé avec réserve · **Changement** : PR #832, sprint 12, puis PR #835 à #837 (archivés 2026-11-28)
+- **Historique** : Ouvert (27/11) → Fermé avec réserve (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12) → Fermé avec réserve (13/12)
 - **Sévérité** : Faible · **Axes** : Architecture · **Effort** : S · **Confiance** : confirmé
 - **Sprint** : 12 · **Dépend de** : aucun · **Débloque** : aucun
 - **Preuve d'origine** : module_boundary_ratchets.py:129-130 (PUBLIC_METHOD : après les modificateurs, le type de retour doit commencer par [A-Za-z_]) : `public <T> ...` n'est pas reconnu, ni par public_instance_methods (retours) ni par public_signatures (:148-159, paramètres). Mutations sur copies du dépôt au 4f4cac81 : `public <T> void leakGeneric(com.minos.registry.ProjectRegistry r) {}` -> rc=0 ; `public <T> ProjectRegistry leakRet() { return null; }` -> rc=0 (les mêmes fuites non génériques donnent rc=1). Pas de test auto couvrant ce cas (test_check_module_boundaries_ratchets.py:373-413). | Recoupé par un second vérificateur : scripts/architecture/module_boundary_ratchets.py:129-130 (PUBLIC_METHOD : le type de retour doit commencer par [A-Za-z_], `public <T> void f(Engine e)` n'est pas apparié), :148-157 (public_signatures s'appuie sur cette regex), :262 (les imports joker sont exclus de `imported`). Rejoué sur copie de 4f4cac81 avec MinosApplication.java modifié : `public <T> void b(PrivateLocalStorage s, T t) {}` -> minos_application_engine_parameters = [] et check_minos_application_accessors vert ; `public <T> T k(PrivateLocalStorage s)` idem ; `import com.minos.io.*;` + `public void e(BoundedFileLease s) {}` -> vert. Les formes simples, qualifiées, varargs, tableau, annotées, multi-lignes, constructeur, Function<Engine,…> et MinosApplicationComposer sont refusées (sur 24 variantes : 17 refusées par la règle, 3 contrôles négatifs justes, 3 manques). `public static <T extends Engine> void c(T t)` est refusée par hasard par la règle des accesseurs (mauvais message). | Recoupé par un second vérificateur : `module_boundary_ratchets.py:129-130` (`PUBLIC_METHOD` : le type de retour doit commencer par une lettre, donc `public <T extends …> …` n'est pas reconnu) ; mutation sur copie de MinosApplication.java : `public <T extends com.minos.registry.ProjectRegistry> void leakTP(T r) {}` -> `check-module-boundaries.py` rc=0 ; `public <T extends com.minos.registry.ProjectRegistry> T leakRet() { return null; }` -> rc=0. Les variantes sans paramètre de type (importé, qualifié, générique `Map<…>`, tableau, varargs, statique, constructeur) rougissent (rc=1).
 - **Impact** : Le « cliquet à zéro » annoncé pour AUD-ARC-13 (et pour les retours depuis AUD-ARC-01/02) se contourne par une méthode générique publique ; le trou est antérieur pour les retours, il est repris par la nouvelle règle sur les paramètres.
 - **Action** : Accepter `(?:<[^>]*>\s+)?` avant le type de retour dans PUBLIC_METHOD et ajouter deux variantes génériques à test_a_public_signature_taking_an_engine_type_is_refused. Non couvert par un constat existant de findings-25.json.
-- **Vérification (06/12)** : Non-régression sur copie : `public <T> void leakGeneric(ProjectRegistry r)` -> rc=1 (parameter r of type registry.ProjectRegistry) ; `public <T> ProjectRegistry leakRet()` -> rc=1 (new public accessor) ; `public static ProjectRegistry leakStatic()` -> rc=1 ; `import com.minos.registry.*` + `implements ProjectRegistry` -> rc=1 (« imports com.minos.registry.* ») ; constructeur public générique à borne moteur et `<X extends CommitUncertainException> … throws X` -> rc=1 (cas du jeu de 94). Preuve : Non-régression sur copie : `public <T> void leakGeneric(ProjectRegistry r)` -> rc=1 (parameter r of type registry.ProjectRegistry) ; `public <T> ProjectRegistry leakRet()` -> rc=1 (new public accessor) ; `public static ProjectRegistry leakStatic()` -> rc=1 ; `import com.minos.registry.*` + `implements ProjectRegistry` -> rc=1 (« imports com.minos.registry.* ») ; constructeur public générique à borne moteur et `<X extends CommitUncertainException> … throws X` -> rc=1 (cas du jeu de 94).
-- **Réserve** : Statut du 02/12 maintenu.
+- **Vérification (13/12)** : Mutations sur copie, garde rc=1 pour chacune : `public <T> void leakGeneric(ProjectRegistry r)` (parameter r of type registry.ProjectRegistry), `public <T> ProjectRegistry leakRet()` (new public accessor), `public <T extends ProjectRegistry> void leakTP(T r)` (new public accessor). Preuve : Mutations sur copie, garde rc=1 pour chacune : `public <T> void leakGeneric(ProjectRegistry r)` (parameter r of type registry.ProjectRegistry), `public <T> ProjectRegistry leakRet()` (new public accessor), `public <T extends ProjectRegistry> void leakTP(T r)` (new public accessor). module_boundary_facade.py inchangé depuis bf4ecbb0.
+- **Réserve** : Statut maintenu (réserve antérieure non modifiée par ce lot).
 
 ### AUD-ARC-18
 
 **Le dossier frontieres-de-modules écrit encore des nombres dérivés de la politique que sa propre exigence interdit, sans contrôle**
 
-- **Statut au 06/12** : Fermé avec réserve · **Changement** : PR #838, sprint 12 (archivé 2026-11-28)
-- **Historique** : Ouvert (27/11) → Fermé avec réserve (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12)
+- **Statut au 13/12** : Fermé avec réserve · **Changement** : PR #838, sprint 12 (archivé 2026-11-28)
+- **Historique** : Ouvert (27/11) → Fermé avec réserve (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12) → Fermé avec réserve (13/12)
 - **Sévérité** : Faible · **Axes** : Architecture · **Effort** : S · **Confiance** : confirmé
 - **Sprint** : 12 · **Dépend de** : aucun · **Débloque** : aucun
 - **Preuve d'origine** : openspec/specs/frontieres-de-modules/spec.md:1709 (« Le dossier SHALL n'écrire aucun nombre dérivé de la politique (modules, dépendances, découvertes) ») contre docs/architecture/diagrams/capacites/frontieres-de-modules.md:221 (E2 : « 14 modules », « 13 modules ») et :223 (E4 : « 3, 4, 1 et 0 », « 14, 15, 4, 6 ») ; test_check_module_boundaries_documents.py:369-486 ne compare que des étiquettes A<n> et des noms de fichiers (mutants rejoués : « 12 autres modules » et retrait de « A1 et » restent rc=0). | Recoupé par un second vérificateur : docs/architecture/diagrams/capacites/frontieres-de-modules.md:227 (E8 : preuve `MinosApplication.java` (`gitIntelligence()`, `hostedControlPlaneService()`, ports du moteur)) ; ces accesseurs n'existent plus (`javap -p MinosApplication`, PR #824) ; spec.md:708,731 écrivent toujours des scénarios sur `opened.hostedControlPlaneService()` et `app.gitIntelligence()`.
 - **Impact** : Les nombres de E2/E4 vieilliront (E4 compte le cliquet A11 qui ne fait que baisser) ; l'exigence n'est tenue que par la revue.
 - **Action** : Réécrire E2 et E4 sans compte (ou marquer E2 clos : la spec n'écrit plus « 13 modules ») ; ajouter à l'auto-test une recherche des motifs « [0-9]+ (autres )?modules » hors tableau des écarts.
-- **Vérification (06/12)** : Non-régression : un nombre dérivé ajouté au dossier (`| Ligne | 14 modules |`) laisse le garde rc=0 mais test_check_module_boundaries_documents.py rouge (failures=1) ; 12 mutations du dossier / de quality-gates (D1-D11) rouges sauf D5b (variante équivalente, comme au 02/12). Preuve : Non-régression : un nombre dérivé ajouté au dossier (`| Ligne | 14 modules |`) laisse le garde rc=0 mais test_check_module_boundaries_documents.py rouge (failures=1) ; 12 mutations du dossier / de quality-gates (D1-D11) rouges sauf D5b (variante équivalente, comme au 02/12). Le dossier a gagné trois lignes de traçabilité (:227-230) sans nombre dérivé.
-- **Réserve** : Protection portée par l'auto-test et non par le garde seul, comme au 02/12.
+- **Vérification (13/12)** : Le dossier docs/architecture/diagrams/capacites/frontieres-de-modules.md est modifié par le lot ; test_check_module_boundaries_documents.py vert sur la copie saine (54 tests) et mutation `| Ligne | 14 modules |` non rejouée par moi cette fois (le module module_boundary_documents.py est inchangé). Preuve : Le dossier docs/architecture/diagrams/capacites/frontieres-de-modules.md est modifié par le lot ; test_check_module_boundaries_documents.py vert sur la copie saine (54 tests) et mutation `| Ligne | 14 modules |` non rejouée par moi cette fois (le module module_boundary_documents.py est inchangé).
+- **Réserve** : Non rejoué par mutation dans ce lot (périmètre « documents » d'un autre vérificateur si confié) ; la protection reste portée par l'auto-test et non par le garde seul.
 
 ### AUD-ARC-19
 
 **A11 ne lit ni la clause `throws` ni l'en-tête de classe de MinosApplication (paramètres de type, extends, implements)**
 
-- **Statut au 06/12** : Fermé avec réserve · **Changement** : PR #861 (A11 : en-tête de classe et throws), fusionnée ; changement OpenSpec encore actif
-- **Historique** : Ouvert (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12)
+- **Statut au 13/12** : Fermé avec réserve · **Changement** : PR #861 (A11 : en-tête de classe et throws), fusionnée ; changement OpenSpec encore actif
+- **Historique** : Ouvert (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12) → Fermé avec réserve (13/12)
 - **Sévérité** : Faible · **Axes** : Architecture · **Effort** : S · **Confiance** : confirmé (un vérificateur)
 - **Sprint** : 13 · **Dépend de** : aucun · **Débloque** : aucun
 - **Preuve d'origine** : module_boundary_facade.py:44 (HEADER_END = [(;={}] : l'en-tête d'une méthode s'arrête à la parenthèse, la clause `throws` située après la liste de paramètres n'est jamais lue) et :98-118 (public_declarations ne regarde que les membres de profondeur 1, jamais la déclaration `public final class MinosApplication …`). Mutations sur copie de b635b9bd, garde rc=0 : `public final class MinosApplication<T extends com.minos.registry.ProjectRegistry> implements AutoCloseable`, `… extends com.minos.orchestration.IndexerRegistry implements AutoCloseable`, `… implements AutoCloseable, com.minos.registry.ProjectRegistry`, et `public void m() throws com.minos.io.CommitUncertainException {}` (type du moteur). Les formes équivalentes en retour/paramètre donnent rc=1.
 - **Impact** : La promesse « façade sans port du moteur » (ARCH-0057:66, ARCH-0087 § 2.2) se contourne par une signature que le garde ne regarde pas : un type moteur dans `throws` (réaliste : exceptions d'E/S du moteur, ex. com.minos.io.CommitUncertainException) ou en supertype/paramètre de classe de la façade rouvre l'accès au moteur sans que A11 rougisse. SUIVI.md:244 ne déclare en limite que les méthodes héritées d'une interface, pas ces deux cas.
 - **Action** : Étendre la lecture : (a) lire le texte entre `)` et `{`/`;` de chaque membre public et y chercher les types moteur ; (b) lire l'en-tête de classe jusqu'au premier `{` (type_parameters, extends, implements, permits) ; ajouter les quatre cas ci-dessus à test_check_module_boundaries_facade.py (rouge avant correction), ou écrire la limite dans ARCH-0087 et SUIVI.md:244. Non couvert par findings-27.json (aucun constat ne cite `throws`).
-- **Vérification (06/12)** : Non-régression : les 94 mutations du 02/12 (script /tmp/garde-verif/h/mut.py rejoué sur copie git-initialisée de bf4ecbb0, vraie MinosApplication.java) donnent 93 résultats identiques et 1 écart voulu : « G header JDK qualified generic » (`implements AutoCloseable, java.util.function.Supplier<java.nio.file.Path>`) était vert au 02/12 et est maintenant rouge (Supplier absent de FACADE_SUPERTYPES), conséquence directe d'AUD-ARC-20 ; tous les rouges attendus restent rouges, tous les autres verts restent verts (throws IOException, type moteur en commentaire/littéral, membre non public, Builder). Preuve : Non-régression : les 94 mutations du 02/12 (script /tmp/garde-verif/h/mut.py rejoué sur copie git-initialisée de bf4ecbb0, vraie MinosApplication.java) donnent 93 résultats identiques et 1 écart voulu : « G header JDK qualified generic » (`implements AutoCloseable, java.util.function.Supplier<java.nio.file.Path>`) était vert au 02/12 et est maintenant rouge (Supplier absent de FACADE_SUPERTYPES), conséquence directe d'AUD-ARC-20 ; tous les rouges attendus restent rouges, tous les autres verts restent verts (throws IOException, type moteur en commentaire/littéral, membre non public, Builder). Garde rc=0 au HEAD, 31/31 gates de run_gates.py --fast.
-- **Réserve** : Statut du 02/12 maintenu ; la réserve sur la spécification est levée : openspec/specs/frontieres-de-modules/spec.md compte 112 exigences (108 au 02/12) et contient « La déclaration de la façade et ses clauses `throws` ne contournent pas A11 » (:2077), « La façade n'hérite d'aucune classe… » (:2109) et « Les clauses `throws` de la façade sont lues en entier » (:2132) ; les deux changements sont archivés au 2026-12-06 (tâches 10/10 cochées chacun, aucune [ ]) ; le dossier capacites/frontieres-de-modules.md:227-230 porte les trois lignes de traçabilité, et les 57 noms de test cités existent dans le fichier de test.
+- **Vérification (13/12)** : Mutations sur copie de 062da0d9, garde rc=1 : `public void m() throws com.minos.io.CommitUncertainException {}` (« declares throws io.CommitUncertainException »), `class MinosApplication<T extends com.minos.registry.ProjectRegistry>` et `implements AutoCloseable, com.minos.registry.ProjectRegistry` (« the declaration of MinosApplication names registry.ProjectRegistry »). Preuve : Mutations sur copie de 062da0d9, garde rc=1 : `public void m() throws com.minos.io.CommitUncertainException {}` (« declares throws io.CommitUncertainException »), `class MinosApplication<T extends com.minos.registry.ProjectRegistry>` et `implements AutoCloseable, com.minos.registry.ProjectRegistry` (« the declaration of MinosApplication names registry.ProjectRegistry »). Spécification openspec/specs/frontieres-de-modules/spec.md : 113 exigences (112 au 06/12), la nouvelle « Les clauses de supertypes de la façade sont lues sans refus à tort » (:2151-2187) décrit exactement les sept cas ajoutés.
+- **Réserve** : Statut maintenu ; limites de revue écrites dans ARCH-0087:93 (méthode héritée d'une interface de FACADE_SUPERTYPES, type membre hérité, caractère ignoré, annotation).
 
 ### AUD-ARC-20
 
 **A11 ne lit pas les membres publics d'une superclasse du même module (limite non déclarée)**
 
-- **Statut au 06/12** : Fermé avec réserve · **Changement** : PR #867 (A11 : superclasse refusée, liste fermée des interfaces), archivé le 2026-12-06
-- **Historique** : Ouvert (02/12) → Fermé avec réserve (06/12)
+- **Statut au 13/12** : Fermé avec réserve · **Changement** : PR #867 (A11 : superclasse refusée, liste fermée des interfaces), archivé le 2026-12-06
+- **Historique** : Ouvert (02/12) → Fermé avec réserve (06/12) → Fermé avec réserve (13/12)
 - **Sévérité** : Faible · **Axes** : Architecture · **Effort** : S · **Confiance** : confirmé (un vérificateur)
 - **Sprint** : 14 · **Dépend de** : aucun · **Débloque** : aucun
 - **Preuve d'origine** : Copie git-initialisée de b64e8ff6 : `public class MinosApplication extends BaseFacade implements AutoCloseable` avec, dans minos-application/.../BaseFacade.java, `public void leak() throws com.minos.io.CommitUncertainException {}` et `public com.minos.registry.ProjectRegistry reg()` -> check-module-boundaries.py rc=0 (vert). La déclaration ne nomme aucun type moteur, donc minos_application_engine_declaration (module_boundary_facade.py:408) est satisfaite, et les membres hérités ne sont pas lus. Les limites déclarées (module_boundary_facade.py:471-474, SUIVI.md:244) citent la méthode héritée d'une interface, pas d'une superclasse ; MinosApplication.java:70 est `final` mais aucun garde n'exige `final` ni l'absence d'`extends`.
 - **Impact** : Une fuite de type moteur par héritage rouvre l'accès au moteur sans rougir (même classe de contournement qu'AUD-ARC-19). Aucun effet au HEAD : la façade est final et sans extends.
 - **Action** : Faire échouer A11 sur toute clause `extends` de MinosApplication (cliquet à zéro) ou exiger le modificateur final ; au minimum ajouter la superclasse aux limites déclarées de check_minos_application_accessors et de SUIVI.md.
-- **Vérification (06/12)** : Le garde lit maintenant les clauses de supertypes : module_boundary_facade.py:427-428 (FACADE_SUPERTYPES = {AutoCloseable}, SUPERTYPE_CLAUSE), :431-462 (top_level_clauses), :465-485 (minos_application_supertypes), branchés dans check_minos_application_accessors :578-587 (extends refusé, implements hors liste refusé, entrée inutilisée refusée). Preuve : Le garde lit maintenant les clauses de supertypes : module_boundary_facade.py:427-428 (FACADE_SUPERTYPES = {AutoCloseable}, SUPERTYPE_CLAUSE), :431-462 (top_level_clauses), :465-485 (minos_application_supertypes), branchés dans check_minos_application_accessors :578-587 (extends refusé, implements hors liste refusé, entrée inutilisée refusée). Rejeu sur copie git-initialisée de bf4ecbb0 avec la vraie MinosApplication.java (CRLF) : `extends BaseFacade implements AutoCloseable` avec BaseFacade public/non final et throws moteur -> rc=1 (« MinosApplication extends BaseFacade »), `extends` seul, `extends` générique (BaseFacade<String>), implements AutoCloseable, Runnable / java.io.Closeable / interface du module à `default` fuyant ProjectRegistry -> rc=1 (« absent from FACADE_SUPERTYPES »), liste utilisée sans `implements` -> rc=1 (« entrée AutoCloseable inutilisée »), extends et implements Runnable avec \u, CRLF/LF/CR, commentaire entre les clauses -> rc=1 ; verts conservés : `<T extends Comparable<T>>`, bornes multiples/qualifiées non moteur, `implements AutoCloseable` simple, qualifié java.lang., annotation de classe, `sealed ... permits Sub` (Sub du module), extends/implements en commentaire ou en littéral d'annotation ; borne ou permits nommant un type moteur -> rc=1 (règle existante). Copie saine : rc=0 (M21 SUCCESS, 678 sources). Spécification fusionnée : openspec/specs/frontieres-de-modules/spec.md:2109 (exigence « La façade n'hérite d'aucune classe… ») ; l'inspection javap confirme que java.lang.AutoCloseable n'a que `close()` abstraite, donc l'entrée de la liste ne cache aucune méthode `default`.
-- **Réserve** : Limite non déclarée en entier : FACADE_SUPERTYPES est résolu par nom simple (module_boundary_facade.py:482-483, rsplit('.')[-1]). Une interface `AutoCloseable` d'un autre paquet du module, qualifiée (`implements com.minos.application.AutoCloseable`) ou importée (`import com.minos.application.other.AutoCloseable;`), à méthode `default` rendant ProjectRegistry, passe : rc=0 sur copie. Le docstring (:547-548) ne cite que « a same-package type named like one of them » et SUIVI.md:253 que « interfaces du JDK » ; la forme qualifiée ou importée n'est écrite nulle part. Vecteur contrived (il faut nommer une interface comme celle du JDK), effet nul au HEAD. SUIVI.md:310 (« Une interface du même module à méthode `default` passe aussi (limite déclarée) ») se lit comme une limite restante alors que l'interface du module est refusée (rejeu + test_an_interface_outside_the_facade_supertypes_is_refused) ; seule la limite ci-dessus subsiste. Défaut de rédaction, pas de comportement. Pas de compilation Java : les cas `sealed permits Sub` et `extends` d'une classe inexistante sont lus comme texte.
+- **Vérification (13/12)** : Mutations sur copie, garde rc=1 : `extends BaseFacade` (BaseFacade du module rendant ProjectRegistry), `implements AutoCloseable, Runnable`, `implements AutoCloseable, Comparable<java.util.List<? extends Number>>` (refusé sous le seul nom Comparable), `implements AutoCloseable> Other<` (unbalanced) ; `class MinosApplication <T extends Number>` -> rc=0 attendu. Preuve : Mutations sur copie, garde rc=1 : `extends BaseFacade` (BaseFacade du module rendant ProjectRegistry), `implements AutoCloseable, Runnable`, `implements AutoCloseable, Comparable<java.util.List<? extends Number>>` (refusé sous le seul nom Comparable), `implements AutoCloseable> Other<` (unbalanced) ; `class MinosApplication <T extends Number>` -> rc=0 attendu. ARCH-0087:86 écrit maintenant la liste fermée FACADE_SUPERTYPES et :93 la limite de revue ; la proposition de texte A11 de SUIVI.md:251-257 est appliquée dans l'ADR (:85-87, :89-90, :93, :101-102), avec de légères variantes (noms des règles et auto-tests ajoutés à :85, nom du changement retiré de :86).
+- **Réserve** : La réserve du 06/12 TIENT au comportement : FACADE_SUPERTYPES est comparé par nom simple (module_boundary_facade.py:481-482) ; `implements com.minos.application.other.AutoCloseable` (interface du module, méthode default rendant ProjectRegistry) -> rc=0, et une interface `AutoCloseable` du même paquet -> rc=0. Elle est désormais ÉCRITE dans SUIVI.md:314 et SPÉCIFIÉE (spec.md:2152 « SHALL comparer à FACADE_SUPERTYPES le nom simple »), mais ni ARCH-0087:86/:93 (« interfaces du JDK ») ni la docstring module_boundary_facade.py:547-548 (« a same-package type named like one of them ») ne citent la forme qualifiée/importée d'un autre paquet. Vecteur contrived, effet nul au HEAD (MinosApplication.java:70 `implements AutoCloseable`).
 
 ### AUD-PERF-02
 
 **Projection PCA : jusqu'à 43 lectures complètes de l'index (borne théorique, nombre réel de passes non relevé), y compris pour les passes d'ajustement qui ne retiennent qu'un échantillon**
 
-- **Statut au 06/12** : Fermé avec réserve · **Changement** : PR #761, ajuster-la-projection-sur-l-echantillon-en-memoire (archivé)
-- **Historique** : Fermé avec réserve (17/11) → Fermé avec réserve (19/11) → Fermé avec réserve (20/11) → Fermé avec réserve (25/11) → Fermé avec réserve (27/11) → Fermé avec réserve (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12)
+- **Statut au 13/12** : Fermé avec réserve · **Changement** : PR #761, ajuster-la-projection-sur-l-echantillon-en-memoire (archivé)
+- **Historique** : Fermé avec réserve (17/11) → Fermé avec réserve (19/11) → Fermé avec réserve (20/11) → Fermé avec réserve (25/11) → Fermé avec réserve (27/11) → Fermé avec réserve (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12) → Fermé avec réserve (13/12)
 - **Sévérité** : Faible · **Axes** : Performance · **Effort** : M · **Confiance** : confirmé
 - **Sprint** : 4 · **Dépend de** : AUD-PERF-13 · **Débloque** : aucun
 - **Preuve d'origine** : minos-application/src/main/java/com/minos/application/semantic/ProjectionPreparation.java:76-79 : `for (iteration < MAX_ITERATIONS && !still) walkSample("fit", ...)` ; :135-143 `walkSample` appelle `walk` qui relit tous les vecteurs de l'index et ignore ceux hors échantillon (`if (position == null) return;`) ; PrincipalAxes.java:19 `TOLERANCE = 1e-9` (convergence de l'itération de puissance à 1e-9, donc en pratique proche des 40 passes) ; SemanticProjectionService.java:25-26 : échantillon de 100 000 points par défaut, 1 000 000 au plus.
@@ -1055,8 +1117,8 @@
 
 **AUD-PERF-16 toujours ouvert : la charge utile PostgreSQL est relue par project_id seul, hors de la version dont la taille a été réservée**
 
-- **Statut au 06/12** : Fermé avec réserve · **Changement** : PR #769, compter-toute-vue-admise-et-lier-le-rapatriement-postgresql (archivé) ; ADR DATA-0085 point 16 (Proposed)
-- **Historique** : Ouvert (17/11) → Fermé avec réserve (19/11) → Fermé avec réserve (20/11) → Fermé avec réserve (25/11) → Fermé avec réserve (27/11) → Fermé avec réserve (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12)
+- **Statut au 13/12** : Fermé avec réserve · **Changement** : PR #769, compter-toute-vue-admise-et-lier-le-rapatriement-postgresql (archivé) ; ADR DATA-0085 point 16 (Proposed)
+- **Historique** : Ouvert (17/11) → Fermé avec réserve (19/11) → Fermé avec réserve (20/11) → Fermé avec réserve (25/11) → Fermé avec réserve (27/11) → Fermé avec réserve (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12) → Fermé avec réserve (13/12)
 - **Sévérité** : Faible · **Axes** : Performance · **Effort** : S · **Confiance** : confirmé
 - **Sprint** : 5 · **Dépend de** : aucun · **Débloque** : aucun
 - **Preuve d'origine** : minos-storage/src/main/java/com/minos/storage/postgresql/snapshot/PostgresCodeKnowledgeSnapshotStore.java:196-200 réservation sur `metadata.payloadBytes()` ; :202 `activeRow(projectId)` ; :428-433 `SELECT s.snapshot_id,s.payload,s.sha256 " + ACTIVE_SNAPSHOT_FROM` avec ACTIVE_SNAPSHOT_FROM (:403-404) filtré sur `a.project_id=?` seulement ; la discordance n'est vue qu'après le rapatriement (:205-207).
@@ -1070,8 +1132,8 @@
 
 **AUD-PERF-17 toujours ouvert : une vue plus lourde que le plafond effectif du cache mais sous le budget est admise, refusée par le cache puis rendue hors compte**
 
-- **Statut au 06/12** : Fermé avec réserve · **Changement** : PR #769, compter-toute-vue-admise-et-lier-le-rapatriement-postgresql (archivé) ; ADR DATA-0085 points 14 et 18 (Proposed)
-- **Historique** : Ouvert (17/11) → Fermé avec réserve (19/11) → Fermé avec réserve (20/11) → Fermé avec réserve (25/11) → Fermé avec réserve (27/11) → Fermé avec réserve (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12)
+- **Statut au 13/12** : Fermé avec réserve · **Changement** : PR #769, compter-toute-vue-admise-et-lier-le-rapatriement-postgresql (archivé) ; ADR DATA-0085 points 14 et 18 (Proposed)
+- **Historique** : Ouvert (17/11) → Fermé avec réserve (19/11) → Fermé avec réserve (20/11) → Fermé avec réserve (25/11) → Fermé avec réserve (27/11) → Fermé avec réserve (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12) → Fermé avec réserve (13/12)
 - **Sévérité** : Faible · **Axes** : Performance · **Effort** : S · **Confiance** : confirmé
 - **Sprint** : 5 · **Dépend de** : aucun · **Débloque** : aucun
 - **Preuve d'origine** : minos-storage/src/main/java/com/minos/storage/codec/QueryViewMemoryBudget.java:127-131 plafond effectif = min(budget, 512 Mio) ; :202-214 `convert` libère la réservation quel que soit le résultat ; minos-engine/src/main/java/com/minos/store/cache/WeightedLruCache.java:80 `if (entryWeight > maximumWeight) return false;` ; résultat ignoré dans FileSymbolSnapshotStore.java:314 et PostgresCodeKnowledgeSnapshotStore.java:261 ; SnapshotLimits.java:127-129 `largestPersistableViewWeightBytes` sans l'index des arêtes entrantes, seul terme comparé par M29DockerQueryImageContractTest.java:259.
@@ -1085,8 +1147,8 @@
 
 **Voie WSL2 : l'arbre source est haché une fois de plus par indexation scip-java (seul indexeur de cette voie), en plus des empreintes déjà calculées par l'orchestration**
 
-- **Statut au 06/12** : Fermé avec réserve · **Changement** : PR #772, changement OpenSpec reduire-les-lectures-de-la-voie-wsl (archivé 2026-11-18)
-- **Historique** : Ouvert (17/11) → Fermé avec réserve (19/11) → Fermé avec réserve (20/11) → Fermé avec réserve (25/11) → Fermé avec réserve (27/11) → Fermé avec réserve (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12)
+- **Statut au 13/12** : Fermé avec réserve · **Changement** : PR #772, changement OpenSpec reduire-les-lectures-de-la-voie-wsl (archivé 2026-11-18)
+- **Historique** : Ouvert (17/11) → Fermé avec réserve (19/11) → Fermé avec réserve (20/11) → Fermé avec réserve (25/11) → Fermé avec réserve (27/11) → Fermé avec réserve (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12) → Fermé avec réserve (13/12)
 - **Sévérité** : Faible · **Axes** : Performance · **Effort** : S · **Confiance** : confirmé
 - **Sprint** : 6 · **Dépend de** : aucun · **Débloque** : aucun
 - **Preuve d'origine** : minos-runtime-local/src/main/java/com/minos/runtime/local/wsl/WslIndexerExecutor.java:73 `String fingerprint = fingerprints.capture(request.registeredProjectRoot()).projectSha256();` dans `execute`, appelé une fois par cible par minos-engine/src/main/java/com/minos/orchestration/IndexingRunExecutor.java:307,336, alors que :325-335 documente « N root providers cost one project hash, not N » et réutilise l'empreinte de référence (AUD-PERF-04) ; l'empreinte capturée par l'exécuteur WSL ne passe pas par ce mécanisme.
@@ -1100,8 +1162,8 @@
 
 **Voie WSL2 : l'artefact SCIP (jusqu'à 512 Mio) est lu cinq à six fois entre l'acceptation du paquet et sa copie sous runs/**
 
-- **Statut au 06/12** : Fermé avec réserve · **Changement** : PR #772, changement OpenSpec reduire-les-lectures-de-la-voie-wsl (archivé 2026-11-18)
-- **Historique** : Ouvert (17/11) → Fermé avec réserve (19/11) → Fermé avec réserve (20/11) → Fermé avec réserve (25/11) → Fermé avec réserve (27/11) → Fermé avec réserve (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12)
+- **Statut au 13/12** : Fermé avec réserve · **Changement** : PR #772, changement OpenSpec reduire-les-lectures-de-la-voie-wsl (archivé 2026-11-18)
+- **Historique** : Ouvert (17/11) → Fermé avec réserve (19/11) → Fermé avec réserve (20/11) → Fermé avec réserve (25/11) → Fermé avec réserve (27/11) → Fermé avec réserve (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12) → Fermé avec réserve (13/12)
 - **Sévérité** : Faible · **Axes** : Performance · **Effort** : S · **Confiance** : confirmé
 - **Sprint** : 6 · **Dépend de** : aucun · **Débloque** : aucun
 - **Preuve d'origine** : minos-runtime-local/src/main/java/com/minos/runtime/local/distributed/DistributedArtifactBundleStore.java:184 extraction, :191 `sha256Exact(artifact, ...)`, :206 `sha256Exact(source, ...)` du paquet, :546 nouveau hachage de l'entrée en cache dans `validCached` ; puis WslIndexerExecutor.java:137-147 copie par tampon de 8 Kio et :152 `sha256Exact(target, ...)` relit la copie ; minos-engine/src/main/java/com/minos/orchestration/IndexArtifactLimits.java:7 plafond de 512 Mio.
@@ -1114,8 +1176,8 @@
 
 **Plan de requête Docker : la zone de travail PostgreSQL est un tmpfs de 256 Mio partagé par toutes les JVM du conteneur, alors que chaque JVM y copie la charge utile entière**
 
-- **Statut au 06/12** : Fermé avec réserve · **Changement** : PR #770, dimensionner-la-zone-de-travail-postgresql-du-plan-de-requete (archivé) ; ADR DATA-0085 point 17 (Proposed)
-- **Historique** : Ouvert (17/11) → Fermé avec réserve (19/11) → Fermé avec réserve (20/11) → Fermé avec réserve (25/11) → Fermé avec réserve (27/11) → Fermé avec réserve (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12)
+- **Statut au 13/12** : Fermé avec réserve · **Changement** : PR #770, dimensionner-la-zone-de-travail-postgresql-du-plan-de-requete (archivé) ; ADR DATA-0085 point 17 (Proposed)
+- **Historique** : Ouvert (17/11) → Fermé avec réserve (19/11) → Fermé avec réserve (20/11) → Fermé avec réserve (25/11) → Fermé avec réserve (27/11) → Fermé avec réserve (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12) → Fermé avec réserve (13/12)
 - **Sévérité** : Faible · **Axes** : Performance · **Effort** : S · **Confiance** : probable
 - **Sprint** : 5 · **Dépend de** : aucun · **Débloque** : aucun
 - **Preuve d'origine** : docker/compose-mcp.connected.yaml:95 (minos-mcp) et :151 (minos-explorer) `/var/lib/minos/postgresql-snapshot-scratch:...size=256m` ; minos-storage/src/main/java/com/minos/storage/postgresql/snapshot/PostgresCodeKnowledgeSnapshotStore.java:445-456 `readRow` copie toute la charge utile dans un fichier de cette zone ; le budget de DATA-0081 vaut par JVM (DATA-0081:117) et ne borne pas la somme des copies de plusieurs clients MCP (une JVM par client).
@@ -1128,8 +1190,8 @@
 
 **Carte 2D côté navigateur : survol en recherche linéaire sur tous les points, filtre réalloué à chaque événement, jusqu'à 1 million de points chargés en 200 requêtes**
 
-- **Statut au 06/12** : Fermé avec réserve · **Changement** : PR #746 (OpenSpec rendre-le-survol-de-la-carte-independant-du-nombre-de-points, archivé le 2026-11-19) ; PR #747 (découpage app.js / map.js)
-- **Historique** : Fermé avec réserve (17/11) → Fermé avec réserve (19/11) → Fermé avec réserve (20/11) → Fermé avec réserve (25/11) → Fermé avec réserve (27/11) → Fermé avec réserve (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12)
+- **Statut au 13/12** : Fermé avec réserve · **Changement** : PR #746 (OpenSpec rendre-le-survol-de-la-carte-independant-du-nombre-de-points, archivé le 2026-11-19) ; PR #747 (découpage app.js / map.js)
+- **Historique** : Fermé avec réserve (17/11) → Fermé avec réserve (19/11) → Fermé avec réserve (20/11) → Fermé avec réserve (25/11) → Fermé avec réserve (27/11) → Fermé avec réserve (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12) → Fermé avec réserve (13/12)
 - **Sévérité** : Faible · **Axes** : Performance · **Effort** : S · **Confiance** : confirmé
 - **Sprint** : 4 · **Dépend de** : AUD-TST-02 · **Débloque** : aucun
 - **Preuve d'origine** : minos-explorer/src/main/resources/com/minos/explorer/web/app.js:738 `pointermove` → hoverMap → pointAt (:640-651) qui parcourt `visiblePoints()` (:483-486, `map.points.filter(...)` réalloué quand un filtre de nature est actif), sans throttling (seul drawMap passe par requestAnimationFrame, :582-583) ; :553-563 boucle séquentielle de pages de 5 000 points ; SemanticProjectionService.java:26 `MAX_POINTS = 1_000_000`.
@@ -1142,8 +1204,8 @@
 
 **Dérivation des tests liés : une expression régulière recompilée par symbole via replaceAll**
 
-- **Statut au 06/12** : Fermé · **Changement** : PR #768, changement OpenSpec normaliser-les-noms-de-tests-lies-sans-recompilation (archivé 2026-11-18)
-- **Historique** : Ouvert (17/11) → Fermé (19/11) → Fermé (20/11) → Fermé (25/11) → Fermé (27/11) → Fermé (29/11) → Fermé (02/12) → Fermé (06/12)
+- **Statut au 13/12** : Fermé · **Changement** : PR #768, changement OpenSpec normaliser-les-noms-de-tests-lies-sans-recompilation (archivé 2026-11-18)
+- **Historique** : Ouvert (17/11) → Fermé (19/11) → Fermé (20/11) → Fermé (25/11) → Fermé (27/11) → Fermé (29/11) → Fermé (02/12) → Fermé (06/12) → Fermé (13/12)
 - **Sévérité** : Faible · **Axes** : Performance · **Effort** : S · **Confiance** : confirmé
 - **Sprint** : 6 · **Dépend de** : aucun · **Débloque** : aucun
 - **Preuve d'origine** : minos-engine/src/main/java/com/minos/query/RelatedTestDerivationService.java:451-455 `value.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]", "")`, appelé par symbole de production (:161) et deux fois par test (:169-170).
@@ -1156,8 +1218,8 @@
 
 **Le banc benchmarks/scalability ne mesure ni la projection 2D ni les pages de l'explorateur : les constats de performance de cet audit sont des estimations sans référence**
 
-- **Statut au 06/12** : Fermé avec réserve · **Changement** : PR #740, feat/mesurer-projection-explorateur-banc (OpenSpec mesurer-la-projection-et-l-explorateur-au-banc, archivé)
-- **Historique** : Fermé avec réserve (17/11) → Fermé avec réserve (19/11) → Fermé avec réserve (20/11) → Fermé avec réserve (25/11) → Fermé avec réserve (27/11) → Fermé avec réserve (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12)
+- **Statut au 13/12** : Fermé avec réserve · **Changement** : PR #740, feat/mesurer-projection-explorateur-banc (OpenSpec mesurer-la-projection-et-l-explorateur-au-banc, archivé)
+- **Historique** : Fermé avec réserve (17/11) → Fermé avec réserve (19/11) → Fermé avec réserve (20/11) → Fermé avec réserve (25/11) → Fermé avec réserve (27/11) → Fermé avec réserve (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12) → Fermé avec réserve (13/12)
 - **Sévérité** : Faible · **Axes** : Performance, Tests · **Effort** : M · **Confiance** : confirmé
 - **Sprint** : 1 · **Dépend de** : aucun · **Débloque** : AUD-PERF-01, AUD-PERF-02, AUD-PERF-03
 - **Preuve d'origine** : grep -rli 'projection\|explorer\|semantic' benchmarks/ -> aucune occurrence (benchmarks/scalability/README.md, prepare-corpus.ps1, run-scalability-benchmark.ps1, scalability.json) ; docs/architecture/adr/DATA-0081-port-de-connaissance-et-persistance-des-snapshots-budget-memoire-des-vues.md:44 (« sur une mesure du corpus réel par le banc benchmarks/scalability/, jamais sur une estimation »)
@@ -1170,8 +1232,8 @@
 
 **La table de symboles de l'explorateur survit à l'éviction de sa vue jusqu'au prochain accès à la WeakHashMap, qui n'a lieu qu'après le chargement de la vue suivante : les symboles de l'ancien snapshot restent retenus hors de tout compte**
 
-- **Statut au 06/12** : Fermé avec réserve · **Changement** : PR #797, changement OpenSpec liberer-la-table-de-symboles-avec-sa-vue (archivé 2026-11-20)
-- **Historique** : Ouvert (19/11) → Fermé avec réserve (20/11) → Fermé avec réserve (25/11) → Fermé avec réserve (27/11) → Fermé avec réserve (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12)
+- **Statut au 13/12** : Fermé avec réserve · **Changement** : PR #797, changement OpenSpec liberer-la-table-de-symboles-avec-sa-vue (archivé 2026-11-20)
+- **Historique** : Ouvert (19/11) → Fermé avec réserve (20/11) → Fermé avec réserve (25/11) → Fermé avec réserve (27/11) → Fermé avec réserve (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12) → Fermé avec réserve (13/12)
 - **Sévérité** : Faible · **Axes** : Performance · **Effort** : S · **Confiance** : confirmé (sémantique de WeakHashMap observée par une sonde ; ordre des appels lu au HEAD ; tas retenu non mesuré sur MINOS)
 - **Sprint** : 9 · **Dépend de** : aucun · **Débloque** : aucun
 - **Preuve d'origine** : minos-application/src/main/java/com/minos/application/semantic/SemanticCorpusQueryService.java:79 (`Map<SnapshotReadView, SymbolLookup> lookups = new WeakHashMap<>()`), :405-424 (lookup : snapshots.loadActiveReadView(...) :411 est appelé AVANT le premier accès à lookups :417, seul site qui touche la map avec le put :422), :708-739 (SymbolLookup.of garde dans deux HashMap les objets Symbol du snapshot de la vue) ; une WeakHashMap tient ses valeurs par des références fortes et ne purge une entrée dont la clé est collectée qu'au prochain appel de l'une de ses méthodes ; sonde indépendante /tmp/wh/WeakLookupProbe.java (JDK 21.0.12, même forme : clé = vue qui tient les symboles, valeur = table des mêmes symboles) -> « view collected=true symbols still reachable before any map access=true », puis « symbols still reachable after a map access=false » ; le test SemanticCorpusQueryServiceTest.java:691-701 ne vérifie que la collecte de la vue, pas celle des symboles ; DATA-0085 point 19 affirme « elle ne survit pas à une vue évincée ».
@@ -1185,8 +1247,8 @@
 
 **L'explorateur trie tous les symboles du fichier à chaque document décrit, et le temps d'une page n'est pas mesuré depuis le correctif d'AUD-PERF-14**
 
-- **Statut au 06/12** : Fermé avec réserve · **Changement** : PR #813, sprint 10 (archivé 2026-11-24)
-- **Historique** : Ouvert (20/11) → Fermé avec réserve (25/11) → Fermé avec réserve (27/11) → Fermé avec réserve (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12)
+- **Statut au 13/12** : Fermé avec réserve · **Changement** : PR #813, sprint 10 (archivé 2026-11-24)
+- **Historique** : Ouvert (20/11) → Fermé avec réserve (25/11) → Fermé avec réserve (27/11) → Fermé avec réserve (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12) → Fermé avec réserve (13/12)
 - **Sévérité** : Faible · **Axes** : Performance · **Effort** : S · **Confiance** : confirmé
 - **Sprint** : 10 · **Dépend de** : aucun · **Débloque** : aucun
 - **Preuve d'origine** : SemanticCorpusQueryService.java:722-750 (summarize puis fileSymbol : reader.findFileSymbols(projectId, fileId, Integer.MAX_VALUE) puis boucle complète) ; InMemoryCodeKnowledgeStore.java:225-239 (copie triée de tous les symboles du fichier à chaque appel) ; tâche 1.4 non faite : openspec/changes/archive/2026-11-20-liberer-la-table-de-symboles-avec-sa-vue/tasks.md:14 ; sonde javac mémoire seule : 1 à 3 ms par document de gros fichier (500 à 5 000 symboles).
@@ -1200,8 +1262,8 @@
 
 **Les commentaires des deux compose affirment que minos-admin lance les providers, contrairement à SEC-0074 ; l'image admin embarque des toolchains et un scip-java hors verrou (risque R-13 assumé) qu'aucun service n'exécute**
 
-- **Statut au 06/12** : Fermé avec réserve · **Changement** : PR #750, aligner-les-compose-sur-l-absence-de-provider-en-docker (archivé)
-- **Historique** : Fermé avec réserve (17/11) → Fermé avec réserve (19/11) → Fermé avec réserve (20/11) → Fermé avec réserve (25/11) → Fermé avec réserve (27/11) → Fermé avec réserve (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12)
+- **Statut au 13/12** : Fermé avec réserve · **Changement** : PR #750, aligner-les-compose-sur-l-absence-de-provider-en-docker (archivé)
+- **Historique** : Fermé avec réserve (17/11) → Fermé avec réserve (19/11) → Fermé avec réserve (20/11) → Fermé avec réserve (25/11) → Fermé avec réserve (27/11) → Fermé avec réserve (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12) → Fermé avec réserve (13/12)
 - **Sévérité** : Faible · **Axes** : Dépendances · **Effort** : M · **Confiance** : probable
 - **Sprint** : 2 · **Dépend de** : aucun · **Débloque** : aucun
 - **Preuve d'origine** : docker/Dockerfile.mcp.release:73 `FROM eclipse-temurin:21.0.13_9-jdk-noble@sha256:... AS admin` ; docker/Dockerfile.mcp.release:257-262 « Coursier coordinates are immutable upstream inputs but their full transitive graph is not represented by a repository-owned lockfile » ; docker/Dockerfile.mcp.release:272-276 `cs bootstrap "org.scip-code:scip-java:${SCIP_JAVA_VERSION}" ... --standalone ... -o /usr/local/bin/scip-java` (aucun --force-version) ; minos-provider-scip/src/main/resources/com/minos/adapter/scip/runtime/scip-java-classpath.lock.json:5 `guava 33.6.0-jre (maven-core 3.9.16, guice 5.1.0) is affected; fixed in 33.7.2-jre` ; minos-provider-scip/src/main/resources/com/minos/adapter/scip/runtime/embedded-tools.json:231-240 entrée `scip-java-classpath` uniquement `windows-x64` (la veille scripts/quality/check-embedded-tools-advisories.py:116 lit ce verrou, pas l'image) ; docs/architecture/adr/SEC-0080-forcage-nominatif-d-une-dependance-du-verrou-de-scip-java.md:30 « le lanceur autonome de docker/Dockerfile.mcp.release, image qui n'exécute aucun provider » ; docs/architecture/adr/SEC-0074-java-non-indexable-depuis-windows-voie-wsl2.md:20 « Son plan d'administration (minos-admin) ne lance aucun provider » ; contradiction : docker/compose-mcp.connected.yaml:168 et docker/compose-mcp.prod.yaml:71 « Administration image: indexing and tools list/verify launch the providers and their toolchains »
@@ -1215,8 +1277,8 @@
 
 **`.gitattributes` n'épingle pas `eol=lf` pour les 13 scripts `*.sh` ni pour `mvnw` : sur le poste du mainteneur (core.autocrlf=true) ils sont extraits en CRLF et échouent sous bash (`set: pipefail\r: invalid option name`)**
 
-- **Statut au 06/12** : Fermé avec réserve · **Changement** : PR #737, build/epingler-fins-de-ligne-posix (OpenSpec epingler-les-fins-de-ligne-des-scripts-posix, archivé)
-- **Historique** : Fermé avec réserve (17/11) → Fermé avec réserve (19/11) → Fermé avec réserve (20/11) → Fermé avec réserve (25/11) → Fermé avec réserve (27/11) → Fermé avec réserve (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12)
+- **Statut au 13/12** : Fermé avec réserve · **Changement** : PR #737, build/epingler-fins-de-ligne-posix (OpenSpec epingler-les-fins-de-ligne-des-scripts-posix, archivé)
+- **Historique** : Fermé avec réserve (17/11) → Fermé avec réserve (19/11) → Fermé avec réserve (20/11) → Fermé avec réserve (25/11) → Fermé avec réserve (27/11) → Fermé avec réserve (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12) → Fermé avec réserve (13/12)
 - **Sévérité** : Faible · **Axes** : Dépendances · **Effort** : S · **Confiance** : confirmé
 - **Sprint** : 1 · **Dépend de** : aucun · **Débloque** : aucun
 - **Preuve d'origine** : .gitattributes:5-25 : seules les règles `*.ps1 text eol=crlf`, quelques golden/tsv/txt `eol=lf` et `minos-intellij/gradlew text eol=lf` (ligne 25, précédent MINOS-AUD-H09) ; aucune règle pour `*.sh` ni `mvnw` ; /home/claude/audit/work/gates.log : `ÉCHEC python scripts/deploy/test_cgroup_root_validation.py` et `ÉCHEC python scripts/dev/test_start_test_postgres.py` sur la première copie extraite avec autocrlf, message `scripts/dev/start-test-postgres.sh: line 16: set: pipefail\r: invalid option name` ; mêmes auto-tests verts sur la copie LF (`OK`, `OK (skipped=1)`) ; constat de l'orchestrateur : `git ls-files --eol` donne `i/lf w/crlf` pour scripts/dev/start-test-postgres.sh et mvnw dans la copie de travail du mainteneur ; docs/architecture/adr/SEC-0076-depot-maven-designe-en-lecture-seule-et-maven-hors-ligne.md:93 : `qualify-linux-offline-maven-index.sh` est rejoué sous WSL2 sur le poste
@@ -1229,23 +1291,22 @@
 
 **L'exception « Java 25 pour le candidat A » est devenue sans objet : `main` est en Java 21, mais deux workflows installent encore Temurin 25 et le gate la garde ouverte**
 
-- **Statut au 06/12** : Fermé · **Changement** : PR #851 (docs, 2026-11-28)
-- **Historique** : Fermé avec réserve (17/11) → Fermé avec réserve (19/11) → Fermé avec réserve (20/11) → Fermé avec réserve (25/11) → Fermé avec réserve (27/11) → Fermé (29/11) → Fermé (02/12) → Fermé (06/12)
+- **Statut au 13/12** : Fermé · **Changement** : PR #851 (docs, 2026-11-28)
+- **Historique** : Fermé avec réserve (17/11) → Fermé avec réserve (19/11) → Fermé avec réserve (20/11) → Fermé avec réserve (25/11) → Fermé avec réserve (27/11) → Fermé (29/11) → Fermé (02/12) → Fermé (06/12) → Fermé (13/12)
 - **Sévérité** : Faible · **Axes** : Dépendances · **Effort** : S · **Confiance** : confirmé
 - **Sprint** : 2 · **Dépend de** : aucun · **Débloque** : aucun
 - **Preuve d'origine** : .github/workflows/release-promotion-gate.yml:71-79 « Remove this step, and its entry in check-toolchain-baseline.py, once no candidate A is built for Java 25 » puis `java-version: '25'` ; .github/workflows/docker-upgrade-qualification.yml:59-63 idem ; scripts/quality/check-toolchain-baseline.py:105-112 « Empty this table (and remove the steps) when `main` is built for the current baseline » `PREVIOUS_JAVA = "25"` ; pom.xml:207 `<requireJavaVersion><version>[21,22)</version>` au HEAD de main (89be3fb4), et release-promotion-gate.yml:103 prend A = `github.event.pull_request.base.sha` (main)
 - **Impact** : Un JDK non utilisé est téléchargé à chaque PR ; la réserve d'AUD-DEP-01 reste ouverte alors que sa condition de levée est atteinte ; tant que la table n'est pas vidée, le gate tolère qu'un workflow réinstalle Java 25.
 - **Action** : Retirer les deux étapes, vider `PREVIOUS_JAVA_STEPS` (et la constante) dans check-toolchain-baseline.py et son auto-test, puis clore la réserve AUD-DEP-01 dans SUIVI.md. Si `docker-upgrade-qualification.yml` doit encore partir d'une release 1.2.0 en Java 25 en `workflow_dispatch`, le garder uniquement là, en le disant.
-- **Vérification (02/12)** : Aucun fichier Java, XML, Gradle, Dockerfile, compose ni workflow modifié entre b635b9bd et b64e8ff6 (diff -rq --strip-trailing-cr audit7/src audit8/src : seuls pom.xml <revision> et les fichiers de diff-names.txt diffèrent ; .github/ et docker/ identiques). Preuve : Aucun fichier Java, XML, Gradle, Dockerfile, compose ni workflow modifié entre b635b9bd et b64e8ff6 (diff -rq --strip-trailing-cr audit7/src audit8/src : seuls pom.xml <revision> et les fichiers de diff-names.txt diffèrent ; .github/ et docker/ identiques). Verdict du 29/11 inchangé ; 30/30 gates `run_gates.py --fast` rc=0 sur copie git-initialisée avec commit ; auto-tests check-workflow-pins (108), check-image-pins (33), check-ci-wiring (60), check-posix-script-eol (23 cas), check-jacoco (24 scénarios) OK.
-- **Réserve** : Non rejoué : Maven, Gradle et Docker absents ; la réserve du 29/11 est maintenue telle quelle. Réserve antérieure : Restes « Java 24 » hors audits : docs/developer/quality/code-audit-couverture.md:14,362 (relevé daté du 8/10), docs/developer/semantic-hybrid-intelligence.md:231 (runner M23, historique), docs/user/release-notes/1.0.1.md:60 (publié) : datés, acceptables.
+- **Vérification (13/12)** : check-toolchain-baseline HEAD rc=0 (java=21, 50 lieux en accord) ; aucun workflow n'est modifié hormis pr-ci.yml:205-210 (étapes de gate documentaire), aucune `java-version: '25'` réintroduite. Preuve : check-toolchain-baseline HEAD rc=0 (java=21, 50 lieux en accord) ; aucun workflow n'est modifié hormis pr-ci.yml:205-210 (étapes de gate documentaire), aucune `java-version: '25'` réintroduite.
 - **Origine** : AUD-DEP-01 (10/10), réserve « Exception Java 25 des workflows de qualification A → B » (SUIVI.md:407)
 
 ### AUD-DEP-05
 
 **Le jeton SonarCloud est dans l'environnement du build Maven du code de la PR (`./mvnw test-compile` + plugin sonar), schéma refusé pour le jeton Docker Hub par AUD-DEP-13**
 
-- **Statut au 06/12** : Fermé avec réserve · **Changement** : PR #812, sprint 10 (archivé 2026-11-24)
-- **Historique** : Partiel (17/11) → Partiel (19/11) → Partiel (20/11) → Fermé avec réserve (25/11) → Fermé avec réserve (27/11) → Fermé avec réserve (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12)
+- **Statut au 13/12** : Fermé avec réserve · **Changement** : PR #812, sprint 10 (archivé 2026-11-24)
+- **Historique** : Partiel (17/11) → Partiel (19/11) → Partiel (20/11) → Fermé avec réserve (25/11) → Fermé avec réserve (27/11) → Fermé avec réserve (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12) → Fermé avec réserve (13/12)
 - **Sévérité** : Faible · **Axes** : Dépendances · **Effort** : S · **Confiance** : confirmé
 - **Sprint** : 2 · **Dépend de** : aucun · **Débloque** : aucun
 - **Preuve d'origine** : .github/workflows/pr-ci.yml:544-547 `env: SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}` au niveau de l'étape ; pr-ci.yml:582-588 `./mvnw -B -ntp -DskipTests -Djacoco.skip=true test-compile org.sonarsource.scanner.maven:sonar-maven-plugin:5.1.0.4751:sonar` sur le checkout `github.event.pull_request.head.sha` (pr-ci.yml:518) ; pr-ci.yml:551-552 invite à ajouter SONAR_TOKEN aux secrets Dependabot
@@ -1259,8 +1320,8 @@
 
 **Suppression de `develop` : aucun déclencheur, gate ni Dependabot ne la référence encore, mais la documentation courante décrit toujours le ruleset « Protect main & develop » et des contrôles « vers main et develop »**
 
-- **Statut au 06/12** : Fermé · **Changement** : PR #851 et #852 (docs, 2026-11-28)
-- **Historique** : Fermé avec réserve (17/11) → Fermé avec réserve (19/11) → Fermé avec réserve (20/11) → Fermé avec réserve (25/11) → Fermé avec réserve (27/11) → Fermé (29/11) → Fermé (02/12) → Fermé (06/12)
+- **Statut au 13/12** : Fermé · **Changement** : PR #851 et #852 (docs, 2026-11-28)
+- **Historique** : Fermé avec réserve (17/11) → Fermé avec réserve (19/11) → Fermé avec réserve (20/11) → Fermé avec réserve (25/11) → Fermé avec réserve (27/11) → Fermé (29/11) → Fermé (02/12) → Fermé (06/12) → Fermé (13/12)
 - **Sévérité** : Faible · **Axes** : Dépendances · **Effort** : S · **Confiance** : confirmé
 - **Sprint** : 2 · **Dépend de** : aucun · **Débloque** : aucun
 - **Preuve d'origine** : Les 15 workflows ne déclarent que `branches: [main]` (relevé YAML de chaque `on:`) ; .github/dependabot.yml : 5 × `target-branch: "main"` ; .github/required-checks.json : rulesets « Protect main » et « Release promotion gate (main only) », `branches: ["main"]` ; occurrences restantes de `develop` dans scripts/ = fixtures d'auto-tests (test_check_ci_wiring.py:22-79, test_check_workflow_pins.py:28, test_check_single_execution.py:18, test_check_image_pins.py:48) et commentaires de mesure (check-jacoco.py:16) — sans effet ; dérive documentaire : docs/project/governance/STATUS.md:15 « (ruleset « Protect main & develop ») », docs/project/governance/ROADMAP.md:19 idem, docs/developer/quality/code-audit.md:179 « secret-scan.yml (sur chaque PR vers main et develop) », docs/developer/quality-gates.md:55 ; scripts/quality/verify-ruleset.py:51-55 apparie les rulesets GitHub par nom exact (« ruleset '…' does not exist on GitHub ») ; docs/architecture/risks/register.md:22 (R-25 « OPEN — bloque la promotion » develop → main, faute de runner self-hosted, alors que le gate tourne sur ubuntu-24.04 hébergé : .github/workflows/release-promotion-gate.yml:13)
@@ -1273,8 +1334,8 @@
 
 **Portée calculée de la qualification Docker (PR #751) : un renommage d'un fichier de production vers src/test/ ou docs/ déclare la PR « non concernée », et le check exigé passe sans qualification**
 
-- **Statut au 06/12** : Fermé · **Changement** : PR #767, compter-l-ancien-chemin-d-un-renommage-dans-la-portee (archivé)
-- **Historique** : Ouvert (17/11) → Fermé (19/11) → Fermé (20/11) → Fermé (25/11) → Fermé (27/11) → Fermé (29/11) → Fermé (02/12) → Fermé (06/12)
+- **Statut au 13/12** : Fermé · **Changement** : PR #767, compter-l-ancien-chemin-d-un-renommage-dans-la-portee (archivé)
+- **Historique** : Ouvert (17/11) → Fermé (19/11) → Fermé (20/11) → Fermé (25/11) → Fermé (27/11) → Fermé (29/11) → Fermé (02/12) → Fermé (06/12) → Fermé (13/12)
 - **Sévérité** : Faible · **Axes** : Dépendances, Sécurité · **Effort** : S · **Confiance** : confirmé
 - **Sprint** : 5 · **Dépend de** : aucun · **Débloque** : aucun
 - **Preuve d'origine** : scripts/ci/plugin-gate.py:58 `git diff --name-only <base>...<head>` (rename detection active par défaut : seul le nouveau chemin est listé), réutilisé par scripts/ci/docker-gate.py:105 ; docker-gate.py:42-51 exclut `^[^/]+/src/test/` et `docs/` ; reproduction dans /tmp/rn/repo : `git mv minos-engine/src/main/java/com/minos/store/Cache.java minos-engine/src/test/java/com/minos/store/Cache.java` -> `git diff --name-only` liste seulement le chemin src/test, et `docker-gate.scope('pull_request', B, H, root=/tmp/rn/repo)` -> False ; scripts/ci/test_docker_gate.py : aucun cas de renommage (grep renam -> 0), 26 tests OK
@@ -1288,22 +1349,22 @@
 
 **Aucun gate n'exige la somme SHA-256 des distributions Maven et Gradle : supprimer `distributionSha256Sum` d'un wrapper laisse tous les contrôles verts et le wrapper exécute alors sans vérifier**
 
-- **Statut au 06/12** : Fermé avec réserve · **Changement** : PR #826, sprint 11 (archivé 2026-11-26)
-- **Historique** : Ouvert (25/11) → Fermé avec réserve (27/11) → Fermé avec réserve (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12)
+- **Statut au 13/12** : Fermé avec réserve · **Changement** : PR #826, sprint 11 (archivé 2026-11-26)
+- **Historique** : Ouvert (25/11) → Fermé avec réserve (27/11) → Fermé avec réserve (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12) → Fermé avec réserve (13/12)
 - **Sévérité** : Faible · **Axes** : Dépendances · **Effort** : S · **Confiance** : confirmé
 - **Sprint** : 11 · **Dépend de** : aucun · **Débloque** : aucun
 - **Preuve d'origine** : .mvn/wrapper/maven-wrapper.properties:4 et minos-intellij/gradle/wrapper/gradle-wrapper.properties:3 portent la somme, mais check-toolchain-baseline.py:71,76 ne lit le wrapper Gradle que pour distributionUrl, et `distributionSha256Sum` n'apparaît dans scripts/ que dans une fixture (test_check_toolchain_baseline.py:22). Mutation : copie sans les deux lignes -> check-toolchain-baseline, check-tools-manifest, check-workflow-pins, check-image-pins, check-current-docs rc=0. mvnw:226-247 ne vérifie que `if [ -n "${distributionSha256Sum-}" ]` : harnais local (zip factice servi en http) -> somme correcte rc=0, somme altérée rc=1 « Failed to validate Maven distribution SHA-256 », somme absente rc=0 et le faux Maven s'exécute (STUB-MAVEN-EXECUTED). Le commentaire intellij-plugin.yml:73 ne couvre que gradle-wrapper.jar (setup-gradle), pas la distribution.
 - **Impact** : Une montée Dependabot ou manuelle (deux montées de wrapper dans la période : Maven 3.10.1 -> 3.10.2, Gradle 9.9.1 -> 9.9.2) qui retire ou casse la ligne n'est détectée par aucune CI : la distribution est téléchargée et exécutée sans empreinte (fail-open). Le contrôle repose sur la relecture humaine.
 - **Action** : Ajouter à check-toolchain-baseline.py (ou check-tools-manifest.py) une règle : chaque wrapper doit porter exactement une ligne `distributionSha256Sum=<64 hex>` ; test rouge dans l'auto-test existant. Optionnel : vérifier que l'URL du wrapper Maven reste sous https://repo.maven.apache.org/maven2/.
-- **Vérification (02/12)** : La réserve 1 du 29/11 (gate plus tolérant que mvnw sur `distributionSha256Sum =`, `:`, clé indentée) est levée par AUD-DEP-16 : ces trois formes donnent rc=1 sur .mvn/wrapper/maven-wrapper.properties au b64e8ff6 (rejoué), copie saine rc=0. Preuve : La réserve 1 du 29/11 (gate plus tolérant que mvnw sur `distributionSha256Sum =`, `:`, clé indentée) est levée par AUD-DEP-16 : ces trois formes donnent rc=1 sur .mvn/wrapper/maven-wrapper.properties au b64e8ff6 (rejoué), copie saine rc=0. Règle 13 de check-toolchain-baseline.py et les sommes (maven-wrapper.properties:4, gradle-wrapper.properties:3) inchangées.
-- **Réserve** : Non mesuré : sommes égales à celles des archives publiées (proxy 403 sur repo.maven.apache.org et services.gradle.org) ; mvnw.cmd (pas de pwsh) ; fail-open des wrappers hors CI inchangé ; l'URL avec `/../` passe encore (préfixe seul comparé).
+- **Vérification (13/12)** : Non-régression au passage à Gradle 9.9.3 : minos-intellij/gradle/wrapper/gradle-wrapper.properties:3-4 `distributionSha256Sum=4f2135b7…2b1e4b` (64 hex minuscules) et URL https gradle-9.9.3-bin.zip. Preuve : Non-régression au passage à Gradle 9.9.3 : minos-intellij/gradle/wrapper/gradle-wrapper.properties:3-4 `distributionSha256Sum=4f2135b7…2b1e4b` (64 hex minuscules) et URL https gradle-9.9.3-bin.zip. Sur copie : ligne de somme supprimée rc=1, somme en majuscules rc=1, somme de 63 caractères rc=1, URL 9.9.4 sans suivre TOOLCHAIN_POLICY/AGENTS rc=1.
+- **Réserve** : Authenticité de la somme 9.9.3 non vérifiée : services.gradle.org refusé par le proxy (HTTP 403). Réserve antérieure maintenue.
 
 ### AUD-DEP-10
 
 **Le contrôle d'empreinte de l'archive Maven de l'image n'est gardé que par des assertions textuelles faibles : `sha256sum -c - || true` passe tous les gates et l'archive altérée est décompressée**
 
-- **Statut au 06/12** : Fermé avec réserve · **Changement** : PR #827, sprint 11 (archivé 2026-11-26)
-- **Historique** : Ouvert (25/11) → Fermé avec réserve (27/11) → Fermé avec réserve (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12)
+- **Statut au 13/12** : Fermé avec réserve · **Changement** : PR #827, sprint 11 (archivé 2026-11-26)
+- **Historique** : Ouvert (25/11) → Fermé avec réserve (27/11) → Fermé avec réserve (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12) → Fermé avec réserve (13/12)
 - **Sévérité** : Faible · **Axes** : Dépendances · **Effort** : S · **Confiance** : confirmé
 - **Sprint** : 11 · **Dépend de** : aucun · **Débloque** : aucun
 - **Preuve d'origine** : docker/Dockerfile.mcp.release:174 `printf … "${MAVEN_ZIP_SHA256}" … | sha256sum -c -; \` suivi de `unzip` (:175). M29DockerAdministrationContractTest.java:161-168 n'assertent que la présence de l'ARG, de `${MAVEN_ZIP_SHA256}` et de `sha256sum -c -` (satisfait aussi par :186,194,202,211,247) ; la reprise ajoute des assertions sur `curl --continue-at - --retry` (:164-167) mais aucune sur l'ordre ni sur l'absence de `|| true`. check-tools-manifest ne lit que les ARG (test_check_tools_manifest.py:151). Harnais (bloc RUN extrait, faux curl) : copie saine -> archive saine rc=0, 1er miroir en échec puis 2e rc=0, archive altérée rc=1 sans unzip, aucun miroir rc=1 (fail-closed, aucune variable d'environnement n'intervient) ; copie avec `|| true` -> archive altérée rc=0 et unzip exécuté ; gates Python rc=0 et assertions 161-168 émulées toutes vraies (le test Java lui-même n'a pas été exécuté).
@@ -1316,64 +1377,63 @@
 
 **Deux pièges récurrents des PR Dependabot ne sont écrits que dans la mémoire d'agent, ni dans le skill minos-dependency-update ni dans un gate : instantané apt au moins aussi récent que l'image, mvnw.cmd en LF dans l'index**
 
-- **Statut au 06/12** : Fermé avec réserve · **Changement** : PR #828, sprint 11 (archivé 2026-11-26)
-- **Historique** : Ouvert (25/11) → Fermé avec réserve (27/11) → Fermé avec réserve (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12)
+- **Statut au 13/12** : Fermé avec réserve · **Changement** : PR #828, sprint 11 (archivé 2026-11-26)
+- **Historique** : Ouvert (25/11) → Fermé avec réserve (27/11) → Fermé avec réserve (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12) → Fermé avec réserve (13/12)
 - **Sévérité** : Faible · **Axes** : Dépendances · **Effort** : S · **Confiance** : confirmé
 - **Sprint** : 11 · **Dépend de** : aucun · **Débloque** : aucun
 - **Preuve d'origine** : .claude/agent-memory/archgate-developer/project_audit_2026_11_15_clos.md:46-49 : « relever l'instantané apt UBUNTU_APT_SNAPSHOT … avec chaque image Temurin » et « remettre mvnw.cmd en LF quand Dependabot le réécrit en CRLF ». grep 'snapshot|instantané|mvnw.cmd' dans .claude/skills/minos-dependency-update/SKILL.md : 0 occurrence ; l'étape 5 ne parle que de gradlew.bat. Mutation : UBUNTU_APT_SNAPSHOT ramené à 20261003T000000Z (Dockerfile.mcp.release:79) -> check-image-pins, check-tools-manifest, check-current-docs rc=0 (seul M29…Test.java:151, qui fige la date exacte, divergerait, et il ne compare pas à la date de l'image) ; mvnw.cmd `i/crlf` dans l'index -> check-posix-script-eol rc=0 (il ne regarde que *.sh, mvnw et les shebangs, check-posix-script-eol.py, fonctions shebang_scripts et sélection des `.sh`). Les commits « avancer l'instantané apt au 2026-11-20 » et « garder mvnw.cmd en fins de ligne LF » montrent que les deux pièges se sont produits dans la période.
 - **Impact** : Chaque PR Dependabot Docker ou Maven-wrapper risque de ne casser que tard (installation apt de l'image, candidat Windows) ; le savoir tient à une mémoire locale non versionnée avec le code.
 - **Action** : Ajouter ces deux points au skill minos-dependency-update (étapes 4 et 5). Optionnel : gate comparant UBUNTU_APT_SNAPSHOT à la date de l'image (non mesurable hors ligne) et i/lf de mvnw.cmd dans check-posix-script-eol.
-- **Vérification (02/12)** : La réserve du 29/11 (retirer `eol=crlf` de .gitattributes:36 → rc=0) est levée : retrait, `binary`, `text`, `eol=lf` donnent rc=1 sur check-posix-script-eol.py (voir AUD-DEP-18). Preuve : La réserve du 29/11 (retirer `eol=crlf` de .gitattributes:36 → rc=0) est levée : retrait, `binary`, `text`, `eol=lf` donnent rc=1 sur check-posix-script-eol.py (voir AUD-DEP-18). Le skill .claude/skills/minos-dependency-update/SKILL.md n'a pas changé.
-- **Réserve** : Application du skill à une vraie PR Dependabot (tâche 3.3) non constatée ; instantané apt toujours à la charge du skill (aucun gate ne compare les deux dates).
+- **Vérification (13/12)** : docker/Dockerfile.mcp.release:79 `UBUNTU_APT_SNAPSHOT=20261121T000000Z` (20261120 au 06/12), docs/user/docker-runtime.md:165 suit, M29DockerAdministrationContractTest.java:151 modifié pour la même date : c'est la seule raison du changement du test (assertion littérale sur la date de l'instantané). Preuve : docker/Dockerfile.mcp.release:79 `UBUNTU_APT_SNAPSHOT=20261121T000000Z` (20261120 au 06/12), docs/user/docker-runtime.md:165 suit, M29DockerAdministrationContractTest.java:151 modifié pour la même date : c'est la seule raison du changement du test (assertion littérale sur la date de l'instantané).
+- **Réserve** : Aucun gate Python ne garde l'instantané : sur copie, date changée en 20261122 ou remplacée par `latest`, run_gates --fast reste 32/32 ; seul le test Java M29 (non exécuté ici) l'arrête. Conforme à la retenue écrite (SUIVI.md:194, instantané laissé au skill).
 
 ### AUD-DEP-12
 
 **La documentation courante dit « wrapper Maven 3.10.0 » alors que le wrapper est en 3.10.2**
 
-- **Statut au 06/12** : Fermé avec réserve · **Changement** : PR #833 et #851 (2026-11-28)
-- **Historique** : Ouvert (25/11) → Fermé avec réserve (27/11) → Fermé avec réserve (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12)
+- **Statut au 13/12** : Fermé avec réserve · **Changement** : PR #833 et #851 (2026-11-28)
+- **Historique** : Ouvert (25/11) → Fermé avec réserve (27/11) → Fermé avec réserve (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12) → Fermé avec réserve (13/12)
 - **Sévérité** : Faible · **Axes** : Dépendances · **Effort** : S · **Confiance** : confirmé
 - **Sprint** : 11 · **Dépend de** : aucun · **Débloque** : aucun
 - **Preuve d'origine** : .mvn/wrapper/maven-wrapper.properties:3 `apache-maven-3.10.2` ; docs/project/governance/STATUS.md:303 et ROADMAP.md:131 « Maven 3.10.0 avec checksum », docs/developer/quality/code-audit.md:23 « wrapper du dépôt (3.10.0 … ) », docs/user/docker-runtime.md:166 « le Maven Wrapper, qui pointe sur Maven 3.10.0 », ADR GEN-0077:113 « le wrapper télécharge Maven 3.10.0 » avec la preuve `maven-wrapper.properties:3` ; code-audit-couverture.md:15. check-current-docs.py rc=0 : aucun gate ne lie ces mentions au wrapper (dérive déjà présente à 3.10.1 au 20/11, aggravée par la montée du 3.10.2).
 - **Impact** : Documentation inexacte sur la version réellement exécutée par `mvnw` ; la baseline `[3.9,4.0)` est, elle, inchangée et cohérente (pom.xml:208, AGENTS.md:15). Risque de confusion lors d'une analyse d'incident ou d'avis de sécurité.
 - **Action** : Écrire « wrapper Maven 3.10.x » (ou renvoyer à maven-wrapper.properties) dans STATUS, ROADMAP, code-audit.md, docker-runtime.md ; ne pas modifier l'ADR GEN-0077 (historique) sans note.
-- **Vérification (02/12)** : Wrapper Maven 3.10.2 (.mvn/wrapper/maven-wrapper.properties:3) ; documents modifiés par #859/#860 (README.md, STATUS.md, docs/user/*) ne citent pas 3.10.0 (grep -rIn 3.10.0 README.md docs/user docs/project/governance docs/developer/*.md : 0 ligne). Preuve : Wrapper Maven 3.10.2 (.mvn/wrapper/maven-wrapper.properties:3) ; documents modifiés par #859/#860 (README.md, STATUS.md, docs/user/*) ne citent pas 3.10.0 (grep -rIn 3.10.0 README.md docs/user docs/project/governance docs/developer/*.md : 0 ligne). Aucun changement sur code-audit-couverture.md.
-- **Réserve** : code-audit-couverture.md:15 et :362 (« 3.10.0 ») et GEN-0077:114 restent hors liste fermée de la règle 14, comme au 29/11 ; non re-mesurés ligne à ligne.
+- **Vérification (13/12)** : Règle 14 (mentions de Maven, check-toolchain-baseline.py:661-668) inchangée depuis le 06/12 ; gate rc=0. Preuve : Règle 14 (mentions de Maven, check-toolchain-baseline.py:661-668) inchangée depuis le 06/12 ; gate rc=0.
+- **Réserve** : Réserve antérieure (formes non lues de la règle 14) non retravaillée : la règle 15 a été durcie, pas la 14.
 
 ### AUD-DEP-16
 
 **Le gate des wrappers accepte des formes de clé que mvnw ignore : `distributionSha256Sum =`, `:` ou clé indentée laissent mvnw sans vérification**
 
-- **Statut au 06/12** : Fermé · **Changement** : PR #833, sprint 12 (archivé 2026-11-28)
-- **Historique** : Ouvert (27/11) → Fermé (29/11) → Fermé (02/12) → Fermé (06/12)
+- **Statut au 13/12** : Fermé · **Changement** : PR #833, sprint 12 (archivé 2026-11-28)
+- **Historique** : Ouvert (27/11) → Fermé (29/11) → Fermé (02/12) → Fermé (06/12) → Fermé (13/12)
 - **Sévérité** : Faible · **Axes** : Dépendances · **Effort** : S · **Confiance** : confirmé (un vérificateur)
 - **Sprint** : 12 · **Dépend de** : aucun · **Débloque** : aucun
 - **Preuve d'origine** : scripts/quality/check-toolchain-baseline.py:396 (PROPERTY = ^\s*key\s*[=:]\s*value) et :401-410 acceptent ces formes (rc=0 rejoué sur copie) ; mvnw:113-117 lit `while IFS="=" read -r key value` + `case distributionSha256Sum)` : la clé `distributionSha256Sum ` (espace), `distributionSha256Sum:...` ou `  distributionSha256Sum` ne correspond pas (rejoué : sum=[<unset>]), donc mvnw:226 `if [ -n "${distributionSha256Sum-}" ]` saute le contrôle. Auto-test sans cas pour ces formes.
 - **Impact** : Une PR (ou une édition Dependabot/IDE) qui reformate la ligne passe « Static invariants » alors que mvnw (Linux CI, poste) exécute l'archive Maven non vérifiée : le fail-open d'AUD-DEP-09 renaît derrière un gate vert. Risque faible (modification volontaire ou formatage rare) mais c'est exactement la classe que la règle 13 prétend fermer.
 - **Action** : Aligner properties_of() sur l'analyseur de mvnw pour distributionUrl et distributionSha256Sum : exiger `^(key)=value$` sans espace ni `:` ni indentation (clé exacte avant le premier `=`), avec cas d'auto-test `Sum =`, `Sum:`, clé indentée ; ne garder la tolérance `\:` que pour gradle-wrapper.properties (analyseur Java Properties).
-- **Vérification (02/12)** : scripts/quality/check-toolchain-baseline.py:406 (MVNW_KEY), :424-441 relus au b64e8ff6, fichier inchangé depuis le 29/11. Preuve : scripts/quality/check-toolchain-baseline.py:406 (MVNW_KEY), :424-441 relus au b64e8ff6, fichier inchangé depuis le 29/11. Rouge rejoué sur copie : `distributionSha256Sum =<somme>`, clé indentée et `distributionSha256Sum:<somme>` dans .mvn/wrapper/maven-wrapper.properties:4 donnent rc=1 (« must start with `distributionSha256Sum=` … mvnw splits the line on `=` alone ») ; copie saine rc=0 (gradle=9.9.2, java=21, 43 lieux). test_check_toolchain_baseline.py : 79 cas OK.
-- **Réserve** : Le même espace avant `=` dans gradle-wrapper.properties reste vert (rc=0) : correct, Gradle lit un java.util.Properties. mvnw lui-même non rejoué (pas de réseau ni de ./mvnw complet).
+- **Vérification (13/12)** : Règle 13 inchangée hors règles 11/15 ; formes de clé rejouées au HEAD via les mutations ci-dessus (rc=1) et auto-test 116/116 OK. Preuve : Règle 13 inchangée hors règles 11/15 ; formes de clé rejouées au HEAD via les mutations ci-dessus (rc=1) et auto-test 116/116 OK.
 
 ### AUD-DEP-17
 
 **Gate des outils livrés : un contrôle d'empreinte placé après `tar` (nom relatif après `cd /tmp`) ou portant sur un autre fichier reste vert**
 
-- **Statut au 06/12** : Fermé avec réserve · **Changement** : PR #833, sprint 12 (archivé 2026-11-28)
-- **Historique** : Ouvert (27/11) → Fermé avec réserve (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12)
+- **Statut au 13/12** : Fermé avec réserve · **Changement** : PR #833, sprint 12 (archivé 2026-11-28)
+- **Historique** : Ouvert (27/11) → Fermé avec réserve (29/11) → Fermé avec réserve (02/12) → Fermé avec réserve (06/12) → Fermé avec réserve (13/12)
 - **Sévérité** : Faible · **Axes** : Dépendances · **Effort** : S · **Confiance** : confirmé
 - **Sprint** : 12 · **Dépend de** : aucun · **Débloque** : aucun
 - **Preuve d'origine** : Rejeu : dans docker/Dockerfile.mcp.release:183-190 (RUN Node : curl -> `cd /tmp` -> `tar -xJf "${node_archive}"`), déplacer la ligne `printf ... "${NODE_LINUX_SHA256}" "/tmp/${node_archive}" | sha256sum -c -` après le tar donne check-tools-manifest.py rc=0 (verified archives=6) : names() (:389-391) cherche `/tmp/${node_archive}` et ne voit pas `${node_archive}`. Un contrôle sur `/tmp/other.gz` (Coursier) ou `/tmp/nothing.zip` (Maven) donne aussi rc=0 (limite écrite dans la docstring). Le Dockerfile actuel est correct (contrôle avant usage, :186). | Recoupé par un second vérificateur : `check-tools-manifest.py:353-357` (`DISARMING`, motif `\bset\s+\+[A-Za-z]*e`) ; mutation sur copie de `docker/Dockerfile.mcp.release` : `RUN set -eux; set +o errexit; …` devant le contrôle Maven -> `check-tools-manifest.py` rc=0 ; `set +e`, `trap`, `|| true`, `|| :`, `|| exit 0`, `set -ux` rc=1.
 - **Impact** : Le contrôle déplacé après usage (le cas AUD-DEP-10 « contrôle après unzip ») n'est refusé que pour les ARG dont l'usage cite le chemin absolu ; l'archive Node serait extraite avant vérification sans que le gate rougisse. M29DockerAdministrationContractTest.java:168 ne rattrape rien (simple contains).
 - **Action** : Dans use_before_check_failures, comparer aussi le nom de base du fichier (basename du token, variable shell comprise) et refuser tout `cd` avant le contrôle ; exiger que le fichier du contrôle soit celui écrit par le `curl -o` du même RUN. Ajouter les cas tar relatif et fichier différent à ArchiveCheckTest.
-- **Vérification (02/12)** : scripts/quality/check-tools-manifest.py (DISARMING, names_base_name, downloaded_file_failures, use_before_check_failures) inchangé ; docker/Dockerfile.mcp.release:183-189 identique. Preuve : scripts/quality/check-tools-manifest.py (DISARMING, names_base_name, downloaded_file_failures, use_before_check_failures) inchangé ; docker/Dockerfile.mcp.release:183-189 identique. Rouge rejoué sur copie : contrôle Node déplacé après `tar` (chemin absolu, puis nom relatif après cd /tmp) rc=1 (« is used before the check of ARG NODE_LINUX_SHA256 » / « reads ${node_archive}, which no curl -o writes »), `|| true` rc=1, `set -ux` sans -e rc=1, contrôle sur /tmp/other.gz rc=1 ; copie saine rc=0 (components=11, verified archives=6). test_check_tools_manifest.py : 74 cas OK.
-- **Réserve** : Reste vert : contrôle placé après `tar -xJf node-v*.tar.xz` (glob) rc=0 rejoué ; le gate ne prouve pas que le fichier vérifié est celui qui est utilisé ensuite (limite déclarée). Aucun Dockerfile actuel n'est dans ces formes.
+- **Vérification (13/12)** : check-tools-manifest rc=0 (11 composants, 6 archives vérifiées), auto-test 74 OK ; Dockerfile.mcp.release ne change que :4 (digest dotnet/sdk) et :79 (instantané). Preuve : check-tools-manifest rc=0 (11 composants, 6 archives vérifiées), auto-test 74 OK ; Dockerfile.mcp.release ne change que :4 (digest dotnet/sdk) et :79 (instantané).
+- **Réserve** : Réserve antérieure maintenue, code du gate inchangé.
 
 ### AUD-DEP-18
 
 **Le pin `eol=crlf` de .gitattributes:36 n'est pas lui-même gardé : le retirer neutralise la règle i/lf des .cmd**
 
-- **Statut au 06/12** : Fermé · **Changement** : PR #833, sprint 12 (archivé 2026-11-28)
-- **Historique** : Ouvert (27/11) → Fermé (29/11) → Fermé (02/12) → Fermé (06/12)
+- **Statut au 13/12** : Fermé · **Changement** : PR #833, sprint 12 (archivé 2026-11-28)
+- **Historique** : Ouvert (27/11) → Fermé (29/11) → Fermé (02/12) → Fermé (06/12) → Fermé (13/12)
 - **Sévérité** : Faible · **Axes** : Dépendances · **Effort** : S · **Confiance** : confirmé (un vérificateur)
 - **Sprint** : 12 · **Dépend de** : aucun · **Débloque** : aucun
 - **Preuve d'origine** : check-posix-script-eol.py:130-133 (pinned_eol_files) ne retient que les fichiers dont l'attribut résolu contient eol=lf/eol=crlf. Rejeu : `*.cmd text` ou `*.cmd binary` à la place de `*.cmd text eol=crlf` avec mvnw.cmd en i/crlf : rc=0, compteur 159 -> 157, aucun message ; le test « CRLF file without eol attribute » de l'auto-test fige ce comportement.
@@ -1386,14 +1446,15 @@
 
 **La règle 11 de check-toolchain-baseline ne compare pas la version d'un greffon Gradle déclaré (plugins { id(...) version }) au buildscript-gradle.lockfile ni ne vérifie que ses sommes existent**
 
-- **Statut au 06/12** : Ouvert · **nouveau 06/12**
-- **Historique** : Ouvert (06/12)
+- **Statut au 13/12** : Fermé avec réserve · **Changement** : PR #880 (règle 11 : greffons comparés au verrou), archivé le 2026-12-12
+- **Historique** : Ouvert (06/12) → Fermé avec réserve (13/12)
 - **Sévérité** : Faible · **Axes** : Dépendances · **Effort** : S · **Confiance** : confirmé (un vérificateur)
 - **Sprint** : 15 · **Dépend de** : aucun · **Débloque** : aucun
 - **Preuve d'origine** : scripts/quality/check-toolchain-baseline.py:394-403 : DECLARED_DEPENDENCY ne lit que les dépendances `implementation("g:a:v")` et les compare à PLUGIN_LOCK (gradle.lockfile) ; PLUGIN_BUILDSCRIPT_LOCK n'est lu que pour son existence (l.372-375). Mutations rejouées sur copie : minos-intellij/build.gradle.kts `com.github.spotbugs` 6.5.15 -> 6.5.13 : rc=0 ; buildscript-gradle.lockfile 6.5.15 -> 6.5.13 : rc=0 ; retrait des sommes du composant spotbugs-gradle-plugin 6.5.15 de gradle/verification-metadata.xml : rc=0. Les sommes 6.5.12 et 6.5.13 restent dans verification-metadata.xml:218-280 à côté de 6.5.15 (la procédure supply-chain.md « Montée » étape 4 demande de relire toute somme superflue).
 - **Impact** : Une montée Dependabot partielle d'un greffon (déclaration sans verrou, ou verrou sans sommes) n'est arrêtée que par le build Gradle du plugin IntelliJ à la CI ; le gate local `check-toolchain-baseline` affiche SUCCESS alors que la déclaration et le verrou divergent, et les anciennes sommes laissées en place continuent d'autoriser la version abandonnée. Aucune exploitation constatée : la PR de la montée courante est cohérente (3 fichiers à 6.5.15).
 - **Action** : Étendre la règle 11 aux `id("…") version "…"` du bloc plugins et au buildscript-gradle.lockfile (déclaration = verrou), exiger au moins une somme SHA-256 par coordonnée du buildscript lock, et retirer les sommes 6.5.12/6.5.13 devenues sans objet.
-- **Vérification (06/12)** : Constat ouvert le 06/12. Preuve : 
+- **Vérification (13/12)** : scripts/quality/check-toolchain-baseline.py:51-56 (règle 11 étendue) et :472-523 (check_gradle_plugins, unsummed_failures) comparent chaque `id(...) version` / `kotlin(...)` des blocs plugins de build.gradle.kts ET settings.gradle.kts au marqueur `<id>:<id>.gradle.plugin` de buildscript-gradle.lockfile, refusent toute autre forme (alias, variable, greffon tiers sans version) et exigent une somme SHA-256 par coordonnée du verrou. Preuve : scripts/quality/check-toolchain-baseline.py:51-56 (règle 11 étendue) et :472-523 (check_gradle_plugins, unsummed_failures) comparent chaque `id(...) version` / `kotlin(...)` des blocs plugins de build.gradle.kts ET settings.gradle.kts au marqueur `<id>:<id>.gradle.plugin` de buildscript-gradle.lockfile, refusent toute autre forme (alias, variable, greffon tiers sans version) et exigent une somme SHA-256 par coordonnée du verrou. Rejoué sur copie : HEAD rc=0 ; build.gradle.kts:32 spotbugs 6.5.15->6.5.13 rc=1 ; verrou 6.5.15->6.5.13 rc=1 ; somme du marqueur ou du module snom 6.5.15 retirée rc=1 ; `id("info.solidsoft.pitest")` sans version, `alias(libs.plugins.pitest)`, `version pitestVersion` rc=1 ; greffon ajouté dans settings.gradle.kts non verrouillé rc=1. Les sommes SpotBugs 6.5.12/6.5.13 ont disparu de minos-intellij/gradle/verification-metadata.xml (diff avec bf4ecbb0). Auto-test : 116 cas (88 au 06/12), OK ; 12 mutants du gate, 0 survivant.
+- **Réserve** : Une somme d'une version abandonnée réintroduite (composant spotbugs-gradle-plugin 6.5.13 ajouté) reste verte, limite écrite dans la docstring (:66-67 « does not refuse a sum that no lock uses any more »). Même catégorie toujours présente au HEAD : verification-metadata.xml:1308-1315 et :1324-1328 gardent le JAR et le marqueur de intellij-platform-gradle-plugin 2.20.0 à côté de 2.20.1 (déclaré build.gradle.kts:28), alors que l'action du constat demandait de retirer les sommes devenues sans objet ; seules celles de SpotBugs l'ont été. Le gate ne lit pas `classpath("g:a:v")` du bloc buildscript (déclaré).
 
 ## Info
 
@@ -1401,8 +1462,8 @@
 
 **minos-explorer (nouveau) : la frontière HTTP locale tient — liaison loopback, Host/Origin/Sec-Fetch-Site, jeton 256 bits comparé en temps constant, CSP stricte, front sans innerHTML**
 
-- **Statut au 06/12** : Info · **Changement** : PR #781 (codes d'erreur fermés, libellés français), #788
-- **Historique** : Info (17/11) → Info (19/11) → Info (20/11) → Info (25/11) → Info (27/11) → Info (29/11) → Info (02/12) → Info (06/12)
+- **Statut au 13/12** : Info · **Changement** : PR #781 (codes d'erreur fermés, libellés français), #788
+- **Historique** : Info (17/11) → Info (19/11) → Info (20/11) → Info (25/11) → Info (27/11) → Info (29/11) → Info (02/12) → Info (06/12) → Info (13/12)
 - **Sévérité** : Info · **Axes** : Sécurité · **Effort** : S · **Confiance** : confirmé
 - **Sprint** : hors sprint (Info) · **Dépend de** : aucun · **Débloque** : aucun
 - **Preuve d'origine** : ListeningPolicy.java:54-66,69-80 (127.0.0.1 et ::1 ; 0.0.0.0 seulement si variable interne + MINOS_RUNTIME_LOCATION=docker + marqueur de conteneur) ; RequestGuard.java:161-181 (Host exact parmi 3 noms avec port -> anti DNS rebinding ; Origin exact ; Sec-Fetch-Site cross-site refusé hors lecture de page ; jeton exigé pour /api/) ; SessionToken.java:32-51 (SecureRandom 32 octets, MessageDigest.isEqual, toString masqué) ; ExplorerServer.java:51-53,338-347 (CSP default-src 'none', frame-ancestors 'none', nosniff, no-store, no-referrer, CORP/COOP ; aucun en-tête CORS) ; :175-177 (jeton en fragment d'URL) ; :44,300-307 (corps borné 512 Kio) ; JsonObjectReader.java:13-14 (objet plat, 16 membres) ; WebResources.java:410-432 (ensemble fermé de ressources) ; app.js:2,5-11,59-66,80-84 (textContent uniquement, regex stricte du jeton, sessionStorage, credentials omit) ; ExplorerSession.java:71-74 (refus en mode équipe) ; LocalSourceReader.java:212-256 (source lue via ConfinedFileOpener depuis le fileId de l'index, jamais de la requête)
@@ -1415,8 +1476,8 @@
 
 **Mode conteneur de minos-explorer : port joignable par les autres conteneurs des réseaux minos-runtime/minos-explorer-ingress et sortie réseau ouverte — limites documentées, le jeton reste la barrière**
 
-- **Statut au 06/12** : Info · **Changement** : PR #777 (taille du scratch PostgreSQL paramétrable), Dependabot pgvector
-- **Historique** : Info (17/11) → Info (19/11) → Info (20/11) → Info (25/11) → Info (27/11) → Info (29/11) → Info (02/12) → Info (06/12)
+- **Statut au 13/12** : Info · **Changement** : PR #777 (taille du scratch PostgreSQL paramétrable), Dependabot pgvector
+- **Historique** : Info (17/11) → Info (19/11) → Info (20/11) → Info (25/11) → Info (27/11) → Info (29/11) → Info (02/12) → Info (06/12) → Info (13/12)
 - **Sévérité** : Info · **Axes** : Sécurité · **Effort** : S · **Confiance** : confirmé
 - **Sprint** : hors sprint (Info) · **Dépend de** : aucun · **Débloque** : aucun
 - **Preuve d'origine** : docker/compose-mcp.connected.yaml:129 (MINOS_EXPLORER_CONTAINER_LISTEN: enabled), :145 (networks), :148-149 (publication 127.0.0.1 hôte seulement), :543-549 (réseau ingress non interne) ; docs/user/docker-runtime.md:385-395 (« Sortie réseau non coupée », « Autres conteneurs ») ; docs/architecture/adr/ARCH-0082-surface-http-locale-optionnelle-de-consultation.md:29,46
@@ -1429,8 +1490,8 @@
 
 **Voie WSL2 (nouvelle) : environnement en liste d'autorisation, wsl.exe absolu, scope systemd, sortie bornée, provider sous bac à sable Linux et artefact revérifié par empreinte**
 
-- **Statut au 06/12** : Info · **Changement** : PR #772 (AUD-PERF-07 : empreinte de provenance réutilisée, copie hachée au vol)
-- **Historique** : Info (17/11) → Info (19/11) → Info (20/11) → Info (25/11) → Info (27/11) → Info (29/11) → Info (02/12) → Info (06/12)
+- **Statut au 13/12** : Info · **Changement** : PR #772 (AUD-PERF-07 : empreinte de provenance réutilisée, copie hachée au vol)
+- **Historique** : Info (17/11) → Info (19/11) → Info (20/11) → Info (25/11) → Info (27/11) → Info (29/11) → Info (02/12) → Info (06/12) → Info (13/12)
 - **Sévérité** : Info · **Axes** : Sécurité · **Effort** : S · **Confiance** : confirmé
 - **Sprint** : hors sprint (Info) · **Dépend de** : aucun · **Débloque** : aucun
 - **Preuve d'origine** : minos-runtime-local/src/main/java/com/minos/runtime/local/wsl/WslCommandEnvironment.java:25-43 (6 clés, PATH=System32, WSLENV vide, passage par sanitize) ; ProcessWslCommandRunner.java:33-37,80-92 (exécutable absolu, stderr écarté, stdout ≤ 1 Mio) ; WslIndexWorker.java:84-91 (nom de distribution validé), :149-151 (DENY exigé), :198-203 (commande sans shell) ; WslLinuxWorker.java:129-133 (refus sans sandbox cgroup délégué) ; WslIndexerExecutor.java:79-83,119-157 (bundle accepté par le magasin vérifié, provenance, copie privée et SHA-256 recontrôlé). Réserve : WslIndexWorker.java:200 lance `java` résolu par le PATH de la distribution, qui est la frontière de confiance de SEC-0079.
@@ -1443,8 +1504,8 @@
 
 **SQL : aucune concaténation de valeur ; toutes les requêtes sont paramétrées et les identifiants de schéma passent par enquoteIdentifier / format('%I')**
 
-- **Statut au 06/12** : Info · **Changement** : PR #769 (AUD-PERF-05 : relecture conditionnée au snapshot réservé)
-- **Historique** : Info (17/11) → Info (19/11) → Info (20/11) → Info (25/11) → Info (27/11) → Info (29/11) → Info (02/12) → Info (06/12)
+- **Statut au 13/12** : Info · **Changement** : PR #769 (AUD-PERF-05 : relecture conditionnée au snapshot réservé)
+- **Historique** : Info (17/11) → Info (19/11) → Info (20/11) → Info (25/11) → Info (27/11) → Info (29/11) → Info (02/12) → Info (06/12) → Info (13/12)
 - **Sévérité** : Info · **Axes** : Sécurité · **Effort** : S · **Confiance** : confirmé
 - **Sprint** : hors sprint (Info) · **Dépend de** : aucun · **Débloque** : aucun
 - **Preuve d'origine** : rg 'createStatement|execute(Query|Update)?("..."+' -> une seule occurrence hors pooling : minos-storage/src/main/java/com/minos/storage/postgresql/support/PostgresSchemaMigrator.java:21-50 (enquoteIdentifier, set_config paramétré, `format('CREATE SCHEMA IF NOT EXISTS %I', ...)`) ; rg sur concaténations '"...WHERE/FROM/VALUES..." + var' dans storage/application/engine -> aucune ; PostgresStorageRetentionService.java:45-66 (blocs de texte + setObject/setInt)
@@ -1457,8 +1518,8 @@
 
 **Inspection pgAdmin : rôle minos_inspect en lecture seule par privilèges (liste fermée de tables, projects sans root_value), secrets en fichiers, port publié sur la boucle locale**
 
-- **Statut au 06/12** : Info · **Changement** : PR #777 (mcp-lifecycle.ps1 : validation de MINOS_MCP_SCRATCH_SIZE)
-- **Historique** : Info (17/11) → Info (19/11) → Info (20/11) → Info (25/11) → Info (27/11) → Info (29/11) → Info (02/12) → Info (06/12)
+- **Statut au 13/12** : Info · **Changement** : PR #777 (mcp-lifecycle.ps1 : validation de MINOS_MCP_SCRATCH_SIZE)
+- **Historique** : Info (17/11) → Info (19/11) → Info (20/11) → Info (25/11) → Info (27/11) → Info (29/11) → Info (02/12) → Info (06/12) → Info (13/12)
 - **Sévérité** : Info · **Axes** : Sécurité · **Effort** : S · **Confiance** : confirmé
 - **Sprint** : hors sprint (Info) · **Dépend de** : aucun · **Débloque** : aucun
 - **Preuve d'origine** : docker/scripts/mcp-lifecycle.ps1:780-842 (REVOKE ALL puis GRANT SELECT sur 5 tables + colonnes de projects ; NOSUPERUSER, CONNECTION LIMIT 8 ; refus si membre d'un autre rôle ou propriétaire d'objet) ; docker/compose-mcp.connected.yaml:488-518 (mots de passe par *_FILE en bind lecture seule, `127.0.0.1:${MINOS_PGADMIN_PORT}:8080`, cap_drop ALL, read_only)
@@ -1471,8 +1532,8 @@
 
 **Hygiène de base toujours solide et mesurée : 0 TODO/FIXME, 0 printStackTrace, 41 catch vides tous commentés, 0 cast générique ni type brut, duplication Java inférieure à 1 %, 13 méthodes de plus de 80 lignes (16 au 10/10), gates qualité verts**
 
-- **Statut au 06/12** : Info · **Changement** : PR #784 (codec découpé), #786, rejeu des comptages
-- **Historique** : Info (17/11) → Info (19/11) → Info (20/11) → Info (25/11) → Info (27/11) → Info (29/11) → Info (02/12) → Info (06/12)
+- **Statut au 13/12** : Info · **Changement** : PR #784 (codec découpé), #786, rejeu des comptages
+- **Historique** : Info (17/11) → Info (19/11) → Info (20/11) → Info (25/11) → Info (27/11) → Info (29/11) → Info (02/12) → Info (06/12) → Info (13/12)
 - **Sévérité** : Info · **Axes** : Qualité · **Effort** : S · **Confiance** : confirmé
 - **Sprint** : hors sprint (Info) · **Dépend de** : aucun · **Débloque** : aucun
 - **Preuve d'origine** : Commandes listées. TODO|FIXME|XXX|HACK hors tests -> 0 ; printStackTrace -> 0 ; @SuppressWarnings en production -> 4, tous ("deprecation") ; NOSONAR Java -> 4 lignes, toutes nominatives (DistributedArtifactBundleStore.java:199, ScipSymbolSnapshotImporter.java:169, ProjectGitQuery.java:24,26) ; catch vides : 41, chacun avec un commentaire de justification (38 au 10/10, par ex. PostgresConnectionFactory.java:582, LinuxCgroupJob.java:781) ; catch (RuntimeException|Exception|Throwable) : 85, les plus denses étant des nettoyages qui agrègent les échecs (ProjectMutationIndexStateStore.java:214-233, RemoteIndexingUseCase.java:224-250) ou la classification des interruptions (IndexingRunExecutor.java:108 -> persistTerminalFailure :558-583) ; System.out/err hors CLI : 0 (seulement lanceurs CLI/MCP) ; casts `(Map<..>)` et types bruts : 0 ; duplication : 193 débuts de fenêtres de 10 lignes dupliqués sur 53 636 lignes utiles ; Python : 97 scripts, 0 `except:` nu, 0 `except Exception: pass`, 0 shell=True ; PowerShell : 101/106 avec $ErrorActionPreference='Stop', les 5 autres étant des bibliothèques dot-sourcées (scripts/lib/MinosExitCode.ps1:1). Plus gros fichier : SnapshotBinaryCodecSupport.java, 1 106 lignes (le 10/10 notait « aucun fichier > 1 040 ») ; cohérent (un codec, 70 méthodes, requalification des erreurs d'intégrité soignée :221-245).
@@ -1486,8 +1547,8 @@
 
 **La voie WSL2 n'a aucun test bout en bout en CI : tous ses tests simulent wsl.exe ; la qualification réelle est manuelle (décision documentée)**
 
-- **Statut au 06/12** : Info · **Changement** : PR #772 (WslIndexerExecutorTest ajouté)
-- **Historique** : Info (17/11) → Info (19/11) → Info (20/11) → Info (25/11) → Info (27/11) → Info (29/11) → Info (02/12) → Info (06/12)
+- **Statut au 13/12** : Info · **Changement** : PR #772 (WslIndexerExecutorTest ajouté)
+- **Historique** : Info (17/11) → Info (19/11) → Info (20/11) → Info (25/11) → Info (27/11) → Info (29/11) → Info (02/12) → Info (06/12) → Info (13/12)
 - **Sévérité** : Info · **Axes** : Tests · **Effort** : S · **Confiance** : confirmé
 - **Sprint** : hors sprint (Info) · **Dépend de** : aucun · **Débloque** : aucun
 - **Preuve d'origine** : docs/developer/java-indexing-via-wsl.md:119-120 « Aucun test de CI n'exécute une vraie distribution WSL2 : la qualification sur un poste réel… dans le dossier de capacité » ; minos-runtime-local/src/test/java/com/minos/runtime/local/wsl/ (10 classes, sorties factices) ; WslLinuxWorkerTest.java:134 @EnabledOnOs(LINUX)
@@ -1500,8 +1561,8 @@
 
 **Ce qui tient : 0 @Disabled, 0 Mockito, 4 315 méthodes de test, 36 classes PostgreSQL réelles exigées en CI Linux, confinement en mode requis sur les deux OS, explorateur couvert côté sécurité, 62/62 gates verts et tous les test_*.py câblés**
 
-- **Statut au 06/12** : Info · **Changement** : rejeu complet au HEAD acd79cb8
-- **Historique** : Info (17/11) → Info (19/11) → Info (20/11) → Info (25/11) → Info (27/11) → Info (29/11) → Info (02/12) → Info (06/12)
+- **Statut au 13/12** : Info · **Changement** : rejeu complet au HEAD acd79cb8
+- **Historique** : Info (17/11) → Info (19/11) → Info (20/11) → Info (25/11) → Info (27/11) → Info (29/11) → Info (02/12) → Info (06/12) → Info (13/12)
 - **Sévérité** : Info · **Axes** : Tests · **Effort** : S · **Confiance** : confirmé
 - **Sprint** : hors sprint (Info) · **Dépend de** : aucun · **Débloque** : aucun
 - **Preuve d'origine** : rg '@Disabled' -> seulement @DisabledOnOs motivés (6) ; rg 'org.mockito' -> 0 ; 4 315 @Test/@ParameterizedTest ; .github/workflows/pr-ci.yml:409 (-Dminos.postgresql.tests.required=true … -Dminos.sandbox.tests.required=true) et :425 ; minos-explorer/src/test/java/com/minos/explorer/ExplorerServerTest.java (18 tests : Host, Origin, Sec-Fetch-Site, jeton, CORS, en-têtes, corps borné, délai, concurrence, slowloris) et ExplorerUnitsTest.java:43-89 ; /home/claude/audit/work/gates.log « 62/62 gates passent. EXIT 0 » ; 28 test_*.py référencés dans pr-ci.yml ou run_gates.py ; méthodes sans assertion apparente (36) toutes vérifiées : assertions déléguées à des aides (CliArgumentRules.check, refusedBy, resolve)
@@ -1514,8 +1575,8 @@
 
 **Ce qui tient, à ne pas « corriger » : graphe de modules acyclique et conforme aux POM, garde vert avec 252 auto-tests, aucune arête d'import sans dépendance déclarée, explorateur correctement isolé**
 
-- **Statut au 06/12** : Info · **Changement** : PR #779-#788, #791 (sprints 7-8) ; rejeu des gardes
-- **Historique** : Info (17/11) → Info (19/11) → Info (20/11) → Info (25/11) → Info (27/11) → Info (29/11) → Info (02/12) → Info (06/12)
+- **Statut au 13/12** : Info · **Changement** : PR #779-#788, #791 (sprints 7-8) ; rejeu des gardes
+- **Historique** : Info (17/11) → Info (19/11) → Info (20/11) → Info (25/11) → Info (27/11) → Info (29/11) → Info (02/12) → Info (06/12) → Info (13/12)
 - **Sévérité** : Info · **Axes** : Architecture · **Effort** : S · **Confiance** : confirmé
 - **Sprint** : hors sprint (Info) · **Dépend de** : aucun · **Débloque** : aucun
 - **Preuve d'origine** : `python3 -I scripts/architecture/check-module-boundaries.py` -> M21 SUCCESS (14 modules, 648 sources, 0 cycle de packages, 72 packages chacun dans un seul module, 0 site de lancement de processus dans domain/engine/application) ; `python3 -I scripts/architecture/test_check_module_boundaries.py` -> 252 tests OK ; graphe reconstruit (/tmp/architecture/graph.py, imports com.minos.* de src/main) : aucune arête d'import sans <dependency> ; minos-explorer/src/main n'importe que minos-application (7) et minos-domain (1), minos-engine en portée test seulement (minos-explorer/pom.xml:35-48) ; ModuleArchitectureTest.java:242-277 (explorateur sans adaptateur de stockage ni autre surface, seul module à utiliser com.sun.net.httpserver, seul ExplorerLaunchRouteProvider l'atteint) ; mutation sur copie (/tmp/architecture/mut) : un import de com.minos.runtime.local.wsl.WslIndexerExecutor ajouté dans minos-provider-scip fait échouer A13 ; projection 2D derrière le port SemanticProjectionStore fourni par la racine de composition (DefaultMinosApplicationComposer.java:167), cache fichier pour les deux backends décidé (openspec/changes/archive/2026-11-14-projeter-l-index-semantique-en-2d/design.md:129-130, D3)
@@ -1529,8 +1590,8 @@
 
 **Ce qui tient dans l'explorateur et la projection : calcul hors requête, réponses bornées, front léger, recherche pgvector exacte décidée**
 
-- **Statut au 06/12** : Info · **Changement** : PR #781 (libellés français dans app.js)
-- **Historique** : Info (17/11) → Info (19/11) → Info (20/11) → Info (25/11) → Info (27/11) → Info (29/11) → Info (02/12) → Info (06/12)
+- **Statut au 13/12** : Info · **Changement** : PR #781 (libellés français dans app.js)
+- **Historique** : Info (17/11) → Info (19/11) → Info (20/11) → Info (25/11) → Info (27/11) → Info (29/11) → Info (02/12) → Info (06/12) → Info (13/12)
 - **Sévérité** : Info · **Axes** : Performance · **Effort** : S · **Confiance** : confirmé
 - **Sprint** : hors sprint (Info) · **Dépend de** : aucun · **Débloque** : aucun
 - **Preuve d'origine** : SemanticProjectionService.java:96-122 : aucune route ne calcule de projection, points paginés `limit` 1..5 000 ; FileSemanticProjectionStore.java:87-97 projection décodée une fois et mise en cache par empreinte taille/date ; ExplorerServer.java:44-48 corps ≤ 512 Kio, 4 appels API simultanés, délai 30 s, temps de lecture/écriture bornés ; SemanticCorpusQueryService.java:39-47 pages ≤ 200, voisins ≤ 200, balayage filtré ≤ 2 000 ; FileSemanticVectorStore.java:220-251 vectorPage avec point de reprise (pas de relecture quadratique en stockage local) ; PostgresSemanticReadQueries.java:282-288 similarité avec `ORDER BY ... LIMIT ?` ; PostgresSchemaMigrator.java:97 colonne `embedding vector` sans dimension ni index ANN, choix ADR 0031 § 8 déjà noté par AUD-PERF-14 ; front : app.js 31,8 Ko, index.html 4,4 Ko, app.css 5,0 Ko, sans dépendance (wc -c).
@@ -1544,8 +1605,8 @@
 
 **Ce qui tient (à ne pas « corriger ») : 104 usages d'actions épinglés par SHA, aucun `pull_request_target`, permissions minimales, gates de chaîne d'approvisionnement verts, verrous npm sans avis, veille des outils fail-closed**
 
-- **Statut au 06/12** : Info · **Changement** : PR #795 (fetch-verified.sh, repli Apache dans Dockerfile.mcp.release), Dependabot #752-#756
-- **Historique** : Info (17/11) → Info (19/11) → Info (20/11) → Info (25/11) → Info (27/11) → Info (29/11) → Info (02/12) → Info (06/12)
+- **Statut au 13/12** : Info · **Changement** : PR #795 (fetch-verified.sh, repli Apache dans Dockerfile.mcp.release), Dependabot #752-#756
+- **Historique** : Info (17/11) → Info (19/11) → Info (20/11) → Info (25/11) → Info (27/11) → Info (29/11) → Info (02/12) → Info (06/12) → Info (13/12)
 - **Sévérité** : Info · **Axes** : Dépendances · **Effort** : S · **Confiance** : confirmé
 - **Sprint** : hors sprint (Info) · **Dépend de** : aucun · **Débloque** : aucun
 - **Preuve d'origine** : check-workflow-pins.py → `SUCCESS (external uses=104, runs-on=29, Inno=6.7.1)` ; check-image-pins.py → `SUCCESS (files checked=4)` (FROM et défauts compose en `image:tag@sha256`) ; check-toolchain-baseline.py → `SUCCESS (gradle=9.9.0, java=21, places ... =38)` ; check-ci-wiring.py → `SUCCESS (required checks resolved=8 ...)` ; check-single-execution.py, check-tools-manifest.py (11 composants), check-compose-limits.py → SUCCESS, et leurs 7 auto-tests OK ; aucun `pull_request_target` dans .github/workflows ; tous les `actions/checkout` en `persist-credentials: false` ; écritures (`contents: write`, `id-token`, `attestations`) limitées aux jobs `publish` de release-windows.yml et intellij-plugin-release.yml, conditionnés à `refs/heads/main` (release-windows.yml:55) ; entrées `workflow_dispatch` passées par `env:` (release-windows.yml:24-33) ; .mvn/wrapper/maven-wrapper.properties et minos-intellij/gradle/wrapper/gradle-wrapper.properties avec `distributionSha256Sum` ; pom.xml:207-209 enforcer Java [21,22), Maven [3.9,4.0), `requirePluginVersions` ; minos-intellij/build.gradle.kts:7-8,51-52 `LockMode.STRICT` + gradle/verification-metadata.xml:4 `verify-metadata true` ; Dockerfile.mcp:48 et Dockerfile.mcp.release:70,382 `USER 10001:10001`, compose `cap_drop: [ALL]`, `no-new-privileges`, `read_only`, ports publiés sur 127.0.0.1 seulement, secrets par `*_FILE` ; téléchargements de l'image vérifiés par `sha256sum -c` (Dockerfile.mcp.release:164,176,184,192,201,237) et `npm ci --ignore-scripts` (:218,222) ; `npm audit --package-lock-only` sur les deux verrous embarqués → `found 0 vulnerabilities` ; check-embedded-tools-advisories.py sans accès OSV → code 2 « No verdict was reached: this is not 'no advisory' » ; embedded-tools-advisory-waivers.json : `waivers: []`

@@ -2,6 +2,15 @@
 
 Suivi de la correction des constats de [`findings.md`](findings.md), dans l'ordre de [`sprints.md`](sprints.md). Une ligne par constat ; la preuve d'une fermeture est une commande ou une assertion de test, pas « la CI est verte ».
 
+## État au 2026-12-13
+
+La vérification du 13/12 ([`ETAT-2026-12-13.md`](ETAT-2026-12-13.md), commit `062da0d9`) confirme les sept fermetures du sprint 15 et compte 91 constats fermés sur 95 : quatre constats nouveaux, tous Faibles, forment le sprint 16. Trois changements les traitent (section « Sprint 16 »), implémentés et en attente de fusion. Deux PR de restes ont été fusionnées depuis le sprint 15, sans constat propre :
+
+- PR #883 (2026-12-13) : instantané apt de l'image de release au 2026-11-21 ; plancher de couverture de `TrustedRepositoryOpening` tiré des rapports JaCoCo agrégés des deux systèmes, ce qui solde la tâche 2.4 d'AUD-SEC-01 ;
+- PR #884 (2026-12-13) : `refuser-une-mesure-partielle-du-clone`, archivé le 2026-12-13, réponse aux réserves de la revue de sécurité d'AUD-SEC-11.
+
+Les statuts de `findings.json` sont ceux de l'auditeur : les quatre constats y restent « Ouvert » jusqu'à sa prochaine vérification.
+
 ## État au 2026-12-12
 
 Les quinze sprints sont fusionnés et archivés. La vérification du 06/12 ([`ETAT-2026-12-06.md`](ETAT-2026-12-06.md), commit `bf4ecbb0`) compte 84 constats fermés sur 91 et sept ouverts, tous Faibles, rangés dans le sprint 15. Quatre changements les traitent (PR #878 à #881), archivés le 2026-12-12 (section « Sprint 15 »). Les statuts de `findings.json` sont ceux de l'auditeur : ils restent « Ouvert » jusqu'à sa prochaine vérification.
@@ -55,7 +64,7 @@ Fusionnés dans l'ordre `epingler-…`, `doter-…`, `borner-…`, `mesurer-…`
 
 | Constat | Changement OpenSpec | Statut | Écart constaté à l'analyse |
 |---|---|---|---|
-| AUD-SEC-01 | `couvrir-le-clone-distant-par-l-ouverture-de-confiance` | Fait (PR #764, archivé) ; option B, ADR SEC-0083 `Proposed` ; reste : rapport JaCoCo agrégé (tâche 2.4) | Un `SystemReader` dédié est un état statique du processus et casserait l'analyse locale : clone sans extraction, ouverture de confiance à deux politiques de filtres, puis extraction. Comportement lu dans les sources de JGit 7.8.1, non observé par un test. La redirection écrit aussi `useJGitBuiltin = false`. Le gate littéral sur `Git.open(` parcourt tout le code principal du module. Rouge observé : 4 tests sur 4 (filtre utilisateur et filtre intégré exécutés au clone, filtre `clean` à la revalidation, propriétaire étranger accepté). `core.autocrlf` s'applique encore à l'extraction (test normalisé). |
+| AUD-SEC-01 | `couvrir-le-clone-distant-par-l-ouverture-de-confiance` | Fait (PR #764, archivé) ; option B, ADR SEC-0083 `Proposed` ; rapport JaCoCo agrégé relu (tâche 2.4) : 73 lignes sur 80 et 19 branches sur 26 sur les deux systèmes, plancher de classe posé par la PR #883 et tenu par l'auto-test du gate (AUD-TST-19) | Un `SystemReader` dédié est un état statique du processus et casserait l'analyse locale : clone sans extraction, ouverture de confiance à deux politiques de filtres, puis extraction. Comportement lu dans les sources de JGit 7.8.1, non observé par un test. La redirection écrit aussi `useJGitBuiltin = false`. Le gate littéral sur `Git.open(` parcourt tout le code principal du module. Rouge observé : 4 tests sur 4 (filtre utilisateur et filtre intégré exécutés au clone, filtre `clean` à la revalidation, propriétaire étranger accepté). `core.autocrlf` s'applique encore à l'extraction (test normalisé). |
 | AUD-SEC-05 | `refuser-un-nom-de-secret-herite-et-une-garde-illisible` | Fait (PR #763, archivé) ; reste : rapport JaCoCo agrégé Windows (tâche 2.3) | Filtre dans le code **et** test des listes. `InstallationProcessEnvironment` applique déjà le motif. Rouge observé : 2 tests sur 6 échouaient parce que les variables étaient transmises. |
 | AUD-QUA-05 | idem | Fait (PR #763, archivé) ; arbitrage D2 selon le design | Site oublié : `isWindowsSystemRoot` (`WindowsAppContainerWorkerSandboxBackend.java:777-782`). Les scénarios jugent la réponse des deux prédicats, l'appelant lisant l'environnement réel. Rouge observé : 3 tests sur 8, dont l'ancien code levait une exception qui reprenait la valeur de la variable. Les quatre autres appelants de `isWindowsSystemRoot` n'accordent plus rien sur une racine système illisible. |
 | AUD-DEP-05 | `separer-le-jeton-sonarcloud-de-la-compilation-de-la-pr` | Fait (PR #749, archivé) ; restes : mesure 1.2, journal du job d'analyse (1.4), type du jeton (2.1) ; repris par le sprint 10 (PR #812, job d'analyse sans code de la PR) | L'analyse est elle-même un but Maven sur l'arbre de la PR : entrée nominative du gate avec raison. L'exigence interdit aussi tout secret dans un `env:` de job ou de workflow, hors l'identifiant Docker Hub. Le comportement de `sonar:sonar` lancé seul n'est pas mesuré : mesure sur une PR d'essai avant la correction, repli `install -DskipTests` prévu. |
@@ -165,7 +174,7 @@ Les quatre constats du sprint 10 ne figurent pas dans les versions suivies de `f
 
 | Constat | Changement OpenSpec | Statut | Écart constaté à l'analyse |
 |---|---|---|---|
-| AUD-SEC-11 | `refuser-la-disparition-de-la-racine-du-clone` | Fait (PR #811, archivé) ; revue de sécurité manuelle (tâche 1.4) faite le 2026-12-12 en lecture seule au commit `6142537a4`, favorable avec réserves ; les deux réserves sur la mesure sont traitées par `refuser-une-mesure-partielle-du-clone` | La racine passe aussi par `postVisitDirectory`, pas seulement par `visitFileFailed` ; un test par `checkpoint()` reste vert au HEAD (contrôle d'existence avant le parcours) ; relancer l'exception d'origine écrirait un chemin absolu. Un frère supprimé pendant la marche n'échoue sur Windows et Linux que si c'est un répertoire. `RemoteCloneBudget` n'est dans aucun scope JaCoCo. |
+| AUD-SEC-11 | `refuser-la-disparition-de-la-racine-du-clone` | Fait (PR #811, archivé) ; revue de sécurité manuelle (tâche 1.4) faite le 2026-12-12 en lecture seule au commit `6142537a4`, favorable avec réserves ; les deux réserves sur la mesure sont traitées par `refuser-une-mesure-partielle-du-clone` (PR #884, archivé le 2026-12-13) | La racine passe aussi par `postVisitDirectory`, pas seulement par `visitFileFailed` ; un test par `checkpoint()` reste vert au HEAD (contrôle d'existence avant le parcours) ; relancer l'exception d'origine écrirait un chemin absolu. Un frère supprimé pendant la marche n'échoue sur Windows et Linux que si c'est un répertoire. `RemoteCloneBudget` n'est dans aucun scope JaCoCo. |
 | AUD-TST-13 | `prouver-le-cablage-de-toutes-les-regles-du-garde` | Fait (PR #814, archivé) ; auto-test du garde de 51 s à 21 s | 10 retraits d'appel silencieux sur 13 règles non espionnées, non 8 ; A2 est déjà protégée par `PomRulesOnRealPomsTest`. Une liste d'espions recopiée ou dérivée des appels de `main()` ne voit ni la règle suivante ni l'appel retiré ; un espion qui délègue ne voit pas une erreur avalée. `gate_runner.py` n'est exercé par aucun auto-test, contrairement à sa docstring. |
 | AUD-ARC-12 | `decrire-le-garde-de-frontieres-decoupe` | Fait (PR #810, archivé) ; deux exigences prouvées par commande, aucun gate (D2) | 18 passages dans 6 fichiers, dont le dossier de capacité (écarts E1, E4, E9), l'en-tête `files:` d'ARCH-0058, ARCH-0087 et le skill `minos-literal-gates` ; quatre puces fausses dans ARCH-0068, non deux. |
 | AUD-PERF-15 | `mesurer-la-description-des-documents-de-l-explorateur` | Fait (PR #813, archivé) ; page la plus lente 44 ms en médiane, sous le seuil de 250 ms : aucune correction ; restes : snapshot réel, Linux, PostgreSQL (manuels) | Un CHUNK porte le symbole qu'il découpe : seuls les documents FILE paient le tri. Une page ne demande chaque fichier qu'une fois : la mémoïsation par requête ne fait rien gagner. Aucun banc ne mesure ce coût ; `docs/developer/semantic-explorer.md` décrit encore la table retirée. |
@@ -210,7 +219,7 @@ La colonne « Écart » décrit l'état au commit de la spécification.
 |---|---|---|---|
 | AUD-QUA-09 | `aligner-la-documentation-courante-apres-le-sprint-11` | Fait (PR #834, archivé) | Le titre « version 1.3.0 » de la table est faux : au tag `v1.3.0`, les fabriques `ProjectIndexingUseCase.of(…)` sont publiques ; elles sont retirées par `76afac5ed` (2026-11-18). Deux autres sections (`java-api.md:380`, `:390`) portent le même titre faux. `unreleased.md` n'annonce aucune de ces ruptures. |
 | AUD-QUA-10 | idem | Fait (PR #834, archivé) | Le décompte des règles est 332 (335 avec l'auto-test du lanceur partagé) : nombre retiré, non remplacé. La phrase de la ligne AUD-ARC-13 du sprint 11 sur `statusView` est à corriger par le coordinateur (les deux méthodes existent). |
-| AUD-ARC-17 | `lire-les-methodes-generiques-de-la-facade-dans-a11` | Fait (PR #832, archivé) ; cinq changements de suite fusionnés (PR #835, #836 et #837) et archivés ; reste : proposition ARCH-0087 à soumettre au propriétaire et limites de lecture du garde (« Reste » ci-dessous) | L'expression proposée par l'audit ne voit pas `<T extends ProjectRegistry> void f(T r)` (la borne porte le type) et coupe une borne imbriquée. Un import joker d'un package du moteur et une méthode statique publique qui rend un type du moteur contournent aussi A11 : refusés par la même exigence. |
+| AUD-ARC-17 | `lire-les-methodes-generiques-de-la-facade-dans-a11` | Fait (PR #832, archivé) ; cinq changements de suite fusionnés (PR #835, #836 et #837) et archivés ; texte d'ARCH-0087 appliqué le 2026-12-06 (PR #874) ; reste : limites de lecture du garde (« Reste » ci-dessous) | L'expression proposée par l'audit ne voit pas `<T extends ProjectRegistry> void f(T r)` (la borne porte le type) et coupe une borne imbriquée. Un import joker d'un package du moteur et une méthode statique publique qui rend un type du moteur contournent aussi A11 : refusés par la même exigence. |
 | AUD-ARC-18 | `retirer-les-nombres-du-dossier-des-frontieres` | Fait (PR #838, archivé) ; exigence partielle (nombres en chiffres ; preuves d'écart sans auto-test) | Des nombres aussi dans E1 et la ligne de traçabilité des cycles connus ; E2 déjà résolu ; E8 cite des accesseurs retirés. Spécification (E1, E4, E8) inchangée. |
 | AUD-TST-15 | `eprouver-l-assemblage-des-operations-locales` | Fait (PR #831, archivé) ; les deux classes de test passent sans cas sauté sur les deux `Verify` | Les sept collaborateurs ont des types distincts : une permutation ne compile pas ; le risque réel est une autre instance du même port ou une rétention oubliée. |
 | AUD-DEP-16 | `aligner-les-gardes-de-la-chaine-d-approvisionnement-sur-leurs-lecteurs` | Fait (PR #833, archivé) | `mvnw` lit `distributionSha256Sum= <somme>` (valeur réduite) : la règle porte sur la clé, pas sur les espaces de la valeur. Le wrapper Gradle garde la lecture des propriétés Java. |
@@ -256,7 +265,7 @@ La colonne « Écart » décrit l'état au commit de la spécification.
 > - Contrôle automatique des supertypes de la façade (règle **A11**) : la déclaration de `MinosApplication` n'a aucune clause `extends`, bornes de paramètre de type exclues, et n'implémente que les interfaces de `FACADE_SUPERTYPES` (`AutoCloseable`), liste fermée où une entrée inutilisée échoue ; ajouter une interface demande de relire ses méthodes `default` (`refuser-la-superclasse-et-eprouver-les-throws-de-la-facade`).
 > - Revue : une méthode héritée d'une interface de `FACADE_SUPERTYPES` (interfaces du JDK), un type membre hérité nommé sans import, un identificateur contenant un caractère que le compilateur ignore et un type nommé dans une annotation (le garde les retire avant toute lecture ; `minos-engine` n'en déclare aucune) échappent à la lecture de la source.
 
-**Reste.** La proposition ci-dessus, avec celle du sprint 11 (« Tâches manuelles »). Limites écrites dans les designs et non traitées : les trois cas de la dernière puce ; les règles Archgate compagnes d'ARCH-0068 lisent les déclarations `package` telles qu'elles sont écrites ; `FOREIGN_IMPORT` d'ARCH-0027 est ancré en début de ligne. Les preuves relevées dans les designs sont des exécutions sous Windows ; Linux n'y est pas mesuré.
+**Reste.** Aucun texte en attente : la proposition ci-dessus et celle du sprint 11 sont appliquées dans ARCH-0087 (PR #874). Limites écrites dans les designs et non traitées : les trois cas de la dernière puce ; les règles Archgate compagnes d'ARCH-0068 lisent les déclarations `package` telles qu'elles sont écrites ; `FOREIGN_IMPORT` d'ARCH-0027 est ancré en début de ligne. Les preuves relevées dans les designs sont des exécutions sous Windows ; Linux n'y est pas mesuré.
 
 **Hors constat.** Les PR #839 à #852 comprennent un changement OpenSpec qui ne porte aucun constat, `viser-le-bon-auto-test-dans-les-scenarios-de-frontieres` (PR #844, archivé par la PR #848) : dix-neuf exigences `MODIFIED` de `frontieres-de-modules`, dont seul l'auto-test désigné par leurs scénarios change.
 
@@ -372,6 +381,30 @@ Sept constats Faibles de la vérification du 06/12 ([`ETAT-2026-12-06.md`](ETAT-
 | AUD-QUA-18 | Verser au dépôt les fichiers de la vérification du 06/12 | Oui, dans la branche d'`aligner-le-suivi-…` |
 
 **Restes.** Aucune tâche ouverte dans les quatre changements. Les jobs du plugin IntelliJ passent sous Linux et Windows sans les sommes SpotBugs retirées (PR #880). Les tâches manuelles des sprints précédents sont inchangées (section « Tâches manuelles »).
+
+## Sprint 16 — Reprises de la vérification du 13/12 (implémenté le 2026-12-13, en attente de fusion)
+
+Quatre constats Faibles de la vérification du 13/12 ([`ETAT-2026-12-13.md`](ETAT-2026-12-13.md)), relus au HEAD `062da0d9` et traités par trois changements dans une seule PR.
+
+| Constat | Changement OpenSpec | Statut | Écart constaté à l'analyse |
+|---|---|---|---|
+| AUD-QUA-22 | `garder-la-memoire-d-agent-aux-lecons-durables` | Implémenté | La date du dernier archivage, recopiée dans l'index des audits, est la part qui se périme : l'index renvoie au suivi au lieu de la porter. |
+| AUD-QUA-23 | idem | Implémenté | Cinq fichiers `project_*`, non trois ; le format de mémoire de l'agent propose lui-même le type `project`, d'où un gate. |
+| AUD-QUA-24 | `ignorer-un-numero-de-liste-apres-temurin` | Implémenté | Dans une citation (`> 9. …`), un numéro à un chiffre était lu aussi ; après « Temurin 21, » en fin de ligne, le numéro de l'élément suivant l'était comme second majeur. |
+| AUD-TST-19 | `ancrer-le-plancher-de-l-ouverture-de-confiance` | Implémenté | Les minimums ne portaient que sur les branches : un plancher de lignes abaissé serait resté vert. Le minimum est déclaré par compteur. |
+
+**Découpage.** Trois changements indépendants, un commit par sujet, une seule PR : aucun ne touche le produit livré et un CI complet par changement n'apprendrait rien de plus.
+
+**ADR.** Aucun créé. `ignorer-un-numero-…` ne change ni la décision de GEN-0077 ni sa ligne de contrôle.
+
+**Décisions du propriétaire (le 2026-12-13).**
+
+| Constat | Question | Décision |
+|---|---|---|
+| AUD-QUA-23 | Réduire la mémoire aux leçons durables, ou assouplir la règle | Réduire |
+| AUD-QUA-23 | Un gate pour tenir la règle | Oui, `check-agent-memory.py` |
+
+**Restes.** Archivage des trois changements après la fusion, avec leurs lignes de traçabilité dans les dossiers de capacité. Les cases 2.4 et 5.3 des `tasks.md` archivés restent décochées : une archive ne se réécrit pas, la preuve est dans ce suivi.
 
 ## Recouvrements entre changements
 

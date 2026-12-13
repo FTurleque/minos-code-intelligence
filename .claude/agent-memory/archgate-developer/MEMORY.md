@@ -1,9 +1,10 @@
-- [Fusion de PR sans suppression anticipée](feedback_fusion_pr.md) — vérifier MERGED avant de supprimer la branche ; auto-merge interdit ; PR fermée non réouvrable
+Mémoire partagée et versionnée : leçons durables seulement, types `feedback` et `reference`. Jamais de type `project` ou `user` ni d'état de chantier (numéros de PR, sprints, « reste à faire ») : il va dans le `SUIVI.md` de l'audit en cours ou dans OpenSpec. Gate : `scripts/quality/check-agent-memory.py`.
+
+- [Fusion de PR sans suppression anticipée](feedback_fusion_pr.md) — vérifier MERGED avant de supprimer la branche ; auto-merge interdit ; accord par PR ; série et BEHIND
+- [Archiver dès la fusion](feedback_archivage_openspec.md) — archivage et SUIVI sans attendre la demande ; lire SUIVI avant de spécifier ; `openspec list` vide après mise à jour
+- [PR empilées sans CI](reference_pr_empilees_sans_ci.md) — base ≠ main = aucun check ; re-cibler puis fermer et rouvrir ; Gitleaks lit toutes les branches
+- [Pannes de CI sans lien avec la PR](reference_ci_pannes_externes.md) — 429/404/503 de miroirs, JDK Ubuntu épinglé, avis OSV nouveau, `UNSTABLE`
+- [Pièges d'outillage sous Windows](reference_outillage_windows.md) — Git Bash pour les gates, `tar` et lecteur, worktree, filtre binaire, garde de push
 - [review-context sans texte d'ADR](reference_review_context_sans_texte.md) — Archgate 0.18 : lire Decision/Do's des ADR soi-même pour la revue
 - [Imbrication Python vue par le superviseur](reference_superviseur_imbrication_python.md) — mesurée sur l'indentation ; vérifier à l'AST, ne pas reformater pour la taire
 - [Vérifier un garde qui lit du shell](reference_garde_shell_verification.md) — comparer à ParseInput, rejouer en CRLF, entrées aléatoires (exception = commande laissée passer)
-- [Clôture finale de l'audit, 2026-11-05](project_cloture_finale_audit_2026_11_05.md) — PR #662-664 fusionnées ; restent findings.json/ETAT (auditeur), R-30 à confirmer
-- [PR empilées sans CI](project_pr_empilees_sans_ci.md) — base ≠ main = aucun check ; re-cibler + fermer/rouvrir ; Gitleaks toutes branches ; 429 curl transitoire
-- [Audit 2026-11-15, 2026-11-28](project_audit_2026_11_15_clos.md) — 12 sprints archivés ; suites A11 #835-#837 ; >500 car. vu après archivage ; 429 Maven Central ; accord de fusion par PR ; pièges Dependabot
-- [Sprint 14 de l'audit, clos le 2026-12-06](project_sprint14_audit_2026_11_15.md) — #866-#873 fusionnées, plus aucun change actif ; ref Archgate à remonter à chaque publication
-- [Sprint 15 de l'audit, fusionné le 2026-12-12](project_sprint15_audit_2026_11_15.md) — #878-#881, archivage #882, suites #883-#884 ; squash recrée les changements archivés : `openspec list` vide

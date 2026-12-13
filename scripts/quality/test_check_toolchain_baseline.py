@@ -511,6 +511,29 @@ class TemurinMentionTest(unittest.TestCase):
                 self.write(gate.STATUS, written + "\n")
                 self.assertEqual(([], 0), gate.check_temurin_mentions(self.root, "21"))
 
+    def test_the_number_of_the_next_list_item_is_not_read(self):
+        for item in ("9. Construire", "10. Construire", "12. element", "25. Point suivant", "25) Point suivant"):
+            for before in ("Liste des paquets Temurin{}", "11. Installer Temurin{}", "11. Installer **Temurin**{}", "Temurin JDK{}"):
+                for line_break in ("\n", "\n   ", "\n> ", "\n  > "):
+                    with self.subTest(item=item, before=before, line_break=line_break):
+                        self.write(gate.STATUS, before.format(line_break + item) + "\n")
+                        self.assertEqual(([], 0), gate.check_temurin_mentions(self.root, "21"))
+
+    def test_the_number_of_the_next_list_item_is_not_the_end_of_an_enumeration(self):
+        for written in ("11. Temurin 21,\n12. Construire", "11. Temurin 21 et\n   12. Construire", "> 11. Temurin 21,\n> 12. Construire"):
+            with self.subTest(written=written):
+                self.write(gate.STATUS, written + "\n")
+                self.assertEqual(([], 1), gate.check_temurin_mentions(self.root, "21"))
+
+    def test_a_major_that_ends_a_sentence_on_the_next_line_is_read(self):
+        for written in ("Une base Temurin\n{}.", "Une base Temurin\n{}.\n\nSuite.", "> Une base Temurin\n> {}."):
+            self.assert_major(written, line=2)
+
+    def test_a_wrapped_major_followed_by_a_sentence_is_a_declared_limit(self):
+        """It reads like the number of a list item: the docstring and the specification say so."""
+        self.write(gate.STATUS, "Une base Temurin\n25. Puis une autre phrase.\n")
+        self.assertEqual(([], 0), gate.check_temurin_mentions(self.root, "21"))
+
     def test_a_month_that_is_also_a_verb_does_not_hide_a_major(self):
         self.assert_major("Temurin {} may be used")
 
