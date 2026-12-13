@@ -5,3 +5,5 @@
 - [Clôture finale de l'audit, 2026-11-05](project_cloture_finale_audit_2026_11_05.md) — PR #662-664 fusionnées ; restent findings.json/ETAT (auditeur), R-30 à confirmer
 - [PR empilées sans CI](project_pr_empilees_sans_ci.md) — base ≠ main = aucun check ; re-cibler + fermer/rouvrir ; Gitleaks toutes branches ; 429 curl transitoire
 - [Audit 2026-11-15, 2026-11-28](project_audit_2026_11_15_clos.md) — 12 sprints archivés ; suites A11 #835-#837 ; >500 car. vu après archivage ; 429 Maven Central ; accord de fusion par PR ; pièges Dependabot
+- [Sprint 14 de l'audit, clos le 2026-12-06](project_sprint14_audit_2026_11_15.md) — #866-#873 fusionnées, plus aucun change actif ; ref Archgate à remonter à chaque publication
+- [Sprint 15 de l'audit, fusionné le 2026-12-12](project_sprint15_audit_2026_11_15.md) — #878-#881, archivage #882, suites #883-#884 ; squash recrée les changements archivés : `openspec list` vide
