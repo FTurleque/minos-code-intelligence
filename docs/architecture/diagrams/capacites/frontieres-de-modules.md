@@ -1,7 +1,7 @@
 # Capacité `frontieres-de-modules` — dossier durable
 
 Spec de référence : [openspec/specs/frontieres-de-modules/spec.md](../../../../openspec/specs/frontieres-de-modules/spec.md)
-· Relevé au commit `87d24b8f` (2026-11-27).
+· Relevé au commit `87d24b8f` (2026-11-27) ; vues et traçabilité complétées depuis, aux archivages (le dernier au commit `0e969844c`, 2026-12-12).
 
 ## Objet et périmètre
 
@@ -237,7 +237,7 @@ Le garde et ses auto-tests tournent dans le job `invariants` de `pr-ci.yml` ; le
 
 | Id | Écart | Preuve | Suite proposée |
 |---|---|---|---|
-| E1 | La spec se contredit : une exigence attend des cycles connus dans la table et à l'affichage, une autre une table vide ; le code suit la seconde | `openspec/specs/frontieres-de-modules/spec.md:58`, `openspec/specs/frontieres-de-modules/spec.md:114`, `scripts/architecture/module_boundary_packages.py` (`KNOWN_PACKAGE_CYCLES`) | [Proposition] Mettre la première exigence à l'état final (table vide) par un changement |
+| E1 | La spec se contredit : une exigence attend des cycles connus dans la table et à l'affichage, une autre une table vide ; le code suit la seconde | `openspec/specs/frontieres-de-modules/spec.md:58`, `openspec/specs/frontieres-de-modules/spec.md:114`, `scripts/architecture/module_boundary_packages.py` (`KNOWN_PACKAGE_CYCLES`) | [Proposition] Mettre la première exigence à l'état final (table vide) : porté par le changement `lever-les-reserves-des-gates-d-epinglage`, clos à son archivage |
 | E2 | Compte de modules faux dans le scénario du stockage réuni | `pom.xml`, `scripts/architecture/module-boundaries.json` (section `modules`) | Clos : le scénario n'écrit aucun nombre, les modules se lisent dans la liste de la politique (changement `aligner-la-prose-d-architecture-sur-le-code`) |
 | E3 | Une exigence comptait les découvertes de service de production | `scripts/architecture/test_check_module_boundaries_adapters.py` (`test_the_real_tree_passes_a_loader_at_every_site`) | Clos : l'exigence « Aucune découverte de service de production n'omet le chargeur » ne compte plus les sites (changement `actualiser-le-dossier-des-frontieres-de-modules`) |
 | E4 | Le scénario « Décomptes du cliquet » attend des décomptes figés que le cliquet a dépassés, dans un format d'affichage différent de celui du garde : il échouerait tel qu'écrit | `openspec/specs/frontieres-de-modules/spec.md:524`, `scripts/architecture/module-boundaries.json` (section `engineTypesNamedBySurface`) | [Proposition] Décrire le cliquet sans compte figé (il ne fait que baisser) |
