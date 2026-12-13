@@ -9,4 +9,4 @@
 ## 2. Clôture
 
 - [x] 2.1 Rejouer `openspec validate --all --strict`, `check-capability-dossiers.py` et `run_gates.py`
-- [ ] 2.2 Après fusion : archiver le changement, ajouter les tests nouveaux à la ligne de traçabilité de `docs/architecture/diagrams/capacites/socle-d-execution.md` et mettre à jour `SUIVI.md`
+- [x] 2.2 Après fusion : archiver le changement, ajouter les tests nouveaux à la ligne de traçabilité de `docs/architecture/diagrams/capacites/socle-d-execution.md` et mettre à jour `SUIVI.md` — fait le 2026-12-14

@@ -2,6 +2,10 @@
 
 Suivi de la correction des constats de [`findings.md`](findings.md), dans l'ordre de [`sprints.md`](sprints.md). Une ligne par constat ; la preuve d'une fermeture est une commande ou une assertion de test, pas « la CI est verte ».
 
+## État au 2026-12-14
+
+Le sprint 16 est fusionné (PR #886) et ses trois changements sont archivés : `openspec/changes/` ne portait plus de changement actif avant le sprint 17, qui traite des réserves de fermeture sans constat ouvert.
+
 ## État au 2026-12-13
 
 La vérification du 13/12 ([`ETAT-2026-12-13.md`](ETAT-2026-12-13.md), commit `062da0d9`) confirme les sept fermetures du sprint 15 et compte 91 constats fermés sur 95 : quatre constats nouveaux, tous Faibles, forment le sprint 16. Trois changements les traitent (section « Sprint 16 »), implémentés et en attente de fusion. Deux PR de restes ont été fusionnées depuis le sprint 15, sans constat propre :
@@ -382,16 +386,16 @@ Sept constats Faibles de la vérification du 06/12 ([`ETAT-2026-12-06.md`](ETAT-
 
 **Restes.** Aucune tâche ouverte dans les quatre changements. Les jobs du plugin IntelliJ passent sous Linux et Windows sans les sommes SpotBugs retirées (PR #880). Les tâches manuelles des sprints précédents sont inchangées (section « Tâches manuelles »).
 
-## Sprint 16 — Reprises de la vérification du 13/12 (implémenté le 2026-12-13, en attente de fusion)
+## Sprint 16 — Reprises de la vérification du 13/12 (fusionné le 2026-12-13, archivé le 2026-12-14)
 
 Quatre constats Faibles de la vérification du 13/12 ([`ETAT-2026-12-13.md`](ETAT-2026-12-13.md)), relus au HEAD `062da0d9` et traités par trois changements dans une seule PR.
 
 | Constat | Changement OpenSpec | Statut | Écart constaté à l'analyse |
 |---|---|---|---|
-| AUD-QUA-22 | `garder-la-memoire-d-agent-aux-lecons-durables` | Implémenté | La date du dernier archivage, recopiée dans l'index des audits, est la part qui se périme : l'index renvoie au suivi au lieu de la porter. |
-| AUD-QUA-23 | idem | Implémenté | Cinq fichiers `project_*`, non trois ; le format de mémoire de l'agent propose lui-même le type `project`, d'où un gate. |
-| AUD-QUA-24 | `ignorer-un-numero-de-liste-apres-temurin` | Implémenté | Dans une citation (`> 9. …`), un numéro à un chiffre était lu aussi ; après « Temurin 21, » en fin de ligne, le numéro de l'élément suivant l'était comme second majeur. |
-| AUD-TST-19 | `ancrer-le-plancher-de-l-ouverture-de-confiance` | Implémenté | Les minimums ne portaient que sur les branches : un plancher de lignes abaissé serait resté vert. Le minimum est déclaré par compteur. |
+| AUD-QUA-22 | `garder-la-memoire-d-agent-aux-lecons-durables` | Fait (PR #886, archivé) | La date du dernier archivage, recopiée dans l'index des audits, est la part qui se périme : l'index renvoie au suivi au lieu de la porter. |
+| AUD-QUA-23 | idem | Fait (PR #886, archivé) | Cinq fichiers `project_*`, non trois ; le format de mémoire de l'agent propose lui-même le type `project`, d'où un gate. |
+| AUD-QUA-24 | `ignorer-un-numero-de-liste-apres-temurin` | Fait (PR #886, archivé) | Dans une citation (`> 9. …`), un numéro à un chiffre était lu aussi ; après « Temurin 21, » en fin de ligne, le numéro de l'élément suivant l'était comme second majeur. |
+| AUD-TST-19 | `ancrer-le-plancher-de-l-ouverture-de-confiance` | Fait (PR #886, archivé) | Les minimums ne portaient que sur les branches : un plancher de lignes abaissé serait resté vert. Le minimum est déclaré par compteur. |
 
 **Découpage.** Trois changements indépendants, un commit par sujet, une seule PR : aucun ne touche le produit livré et un CI complet par changement n'apprendrait rien de plus.
 
@@ -404,7 +408,7 @@ Quatre constats Faibles de la vérification du 13/12 ([`ETAT-2026-12-13.md`](ETA
 | AUD-QUA-23 | Réduire la mémoire aux leçons durables, ou assouplir la règle | Réduire |
 | AUD-QUA-23 | Un gate pour tenir la règle | Oui, `check-agent-memory.py` |
 
-**Restes.** Archivage des trois changements après la fusion, avec leurs lignes de traçabilité dans les dossiers de capacité. Les cases 2.4 et 5.3 des `tasks.md` archivés restent décochées : une archive ne se réécrit pas, la preuve est dans ce suivi.
+**Restes.** Aucune tâche ouverte : les trois changements sont fusionnés (PR #886) et archivés ; le scope `m25-remote-distributed-indexing` passe sous Linux (lignes 87,2 %, branches 72,1 %) et sous Windows (87,1 %, 72,0 %). Les cases 2.4 et 5.3 des `tasks.md` archivés plus anciens restent décochées : une archive ne se réécrit pas, la preuve est dans ce suivi.
 
 ## Recouvrements entre changements
 
