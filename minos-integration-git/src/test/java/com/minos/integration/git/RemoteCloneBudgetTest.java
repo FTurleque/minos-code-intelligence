@@ -143,6 +143,71 @@ class RemoteCloneBudgetTest {
         assertEquals(2L, meter.metrics().directories());
     }
 
+    @Test
+    void aMeasuredRootRemovedWhileItIsListedFailsTheMeasure() throws IOException {
+        Path measuredRoot = Files.createDirectories(measuredRoot());
+        Path child = Files.createDirectory(measuredRoot.resolve("child"));
+        RemoteCloneBudget.TreeMeter meter = budget().new TreeMeter();
+
+        IOException thrown = assertThrows(IOException.class,
+                () -> Files.walkFileTree(measuredRoot, new RootRemovingVisitor(measuredRoot, child, meter)));
+
+        assertFalse(Files.exists(measuredRoot), "the walk must have removed its own root");
+        assertEquals("remote repository clone root disappeared while it was measured", thrown.getMessage());
+    }
+
+    @Test
+    void aMeasuredRootThatDoesNotExistYetHasAnEmptyMeasure() throws IOException {
+        assertEquals(new RemoteCloneBudget.TreeMetrics(0L, 0L, 0L, 0L), budget().checkpoint());
+    }
+
+    @Test
+    void aMeasuredRootWhoseExistenceCannotBeDecidedFailsTheMeasure() {
+        // Windows and Linux both refuse a name this long with an error that is not the absence of the file.
+        Path undecidable = root.resolve("r".repeat(300));
+        assertFalse(Files.exists(undecidable));
+        assertFalse(Files.notExists(undecidable), "the system must not report the absence of the root");
+        RemoteCloneBudget budget = new RemoteCloneBudget(undecidable, RemoteRepositoryCachePolicy.DEFAULT);
+
+        IOException thrown = assertThrows(IOException.class, budget::checkpoint);
+
+        assertEquals("remote repository clone root cannot be read", thrown.getMessage());
+        assertInstanceOf(IOException.class, thrown.getCause());
+    }
+
+    /** Delegates every event to the meter and removes the only child, then the root, once the child is listed. */
+    private static final class RootRemovingVisitor extends SimpleFileVisitor<Path> {
+        private final Path measuredRoot;
+        private final Path child;
+        private final RemoteCloneBudget.TreeMeter meter;
+
+        private RootRemovingVisitor(Path measuredRoot, Path child, RemoteCloneBudget.TreeMeter meter) {
+            this.measuredRoot = measuredRoot;
+            this.child = child;
+            this.meter = meter;
+        }
+
+        @Override
+        public FileVisitResult preVisitDirectory(Path directory, BasicFileAttributes attributes) throws IOException {
+            return meter.preVisitDirectory(directory, attributes);
+        }
+
+        @Override
+        public FileVisitResult visitFileFailed(Path file, IOException failure) throws IOException {
+            return meter.visitFileFailed(file, failure);
+        }
+
+        @Override
+        public FileVisitResult postVisitDirectory(Path directory, IOException failure) throws IOException {
+            FileVisitResult result = meter.postVisitDirectory(directory, failure);
+            if (directory.equals(child)) {
+                Files.delete(child);
+                Files.delete(measuredRoot);
+            }
+            return result;
+        }
+    }
+
     /** Delegates every event to the meter and removes the other sibling at the first visit of a sibling. */
     private static final class SiblingRemovingVisitor extends SimpleFileVisitor<Path> {
         private final Path measuredRoot;
