@@ -1,6 +1,6 @@
 ---
 name: garde-shell-verification
-description: Vérifier un garde qui lit des commandes shell (.claude/hooks/_shell.py) : analyseur du shell, fins de ligne CRLF, entrées aléatoires
+description: "Vérifier un garde qui lit des commandes shell (.claude/hooks/_shell.py) : analyseur du shell, fins de ligne CRLF, entrées aléatoires"
 metadata:
   type: reference
 ---
