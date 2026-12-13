@@ -17,8 +17,7 @@
   },
   "enabledPlugins": {
     "archgate@archgate": true,
-    "code-supervisor@ai-toolkit-registry": true,
-    "openspec@ai-toolkit-registry": true
+    "code-supervisor@ai-toolkit-registry": true
   },
   "permissions": {
     "allow": [
