@@ -149,6 +149,17 @@ Les releases 1.1.0, 1.2.0 et 1.3.0 ont été publiées depuis (voir [`STATUS.md`
 
 ## Suite
 
+### Compatibilité Git — identifiants d’objets SHA-1 et SHA-256
+
+- [ ] **GIT-OID-01** — Indexer et interroger des dépôts Git des deux formats en conservant les identifiants complets. À planifier, sans version cible.
+
+Critères de validation
+
+- [ ] Détecter le format de stockage par dépôt avec `git rev-parse --show-object-format` ou une API équivalente. Signaler explicitement les formats non pris en charge.
+- [ ] Vérifier les lecteurs Git, validations, schémas de stockage, clés de cache, snapshots et sorties CLI/API/MCP. Préserver les OID hexadécimaux complets (40 ou 64 caractères selon le format), indépendamment des empreintes internes de MINOS.
+- [ ] Tester sur deux dépôts locaux créés avec `git init --object-format=sha1` et `git init --object-format=sha256`. Comparer les révisions à `git rev-parse HEAD` après indexation initiale, redémarrage et mise à jour incrémentale. Vérifier le rejet des OID mal formés et la relecture des index SHA-1 existants.
+- [ ] Documenter les versions Git et les limites des bibliothèques vérifiées en CI. Référence — [formats Git sur GitHub](https://docs.github.com/fr/repositories/creating-and-managing-repositories/about-repositories).
+
 ### Audit du 10 octobre 2026 — sprints à traiter
 
 | Sprint | Titre |
