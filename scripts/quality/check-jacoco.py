@@ -229,6 +229,10 @@ SCOPES = {
         "branch": 0.50,
         "prefixMinimums": {
             "com/minos/integration/git/JGitCloneDeadline": {"line": 0.48, "branch": 0.42},
+            # RemoteCloneBudget, nested classes included: 76/87 lines (0.874), 26/32 branches (0.813), measured on
+            # Windows only, module report of minos-integration-git's own tests (2026-12-14); the aggregate report can
+            # only add callers. Floor = measure minus about 5 points.
+            "com/minos/integration/git/RemoteCloneBudget": {"line": 0.82, "branch": 0.76},
             # TrustedRepositoryOpening, nested classes included: 73/80 lines (0.912), 19/26 branches (0.731), identical on
             # both systems (pr-ci.yml run 49031702940, 2026-12-12, aggregate reports); floor = measure minus about 5 points.
             "com/minos/integration/git/TrustedRepositoryOpening": {"line": 0.86, "branch": 0.68},
@@ -452,6 +456,7 @@ TRUST_BOUNDARY_MINIMUMS = {
     ("m24-polyglot-provider-platform", "com/minos/adapter/scip/runtime/plan/ScipJavaProcessPlanFactory"): {"branch": 0.50},
     ("m24-polyglot-provider-platform", "com/minos/adapter/scip/runtime/install/ManagedPolyglotScipRuntimeManager"): {"branch": 0.50},
     ("m25-remote-distributed-indexing", "com/minos/integration/git/TrustedRepositoryOpening"): {"line": 0.80, "branch": 0.65},
+    ("m25-remote-distributed-indexing", "com/minos/integration/git/RemoteCloneBudget"): {"line": 0.75, "branch": 0.70},
 }
 
 
