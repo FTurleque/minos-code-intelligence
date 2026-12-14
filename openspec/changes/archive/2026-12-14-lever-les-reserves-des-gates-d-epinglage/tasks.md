@@ -13,7 +13,7 @@
 ## 3. Sommes Gradle sans verrou (AUD-DEP-19)
 
 - [x] 3.1 Retirer les sommes de `intellij-platform-gradle-plugin` 2.20.0 et de son marqueur (D3) — preuve (2026-12-14) : `check-toolchain-baseline.py` au code 0, fichier XML lisible
-- [ ] 3.2 À la PR : jobs du plugin IntelliJ verts sous Linux et Windows
+- [x] 3.2 À la PR : jobs du plugin IntelliJ verts sous Linux et Windows — preuve (2026-12-14) : PR #889, jobs du plugin IntelliJ verts
 
 ## 4. Frontières de modules (AUD-ARC-16)
 
@@ -23,4 +23,4 @@
 ## 5. Clôture
 
 - [x] 5.1 Rejouer `openspec validate --all --strict`, `check-capability-dossiers.py` et `run_gates.py --fast`
-- [ ] 5.2 Après fusion : archiver le changement ; ajouter les lignes de traçabilité aux dossiers `garde-fous-d-agent.md` et `socle-d-execution.md`, clore E1 du dossier `frontieres-de-modules.md`
+- [x] 5.2 Après fusion : archiver le changement ; ajouter les lignes de traçabilité aux dossiers `garde-fous-d-agent.md` et `socle-d-execution.md`, clore E1 du dossier `frontieres-de-modules.md` — fait le 2026-12-14

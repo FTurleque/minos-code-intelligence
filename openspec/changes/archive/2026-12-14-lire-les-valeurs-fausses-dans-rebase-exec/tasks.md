@@ -14,7 +14,7 @@
 
 - [x] 2.1 `openspec validate --all --strict`, `python scripts/docs/check-capability-dossiers.py`, `check-ci-wiring.py`, `check-single-execution.py` et `python .claude/scripts/run_gates.py --fast`
   - Preuve : 27 éléments valides, 23 dossiers cohérents, 33/33 gates, câblage CI et exécution unique conformes, 11/11 règles Archgate.
-- [ ] 2.2 À l'archivage, après fusion : réserve (2) d'`AUD-SEC-19` dans `findings.json` et `SUIVI.md` de `docs/project/audits/2026-11-15/`
+- [x] 2.2 À l'archivage, après fusion : réserve (2) d'`AUD-SEC-19` dans `findings.json` et `SUIVI.md` de `docs/project/audits/2026-11-15/` — fait le 2026-12-14 dans `SUIVI.md` ; `findings.json` reste à l'auditeur
 
 ## Workflow follow-up
 

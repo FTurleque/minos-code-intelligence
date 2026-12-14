@@ -55,15 +55,20 @@ Le garde SHALL refuser `sourceDirectory`, `testSourceDirectory` et les `includes
 - **THEN** il se termine avec le code 0
 
 ### Requirement: Un cycle de packages absent de la table des cycles connus est refusé
-Le garde SHALL construire le graphe package → package des sources de production des 14 modules et du plugin `minos-intellij`, calculer ses composantes fortement connexes de taille supérieure à 1, et SHALL échouer pour toute composante absente de `KNOWN_PACKAGE_CYCLES` ou plus grande qu'une entrée. La table SHALL contenir, à l'entrée en vigueur, les quatre cycles actuels (15 packages).
+Le garde SHALL construire le graphe package → package des sources de production du reactor et du plugin `minos-intellij`, calculer ses composantes fortement connexes de taille supérieure à 1, et SHALL échouer pour toute composante absente de `KNOWN_PACKAGE_CYCLES` ou plus grande qu'une entrée.
 
 #### Scenario: Nouveau cycle
 - **WHEN** deux packages d'un arbre de test s'importent mutuellement et ne figurent pas dans la table
 - **THEN** le garde se termine avec le code 1 et nomme les deux packages et une arête témoin de chaque sens
 
 #### Scenario: Cycle connu inchangé
-- **WHEN** le dépôt est analysé
-- **THEN** le garde se termine avec le code 0 et affiche 4 cycles connus couvrant 15 packages
+- **GIVEN** un arbre de test dont le cycle figure tel quel dans la table
+- **WHEN** `python scripts/architecture/test_check_module_boundaries_packages.py` est exécuté
+- **THEN** le cas est accepté
+
+#### Scenario: Dépôt analysé
+- **WHEN** `python scripts/architecture/check-module-boundaries.py` est exécuté sur le dépôt
+- **THEN** il se termine avec le code 0 et affiche « A8 package cycles: 0 known cycles over 0 packages, none new »
 
 #### Scenario: Cycle connu étendu
 - **WHEN** un troisième package importe l'un des deux packages d'un cycle connu et est importé par l'autre
@@ -2149,20 +2154,20 @@ A11 SHALL refuser une clause `throws` d'un membre public de `MinosApplication` q
 - **THEN** chaque cas constate l'échec du garde en A11, message contenant `unbalanced`
 
 ### Requirement: Les clauses de supertypes de la façade sont lues sans refus à tort
-A11 SHALL ne reconnaître `extends`, `implements` et `permits` que comme mots entiers hors des arguments de type de la déclaration de `MinosApplication`, SHALL lire la section de paramètres de type qu'un blanc précède, SHALL comparer à `FACADE_SUPERTYPES` le nom simple du type implémenté, arguments de type retirés, SHALL ne pas compter un type de `permits` comme implémenté, et SHALL échouer, message `unbalanced`, sur un chevron fermant sans ouvrant.
+A11 SHALL ne reconnaître `extends`, `implements` et `permits` que comme mots entiers hors des arguments de type de la déclaration de `MinosApplication`, SHALL lire la section de paramètres de type qu'un blanc précède, SHALL comparer à `FACADE_SUPERTYPES` le nom qualifié que désigne le type implémenté, arguments de type retirés, SHALL ne pas compter un type de `permits` comme implémenté, et SHALL échouer, message `unbalanced`, sur un chevron fermant sans ouvrant.
 
 #### Scenario: Joker borné dans un argument de type
 - **GIVEN** l'auto-test de la façade, avec `implements AutoCloseable, java.util.function.Supplier<java.util.List<? extends Number>>`
 - **WHEN** `python scripts/architecture/test_check_module_boundaries_facade.py` est exécuté
-- **THEN** avec la liste du dépôt, le cas est refusé en A11 pour le seul nom `Supplier`, sans message `MinosApplication extends`
-- **AND** avec une liste qui contient `AutoCloseable` et `Supplier`, le cas est accepté
+- **THEN** avec la liste du dépôt, le cas est refusé en A11 pour le seul nom `java.util.function.Supplier`, sans message `MinosApplication extends`
+- **AND** avec une liste qui contient `java.lang.AutoCloseable` et `java.util.function.Supplier`, le cas est accepté
 
 #### Scenario: Interface générique
 - **GIVEN** l'auto-test de la façade, avec `implements AutoCloseable, Comparable<String>`
 - **WHEN** le même auto-test est exécuté
 - **THEN** le cas est refusé en A11, message nommant `Comparable` sans son argument de type
-- **AND** il est accepté quand la liste contient `AutoCloseable` et `Comparable`
-- **AND** `implements AutoCloseable, java.util.function.Function<String, Integer>` est refusé pour le seul nom `Function`, et accepté quand la liste le contient
+- **AND** il est accepté quand la liste contient `java.lang.AutoCloseable` et `Comparable`
+- **AND** `implements AutoCloseable, java.util.function.Function<String, Integer>` est refusé pour le seul nom `java.util.function.Function`, et accepté quand la liste le contient
 
 #### Scenario: Blanc avant les paramètres de type
 - **GIVEN** l'auto-test de la façade, avec `public final class MinosApplication <T extends Number> implements AutoCloseable`, le blanc étant tour à tour une espace, une fin de ligne et un commentaire
@@ -2184,6 +2189,30 @@ A11 SHALL ne reconnaître `extends`, `implements` et `permits` que comme mots en
 - **GIVEN** l'auto-test de la façade, avec `implements AutoCloseable> Other<`, puis `implements AutoCloseable<String>> Other<`
 - **WHEN** le même auto-test est exécuté
 - **THEN** chaque cas constate l'échec du garde en A11, message contenant `unbalanced MinosApplication declaration`
+
+### Requirement: Seul le type du JDK admis passe la liste fermée des supertypes
+A11 SHALL lister dans `FACADE_SUPERTYPES` des noms qualifiés et comparer le nom que désigne chaque type implémenté : import simple, sinon type de premier niveau du paquet de la façade lu dans les sources de production du reactor, sinon `java.lang`. Un homonyme du module, du paquet ou importé SHALL être refusé sous son nom qualifié.
+
+#### Scenario: Homonyme qualifié ou importé
+- **GIVEN** l'auto-test de la façade, avec une interface `com.minos.application.other.AutoCloseable` à méthode `default` rendant un port du moteur, écrite qualifiée, importée, puis un type membre homonyme importé par `import static`
+- **WHEN** `python scripts/architecture/test_check_module_boundaries_facade.py` est exécuté
+- **THEN** chaque cas est refusé en A11, message nommant le type qualifié et `FACADE_SUPERTYPES`
+
+#### Scenario: Homonyme du paquet
+- **GIVEN** l'auto-test de la façade, avec `implements AutoCloseable` et une interface `AutoCloseable` du paquet de la façade, déclarée tour à tour dans son fichier, dans un autre module, comme type secondaire d'un fichier voisin, puis dans le fichier de la façade
+- **WHEN** le même auto-test est exécuté
+- **THEN** chaque cas est refusé en A11, message nommant `com.minos.application.AutoCloseable`
+
+#### Scenario: Paquet java masqué
+- **GIVEN** l'auto-test de la façade, avec `implements java.lang.AutoCloseable` et un type `java` du paquet de la façade
+- **WHEN** le même auto-test est exécuté
+- **THEN** le cas est refusé en A11
+
+#### Scenario: Type du JDK sous chacune de ses écritures
+- **GIVEN** l'auto-test de la façade, avec `AutoCloseable`, `java.lang.AutoCloseable`, le nom coupé autour de ses points et `import java.lang.AutoCloseable;` devant un homonyme du paquet
+- **AND** des homonymes d'un sous-paquet, des sources de test et un type membre d'un autre type
+- **WHEN** le même auto-test est exécuté
+- **THEN** chaque cas est accepté
 
 ## Documentation liée
 

@@ -879,6 +879,47 @@ La classe `com/minos/integration/git/TrustedRepositoryOpening` SHALL être décl
 - **WHEN** le même auto-test est exécuté
 - **THEN** il se termine avec le code 0
 
+### Requirement: Un test sans lien symbolique est sauté ou en échec, jamais réussi
+Un test Java qui ne peut pas créer son lien symbolique SHALL être compté comme sauté sous Windows et SHALL échouer sur tout autre système. Le gate des gardes de test MUST refuser un `return` sans valeur gardé par une aide de lien niée, ou placé sans saut préalable dans le `catch` d'une création de lien.
+
+#### Scenario: État du dépôt
+- **GIVEN** le dépôt au commit candidat
+- **WHEN** `python scripts/quality/check-test-platform-guards.py` est exécuté
+- **THEN** il se termine avec le code 0
+
+#### Scenario: Garde par aide
+- **GIVEN** un fichier de test contenant `if (!createSymbolicLink(link, target)) return;`
+- **WHEN** `python scripts/quality/check-test-platform-guards.py --self-test` l'évalue
+- **THEN** le cas constate le code 1 et un message qui nomme le fichier et la ligne
+
+#### Scenario: Retour dans un catch
+- **GIVEN** un fichier de test dont le `catch` d'un `createSymbolicLink` finit par `return;` sans saut
+- **WHEN** le même auto-test l'évalue
+- **THEN** le cas constate le code 1
+
+#### Scenario: Refus sous Windows et ailleurs
+- **GIVEN** une création de lien refusée, avec le nom de système injecté
+- **WHEN** `mvnw -pl minos-engine -am test -Dtest=TestSymbolicLinksTest` est exécuté
+- **THEN** le test est abandonné (compté sauté) pour Windows et échoue pour Linux
+
+### Requirement: Le budget d'un clone distant garde un plancher de couverture minimal
+La classe `com/minos/integration/git/RemoteCloneBudget` SHALL être déclarée dans un scope JaCoCo et y porter un plancher de classe d'au moins 0,75 en lignes et 0,70 en branches. Un plancher absent, un plancher inférieur à l'un de ces minimums ou une classe retirée du scope MUST faire échouer l'auto-test du gate.
+
+#### Scenario: Plancher retiré
+- **GIVEN** une copie de la table des scopes où `RemoteCloneBudget` n'a plus de plancher de classe
+- **WHEN** `python scripts/quality/check-jacoco.py --self-test` juge cette copie
+- **THEN** elle est refusée, message nommant le scope et la classe sans plancher
+
+#### Scenario: Classe retirée de son scope
+- **GIVEN** une copie de la table où la classe n'est plus ni dans les préfixes ni dans les planchers
+- **WHEN** le même auto-test juge cette copie
+- **THEN** elle est refusée, message nommant la classe non déclarée
+
+#### Scenario: Plancher abaissé
+- **GIVEN** une copie de la table où le plancher de la classe vaut 0,10 en lignes et en branches
+- **WHEN** le même auto-test juge cette copie
+- **THEN** elle est refusée pour chacun des deux compteurs
+
 ## Documentation liée
 
 - Dossier durable (vues, traçabilité, écarts) : [controles-de-fusion](../../../docs/architecture/diagrams/capacites/controles-de-fusion.md)
