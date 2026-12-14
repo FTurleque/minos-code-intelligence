@@ -1,5 +1,6 @@
 package com.minos.io;
 
+import com.minos.testsupport.TestSymbolicLinks;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -19,7 +20,7 @@ class BoundedFileLeaseSymlinkTest {
     void rejectsPreexistingSymlinkLockFile(@TempDir Path temp) throws Exception {
         Path target = Files.writeString(temp.resolve("outside.lock"), "outside");
         Path lock = temp.resolve("lease.lock");
-        if (!createSymbolicLink(lock, target)) return;
+        TestSymbolicLinks.createOrSkip(lock, target);
 
         assertThrows(IOException.class, () -> BoundedFileLease.acquire(
                 lock, new ReentrantLock(), Duration.ofMillis(250), "symlink fixture"));
@@ -32,15 +33,6 @@ class BoundedFileLeaseSymlinkTest {
                 lock, new ReentrantLock(), Duration.ofSeconds(1), "private fixture")) {
             assertFalse(Files.isSymbolicLink(lock));
             assertEquals(PrivateLocalStorage.Privacy.ENFORCED, PrivateLocalStorage.privacyOf(lock));
-        }
-    }
-
-    private static boolean createSymbolicLink(Path link, Path target) {
-        try {
-            Files.createSymbolicLink(link, target);
-            return true;
-        } catch (UnsupportedOperationException | IOException exception) {
-            return false;
         }
     }
 }

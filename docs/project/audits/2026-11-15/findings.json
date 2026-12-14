@@ -67,6 +67,12 @@
         "head": "bf4ecbb0",
         "statut": "Fermé avec réserve",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
       }
     ]
   },
@@ -141,6 +147,12 @@
       {
         "date": "2026-12-06",
         "head": "bf4ecbb0",
+        "statut": "Fermé",
+        "recontrole": false
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
         "statut": "Fermé",
         "recontrole": false
       }
@@ -223,6 +235,12 @@
         "head": "bf4ecbb0",
         "statut": "Fermé avec réserve",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
       }
     ]
   },
@@ -293,6 +311,12 @@
       {
         "date": "2026-12-06",
         "head": "bf4ecbb0",
+        "statut": "Fermé",
+        "recontrole": false
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
         "statut": "Fermé",
         "recontrole": false
       }
@@ -369,6 +393,12 @@
         "head": "bf4ecbb0",
         "statut": "Fermé",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
+        "statut": "Fermé",
+        "recontrole": false
       }
     ]
   },
@@ -443,6 +473,12 @@
         "head": "bf4ecbb0",
         "statut": "Fermé",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
+        "statut": "Fermé",
+        "recontrole": false
       }
     ]
   },
@@ -513,6 +549,12 @@
       {
         "date": "2026-12-06",
         "head": "bf4ecbb0",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
         "statut": "Fermé avec réserve",
         "recontrole": false
       }
@@ -586,6 +628,12 @@
         "head": "bf4ecbb0",
         "statut": "Fermé avec réserve",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
       }
     ]
   },
@@ -609,11 +657,11 @@
     "statut": "Fermé avec réserve",
     "changement": "PR #764, couvrir-le-clone-distant-par-l-ouverture-de-confiance (archivé) ; ADR SEC-0083 (Proposed)",
     "verification": {
-      "verdict": "Aucun fichier Java, XML, Gradle, Dockerfile, compose ni workflow modifié entre b635b9bd et b64e8ff6 (diff -rq --strip-trailing-cr audit7/src audit8/src : seuls pom.xml <revision> et les fichiers de diff-names.txt diffèrent ; .github/ et docker/ identiques).",
-      "preuve": "Aucun fichier Java, XML, Gradle, Dockerfile, compose ni workflow modifié entre b635b9bd et b64e8ff6 (diff -rq --strip-trailing-cr audit7/src audit8/src : seuls pom.xml <revision> et les fichiers de diff-names.txt diffèrent ; .github/ et docker/ identiques). Verdict du 29/11 inchangé ; 30/30 gates `run_gates.py --fast` rc=0 sur copie git-initialisée avec commit ; auto-tests check-workflow-pins (108), check-image-pins (33), check-ci-wiring (60), check-posix-script-eol (23 cas), check-jacoco (24 scénarios) OK.",
-      "reserve": "Non rejoué : Maven, Gradle et Docker absents ; la réserve du 29/11 est maintenue telle quelle. Réserve antérieure : SEC-0083 est toujours Proposed : la décision est écrite dans le suivi, l'ADR n'est pas accepté. Rapport JaCoCo agrégé (2.4) et tests Java non exécutés ici. La configuration système n'est pas couverte par un test.",
-      "date": "2026-12-02",
-      "head": "b64e8ff6"
+      "verdict": "scripts/quality/check-jacoco.py:225-226 ajoute com/minos/integration/git/TrustedRepositoryOpening au scope m25-remote-distributed-indexing et :232-234 un plancher de classe line 0.86 / branch 0.68 (mesure annoncée 73/80, 19/26, run 49031702940).",
+      "preuve": "scripts/quality/check-jacoco.py:225-226 ajoute com/minos/integration/git/TrustedRepositoryOpening au scope m25-remote-distributed-indexing et :232-234 un plancher de classe line 0.86 / branch 0.68 (mesure annoncée 73/80, 19/26, run 49031702940). Rejoué sur rapports JaCoCo synthétiques couvrant tous les scopes : classe à 73/80-19/26 rc=0 ; érodée à 60/80-15/26 (agrégat du scope à 0,99) rc=1 sur le seul plancher ; classe absente du rapport (renommée) rc=1 « declared prefix(es) match no class » ; préfixe retiré en gardant le plancher rc=1 ; rapport agrégé absent rc=2 : fail-closed. La classe est bien l'ouverture utilisée par JGitRemoteGitClient.java:103 et JGitRemoteRepositoryMaterializer.java:311.",
+      "reserve": "La réserve « rapport JaCoCo agrégé non exécuté » tient ici : la mesure 73/80-19/26 n'est qu'un commentaire (check-jacoco.py:232-233), pas de Maven dans cet environnement. Le plancher n'est ancré nulle part : ni ZONE_SCOPES (:409-425) ni TRUST_BOUNDARY_MINIMUMS (:448-453) ne nomment la classe, l'auto-test (jacoco_gate_self_test.py, inchangé, 24 scénarios) reste vert si on retire le plancher, l'abaisse à 0.10, ou retire préfixe et plancher, et le gate passe alors sur la classe érodée (rc=0). Le suivi n'a pas suivi : SUIVI.md:58 dit encore « reste : rapport JaCoCo agrégé (tâche 2.4) » et openspec/changes/archive/2026-11-19-couvrir-le-clone-distant-par-l-ouverture-de-confiance/tasks.md:13 est toujours `[ ]`. SEC-0083 est encore Proposed (SEC-0083…md:10).",
+      "date": "2026-12-13",
+      "head": "062da0d9"
     },
     "historique_statut": [
       {
@@ -660,6 +708,11 @@
         "head": "bf4ecbb0",
         "statut": "Fermé avec réserve",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
+        "statut": "Fermé avec réserve"
       }
     ]
   },
@@ -731,6 +784,12 @@
       {
         "date": "2026-12-06",
         "head": "bf4ecbb0",
+        "statut": "Fermé",
+        "recontrole": false
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
         "statut": "Fermé",
         "recontrole": false
       }
@@ -809,6 +868,12 @@
         "head": "bf4ecbb0",
         "statut": "Fermé",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
+        "statut": "Fermé",
+        "recontrole": false
       }
     ]
   },
@@ -878,6 +943,12 @@
       {
         "date": "2026-12-06",
         "head": "bf4ecbb0",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
         "statut": "Fermé avec réserve",
         "recontrole": false
       }
@@ -952,6 +1023,12 @@
         "head": "bf4ecbb0",
         "statut": "Fermé avec réserve",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
       }
     ]
   },
@@ -975,11 +1052,11 @@
     "statut": "Fermé",
     "changement": "PR #851 (docs, 2026-11-28)",
     "verification": {
-      "verdict": "Aucun fichier Java, XML, Gradle, Dockerfile, compose ni workflow modifié entre b635b9bd et b64e8ff6 (diff -rq --strip-trailing-cr audit7/src audit8/src : seuls pom.xml <revision> et les fichiers de diff-names.txt diffèrent ; .github/ et docker/ identiques).",
-      "preuve": "Aucun fichier Java, XML, Gradle, Dockerfile, compose ni workflow modifié entre b635b9bd et b64e8ff6 (diff -rq --strip-trailing-cr audit7/src audit8/src : seuls pom.xml <revision> et les fichiers de diff-names.txt diffèrent ; .github/ et docker/ identiques). Verdict du 29/11 inchangé ; 30/30 gates `run_gates.py --fast` rc=0 sur copie git-initialisée avec commit ; auto-tests check-workflow-pins (108), check-image-pins (33), check-ci-wiring (60), check-posix-script-eol (23 cas), check-jacoco (24 scénarios) OK.",
-      "reserve": "Non rejoué : Maven, Gradle et Docker absents ; la réserve du 29/11 est maintenue telle quelle. Réserve antérieure : Restes « Java 24 » hors audits : docs/developer/quality/code-audit-couverture.md:14,362 (relevé daté du 8/10), docs/developer/semantic-hybrid-intelligence.md:231 (runner M23, historique), docs/user/release-notes/1.0.1.md:60 (publié) : datés, acceptables.",
-      "date": "2026-12-02",
-      "head": "b64e8ff6"
+      "verdict": "check-toolchain-baseline HEAD rc=0 (java=21, 50 lieux en accord) ; aucun workflow n'est modifié hormis pr-ci.yml:205-210 (étapes de gate documentaire), aucune `java-version: '25'` réintroduite.",
+      "preuve": "check-toolchain-baseline HEAD rc=0 (java=21, 50 lieux en accord) ; aucun workflow n'est modifié hormis pr-ci.yml:205-210 (étapes de gate documentaire), aucune `java-version: '25'` réintroduite.",
+      "reserve": "",
+      "date": "2026-12-13",
+      "head": "062da0d9"
     },
     "historique_statut": [
       {
@@ -1023,6 +1100,11 @@
         "head": "bf4ecbb0",
         "statut": "Fermé",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
+        "statut": "Fermé"
       }
     ]
   },
@@ -1091,6 +1173,12 @@
       {
         "date": "2026-12-06",
         "head": "bf4ecbb0",
+        "statut": "Fermé",
+        "recontrole": false
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
         "statut": "Fermé",
         "recontrole": false
       }
@@ -1165,6 +1253,12 @@
         "head": "bf4ecbb0",
         "statut": "Fermé avec réserve",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
       }
     ]
   },
@@ -1236,6 +1330,12 @@
       {
         "date": "2026-12-06",
         "head": "bf4ecbb0",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
         "statut": "Fermé avec réserve",
         "recontrole": false
       }
@@ -1314,6 +1414,12 @@
         "head": "bf4ecbb0",
         "statut": "Fermé avec réserve",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
       }
     ]
   },
@@ -1383,6 +1489,12 @@
       {
         "date": "2026-12-06",
         "head": "bf4ecbb0",
+        "statut": "Fermé",
+        "recontrole": false
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
         "statut": "Fermé",
         "recontrole": false
       }
@@ -1459,6 +1571,12 @@
         "head": "bf4ecbb0",
         "statut": "Fermé avec réserve",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
       }
     ]
   },
@@ -1530,6 +1648,12 @@
       {
         "date": "2026-12-06",
         "head": "bf4ecbb0",
+        "statut": "Fermé",
+        "recontrole": false
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
         "statut": "Fermé",
         "recontrole": false
       }
@@ -1608,6 +1732,12 @@
         "head": "bf4ecbb0",
         "statut": "Fermé avec réserve",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
       }
     ]
   },
@@ -1684,6 +1814,12 @@
         "head": "bf4ecbb0",
         "statut": "Fermé avec réserve",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
       }
     ]
   },
@@ -1757,6 +1893,12 @@
       {
         "date": "2026-12-06",
         "head": "bf4ecbb0",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
         "statut": "Fermé avec réserve",
         "recontrole": false
       }
@@ -1835,6 +1977,12 @@
         "head": "bf4ecbb0",
         "statut": "Fermé avec réserve",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
       }
     ]
   },
@@ -1906,6 +2054,12 @@
       {
         "date": "2026-12-06",
         "head": "bf4ecbb0",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
         "statut": "Fermé avec réserve",
         "recontrole": false
       }
@@ -1982,6 +2136,12 @@
         "head": "bf4ecbb0",
         "statut": "Fermé avec réserve",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
       }
     ]
   },
@@ -2054,6 +2214,12 @@
       {
         "date": "2026-12-06",
         "head": "bf4ecbb0",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
         "statut": "Fermé avec réserve",
         "recontrole": false
       }
@@ -2130,6 +2296,12 @@
         "head": "bf4ecbb0",
         "statut": "Fermé avec réserve",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
       }
     ]
   },
@@ -2202,6 +2374,12 @@
       {
         "date": "2026-12-06",
         "head": "bf4ecbb0",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
         "statut": "Fermé avec réserve",
         "recontrole": false
       }
@@ -2278,6 +2456,12 @@
         "head": "bf4ecbb0",
         "statut": "Fermé avec réserve",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
       }
     ]
   },
@@ -2350,6 +2534,12 @@
       {
         "date": "2026-12-06",
         "head": "bf4ecbb0",
+        "statut": "Fermé",
+        "recontrole": false
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
         "statut": "Fermé",
         "recontrole": false
       }
@@ -2426,6 +2616,12 @@
         "head": "bf4ecbb0",
         "statut": "Fermé avec réserve",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
       }
     ]
   },
@@ -2497,6 +2693,12 @@
       {
         "date": "2026-12-06",
         "head": "bf4ecbb0",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
         "statut": "Fermé avec réserve",
         "recontrole": false
       }
@@ -2573,6 +2775,12 @@
         "head": "bf4ecbb0",
         "statut": "Fermé avec réserve",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
       }
     ]
   },
@@ -2643,6 +2851,12 @@
       {
         "date": "2026-12-06",
         "head": "bf4ecbb0",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
         "statut": "Fermé avec réserve",
         "recontrole": false
       }
@@ -2720,6 +2934,12 @@
         "head": "bf4ecbb0",
         "statut": "Fermé avec réserve",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
       }
     ]
   },
@@ -2793,6 +3013,12 @@
       {
         "date": "2026-12-06",
         "head": "bf4ecbb0",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
         "statut": "Fermé avec réserve",
         "recontrole": false
       }
@@ -2869,6 +3095,12 @@
         "head": "bf4ecbb0",
         "statut": "Fermé",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
+        "statut": "Fermé",
+        "recontrole": false
       }
     ]
   },
@@ -2941,6 +3173,12 @@
       {
         "date": "2026-12-06",
         "head": "bf4ecbb0",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
         "statut": "Fermé avec réserve",
         "recontrole": false
       }
@@ -3017,6 +3255,12 @@
         "head": "bf4ecbb0",
         "statut": "Fermé",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
+        "statut": "Fermé",
+        "recontrole": false
       }
     ]
   },
@@ -3089,6 +3333,12 @@
       {
         "date": "2026-12-06",
         "head": "bf4ecbb0",
+        "statut": "Fermé",
+        "recontrole": false
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
         "statut": "Fermé",
         "recontrole": false
       }
@@ -3164,6 +3414,12 @@
       {
         "date": "2026-12-06",
         "head": "bf4ecbb0",
+        "statut": "Fermé",
+        "recontrole": false
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
         "statut": "Fermé",
         "recontrole": false
       }
@@ -3242,6 +3498,12 @@
         "head": "bf4ecbb0",
         "statut": "Fermé",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
+        "statut": "Fermé",
+        "recontrole": false
       }
     ]
   },
@@ -3314,6 +3576,12 @@
       {
         "date": "2026-12-06",
         "head": "bf4ecbb0",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
         "statut": "Fermé avec réserve",
         "recontrole": false
       }
@@ -3392,6 +3660,12 @@
         "head": "bf4ecbb0",
         "statut": "Fermé avec réserve",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
       }
     ]
   },
@@ -3468,6 +3742,12 @@
         "head": "bf4ecbb0",
         "statut": "Fermé avec réserve",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
       }
     ]
   },
@@ -3541,6 +3821,12 @@
         "head": "bf4ecbb0",
         "statut": "Info",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
+        "statut": "Info",
+        "recontrole": false
       }
     ]
   },
@@ -3610,6 +3896,12 @@
       {
         "date": "2026-12-06",
         "head": "bf4ecbb0",
+        "statut": "Info",
+        "recontrole": false
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
         "statut": "Info",
         "recontrole": false
       }
@@ -3682,6 +3974,12 @@
       {
         "date": "2026-12-06",
         "head": "bf4ecbb0",
+        "statut": "Info",
+        "recontrole": false
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
         "statut": "Info",
         "recontrole": false
       }
@@ -3757,6 +4055,12 @@
         "head": "bf4ecbb0",
         "statut": "Info",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
+        "statut": "Info",
+        "recontrole": false
       }
     ]
   },
@@ -3828,6 +4132,12 @@
       {
         "date": "2026-12-06",
         "head": "bf4ecbb0",
+        "statut": "Info",
+        "recontrole": false
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
         "statut": "Info",
         "recontrole": false
       }
@@ -3903,6 +4213,12 @@
         "head": "bf4ecbb0",
         "statut": "Info",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
+        "statut": "Info",
+        "recontrole": false
       }
     ]
   },
@@ -3974,6 +4290,12 @@
       {
         "date": "2026-12-06",
         "head": "bf4ecbb0",
+        "statut": "Info",
+        "recontrole": false
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
         "statut": "Info",
         "recontrole": false
       }
@@ -4049,6 +4371,12 @@
         "head": "bf4ecbb0",
         "statut": "Info",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
+        "statut": "Info",
+        "recontrole": false
       }
     ]
   },
@@ -4120,6 +4448,12 @@
       {
         "date": "2026-12-06",
         "head": "bf4ecbb0",
+        "statut": "Info",
+        "recontrole": false
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
         "statut": "Info",
         "recontrole": false
       }
@@ -4195,6 +4529,12 @@
         "head": "bf4ecbb0",
         "statut": "Info",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
+        "statut": "Info",
+        "recontrole": false
       }
     ]
   },
@@ -4263,6 +4603,12 @@
       {
         "date": "2026-12-06",
         "head": "bf4ecbb0",
+        "statut": "Info",
+        "recontrole": false
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
         "statut": "Info",
         "recontrole": false
       }
@@ -4337,6 +4683,12 @@
         "head": "bf4ecbb0",
         "statut": "Fermé",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
+        "statut": "Fermé",
+        "recontrole": false
       }
     ],
     "changement": "PR #767, compter-l-ancien-chemin-d-un-renommage-dans-la-portee (archivé)"
@@ -4397,6 +4749,12 @@
       {
         "date": "2026-12-06",
         "head": "bf4ecbb0",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
         "statut": "Fermé avec réserve",
         "recontrole": false
       }
@@ -4468,6 +4826,12 @@
         "head": "bf4ecbb0",
         "statut": "Fermé avec réserve",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
       }
     ],
     "verification": {
@@ -4529,6 +4893,12 @@
         "head": "bf4ecbb0",
         "statut": "Fermé avec réserve",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
       }
     ],
     "verification": {
@@ -4588,14 +4958,19 @@
         "date": "2026-12-06",
         "head": "bf4ecbb0",
         "statut": "Fermé"
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
+        "statut": "Fermé"
       }
     ],
     "verification": {
-      "verdict": "Non-régression : `service_loaders = check_service_loader_class_loaders()` remplacé par `service_loaders = 0` sur copie -> test_check_module_boundaries.py rouge (failures=2) ; un try/except avalant check_package_cycles ou check_dependency_policy -> auto-test rouge (test_the_error_of_every_rule_turns_main_red).",
-      "preuve": "Non-régression : `service_loaders = check_service_loader_class_loaders()` remplacé par `service_loaders = 0` sur copie -> test_check_module_boundaries.py rouge (failures=2) ; un try/except avalant check_package_cycles ou check_dependency_policy -> auto-test rouge (test_the_error_of_every_rule_turns_main_red). Copie saine : 434 cas OK.",
+      "verdict": "Les 22 appels check_* de run_rules (check-module-boundaries.py:353-376) remplacés un à un par une valeur neutre sur copie : 22/22 rougissent test_check_module_boundaries.py (failures=2, 12 pour check_pom_rules) ; le garde seul reste rc=0 pour 19 d'entre eux (rc=1 seulement pour check_pom_rules, check_java_layout, check_engine_types_named_by_surfaces, par effet de bord).",
+      "preuve": "Les 22 appels check_* de run_rules (check-module-boundaries.py:353-376) remplacés un à un par une valeur neutre sur copie : 22/22 rougissent test_check_module_boundaries.py (failures=2, 12 pour check_pom_rules) ; le garde seul reste rc=0 pour 19 d'entre eux (rc=1 seulement pour check_pom_rules, check_java_layout, check_engine_types_named_by_surfaces, par effet de bord).",
       "reserve": "",
-      "date": "2026-12-06",
-      "head": "bf4ecbb0"
+      "date": "2026-12-13",
+      "head": "062da0d9"
     },
     "sprint": 10,
     "changement": "PR #814, sprint 10 (archivé 2026-11-24)"
@@ -4649,14 +5024,19 @@
         "head": "bf4ecbb0",
         "statut": "Fermé avec réserve",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
+        "statut": "Fermé avec réserve"
       }
     ],
     "verification": {
-      "verdict": "Aucun fichier Java, XML, Gradle, Dockerfile, compose ni workflow modifié entre b635b9bd et b64e8ff6 (diff -rq --strip-trailing-cr audit7/src audit8/src : seuls pom.xml <revision> et les fichiers de diff-names.txt diffèrent ; .github/ et docker/ identiques).",
-      "preuve": "Aucun fichier Java, XML, Gradle, Dockerfile, compose ni workflow modifié entre b635b9bd et b64e8ff6 (diff -rq --strip-trailing-cr audit7/src audit8/src : seuls pom.xml <revision> et les fichiers de diff-names.txt diffèrent ; .github/ et docker/ identiques). Verdict du 29/11 inchangé ; 30/30 gates `run_gates.py --fast` rc=0 sur copie git-initialisée avec commit ; auto-tests check-workflow-pins (108), check-image-pins (33), check-ci-wiring (60), check-posix-script-eol (23 cas), check-jacoco (24 scénarios) OK.",
-      "reserve": "Non rejoué : Maven, Gradle et Docker absents ; la réserve du 29/11 est maintenue telle quelle. Réserve antérieure : Couverture de RemoteCloneBudget non mesurée (pas de Maven), réserve inchangée.",
-      "date": "2026-12-02",
-      "head": "b64e8ff6"
+      "verdict": "RemoteCloneBudget.java:40-59 : checkpoint() ne rend une mesure nulle que sur NoSuchFileException de Files.readAttributes(NOFOLLOW_LINKS) ; toute autre IOException -> IOException(« remote repository clone root cannot be read », cause) ; :105 re-contrôle la racine en fin de listage -> IOException(« ...disappeared while it was measured ») ; messages fixes sans chemin.",
+      "preuve": "RemoteCloneBudget.java:40-59 : checkpoint() ne rend une mesure nulle que sur NoSuchFileException de Files.readAttributes(NOFOLLOW_LINKS) ; toute autre IOException -> IOException(« remote repository clone root cannot be read », cause) ; :105 re-contrôle la racine en fin de listage -> IOException(« ...disappeared while it was measured ») ; messages fixes sans chemin. Les trois tests ajoutés (RemoteCloneBudgetTest.java:146-209 (visiteur :179)) couvrent chaque branche nouvelle (existence vraie par aStableTreeIsMeasured:95, absence :160, indécidable :165, racine supprimée en fin de listage :147, répertoires non-racine). Sonde javac 21 (pas de JUnit ni de Maven) sur les classes du HEAD, Linux : racine supprimée pendant le listage -> IOException attendue ; racine absente -> TreeMetrics(0,0,0,0) ; nom de 300 caractères -> exists=false, notExists=false, IOException « cannot be read » (cause FileSystemException « File name too long ») ; mutant sans la ligne :105 -> TreeMetrics[0,0,2,2] sans exception (le test l'aurait tué).",
+      "reserve": "La réserve « couverture non mesurée » N'EST PAS levée par un plancher : RemoteCloneBudget figure seulement dans les préfixes du scope agrégé m25-remote-distributed-indexing (check-jacoco.py:223-224, plancher de scope 0.70/0.50, déjà présent à bf4ecbb0) ; aucun prefixMinimums pour cette classe (:230-239 n'ajoute que TrustedRepositoryOpening, AUD-SEC-01). La cause attachée (:57, :141) porte un chemin absolu dans son message (sonde) : sans effet si toute sortie publique passe par PublicErrorMessages.sanitize, comme l'écrit le design, non vérifié ici. Le `throw failure` de :140 relance l'exception système avec son chemin, écart déclaré hors périmètre dans design.md (Écarts) alors que spec analyse-git:204 dit « SHALL NOT contenir de chemin absolu ». Tests JUnit non exécutés (pas de JUnit) ; le comportement Windows (suppression de la racine pendant l'itération) n'est pas mesuré.",
+      "date": "2026-12-13",
+      "head": "062da0d9"
     },
     "sprint": 10,
     "changement": "PR #811, sprint 10 (archivé 2026-11-24)"
@@ -4711,6 +5091,12 @@
         "head": "bf4ecbb0",
         "statut": "Fermé avec réserve",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
       }
     ],
     "verification": {
@@ -4737,7 +5123,7 @@
     "axes": [
       "Architecture"
     ],
-    "statut": "Fermé avec réserve",
+    "statut": "Fermé",
     "depends_on": [],
     "bloque": [],
     "historique_statut": [
@@ -4765,17 +5151,22 @@
         "date": "2026-12-06",
         "head": "bf4ecbb0",
         "statut": "Fermé avec réserve"
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
+        "statut": "Fermé"
       }
     ],
     "verification": {
-      "verdict": "Non-régression : `public void leakParam(ProjectRegistry r)` ajouté à MinosApplication.java sur copie -> rc=1 (« leakParam is public and takes parameter r of type registry.ProjectRegistry »).",
-      "preuve": "Non-régression : `public void leakParam(ProjectRegistry r)` ajouté à MinosApplication.java sur copie -> rc=1 (« leakParam is public and takes parameter r of type registry.ProjectRegistry »). Copie saine rc=0.",
-      "reserve": "Statut du 02/12 maintenu ; réserves antérieures non rejouées.",
-      "date": "2026-12-06",
-      "head": "bf4ecbb0"
+      "verdict": "Mutation sur copie : `public void leakParam(com.minos.registry.ProjectRegistry r) {}` dans MinosApplication.java -> check-module-boundaries.py rc=1 (« leakParam is public and takes parameter r of type registry.ProjectRegistry »).",
+      "preuve": "Mutation sur copie : `public void leakParam(com.minos.registry.ProjectRegistry r) {}` dans MinosApplication.java -> check-module-boundaries.py rc=1 (« leakParam is public and takes parameter r of type registry.ProjectRegistry »). Le contrat est maintenant écrit dans l'ADR : ARCH-0087-adaptateurs-embarques-et-facade-reduite.md:101 (« Le contrat porte sur les signatures de MinosApplication (retours, paramètres, champs, déclaration, throws). Le Builder ... est hors de la règle des paramètres. Les signatures des services ... sont tenues côté consommateur ») et :85 (membres de la façade).",
+      "reserve": "La réserve « ADR à compléter » est levée par ARCH-0087:85 et :101. Pas de Maven : javap/compilation de la façade non rejoués.",
+      "date": "2026-12-13",
+      "head": "062da0d9"
     },
     "sprint": 11,
-    "changement": "PR #823, sprint 11 (archivé 2026-11-26)"
+    "changement": "PR #874 (ARCH-0087 complété)"
   },
   {
     "id": "AUD-ARC-14",
@@ -4819,14 +5210,19 @@
         "date": "2026-12-06",
         "head": "bf4ecbb0",
         "statut": "Fermé avec réserve"
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
+        "statut": "Fermé avec réserve"
       }
     ],
     "verification": {
-      "verdict": "Non-régression non rejouée par mutation (hors périmètre du garde) : aucun des fichiers de LocalProjectOperations, LocalProjectGitQuery, LocalProjectSymbolQuery, ProviderPlatformService n'est modifié par bf4ecbb0 d'après diff-names.txt.",
-      "preuve": "Non-régression non rejouée par mutation (hors périmètre du garde) : aucun des fichiers de LocalProjectOperations, LocalProjectGitQuery, LocalProjectSymbolQuery, ProviderPlatformService n'est modifié par bf4ecbb0 d'après diff-names.txt.",
-      "reserve": "Statut du 02/12 maintenu ; pas de mesure nouvelle.",
-      "date": "2026-12-06",
-      "head": "bf4ecbb0"
+      "verdict": "Aucun des fichiers LocalProjectOperations.java, ProviderPlatformService.java, LocalProjectGitQuery.java, LocalProjectSymbolQuery.java n'est dans diff-names.txt ; au HEAD les constructeurs publics prenant MinosApplication subsistent (LocalProjectGitQuery.java:17, LocalProjectSymbolQuery.java:29, ProviderPlatformService.java:38, LocalProjectOperations.java:76) ; ARCH-0087:99 trace le changement `injecter-les-ports-des-operations-locales`.",
+      "preuve": "Aucun des fichiers LocalProjectOperations.java, ProviderPlatformService.java, LocalProjectGitQuery.java, LocalProjectSymbolQuery.java n'est dans diff-names.txt ; au HEAD les constructeurs publics prenant MinosApplication subsistent (LocalProjectGitQuery.java:17, LocalProjectSymbolQuery.java:29, ProviderPlatformService.java:38, LocalProjectOperations.java:76) ; ARCH-0087:99 trace le changement `injecter-les-ports-des-operations-locales`.",
+      "reserve": "Réserve du 06/12 inchangée (hors périmètre du garde ; pas de mesure nouvelle).",
+      "date": "2026-12-13",
+      "head": "062da0d9"
     },
     "sprint": 11,
     "changement": "PR #824, sprint 11 (archivé 2026-11-26)"
@@ -4874,6 +5270,12 @@
       {
         "date": "2026-12-06",
         "head": "bf4ecbb0",
+        "statut": "Fermé",
+        "recontrole": false
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
         "statut": "Fermé",
         "recontrole": false
       }
@@ -4933,6 +5335,12 @@
         "head": "bf4ecbb0",
         "statut": "Fermé avec réserve",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
       }
     ],
     "verification": {
@@ -4989,14 +5397,19 @@
         "head": "bf4ecbb0",
         "statut": "Fermé avec réserve",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
+        "statut": "Fermé avec réserve"
       }
     ],
     "verification": {
-      "verdict": "La réserve 1 du 29/11 (gate plus tolérant que mvnw sur `distributionSha256Sum =`, `:`, clé indentée) est levée par AUD-DEP-16 : ces trois formes donnent rc=1 sur .mvn/wrapper/maven-wrapper.properties au b64e8ff6 (rejoué), copie saine rc=0.",
-      "preuve": "La réserve 1 du 29/11 (gate plus tolérant que mvnw sur `distributionSha256Sum =`, `:`, clé indentée) est levée par AUD-DEP-16 : ces trois formes donnent rc=1 sur .mvn/wrapper/maven-wrapper.properties au b64e8ff6 (rejoué), copie saine rc=0. Règle 13 de check-toolchain-baseline.py et les sommes (maven-wrapper.properties:4, gradle-wrapper.properties:3) inchangées.",
-      "reserve": "Non mesuré : sommes égales à celles des archives publiées (proxy 403 sur repo.maven.apache.org et services.gradle.org) ; mvnw.cmd (pas de pwsh) ; fail-open des wrappers hors CI inchangé ; l'URL avec `/../` passe encore (préfixe seul comparé).",
-      "date": "2026-12-02",
-      "head": "b64e8ff6"
+      "verdict": "Non-régression au passage à Gradle 9.9.3 : minos-intellij/gradle/wrapper/gradle-wrapper.properties:3-4 `distributionSha256Sum=4f2135b7…2b1e4b` (64 hex minuscules) et URL https gradle-9.9.3-bin.zip.",
+      "preuve": "Non-régression au passage à Gradle 9.9.3 : minos-intellij/gradle/wrapper/gradle-wrapper.properties:3-4 `distributionSha256Sum=4f2135b7…2b1e4b` (64 hex minuscules) et URL https gradle-9.9.3-bin.zip. Sur copie : ligne de somme supprimée rc=1, somme en majuscules rc=1, somme de 63 caractères rc=1, URL 9.9.4 sans suivre TOOLCHAIN_POLICY/AGENTS rc=1.",
+      "reserve": "Authenticité de la somme 9.9.3 non vérifiée : services.gradle.org refusé par le proxy (HTTP 403). Réserve antérieure maintenue.",
+      "date": "2026-12-13",
+      "head": "062da0d9"
     },
     "sprint": 11,
     "changement": "PR #826, sprint 11 (archivé 2026-11-26)"
@@ -5043,6 +5456,12 @@
       {
         "date": "2026-12-06",
         "head": "bf4ecbb0",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
         "statut": "Fermé avec réserve",
         "recontrole": false
       }
@@ -5101,14 +5520,19 @@
         "head": "bf4ecbb0",
         "statut": "Fermé avec réserve",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
+        "statut": "Fermé avec réserve"
       }
     ],
     "verification": {
-      "verdict": "La réserve du 29/11 (retirer `eol=crlf` de .gitattributes:36 → rc=0) est levée : retrait, `binary`, `text`, `eol=lf` donnent rc=1 sur check-posix-script-eol.py (voir AUD-DEP-18).",
-      "preuve": "La réserve du 29/11 (retirer `eol=crlf` de .gitattributes:36 → rc=0) est levée : retrait, `binary`, `text`, `eol=lf` donnent rc=1 sur check-posix-script-eol.py (voir AUD-DEP-18). Le skill .claude/skills/minos-dependency-update/SKILL.md n'a pas changé.",
-      "reserve": "Application du skill à une vraie PR Dependabot (tâche 3.3) non constatée ; instantané apt toujours à la charge du skill (aucun gate ne compare les deux dates).",
-      "date": "2026-12-02",
-      "head": "b64e8ff6"
+      "verdict": "docker/Dockerfile.mcp.release:79 `UBUNTU_APT_SNAPSHOT=20261121T000000Z` (20261120 au 06/12), docs/user/docker-runtime.md:165 suit, M29DockerAdministrationContractTest.java:151 modifié pour la même date : c'est la seule raison du changement du test (assertion littérale sur la date de l'instantané).",
+      "preuve": "docker/Dockerfile.mcp.release:79 `UBUNTU_APT_SNAPSHOT=20261121T000000Z` (20261120 au 06/12), docs/user/docker-runtime.md:165 suit, M29DockerAdministrationContractTest.java:151 modifié pour la même date : c'est la seule raison du changement du test (assertion littérale sur la date de l'instantané).",
+      "reserve": "Aucun gate Python ne garde l'instantané : sur copie, date changée en 20261122 ou remplacée par `latest`, run_gates --fast reste 32/32 ; seul le test Java M29 (non exécuté ici) l'arrête. Conforme à la retenue écrite (SUIVI.md:194, instantané laissé au skill).",
+      "date": "2026-12-13",
+      "head": "062da0d9"
     },
     "sprint": 11,
     "changement": "PR #828, sprint 11 (archivé 2026-11-26)"
@@ -5156,14 +5580,19 @@
         "head": "bf4ecbb0",
         "statut": "Fermé avec réserve",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
+        "statut": "Fermé avec réserve"
       }
     ],
     "verification": {
-      "verdict": "Wrapper Maven 3.10.2 (.mvn/wrapper/maven-wrapper.properties:3) ; documents modifiés par #859/#860 (README.md, STATUS.md, docs/user/*) ne citent pas 3.10.0 (grep -rIn 3.10.0 README.md docs/user docs/project/governance docs/developer/*.md : 0 ligne).",
-      "preuve": "Wrapper Maven 3.10.2 (.mvn/wrapper/maven-wrapper.properties:3) ; documents modifiés par #859/#860 (README.md, STATUS.md, docs/user/*) ne citent pas 3.10.0 (grep -rIn 3.10.0 README.md docs/user docs/project/governance docs/developer/*.md : 0 ligne). Aucun changement sur code-audit-couverture.md.",
-      "reserve": "code-audit-couverture.md:15 et :362 (« 3.10.0 ») et GEN-0077:114 restent hors liste fermée de la règle 14, comme au 29/11 ; non re-mesurés ligne à ligne.",
-      "date": "2026-12-02",
-      "head": "b64e8ff6"
+      "verdict": "Règle 14 (mentions de Maven, check-toolchain-baseline.py:661-668) inchangée depuis le 06/12 ; gate rc=0.",
+      "preuve": "Règle 14 (mentions de Maven, check-toolchain-baseline.py:661-668) inchangée depuis le 06/12 ; gate rc=0.",
+      "reserve": "Réserve antérieure (formes non lues de la règle 14) non retravaillée : la règle 15 a été durcie, pas la 14.",
+      "date": "2026-12-13",
+      "head": "062da0d9"
     },
     "sprint": 11,
     "changement": "PR #833 et #851 (2026-11-28)"
@@ -5211,6 +5640,12 @@
       {
         "date": "2026-12-06",
         "head": "bf4ecbb0",
+        "statut": "Fermé",
+        "recontrole": false
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
         "statut": "Fermé",
         "recontrole": false
       }
@@ -5267,14 +5702,19 @@
         "date": "2026-12-06",
         "head": "bf4ecbb0",
         "statut": "Fermé avec réserve"
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
+        "statut": "Fermé avec réserve"
       }
     ],
     "verification": {
-      "verdict": "Non-régression : <include> du test-jar de minos-application/pom.xml élargi à `com/minos/application/**` sur copie -> rc=1 (« the test-jar includes com/minos/application/**; it publishes com/minos/application/MinosApplicationTestAccess.class only (ADR 0087) »).",
-      "preuve": "Non-régression : <include> du test-jar de minos-application/pom.xml élargi à `com/minos/application/**` sur copie -> rc=1 (« the test-jar includes com/minos/application/**; it publishes com/minos/application/MinosApplicationTestAccess.class only (ADR 0087) »). minos-application/pom.xml n'est pas dans diff-names.txt pour ce périmètre.",
-      "reserve": "Pas de Maven ici : ApplicationTestAccessPackagingIT et le build du test-jar non rejoués.",
-      "date": "2026-12-06",
-      "head": "bf4ecbb0"
+      "verdict": "<include> du test-jar de minos-application/pom.xml:60 élargi à `com/minos/application/**` sur copie -> rc=1 (« it publishes .",
+      "preuve": "<include> du test-jar de minos-application/pom.xml:60 élargi à `com/minos/application/**` sur copie -> rc=1 (« it publishes ... MinosApplicationTestAccess.class only (ADR 0087) »). ApplicationTestAccessPackagingIT.java:48 filtre les entrées hors META-INF/ (contrôle du contenu présent en source) ; ARCH-0087:89 le décrit.",
+      "reserve": "Pas de Maven ici : l'IT d'empaquetage et le test-jar construit ne sont pas rejoués.",
+      "date": "2026-12-13",
+      "head": "062da0d9"
     },
     "sprint": 11,
     "changement": "PR #823, sprint 11 (archivé 2026-11-26)"
@@ -5321,14 +5761,19 @@
         "date": "2026-12-06",
         "head": "bf4ecbb0",
         "statut": "Fermé avec réserve"
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
+        "statut": "Fermé avec réserve"
       }
     ],
     "verification": {
-      "verdict": "Non-régression : scripts/architecture/module_boundary_extra.py ajouté (check_extra_rule jamais appelée) -> garde rc=0, test_check_module_boundaries.py rouge (failures=3) ; M1-M4, M9-M11 de mut_modules.py rouges.",
-      "preuve": "Non-régression : scripts/architecture/module_boundary_extra.py ajouté (check_extra_rule jamais appelée) -> garde rc=0, test_check_module_boundaries.py rouge (failures=3) ; M1-M4, M9-M11 de mut_modules.py rouges. Restent verts, comme au 02/12 : module sans fonction check_* non importé, fonction sans préfixe check_, module hors glob non importé, sous-répertoire (M5b-M8, M12), sans effet sur le garde. Mutation de 17 appels de règles dans run_rules (mut_calls.py, en cours au moment de l'écriture) : tous rouges à l'auto-test.",
-      "reserve": "Le garde seul ne rougit pas ; c'est l'auto-test qui détecte.",
-      "date": "2026-12-06",
-      "head": "bf4ecbb0"
+      "verdict": "scripts/architecture/module_boundary_extra.py ajouté sur copie (check_extra_rule jamais appelée) -> garde rc=0, test_check_module_boundaries.py FAILED (failures=3).",
+      "preuve": "scripts/architecture/module_boundary_extra.py ajouté sur copie (check_extra_rule jamais appelée) -> garde rc=0, test_check_module_boundaries.py FAILED (failures=3).",
+      "reserve": "Inchangée : le garde seul ne rougit pas, l'auto-test détecte. Variantes hors glob non rejouées dans ce lot.",
+      "date": "2026-12-13",
+      "head": "062da0d9"
     },
     "sprint": 11,
     "changement": "PR #822, sprint 11 (archivé 2026-11-26)"
@@ -5370,6 +5815,12 @@
       {
         "date": "2026-12-06",
         "head": "bf4ecbb0",
+        "statut": "Fermé",
+        "recontrole": false
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
         "statut": "Fermé",
         "recontrole": false
       }
@@ -5421,14 +5872,19 @@
         "date": "2026-12-06",
         "head": "bf4ecbb0",
         "statut": "Fermé avec réserve"
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
+        "statut": "Fermé avec réserve"
       }
     ],
     "verification": {
-      "verdict": "Non-régression sur copie : `public <T> void leakGeneric(ProjectRegistry r)` -> rc=1 (parameter r of type registry.ProjectRegistry) ; `public <T> ProjectRegistry leakRet()` -> rc=1 (new public accessor) ; `public static ProjectRegistry leakStatic()` -> rc=1 ; `import com.minos.registry.*` + `implements ProjectRegistry` -> rc=1 (« imports com.minos.registry.* ») ; constructeur public générique à borne moteur et `<X extends CommitUncertainException> … throws X` -> rc=1 (cas du jeu de 94).",
-      "preuve": "Non-régression sur copie : `public <T> void leakGeneric(ProjectRegistry r)` -> rc=1 (parameter r of type registry.ProjectRegistry) ; `public <T> ProjectRegistry leakRet()` -> rc=1 (new public accessor) ; `public static ProjectRegistry leakStatic()` -> rc=1 ; `import com.minos.registry.*` + `implements ProjectRegistry` -> rc=1 (« imports com.minos.registry.* ») ; constructeur public générique à borne moteur et `<X extends CommitUncertainException> … throws X` -> rc=1 (cas du jeu de 94).",
-      "reserve": "Statut du 02/12 maintenu.",
-      "date": "2026-12-06",
-      "head": "bf4ecbb0"
+      "verdict": "Mutations sur copie, garde rc=1 pour chacune : `public <T> void leakGeneric(ProjectRegistry r)` (parameter r of type registry.ProjectRegistry), `public <T> ProjectRegistry leakRet()` (new public accessor), `public <T extends ProjectRegistry> void leakTP(T r)` (new public accessor).",
+      "preuve": "Mutations sur copie, garde rc=1 pour chacune : `public <T> void leakGeneric(ProjectRegistry r)` (parameter r of type registry.ProjectRegistry), `public <T> ProjectRegistry leakRet()` (new public accessor), `public <T extends ProjectRegistry> void leakTP(T r)` (new public accessor). module_boundary_facade.py inchangé depuis bf4ecbb0.",
+      "reserve": "Statut maintenu (réserve antérieure non modifiée par ce lot).",
+      "date": "2026-12-13",
+      "head": "062da0d9"
     },
     "sprint": 12,
     "changement": "PR #832, sprint 12, puis PR #835 à #837 (archivés 2026-11-28)"
@@ -5469,6 +5925,12 @@
       {
         "date": "2026-12-06",
         "head": "bf4ecbb0",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
         "statut": "Fermé avec réserve",
         "recontrole": false
       }
@@ -5520,14 +5982,19 @@
         "date": "2026-12-06",
         "head": "bf4ecbb0",
         "statut": "Fermé avec réserve"
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
+        "statut": "Fermé avec réserve"
       }
     ],
     "verification": {
-      "verdict": "Non-régression : un nombre dérivé ajouté au dossier (`| Ligne | 14 modules |`) laisse le garde rc=0 mais test_check_module_boundaries_documents.py rouge (failures=1) ; 12 mutations du dossier / de quality-gates (D1-D11) rouges sauf D5b (variante équivalente, comme au 02/12).",
-      "preuve": "Non-régression : un nombre dérivé ajouté au dossier (`| Ligne | 14 modules |`) laisse le garde rc=0 mais test_check_module_boundaries_documents.py rouge (failures=1) ; 12 mutations du dossier / de quality-gates (D1-D11) rouges sauf D5b (variante équivalente, comme au 02/12). Le dossier a gagné trois lignes de traçabilité (:227-230) sans nombre dérivé.",
-      "reserve": "Protection portée par l'auto-test et non par le garde seul, comme au 02/12.",
-      "date": "2026-12-06",
-      "head": "bf4ecbb0"
+      "verdict": "Le dossier docs/architecture/diagrams/capacites/frontieres-de-modules.md est modifié par le lot ; test_check_module_boundaries_documents.py vert sur la copie saine (54 tests) et mutation `| Ligne | 14 modules |` non rejouée par moi cette fois (le module module_boundary_documents.py est inchangé).",
+      "preuve": "Le dossier docs/architecture/diagrams/capacites/frontieres-de-modules.md est modifié par le lot ; test_check_module_boundaries_documents.py vert sur la copie saine (54 tests) et mutation `| Ligne | 14 modules |` non rejouée par moi cette fois (le module module_boundary_documents.py est inchangé).",
+      "reserve": "Non rejoué par mutation dans ce lot (périmètre « documents » d'un autre vérificateur si confié) ; la protection reste portée par l'auto-test et non par le garde seul.",
+      "date": "2026-12-13",
+      "head": "062da0d9"
     },
     "sprint": 12,
     "changement": "PR #838, sprint 12 (archivé 2026-11-28)"
@@ -5569,6 +6036,12 @@
       {
         "date": "2026-12-06",
         "head": "bf4ecbb0",
+        "statut": "Fermé",
+        "recontrole": false
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
         "statut": "Fermé",
         "recontrole": false
       }
@@ -5621,14 +6094,19 @@
         "head": "bf4ecbb0",
         "statut": "Fermé",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
+        "statut": "Fermé"
       }
     ],
     "verification": {
-      "verdict": "scripts/quality/check-toolchain-baseline.py:406 (MVNW_KEY), :424-441 relus au b64e8ff6, fichier inchangé depuis le 29/11.",
-      "preuve": "scripts/quality/check-toolchain-baseline.py:406 (MVNW_KEY), :424-441 relus au b64e8ff6, fichier inchangé depuis le 29/11. Rouge rejoué sur copie : `distributionSha256Sum =<somme>`, clé indentée et `distributionSha256Sum:<somme>` dans .mvn/wrapper/maven-wrapper.properties:4 donnent rc=1 (« must start with `distributionSha256Sum=` … mvnw splits the line on `=` alone ») ; copie saine rc=0 (gradle=9.9.2, java=21, 43 lieux). test_check_toolchain_baseline.py : 79 cas OK.",
-      "reserve": "Le même espace avant `=` dans gradle-wrapper.properties reste vert (rc=0) : correct, Gradle lit un java.util.Properties. mvnw lui-même non rejoué (pas de réseau ni de ./mvnw complet).",
-      "date": "2026-12-02",
-      "head": "b64e8ff6"
+      "verdict": "Règle 13 inchangée hors règles 11/15 ; formes de clé rejouées au HEAD via les mutations ci-dessus (rc=1) et auto-test 116/116 OK.",
+      "preuve": "Règle 13 inchangée hors règles 11/15 ; formes de clé rejouées au HEAD via les mutations ci-dessus (rc=1) et auto-test 116/116 OK.",
+      "reserve": "",
+      "date": "2026-12-13",
+      "head": "062da0d9"
     },
     "sprint": 12,
     "changement": "PR #833, sprint 12 (archivé 2026-11-28)"
@@ -5671,14 +6149,19 @@
         "head": "bf4ecbb0",
         "statut": "Fermé avec réserve",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
+        "statut": "Fermé avec réserve"
       }
     ],
     "verification": {
-      "verdict": "scripts/quality/check-tools-manifest.py (DISARMING, names_base_name, downloaded_file_failures, use_before_check_failures) inchangé ; docker/Dockerfile.mcp.release:183-189 identique.",
-      "preuve": "scripts/quality/check-tools-manifest.py (DISARMING, names_base_name, downloaded_file_failures, use_before_check_failures) inchangé ; docker/Dockerfile.mcp.release:183-189 identique. Rouge rejoué sur copie : contrôle Node déplacé après `tar` (chemin absolu, puis nom relatif après cd /tmp) rc=1 (« is used before the check of ARG NODE_LINUX_SHA256 » / « reads ${node_archive}, which no curl -o writes »), `|| true` rc=1, `set -ux` sans -e rc=1, contrôle sur /tmp/other.gz rc=1 ; copie saine rc=0 (components=11, verified archives=6). test_check_tools_manifest.py : 74 cas OK.",
-      "reserve": "Reste vert : contrôle placé après `tar -xJf node-v*.tar.xz` (glob) rc=0 rejoué ; le gate ne prouve pas que le fichier vérifié est celui qui est utilisé ensuite (limite déclarée). Aucun Dockerfile actuel n'est dans ces formes.",
-      "date": "2026-12-02",
-      "head": "b64e8ff6"
+      "verdict": "check-tools-manifest rc=0 (11 composants, 6 archives vérifiées), auto-test 74 OK ; Dockerfile.mcp.release ne change que :4 (digest dotnet/sdk) et :79 (instantané).",
+      "preuve": "check-tools-manifest rc=0 (11 composants, 6 archives vérifiées), auto-test 74 OK ; Dockerfile.mcp.release ne change que :4 (digest dotnet/sdk) et :79 (instantané).",
+      "reserve": "Réserve antérieure maintenue, code du gate inchangé.",
+      "date": "2026-12-13",
+      "head": "062da0d9"
     },
     "sprint": 12,
     "changement": "PR #833, sprint 12 (archivé 2026-11-28)"
@@ -5719,6 +6202,12 @@
       {
         "date": "2026-12-06",
         "head": "bf4ecbb0",
+        "statut": "Fermé",
+        "recontrole": false
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
         "statut": "Fermé",
         "recontrole": false
       }
@@ -5765,14 +6254,19 @@
         "date": "2026-12-06",
         "head": "bf4ecbb0",
         "statut": "Fermé avec réserve"
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
+        "statut": "Fermé avec réserve"
       }
     ],
     "verification": {
-      "verdict": "Non-régression : les 94 mutations du 02/12 (script /tmp/garde-verif/h/mut.py rejoué sur copie git-initialisée de bf4ecbb0, vraie MinosApplication.java) donnent 93 résultats identiques et 1 écart voulu : « G header JDK qualified generic » (`implements AutoCloseable, java.util.function.Supplier<java.nio.file.Path>`) était vert au 02/12 et est maintenant rouge (Supplier absent de FACADE_SUPERTYPES), conséquence directe d'AUD-ARC-20 ; tous les rouges attendus restent rouges, tous les autres verts restent verts (throws IOException, type moteur en commentaire/littéral, membre non public, Builder).",
-      "preuve": "Non-régression : les 94 mutations du 02/12 (script /tmp/garde-verif/h/mut.py rejoué sur copie git-initialisée de bf4ecbb0, vraie MinosApplication.java) donnent 93 résultats identiques et 1 écart voulu : « G header JDK qualified generic » (`implements AutoCloseable, java.util.function.Supplier<java.nio.file.Path>`) était vert au 02/12 et est maintenant rouge (Supplier absent de FACADE_SUPERTYPES), conséquence directe d'AUD-ARC-20 ; tous les rouges attendus restent rouges, tous les autres verts restent verts (throws IOException, type moteur en commentaire/littéral, membre non public, Builder). Garde rc=0 au HEAD, 31/31 gates de run_gates.py --fast.",
-      "reserve": "Statut du 02/12 maintenu ; la réserve sur la spécification est levée : openspec/specs/frontieres-de-modules/spec.md compte 112 exigences (108 au 02/12) et contient « La déclaration de la façade et ses clauses `throws` ne contournent pas A11 » (:2077), « La façade n'hérite d'aucune classe… » (:2109) et « Les clauses `throws` de la façade sont lues en entier » (:2132) ; les deux changements sont archivés au 2026-12-06 (tâches 10/10 cochées chacun, aucune [ ]) ; le dossier capacites/frontieres-de-modules.md:227-230 porte les trois lignes de traçabilité, et les 57 noms de test cités existent dans le fichier de test.",
-      "date": "2026-12-06",
-      "head": "bf4ecbb0"
+      "verdict": "Mutations sur copie de 062da0d9, garde rc=1 : `public void m() throws com.minos.io.CommitUncertainException {}` (« declares throws io.CommitUncertainException »), `class MinosApplication<T extends com.minos.registry.ProjectRegistry>` et `implements AutoCloseable, com.minos.registry.ProjectRegistry` (« the declaration of MinosApplication names registry.ProjectRegistry »).",
+      "preuve": "Mutations sur copie de 062da0d9, garde rc=1 : `public void m() throws com.minos.io.CommitUncertainException {}` (« declares throws io.CommitUncertainException »), `class MinosApplication<T extends com.minos.registry.ProjectRegistry>` et `implements AutoCloseable, com.minos.registry.ProjectRegistry` (« the declaration of MinosApplication names registry.ProjectRegistry »). Spécification openspec/specs/frontieres-de-modules/spec.md : 113 exigences (112 au 06/12), la nouvelle « Les clauses de supertypes de la façade sont lues sans refus à tort » (:2151-2187) décrit exactement les sept cas ajoutés.",
+      "reserve": "Statut maintenu ; limites de revue écrites dans ARCH-0087:93 (méthode héritée d'une interface de FACADE_SUPERTYPES, type membre hérité, caractère ignoré, annotation).",
+      "date": "2026-12-13",
+      "head": "062da0d9"
     },
     "sprint": 13,
     "changement": "PR #861 (A11 : en-tête de classe et throws), fusionnée ; changement OpenSpec encore actif"
@@ -5808,6 +6302,12 @@
       {
         "date": "2026-12-06",
         "head": "bf4ecbb0",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
         "statut": "Fermé avec réserve",
         "recontrole": false
       }
@@ -5855,6 +6355,12 @@
         "head": "bf4ecbb0",
         "statut": "Fermé",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
+        "statut": "Fermé",
+        "recontrole": false
       }
     ],
     "verification": {
@@ -5899,14 +6405,19 @@
         "date": "2026-12-06",
         "head": "bf4ecbb0",
         "statut": "Fermé avec réserve"
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
+        "statut": "Fermé avec réserve"
       }
     ],
     "verification": {
-      "verdict": "Aucune régression : les contournements du 02/12 rejoués AVANT/APRÈS donnent des décisions identiques sur feat/x et sur main : `/usr/bin/git push origin main`, `git push origin {main,x}`, `G=git; $G push origin main`, `exec`/`nohup git push origin main`, `git push --force-with-lease origin main`, `refs/heads/*`, `git reset --hard && git push origin main`, `git push origin main`, `git -c commit.gpgsign=false commit`, `git commit --no-verify` : deny ; `S=push; git $S origin main` : ask ; `git push --force-with-lease origin feat/x` : ask ; `eval`, `sh -c`, `Set-Alias` : allow (non suivis, documentés).",
-      "preuve": "Aucune régression : les contournements du 02/12 rejoués AVANT/APRÈS donnent des décisions identiques sur feat/x et sur main : `/usr/bin/git push origin main`, `git push origin {main,x}`, `G=git; $G push origin main`, `exec`/`nohup git push origin main`, `git push --force-with-lease origin main`, `refs/heads/*`, `git reset --hard && git push origin main`, `git push origin main`, `git -c commit.gpgsign=false commit`, `git commit --no-verify` : deny ; `S=push; git $S origin main` : ask ; `git push --force-with-lease origin feat/x` : ask ; `eval`, `sh -c`, `Set-Alias` : allow (non suivis, documentés). Écritures `.claude/settings.json`, `.claude/settings.local.json`, `.claude/hooks/guard_bash.py`, `.CLAUDE/Hooks/_shell.py`, MultiEdit : ask (guard_paths.py inchangé, octet pour octet) ; `.claude/rules/x.md` : allow. settings.json : permissions allow (24), ask (5), deny (14) et bloc hooks identiques à b64e8ff6, aucun hook retiré (PreToolUse Bash|PowerShell -> guard_bash.py, Edit|Write|MultiEdit|NotebookEdit -> guard_paths.py) ; seuls changent deux `ref` de marketplaces (SHA complets). Écart `$DOCKER push` : design.md:94 (archive 2026-12-06-fermer-les-contournements…) est corrigé et dit désormais exactement le comportement rejoué (`$DOCKER push org/img:main` : allow sur feat/x, deny sur main ; `\"$DOCKER\" push \"$IMAGE\"` : deny partout) ; l'écart est aussi documenté comme E3 dans docs/architecture/diagrams/capacites/garde-fous-d-agent.md:91 et dans la puce « Programme variable » de ai-configuration.md.",
-      "reserve": "Tâche 5.3 (session neuve de Claude Code : éditer .claude/hooks/guard_bash.py et constater la demande) est bien NON constatée : tasks.md:32 de l'archive 2026-12-06-fermer-les-contournements-des-garde-fous-d-agent reste `- [ ] 5.3 (manuelle)`, le dossier de capacité la porte en écart E1 (statut `partielle`, garde-fous-d-agent.md) et le suivi la nomme parmi les restes manuels. La confirmation n'est éprouvée que par l'auto-test (guard_paths.py rejoué ici : ask). Le fail-open sur exception interne du garde reste voulu et documenté (guard_bash.py:525-527, _common.py en-tête).",
-      "date": "2026-12-06",
-      "head": "bf4ecbb0"
+      "verdict": "Non-régression : 72 commandes (push vers main par chemin absolu, accolades, refspecs, motifs, variables, exec/nohup/sudo/timeout, sous-shell, accolades, if…fi, `-C`, `--force[-with-lease]`, push sans destination depuis main, alias, gh --admin, tags, releases, reset/clean, 12 en PowerShell) rejouées AVANT/APRÈS sur feat/x et main : 0 différence.",
+      "preuve": "Non-régression : 72 commandes (push vers main par chemin absolu, accolades, refspecs, motifs, variables, exec/nohup/sudo/timeout, sous-shell, accolades, if…fi, `-C`, `--force[-with-lease]`, push sans destination depuis main, alias, gh --admin, tags, releases, reset/clean, 12 en PowerShell) rejouées AVANT/APRÈS sur feat/x et main : 0 différence. guard_paths.py et .claude/settings.json identiques octet pour octet (--strip-trailing-cr) ; écritures `.claude/settings.json`, `.claude/hooks/guard_bash.py`, `.CLAUDE/Hooks/_shell.py` : ask avant et après, `.claude/rules/x.md` : allow.",
+      "reserve": "Réserve 5.3 : le suivi (SUIVI.md:289, :299) et le dossier de capacité (E1 et E5 retirés, ligne de traçabilité « constat dans une session réelle … le 2026-12-06 ») affirment le constat manuel, mais l'archive figée garde `- [ ] 5.3 (manuelle)` (openspec/changes/archive/2026-12-06-fermer-les-contournements-des-garde-fous-d-agent/tasks.md:32) alors que SUIVI.md:289 écrit « 21 tâches sur 21 » : affirmation du propriétaire, invérifiable ici ; la réserve devient déclarative. En-tête du dossier (garde-fous-d-agent.md:4) toujours « Relevé au commit dd4aecd7 (2026-12-06) » malgré les modifications (même classe que AUD-ARC-16). eval, sh -c, Set-Alias : allow (non suivis, documentés).",
+      "date": "2026-12-13",
+      "head": "062da0d9"
     },
     "sprint": 13,
     "changement": "PR #862 (garde-fous d'agent), fusionnée ; changement OpenSpec encore actif"
@@ -5938,6 +6449,12 @@
         "date": "2026-12-06",
         "head": "bf4ecbb0",
         "statut": "Fermé avec réserve"
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
       }
     ],
     "verification": {
@@ -5977,14 +6494,19 @@
         "date": "2026-12-06",
         "head": "bf4ecbb0",
         "statut": "Fermé avec réserve"
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
+        "statut": "Fermé avec réserve"
       }
     ],
     "verification": {
-      "verdict": "Rejoué sur copies git-initialisées (feat/x + main) à b64e8ff6 (AVANT) puis bf4ecbb0 (APRÈS), hook lancé par événement JSON : les trois cas du constat (`git config alias.p push && git p origin main`, `GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=alias.p GIT_CONFIG_VALUE_0=push git p origin main`, `git config remote.origin.push refs/heads/feat/x:refs/heads/main && git push`) passent de allow à ask, ainsi que tous les cas du suivi : `core.hooksPath`, `--global`, `--add remote.origin.push`, `git config set`, `--rename-section x alias`, `git remote set-url --push`, `GIT_CONFIG_PARAMETERS`, `env GIT_CONFIG_…`, `env -S`, `export GIT_CONFIG_COUNT[=1]`, `declare/typeset -x`, `$env:GIT_CONFIG_COUNT=1`, `${env:…}`, `Set-Item env:`, clé sans point, option inconnue, `--edit`, abréviations (`--glob`, `--loc`), `command/sudo/timeout` devant git, sous-shell, accolades, `if…fi`.",
-      "preuve": "Rejoué sur copies git-initialisées (feat/x + main) à b64e8ff6 (AVANT) puis bf4ecbb0 (APRÈS), hook lancé par événement JSON : les trois cas du constat (`git config alias.p push && git p origin main`, `GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=alias.p GIT_CONFIG_VALUE_0=push git p origin main`, `git config remote.origin.push refs/heads/feat/x:refs/heads/main && git push`) passent de allow à ask, ainsi que tous les cas du suivi : `core.hooksPath`, `--global`, `--add remote.origin.push`, `git config set`, `--rename-section x alias`, `git remote set-url --push`, `GIT_CONFIG_PARAMETERS`, `env GIT_CONFIG_…`, `env -S`, `export GIT_CONFIG_COUNT[=1]`, `declare/typeset -x`, `$env:GIT_CONFIG_COUNT=1`, `${env:…}`, `Set-Item env:`, clé sans point, option inconnue, `--edit`, abréviations (`--glob`, `--loc`), `command/sudo/timeout` devant git, sous-shell, accolades, `if…fi`. Aucun faux positif sur les commandes courantes : `git config user.name|user.email|pull.rebase|core.editor|diff.tool|--local core.autocrlf|--global init.defaultBranch|--get|--get-regexp alias|--list|-l|--unset` restent allow (guard_bash.py:327-389, config_needs_confirmation et judged_key) ; seuls les réglages jugés demandent confirmation (ask, jamais deny), y compris `push.autoSetupRemote` et `remote.origin.fetch` (voulu, D3). Un refus l'emporte toujours (`git config alias.p push && git push origin main` -> deny). `HOME=`, `XDG_CONFIG_HOME=`, `eval`, `sh -c`, `bash -c`, `xargs`, `echo $(git config …)` restent allow, et la page ai-configuration.md (puces « Écriture de configuration git », « Configuration git par l'environnement », « Non suivis ») et openspec/specs/garde-fous-d-agent/spec.md les annoncent exactement ainsi : aucun écart entre promesse et comportement sur les formes listées. Tests : test_guard_bash_hook.py 77 -> 81 OK (2 skipped : Git Bash MSYS, pwsh absent), test_claude_hooks_worktree.py 19 OK avant/après, run_gates.py --fast 31/31, fuzz 60 000 lignes (30 000 Bash + 30 000 PowerShell, vocabulaire du test élargi à `--get`, `--file`, `typeset`, `New-Item`, heredocs, NUL) : 0 exception. Mutations (copie /tmp, sur CRLF) : 18 sur 20 font rougir un test (désactiver config_needs_confirmation : 54 échecs ; remote_push_url ; judged_section ; rename ; edit ; ALWAYS ; ON_PUSH ; confirmation d'environnement ; GIT_CONFIGURED ; DECLARATIONS ; GIT_CONFIG_VARIABLE PowerShell ; Set-Item ; préfixe ; sous-commande `set` ; refus>confirmation).",
-      "reserve": "(1) Deux mutations survivent : retirer le `ask` sur option inconnue de `git config` (guard_bash.py:374-375) et sur actions mixtes (guard_bash.py:379-380) laisse les 81 tests verts, car les trois cas `CONFIGURATION_UNREADABLE_WRITES` (test_guard_bash_hook.py:71-73, dont `--option-inconnue x alias.p push` et `-X alias.p push`) demandent aussi pour une autre raison (clé sans point ou `alias.p`) ; `git config --frobnicate user.name x` demande bien confirmation aujourd'hui mais aucun test ne le fixe (constat nouveau Tests). (2) PowerShell : `New-Item -Path Env: -Name GIT_CONFIG_COUNT -Value 1` passe (allow) alors que la page annonce `New-Item … sur env:` (constat nouveau). (3) Limites déclarées, non des écarts : `printf -v`, `read`, indirection `export $N=1`, `[System.Environment]::SetEnvironmentVariable`, `Set-Item env:$n` restent allow ; `GIT_CONFIG_COUNT=0` et `declare -p GIT_CONFIG_COUNT` demandent confirmation (faux positifs inoffensifs, nom comparé sans casse voulu pour Windows). (4) Le comportement dans une session réelle de Claude Code (affichage de la demande) n'est pas constaté : seul l'auto-test envoie des événements.",
-      "date": "2026-12-06",
-      "head": "bf4ecbb0"
+      "verdict": "Les trois cas du constat et les formes du 06/12 (`git config alias.p push && git p origin main`, GIT_CONFIG_COUNT/PARAMETERS, `remote.origin.push`, core.hooksPath, `--add`, `set`, `--rename-section x alias`, `set-url --push`, `env`, `export`, `declare -x`, `--frobnicate`, `--get --add`, `--edit`, `--glob`, `$env:`, `${env:}`, Set-Item/si/Set-Content) donnent la même décision AVANT et APRÈS (ask ; deny quand un push vers main suit).",
+      "preuve": "Les trois cas du constat et les formes du 06/12 (`git config alias.p push && git p origin main`, GIT_CONFIG_COUNT/PARAMETERS, `remote.origin.push`, core.hooksPath, `--add`, `set`, `--rename-section x alias`, `set-url --push`, `env`, `export`, `declare -x`, `--frobnicate`, `--get --add`, `--edit`, `--glob`, `$env:`, `${env:}`, Set-Item/si/Set-Content) donnent la même décision AVANT et APRÈS (ask ; deny quand un push vers main suit). Lectures, `--unset`, `user.name` : allow inchangé.",
+      "reserve": "La réserve (1) du 06/12 (deux mutants survivants) est levée (voir AUD-TST-17) ; la réserve (2) `New-Item -Path Env: -Name` est levée (voir AUD-SEC-19). Restent les limites déclarées (3) et le comportement en session réelle non constaté ici (4).",
+      "date": "2026-12-13",
+      "head": "062da0d9"
     },
     "sprint": 14,
     "changement": "PR #868 (confirmation des écritures de configuration git), archivé le 2026-12-06"
@@ -6016,14 +6538,19 @@
         "date": "2026-12-06",
         "head": "bf4ecbb0",
         "statut": "Fermé avec réserve"
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
+        "statut": "Fermé avec réserve"
       }
     ],
     "verification": {
-      "verdict": "Le garde lit maintenant les clauses de supertypes : module_boundary_facade.py:427-428 (FACADE_SUPERTYPES = {AutoCloseable}, SUPERTYPE_CLAUSE), :431-462 (top_level_clauses), :465-485 (minos_application_supertypes), branchés dans check_minos_application_accessors :578-587 (extends refusé, implements hors liste refusé, entrée inutilisée refusée).",
-      "preuve": "Le garde lit maintenant les clauses de supertypes : module_boundary_facade.py:427-428 (FACADE_SUPERTYPES = {AutoCloseable}, SUPERTYPE_CLAUSE), :431-462 (top_level_clauses), :465-485 (minos_application_supertypes), branchés dans check_minos_application_accessors :578-587 (extends refusé, implements hors liste refusé, entrée inutilisée refusée). Rejeu sur copie git-initialisée de bf4ecbb0 avec la vraie MinosApplication.java (CRLF) : `extends BaseFacade implements AutoCloseable` avec BaseFacade public/non final et throws moteur -> rc=1 (« MinosApplication extends BaseFacade »), `extends` seul, `extends` générique (BaseFacade<String>), implements AutoCloseable, Runnable / java.io.Closeable / interface du module à `default` fuyant ProjectRegistry -> rc=1 (« absent from FACADE_SUPERTYPES »), liste utilisée sans `implements` -> rc=1 (« entrée AutoCloseable inutilisée »), extends et implements Runnable avec \\u, CRLF/LF/CR, commentaire entre les clauses -> rc=1 ; verts conservés : `<T extends Comparable<T>>`, bornes multiples/qualifiées non moteur, `implements AutoCloseable` simple, qualifié java.lang., annotation de classe, `sealed ... permits Sub` (Sub du module), extends/implements en commentaire ou en littéral d'annotation ; borne ou permits nommant un type moteur -> rc=1 (règle existante). Copie saine : rc=0 (M21 SUCCESS, 678 sources). Spécification fusionnée : openspec/specs/frontieres-de-modules/spec.md:2109 (exigence « La façade n'hérite d'aucune classe… ») ; l'inspection javap confirme que java.lang.AutoCloseable n'a que `close()` abstraite, donc l'entrée de la liste ne cache aucune méthode `default`.",
-      "reserve": "Limite non déclarée en entier : FACADE_SUPERTYPES est résolu par nom simple (module_boundary_facade.py:482-483, rsplit('.')[-1]). Une interface `AutoCloseable` d'un autre paquet du module, qualifiée (`implements com.minos.application.AutoCloseable`) ou importée (`import com.minos.application.other.AutoCloseable;`), à méthode `default` rendant ProjectRegistry, passe : rc=0 sur copie. Le docstring (:547-548) ne cite que « a same-package type named like one of them » et SUIVI.md:253 que « interfaces du JDK » ; la forme qualifiée ou importée n'est écrite nulle part. Vecteur contrived (il faut nommer une interface comme celle du JDK), effet nul au HEAD. SUIVI.md:310 (« Une interface du même module à méthode `default` passe aussi (limite déclarée) ») se lit comme une limite restante alors que l'interface du module est refusée (rejeu + test_an_interface_outside_the_facade_supertypes_is_refused) ; seule la limite ci-dessus subsiste. Défaut de rédaction, pas de comportement. Pas de compilation Java : les cas `sealed permits Sub` et `extends` d'une classe inexistante sont lus comme texte.",
-      "date": "2026-12-06",
-      "head": "bf4ecbb0"
+      "verdict": "Mutations sur copie, garde rc=1 : `extends BaseFacade` (BaseFacade du module rendant ProjectRegistry), `implements AutoCloseable, Runnable`, `implements AutoCloseable, Comparable<java.util.List<? extends Number>>` (refusé sous le seul nom Comparable), `implements AutoCloseable> Other<` (unbalanced) ; `class MinosApplication <T extends Number>` -> rc=0 attendu.",
+      "preuve": "Mutations sur copie, garde rc=1 : `extends BaseFacade` (BaseFacade du module rendant ProjectRegistry), `implements AutoCloseable, Runnable`, `implements AutoCloseable, Comparable<java.util.List<? extends Number>>` (refusé sous le seul nom Comparable), `implements AutoCloseable> Other<` (unbalanced) ; `class MinosApplication <T extends Number>` -> rc=0 attendu. ARCH-0087:86 écrit maintenant la liste fermée FACADE_SUPERTYPES et :93 la limite de revue ; la proposition de texte A11 de SUIVI.md:251-257 est appliquée dans l'ADR (:85-87, :89-90, :93, :101-102), avec de légères variantes (noms des règles et auto-tests ajoutés à :85, nom du changement retiré de :86).",
+      "reserve": "La réserve du 06/12 TIENT au comportement : FACADE_SUPERTYPES est comparé par nom simple (module_boundary_facade.py:481-482) ; `implements com.minos.application.other.AutoCloseable` (interface du module, méthode default rendant ProjectRegistry) -> rc=0, et une interface `AutoCloseable` du même paquet -> rc=0. Elle est désormais ÉCRITE dans SUIVI.md:314 et SPÉCIFIÉE (spec.md:2152 « SHALL comparer à FACADE_SUPERTYPES le nom simple »), mais ni ARCH-0087:86/:93 (« interfaces du JDK ») ni la docstring module_boundary_facade.py:547-548 (« a same-package type named like one of them ») ne citent la forme qualifiée/importée d'un autre paquet. Vecteur contrived, effet nul au HEAD (MinosApplication.java:70 `implements AutoCloseable`).",
+      "date": "2026-12-13",
+      "head": "062da0d9"
     },
     "sprint": 14,
     "changement": "PR #867 (A11 : superclasse refusée, liste fermée des interfaces), archivé le 2026-12-06"
@@ -6055,6 +6582,12 @@
         "date": "2026-12-06",
         "head": "bf4ecbb0",
         "statut": "Fermé avec réserve"
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
       }
     ],
     "verification": {
@@ -6094,6 +6627,12 @@
         "date": "2026-12-06",
         "head": "bf4ecbb0",
         "statut": "Fermé avec réserve"
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
       }
     ],
     "verification": {
@@ -6133,6 +6672,12 @@
         "date": "2026-12-06",
         "head": "bf4ecbb0",
         "statut": "Fermé avec réserve"
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
       }
     ],
     "verification": {
@@ -6172,6 +6717,12 @@
         "date": "2026-12-06",
         "head": "bf4ecbb0",
         "statut": "Fermé avec réserve"
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
       }
     ],
     "verification": {
@@ -6198,7 +6749,7 @@
     "axes": [
       "Sécurité"
     ],
-    "statut": "Ouvert",
+    "statut": "Fermé avec réserve",
     "depends_on": [],
     "bloque": [],
     "historique_statut": [
@@ -6206,14 +6757,22 @@
         "date": "2026-12-06",
         "head": "bf4ecbb0",
         "statut": "Ouvert"
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
+        "statut": "Fermé avec réserve"
       }
     ],
     "verification": {
-      "verdict": "Constat ouvert le 06/12.",
-      "date": "2026-12-06",
-      "head": "bf4ecbb0"
+      "verdict": "Rejoué sur copies git-initialisées (branche feat/x, puis main) de bf4ecbb0 (AVANT) et 062da0d9 (APRÈS), hook lancé par événement JSON (93 cas) : `New-Item -Path Env: -Name GIT_CONFIG_COUNT -Value 1`, `ni -Path env: -Name GIT_CONFIG_PARAMETERS`, `ni -Value 1 -N GIT_CONFIG_COUNT Env:\\`, `-Name` en premier, nom ou chemin entre guillemets, `-LiteralPath`, `-Pa`/`-Na` passent de allow à ask ; `New-Item Env:GIT_CONFIG_COUNT` et `ni env:…` étaient déjà ask ; `New-Item -Path Env: -Name FOO` et `-Path .",
+      "preuve": "Rejoué sur copies git-initialisées (branche feat/x, puis main) de bf4ecbb0 (AVANT) et 062da0d9 (APRÈS), hook lancé par événement JSON (93 cas) : `New-Item -Path Env: -Name GIT_CONFIG_COUNT -Value 1`, `ni -Path env: -Name GIT_CONFIG_PARAMETERS`, `ni -Value 1 -N GIT_CONFIG_COUNT Env:\\`, `-Name` en premier, nom ou chemin entre guillemets, `-LiteralPath`, `-Pa`/`-Na` passent de allow à ask ; `New-Item Env:GIT_CONFIG_COUNT` et `ni env:…` étaient déjà ask ; `New-Item -Path Env: -Name FOO` et `-Path . -Name GIT_CONFIG_COUNT` restent allow (_shell.py:578-602 named_items, :83-86 ENVIRONMENT_ROOT/ITEM_CREATORS/PARAMETER, :615). `git config commit.gpgsign false`, `--global commit.gpgSign false`, `set … no`, `--add … off`, `--replace-all … 0`, `--bool`, `--type=bool`, `-f x`, `--file $X`, `--file $(mktemp)`, `--file illisible{a,b}`, `0x0`, `' 0'`, `0g`, `''`, `FALSE`, en Bash et en PowerShell : allow -> deny ; `git -c commit.gpgSign=false|no|0` devant commit/merge : allow -> deny ; `git -c commit.gpgsign=false commit`, `--no-gpg-sign`, `--no-gpg` : deny avant et après ; `$V`, `abc`, `08`, `$false` PowerShell, `-c commit.$K=false`, `--config-env` : ask ; `true`, `1`, `--get`, lecture, `user.email` : allow (guard_bash.py:61-67, 312-347, 428-429, 468-469). Conforme à ai-configuration.md:49-51 et à openspec/specs/garde-fous-d-agent/spec.md:156,169,174,222-223 (exigence delta identique mot pour mot à l'archive 2026-12-12-completer-le-garde-de-configuration-git).",
+      "reserve": "(1) Limites déclarées et rejouées allow, conformes à la page (« Non suivis ») et au design D1/D4 : `tag.gpgsign`, `gpg.program /bin/true`, `gpg.format`, `user.signingkey`, `git am` (et `-c commit.gpgsign=false am`, qui désactive réellement la signature : mesuré avec git 2.43), `rebase --exec \"git commit --amend --no-gpg-sign\"`, `rebase --exec \"git config commit.gpgsign false\"`, `--unset`/`unset`/`--remove-section commit`/`--rename-section commit x` (supprimer la clé désactive la signature si elle n'était fixée que là : mesuré), `Microsoft.PowerShell.Management\\New-Item`, chemin ou nom tenu par une variable. (2) Le texte cherché dans un argument de `git rebase` reste le littéral `commit.gpgsign=false` (guard_bash.py:468) : `rebase -x 'git -c commit.gpgsign=0 commit --amend'` ou `=no` passe alors que `=false` est refusé, contre la « lecture unique » de D2 ; la page (:49) ne promet que ce littéral, donc pas d'écart de promesse. (3) `New-Item -Path Env:,C:\\ -Name GIT_CONFIG_COUNT` (liste de chemins) passe : forme marginale, non nommée par la page. (4) PowerShell non exécuté réellement (pwsh absent) : seule la lecture du garde est éprouvée ; GIT 2.43 ici, la page cite git 2.51.",
+      "date": "2026-12-13",
+      "head": "062da0d9"
     },
-    "sprint": 15
+    "sprint": 15,
+    "changement": "PR #878 (garde : signature et lecteur Env:), archivé le 2026-12-12"
   },
   {
     "id": "AUD-TST-17",
@@ -6229,7 +6788,7 @@
     "axes": [
       "Tests"
     ],
-    "statut": "Ouvert",
+    "statut": "Fermé avec réserve",
     "depends_on": [],
     "bloque": [],
     "historique_statut": [
@@ -6237,14 +6796,22 @@
         "date": "2026-12-06",
         "head": "bf4ecbb0",
         "statut": "Ouvert"
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
+        "statut": "Fermé avec réserve"
       }
     ],
     "verification": {
-      "verdict": "Constat ouvert le 06/12.",
-      "date": "2026-12-06",
-      "head": "bf4ecbb0"
+      "verdict": "scripts/architecture/test_check_module_boundaries_facade.py:756-812 (au 062da0d9 ; dernier test :807) ajoute assert_supertypes_read et sept tests (joker borné, interface générique, blanc avant `<`, nom finissant/commençant par un mot-clé, `permits`, `A> B<`) ; module_boundary_facade.py est identique à bf4ecbb0 (diff -q --strip-trailing-cr).",
+      "preuve": "scripts/architecture/test_check_module_boundaries_facade.py:756-812 (au 062da0d9 ; dernier test :807) ajoute assert_supertypes_read et sept tests (joker borné, interface générique, blanc avant `<`, nom finissant/commençant par un mot-clé, `permits`, `A> B<`) ; module_boundary_facade.py est identique à bf4ecbb0 (diff -q --strip-trailing-cr). Les sept mutants du 06/12 rejoués sur copies complètes (:444 sans `depth == 0`, :476 `start = 0`, :428 sans lookbehind, :428 sans lookahead, :440 `>` à profondeur 0 toléré, :481 arguments de type conservés, permits compté comme implements) sont TOUS tués, chacun par son test dédié (failures 1 à 4 dans le seul auto-test de la façade). Rouge avant vert : avec l'auto-test du 06/12 remis en place, les sept survivent (0 échec sur les 434 cas). Copie saine : 441 cas OK (77+111+54+82+47+70). Part « git config » fermée : sur copie de 062da0d9, retirer `if None in kinds: return True` (guard_bash.py:417-418) fait rougir l'auto-test (premier échec `git config commit.gpgsign -0`, test_guard_bash_hook.py:375), retirer `if len(set(actions)) > 1: return True` (:424-425) fait rougir `git config --get --add user.name x` (test_guard_bash_hook.py:74, avec `--frobnicate user.name x`). Les deux survivants du 06/12 sont tués. 20 mutants nouveaux sur le code ajouté (signature : deny->ask, valeur illisible sans ask, valeur vide, octal, COMMITTING réduit à commit, `$'…'`, clé illisible, casse, option illisible, rebase --exec, section `commit`, clé sans valeur, `--config-env` lu ; Env: : jointure `-Name` retirée, abréviation, racine `Env:\\`, valeur attachée, mkdir/md, `Env:/`, mot entre guillemets) : 19 tués, 1 survivant (M22, mot entre guillemets lu comme paramètre, _shell.py:590) qui ne fait que sur-demander (`New-Item Env: '-Name' GIT_CONFIG_COUNT` : allow -> ask), donc sans contournement.",
+      "reserve": "Le mutant (f), jugé « équivalent » au 06/12, n'en est plus un à tester : il est tué parce que les tests patchent FACADE_SUPERTYPES avec un type générique. La part git (guard_bash.py) n'est pas vérifiée ici. La moitié « façade » d'AUD-TST-17 (module_boundary_facade.py, PR #879) est hors de mon périmètre : le constat ne se ferme qu'avec elle. Survivant M22 côté sur-refus, sans test qui fixe qu'un `'-Name'` entre guillemets est un argument (équivalent quant à la sécurité). Mutation lancée avec arrêt au premier échec (-f), pas de décompte complet des tests rouges par mutant.",
+      "date": "2026-12-13",
+      "head": "062da0d9"
     },
-    "sprint": 15
+    "sprint": 15,
+    "changement": "PR #878 et #879 (auto-tests des gardes), archivés le 2026-12-12"
   },
   {
     "id": "AUD-QUA-18",
@@ -6260,7 +6827,7 @@
     "axes": [
       "Qualité"
     ],
-    "statut": "Ouvert",
+    "statut": "Fermé avec réserve",
     "depends_on": [],
     "bloque": [],
     "historique_statut": [
@@ -6268,14 +6835,22 @@
         "date": "2026-12-06",
         "head": "bf4ecbb0",
         "statut": "Ouvert"
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
+        "statut": "Fermé avec réserve"
       }
     ],
     "verification": {
-      "verdict": "Constat ouvert le 06/12.",
-      "date": "2026-12-06",
-      "head": "bf4ecbb0"
+      "verdict": "Au 062da0d9, docs/project/audits/README.md:9 dit « sprints 1 à 15 fusionnés et leurs changements archivés » et renvoie à ETAT-2026-12-06.md ; `ls openspec/changes` = archive/ seul, aucun nom en double parmi les 214 archives (pas de copie active résiduelle).",
+      "preuve": "Au 062da0d9, docs/project/audits/README.md:9 dit « sprints 1 à 15 fusionnés et leurs changements archivés » et renvoie à ETAT-2026-12-06.md ; `ls openspec/changes` = archive/ seul, aucun nom en double parmi les 214 archives (pas de copie active résiduelle). SUIVI.md:341 (ancien :337) dit les trois inexactitudes corrigées par la PR #871, conforme à docs/user/java-api.md:402-405, :417, :426-428 ; SUIVI.md:314 (ancien :310) dit qu'une interface à `default` passait « au commit de la spécification » et que FACADE_SUPERTYPES (module_boundary_facade.py:427) la refuse. Les restes 5.3 et 2.4 sont dits constatés le 2026-12-06 (SUIVI.md:11, :289, :299, :312, :343). ETAT-2026-12-06.md, tableau-de-bord-2026-12-06.html, README.md, findings.json/.md, sprints.md, sprints-meta.json du dossier sont identiques (--strip-trailing-cr) à audit9/work/out ; findings.json == findings-06.json (JSON trié) : non modifié par le mainteneur.",
+      "reserve": "(1) README.md:9 « les derniers le 2026-12-12 » est dépassé au HEAD : archive 2026-12-13-refuser-une-mesure-partielle-du-clone (PR #884) ; le suivi ne consigne ni #883 ni #884 (voir nouveau constat). (2) Les tasks.md archivés gardent `- [ ] 5.3` (2026-12-06-fermer-les-contournements-…/tasks.md:32) et `- [ ] 2.4` (2026-12-06-epingler-les-plugins-…/tasks.md:14) alors que SUIVI.md:289 dit « 21 tâches sur 21 » : cohérent avec la règle de non-réécriture des archives, mais la preuve du constat n'existe que dans le suivi. (3) Commits 5a325b409 et 45400f834 non vérifiables (source sans .git) : seul l'état final est constaté.",
+      "date": "2026-12-13",
+      "head": "062da0d9"
     },
-    "sprint": 15
+    "sprint": 15,
+    "changement": "PR #881 (suivi et index des audits), archivé le 2026-12-12"
   },
   {
     "id": "AUD-QUA-19",
@@ -6291,7 +6866,7 @@
     "axes": [
       "Qualité"
     ],
-    "statut": "Ouvert",
+    "statut": "Fermé avec réserve",
     "depends_on": [],
     "bloque": [],
     "historique_statut": [
@@ -6299,14 +6874,22 @@
         "date": "2026-12-06",
         "head": "bf4ecbb0",
         "statut": "Ouvert"
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
+        "statut": "Fermé avec réserve"
       }
     ],
     "verification": {
-      "verdict": "Constat ouvert le 06/12.",
-      "date": "2026-12-06",
-      "head": "bf4ecbb0"
+      "verdict": "docs/architecture/arc42/05-vue-blocs.md:78 nomme `org.postgresql:postgresql` sans version (POM : minos-storage/pom.xml:37-39, 42.7.15 ; le POM parent ne déclare pas le pilote).",
+      "preuve": "docs/architecture/arc42/05-vue-blocs.md:78 nomme `org.postgresql:postgresql` sans version (POM : minos-storage/pom.xml:37-39, 42.7.15 ; le POM parent ne déclare pas le pilote). La commande du scénario de controles-de-fusion (spec.md:851) `git grep -niE \"(postgresql|pgjdbc|jackson|jgit|bindings|mcp) [0-9]+\\.[0-9]\" -- docs/architecture/arc42` rend rc=1 (aucune ligne) sur copie ; aucun autre numéro de bibliothèque dans arc42 (seuls « 1.3.0 » de 12-glossaire.md:32, version produit, et 127.0.0.1). Java 21, Gradle 9.9.3 cohérents avec POM/wrapper (STATUS.md:287, :320 ; ROADMAP.md:109, :132 ; AGENTS.md:16 ; TOOLCHAIN_POLICY.md:21).",
+      "reserve": "Aucun gate ne tient l'exigence : réintroduire `postgresql 42.7.14` dans 05-vue-blocs.md laisse run_gates.py --fast à 32/32 (copie) ; la spécification le confie à la revue (spec.md:857). « Maven 3.9.x » (02-contraintes.md:13, 04-strategie-solution.md:54, STATUS.md:319) diverge du wrapper 3.10.2 mais est une limite déjà écrite (GEN-0077:115-116), hors constat.",
+      "date": "2026-12-13",
+      "head": "062da0d9"
     },
-    "sprint": 15
+    "sprint": 15,
+    "changement": "PR #881 (arc42 sans version du pilote)"
   },
   {
     "id": "AUD-QUA-20",
@@ -6322,7 +6905,7 @@
     "axes": [
       "Qualité"
     ],
-    "statut": "Ouvert",
+    "statut": "Fermé",
     "depends_on": [],
     "bloque": [],
     "historique_statut": [
@@ -6330,14 +6913,22 @@
         "date": "2026-12-06",
         "head": "bf4ecbb0",
         "statut": "Ouvert"
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
+        "statut": "Fermé"
       }
     ],
     "verification": {
-      "verdict": "Constat ouvert le 06/12.",
-      "date": "2026-12-06",
-      "head": "bf4ecbb0"
+      "verdict": "Gate scripts/docs/check-archived-change-links.py (137 lignes) lu ; sur copie git-initialisée du HEAD : rc=0, « 18 relative link(s) in 900 Markdown file(s) », auto-test 28 cas OK.",
+      "preuve": "Gate scripts/docs/check-archived-change-links.py (137 lignes) lu ; sur copie git-initialisée du HEAD : rc=0, « 18 relative link(s) in 900 Markdown file(s) », auto-test 28 cas OK. Script indépendant : 900 .md, 18 liens relatifs, 0 cassé, 0 ancre, aucun fichier .MD. Mutations rouges (rc=1) : profondeur `../../../` dans un proposal.md archivé, cible absente dans design.md, profondeur dans tasks.md, casse, `/docs/nope.md`, `/home/…`, `C:/…`, définition de référence, image, backslash, `:ligne`, chevrons, `%2E`. Câblage : pr-ci.yml:205-210 (job invariants), lu par run_gates.py (WORKFLOW = pr-ci.yml, 2/2 avec --only archived) ; étape gate retirée → gate rc=1 ; étape auto-test retirée ou remplacée → gate et check-ci-wiring rc=1 ; `if: false` → gate rc=1. 18 mutants du gate (casse, code spans, fences, définitions de référence, tolérance sans raison, tolérance inutilisée, archive vide, absolu lu depuis le dossier, câblage CI, schéma URL élargi, backslash normalisé, `..` au-dessus de la racine, unquote, chevrons, conseil de profondeur, fermeture de fence, rglob, is_dir) : 18 tués par l'auto-test.",
+      "reserve": "Restent verts, tous déclarés dans la docstring (:17-19) et quality-gates.md:181 : ancre inexistante, lien HTML `<a href>`, cible présente mais non suivie par Git, `file://` (traité comme URL). Non déclaré : un fichier `*.MD` n'est pas lu sous Linux (rglob sensible à la casse) mais l'est sous Windows, contraire à « même verdict sous Windows et Linux » ; aucun n'existe au HEAD (risque nul aujourd'hui).",
+      "date": "2026-12-13",
+      "head": "062da0d9"
     },
-    "sprint": 15
+    "sprint": 15,
+    "changement": "PR #881 (liens archivés, gate check-archived-change-links)"
   },
   {
     "id": "AUD-QUA-21",
@@ -6353,7 +6944,7 @@
     "axes": [
       "Qualité"
     ],
-    "statut": "Ouvert",
+    "statut": "Fermé avec réserve",
     "depends_on": [],
     "bloque": [],
     "historique_statut": [
@@ -6361,14 +6952,22 @@
         "date": "2026-12-06",
         "head": "bf4ecbb0",
         "statut": "Ouvert"
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
+        "statut": "Fermé avec réserve"
       }
     ],
     "verification": {
-      "verdict": "Constat ouvert le 06/12.",
-      "date": "2026-12-06",
-      "head": "bf4ecbb0"
+      "verdict": "check-toolchain-baseline.py:703-731 : TEMURIN_MAJOR insensible à la casse, tiret, JDK/JRE, gras/backticks bornés, un retour à la ligne, et NEXT_MAJOR pour « 21 ou/et/,// 25 ».",
+      "preuve": "check-toolchain-baseline.py:703-731 : TEMURIN_MAJOR insensible à la casse, tiret, JDK/JRE, gras/backticks bornés, un retour à la ligne, et NEXT_MAJOR pour « 21 ou/et/,// 25 ». Rejoué sur copie, ajout en fin de STATUS, ROADMAP et supply-chain : `temurin 25`, `Temurin-25`, `Temurin JDK 25`, ``Temurin `25` ``, « Temurin\\n25 JRE », « Temurin 21 ou 25 » -> rc=1 dans les trois (message à la ligne du nombre) ; `Temurin-25`, `Temurin 21 et 25`, `Temurin 21/25`, `eclipse-temurin:25-jre`, `TEMURIN 25` -> rc=1 dans TOOLCHAIN_POLICY, code-audit et docker-runtime. Faux positifs évités : « Temurin 21\\n25. Point » rc=0, relevé daté « 25/11/2026 … 25 jours » rc=0, « Java 25 n'est pas la baseline » rc=0, « 64 bits » rc=0. Liste MAVEN_DOCUMENTS (:660) conservée et déclarée (docstring :117-122, GEN-0077 Compliance), ce que dit le suivi (SUIVI.md:357).",
+      "reserve": "Restent verts, et déclarés dans la docstring (:117-122) : `Temurin LTS 25`, `Temurin 21-25`, `JDK 25 (Temurin)`, et `Temurin 25` hors liste (README.md rc=0). Faux positif mesuré : « Temurin » en fin de ligne suivi d'un élément de liste numéroté à deux chiffres (« 12. élément ») est lu comme majeur 12 (rc=1), contrairement au scénario « Nombre sans rapport » de openspec/specs/socle-d-execution/spec.md (voir nouveaux). Coût de la règle sur entrées adverses : < 0,6 s pour 20 000 répétitions, pas de retour arrière explosif observé.",
+      "date": "2026-12-13",
+      "head": "062da0d9"
     },
-    "sprint": 15
+    "sprint": 15,
+    "changement": "PR #880 (règle 15 de check-toolchain-baseline), archivé le 2026-12-12"
   },
   {
     "id": "AUD-DEP-19",
@@ -6384,7 +6983,7 @@
     "axes": [
       "Dépendances"
     ],
-    "statut": "Ouvert",
+    "statut": "Fermé avec réserve",
     "depends_on": [],
     "bloque": [],
     "historique_statut": [
@@ -6392,13 +6991,145 @@
         "date": "2026-12-06",
         "head": "bf4ecbb0",
         "statut": "Ouvert"
+      },
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
+        "statut": "Fermé avec réserve"
       }
     ],
     "verification": {
-      "verdict": "Constat ouvert le 06/12.",
-      "date": "2026-12-06",
-      "head": "bf4ecbb0"
+      "verdict": "scripts/quality/check-toolchain-baseline.py:51-56 (règle 11 étendue) et :472-523 (check_gradle_plugins, unsummed_failures) comparent chaque `id(...) version` / `kotlin(...)` des blocs plugins de build.gradle.kts ET settings.gradle.kts au marqueur `<id>:<id>.gradle.plugin` de buildscript-gradle.lockfile, refusent toute autre forme (alias, variable, greffon tiers sans version) et exigent une somme SHA-256 par coordonnée du verrou.",
+      "preuve": "scripts/quality/check-toolchain-baseline.py:51-56 (règle 11 étendue) et :472-523 (check_gradle_plugins, unsummed_failures) comparent chaque `id(...) version` / `kotlin(...)` des blocs plugins de build.gradle.kts ET settings.gradle.kts au marqueur `<id>:<id>.gradle.plugin` de buildscript-gradle.lockfile, refusent toute autre forme (alias, variable, greffon tiers sans version) et exigent une somme SHA-256 par coordonnée du verrou. Rejoué sur copie : HEAD rc=0 ; build.gradle.kts:32 spotbugs 6.5.15->6.5.13 rc=1 ; verrou 6.5.15->6.5.13 rc=1 ; somme du marqueur ou du module snom 6.5.15 retirée rc=1 ; `id(\"info.solidsoft.pitest\")` sans version, `alias(libs.plugins.pitest)`, `version pitestVersion` rc=1 ; greffon ajouté dans settings.gradle.kts non verrouillé rc=1. Les sommes SpotBugs 6.5.12/6.5.13 ont disparu de minos-intellij/gradle/verification-metadata.xml (diff avec bf4ecbb0). Auto-test : 116 cas (88 au 06/12), OK ; 12 mutants du gate, 0 survivant.",
+      "reserve": "Une somme d'une version abandonnée réintroduite (composant spotbugs-gradle-plugin 6.5.13 ajouté) reste verte, limite écrite dans la docstring (:66-67 « does not refuse a sum that no lock uses any more »). Même catégorie toujours présente au HEAD : verification-metadata.xml:1308-1315 et :1324-1328 gardent le JAR et le marqueur de intellij-platform-gradle-plugin 2.20.0 à côté de 2.20.1 (déclaré build.gradle.kts:28), alors que l'action du constat demandait de retirer les sommes devenues sans objet ; seules celles de SpotBugs l'ont été. Le gate ne lit pas `classpath(\"g:a:v\")` du bloc buildscript (déclaré).",
+      "date": "2026-12-13",
+      "head": "062da0d9"
     },
-    "sprint": 15
+    "sprint": 15,
+    "changement": "PR #880 (règle 11 : greffons comparés au verrou), archivé le 2026-12-12"
+  },
+  {
+    "id": "AUD-QUA-22",
+    "titre": "Le suivi et l'index des audits ne consignent pas les PR #883 et #884 : AUD-SEC-01 garde « reste : rapport JaCoCo agrégé (tâche 2.4) » et l'index date les derniers archivages du 2026-12-12",
+    "severite": "Faible",
+    "axe": "Qualité",
+    "effort": "S",
+    "preuve": "docs/project/audits/2026-11-15/SUIVI.md:58 « reste : rapport JaCoCo agrégé (tâche 2.4) », alors que scripts/quality/check-jacoco.py:232-234 pose le plancher de TrustedRepositoryOpening mesuré sur les rapports agrégés (run pr-ci 49031702940, 2026-12-12), soit l'objet de la tâche 2.4 (archive couvrir-le-clone-distant-…/tasks.md:13) ; SUIVI.md:5-7 (« État au 2026-12-12 ») et :345-374 (sprint 15) ne nomment ni #883 ni #884 ; SUIVI.md:168 nomme `refuser-une-mesure-partielle-du-clone` sans dire qu'il est fusionné et archivé ; docs/project/audits/README.md:9 « les derniers le 2026-12-12 » alors qu'existe openspec/changes/archive/2026-12-13-refuser-une-mesure-partielle-du-clone. La mémoire d'agent versionnée (project_sprint15_audit_2026_11_15.md) les mentionne, pas le suivi.",
+    "impact": "Même défaut qu'AUD-QUA-15/18 sur d'autres lignes : un lecteur du suivi croit la tâche 2.4 d'AUD-SEC-01 ouverte et ignore la réponse aux réserves d'AUD-SEC-11 ; la réserve d'AUD-SEC-01 risque d'être reconduite à tort.",
+    "action": "Ajouter « État au 2026-12-13 » (#883 : plancher JaCoCo de TrustedRepositoryOpening et instantané apt ; #884 : refuser-une-mesure-partielle-du-clone, archivé le 2026-12-13), mettre à jour SUIVI.md:58 et :168 et la phrase de README.md:9.",
+    "connu": "",
+    "confiance": "confirmé (un vérificateur)",
+    "axes": [
+      "Qualité"
+    ],
+    "statut": "Ouvert",
+    "depends_on": [],
+    "bloque": [],
+    "historique_statut": [
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
+        "statut": "Ouvert"
+      }
+    ],
+    "verification": {
+      "verdict": "Constat ouvert le 13/12.",
+      "date": "2026-12-13",
+      "head": "062da0d9"
+    },
+    "sprint": 16
+  },
+  {
+    "id": "AUD-QUA-23",
+    "titre": "La mémoire d'agent versionnée porte des états de chantier datés que sa propre règle interdit, et se contredit sur ARCH-0087",
+    "severite": "Faible",
+    "axe": "Qualité",
+    "effort": "S",
+    "preuve": "docs/developer/ai-configuration.md:22 : « N'y écrire que des règles durables et vraies pour tout poste, jamais de donnée personnelle ni d'état de chantier » ; ajoutés dans la période : .claude/agent-memory/archgate-developer/project_sprint14_audit_2026_11_15.md (numéros de PR, « plus aucun changement OpenSpec actif ») et project_sprint15_audit_2026_11_15.md (« PR #878 à #881 fusionnées le 2026-12-12 … aucun changement OpenSpec actif »), indexés par MEMORY.md:8-9 ; project_audit_2026_11_15_clos.md:8-9 (non modifié) dit encore « La proposition de texte pour ARCH-0087 attend le propriétaire », contredit par project_sprint14_audit_2026_11_15.md:16-17 (« ARCH-0087 complété ») et par ARCH-0087 (Accepted, compléments appliqués). Aucun chemin absolu, e-mail ni secret (0 occurrence sur 10 fichiers, 218 lignes ; `C:\\...` de project_cloture_finale…:17 est un gabarit).",
+    "impact": "MEMORY.md est chargé à chaque session de l'agent : des états périmés (ARCH-0087 en attente, « aucun changement actif ») entrent dans son contexte comme des faits ; la règle écrite n'est tenue par aucun contrôle.",
+    "action": "Retirer ou réduire aux leçons durables (pièges squash/archivage, 429, osv) les fichiers project_* ; ou assouplir ai-configuration.md:22 en déclarant ces notes datées ; corriger project_audit_2026_11_15_clos.md:8-9.",
+    "connu": "",
+    "confiance": "confirmé (un vérificateur)",
+    "axes": [
+      "Qualité"
+    ],
+    "statut": "Ouvert",
+    "depends_on": [],
+    "bloque": [],
+    "historique_statut": [
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
+        "statut": "Ouvert"
+      }
+    ],
+    "verification": {
+      "verdict": "Constat ouvert le 13/12.",
+      "date": "2026-12-13",
+      "head": "062da0d9"
+    },
+    "sprint": 16
+  },
+  {
+    "id": "AUD-QUA-24",
+    "titre": "Règle 15 : « Temurin » en fin de ligne suivi d'un élément de liste numéroté à deux chiffres est lu comme un majeur, contrairement à la spécification",
+    "severite": "Faible",
+    "axe": "Qualité",
+    "effort": "S",
+    "preuve": "scripts/quality/check-toolchain-baseline.py:707 BLANKS `(?!\\d[.)]\\s)` n'exclut qu'un numéro d'un chiffre (commentaire :704 « up to 9 ») ; openspec/specs/socle-d-execution/spec.md, scénario « Nombre sans rapport » : « Temurin » suivi du numéro de l'élément suivant d'une liste SHALL NOT être lu. Copie : STATUS.md + « Liste des paquets Temurin\\n12. élément » -> rc=1 « states Temurin 12 » ; « Paquets Temurin\\n25. Point suivant » -> rc=1.",
+    "impact": "Faux positif seulement (sens fail-closed, pas de contournement) : une liste numérotée de 10 éléments ou plus dont une ligne finit par « Temurin » bloque le gate ; la spécification promet le contraire sans borne.",
+    "action": "Exclure `\\d{1,2}[.)]\\s` dans BLANKS, ajouter le cas « 12. » à l'auto-test, ou écrire la borne de 9 dans la spécification et la docstring.",
+    "connu": "",
+    "confiance": "confirmé (un vérificateur)",
+    "axes": [
+      "Qualité"
+    ],
+    "statut": "Ouvert",
+    "depends_on": [],
+    "bloque": [],
+    "historique_statut": [
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
+        "statut": "Ouvert"
+      }
+    ],
+    "verification": {
+      "verdict": "Constat ouvert le 13/12.",
+      "date": "2026-12-13",
+      "head": "062da0d9"
+    },
+    "sprint": 16
+  },
+  {
+    "id": "AUD-TST-19",
+    "titre": "Le plancher de couverture de TrustedRepositoryOpening (AUD-SEC-01) peut être retiré ou abaissé sans qu'aucun gate ni auto-test ne rougisse",
+    "severite": "Faible",
+    "axe": "Tests",
+    "effort": "S",
+    "preuve": "scripts/quality/check-jacoco.py:232-234 (plancher 0.86/0.68) ; :409-425 ZONE_SCOPES et :448-453 TRUST_BOUNDARY_MINIMUMS ne nomment pas la classe ; scripts/quality/jacoco_gate_self_test.py inchangé depuis bf4ecbb0. Rejoué sur rapports synthétiques : plancher retiré, plancher à 0.10/0.10, ou préfixe+plancher retirés, classe érodée à 60/80 lignes et 15/26 branches -> gate rc=0 et --self-test rc=0 ; plancher présent -> rc=1.",
+    "impact": "La preuve de couverture de l'ouverture de confiance (contrôle du propriétaire, neutralisation des filtres) disparaît en silence dans une PR qui touche check-jacoco.py, alors que les classes analogues de la frontière de confiance des providers sont ancrées (TRUST_BOUNDARY_MINIMUMS, AUD-TST-03).",
+    "action": "Ajouter (\"m25-remote-distributed-indexing\", \"com/minos/integration/git/TrustedRepositoryOpening\") à TRUST_BOUNDARY_MINIMUMS avec un minimum de branche (0.65 par exemple), ce que l'auto-test existant vérifie déjà ; mettre à jour SUIVI.md:58 et la tâche 2.4.",
+    "connu": "",
+    "confiance": "confirmé (un vérificateur)",
+    "axes": [
+      "Tests"
+    ],
+    "statut": "Ouvert",
+    "depends_on": [],
+    "bloque": [],
+    "historique_statut": [
+      {
+        "date": "2026-12-13",
+        "head": "062da0d9",
+        "statut": "Ouvert"
+      }
+    ],
+    "verification": {
+      "verdict": "Constat ouvert le 13/12.",
+      "date": "2026-12-13",
+      "head": "062da0d9"
+    },
+    "sprint": 16
   }
 ]

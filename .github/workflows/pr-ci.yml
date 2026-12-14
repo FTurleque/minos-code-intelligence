@@ -237,6 +237,13 @@ jobs:
       - name: Agent plugins gate self-test
         run: python scripts/quality/test_check_agent_plugins.py -v
 
+      # AUD-QUA-23: the versioned memory of an agent holds lasting lessons, never a dated state of work.
+      - name: Agent memory gate (admitted types, index and files in agreement)
+        run: python scripts/quality/check-agent-memory.py
+
+      - name: Agent memory gate self-test
+        run: python scripts/quality/test_check_agent_memory.py -v
+
       # The guard of .claude/hooks reads the branch of the directory a push runs in: both worktree directions.
       - name: Claude Code push guard self-test (temporary Git repositories and worktrees)
         run: python scripts/quality/test_guard_bash_hook.py -v

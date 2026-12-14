@@ -95,6 +95,14 @@ class CheckAgentPluginsTest(unittest.TestCase):
     def test_a_marketplace_on_an_abbreviated_sha_is_refused(self):
         self.assert_refused({SETTINGS: settings(ref=SHA[:12])}, "epingle")
 
+    def test_a_marketplace_on_a_sha_of_39_or_41_characters_is_refused(self):
+        for ref in (SHA[:39], SHA + "0"):
+            with self.subTest(length=len(ref)):
+                self.assert_refused({SETTINGS: settings(ref=ref)}, "epingle")
+
+    def test_a_marketplace_on_a_sha_followed_by_a_line_break_is_refused(self):
+        self.assert_refused({SETTINGS: settings(ref=SHA + "\n")}, "epingle")
+
     def test_a_marketplace_on_an_uppercase_sha_is_refused(self):
         self.assert_refused({SETTINGS: settings(ref=SHA.upper())}, "epingle")
 

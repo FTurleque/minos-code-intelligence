@@ -755,7 +755,7 @@ class MinosApplicationDeclarationRuleTest(MinosApplicationTreeTestCase):
 
     def assert_supertypes_read(self, declaration, implemented):
         """The declaration is valid Java without an extends clause: each implemented type outside FACADE_SUPERTYPES is
-        refused under its simple name alone, and the guard accepts the declaration once the list holds them all."""
+        refused under the name it denotes alone, and the guard accepts the declaration once the list holds them all."""
         self.declared(declaration)
         self.assertEqual(([], implemented), FACADE.minos_application_supertypes(self.root, "com.minos"))
         outside = [name for name in implemented if name not in FACADE.FACADE_SUPERTYPES]
@@ -770,15 +770,15 @@ class MinosApplicationDeclarationRuleTest(MinosApplicationTreeTestCase):
         # A wildcard is not legal as the direct type argument of a supertype, only deeper.
         self.assert_supertypes_read("public final class MinosApplication implements AutoCloseable, "
                                     "java.util.function.Supplier<java.util.List<? extends Number>>",
-                                    ["AutoCloseable", "Supplier"])
+                                    ["java.lang.AutoCloseable", "java.util.function.Supplier"])
 
-    def test_an_implemented_generic_interface_is_read_by_its_simple_name(self):
+    def test_an_implemented_generic_interface_is_read_without_its_type_arguments(self):
         # The comma between two type arguments separates no implemented type.
         for written, name in (("Comparable<String>", "Comparable"),
-                              ("java.util.function.Function<String, Integer>", "Function")):
+                              ("java.util.function.Function<String, Integer>", "java.util.function.Function")):
             with self.subTest(written=written):
                 self.assert_supertypes_read(f"public final class MinosApplication implements AutoCloseable, {written}",
-                                            ["AutoCloseable", name])
+                                            ["java.lang.AutoCloseable", name])
 
     def test_a_type_parameter_section_after_a_blank_is_read(self):
         for blank in (" ", "\n        ", " /* note */ "):
@@ -790,18 +790,19 @@ class MinosApplicationDeclarationRuleTest(MinosApplicationTreeTestCase):
         for name in ("Reextends", "Reimplements", "Repermits", "$extends"):
             with self.subTest(name=name):
                 self.assert_supertypes_read(f"public final class MinosApplication implements AutoCloseable, {name}",
-                                            ["AutoCloseable", name])
+                                            ["java.lang.AutoCloseable", name])
 
     def test_a_name_starting_with_a_clause_keyword_is_no_clause(self):
         for name in ("extendsApi", "implementsApi", "permitsApi", "extends$"):
             with self.subTest(name=name):
                 self.assert_supertypes_read(f"public final class MinosApplication implements AutoCloseable, {name}",
-                                            ["AutoCloseable", name])
+                                            ["java.lang.AutoCloseable", name])
 
     def test_a_permitted_subclass_is_no_implemented_type(self):
         self.write("minos-application", "com.minos.application", "Sub", "final class Sub extends MinosApplication { }")
         self.declared("public sealed class MinosApplication implements AutoCloseable permits Sub")
-        self.assertEqual(([], ["AutoCloseable"]), FACADE.minos_application_supertypes(self.root, "com.minos"))
+        self.assertEqual(([], ["java.lang.AutoCloseable"]),
+                         FACADE.minos_application_supertypes(self.root, "com.minos"))
         self.assertEqual(0, self.check_accessors())
 
     def test_a_closing_chevron_balanced_by_a_later_opening_one_fails_closed(self):
@@ -816,6 +817,81 @@ class MinosApplicationDeclarationRuleTest(MinosApplicationTreeTestCase):
             with self.subTest(ending=name):
                 self.declared_with_ending("public final class MinosApplication", ending)
                 self.refused(self.check_accessors, "A11", "FACADE_SUPERTYPES", "AutoCloseable")
+
+    def homonym(self, package="com.minos.application.other", module="minos-application", kind="main",
+                name="AutoCloseable", body=None):
+        """A module interface named like a JDK one, whose default method hands out an engine port."""
+        body = body or (f"public interface {name} {{\n"
+                        "    default ProjectRegistry registry() { return null; }\n}")
+        self.write(module, package, name, body, list(self.REGISTRY), kind)
+
+    def assert_homonym_refused(self, declaration, denoted, imports=()):
+        for name, ending in self.LINE_ENDINGS:
+            with self.subTest(declaration=declaration, imports=imports, ending=name):
+                self.declared(declaration, "    public void close() { }", imports)
+                source = FACADE.minos_application_source(self.root, "com.minos")
+                source.write_bytes(source.read_text(encoding="utf-8").replace("\n", ending).encode("utf-8"))
+                self.refused(self.check_accessors, "A11",
+                             f"MinosApplication implements {denoted}, absent from FACADE_SUPERTYPES")
+
+    def test_a_qualified_or_imported_homonym_of_the_jdk_interface_is_refused(self):
+        self.homonym()
+        self.assert_homonym_refused("public final class MinosApplication implements "
+                                    "com.minos.application.other.AutoCloseable",
+                                    "com.minos.application.other.AutoCloseable")
+        self.assert_homonym_refused("public final class MinosApplication implements AutoCloseable",
+                                    "com.minos.application.other.AutoCloseable",
+                                    ("com.minos.application.other.AutoCloseable",))
+        self.assert_homonym_refused("public final class MinosApplication implements AutoCloseable",
+                                    "com.minos.application.other.Holder.AutoCloseable",
+                                    ("static com.minos.application.other.Holder.AutoCloseable",))
+
+    def test_a_same_package_homonym_of_the_jdk_interface_is_refused(self):
+        # The package is shared by the reactor classpath, and a source file may declare several top-level types.
+        for module, file_name, body in (
+                ("minos-application", "AutoCloseable", None),
+                ("minos-domain", "AutoCloseable", None),
+                ("minos-application", "Helper", "final class Helper { }\n\ninterface AutoCloseable { }")):
+            with self.subTest(module=module, file=file_name):
+                self.homonym("com.minos.application", module, name=file_name, body=body)
+                self.assert_homonym_refused("public final class MinosApplication implements AutoCloseable",
+                                            "com.minos.application.AutoCloseable")
+                (self.root / module / "src" / "main" / "java" / "com" / "minos" / "application"
+                 / f"{file_name}.java").unlink()
+
+    def test_a_homonym_declared_beside_the_facade_in_its_file_is_refused(self):
+        self.assert_homonym_refused("interface AutoCloseable { }\n\n"
+                                    "public final class MinosApplication implements AutoCloseable",
+                                    "com.minos.application.AutoCloseable")
+
+    def test_a_qualified_jdk_name_shadowed_by_a_type_named_java_is_refused(self):
+        self.homonym("com.minos.application", name="java", body="public class java { }")
+        self.assert_homonym_refused("public final class MinosApplication implements java.lang.AutoCloseable",
+                                    "com.minos.application.java.lang.AutoCloseable")
+
+    def test_the_jdk_interface_is_accepted_however_it_is_written(self):
+        # A homonym out of scope shadows nothing: subpackage, test sources, member type of another type.
+        self.homonym()
+        self.homonym("com.minos.application", kind="test")
+        self.homonym("com.minos.application", name="Holder",
+                     body="public final class Holder { interface AutoCloseable { } }")
+        for declaration, imports in (
+                ("public final class MinosApplication implements AutoCloseable", ()),
+                ("public final class MinosApplication implements java.lang.AutoCloseable", ()),
+                ("public final class MinosApplication implements java . /* JDK */ lang\n.AutoCloseable", ()),
+                ("public final class MinosApplication implements AutoCloseable", ("java.lang.AutoCloseable",))):
+            with self.subTest(declaration=declaration, imports=imports):
+                self.declared(declaration, "    public void close() { }", imports)
+                self.assertEqual(0, self.check_accessors())
+
+    def test_a_single_import_of_the_jdk_interface_wins_over_a_same_package_homonym(self):
+        self.homonym("com.minos.application")
+        for declaration, imports in (
+                ("public final class MinosApplication implements AutoCloseable", ("java.lang.AutoCloseable",)),
+                ("public final class MinosApplication implements java.lang.AutoCloseable", ())):
+            with self.subTest(declaration=declaration):
+                self.declared(declaration, "    public void close() { }", imports)
+                self.assertEqual(0, self.check_accessors())
 
     def test_the_jdk_the_builder_and_package_private_members_are_accepted(self):
         self.with_members("    public void close() throws java.io.IOException { }\n"

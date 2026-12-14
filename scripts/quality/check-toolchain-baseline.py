@@ -107,15 +107,17 @@ a Dockerfile, and a stale `Temurin 25` stayed in the status and the roadmap unde
     POM. The major is the number that follows the word Temurin, whatever the case: `Temurin N`, `Temurin-N`,
     `eclipse-temurin:N`, with `JDK` or `JRE` in between, in bold or between backticks, on the same line or the next one.
     The numbers joined to it by `,`, `/`, `ou`, `et`, `or` or `and` are majors too (`Temurin 21 ou N`). A date, a
-    duration, a percentage, a number of bits and, after the first major, a number with decimals are not. A missing
-    document fails; the failure names the line of the number (AUD-QUA-21).
+    duration, a percentage, a number of bits, the number of the next item of a numbered list and, after the first major,
+    a number with decimals are not. A missing document fails; the failure names the line of the number (AUD-QUA-21,
+    AUD-QUA-24).
 
 What this rule does not prove: that prose outside the list is current. The list is closed on purpose: adding a document
 is a change of MAVEN_DOCUMENTS, and the dated records stay out. Nor does the rule read a major written before the word
 Temurin or without it (`Java N`, `JDK N (Temurin)`), behind another separator (a parenthesis, a table cell, a range
 `21-N`, `21 -> N`) or another word than JDK and JRE (`Temurin LTS N`), or as the second version of a list when it
-carries its patch level (`21.0.1 ou N.0.1`). A bare count joined to the major (`Temurin 21 et 12 images`) is refused as
-a major: reword it.
+carries its patch level (`21.0.1 ou N.0.1`), or at the start of a line where it ends a sentence that another one follows
+(`N. Then`): that reads like the number of a list item. A bare count joined to the major (`Temurin 21 et 12 images`)
+and the number of a list item that is empty or in bold are refused as a major: reword them.
 
 Self-test: scripts/quality/test_check_toolchain_baseline.py.
 """
@@ -700,11 +702,15 @@ def check_maven_mentions(root: Path) -> tuple[list[str], int]:
     return failures, agreeing
 
 
+# The number of a numbered list item at the start of a line, inside a quotation or not: one or two digits, as a major,
+# then `.` or `)` and a blank. Two digits need a text after them: `25.` alone ends a sentence. Looked for right after the
+# line break, so that no backtracking over the indentation can step past it.
+ITEM_NUMBER = r"[^\S\n]*(?:>[^\S\n]*)*(?:\d[.)]\s|\d{2}[.)][^\S\n]+\S)"
 # What may stand between the word Temurin and a major: bold or code marks, blanks, at most one line break (inside a
-# quotation or not, never into the next item of a numbered list up to 9). The marks are bounded: adjacent unbounded runs
+# quotation or not, never into the next item of a numbered list). The marks are bounded: adjacent unbounded runs
 # would make a long row of `*` take a time that grows with a power of its length.
 MARKS = r"[*_`]{0,4}"
-BLANKS = r"[^\S\n]*(?:\n[^\S\n]*(?!\d[.)]\s)(?:>[^\S\n]*)*)?"
+BLANKS = rf"[^\S\n]*(?:\n(?!{ITEM_NUMBER})[^\S\n]*(?:>[^\S\n]*)*)?"
 GAP = rf"{MARKS}(?:-|{BLANKS}){MARKS}"
 KIND = rf"(?:(?:JDK|JRE){GAP})?"
 # What tells that a number is no major: a longer number, a date, a month, a duration, bits or a percentage. `may` and

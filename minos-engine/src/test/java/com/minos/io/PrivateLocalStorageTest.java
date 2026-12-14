@@ -1,5 +1,6 @@
 package com.minos.io;
 
+import com.minos.testsupport.TestSymbolicLinks;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledOnOs;
@@ -79,11 +80,7 @@ class PrivateLocalStorageTest {
     void rejectsADirectorySymlinkInsteadOfFollowingIt(@TempDir Path root) throws Exception {
         Path real = Files.createDirectories(root.resolve("real"));
         Path link = root.resolve("link");
-        try {
-            Files.createSymbolicLink(link, real);
-        } catch (UnsupportedOperationException | IOException unsupported) {
-            return; // symlink creation is not permitted here; nothing to assert
-        }
+        TestSymbolicLinks.createOrSkip(link, real);
         assertThrows(IOException.class, () -> PrivateLocalStorage.ensurePrivateDirectory(link));
         assertThrows(IOException.class, () -> PrivateLocalStorage.verifyPrivateDirectory(link));
     }
@@ -92,11 +89,7 @@ class PrivateLocalStorageTest {
     void rejectsAFileSymlinkInsteadOfFollowingIt(@TempDir Path root) throws Exception {
         Path real = Files.writeString(root.resolve("real.bin"), "payload");
         Path link = root.resolve("link.bin");
-        try {
-            Files.createSymbolicLink(link, real);
-        } catch (UnsupportedOperationException | IOException unsupported) {
-            return;
-        }
+        TestSymbolicLinks.createOrSkip(link, real);
         assertThrows(IOException.class, () -> PrivateLocalStorage.verifyPrivateFile(link));
         assertThrows(IOException.class, () -> PrivateLocalStorage.hardenExistingFile(link));
     }

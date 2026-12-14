@@ -1,5 +1,6 @@
 package com.minos.storage.local.store;
 
+import com.minos.testsupport.TestSymbolicLinks;
 import com.minos.hosted.HostedAuditEvent;
 import com.minos.hosted.HostedPrincipal;
 import com.minos.hosted.HostedRetentionPolicy;
@@ -81,11 +82,7 @@ class FileHostedControlPlaneStoreTest {
         Path outside = Files.writeString(root.resolve("outside"), "outside");
         Path link = root.resolve("store").resolve(tenant + ".mht");
         Files.createDirectories(link.getParent());
-        try {
-            Files.createSymbolicLink(link, outside);
-        } catch (UnsupportedOperationException | IOException exception) {
-            return;
-        }
+        TestSymbolicLinks.createOrSkip(link, outside);
         FileHostedControlPlaneStore store = new FileHostedControlPlaneStore(root.resolve("store"), keys());
         IOException failure = assertThrows(IOException.class,
                 () -> store.create(state(tenant, "Tenant", "primary", 0)));

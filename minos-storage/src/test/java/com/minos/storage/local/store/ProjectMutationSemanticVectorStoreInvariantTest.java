@@ -5,10 +5,12 @@ import com.minos.semantic.SemanticDocumentKind;
 import com.minos.semantic.SemanticVector;
 import com.minos.semantic.SemanticVectorStore;
 import com.minos.store.CodeKnowledgeSnapshot;
+import com.minos.testsupport.ParkedThreads;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
+import java.time.Duration;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.UUID;
@@ -16,11 +18,10 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ProjectMutationSemanticVectorStoreInvariantTest {
@@ -54,6 +55,7 @@ class ProjectMutationSemanticVectorStoreInvariantTest {
         AtomicInteger completionOrder = new AtomicInteger();
         AtomicInteger semanticCompleted = new AtomicInteger();
         AtomicInteger structuralCompleted = new AtomicInteger();
+        AtomicReference<Thread> promoter = new AtomicReference<>();
 
         try (var executor = Executors.newFixedThreadPool(2)) {
             Future<?> semantic = executor.submit(() -> {
@@ -74,6 +76,7 @@ class ProjectMutationSemanticVectorStoreInvariantTest {
                     "semantic commit must reach the active snapshot recheck");
 
             Future<?> structural = executor.submit(() -> {
+                promoter.set(Thread.currentThread());
                 structuralAttempted.countDown();
                 structuralStore.publish(projectId, "snap-2", List.of(), List.of(), List.of());
                 structuralCompleted.set(completionOrder.incrementAndGet());
@@ -82,7 +85,10 @@ class ProjectMutationSemanticVectorStoreInvariantTest {
             assertTrue(structuralAttempted.await(5, TimeUnit.SECONDS),
                     "structural promotion fixture must start before checking serialization");
 
-            assertThrows(TimeoutException.class, () -> structural.get(250, TimeUnit.MILLISECONDS),
+            // The promotion is observed queued on the shared lease, not assumed to be after a delay.
+            ParkedThreads.awaitParkedIn(promoter.get(), "com.minos.io.BoundedFileLease",
+                    structural::isDone, Duration.ofSeconds(5));
+            assertEquals(0, structuralCompleted.get(),
                     "structural promotion must block while semantic recheck/commit holds the shared lease");
 
             allowSemanticCommit.countDown();

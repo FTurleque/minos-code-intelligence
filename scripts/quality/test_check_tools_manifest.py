@@ -460,6 +460,21 @@ class ArchiveCheckTest(unittest.TestCase):
         self.assert_refused(MAVEN_RUN.replace(MAVEN_CHECK, "    trap 'exit 0' ERR; \\\n" + MAVEN_CHECK),
                             "disarms its check (`trap`)")
 
+    def test_an_archive_named_through_a_glob_is_refused(self):
+        for written in ("/tmp/apache-maven-*-bin.zip", "/tmp/apache-maven-?.zip", "/tmp/apache-maven-[0-9].zip",
+                        '"/tmp"/*.zip'):
+            with self.subTest(written=written):
+                self.assert_refused(MAVEN_RUN.replace(MAVEN_UNZIP, f"    unzip -q {written} -d /opt; \\\n"),
+                                    "holds a shell glob")
+
+    def test_a_glob_before_the_check_is_refused(self):
+        self.assert_refused(MAVEN_RUN.replace(MAVEN_CHECK, "    unzip -q /tmp/*.zip -d /opt; \\\n" + MAVEN_CHECK),
+                            "holds a shell glob")
+
+    def test_a_quoted_pattern_and_a_test_bracket_are_no_glob(self):
+        mutated = MAVEN_RUN.replace(MAVEN_CHECK, MAVEN_CHECK + "    [ -d /opt ]; echo \"$?\" 'a*b' \"[x]?\"; \\\n")
+        self.assertEqual([], self.failures(mutated))
+
     def test_an_archive_unzipped_before_its_check_is_refused(self):
         self.assert_refused(MAVEN_RUN.replace(MAVEN_CHECK + MAVEN_UNZIP, MAVEN_UNZIP + MAVEN_CHECK),
                             "/tmp/${maven_archive} is used before the check of ARG MAVEN_ZIP_SHA256")
@@ -588,6 +603,14 @@ class ShippedTreeTest(unittest.TestCase):
         self.assertEqual(1, len(failures), failures)
         self.assertTrue(failures[0].startswith(f"docker/Dockerfile.mcp.release:{tar}: "), failures[0])
         self.assertIn("is used before the check of ARG NODE_LINUX_SHA256", failures[0])
+
+    def test_the_shipped_dockerfile_extracting_the_node_archive_through_a_glob_is_refused(self):
+        shipped = (gate.DEFAULT_ROOT / gate.DOCKERFILE).read_text(encoding="utf-8")
+        used = 'tar -xJf "${node_archive}"'
+        self.assertEqual(1, shipped.count(used), "the shipped Node RUN instruction no longer extracts by name")
+        failures = self.shipped_archive_failures(shipped.replace(used, "tar -xJf node-v*.tar.xz"))
+        self.assertEqual(1, len(failures), failures)
+        self.assertIn("verifies ARG NODE_LINUX_SHA256 holds a shell glob", failures[0])
 
     def test_the_shipped_dockerfile_with_errexit_turned_off_by_its_long_name_is_refused(self):
         shipped = (gate.DEFAULT_ROOT / gate.DOCKERFILE).read_text(encoding="utf-8")

@@ -21,14 +21,17 @@ and holds no ``|| true``, ``|| :``, ``set +e``, ``set +o errexit`` nor ``trap``;
 ``curl -o`` (``-Lo``, ``-fsSLo``) of that instruction, under the same text, double quotes aside; and no command before
 that line names ``<file>``, nor its base name (the last segment, a shell variable included, ``${x}`` and ``$x``
 alike) unless a ``/`` precedes it, as at the end of a download URL; only ``curl`` that writes it and ``rm -f`` that
-removes it may. The list of ``ARG`` comes from the catalogue, so a tool added to it is covered.
+removes it may. That instruction holds no shell glob (``*``, ``?``, ``[...]``) outside quotes, before or after the
+check: a glob would name a file the check did not read. The list of ``ARG`` comes from the catalogue, so a tool added to
+it is covered.
 
 The shell is read in the forms the Dockerfile uses, and another form is refused rather than understood: a command
 starts with ``curl``, ``if curl`` or ``rm -f`` (not ``until curl`` or ``VAR=x curl``), the output option is a short
 ``-o`` (not ``--output``), single quotes are part of the name, and a ``;`` ends a command even between quotes. What
 this does not prove: that the checked file is the one used on disk. Not seen: a use of the base name behind a ``/``
-(``./<name>`` or ``"$dir"/<name>`` when the check reads a path with a directory), through a glob, or chained to
-``curl`` or ``rm -f`` with ``&&``, ``||`` or ``|``; nor that the image builds (the Docker qualification does).
+(``./<name>`` or ``"$dir"/<name>`` when the check reads a path with a directory), or chained to ``curl`` or ``rm -f``
+with ``&&``, ``||`` or ``|``; a file picked by another program (``find``, a directory given to a tool); nor that the
+image builds (the Docker qualification does).
 
 ``ScipIndexerCatalog`` keeps the provider versions the product advertises: the catalogue must say the same.
 
@@ -368,6 +371,8 @@ COMMAND_START = re.compile(r"^(?:if\s+)?(?P<command>curl\b|rm\s+-f\b)")
 OPENING_KEYWORDS = ("do", "then", "else")
 BRACED_VARIABLE = re.compile(r"\$\{(?P<name>[A-Za-z_][A-Za-z0-9_]*)\}")
 SHELL_OPERATOR = re.compile(r"&&|\|\|?")
+QUOTED = re.compile(r"""\\.|"(?:\\.|[^"\\])*"|'[^']*'""")
+SHELL_GLOB = re.compile(r"(?<!\$)[*?]|\[(?=[^\s\]])")
 CURL_COMMAND = re.compile(r"^(?:RUN\s+)?(?:if\s+)?curl\s")
 CURL_OUTPUT = re.compile(r"\s-[A-Za-z]*o\s+(?P<target>(?:\"[^\"]*\"|[^\s\"])+)")
 
@@ -488,6 +493,7 @@ def archive_check_failures(name: str, run: list[tuple[int, str]], failures: list
         failures.append(f"{DOCKERFILE.as_posix()}:{first}: ARG {name} is checked {len(checks)} times in the form "
                         f"`printf '%s  %s\\n' \"${{{name}}}\" <file> | sha256sum -c -`; expected exactly once")
         return False
+    glob_failures(name, code, failures)
     downloaded_file_failures(name, code, checks[0], failures)
     use_before_check_failures(name, code, checks[0], failures)
     return len(failures) == before
@@ -507,6 +513,14 @@ def disarming_failures(name: str, code: list[tuple[int, str]], failures: list[st
                             "mismatch would not fail")
         neutralised = neutralised or followed
     return neutralised
+
+
+def glob_failures(name: str, code: list[tuple[int, str]], failures: list[str]) -> None:
+    """Reports a shell glob in the RUN instruction of ``name``: the file it expands to is not the checked one."""
+    for number, line in code:
+        if SHELL_GLOB.search(QUOTED.sub(" ", line)):
+            failures.append(f"{DOCKERFILE.as_posix()}:{number}: the RUN instruction that verifies ARG {name} holds a "
+                            "shell glob: name the checked file")
 
 
 def downloaded_file_failures(name: str, code: list[tuple[int, str]], check: tuple[int, str],

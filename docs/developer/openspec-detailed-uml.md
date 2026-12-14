@@ -103,7 +103,7 @@ openspec instructions proposal --change <nom-du-changement>
 ```
 
 Puis `instructions specs`, `instructions design`, `instructions tasks` dans l'ordre que donne `status`. Avec
-Claude Code : skill `openspec-propose`, ou `openspec-new-change` puis `openspec-continue-change` (plugin `openspec@ai-toolkit-registry`). Avant de commiter :
+Claude Code : skill `openspec-propose`, ou `openspec-new-change` puis `openspec-continue-change` (installés sur le poste par la CLI (`openspec init --tools claude --scope global`), mis à jour par `openspec update`). Avant de commiter :
 
 ```bash
 openspec validate --all --strict

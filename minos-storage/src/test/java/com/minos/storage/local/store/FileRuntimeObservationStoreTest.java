@@ -1,5 +1,6 @@
 package com.minos.storage.local.store;
 
+import com.minos.testsupport.TestSymbolicLinks;
 import com.minos.dynamic.CorrelatedRuntimeObservation;
 import com.minos.dynamic.CorrelatedRuntimeSession;
 import com.minos.dynamic.RuntimeObservation;
@@ -135,11 +136,7 @@ class FileRuntimeObservationStoreTest {
         Path outside = Files.createDirectories(root.resolve("outside"));
         Path projectEntry = root.resolve("store").resolve(projectId.toString());
         Files.createDirectories(projectEntry.getParent());
-        try {
-            Files.createSymbolicLink(projectEntry, outside);
-        } catch (UnsupportedOperationException | IOException exception) {
-            return;
-        }
+        TestSymbolicLinks.createOrSkip(projectEntry, outside);
         FileRuntimeObservationStore store = new FileRuntimeObservationStore(root.resolve("store"));
 
         IOException rejected = assertThrows(IOException.class,

@@ -100,6 +100,7 @@ La façade `MinosApplication` tient la racine de composition et les ports du mot
 - Décisions 2.2 et 2.3 : changement OpenSpec `retirer-la-racine-de-composition-de-la-facade` (AUD-ARC-02).
 - Décisions 2.2 et 2.3, contrat de la façade : changement OpenSpec `tenir-le-contrat-de-la-facade-par-le-garde` (AUD-ARC-13, AUD-SEC-12). Le contrat porte sur les signatures de `MinosApplication` (retours, paramètres, champs, déclaration, `throws`). Le `Builder`, surface de personnalisation de la composition, est hors de la règle des paramètres. Les signatures des services et cas d'usage rendus par la façade sont tenues côté consommateur, par le cliquet des types du moteur nommés ou utilisés par les surfaces (A11).
 - Règle A11, lecture de la façade : changements OpenSpec `lire-les-methodes-generiques-de-la-facade-dans-a11`, `lire-toutes-les-ecritures-de-la-facade-dans-a11`, `tenir-les-champs-et-types-imbriques-de-la-facade-dans-a11`, `lire-les-ecritures-d-import-dans-les-regles-de-frontieres`, `lire-les-noms-coupes-autour-d-un-point-dans-les-frontieres`, `lire-les-ecritures-restantes-d-un-nom-dans-les-frontieres`, `lire-l-en-tete-et-les-throws-de-la-facade-dans-a11`, `refuser-la-superclasse-et-eprouver-les-throws-de-la-facade`.
+- Règle A11, supertypes de la façade : changement OpenSpec `comparer-les-supertypes-de-la-facade-par-nom-qualifie` (réserve d'AUD-ARC-20) ; les interfaces de `FACADE_SUPERTYPES` sont comparées par le nom qualifié que désigne le type écrit (`java.lang.AutoCloseable`), un homonyme du module, du paquet ou importé est refusé.
 
 ## References
 

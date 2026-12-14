@@ -431,7 +431,7 @@ services:
     <<: *limits-ollama
     profiles: [ollama]
     # The ONLY place that names this image (see minos-postgres). Gate: scripts/quality/check-image-pins.py.
-    image: "${MINOS_OLLAMA_IMAGE:-ollama/ollama:0.40.21@sha256:8079c3b9ed3c128e1eb2f5f59157f5ad895b7050eb8a9fcd4c06f496b282c3fd}"
+    image: "${MINOS_OLLAMA_IMAGE:-ollama/ollama:0.40.22@sha256:d7edb5650ebf7affccf385e66c64dd65c73bb4d49b8d56f9d1250f5873ffcc06}"
     # Unprivileged: no root inside the container, no capability, no privilege gain. HOME is the
     # only writable place Ollama needs besides /tmp, and it is the model volume itself.
     user: "10002:10002"
@@ -485,7 +485,7 @@ services:
         max-size: "1m"
         max-file: "2"
     # The ONLY place that names this image (see minos-postgres). Gate: scripts/quality/check-image-pins.py.
-    image: "${MINOS_PGADMIN_IMAGE:-dpage/pgadmin4:9.19.0@sha256:3591b3d02910dcd817dec6fcaa681c278ba6966945283dd0ea0042731c330c83}"
+    image: "${MINOS_PGADMIN_IMAGE:-dpage/pgadmin4:9.20.0@sha256:be5b963a2c81bef2aef121e88d0258842b9594f096d83eb95ab6b11f071e1077}"
     depends_on:
       minos-postgres:
         condition: service_healthy

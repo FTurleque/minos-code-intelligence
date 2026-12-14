@@ -222,7 +222,7 @@ Exécuter deux fois la migration du schéma PostgreSQL SHALL laisser dans `schem
 - **THEN** elle échoue en nommant la version trouvée et `schema_version` est inchangée
 
 ### Requirement: L'attente d'un verrou de mutation est prouvée par un signal observé
-Un écrivain concurrent d'un même projet SHALL attendre la libération du verrou de mutation ou du bail du projet. Le test qui le prouve SHALL observer l'entrée du concurrent dans l'attente (verrou PostgreSQL non accordé dans `pg_locks`, file d'attente d'un verrou de la JVM, ou signal positif borné pour un verrou de fichier) avant d'affirmer l'absence d'effet, et SHALL NOT s'appuyer sur un délai fixe.
+Un écrivain concurrent d'un même projet ou d'une même source distante SHALL attendre la libération du verrou de mutation ou du bail. Le test qui le prouve SHALL observer l'entrée du concurrent dans l'attente (verrou PostgreSQL non accordé dans `pg_locks`, file d'attente d'un verrou de la JVM, ou signal positif borné pour un verrou de fichier) avant d'affirmer l'absence d'effet, et SHALL NOT s'appuyer sur un délai fixe.
 
 #### Scenario: Concurrent en attente d'un verrou consultatif
 - **GIVEN** un détenteur du verrou de mutation d'un projet et un concurrent dont le verrou figure comme non accordé dans `pg_locks`
@@ -238,6 +238,11 @@ Un écrivain concurrent d'un même projet SHALL attendre la libération du verro
 - **GIVEN** un concurrent qui n'entre pas en attente avant l'échéance du test
 - **WHEN** l'échéance est atteinte
 - **THEN** le test échoue avec un message et ne passe pas par défaut
+
+#### Scenario: Bail d'indexation distante
+- **GIVEN** un détenteur du bail d'indexation d'une source et un concurrent observé en attente de ce bail
+- **WHEN** `mvnw -pl minos-application -am test -Dtest=RemoteIndexLeaseTest` l'exécute
+- **THEN** le concurrent n'obtient le bail qu'après sa libération
 
 ### Requirement: Une panne du stockage de l'état d'index a un type unique
 Toute implémentation de production du port d'état d'index SHALL signaler une panne de stockage (E/S, SQL, contenu illisible, bail non obtenu ou non rendu) par le type d'échec unique déclaré par le port, cause conservée. Elle SHALL NOT la signaler par `UncheckedIOException` ni par `IllegalStateException`, réservée aux violations d'invariant.

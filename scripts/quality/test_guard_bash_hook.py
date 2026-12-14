@@ -95,6 +95,18 @@ SIGNING_TURNED_OFF = (
     "git rebase --exec='git -c Commit.gpgsign=false commit --amend' x",
     "git config --file=$HOME/.gitconfig commit.gpgsign false", "git config -f$HOME/.gitconfig commit.gpgsign false",
     "git config --file $(dirname a.txt)/c commit.gpgsign false", "git config --file=$(dirname a.txt)/c commit.gpgsign false",
+    # Every false value of git, in the text of a command that `git rebase --exec` runs.
+    "git rebase -x 'git -c commit.gpgsign=0 commit --amend' x", "git rebase -x 'git -c commit.gpgSign=no commit --amend' x",
+    "git rebase --exec 'git -c commit.gpgsign=off commit --amend' x",
+    "git rebase --exec='git -c COMMIT.GPGSIGN=No commit --amend' x", "git rebase -x 'git -c commit.gpgsign= commit' x",
+    "git rebase -x 'git -c commit.gpgsign=\"\" commit --amend' x",
+    "git rebase -x \"git -c commit.gpgsign='' commit --amend\" x",
+    "git rebase -x \"git -c 'commit.gpgsign=0' commit --amend\" x",
+    "git rebase -x 'git -c commit.gpgsign=\"no\" commit --amend' x",
+    "git rebase -x 'git -c commit.gpgsign=0x0;git commit --amend' x",
+    "git rebase -x 'git -c commit.gpgsign=1 commit' -x 'git -c commit.gpgsign=00 commit' x",
+    "git rebase -x 'git -c commit.gpgsign=$V commit' -x 'git -c commit.gpgsign=0k commit' x",
+    "git rebase -x 'echo commit.gpgsign=commit.gpgsign=false' x",  # a value does not hide the next setting
 )
 # The value or the key cannot be read, or git rejects the value; a section renamed to `commit` may carry the value.
 SIGNING_UNREADABLE = (
@@ -104,6 +116,7 @@ SIGNING_UNREADABLE = (
     "git -c commit.gpgsign=abc commit -m x", "git -c commit.$K=false commit -m x", 'git -c "$REGLAGE" commit -m x',
     "git --config-env=commit.gpgsign=V commit -m x", "git --config-env Commit.gpgsign=V pull",
     "git --config-env=commit.gpgsign=ON commit -m x",  # `ON` is the name of a variable, not a value
+    "git rebase -x 'git -c commit.gpgsign=$V commit --amend' x", "git rebase -x 'git -c commit.gpgsign=abc commit' x",
 )
 # Signing turned on, read or left to the configuration in place; `-c` on a command that does not commit; plain text.
 SIGNING_KEPT = (
@@ -114,6 +127,10 @@ SIGNING_KEPT = (
     "git -c commit.gpgsign=true commit -m x", "git -c commit.gpgsign commit -m x", "git -c commit.gpgsign=false status",
     "git -c commit.verbose=false commit -m x", "git -c user.name=$N commit -m x", "git -c remote.$R.url=x pull",
     "git commit -m 'refuser commit.gpgsign=false'", "git config tag.gpgsign false",
+    "git rebase -x 'git -c commit.gpgsign=true commit --amend' x", "git rebase -x 'git -c commit.gpgsign=1 commit' x",
+    "git rebase -x 'git -c commit.gpgsign commit --amend' x",
+    "git rebase -x 'git -c commit.gpgsign=\"yes\" commit --amend' x",
+    "git rebase -x 'git config --get commit.gpgsign' x", "git commit -m 'refuser commit.gpgsign=0'",
 )
 # Values given to git and to the guard: both read the same boolean, a value that git rejects is unreadable.
 BOOLEAN_VALUES = (
@@ -739,6 +756,23 @@ class BooleanReadingTest(unittest.TestCase):
                     env=environment(), capture_output=True, text=True, encoding="utf-8", check=False)
                 with self.subTest(value=value):
                     self.assertEqual(expected.get(done.stdout.strip()), guard.boolean_value(value))
+
+    def test_the_text_run_by_rebase_reads_a_value_like_the_command_line(self) -> None:
+        guard = load_guard()
+
+        def decision(command: str) -> str:
+            guard.CONFIRMATIONS.clear()
+            out = io.StringIO()
+            with contextlib.suppress(SystemExit), contextlib.redirect_stdout(out):
+                guard.check_command(command, tempfile.gettempdir(), False)
+            if out.getvalue():
+                return "deny"
+            return "ask" if guard.CONFIRMATIONS else "passe"
+
+        for value in BOOLEAN_VALUES:
+            with self.subTest(value=value):
+                self.assertEqual(decision(f"git -c 'commit.gpgsign={value}' commit -m x"),
+                                 decision(f"git rebase -x 'git -c commit.gpgsign=\"{value}\" commit' x"))
 
 
 class DetachedHeadTest(GuardCase):

@@ -229,6 +229,10 @@ SCOPES = {
         "branch": 0.50,
         "prefixMinimums": {
             "com/minos/integration/git/JGitCloneDeadline": {"line": 0.48, "branch": 0.42},
+            # RemoteCloneBudget, nested classes included: 76/87 lines (0.874), 26/32 branches (0.813), measured on
+            # Windows only, module report of minos-integration-git's own tests (2026-12-14); the aggregate report can
+            # only add callers. Floor = measure minus about 5 points.
+            "com/minos/integration/git/RemoteCloneBudget": {"line": 0.82, "branch": 0.76},
             # TrustedRepositoryOpening, nested classes included: 73/80 lines (0.912), 19/26 branches (0.731), identical on
             # both systems (pr-ci.yml run 49031702940, 2026-12-12, aggregate reports); floor = measure minus about 5 points.
             "com/minos/integration/git/TrustedRepositoryOpening": {"line": 0.86, "branch": 0.68},
@@ -443,20 +447,23 @@ def missing_zone_declarations(scopes: dict) -> list[str]:
     return problems
 
 
-# AUD-TST-03: the classes of the provider trust boundary and the minimum their branch floor must keep, wherever their
-# scope is judged. A class floor is one number per counter, so it holds on both systems.
+# AUD-TST-03, AUD-TST-19: the classes of the trust boundaries (provider processes, analysed repositories) and the
+# minimum each named counter of their class floor must keep, wherever their scope is judged. A class floor is one number
+# per counter, so it holds on both systems.
 TRUST_BOUNDARY_MINIMUMS = {
-    ("provider-execution-trust-boundary", "com/minos/runtime/local/process/ProviderProcessEnvironment"): 0.80,
-    ("provider-execution-trust-boundary", "com/minos/runtime/local/StrongProcessOwnershipIndexerExecutor"): 0.50,
-    ("m24-polyglot-provider-platform", "com/minos/adapter/scip/runtime/plan/ScipJavaProcessPlanFactory"): 0.50,
-    ("m24-polyglot-provider-platform", "com/minos/adapter/scip/runtime/install/ManagedPolyglotScipRuntimeManager"): 0.50,
+    ("provider-execution-trust-boundary", "com/minos/runtime/local/process/ProviderProcessEnvironment"): {"branch": 0.80},
+    ("provider-execution-trust-boundary", "com/minos/runtime/local/StrongProcessOwnershipIndexerExecutor"): {"branch": 0.50},
+    ("m24-polyglot-provider-platform", "com/minos/adapter/scip/runtime/plan/ScipJavaProcessPlanFactory"): {"branch": 0.50},
+    ("m24-polyglot-provider-platform", "com/minos/adapter/scip/runtime/install/ManagedPolyglotScipRuntimeManager"): {"branch": 0.50},
+    ("m25-remote-distributed-indexing", "com/minos/integration/git/TrustedRepositoryOpening"): {"line": 0.80, "branch": 0.65},
+    ("m25-remote-distributed-indexing", "com/minos/integration/git/RemoteCloneBudget"): {"line": 0.75, "branch": 0.70},
 }
 
 
 def trust_boundary_floor_problems(scopes: dict) -> list[str]:
-    """Trust-boundary classes of the given table without a class floor, or with a branch floor under its minimum."""
+    """Trust-boundary classes of the given table without a class floor, or with a floor under its minimum."""
     problems: list[str] = []
-    for (name, clazz), minimum in TRUST_BOUNDARY_MINIMUMS.items():
+    for (name, clazz), minimums in TRUST_BOUNDARY_MINIMUMS.items():
         config = scopes.get(name)
         if config is None:
             problems.append(f"{name}: scope not declared")
@@ -467,9 +474,8 @@ def trust_boundary_floor_problems(scopes: dict) -> list[str]:
         if floor is None:
             problems.append(f"{name}: {clazz} has no class floor")
             continue
-        branch = float(floor["branch"])
-        if branch < minimum:
-            problems.append(f"{name}: {clazz} branch floor {branch:.2f} is below the minimum {minimum:.2f}")
+        problems.extend(f"{name}: {clazz} {counter} floor {floor[counter]:.2f} is below the minimum {minimum:.2f}"
+                        for counter, minimum in minimums.items() if floor[counter] < minimum)
     return problems
 
 
