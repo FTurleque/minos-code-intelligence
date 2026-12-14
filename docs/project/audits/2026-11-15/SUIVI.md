@@ -4,7 +4,7 @@ Suivi de la correction des constats de [`findings.md`](findings.md), dans l'ordr
 
 ## État au 2026-12-14
 
-Le sprint 16 est fusionné (PR #886) et ses trois changements sont archivés : `openspec/changes/` ne portait plus de changement actif avant le sprint 17, qui traite des réserves de fermeture sans constat ouvert.
+Les sprints 16 et 17 sont fusionnés (PR #886 et #889) et leurs changements archivés. Les montées de dépendances du jour passent par la PR #895, qui écarte JGit 8.0 (Java 25) et pgvector 1.0.0 (version majeure non essayée).
 
 ## État au 2026-12-13
 
@@ -410,22 +410,22 @@ Quatre constats Faibles de la vérification du 13/12 ([`ETAT-2026-12-13.md`](ETA
 
 **Restes.** Aucune tâche ouverte : les trois changements sont fusionnés (PR #886) et archivés ; le scope `m25-remote-distributed-indexing` passe sous Linux (lignes 87,2 %, branches 72,1 %) et sous Windows (87,1 %, 72,0 %). Les cases 2.4 et 5.3 des `tasks.md` archivés plus anciens restent décochées : une archive ne se réécrit pas, la preuve est dans ce suivi.
 
-## Sprint 17 — Réserves de fermeture corrigeables (implémenté le 2026-12-14, en attente de fusion)
+## Sprint 17 — Réserves de fermeture corrigeables (fusionné et archivé le 2026-12-14)
 
 Aucun constat n'est ouvert à la vérification du 13/12 : ce sprint traite les réserves de fermeture qui se corrigent dans le code, sur décision du propriétaire (le 2026-12-14). Les mesures manuelles et les décisions déjà prises restent hors périmètre.
 
 | Réserve | Changement OpenSpec | Statut |
 |---|---|---|
-| Tests muets sans lien symbolique (constat de suivi, sprint 1) | `compter-comme-sautes-les-tests-sans-lien-symbolique` | Implémenté |
-| AUD-TST-06, absences affirmées après un délai fixe | `synchroniser-les-tests-de-bail-par-un-signal` | Implémenté |
-| AUD-SEC-11, budget de clone sans plancher de classe | `plancher-de-couverture-du-budget-de-clone` | Implémenté ; mesuré sous Windows seulement |
-| AUD-SEC-19, `rebase --exec` ne refusait que `=false` | `lire-les-valeurs-fausses-dans-rebase-exec` | Implémenté |
-| AUD-ARC-20, supertypes comparés par nom simple | `comparer-les-supertypes-de-la-facade-par-nom-qualifie` | Implémenté |
-| AUD-SEC-17, AUD-DEP-10, AUD-DEP-19, AUD-ARC-16 | `lever-les-reserves-des-gates-d-epinglage` | Implémenté |
+| Tests muets sans lien symbolique (constat de suivi, sprint 1) | `compter-comme-sautes-les-tests-sans-lien-symbolique` | Fait (PR #889, archivé) |
+| AUD-TST-06, absences affirmées après un délai fixe | `synchroniser-les-tests-de-bail-par-un-signal` | Fait (PR #889, archivé) |
+| AUD-SEC-11, budget de clone sans plancher de classe | `plancher-de-couverture-du-budget-de-clone` | Fait (PR #889, archivé) |
+| AUD-SEC-19, `rebase --exec` ne refusait que `=false` | `lire-les-valeurs-fausses-dans-rebase-exec` | Fait (PR #889, archivé) |
+| AUD-ARC-20, supertypes comparés par nom simple | `comparer-les-supertypes-de-la-facade-par-nom-qualifie` | Fait (PR #889, archivé) |
+| AUD-SEC-17, AUD-DEP-10, AUD-DEP-19, AUD-ARC-16 | `lever-les-reserves-des-gates-d-epinglage` | Fait (PR #889, archivé) |
 
 AUD-QUA-17 n'appelle aucune correction : les trois inexactitudes de `java-api.md` sont déclarées corrigées.
 
-**Restes.** Constats sur la PR (planchers sous Linux, jobs du plugin IntelliJ sans les sommes retirées), puis archivage des six changements avec leurs lignes de traçabilité. Les aides à sonde suivies d'`assumeTrue` sautent aussi sous Linux au lieu d'échouer : non durcies.
+**Restes.** Aucune tâche ouverte : le plancher de `RemoteCloneBudget` tient sous Linux et sous Windows, et les jobs du plugin IntelliJ passent sans les sommes retirées. Les aides à sonde suivies d'`assumeTrue` sautent aussi sous Linux au lieu d'échouer : non durcies.
 
 ## Recouvrements entre changements
 

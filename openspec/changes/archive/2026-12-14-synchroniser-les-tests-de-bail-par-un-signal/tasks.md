@@ -9,5 +9,5 @@
 ## 2. Clôture
 
 - [x] 2.1 Rejouer `openspec validate --all --strict`, `check-capability-dossiers.py` et `run_gates.py`
-- [ ] 2.2 Constater sur la PR que les quatre tests passent dans `Verify (ubuntu-24.04)`
-- [ ] 2.3 Après fusion : archiver le changement, ajouter la ligne de traçabilité à `docs/architecture/diagrams/capacites/persistance-snapshots.md` et mettre à jour `SUIVI.md`
+- [x] 2.2 Constater sur la PR que les quatre tests passent dans `Verify (ubuntu-24.04)` — preuve (2026-12-14) : PR #889, `Verify (ubuntu-24.04)` au vert, aucun saut
+- [x] 2.3 Après fusion : archiver le changement, ajouter la ligne de traçabilité à `docs/architecture/diagrams/capacites/persistance-snapshots.md` et mettre à jour `SUIVI.md` — fait le 2026-12-14

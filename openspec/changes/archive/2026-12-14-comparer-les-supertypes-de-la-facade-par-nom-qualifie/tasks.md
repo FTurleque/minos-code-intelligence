@@ -9,5 +9,5 @@
 
 - [x] 2.1 Matrice de traçabilité du design relue avec les noms réels des tests
 - [x] 2.2 Rejouer les six `test_check_module_boundaries*.py`, `check-module-boundaries.py`, `python scripts/docs/check-capability-dossiers.py`, `openspec validate --all --strict` et `python .claude/scripts/run_gates.py --fast`
-- [ ] 2.3 Compléter la mise en œuvre d'ARCH-0087 par la ligne proposée en D3 du design, sur confirmation du propriétaire
-- [ ] 2.4 Après revue : archiver le changement, mettre à jour la traçabilité du dossier `docs/architecture/diagrams/capacites/frontieres-de-modules.md` et la ligne d'AUD-ARC-20 de `docs/project/audits/2026-11-15/SUIVI.md`
+- [x] 2.3 Compléter la mise en œuvre d'ARCH-0087 par la ligne proposée en D3 du design, sur confirmation du propriétaire — fait dans la PR #889
+- [x] 2.4 Après revue : archiver le changement, mettre à jour la traçabilité du dossier `docs/architecture/diagrams/capacites/frontieres-de-modules.md` et la ligne d'AUD-ARC-20 de `docs/project/audits/2026-11-15/SUIVI.md` — fait le 2026-12-14

@@ -10,5 +10,5 @@
 ## 2. Clôture
 
 - [x] 2.1 Rejouer `openspec validate --all --strict`, `check-capability-dossiers.py` et `run_gates.py`
-- [ ] 2.2 Constater sur la PR que le scope `m25-remote-distributed-indexing` passe dans les deux jobs `Verify` et relever la mesure Linux
-- [ ] 2.3 Après fusion : archiver le changement, ajouter la ligne de traçabilité à `docs/architecture/diagrams/capacites/controles-de-fusion.md` et mettre à jour `SUIVI.md`
+- [x] 2.2 Constater sur la PR que le scope `m25-remote-distributed-indexing` passe dans les deux jobs `Verify` et relever la mesure Linux — preuve (2026-12-14) : PR #889, scope Linux à 87,2 % de lignes et 72,1 % de branches, plancher de classe tenu
+- [x] 2.3 Après fusion : archiver le changement, ajouter la ligne de traçabilité à `docs/architecture/diagrams/capacites/controles-de-fusion.md` et mettre à jour `SUIVI.md` — fait le 2026-12-14
