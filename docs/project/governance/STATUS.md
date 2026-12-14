@@ -284,11 +284,11 @@ Les replays M15/M28 historiques sont isolés dans `.github/workflows/historical-
 
 ### IntelliJ
 
-`.github/workflows/intellij-plugin.yml` qualifie le plugin séparément : Java 21, Gradle 9.9.3, IntelliJ Platform 2026.1, build/structure/Plugin Verifier sous Linux et tests ownership sous Windows. Le plugin reste un client externe sans dépendance d'implémentation `com.minos:*`. Le workflow s'exécute sur **toute** PR (aucun filtre de chemins au niveau du workflow) : un job `Plugin scope` calcule si le plugin est concerné (`scripts/ci/plugin-gate.py` ; la portée inclut `minos-cli`, `minos-integration-git`, les rendus JSON de `minos-application`, `minos-domain` et les goldens de caractérisation), les deux jobs du plugin ne tournent que dans ce cas, et `IntelliJ plugin (gate)`, toujours exécuté, est le seul check exigé.
+`.github/workflows/intellij-plugin.yml` qualifie le plugin séparément : Java 21, Gradle 9.9.4, IntelliJ Platform 2026.1, build/structure/Plugin Verifier sous Linux et tests ownership sous Windows. Le plugin reste un client externe sans dépendance d'implémentation `com.minos:*`. Le workflow s'exécute sur **toute** PR (aucun filtre de chemins au niveau du workflow) : un job `Plugin scope` calcule si le plugin est concerné (`scripts/ci/plugin-gate.py` ; la portée inclut `minos-cli`, `minos-integration-git`, les rendus JSON de `minos-application`, `minos-domain` et les goldens de caractérisation), les deux jobs du plugin ne tournent que dans ce cas, et `IntelliJ plugin (gate)`, toujours exécuté, est le seul check exigé.
 
 ### Docker
 
-Le runtime Docker peut démarrer **pgAdmin** pour inspecter son PostgreSQL géré ([guide](../../user/inspecter-postgresql-avec-pgadmin.md)) : service optionnel (profil `pgadmin`) publié sur `127.0.0.1` seulement, rôle `minos_inspect` limité à `SELECT` sur une liste fermée de tables et de colonnes, actions `EnablePgAdmin`, `StopPgAdmin`, `RemovePgAdmin`. Qualifié le 2026-11-13 sur Docker Desktop (Windows, Docker 29.9.3, pgAdmin 9.19.0) : activation, arrêt et retrait rejoués sur un runtime jetable, droits du rôle testés contre PostgreSQL réel (`PostgresInspectionRoleTest`). Limites : hôte Windows et PostgreSQL géré seulement ; les actions n'ont pas été rejouées sur une installation faite par l'installateur.
+Le runtime Docker peut démarrer **pgAdmin** pour inspecter son PostgreSQL géré ([guide](../../user/inspecter-postgresql-avec-pgadmin.md)) : service optionnel (profil `pgadmin`) publié sur `127.0.0.1` seulement, rôle `minos_inspect` limité à `SELECT` sur une liste fermée de tables et de colonnes, actions `EnablePgAdmin`, `StopPgAdmin`, `RemovePgAdmin`. Qualifié le 2026-11-13 sur Docker Desktop (Windows, Docker 29.9.4, pgAdmin 9.19.0) : activation, arrêt et retrait rejoués sur un runtime jetable, droits du rôle testés contre PostgreSQL réel (`PostgresInspectionRoleTest`). Limites : hôte Windows et PostgreSQL géré seulement ; les actions n'ont pas été rejouées sur une installation faite par l'installateur.
 
 `.github/workflows/docker-release-validation.yml` qualifie à chaque candidat l'image provider-complete Linux/amd64 exacte.
 
@@ -317,7 +317,7 @@ La **gate JaCoCo ciblée** de `PR Validation` (`scripts/quality/check-jacoco.py`
 
 - Maven Wrapper : version de Maven (acceptée par la plage `[3.9,4.0)` de l'enforcer) et somme SHA-256 de sa distribution dans `.mvn/wrapper/maven-wrapper.properties` ; l'image Docker et les outils embarqués (`embedded-tools.json`) restent en Maven 3.9.16 ;
 - cœur MINOS : Java 21 / Maven 3.9.x ;
-- plugin IntelliJ : Java 21 / Gradle 9.9.3 / IntelliJ Platform 2026.1 ;
+- plugin IntelliJ : Java 21 / Gradle 9.9.4 / IntelliJ Platform 2026.1 ;
 - Dependabot couvre Maven, GitHub Actions **et le build Gradle `minos-intellij`** ;
 - les actions GitHub sont épinglées sur des SHA immuables ;
 - `docker/Dockerfile.mcp.release` conserve ses images/toolchains/checksums de release reproductibles ;
