@@ -1,7 +1,7 @@
 """A11 reading of the MinosApplication facade for check-module-boundaries.py: its public accessors, signatures,
 throws clauses, class declaration and supertypes, fields, nested types and wildcard imports, read from its source, and
 the surfaces reaching its composition root. The members of a supertype are not read: the facade extends no class and
-implements only the interfaces of FACADE_SUPERTYPES.
+implements only the interfaces of FACADE_SUPERTYPES, compared by the qualified name each written type denotes.
 
 This module is not a gate: check-module-boundaries.py imports it and runs its rules; its self-tests are
 the test_check_module_boundaries*.py files.
@@ -259,13 +259,17 @@ def minos_application_code(root: Path, group: str) -> str | None:
     return QUALIFIER_GAP.sub(".", without_annotations(literals_as_tokens(read_java(source))))
 
 
+def single_imports(code: str) -> dict[str, str]:
+    """The single imports of code: simple name -> qualified name. A static import brings a member type in scope too; a
+    single-type import of the same simple name wins."""
+    return {name.rsplit(".", 1)[-1]: name
+            for static, name, wildcard in sorted(SOURCE_IMPORT.findall(code), key=lambda found: not found[0])
+            if not wildcard}
+
+
 def engine_type_reader(root: Path, group: str, code: str):
-    """engine_types_named bound to the single imports of code: type text -> the minos-engine types it names. A static
-    import brings a member type in scope too; a single-type import of the same simple name wins."""
-    imported = {name.rsplit(".", 1)[-1]: name
-                for static, name, wildcard in sorted(SOURCE_IMPORT.findall(code), key=lambda found: not found[0])
-                if not wildcard}
-    return partial(engine_types_named, imported=imported, engine=production_types(root, ENGINE_MODULE),
+    """engine_types_named bound to the single imports of code: type text -> the minos-engine types it names."""
+    return partial(engine_types_named, imported=single_imports(code), engine=production_types(root, ENGINE_MODULE),
                    qualified_name=qualified_name_pattern(group), group=group)
 
 
@@ -420,11 +424,11 @@ def required_facade_declaration(root: Path, group: str, code: str) -> str:
     return declaration
 
 
-# A11 / AUD-ARC-20 — the types the declaration of MinosApplication may implement, by simple name: interfaces of the JDK
-# whose default methods name no minos-engine type. The members of a supertype are not read, so the list is closed and a
-# ratchet: a type outside it fails, an entry the declaration does not implement fails, and an entry is added only after
-# reading the default methods of the interface. No extends clause is allowed (minos_application_supertypes).
-FACADE_SUPERTYPES = frozenset({"AutoCloseable"})
+# A11 / AUD-ARC-20 — the types the declaration of MinosApplication may implement, by qualified name: interfaces of the
+# JDK whose default methods name no minos-engine type. The members of a supertype are not read, so the list is closed
+# and a ratchet: a type outside it fails, an entry the declaration does not implement fails, and an entry is added only
+# after reading the default methods of the interface. No extends clause is allowed (minos_application_supertypes).
+FACADE_SUPERTYPES = frozenset({"java.lang.AutoCloseable"})
 SUPERTYPE_CLAUSE = re.compile(r"(?<![\w$])(extends|implements|permits)(?![\w$])")
 
 
@@ -461,13 +465,41 @@ def top_level_clauses(text: str) -> dict[str, list[str]]:
     return clauses
 
 
+def top_level_types(code: str) -> set[str]:
+    """The simple names of the top-level types a source declares, secondary ones included; code has its comments and
+    literals gone."""
+    return {declared.group(1) for declared in TYPE_DECLARATION.finditer(code)
+            if code.count("{", 0, declared.start()) == code.count("}", 0, declared.start())}
+
+
+def facade_package_types(root: Path, group: str) -> set[str]:
+    """The simple names of the top-level types of the package of MinosApplication, read from the production sources of
+    every module of the reactor, the source of the facade included."""
+    package = Path(*group.split("."), "application")
+    return {name for source_root in root.glob("*/src/main/java") for source in (source_root / package).glob("*.java")
+            for name in top_level_types(literals_as_tokens(read_java(source)))}
+
+
+def denoted_supertype(written: str, imported: dict[str, str], declared: set[str], package: str) -> str:
+    """The qualified name a type written in the declaration of the facade denotes: a single import wins over a type of
+    the package, which shadows java.lang (a wildcard import of a homonym is ambiguous and does not compile). A name of
+    none of these is java.lang's when FACADE_SUPERTYPES lists it there, and is otherwise kept as written."""
+    head, dot, tail = written.partition(".")
+    if head in imported:
+        return imported[head] + dot + tail
+    if head in declared:
+        return f"{package}.{written}"
+    implicit = f"java.lang.{written}"
+    return implicit if implicit in FACADE_SUPERTYPES else written
+
+
 def minos_application_supertypes(root: Path = ROOT,
                                  group_id: str | None = None) -> tuple[list[str], list[str]] | None:
     """A11 / AUD-ARC-20 — the types the declaration of the MinosApplication class extends and implements, type
-    parameters and their bounds excluded: (extended types as written, implemented types by simple name, type arguments
-    removed). permits is left to minos_application_engine_declaration. Read from the source; None when the source is
-    missing (minos_application_accessors fails closed on it); a source whose class declaration is not found fails the
-    guard."""
+    parameters and their bounds excluded: (extended types as written, implemented types by the qualified name they
+    denote, type arguments removed: denoted_supertype). permits is left to minos_application_engine_declaration. Read
+    from the source; None when the source is missing (minos_application_accessors fails closed on it); a source whose
+    class declaration is not found fails the guard."""
     group = group_id or repository_group_id(root)
     code = minos_application_code(root, group)
     if code is None:
@@ -478,7 +510,10 @@ def minos_application_supertypes(root: Path = ROOT,
         start = type_parameters_end(declaration, start)
     clauses = top_level_clauses(declaration[start:])
     extended = [" ".join(written.split()) for written in clauses.get("extends", [])]
-    implemented = ["".join(written.split()).split("<", 1)[0].rsplit(".", 1)[-1]
+    imported = single_imports(code)
+    declared = facade_package_types(root, group)
+    implemented = [denoted_supertype("".join(written.split()).split("<", 1)[0], imported, declared,
+                                     f"{group}.application")
                    for written in clauses.get("implements", [])]
     return extended, implemented
 
@@ -542,12 +577,14 @@ def check_minos_application_accessors(root: Path = ROOT, group_id: str | None = 
     the composition root, held at zero without a table; a class declaration that is not found fails the guard. The
     members of a supertype are not read, so the declaration has no extends clause (type parameter bounds excluded) and
     implements only the types of FACADE_SUPERTYPES, a closed list whose unused entries fail (minos_application_supertypes).
-    Comments and literals are ignored.
+    A type is compared by the qualified name it denotes, so a homonym of the module, of the package or imported is
+    refused. Comments and literals are ignored.
 
     Limits of this source reading, not supported: a method inherited from an interface of FACADE_SUPERTYPES (interfaces
-    of the JDK; a same-package type named like one of them), a member type inherited and named without an import, an
-    identifier holding a character the compiler ignores, and a type named by an annotation (annotations are removed
-    before any reading; minos-engine declares no annotation type)."""
+    of the JDK), a homonym of one of them that a dependency outside the reactor would add to the package of the facade,
+    a member type inherited and named without an import, an identifier holding a character the compiler ignores, and a
+    type named by an annotation (annotations are removed before any reading; minos-engine declares no annotation
+    type)."""
     listed = MINOS_APPLICATION_ENGINE_ACCESSORS if listed is None else listed
     accessors = minos_application_accessors(root, group_id)
     problems = []

@@ -241,7 +241,7 @@ Pour chaque `ARG` d'empreinte du catalogue, le fichier du contrôle `sha256sum -
 - **THEN** il se termine avec le code 0 et les six `ARG` d'empreinte sont reconnus vérifiés
 
 ### Requirement: Le numéro de Temurin écrit dans la documentation courante est celui de la baseline
-Dans la liste fermée `MAVEN_DOCUMENTS` de `check-toolchain-baseline.py`, tout majeur écrit après Temurin SHALL être celui de la baseline Java du produit, quels que soient la casse, le tiret, `JDK` ou `JRE`, le gras, les backticks ou un retour à la ligne, y compris les majeurs joints au premier (« 21 ou 25 »). Un nombre de date, de durée ou de version d'un autre outil SHALL NOT être lu. Le gate SHALL échouer sur un autre majeur et sur un document de la liste absent.
+Dans la liste fermée `MAVEN_DOCUMENTS` de `check-toolchain-baseline.py`, tout majeur écrit après Temurin SHALL être celui de la baseline Java du produit, quels que soient la casse, le tiret, `JDK` ou `JRE`, le gras, les backticks ou un retour à la ligne, y compris les majeurs joints au premier (« 21 ou 25 »). Un nombre de date, de durée, de liste numérotée ou de version d'un autre outil SHALL NOT être lu. Le gate SHALL échouer sur un autre majeur et sur un document de la liste absent.
 
 #### Scenario: Temurin d'un autre majeur
 - **GIVEN** l'auto-test du gate, avec une copie de `STATUS.md` qui écrit « base Temurin 25 JRE » sous une baseline 21, puis une copie de la politique de toolchain qui écrit `Temurin **25**`
@@ -264,6 +264,18 @@ Dans la liste fermée `MAVEN_DOCUMENTS` de `check-toolchain-baseline.py`, tout m
 - **GIVEN** l'auto-test du gate, avec « Temurin 21, 25 octobre 2026 », « Temurin 21 et 12 mois », « Temurin 21, 24.04 », « Temurin 21, Maven 3.9.16 », « Temurin » suivi du numéro de l'élément suivant d'une liste, et un nombre séparé de « Temurin » par une ligne vide
 - **WHEN** le même auto-test est exécuté
 - **THEN** aucun de ces nombres n'est lu comme un majeur
+
+#### Scenario: Numéro de l'élément suivant d'une liste
+- **GIVEN** l'auto-test du gate, avec une ligne qui finit par « Temurin » puis une ligne « 12. élément », « 25. Point suivant » ou « 9) Construire », la même paire dans une citation ou en retrait, et « Temurin 21, » suivi de « 12. élément »
+- **WHEN** le même auto-test est exécuté
+- **THEN** aucun de ces numéros n'est lu comme un majeur
+
+#### Scenario: Majeur en fin de phrase à la ligne suivante
+- **GIVEN** l'auto-test du gate, avec « Une base Temurin » suivi de « 25. » seul sur la ligne suivante
+- **WHEN** le même auto-test est exécuté
+- **THEN** le cas est refusé, message nommant la ligne qui porte le nombre
+- **AND** la même écriture avec 21 est acceptée
+- **AND** « 25. » suivi d'un texte sur la même ligne n'est pas lu, car il s'écrit comme un numéro de liste : limite déclarée
 
 #### Scenario: Documentation du dépôt
 - **WHEN** `python scripts/quality/check-toolchain-baseline.py` est exécuté sur le dépôt

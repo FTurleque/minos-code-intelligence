@@ -60,6 +60,11 @@ CONFIG_ON_PUSH = re.compile(r"^(?:push|remote|url)\.")
 # The key that turns commit signing on or off (lower-cased), and the subcommands whose commits it applies to.
 SIGNING_KEY = "commit.gpgsign"
 COMMITTING = ("commit", "merge", "rebase", "cherry-pick", "revert", "pull")
+# A `commit.gpgsign=<value>` written in the text of a command: a value quoted as a whole, else the characters up to
+# the end of the shell word. A leading backslash or backtick is kept, which makes the value unreadable. The value is
+# read ahead, so that it never hides a next setting.
+EXEC_SIGNING = re.compile(re.escape(SIGNING_KEY) + r"""=(?=(?:"([^"]*)"|'([^']*)'|([\\`]?[^\s"';&|()<>\\`}]*)))""",
+                          re.IGNORECASE)
 # The boolean values of git: a word, the empty value (false), or an integer (decimal, octal, hexadecimal, scaled).
 GIT_FALSE = re.compile(r"(?:false|no|off|\s*[+-]?(?:0x)?0+[kmg]?)?", re.IGNORECASE)
 GIT_TRUE = re.compile(r"true|yes|on|\s*[+-]?(?:[1-9]\d*|0+[1-7][0-7]*|0x0*[1-9a-f][0-9a-f]*)[kmg]?", re.IGNORECASE)
@@ -464,10 +469,12 @@ def check_git(sub: str, rest: list[str], settings: list[Setting], push: Place, s
     elif sub in COMMITTING:
         if "--no-verify" in rest or (sub == "commit" and "-n" in rest):
             permission("deny", "--no-verify refusé : les hooks ne se contournent pas.")
-        # The commands that `git rebase --exec` runs are read as text: a rebase takes no message that could quote it.
-        executed = sub == "rebase" and any(f"{SIGNING_KEY}=false" in argument.lower() for argument in rest)
-        if "--no-gpg-sign" in rest or executed:
+        if "--no-gpg-sign" in rest:
             permission("deny", "Désactiver la signature des commits est refusé.")
+        # The commands that `git rebase --exec` runs are read as text: a rebase takes no message that could quote it.
+        for argument in rest if sub == "rebase" else ():
+            for written in EXEC_SIGNING.finditer(argument):
+                check_signing_value(written[written.lastindex])
     elif sub == "tag":
         if any(a in ("-d", "-f", "--delete", "--force") for a in rest) and any(RELEASE_TAG.match(a) for a in rest):
             permission("deny", "Suppression ou déplacement d'un tag de release refusé : les tags sont immuables.")

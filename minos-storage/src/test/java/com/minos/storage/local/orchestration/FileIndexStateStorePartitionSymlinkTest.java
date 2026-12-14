@@ -1,5 +1,6 @@
 package com.minos.storage.local.orchestration;
 
+import com.minos.testsupport.TestSymbolicLinks;
 import com.minos.orchestration.IndexStateStoreException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -20,7 +21,7 @@ class FileIndexStateStorePartitionSymlinkTest {
         FileIndexStateStore store = new FileIndexStateStore(stateRoot);
         UUID projectId = UUID.randomUUID();
         Path outside = Files.createDirectories(temp.resolve("outside"));
-        if (!createSymbolicLink(stateRoot.resolve("runs").resolve(projectId.toString()), outside)) return;
+        TestSymbolicLinks.createOrSkip(stateRoot.resolve("runs").resolve(projectId.toString()), outside);
 
         assertThrows(IndexStateStoreException.class, () -> store.listRuns(projectId));
     }
@@ -32,17 +33,8 @@ class FileIndexStateStorePartitionSymlinkTest {
         Files.deleteIfExists(stateRoot.resolve("runs/.by-id/v1.ready"));
         UUID projectId = UUID.randomUUID();
         Path outside = Files.createDirectories(temp.resolve("outside-migration"));
-        if (!createSymbolicLink(stateRoot.resolve("runs").resolve(projectId.toString()), outside)) return;
+        TestSymbolicLinks.createOrSkip(stateRoot.resolve("runs").resolve(projectId.toString()), outside);
 
         assertThrows(IOException.class, () -> new FileIndexStateStore(stateRoot));
-    }
-
-    private static boolean createSymbolicLink(Path link, Path target) {
-        try {
-            Files.createSymbolicLink(link, target);
-            return true;
-        } catch (UnsupportedOperationException | IOException exception) {
-            return false;
-        }
     }
 }

@@ -195,6 +195,7 @@ class ProjectMutationIndexStateStoreTest extends PostgresTestSupport {
         CountDownLatch firstHeld = new CountDownLatch(1);
         CountDownLatch releaseFirst = new CountDownLatch(1);
         CountDownLatch secondStarted = new CountDownLatch(1);
+        AtomicReference<Thread> secondThread = new AtomicReference<>();
         CountDownLatch secondAcquired = new CountDownLatch(1);
 
         try (var pool = Executors.newFixedThreadPool(2)) {
@@ -209,6 +210,7 @@ class ProjectMutationIndexStateStoreTest extends PostgresTestSupport {
             });
             assertTrue(firstHeld.await(10, TimeUnit.SECONDS));
             var second = pool.submit(() -> {
+                secondThread.set(Thread.currentThread());
                 secondStarted.countDown();
                 try (IndexStateStore.ProjectLease ignored = store.acquireProjectLease(id)) {
                     secondAcquired.countDown();
@@ -216,7 +218,8 @@ class ProjectMutationIndexStateStoreTest extends PostgresTestSupport {
                 return null;
             });
             assertTrue(secondStarted.await(10, TimeUnit.SECONDS));
-            assertFalse(secondAcquired.await(200, TimeUnit.MILLISECONDS),
+            awaitParkedInStore(secondThread.get(), List.of(second), WAIT_DEADLINE);
+            assertFalse(secondAcquired.getCount() == 0,
                     "second project lifecycle must not acquire while the first session owns the advisory lock");
 
             releaseFirst.countDown();

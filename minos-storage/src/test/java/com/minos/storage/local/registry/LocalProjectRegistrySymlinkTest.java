@@ -1,5 +1,6 @@
 package com.minos.storage.local.registry;
 
+import com.minos.testsupport.TestSymbolicLinks;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -15,17 +16,8 @@ class LocalProjectRegistrySymlinkTest {
     void directRegistryConstructionRejectsSymlinkedStorageRoot(@TempDir Path temp) throws Exception {
         Path outside = Files.createDirectories(temp.resolve("outside"));
         Path root = temp.resolve("registry");
-        if (!createSymbolicLink(root, outside)) return;
+        TestSymbolicLinks.createOrSkip(root, outside);
 
         assertThrows(IOException.class, () -> new LocalProjectRegistry(root));
-    }
-
-    private static boolean createSymbolicLink(Path link, Path target) {
-        try {
-            Files.createSymbolicLink(link, target);
-            return true;
-        } catch (UnsupportedOperationException | IOException exception) {
-            return false;
-        }
     }
 }

@@ -1,5 +1,6 @@
 package com.minos.storage.home;
 
+import com.minos.testsupport.TestSymbolicLinks;
 import com.minos.domain.registry.ProjectPathMapping;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -17,7 +18,7 @@ class ProjectPathMappingStoreSymlinkTest {
     void rejectsSymlinkedRuntimeDirectoryBeforeReadingMapping(@TempDir Path temp) throws Exception {
         Path home = Files.createDirectories(temp.resolve("home"));
         Path outside = Files.createDirectories(temp.resolve("outside"));
-        if (!createSymbolicLink(home.resolve("runtime"), outside)) return;
+        TestSymbolicLinks.createOrSkip(home.resolve("runtime"), outside);
 
         assertThrows(IOException.class, () -> new ProjectPathMappingStore(home).loadOptional());
     }
@@ -32,17 +33,8 @@ class ProjectPathMappingStoreSymlinkTest {
         Path mapping = store.file();
         Path outside = temp.resolve("outside.properties");
         Files.move(mapping, outside, StandardCopyOption.REPLACE_EXISTING);
-        if (!createSymbolicLink(mapping, outside)) return;
+        TestSymbolicLinks.createOrSkip(mapping, outside);
 
         assertThrows(IOException.class, store::loadOptional);
-    }
-
-    private static boolean createSymbolicLink(Path link, Path target) {
-        try {
-            Files.createSymbolicLink(link, target);
-            return true;
-        } catch (UnsupportedOperationException | IOException exception) {
-            return false;
-        }
     }
 }

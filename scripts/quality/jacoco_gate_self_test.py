@@ -274,7 +274,24 @@ def run_self_test(gate: ModuleType) -> int:
            [f"m25-remote-distributed-indexing: {opening} line floor 0.10 is below the minimum 0.80",
             f"m25-remote-distributed-indexing: {opening} branch floor 0.10 is below the minimum 0.65"])
 
+    # 28-30. the fail-closed clone budget keeps its class floor (AUD-SEC-11): same three removals and lowerings.
+    budget = "com/minos/integration/git/RemoteCloneBudget"
+    other_floors = {clazz: floor for clazz, floor in remote["prefixMinimums"].items() if clazz != budget}
+    expect("removed floor of the clone budget is refused",
+           gate.trust_boundary_floor_problems(with_remote(prefixMinimums=other_floors)),
+           [f"m25-remote-distributed-indexing: {budget} has no class floor"])
+    expect("clone budget removed from its scope is refused",
+           gate.trust_boundary_floor_problems(with_remote(
+               prefixes=tuple(prefix for prefix in remote["prefixes"] if prefix != budget), prefixMinimums=other_floors)),
+           [f"m25-remote-distributed-indexing: {budget} not declared in prefixes",
+            f"m25-remote-distributed-indexing: {budget} has no class floor"])
+    expect("lowered floors of the clone budget are refused",
+           gate.trust_boundary_floor_problems(with_remote(
+               prefixMinimums={**other_floors, budget: {"line": 0.10, "branch": 0.10}})),
+           [f"m25-remote-distributed-indexing: {budget} line floor 0.10 is below the minimum 0.75",
+            f"m25-remote-distributed-indexing: {budget} branch floor 0.10 is below the minimum 0.70"])
+
     if gate_cli.report_failure_list("MINOS JACOCO GATE SELF-TEST", failures):
         return 1
-    print("MINOS JACOCO GATE SELF-TEST SUCCESS (27 scenarios)")
+    print("MINOS JACOCO GATE SELF-TEST SUCCESS (30 scenarios)")
     return 0

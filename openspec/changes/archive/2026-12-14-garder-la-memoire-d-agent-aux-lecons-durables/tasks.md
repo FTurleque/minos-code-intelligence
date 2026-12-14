@@ -16,4 +16,4 @@
 ## 3. Clôture
 
 - [x] 3.1 Rejouer `openspec validate --all --strict`, `check-capability-dossiers.py` et `run_gates.py`
-- [ ] 3.2 Après fusion : archiver le changement, ajouter les deux lignes de traçabilité à `docs/architecture/diagrams/capacites/garde-fous-d-agent.md` et mettre à jour `SUIVI.md`
+- [x] 3.2 Après fusion : archiver le changement, ajouter les deux lignes de traçabilité à `docs/architecture/diagrams/capacites/garde-fous-d-agent.md` et mettre à jour `SUIVI.md` — fait le 2026-12-14

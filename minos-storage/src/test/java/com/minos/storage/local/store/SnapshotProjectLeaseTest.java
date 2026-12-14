@@ -1,5 +1,6 @@
 package com.minos.storage.local.store;
 
+import com.minos.testsupport.ParkedThreads;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -34,14 +35,22 @@ class SnapshotProjectLeaseTest {
         UUID projectId = UUID.randomUUID();
         try (SnapshotProjectLease first = SnapshotProjectLease.acquire(storage, projectId)) {
             CountDownLatch acquired = new CountDownLatch(1);
+            CountDownLatch started = new CountDownLatch(1);
+            AtomicReference<Thread> contender = new AtomicReference<>();
             try (var executor = Executors.newSingleThreadExecutor()) {
                 var future = executor.submit(() -> {
+                    contender.set(Thread.currentThread());
+                    started.countDown();
                     try (SnapshotProjectLease ignored = SnapshotProjectLease.acquire(storage, projectId)) {
                         acquired.countDown();
                     }
                     return null;
                 });
-                assertFalse(acquired.await(200, TimeUnit.MILLISECONDS));
+                assertTrue(started.await(5, TimeUnit.SECONDS));
+                // The contender is observed waiting for the lease, not assumed to be after a delay.
+                ParkedThreads.awaitParkedIn(contender.get(), "com.minos.io.BoundedFileLease",
+                        future::isDone, OTHER_THREAD_TIMEOUT);
+                assertFalse(acquired.getCount() == 0, "the contender must not hold the lease yet");
                 first.close();
                 assertTrue(acquired.await(5, TimeUnit.SECONDS));
                 future.get(5, TimeUnit.SECONDS);

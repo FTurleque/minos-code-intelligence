@@ -44,7 +44,7 @@ LABEL = "AGENT PLUGINS"
 SETTINGS = ".claude/settings.json"
 DOCUMENTATION_PAGES = ("docs/developer/ai-configuration.md", "docs/developer/supply-chain.md")
 PINNABLE_SOURCE_TYPES = frozenset({"github", "git"})
-FULL_COMMIT_SHA = re.compile(r"^[0-9a-f]{40}$")
+FULL_COMMIT_SHA = re.compile(r"[0-9a-f]{40}")
 PLUGIN_KEY = re.compile(r"^(?P<plugin>[^@\s]+)@(?P<marketplace>[^@\s]+)$")
 CI_STEPS = ("scripts/quality/check-agent-plugins.py", "scripts/quality/test_check_agent_plugins.py")
 
@@ -85,7 +85,7 @@ def check_marketplaces(marketplaces: dict) -> list[str]:
                             f"be pinned by commit (expected one of {sorted(PINNABLE_SOURCE_TYPES)})")
             continue
         ref = source.get("ref")
-        if not isinstance(ref, str) or not FULL_COMMIT_SHA.match(ref):
+        if not isinstance(ref, str) or not FULL_COMMIT_SHA.fullmatch(ref):
             failures.append(f"{SETTINGS}: marketplace `{name}` is not pinned: `ref` must be a full 40-character "
                             f"lowercase commit SHA, found {json.dumps(ref)}")
     return failures

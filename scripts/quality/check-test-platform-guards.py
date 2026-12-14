@@ -19,9 +19,16 @@ any method annotated ``@Test``, ``@ParameterizedTest``, ``@RepeatedTest`` or ``@
 callbacks, test tooling). The list is a ratchet: an entry whose count no longer matches fails, so it only shrinks.
 The gate also fails when it reads no test file at all.
 
-What it does not prove: capability guards (``if (!createSymbolicLink(...)) return;``) are not looked for; ``assume*``
-skips are counted by JUnit and not inspected; the parsing is lexical (comments and literals are masked, braces are
-counted), not a Java compiler.
+It also refuses the same silent pass behind a link that could not be created, with no tolerated site:
+
+* ``if (!<helper>(...)) [{] return;`` where the helper's name contains ``Link`` (``isSymbolicLink`` excepted);
+* a ``catch`` of a ``try`` that calls ``createSymbolicLink`` or ``createLink`` ending on a valueless ``return`` without
+  an ``assumeTrue(false, ...)`` or ``abort(...)`` before it.
+
+Tests use ``com.minos.testsupport.TestSymbolicLinks.createOrSkip`` (skipped on Windows, failed elsewhere).
+
+What it does not prove: other capability guards are not looked for; ``assume*`` skips are counted by JUnit and not
+inspected; the parsing is lexical (comments and literals are masked, braces are counted), not a Java compiler.
 
 Self-test: ``--self-test`` (temporary trees, one refused and one accepted case per rule).
 """
@@ -172,6 +179,66 @@ def platform_guards(text: str) -> list[tuple[int, bool, str]]:
     return found
 
 
+NEGATED_LINK_CALL = re.compile(r"!\s*(?:[\w.]+\.)?(?!isSymbolicLink\b)\w*Link\w*\s*\(")
+LINK_CREATION = re.compile(r"\b(?:createSymbolicLink|createLink)\s*\(")
+TRY_KEYWORD = re.compile(r"\btry\b\s*")
+CATCH_CLAUSE = re.compile(r"\s*catch\s*\(")
+BARE_RETURN_STATEMENT = re.compile(r"\breturn\s*;")
+SKIP_CALL = re.compile(r"\bassumeTrue\s*\(\s*false\b|\babort\s*\(")
+
+
+def closing_brace(masked: str, opening: int) -> int:
+    depth = 0
+    for k in range(opening, len(masked)):
+        if masked[k] == "{":
+            depth += 1
+        elif masked[k] == "}":
+            depth -= 1
+            if depth == 0:
+                return k
+    return -1
+
+
+def silent_catches(masked: str) -> list[int]:
+    """Position of each valueless return, with no skip before it, in a catch of a link-creating try."""
+    found: list[int] = []
+    for match in TRY_KEYWORD.finditer(masked):
+        start = match.end()
+        if masked[start:start + 1] == "(":
+            start = closing_parenthesis(masked, start) + 1
+        opening = masked.find("{", start)
+        end = closing_brace(masked, opening) if opening >= 0 else -1
+        if end < 0 or not LINK_CREATION.search(masked, match.start(), end):
+            continue
+        clause = CATCH_CLAUSE.match(masked, end + 1)
+        while clause:
+            body = masked.find("{", closing_parenthesis(masked, clause.end() - 1))
+            end = closing_brace(masked, body)
+            if body < 0 or end < 0:
+                break
+            returned = BARE_RETURN_STATEMENT.search(masked, body, end)
+            if returned and not SKIP_CALL.search(masked, body, returned.start()):
+                found.append(returned.start())
+            clause = CATCH_CLAUSE.match(masked, end + 1)
+    return found
+
+
+def link_guards(text: str) -> list[tuple[int, str]]:
+    """Each silent pass behind a link that could not be created: (line, excerpt)."""
+    masked = mask(text)
+    positions: list[int] = []
+    for match in IF_KEYWORD.finditer(masked):
+        opening = match.end() - 1
+        closing = closing_parenthesis(masked, opening)
+        if closing >= 0 and BARE_RETURN.match(masked, closing + 1) \
+                and NEGATED_LINK_CALL.search(masked, opening + 1, closing):
+            positions.append(match.start())
+    positions.extend(silent_catches(masked))
+    lines = text.split("\n")
+    return [(line, " ".join(lines[line - 1].split()))
+            for line in sorted(text.count("\n", 0, position) + 1 for position in positions)]
+
+
 def test_sources(root: Path) -> list[Path]:
     return [path for path in gate_cli.repository_files(root, SKIPPED_DIRECTORIES)
             if path.suffix == ".java" and "/src/test/" in "/" + path.relative_to(root).as_posix()]
@@ -212,7 +279,11 @@ def check(root: Path, exceptions: dict[str, tuple[int, str]] | None = None) -> t
     occurrences: dict[str, int] = {}
     for path in files:
         relative = path.relative_to(root).as_posix()
-        guards = platform_guards(path.read_text(encoding="utf-8"))
+        text = path.read_text(encoding="utf-8")
+        failures.extend(f"{relative}:{line}: `{excerpt}` - a link that cannot be created must not pass the test: "
+                        f"use TestSymbolicLinks.createOrSkip (skipped on Windows, failed elsewhere)"
+                        for line, excerpt in link_guards(text))
+        guards = platform_guards(text)
         if guards:
             occurrences[relative] = len(guards)
             failures.extend(guard_failures(relative, guards, relative in exceptions))
@@ -244,8 +315,17 @@ def self_test_cases() -> list[tuple[str, dict[str, str], dict[str, tuple[int, st
                 "    public void beforeAll(ExtensionContext c) throws Exception {\n        if (!windows()) return;\n"
                 "    }\n}\n")
     in_test = "class T {\n    @Test\n    void t() {\n        if (!windows()) return;\n    }\n}\n"
+    link_if = "class L {\n    @Test\n    void t() {\n        if (!createSymbolicLink(link, target)) return;\n    }\n}\n"
+    link_catch = ("class M {\n    @Test\n    void t() {\n        try {\n            Files.createSymbolicLink(a, b);\n"
+                  "        } catch (IOException e) {\n            return;\n        }\n    }\n}\n")
+    link_assumed = link_catch.replace("            return;", "            assumeTrue(false, \"no link\");\n            return;")
+    link_query = "class N {\n    void visit(Path p) {\n        if (!Files.isSymbolicLink(p)) return;\n    }\n}\n"
     ext = "m/src/test/java/Ext.java"
     return [
+        ("link helper guard", {"m/src/test/java/L.java": link_if}, {}, 1, "m/src/test/java/L.java:4"),
+        ("return in the catch of a link creation", {"m/src/test/java/M.java": link_catch}, {}, 1, "M.java:7"),
+        ("skip before the return accepted", {"m/src/test/java/M.java": link_assumed}, {}, 0, ""),
+        ("isSymbolicLink guard accepted", {"m/src/test/java/N.java": link_query}, {}, 0, ""),
         ("two-line guard", {"m/src/test/java/A.java": windows_two_lines}, {}, 1, "m/src/test/java/A.java:4"),
         ("one-line guard", {"m/src/test/java/B.java": one_line}, {}, 1, "m/src/test/java/B.java:4"),
         ("local variable from os.name", {"m/src/test/java/C.java": local}, {}, 1, "m/src/test/java/C.java:5"),

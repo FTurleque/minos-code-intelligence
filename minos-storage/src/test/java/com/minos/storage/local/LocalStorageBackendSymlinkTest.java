@@ -1,5 +1,6 @@
 package com.minos.storage.local;
 
+import com.minos.testsupport.TestSymbolicLinks;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -25,20 +26,11 @@ class LocalStorageBackendSymlinkTest {
             Path fixture = temp.resolve(namespace);
             Path home = Files.createDirectories(fixture.resolve("home"));
             Path outside = Files.createDirectories(fixture.resolve("outside"));
-            if (!createSymbolicLink(home.resolve(namespace), outside)) return;
+            TestSymbolicLinks.createOrSkip(home.resolve(namespace), outside);
 
             IOException rejected = assertThrows(IOException.class, () -> new LocalStorageBackend(home));
             assertTrue(rejected.getMessage().contains("symbolic link"),
                     () -> namespace + " was rejected for the wrong reason: " + rejected.getMessage());
-        }
-    }
-
-    private static boolean createSymbolicLink(Path link, Path target) {
-        try {
-            Files.createSymbolicLink(link, target);
-            return true;
-        } catch (UnsupportedOperationException | IOException exception) {
-            return false;
         }
     }
 }

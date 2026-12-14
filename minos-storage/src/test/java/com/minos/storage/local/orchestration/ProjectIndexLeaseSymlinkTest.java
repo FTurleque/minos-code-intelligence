@@ -1,5 +1,6 @@
 package com.minos.storage.local.orchestration;
 
+import com.minos.testsupport.TestSymbolicLinks;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -16,7 +17,7 @@ class ProjectIndexLeaseSymlinkTest {
     void rejectsSymlinkedLockRoot(@TempDir Path temp) throws Exception {
         Path home = Files.createDirectories(temp.resolve("home"));
         Path outside = Files.createDirectories(temp.resolve("outside"));
-        if (!createSymbolicLink(home.resolve("locks"), outside)) return;
+        TestSymbolicLinks.createOrSkip(home.resolve("locks"), outside);
 
         assertThrows(IOException.class, () -> ProjectIndexLease.acquire(home, UUID.randomUUID()));
     }
@@ -26,7 +27,7 @@ class ProjectIndexLeaseSymlinkTest {
         Path home = Files.createDirectories(temp.resolve("home"));
         Files.createDirectories(home.resolve("locks"));
         Path outside = Files.createDirectories(temp.resolve("outside"));
-        if (!createSymbolicLink(home.resolve("locks/indexing"), outside)) return;
+        TestSymbolicLinks.createOrSkip(home.resolve("locks/indexing"), outside);
 
         assertThrows(IOException.class, () -> ProjectIndexLease.acquire(home, UUID.randomUUID()));
     }
@@ -37,17 +38,8 @@ class ProjectIndexLeaseSymlinkTest {
         Path indexing = Files.createDirectories(home.resolve("locks/indexing"));
         UUID projectId = UUID.randomUUID();
         Path outside = Files.writeString(temp.resolve("outside.lock"), "outside");
-        if (!createSymbolicLink(indexing.resolve(projectId + ".lock"), outside)) return;
+        TestSymbolicLinks.createOrSkip(indexing.resolve(projectId + ".lock"), outside);
 
         assertThrows(IOException.class, () -> ProjectIndexLease.acquire(home, projectId));
-    }
-
-    private static boolean createSymbolicLink(Path link, Path target) {
-        try {
-            Files.createSymbolicLink(link, target);
-            return true;
-        } catch (UnsupportedOperationException | IOException exception) {
-            return false;
-        }
     }
 }
