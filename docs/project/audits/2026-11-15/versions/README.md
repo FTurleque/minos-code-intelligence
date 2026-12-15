@@ -1,0 +1,16 @@
+# Versions datées de l'audit du 15/11/2026
+
+Chaque dossier est l'état figé de l'audit à une date : rapport du jour, constats, sprints et, quand il existe, tableau de bord autonome. Un dossier daté n'est plus modifié ; une nouvelle vérification ajoute un nouveau dossier.
+
+| Date | Commit vérifié | Restent à traiter | Dossier |
+|---|---|---:|---|
+| 13/12/2026 | `062da0d9` | 4 sur 95 | [`2026-12-13/`](2026-12-13/README.md) |
+| 06/12/2026 | `bf4ecbb0` | 7 sur 91 | [`2026-12-06/`](2026-12-06/README.md) |
+| 02/12/2026 | `b64e8ff6` | 7 sur 84 | [`2026-12-02/`](2026-12-02/README.md) |
+| 29/11/2026 | `b635b9bd` | 4 sur 77 | [`2026-11-29/`](2026-11-29/README.md) |
+| 27/11/2026 | `4f4cac81` | 8 sur 73 | [`2026-11-27/`](2026-11-27/README.md) |
+| 25/11/2026 | `75e10c68` | 11 sur 65 | [`2026-11-25/`](2026-11-25/README.md) |
+| 20/11/2026 | `535a5017` | – | [`2026-11-20/`](2026-11-20/README.md) |
+| 19/11/2026 | `acd79cb8` | – | [`2026-11-19/`](2026-11-19/README.md) |
+| 17/11/2026 | `182ae1df` | – | [`2026-11-17/`](2026-11-17/README.md) |
+| 15/11/2026 | `89be3fb4` | 47 sur 47 | [`2026-11-15/`](2026-11-15/README.md) |
