@@ -7022,7 +7022,7 @@
     "axes": [
       "Qualité"
     ],
-    "statut": "Ouvert",
+    "statut": "Fermé",
     "depends_on": [],
     "bloque": [],
     "historique_statut": [
@@ -7030,14 +7030,21 @@
         "date": "2026-12-13",
         "head": "062da0d9",
         "statut": "Ouvert"
+      },
+      {
+        "date": "2026-12-15",
+        "head": "d2f47e65",
+        "statut": "Fermé"
       }
     ],
     "verification": {
-      "verdict": "Constat ouvert le 13/12.",
-      "date": "2026-12-13",
-      "head": "062da0d9"
+      "verdict": "Fermé par le mainteneur le 15/12 sur `d2f47e65`, au vu de la PR #886 (changements archivés le 2026-12-14) ; non revérifié par l'auditeur. PR #886, `garder-la-memoire-d-agent-aux-lecons-durables` : SUIVI.md:9-14 consigne les PR #883 et #884 (« État au 2026-12-13 ») ; docs/project/audits/README.md renvoie au suivi au lieu de recopier la date du dernier archivage.",
+      "preuve": "Fermé par le mainteneur le 15/12 sur `d2f47e65`, au vu de la PR #886 (changements archivés le 2026-12-14) ; non revérifié par l'auditeur. PR #886, `garder-la-memoire-d-agent-aux-lecons-durables` : SUIVI.md:9-14 consigne les PR #883 et #884 (« État au 2026-12-13 ») ; docs/project/audits/README.md renvoie au suivi au lieu de recopier la date du dernier archivage.",
+      "date": "2026-12-15",
+      "head": "d2f47e65"
     },
-    "sprint": 16
+    "sprint": 16,
+    "changement": "PR #886 (`garder-la-memoire-d-agent-aux-lecons-durables`), archivé le 2026-12-14"
   },
   {
     "id": "AUD-QUA-23",
@@ -7053,7 +7060,7 @@
     "axes": [
       "Qualité"
     ],
-    "statut": "Ouvert",
+    "statut": "Fermé",
     "depends_on": [],
     "bloque": [],
     "historique_statut": [
@@ -7061,14 +7068,21 @@
         "date": "2026-12-13",
         "head": "062da0d9",
         "statut": "Ouvert"
+      },
+      {
+        "date": "2026-12-15",
+        "head": "d2f47e65",
+        "statut": "Fermé"
       }
     ],
     "verification": {
-      "verdict": "Constat ouvert le 13/12.",
-      "date": "2026-12-13",
-      "head": "062da0d9"
+      "verdict": "Fermé par le mainteneur le 15/12 sur `d2f47e65`, au vu de la PR #886 (changements archivés le 2026-12-14) ; non revérifié par l'auditeur. PR #886, même changement : .claude/agent-memory/archgate-developer/ ne garde que des fichiers `feedback_*` et `reference_*` ; scripts/quality/check-agent-memory.py refuse le type `project` et les états de chantier (« Agent memory OK: 8 lasting lesson(s) » ; test_check_agent_memory.py : 20 passés).",
+      "preuve": "Fermé par le mainteneur le 15/12 sur `d2f47e65`, au vu de la PR #886 (changements archivés le 2026-12-14) ; non revérifié par l'auditeur. PR #886, même changement : .claude/agent-memory/archgate-developer/ ne garde que des fichiers `feedback_*` et `reference_*` ; scripts/quality/check-agent-memory.py refuse le type `project` et les états de chantier (« Agent memory OK: 8 lasting lesson(s) » ; test_check_agent_memory.py : 20 passés).",
+      "date": "2026-12-15",
+      "head": "d2f47e65"
     },
-    "sprint": 16
+    "sprint": 16,
+    "changement": "PR #886 (`garder-la-memoire-d-agent-aux-lecons-durables`), archivé le 2026-12-14"
   },
   {
     "id": "AUD-QUA-24",
@@ -7084,7 +7098,7 @@
     "axes": [
       "Qualité"
     ],
-    "statut": "Ouvert",
+    "statut": "Fermé",
     "depends_on": [],
     "bloque": [],
     "historique_statut": [
@@ -7092,14 +7106,21 @@
         "date": "2026-12-13",
         "head": "062da0d9",
         "statut": "Ouvert"
+      },
+      {
+        "date": "2026-12-15",
+        "head": "d2f47e65",
+        "statut": "Fermé"
       }
     ],
     "verification": {
-      "verdict": "Constat ouvert le 13/12.",
-      "date": "2026-12-13",
-      "head": "062da0d9"
+      "verdict": "Fermé par le mainteneur le 15/12 sur `d2f47e65`, au vu de la PR #886 (changements archivés le 2026-12-14) ; non revérifié par l'auditeur. PR #886, `ignorer-un-numero-de-liste-apres-temurin` : règle 15 de check-toolchain-baseline.py ; test_check_toolchain_baseline.py:514 et :522 (numéro de l'élément de liste suivant non lu) passent ; gate rc=0.",
+      "preuve": "Fermé par le mainteneur le 15/12 sur `d2f47e65`, au vu de la PR #886 (changements archivés le 2026-12-14) ; non revérifié par l'auditeur. PR #886, `ignorer-un-numero-de-liste-apres-temurin` : règle 15 de check-toolchain-baseline.py ; test_check_toolchain_baseline.py:514 et :522 (numéro de l'élément de liste suivant non lu) passent ; gate rc=0.",
+      "date": "2026-12-15",
+      "head": "d2f47e65"
     },
-    "sprint": 16
+    "sprint": 16,
+    "changement": "PR #886 (`ignorer-un-numero-de-liste-apres-temurin`), archivé le 2026-12-14"
   },
   {
     "id": "AUD-TST-19",
@@ -7115,7 +7136,7 @@
     "axes": [
       "Tests"
     ],
-    "statut": "Ouvert",
+    "statut": "Fermé",
     "depends_on": [],
     "bloque": [],
     "historique_statut": [
@@ -7123,13 +7144,20 @@
         "date": "2026-12-13",
         "head": "062da0d9",
         "statut": "Ouvert"
+      },
+      {
+        "date": "2026-12-15",
+        "head": "d2f47e65",
+        "statut": "Fermé"
       }
     ],
     "verification": {
-      "verdict": "Constat ouvert le 13/12.",
-      "date": "2026-12-13",
-      "head": "062da0d9"
+      "verdict": "Fermé par le mainteneur le 15/12 sur `d2f47e65`, au vu de la PR #886 (changements archivés le 2026-12-14) ; non revérifié par l'auditeur. PR #886, `ancrer-le-plancher-de-l-ouverture-de-confiance` : check-jacoco.py:238 déclare le plancher lignes et branches de TrustedRepositoryOpening ; jacoco_gate_self_test.py:254-266 refuse le plancher retiré, abaissé ou sorti de son scope (rc=0).",
+      "preuve": "Fermé par le mainteneur le 15/12 sur `d2f47e65`, au vu de la PR #886 (changements archivés le 2026-12-14) ; non revérifié par l'auditeur. PR #886, `ancrer-le-plancher-de-l-ouverture-de-confiance` : check-jacoco.py:238 déclare le plancher lignes et branches de TrustedRepositoryOpening ; jacoco_gate_self_test.py:254-266 refuse le plancher retiré, abaissé ou sorti de son scope (rc=0).",
+      "date": "2026-12-15",
+      "head": "d2f47e65"
     },
-    "sprint": 16
+    "sprint": 16,
+    "changement": "PR #886 (`ancrer-le-plancher-de-l-ouverture-de-confiance`), archivé le 2026-12-14"
   }
 ]

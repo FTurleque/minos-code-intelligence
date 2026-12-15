@@ -40,9 +40,9 @@
 | [AUD-QUA-19](#aud-qua-19) | Faible | Qualité | S | 15 | Fermé avec réserve | arc42 05-vue-blocs cite postgresql 42.7.14 alors que le POM de minos-storage est monté à 42.7.15 |
 | [AUD-QUA-20](#aud-qua-20) | Faible | Qualité | S | 15 | Fermé | Huit liens relatifs cassés dans les proposal.md archivés le 2026-12-06 (profondeur de répertoire non recalculée à l'archivage) |
 | [AUD-QUA-21](#aud-qua-21) | Faible | Qualité | S | 15 | Fermé avec réserve | Règle 15 : formes de Temurin non vues (minuscules, tiret, « JDK », backticks, retour à la ligne, second nombre de la ligne) et liste fermée de six documents |
-| [AUD-QUA-22](#aud-qua-22) | Faible | Qualité | S | 16 | Ouvert · **nouveau 13/12** | Le suivi et l'index des audits ne consignent pas les PR #883 et #884 : AUD-SEC-01 garde « reste : rapport JaCoCo agrégé (tâche 2.4) » et l'index date les derniers archivages du 2026-12-12 |
-| [AUD-QUA-23](#aud-qua-23) | Faible | Qualité | S | 16 | Ouvert · **nouveau 13/12** | La mémoire d'agent versionnée porte des états de chantier datés que sa propre règle interdit, et se contredit sur ARCH-0087 |
-| [AUD-QUA-24](#aud-qua-24) | Faible | Qualité | S | 16 | Ouvert · **nouveau 13/12** | Règle 15 : « Temurin » en fin de ligne suivi d'un élément de liste numéroté à deux chiffres est lu comme un majeur, contrairement à la spécification |
+| [AUD-QUA-22](#aud-qua-22) | Faible | Qualité | S | 16 | Fermé (15/12, mainteneur) | Le suivi et l'index des audits ne consignent pas les PR #883 et #884 : AUD-SEC-01 garde « reste : rapport JaCoCo agrégé (tâche 2.4) » et l'index date les derniers archivages du 2026-12-12 |
+| [AUD-QUA-23](#aud-qua-23) | Faible | Qualité | S | 16 | Fermé (15/12, mainteneur) | La mémoire d'agent versionnée porte des états de chantier datés que sa propre règle interdit, et se contredit sur ARCH-0087 |
+| [AUD-QUA-24](#aud-qua-24) | Faible | Qualité | S | 16 | Fermé (15/12, mainteneur) | Règle 15 : « Temurin » en fin de ligne suivi d'un élément de liste numéroté à deux chiffres est lu comme un majeur, contrairement à la spécification |
 | [AUD-TST-03](#aud-tst-03) | Faible | Tests | S | 6 | Fermé avec réserve | Planchers JaCoCo de classe très bas sur la frontière de confiance des providers : ProviderProcessEnvironment branche 0,20, ScipJavaProcessPlanFactory 0,35 / 0,15, StrongProcessOwnershipIndexerExecutor 0,35 / 0,18, ManagedPolyglotScipRuntimeManager 0,28 / 0,20 |
 | [AUD-TST-04](#aud-tst-04) | Faible | Tests | S | 1 | Fermé | Quatre tests passent encore à vide sur Linux par un retour anticipé `if (!windows) { return; }` écrit sur deux lignes, forme que le contrôle du suivi ne voit pas |
 | [AUD-TST-05](#aud-tst-05) | Faible | Tests | S | 1 | Fermé | Le test inter-JVM du verrou de synchronisation sémantique se saute au lieu d'échouer quand le processus détenteur du verrou ne démarre pas (stderr jeté) |
@@ -56,7 +56,7 @@
 | [AUD-TST-15](#aud-tst-15) | Faible | Tests | S | 12 | Fermé avec réserve | Preuve d'injection inégale des opérations locales : un test sans assertion et un chemin heureux non exercé |
 | [AUD-TST-16](#aud-tst-16) | Faible | Tests | S | 14 | Fermé avec réserve | Auto-tests de la lecture d'en-tête/throws : six mutants du garde survivent |
 | [AUD-TST-17](#aud-tst-17) | Faible | Tests | S | 15 | Fermé avec réserve | Des mutants des gardes survivent à leurs auto-tests : deux dans la lecture de `git config`, sept dans la lecture des supertypes de la façade (côté sur-refus) |
-| [AUD-TST-19](#aud-tst-19) | Faible | Tests | S | 16 | Ouvert · **nouveau 13/12** | Le plancher de couverture de TrustedRepositoryOpening (AUD-SEC-01) peut être retiré ou abaissé sans qu'aucun gate ni auto-test ne rougisse |
+| [AUD-TST-19](#aud-tst-19) | Faible | Tests | S | 16 | Fermé (15/12, mainteneur) | Le plancher de couverture de TrustedRepositoryOpening (AUD-SEC-01) peut être retiré ou abaissé sans qu'aucun gate ni auto-test ne rougisse |
 | [AUD-ARC-03](#aud-arc-03) | Faible | Architecture | S | 7 | Fermé | Un format de persistance (cli-index-history/<projet>.properties) est écrit et relu par deux classes de minos-application, sans port ni adaptateur de stockage |
 | [AUD-ARC-04](#aud-arc-04) | Faible | Architecture | M | 8 | Fermé | Les tables du garde de frontières sont recopiées dans ModuleArchitectureTest : chaque mouvement de cliquet (82 commits sur check-module-boundaries.py, 1 912 l.) doit être fait deux fois |
 | [AUD-ARC-05](#aud-arc-05) | Faible | Architecture | S | 7 | Fermé avec réserve | minos-app continue d'accumuler du comportement : la politique de démarrage de l'explorateur (refus mode équipe, refus backend Docker) s'y ajoute, en double de celle d'ExplorerSession et appuyée sur la configuration du backend MCP |
@@ -629,40 +629,40 @@
 
 **Le suivi et l'index des audits ne consignent pas les PR #883 et #884 : AUD-SEC-01 garde « reste : rapport JaCoCo agrégé (tâche 2.4) » et l'index date les derniers archivages du 2026-12-12**
 
-- **Statut au 13/12** : Ouvert · **nouveau 13/12**
-- **Historique** : Ouvert (13/12)
+- **Statut au 15/12** : Fermé (mainteneur, non revérifié par l'auditeur)
+- **Historique** : Ouvert (13/12) → Fermé (15/12, mainteneur)
 - **Sévérité** : Faible · **Axes** : Qualité · **Effort** : S · **Confiance** : confirmé (un vérificateur)
 - **Sprint** : 16 · **Dépend de** : aucun · **Débloque** : aucun
 - **Preuve d'origine** : docs/project/audits/2026-11-15/SUIVI.md:58 « reste : rapport JaCoCo agrégé (tâche 2.4) », alors que scripts/quality/check-jacoco.py:232-234 pose le plancher de TrustedRepositoryOpening mesuré sur les rapports agrégés (run pr-ci 49031702940, 2026-12-12), soit l'objet de la tâche 2.4 (archive couvrir-le-clone-distant-…/tasks.md:13) ; SUIVI.md:5-7 (« État au 2026-12-12 ») et :345-374 (sprint 15) ne nomment ni #883 ni #884 ; SUIVI.md:168 nomme `refuser-une-mesure-partielle-du-clone` sans dire qu'il est fusionné et archivé ; docs/project/audits/README.md:9 « les derniers le 2026-12-12 » alors qu'existe openspec/changes/archive/2026-12-13-refuser-une-mesure-partielle-du-clone. La mémoire d'agent versionnée (project_sprint15_audit_2026_11_15.md) les mentionne, pas le suivi.
 - **Impact** : Même défaut qu'AUD-QUA-15/18 sur d'autres lignes : un lecteur du suivi croit la tâche 2.4 d'AUD-SEC-01 ouverte et ignore la réponse aux réserves d'AUD-SEC-11 ; la réserve d'AUD-SEC-01 risque d'être reconduite à tort.
 - **Action** : Ajouter « État au 2026-12-13 » (#883 : plancher JaCoCo de TrustedRepositoryOpening et instantané apt ; #884 : refuser-une-mesure-partielle-du-clone, archivé le 2026-12-13), mettre à jour SUIVI.md:58 et :168 et la phrase de README.md:9.
-- **Vérification (13/12)** : Constat ouvert le 13/12. Preuve : 
+- **Vérification (15/12)** : Fermé par le mainteneur le 15/12 sur `d2f47e65`, au vu de la PR #886 (changements archivés le 2026-12-14) ; non revérifié par l'auditeur. PR #886, `garder-la-memoire-d-agent-aux-lecons-durables` : SUIVI.md:9-14 consigne les PR #883 et #884 (« État au 2026-12-13 ») ; docs/project/audits/README.md renvoie au suivi au lieu de recopier la date du dernier archivage.
 
 ### AUD-QUA-23
 
 **La mémoire d'agent versionnée porte des états de chantier datés que sa propre règle interdit, et se contredit sur ARCH-0087**
 
-- **Statut au 13/12** : Ouvert · **nouveau 13/12**
-- **Historique** : Ouvert (13/12)
+- **Statut au 15/12** : Fermé (mainteneur, non revérifié par l'auditeur)
+- **Historique** : Ouvert (13/12) → Fermé (15/12, mainteneur)
 - **Sévérité** : Faible · **Axes** : Qualité · **Effort** : S · **Confiance** : confirmé (un vérificateur)
 - **Sprint** : 16 · **Dépend de** : aucun · **Débloque** : aucun
 - **Preuve d'origine** : docs/developer/ai-configuration.md:22 : « N'y écrire que des règles durables et vraies pour tout poste, jamais de donnée personnelle ni d'état de chantier » ; ajoutés dans la période : .claude/agent-memory/archgate-developer/project_sprint14_audit_2026_11_15.md (numéros de PR, « plus aucun changement OpenSpec actif ») et project_sprint15_audit_2026_11_15.md (« PR #878 à #881 fusionnées le 2026-12-12 … aucun changement OpenSpec actif »), indexés par MEMORY.md:8-9 ; project_audit_2026_11_15_clos.md:8-9 (non modifié) dit encore « La proposition de texte pour ARCH-0087 attend le propriétaire », contredit par project_sprint14_audit_2026_11_15.md:16-17 (« ARCH-0087 complété ») et par ARCH-0087 (Accepted, compléments appliqués). Aucun chemin absolu, e-mail ni secret (0 occurrence sur 10 fichiers, 218 lignes ; `C:\...` de project_cloture_finale…:17 est un gabarit).
 - **Impact** : MEMORY.md est chargé à chaque session de l'agent : des états périmés (ARCH-0087 en attente, « aucun changement actif ») entrent dans son contexte comme des faits ; la règle écrite n'est tenue par aucun contrôle.
 - **Action** : Retirer ou réduire aux leçons durables (pièges squash/archivage, 429, osv) les fichiers project_* ; ou assouplir ai-configuration.md:22 en déclarant ces notes datées ; corriger project_audit_2026_11_15_clos.md:8-9.
-- **Vérification (13/12)** : Constat ouvert le 13/12. Preuve : 
+- **Vérification (15/12)** : Fermé par le mainteneur le 15/12 sur `d2f47e65`, au vu de la PR #886 (changements archivés le 2026-12-14) ; non revérifié par l'auditeur. PR #886, même changement : .claude/agent-memory/archgate-developer/ ne garde que des fichiers `feedback_*` et `reference_*` ; scripts/quality/check-agent-memory.py refuse le type `project` et les états de chantier (« Agent memory OK: 8 lasting lesson(s) » ; test_check_agent_memory.py : 20 passés).
 
 ### AUD-QUA-24
 
 **Règle 15 : « Temurin » en fin de ligne suivi d'un élément de liste numéroté à deux chiffres est lu comme un majeur, contrairement à la spécification**
 
-- **Statut au 13/12** : Ouvert · **nouveau 13/12**
-- **Historique** : Ouvert (13/12)
+- **Statut au 15/12** : Fermé (mainteneur, non revérifié par l'auditeur)
+- **Historique** : Ouvert (13/12) → Fermé (15/12, mainteneur)
 - **Sévérité** : Faible · **Axes** : Qualité · **Effort** : S · **Confiance** : confirmé (un vérificateur)
 - **Sprint** : 16 · **Dépend de** : aucun · **Débloque** : aucun
 - **Preuve d'origine** : scripts/quality/check-toolchain-baseline.py:707 BLANKS `(?!\d[.)]\s)` n'exclut qu'un numéro d'un chiffre (commentaire :704 « up to 9 ») ; openspec/specs/socle-d-execution/spec.md, scénario « Nombre sans rapport » : « Temurin » suivi du numéro de l'élément suivant d'une liste SHALL NOT être lu. Copie : STATUS.md + « Liste des paquets Temurin\n12. élément » -> rc=1 « states Temurin 12 » ; « Paquets Temurin\n25. Point suivant » -> rc=1.
 - **Impact** : Faux positif seulement (sens fail-closed, pas de contournement) : une liste numérotée de 10 éléments ou plus dont une ligne finit par « Temurin » bloque le gate ; la spécification promet le contraire sans borne.
 - **Action** : Exclure `\d{1,2}[.)]\s` dans BLANKS, ajouter le cas « 12. » à l'auto-test, ou écrire la borne de 9 dans la spécification et la docstring.
-- **Vérification (13/12)** : Constat ouvert le 13/12. Preuve : 
+- **Vérification (15/12)** : Fermé par le mainteneur le 15/12 sur `d2f47e65`, au vu de la PR #886 (changements archivés le 2026-12-14) ; non revérifié par l'auditeur. PR #886, `ignorer-un-numero-de-liste-apres-temurin` : règle 15 de check-toolchain-baseline.py ; test_check_toolchain_baseline.py:514 et :522 (numéro de l'élément de liste suivant non lu) passent ; gate rc=0.
 
 ### AUD-TST-03
 
@@ -852,14 +852,14 @@
 
 **Le plancher de couverture de TrustedRepositoryOpening (AUD-SEC-01) peut être retiré ou abaissé sans qu'aucun gate ni auto-test ne rougisse**
 
-- **Statut au 13/12** : Ouvert · **nouveau 13/12**
-- **Historique** : Ouvert (13/12)
+- **Statut au 15/12** : Fermé (mainteneur, non revérifié par l'auditeur)
+- **Historique** : Ouvert (13/12) → Fermé (15/12, mainteneur)
 - **Sévérité** : Faible · **Axes** : Tests · **Effort** : S · **Confiance** : confirmé (un vérificateur)
 - **Sprint** : 16 · **Dépend de** : aucun · **Débloque** : aucun
 - **Preuve d'origine** : scripts/quality/check-jacoco.py:232-234 (plancher 0.86/0.68) ; :409-425 ZONE_SCOPES et :448-453 TRUST_BOUNDARY_MINIMUMS ne nomment pas la classe ; scripts/quality/jacoco_gate_self_test.py inchangé depuis bf4ecbb0. Rejoué sur rapports synthétiques : plancher retiré, plancher à 0.10/0.10, ou préfixe+plancher retirés, classe érodée à 60/80 lignes et 15/26 branches -> gate rc=0 et --self-test rc=0 ; plancher présent -> rc=1.
 - **Impact** : La preuve de couverture de l'ouverture de confiance (contrôle du propriétaire, neutralisation des filtres) disparaît en silence dans une PR qui touche check-jacoco.py, alors que les classes analogues de la frontière de confiance des providers sont ancrées (TRUST_BOUNDARY_MINIMUMS, AUD-TST-03).
 - **Action** : Ajouter ("m25-remote-distributed-indexing", "com/minos/integration/git/TrustedRepositoryOpening") à TRUST_BOUNDARY_MINIMUMS avec un minimum de branche (0.65 par exemple), ce que l'auto-test existant vérifie déjà ; mettre à jour SUIVI.md:58 et la tâche 2.4.
-- **Vérification (13/12)** : Constat ouvert le 13/12. Preuve : 
+- **Vérification (15/12)** : Fermé par le mainteneur le 15/12 sur `d2f47e65`, au vu de la PR #886 (changements archivés le 2026-12-14) ; non revérifié par l'auditeur. PR #886, `ancrer-le-plancher-de-l-ouverture-de-confiance` : check-jacoco.py:238 déclare le plancher lignes et branches de TrustedRepositoryOpening ; jacoco_gate_self_test.py:254-266 refuse le plancher retiré, abaissé ou sorti de son scope (rc=0).
 
 ### AUD-ARC-03
 
