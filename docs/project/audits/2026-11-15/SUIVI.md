@@ -2,6 +2,10 @@
 
 Suivi de la correction des constats de [`findings.md`](findings.md), dans l'ordre de [`sprints.md`](sprints.md). Une ligne par constat ; la preuve d'une fermeture est une commande ou une assertion de test, pas « la CI est verte ».
 
+## État au 2026-12-15
+
+Les quatre constats du sprint 16 (AUD-QUA-22, AUD-QUA-23, AUD-QUA-24, AUD-TST-19) sont passés à « Fermé » dans `findings.json` et `findings.md`, sur décision du propriétaire, au vu de la PR #886 et de ses gates rejoués sur `d2f47e65`. Cette fermeture est celle du mainteneur : la prochaine vérification de l'auditeur la confirme ou la rouvre. Aucun constat n'est ouvert.
+
 ## État au 2026-12-14
 
 Les sprints 16 et 17 sont fusionnés (PR #886 et #889) et leurs changements archivés. Les montées de dépendances du jour passent par la PR #895, qui écarte JGit 8.0 (Java 25) et pgvector 1.0.0 (version majeure non essayée).
