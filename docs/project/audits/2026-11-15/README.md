@@ -1,6 +1,6 @@
 # Audit technique du 15 novembre 2026
 
-> **État au 13/12/2026** (`062da0d9`) : les sprints 1 à 15 sont exécutés et vérifiés ; 91 constats fermés sur 95, **4 restent à traiter** : quatre défauts Faibles, **tous nouveaux le 13/12**, rangés au sprint 16. Tableau de bord du jour : [`tableau-de-bord-2026-12-13.html`](tableau-de-bord-2026-12-13.html), page autonome à ouvrir dans un navigateur. Notes sur les constats non fermés : Sécurité 100, Qualité 97, Tests 99, Architecture 100, Performance 100, Dépendances 100. Détail : [`ETAT-2026-12-13.md`](ETAT-2026-12-13.md) (vérifications précédentes : [`ETAT-2026-12-06.md`](ETAT-2026-12-06.md), [`ETAT-2026-12-02.md`](ETAT-2026-12-02.md), [`ETAT-2026-11-29.md`](ETAT-2026-11-29.md), [`ETAT-2026-11-27.md`](ETAT-2026-11-27.md), [`ETAT-2026-11-25.md`](ETAT-2026-11-25.md), [`ETAT-2026-11-20.md`](ETAT-2026-11-20.md), [`ETAT-2026-11-19.md`](ETAT-2026-11-19.md), [`ETAT-2026-11-17.md`](ETAT-2026-11-17.md)).
+> **État au 13/12/2026** (`062da0d9`) : les sprints 1 à 15 sont exécutés et vérifiés ; 91 constats fermés sur 95, **4 restent à traiter** : quatre défauts Faibles, **tous nouveaux le 13/12**, rangés au sprint 16. Tableau de bord du jour : [`versions/2026-12-13/tableau-de-bord.html`](versions/2026-12-13/tableau-de-bord.html), page autonome à ouvrir dans un navigateur. Notes sur les constats non fermés : Sécurité 100, Qualité 97, Tests 99, Architecture 100, Performance 100, Dépendances 100. Détail : [`ETAT-2026-12-13.md`](ETAT-2026-12-13.md) (vérifications précédentes : [`ETAT-2026-12-06.md`](ETAT-2026-12-06.md), [`ETAT-2026-12-02.md`](ETAT-2026-12-02.md), [`ETAT-2026-11-29.md`](ETAT-2026-11-29.md), [`ETAT-2026-11-27.md`](ETAT-2026-11-27.md), [`ETAT-2026-11-25.md`](ETAT-2026-11-25.md), [`ETAT-2026-11-20.md`](ETAT-2026-11-20.md), [`ETAT-2026-11-19.md`](ETAT-2026-11-19.md), [`ETAT-2026-11-17.md`](ETAT-2026-11-17.md)).
 
 **Cible** : `origin/main` au commit `89be3fb4` (PR #735). **Profil** : complet, six axes. **Résultat** : 58 constats, dont 47 à traiter et 11 Info ; aucun Critique, aucun Élevé.
 
@@ -74,6 +74,7 @@ Charge par sprint en bornes basse et haute (S 0,25 à 1 j, M 1 à 3 j, L 3 à 8 
 
 ## Fichiers
 
+- [`versions/`](versions/README.md) : état figé de l'audit à chaque date (audit initial et vérifications : rapport du jour, constats, sprints, tableau de bord quand il existe). Un dossier daté n'est plus modifié.
 - [`findings.md`](findings.md) et [`findings.json`](findings.json) : tous les constats (sprint, dépendances dans les deux sens).
 - [`sprints.md`](sprints.md) et [`sprints-meta.json`](sprints-meta.json) : ordre de correction.
 - [`architecture.md`](architecture.md) : découpage observé et graphe.
