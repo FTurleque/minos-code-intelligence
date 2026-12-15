@@ -3,7 +3,7 @@
 - refuse les fichiers générés (`target/`, `build/`, `.intellijPlatform/`, `docs/developer/generated/`) : on régénère ;
 - refuse l'écriture d'un secret apparent (clé privée, jeton GitHub, clé AWS, clé MINOS_TEAM_KEY_*) ;
 - demande confirmation pour les surfaces de gouvernance : historique figé (archives OpenSpec, audits
-  archivés, docs/project/history), spécifications OpenSpec courantes (elles se modifient par archivage),
+  archivés, versions datées d'un audit, docs/project/history), spécifications OpenSpec courantes (elles se modifient par archivage),
   goldens de caractérisation, workflows, liste des checks exigés, listes de tolérance des gardes,
   licence et sécurité, hooks et réglages de l'agent (`.claude/hooks/`, `.claude/settings.json`,
   `.claude/settings.local.json`).
@@ -35,6 +35,8 @@ ASK_RULES = (
      "Historique OpenSpec figé : les changements archivés ne se réécrivent pas (ses références à d'anciens chemins sont de l'historique)."),
     (re.compile(r"^docs/project/audits/archive/|^docs/project/audits/[^/]+/archive/"),
      "Audit archivé : état du moment, à ne corriger que pour un lien ou une erreur factuelle."),
+    (re.compile(r"^docs/project/audits/[^/]+/versions/\d{4}-\d{2}-\d{2}/"),
+     "Version datée d'un audit : état figé à sa date ; une nouvelle vérification ajoute un nouveau dossier daté."),
     (re.compile(r"^docs/project/history/"),
      "Documentation historique (ADR 0043) : conservée comme état d'époque."),
     (re.compile(r"^openspec/specs/"),
@@ -58,6 +60,8 @@ ASK_RULES = (
      "Garde-fou de l'agent (hooks, réglages) : une modification change ce que l'agent peut faire sans confirmation ; "
      "à confirmer par le propriétaire."),
 )
+
+CREATED_FREELY = re.compile(r"^(docs/architecture/adr/|docs/project/audits/[^/]+/versions/)")
 
 SECRET_PATTERNS = (
     (re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH |DSA |PGP )?PRIVATE KEY-----"), "clé privée"),
@@ -96,8 +100,8 @@ def main() -> None:
                                "ne jamais versionner de secret (Gitleaks est un check exigé).")
     for pattern, reason in ASK_RULES:
         if pattern.search(relative):
-            if relative.startswith("docs/architecture/adr/") and not (tree / relative).exists():
-                continue  # un nouvel ADR se crée librement (commande /minos:adr)
+            if CREATED_FREELY.match(relative) and not (tree / relative).exists():
+                continue  # un nouvel ADR (commande /minos:adr) ou un nouveau dossier daté d'audit se crée librement
             permission("ask", f"{relative} : {reason}")
 
 

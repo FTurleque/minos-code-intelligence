@@ -25,6 +25,7 @@ PROTECTED = (
     "openspec/changes/archive/2026-01-01-x/tasks.md",
     "openspec/specs/capacite/spec.md",
     "docs/project/audits/archive/2026-01-01/README.md",
+    "docs/project/audits/2026-01-01/versions/2026-01-05/etat.md",
     "docs/project/history/releve.md",
     "minos-app/src/test/resources/characterization/golden.json",
     ".github/workflows/pr-ci.yml",
@@ -126,6 +127,22 @@ class GuardPathsTest(HookCase):
         write(self.root, ADR)
         self.expect("passe", ADR, self.tree)
         self.expect("ask", ADR, self.root)
+
+    def test_a_new_dated_version_of_an_audit_is_created_freely_but_an_existing_one_is_frozen(self) -> None:
+        dated = "docs/project/audits/2026-01-01/versions/2026-01-05/etat.md"
+        self.expect("passe", dated, self.tree)  # nouvelle vérification : nouveau dossier daté
+        write(self.tree, dated)
+        self.expect("ask", dated, self.tree)
+        self.assertIn("figé", self.judge(self.tree / dated)[1])
+
+    def test_the_index_of_the_versions_and_the_files_of_the_audit_are_not_frozen(self) -> None:
+        for relative in ("docs/project/audits/2026-01-01/versions/README.md",
+                         "docs/project/audits/2026-01-01/SUIVI.md"):
+            write(self.tree, relative)
+            self.expect("passe", relative, self.tree)
+
+    def test_a_new_file_of_an_archived_audit_still_asks(self) -> None:
+        self.expect("ask", "docs/project/audits/archive/2026-01-01/nouveau.md", self.tree)
 
     def test_the_tree_of_the_file_counts_not_the_one_of_the_session(self) -> None:
         self.assertEqual("ask", self.judge(self.tree / "LICENSE", cwd=self.root)[0])
