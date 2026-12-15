@@ -138,3 +138,21 @@ flowchart TB
 ## Ce que le graphe ne montre pas
 
 Découpage réellement observé au commit 89be3fb4, reconstruit depuis les POM et les imports com.minos.* des sources principales ; les flèches vont du module qui dépend vers celui dont il dépend. Il n'y a aucun cycle ni aucun import sans dépendance déclarée, et minos-explorer est la surface la plus propre (application et domaine seulement). Ce que le dessin ne montre pas, et qui est le vrai sujet : les défauts internes à un module. minos-application loge des adaptateurs (AUD-ARC-01) et sa façade sert de localisateur (AUD-ARC-02) ; les caches hors budget (AUD-PERF-04) et les échecs sans trace (AUD-QUA-02) ne se voient sur aucun graphe.
+
+## Chemin de l'exploration (explorateur HTTP local et pgAdmin)
+
+Le chantier d'exploration traverse cinq modules et deux services Docker : sur le graphe des modules, seule la case minos-explorer le montre. Les flèches suivent ici le chemin d'une requête, pas les dépendances de compilation. En bleu, les constats à corriger ; en gris, ceux qui notent ce qui tient. La frontière HTTP (jeton, Host/Origin, CSP) et le rôle minos_inspect tiennent ; les défauts se concentrent sur l'absence de filet (front sans test, pas de scope de couverture, pas de banc) et sur la lecture répétée de l'index.
+
+![Chemin de l'exploration](exploration.svg)
+
+| Étape | Où dans le code | Constats |
+|---|---|---|
+| Front de l'explorateur | `minos-explorer/src/main/resources/com/minos/explorer/web/app.js` (784 l.) | AUD-TST-02, AUD-PERF-10 |
+| Serveur HTTP local 127.0.0.1:8765, jeton, 7 routes `/api/` | `minos-explorer` : `ExplorerServer`, `ExplorerApi`, `RequestGuard`, `SessionToken`, `ListeningPolicy` | AUD-SEC-02, -03, -04, AUD-QUA-01, -02, -03, AUD-TST-01 ; tient : AUD-SEC-06, -07 |
+| Lancement `minos explorer serve` | `minos-cli` `ExplorerLaunchRoute` → `minos-app` `ExplorerLaunchRouteProvider` (ServiceLoader) | AUD-ARC-05, AUD-ARC-06 |
+| Services sémantiques et projection 2D | `minos-application` : `SemanticCorpusQueryService`, `SemanticProjectionService`, `ProjectionPreparation` | AUD-PERF-02, -04, -13 ; tient : AUD-PERF-12 |
+| Préparation hors requête | `minos-cli` `SemanticProjectionCommand` (`minos semantic projection prepare`) | AUD-PERF-02 |
+| Ports | `minos-domain` : `SemanticVectorStore`, `SemanticProjectionStore` | — |
+| Stockage local | `minos-storage` : `FileSemanticVectorStore`, `FileSemanticProjectionStore` | AUD-PERF-03, -04 |
+| Stockage PostgreSQL / pgvector | `minos-storage` : `PostgresSemanticReadQueries` ; conteneur `minos-postgres` | AUD-PERF-01, -05, -09 |
+| pgAdmin 127.0.0.1:5050 | service `minos-pgadmin` (profil `pgadmin`) de `docker/compose-mcp.connected.yaml` ; rôle `minos_inspect` créé par `docker/scripts/mcp-lifecycle.ps1 -Action EnablePgAdmin` ; `PostgresInspectionRoleTest` | tient : AUD-SEC-10 |
