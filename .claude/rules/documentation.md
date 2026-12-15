@@ -28,7 +28,7 @@ docs/
   project/             piloter et auditer le projet
     governance/        STATUS.md, ROADMAP.md
     roadmap/           M<n>_EXECUTION.md, <chantier>-<AAAA-MM>/
-    audits/            audit en cours <AAAA-MM-JJ>/, archive/
+    audits/            audit en cours <AAAA-MM-JJ>/ (dont versions/<date>/), archive/
     research/          études et expériences
     history/           relevés figés (c0, m0, milestones, reconciliations, validation)
 ```
@@ -102,6 +102,9 @@ convention locale ou un correctif : ils vont respectivement dans `docs/project/h
 - À la clôture, il passe sous `archive/<date>/` par `git mv`, liens relatifs corrigés (commande
   `/minos:audit-archive`)
 - Aucun lien d'un document suivi vers un dossier non suivi
+- Chaque vérification d'un audit est figée dans `<audit>/versions/<date>/` (rapport, constats, sprints, tableau de bord) :
+  un dossier daté ne se modifie plus, une nouvelle vérification ajoute un nouveau dossier et une ligne de
+  `versions/README.md`
 
 ## TOUJOURS
 
