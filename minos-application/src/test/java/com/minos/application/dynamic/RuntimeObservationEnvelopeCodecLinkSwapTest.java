@@ -1,6 +1,7 @@
 package com.minos.application.dynamic;
 
 import com.minos.dynamic.RuntimeObservationSession;
+import com.minos.testsupport.TestSymbolicLinks;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -11,10 +12,12 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicLong;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * The envelope is read from one open, never from a pathname checked and then opened again: a leaf
@@ -37,23 +40,11 @@ class RuntimeObservationEnvelopeCodecLinkSwapTest {
         Files.copy(benign, target);
         RuntimeObservationEnvelopeCodec codec = new RuntimeObservationEnvelopeCodec();
 
+        // The flipper swallows its I/O failures: without this, a host that cannot create a link would pass.
+        TestSymbolicLinks.requireSupport(root);
         AtomicBoolean stop = new AtomicBoolean();
-        Thread flipper = Thread.ofPlatform().start(() -> {
-            Path stagedLink = root.resolve("staged.lnk");
-            Path stagedFile = root.resolve("staged.tsv");
-            while (!stop.get()) {
-                try {
-                    Files.createSymbolicLink(stagedLink, foreign);
-                    Files.move(stagedLink, target, StandardCopyOption.REPLACE_EXISTING);
-                    Files.copy(benign, stagedFile, StandardCopyOption.REPLACE_EXISTING);
-                    Files.move(stagedFile, target, StandardCopyOption.REPLACE_EXISTING);
-                } catch (IOException transientFailure) {
-                    // A reader holding the leaf open can make one replacement fail on Windows: retry.
-                    deleteQuietly(stagedLink);
-                    deleteQuietly(stagedFile);
-                }
-            }
-        });
+        AtomicLong linksPlaced = new AtomicLong();
+        Thread flipper = Thread.ofPlatform().start(() -> flip(target, benign, foreign, stop, linksPlaced));
         long deadline = System.nanoTime() + RACE_MILLIS * 1_000_000L;
         String leaked = null;
         long reads = 0L;
@@ -73,6 +64,7 @@ class RuntimeObservationEnvelopeCodecLinkSwapTest {
         }
 
         assertFalse(leaked != null, "the codec followed a link swapped in after the check (" + reads + " reads)");
+        assertTrue(linksPlaced.get() > 0, "no link was ever swapped in: the race proved nothing");
     }
 
     @Test
@@ -81,7 +73,7 @@ class RuntimeObservationEnvelopeCodecLinkSwapTest {
         Path foreign = Files.writeString(root.resolve("foreign.tsv"),
                 envelope(project, "FOREIGN-session"), StandardCharsets.UTF_8);
         Path link = root.resolve("input.tsv");
-        Files.createSymbolicLink(link, foreign);
+        TestSymbolicLinks.createOrSkip(link, foreign);
 
         IOException refused = assertThrows(IOException.class, () -> new RuntimeObservationEnvelopeCodec().read(link));
         assertEquals("runtime observation input must be a regular non-symlink file", refused.getMessage());
@@ -94,6 +86,25 @@ class RuntimeObservationEnvelopeCodecLinkSwapTest {
                 assertThrows(IOException.class, () -> codec.read(root.resolve("absent.tsv"))).getMessage());
         assertEquals("runtime observation input must be a regular non-symlink file",
                 assertThrows(IOException.class, () -> codec.read(null)).getMessage());
+    }
+
+    /** The attacker: swaps the leaf between a link to the foreign envelope and the benign file until stopped. */
+    private static void flip(Path target, Path benign, Path foreign, AtomicBoolean stop, AtomicLong linksPlaced) {
+        Path stagedLink = target.resolveSibling("staged.lnk");
+        Path stagedFile = target.resolveSibling("staged.tsv");
+        while (!stop.get()) {
+            try {
+                Files.createSymbolicLink(stagedLink, foreign);
+                Files.move(stagedLink, target, StandardCopyOption.REPLACE_EXISTING);
+                linksPlaced.incrementAndGet();
+                Files.copy(benign, stagedFile, StandardCopyOption.REPLACE_EXISTING);
+                Files.move(stagedFile, target, StandardCopyOption.REPLACE_EXISTING);
+            } catch (IOException transientFailure) {
+                // A reader holding the leaf open can make one replacement fail on Windows: retry.
+                deleteQuietly(stagedLink);
+                deleteQuietly(stagedFile);
+            }
+        }
     }
 
     private static void deleteQuietly(Path path) {

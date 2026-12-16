@@ -1,5 +1,6 @@
 package com.minos.io;
 
+import com.minos.testsupport.TestSymbolicLinks;
 import com.minos.testsupport.WriteProtectedTree;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.DisabledOnOs;
@@ -19,7 +20,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /** Le bail d'un lecteur : rien n'est créé, durci ni ouvert en écriture ; un verrou non conforme est refusé. */
 class BoundedFileLeaseSharedTest {
@@ -106,11 +106,7 @@ class BoundedFileLeaseSharedTest {
     void aReaderRefusesASymbolicLinkWithoutNamingAnyPath() throws Exception {
         Path target = Files.writeString(root.resolve("outside.lock"), "outside");
         Path lockFile = root.resolve("lease.lock");
-        try {
-            Files.createSymbolicLink(lockFile, target);
-        } catch (UnsupportedOperationException | IOException noSymbolicLinks) {
-            assumeTrue(false, "this account cannot create a symbolic link");
-        }
+        TestSymbolicLinks.createOrSkip(lockFile, target);
         ReentrantLock jvmLock = new ReentrantLock();
 
         IOException failure = assertThrows(IOException.class,

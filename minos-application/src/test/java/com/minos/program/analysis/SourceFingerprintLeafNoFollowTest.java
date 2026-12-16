@@ -1,7 +1,7 @@
 package com.minos.program.analysis;
 
 import com.minos.io.Sha256;
-import org.junit.jupiter.api.Assumptions;
+import com.minos.testsupport.TestSymbolicLinks;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -29,13 +29,9 @@ class SourceFingerprintLeafNoFollowTest {
         return Sha256.hex(digest);
     }
 
-    private static Path link(Path directory, Path target) throws IOException {
+    private static Path link(Path directory, Path target) {
         Path link = directory.resolve("Linked.java");
-        try {
-            Files.createSymbolicLink(link, target.toAbsolutePath());
-        } catch (UnsupportedOperationException | SecurityException | IOException exception) {
-            Assumptions.abort("symbolic links are unavailable: " + exception.getClass().getSimpleName());
-        }
+        TestSymbolicLinks.createOrSkip(link, target.toAbsolutePath());
         return link;
     }
 
@@ -120,11 +116,7 @@ class SourceFingerprintLeafNoFollowTest {
         Files.write(target, CONTENT);
         Path config = project.resolve(JavaSourceProgramGraphProvider.SECURITY_CONFIG);
         Files.createDirectories(config.getParent());
-        try {
-            Files.createSymbolicLink(config, target.toAbsolutePath());
-        } catch (UnsupportedOperationException | SecurityException | IOException exception) {
-            Assumptions.abort("symbolic links are unavailable: " + exception.getClass().getSimpleName());
-        }
+        TestSymbolicLinks.createOrSkip(config, target.toAbsolutePath());
 
         assertThrows(IOException.class, () -> FingerprintConstrainedJavaProgramGraphProvider.securityConfigSha256(project));
     }

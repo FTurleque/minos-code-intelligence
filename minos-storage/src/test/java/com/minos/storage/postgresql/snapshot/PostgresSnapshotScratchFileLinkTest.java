@@ -1,6 +1,7 @@
 package com.minos.storage.postgresql.snapshot;
 
 import com.minos.storage.postgresql.PostgresTestSupport;
+import com.minos.testsupport.TestSymbolicLinks;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -19,7 +20,6 @@ import static com.minos.storage.postgresql.snapshot.PostgresCodeKnowledgeSnapsho
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
  * The scratch file of the PostgreSQL store is written through a link-free, hardened opening (AUD-SEC-03): a link put
@@ -42,14 +42,15 @@ class PostgresSnapshotScratchFileLinkTest extends PostgresTestSupport {
                 Files.delete(scratch);
                 Files.createSymbolicLink(scratch, sentinel);
                 swapped.set(true);
-            } catch (IOException | UnsupportedOperationException failure) {
-                assumeTrue(false, "this platform/account cannot create symbolic links");
+            } catch (IOException failure) {
+                throw new UncheckedIOException("the test could not swap in its symbolic link", failure);
             }
         };
     }
 
     @Test
     void aLinkPutInPlaceOfTheScratchFileWhileLoadingTheActiveSnapshotIsRefused() throws Exception {
+        TestSymbolicLinks.requireSupport(tempDir);
         UUID projectId = UUID.randomUUID();
         new PostgresCodeKnowledgeSnapshotStore(connections, tempDir)
                 .publish(projectId, "snap-1", List.of(symbol(projectId, "sym-a")));
@@ -67,6 +68,7 @@ class PostgresSnapshotScratchFileLinkTest extends PostgresTestSupport {
 
     @Test
     void aLinkPutInPlaceOfTheScratchFileWhileComparingAnExistingIdentityIsRefused() throws Exception {
+        TestSymbolicLinks.requireSupport(tempDir);
         UUID projectId = UUID.randomUUID();
         new PostgresCodeKnowledgeSnapshotStore(connections, tempDir)
                 .publish(projectId, "snap-1", List.of(symbol(projectId, "sym-a")));

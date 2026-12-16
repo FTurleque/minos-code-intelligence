@@ -6,6 +6,7 @@ import com.minos.runtime.local.sandbox.CgroupJobOwnership.OwnerStatus;
 import com.minos.runtime.local.sandbox.CgroupJobOwnership.OwnerStatus.Presence;
 import com.minos.runtime.local.sandbox.CgroupJobOwnership.ProcessTable;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.DisabledOnOs;
 import org.junit.jupiter.api.condition.EnabledOnOs;
 import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.io.TempDir;
@@ -18,7 +19,6 @@ import java.util.OptionalLong;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
  * "This owner is gone" is a claim about the process table, so it is only made about a table proven
@@ -178,11 +178,11 @@ class ProcessTableTest {
     }
 
     @Test
+    @DisabledOnOs(value = OS.WINDOWS, disabledReason = "the link targets /proc uses are not valid Windows paths")
     void namespacesAreReadFromTheLinksOfTheProcessAndUnknownWhenTheyCannotBe(@TempDir Path proc) throws Exception {
         Path namespaces = Files.createDirectories(proc.resolve("7777").resolve("ns"));
-        boolean links = tryLink(namespaces.resolve("pid"), "pid:[4026531836]")
-                && tryLink(namespaces.resolve("time"), "time:[4026531834]");
-        assumeTrue(links, "this host cannot create the symbolic links /proc uses for namespaces");
+        Files.createSymbolicLink(namespaces.resolve("pid"), Path.of("pid:[4026531836]"));
+        Files.createSymbolicLink(namespaces.resolve("time"), Path.of("time:[4026531834]"));
 
         assertEquals(new Namespaces(4_026_531_836L, 4_026_531_834L), Namespaces.read(proc, 7_777L));
         assertEquals(Namespaces.UNKNOWN, Namespaces.read(proc, 8_888L), "no such process");
@@ -191,10 +191,10 @@ class ProcessTableTest {
     }
 
     @Test
+    @DisabledOnOs(value = OS.WINDOWS, disabledReason = "the link targets /proc uses are not valid Windows paths")
     void theTimeNamespaceIsZeroOnAKernelThatHasNone(@TempDir Path proc) throws Exception {
         Path namespaces = Files.createDirectories(proc.resolve("7777").resolve("ns"));
-        assumeTrue(tryLink(namespaces.resolve("pid"), "pid:[4026531836]"),
-                "this host cannot create the symbolic links /proc uses for namespaces");
+        Files.createSymbolicLink(namespaces.resolve("pid"), Path.of("pid:[4026531836]"));
 
         assertEquals(new Namespaces(4_026_531_836L, 0L), Namespaces.read(proc, 7_777L));
     }
@@ -235,15 +235,6 @@ class ProcessTableTest {
     private static String stat(long pid, String comm, long startTicks) {
         return pid + " (" + comm + ") S 1 " + pid + " " + pid + " 0 -1 4194560 1234 0 0 0 7 3 0 0 20 0 29 0 "
                 + startTicks + " 123456789 4321 18446744073709551615 1 1 0 0 0 0 0 4096 0 0 0 0 17 3 0 0\n";
-    }
-
-    private static boolean tryLink(Path link, String target) {
-        try {
-            Files.createSymbolicLink(link, Path.of(target));
-            return true;
-        } catch (IOException | RuntimeException unsupported) {
-            return false;
-        }
     }
 
     private static long absentPid() {

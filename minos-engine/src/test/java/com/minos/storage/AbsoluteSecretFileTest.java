@@ -1,5 +1,6 @@
 package com.minos.storage;
 
+import com.minos.testsupport.TestSymbolicLinks;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -68,8 +69,10 @@ class AbsoluteSecretFileTest {
     void aLeafLinkToARegularSecretFileIsFollowedForTheOperatorDesignatedPath(@TempDir Path temp) throws Exception {
         Path generation = Files.createDirectories(temp.resolve("..2026_10_01"));
         Files.writeString(generation.resolve("password"), "mounted-secret\n");
-        Path data = Files.createSymbolicLink(temp.resolve("..data"), generation.getFileName());
-        Path key = Files.createSymbolicLink(temp.resolve("password"), Path.of("..data", "password"));
+        Path data = temp.resolve("..data");
+        TestSymbolicLinks.createOrSkip(data, generation.getFileName());
+        Path key = temp.resolve("password");
+        TestSymbolicLinks.createOrSkip(key, Path.of("..data", "password"));
 
         assertEquals("mounted-secret", resolve(temp.resolve("home"), key).postgresPassword());
         assertEquals(data.getFileName().toString(), "..data");
@@ -78,8 +81,10 @@ class AbsoluteSecretFileTest {
     @Test
     void aLeafLinkToADirectoryOrToNothingIsRefusedWithoutNamingAnyPath(@TempDir Path temp) throws Exception {
         Path directory = Files.createDirectories(temp.resolve("a-directory"));
-        Path toDirectory = Files.createSymbolicLink(temp.resolve("to-directory"), directory);
-        Path dangling = Files.createSymbolicLink(temp.resolve("dangling"), temp.resolve("nothing"));
+        Path toDirectory = temp.resolve("to-directory");
+        TestSymbolicLinks.createOrSkip(toDirectory, directory);
+        Path dangling = temp.resolve("dangling");
+        TestSymbolicLinks.createOrSkip(dangling, temp.resolve("nothing"));
 
         for (Path link : new Path[]{toDirectory, dangling}) {
             IOException failure = assertThrows(IOException.class, () -> resolve(temp.resolve("home"), link));

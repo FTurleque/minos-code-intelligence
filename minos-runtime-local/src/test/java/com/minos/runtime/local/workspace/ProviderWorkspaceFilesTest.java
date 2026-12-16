@@ -2,6 +2,7 @@ package com.minos.runtime.local.workspace;
 
 import com.minos.runtime.local.process.CommandLocator;
 import com.minos.source.SourceBudgetPolicy;
+import com.minos.testsupport.TestSymbolicLinks;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -36,11 +37,7 @@ class ProviderWorkspaceFilesTest {
         Path source = Files.createDirectories(home.resolve("source"));
         Path outside = Files.writeString(home.resolve("outside.txt"), "outside");
         Path link = source.resolve("linked.txt");
-        try {
-            Files.createSymbolicLink(link, outside);
-        } catch (IOException | UnsupportedOperationException | SecurityException unavailable) {
-            Assumptions.assumeTrue(false, "symbolic-link creation is unavailable: " + unavailable.getMessage());
-        }
+        TestSymbolicLinks.createOrSkip(link, outside);
 
         IOException failure = assertThrows(IOException.class, () -> ProviderWorkspaceFiles.copyWorkspace(
                 source, home.resolve("copy"), new SourceBudgetPolicy(100, 1024 * 1024), "test workspace"));

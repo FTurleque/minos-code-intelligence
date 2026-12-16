@@ -1,7 +1,7 @@
 package com.minos.app;
 
 import com.minos.io.PrivateLocalStorage;
-import org.junit.jupiter.api.Assumptions;
+import com.minos.testsupport.TestSymbolicLinks;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -22,12 +22,7 @@ class McpBackendStoreSymlinkTest {
         Path outsideRuntime = root.resolve("outside-runtime");
         Files.createDirectories(outsideRuntime);
         Path runtime = home.resolve(McpBackendConfigurationStore.RUNTIME_DIRECTORY);
-        try {
-            Files.createSymbolicLink(runtime, outsideRuntime.toAbsolutePath());
-        } catch (UnsupportedOperationException | SecurityException | IOException exception) {
-            Assumptions.assumeTrue(false,
-                    "symbolic links are unavailable: " + exception.getClass().getSimpleName());
-        }
+        TestSymbolicLinks.createOrSkip(runtime, outsideRuntime.toAbsolutePath());
 
         McpBackendConfigurationStore store = new McpBackendConfigurationStore(home);
         assertThrows(IOException.class, store::loadOrMigrate);

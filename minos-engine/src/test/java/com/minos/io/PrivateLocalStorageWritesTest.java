@@ -1,5 +1,6 @@
 package com.minos.io;
 
+import com.minos.testsupport.TestSymbolicLinks;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledOnOs;
 import org.junit.jupiter.api.condition.OS;
@@ -14,7 +15,6 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 class PrivateLocalStorageWritesTest {
 
@@ -42,11 +42,7 @@ class PrivateLocalStorageWritesTest {
     void writePrivateFileNeverWritesThroughALink(@TempDir Path root) throws Exception {
         Path outside = Files.writeString(root.resolve("outside.txt"), "untouched", StandardCharsets.UTF_8);
         Path link = root.resolve("pin");
-        try {
-            Files.createSymbolicLink(link, outside);
-        } catch (UnsupportedOperationException | IOException unsupported) {
-            assumeTrue(false, "this platform/account cannot create symbolic links");
-        }
+        TestSymbolicLinks.createOrSkip(link, outside);
 
         assertThrows(IOException.class,
                 () -> PrivateLocalStorage.writePrivateFile(link, "overwritten".getBytes(StandardCharsets.UTF_8)));

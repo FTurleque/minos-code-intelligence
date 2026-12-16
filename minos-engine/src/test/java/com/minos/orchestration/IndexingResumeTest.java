@@ -17,6 +17,7 @@ import com.minos.orchestration.IndexingRuntimePorts.IndexingArtifact;
 import com.minos.orchestration.IndexingRuntimePorts.IndexingExecutionRequest;
 import com.minos.orchestration.IndexingRuntimePorts.SnapshotPromoter;
 import com.minos.orchestration.IndexingRuntimePorts.SnapshotStager;
+import com.minos.testsupport.TestSymbolicLinks;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -336,6 +337,7 @@ class IndexingResumeTest {
 
     @Test
     void reusedArtifactSwappedForALinkOutsideTheRunDirectoryAbortsTheResume(@TempDir Path temp) throws Exception {
+        TestSymbolicLinks.requireSupport(temp);
         Fixture fixture = new Fixture(temp);
         IndexingRun interrupted = fixture.interruptAfter(2, T0);
         Path reused = interrupted.executions().getFirst().finalArtifact();
@@ -345,25 +347,14 @@ class IndexingResumeTest {
                 if (executed.isEmpty()) {
                     // V16: identical bytes, but the pathname now leaves runs/<runId>/ through a link.
                     Files.delete(reused);
-                    try {
-                        Files.createSymbolicLink(reused, outside);
-                    } catch (IOException | UnsupportedOperationException | SecurityException unsupported) {
-                        Files.copy(outside, reused);
-                        throw new org.opentest4j.TestAbortedException("symbolic links are not creatable on this host");
-                    }
+                    Files.createSymbolicLink(reused, outside);
                 }
                 return super.execute(request);
             }
         };
 
-        IndexingRun run;
-        try {
-            run = fixture.lifecycle(executor, T0.plusSeconds(10)).execute(
-                    fixture.projectId, fixture.root, fixture.discovery(), negotiation());
-        } catch (org.opentest4j.TestAbortedException aborted) {
-            org.junit.jupiter.api.Assumptions.assumeTrue(false, aborted.getMessage());
-            return;
-        }
+        IndexingRun run = fixture.lifecycle(executor, T0.plusSeconds(10)).execute(
+                fixture.projectId, fixture.root, fixture.discovery(), negotiation());
 
         assertNotEquals(interrupted.id(), run.id());
         IndexingRun aborted = fixture.store.findRun(interrupted.id()).orElseThrow();

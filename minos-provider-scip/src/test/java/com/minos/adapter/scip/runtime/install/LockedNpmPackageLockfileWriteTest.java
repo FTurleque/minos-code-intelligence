@@ -1,7 +1,7 @@
 package com.minos.adapter.scip.runtime.install;
 
 import com.minos.io.PrivateLocalStorage;
-import org.junit.jupiter.api.Assumptions;
+import com.minos.testsupport.TestSymbolicLinks;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -66,11 +66,7 @@ class LockedNpmPackageLockfileWriteTest {
         Files.writeString(sentinel, "untouched");
         Path root = temporary.resolve("install");
         PrivateLocalStorage.ensurePrivateDirectory(root);
-        try {
-            Files.createSymbolicLink(root.resolve("package-lock.json"), sentinel.toAbsolutePath());
-        } catch (UnsupportedOperationException | SecurityException | IOException exception) {
-            Assumptions.abort("symbolic links are unavailable: " + exception.getClass().getSimpleName());
-        }
+        TestSymbolicLinks.createOrSkip(root.resolve("package-lock.json"), sentinel.toAbsolutePath());
 
         assertThrows(IOException.class, () -> prepare(root));
 

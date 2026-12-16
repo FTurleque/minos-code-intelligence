@@ -1,7 +1,7 @@
 package com.minos.app;
 
 import com.minos.io.PrivateLocalStorage;
-import org.junit.jupiter.api.Assumptions;
+import com.minos.testsupport.TestSymbolicLinks;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -87,7 +87,7 @@ class McpBackendRouterTest {
         Path realHome = root.resolve("real-home");
         new McpBackendConfigurationStore(realHome).save(dockerConfiguration());
         Path linkedHome = root.resolve("linked-home");
-        assumeCanCreateSymlink(linkedHome, realHome);
+        TestSymbolicLinks.createOrSkip(linkedHome, realHome.toAbsolutePath());
 
         AtomicBoolean nativeCalled = new AtomicBoolean(false);
         FakeProcessExecutor processes = new FakeProcessExecutor();
@@ -112,7 +112,7 @@ class McpBackendRouterTest {
                 "docker.containerName=minos-mcp-prod",
                 "docker.probeTimeoutMillis=10000"));
         Files.delete(store.file());
-        assumeCanCreateSymlink(store.file(), outside);
+        TestSymbolicLinks.createOrSkip(store.file(), outside.toAbsolutePath());
 
         FakeProcessExecutor processes = new FakeProcessExecutor();
         McpBackendRouter router = new McpBackendRouter(
@@ -186,16 +186,6 @@ class McpBackendRouterTest {
         assertEquals("native MCP failed", failure.getMessage());
         assertTrue(processes.probeCommands.isEmpty());
         assertTrue(processes.attachCommands.isEmpty());
-    }
-
-    private static void assumeCanCreateSymlink(Path link, Path target) throws IOException {
-        try {
-            Files.createSymbolicLink(link, target.toAbsolutePath());
-        } catch (UnsupportedOperationException | SecurityException exception) {
-            Assumptions.abort("symbolic links are unavailable: " + exception.getClass().getSimpleName());
-        } catch (IOException exception) {
-            Assumptions.abort("symbolic links are unavailable: " + exception.getClass().getSimpleName());
-        }
     }
 
     private static McpBackendConfiguration dockerConfiguration() {

@@ -1,5 +1,6 @@
 package com.minos.io;
 
+import com.minos.testsupport.TestSymbolicLinks;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -23,7 +24,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
  * {@link DurableAtomicFile#moveDirectory}: the exclusive, atomic rename of a directory entry (AUD-SEC-03). A
@@ -93,11 +93,7 @@ class DurableAtomicFileMoveDirectoryTest {
     void aLinkWhichReplacedTheSourceIsRenamedItselfAndNeverFollowed(@TempDir Path root) throws Exception {
         Path outside = directoryWithAFile(root, "outside");
         Path link = root.resolve("quarantined");
-        try {
-            Files.createSymbolicLink(link, outside);
-        } catch (UnsupportedOperationException | IOException ignored) {
-            assumeTrue(false, "this platform/account cannot create symbolic links");
-        }
+        TestSymbolicLinks.createOrSkip(link, outside);
         Path target = root.resolve("moved-link");
 
         DurableAtomicFile.moveDirectory(link, target, "test directory", NO_SYNC, DurableAtomicFile.Platform.SYSTEM);

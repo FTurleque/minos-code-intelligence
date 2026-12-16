@@ -102,7 +102,7 @@ nouveau, et déplacer une source vers `docs/` ou `src/test/` laisse la pull requ
 | Un lien archivé sans cible n'est toléré que par une liste nominative | tous | — | `scripts/docs/test_check_archived_change_links.py#test_a_tolerated_link_is_accepted_in_its_file_only`, `scripts/docs/test_check_archived_change_links.py#test_an_obsolete_tolerance_is_refused`, `scripts/docs/test_check_archived_change_links.py#test_a_tolerance_without_reason_is_refused` | couverte |
 | Les vues arc42 n'écrivent aucune version de pilote ni de bibliothèque Java | relevé par commande (`git grep`) et revue, aucun gate | — | `docs/architecture/arc42/04-strategie-solution.md`, `docs/architecture/arc42/05-vue-blocs.md`, `docs/architecture/arc42/08-concepts-transverses.md` | partielle |
 | L'ouverture de confiance des dépôts analysés garde un plancher de couverture minimal | tous | — | `scripts/quality/check-jacoco.py`, `scripts/quality/jacoco_gate_self_test.py` | couverte |
-| Un test sans lien symbolique est sauté ou en échec, jamais réussi | tous | — | `scripts/quality/check-test-platform-guards.py`, `minos-engine/src/test/java/com/minos/testsupport/TestSymbolicLinksTest.java` | couverte |
+| Un test sans lien symbolique est sauté ou en échec, jamais réussi | tous ; le gate ne lit pas une aide dont le nom ne contient pas « link », une valeur passée par plusieurs affectations ou un champ, ni un échec avalé sans saut | — | `scripts/quality/check-test-platform-guards.py` (`--self-test`), `minos-engine/src/test/java/com/minos/testsupport/TestSymbolicLinksTest.java` | partielle |
 | Le budget d'un clone distant garde un plancher de couverture minimal | tous | — | `scripts/quality/check-jacoco.py`, `scripts/quality/jacoco_gate_self_test.py` | couverte |
 
 `check-jacoco.py` porte son auto-test en option (`--self-test`), exécuté par le job `invariants` ; ses cas sont
@@ -110,7 +110,8 @@ des étiquettes de la fonction `self_test`, d'où les preuves citées par ligne.
 
 `scripts/quality/check-test-platform-guards.py` (job `invariants`, auto-test `--self-test`) refuse un test qui
 passe à vide derrière un retour anticipé de plateforme, et n'en tolère que la liste fermée hors méthode de test
-(AUD-TST-04).
+(AUD-TST-04). Il refuse aussi, sans exception, un saut ou un `return` décidé par la réussite d'une création de lien
+(AUD-TST-20). La lecture est lexicale : la règle reste partielle pour les formes citées dans sa ligne.
 
 Tout gate a un auto-test (`check-ci-wiring.py`, règle 7, liste fermée `GATES_WITHOUT_SELF_TEST`) ; les gates
 littéraux le tirent du pilote commun `scripts/quality/literal_gate.py`, qui refuse une mutation en mémoire par fait

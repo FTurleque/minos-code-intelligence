@@ -4,6 +4,7 @@ import com.minos.diagnostics.PublicErrorMessages;
 import com.minos.domain.registry.DegradedEntry;
 import com.minos.registry.ProjectRegistry;
 import com.minos.registry.RegisteredProject;
+import com.minos.testsupport.TestSymbolicLinks;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -22,7 +23,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.abort;
 
 /**
  * Q8 : une entrée de registre abîmée dégrade CETTE entrée. Chaque test abîme une entrée d'un registre de trois
@@ -169,11 +169,7 @@ class LocalProjectRegistryInventoryTest {
         RegisteredProject damaged = registered.getFirst();
         Path file = entryOf(damaged);
         Files.delete(file);
-        try {
-            Files.createSymbolicLink(file, temp.resolve("nowhere"));
-        } catch (IOException | UnsupportedOperationException failure) {
-            abort("symbolic links are not available on this machine");
-        }
+        TestSymbolicLinks.createOrSkip(file, temp.resolve("nowhere"));
 
         ProjectRegistry.Inventory inventory = new LocalProjectRegistry(storage).inventory();
 

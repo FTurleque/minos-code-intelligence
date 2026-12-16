@@ -4,6 +4,7 @@ import com.minos.discovery.ProjectDiscovery;
 import com.minos.discovery.ProjectDiscoveryService;
 import com.minos.incremental.ProjectFingerprint;
 import com.minos.incremental.ProjectFingerprintService;
+import com.minos.testsupport.TestSymbolicLinks;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -70,7 +71,7 @@ class ProjectTreeConfinementTest {
         Path project = Files.createDirectories(temporaryDirectory.resolve("project"));
         Path outside = Files.createDirectories(temporaryDirectory.resolve("outside"));
         Path outsidePom = Files.writeString(outside.resolve("pom.xml"), "<project/>\n");
-        createSymbolicLinkOrSkip(project.resolve("pom.xml"), outsidePom);
+        TestSymbolicLinks.createOrSkip(project.resolve("pom.xml"), outsidePom);
 
         ProjectDiscovery discovery = new ProjectDiscoveryService().discover(project);
 
@@ -84,7 +85,7 @@ class ProjectTreeConfinementTest {
         Path project = Files.createDirectories(temporaryDirectory.resolve("project"));
         Path outside = Files.createDirectories(temporaryDirectory.resolve("outside"));
         Path outsideProject = Files.writeString(outside.resolve("outside.csproj"), "<Project/>\n");
-        createSymbolicLinkOrSkip(project.resolve("linked.csproj"), outsideProject);
+        TestSymbolicLinks.createOrSkip(project.resolve("linked.csproj"), outsideProject);
 
         ProjectDiscovery discovery = new ProjectDiscoveryService().discover(project);
 
@@ -121,14 +122,6 @@ class ProjectTreeConfinementTest {
         int exit = process.waitFor();
         if (exit != 0) {
             throw new IOException("mklink /J failed (exit=" + exit + "): " + output);
-        }
-    }
-
-    private static void createSymbolicLinkOrSkip(Path link, Path target) {
-        try {
-            Files.createSymbolicLink(link, target);
-        } catch (IOException | UnsupportedOperationException | SecurityException unavailable) {
-            Assumptions.assumeTrue(false, "symbolic-link creation is unavailable: " + unavailable.getMessage());
         }
     }
 

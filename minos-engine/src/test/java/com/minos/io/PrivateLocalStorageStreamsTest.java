@@ -1,5 +1,6 @@
 package com.minos.io;
 
+import com.minos.testsupport.TestSymbolicLinks;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledOnOs;
@@ -21,7 +22,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
  * The three ways to write a file in a stream (AUD-SEC-03): hardened, created exclusively and hardened, and created
@@ -40,13 +40,9 @@ class PrivateLocalStorageStreamsTest {
         }
     }
 
-    private static Path symbolicLinkOrSkip(Path link, Path target) throws IOException {
-        try {
-            return Files.createSymbolicLink(link, target);
-        } catch (UnsupportedOperationException | IOException ignored) {
-            assumeTrue(false, "this platform/account cannot create symbolic links");
-            return link;
-        }
+    private static Path symbolicLinkOrSkip(Path link, Path target) {
+        TestSymbolicLinks.createOrSkip(link, target);
+        return link;
     }
 
     // ------------------------------------------------------------------------ openPrivateOutputStream

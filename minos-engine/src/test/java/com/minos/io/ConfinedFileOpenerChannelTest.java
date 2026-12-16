@@ -1,5 +1,6 @@
 package com.minos.io;
 
+import com.minos.testsupport.TestSymbolicLinks;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -16,7 +17,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
  * {@link ConfinedFileOpener#openRegularFileNoFollowChannel}: the read of a file by channel, for the callers that need
@@ -73,11 +73,7 @@ class ConfinedFileOpenerChannelTest {
     void aLinkLeafIsRefusedWithoutBeingFollowed(@TempDir Path root) throws Exception {
         Path secret = Files.writeString(root.resolve("secret.txt"), "SECRET", StandardCharsets.UTF_8);
         Path link = root.resolve("link.bin");
-        try {
-            Files.createSymbolicLink(link, secret);
-        } catch (UnsupportedOperationException | IOException ignored) {
-            assumeTrue(false, "this platform/account cannot create symbolic links");
-        }
+        TestSymbolicLinks.createOrSkip(link, secret);
 
         ConfinedFileOpener.ConfinementException refusal = assertThrows(ConfinedFileOpener.ConfinementException.class,
                 () -> ConfinedFileOpener.openRegularFileNoFollowChannel(link));
@@ -89,13 +85,7 @@ class ConfinedFileOpenerChannelTest {
     void aLeafSwappedForALinkAfterTheLookIsRefusedNotFollowed(@TempDir Path root) throws Exception {
         Path file = Files.writeString(root.resolve("envelope.bin"), "legitimate", StandardCharsets.UTF_8);
         Path secret = Files.writeString(root.resolve("secret.txt"), "SECRET", StandardCharsets.UTF_8);
-        Path probe = root.resolve("probe.lnk");
-        try {
-            Files.createSymbolicLink(probe, secret);
-            Files.delete(probe);
-        } catch (UnsupportedOperationException | IOException ignored) {
-            assumeTrue(false, "this platform/account cannot create symbolic links");
-        }
+        TestSymbolicLinks.requireSupport(root);
         AtomicBoolean swapped = new AtomicBoolean();
         Runnable beforeOpen = () -> {
             try {

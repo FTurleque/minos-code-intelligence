@@ -1,5 +1,6 @@
 package com.minos.incremental;
 
+import com.minos.testsupport.TestSymbolicLinks;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -95,11 +96,7 @@ class ProjectFingerprintScopeCaptureTest {
         Files.createDirectories(root.resolve("real/src"));
         Files.writeString(root.resolve("real/src/A.java"), "class A {}");
         Path link = root.resolve("linked");
-        try {
-            Files.createSymbolicLink(link, root.resolve("real"));
-        } catch (java.io.IOException | UnsupportedOperationException | SecurityException unsupported) {
-            org.junit.jupiter.api.Assumptions.assumeTrue(false, "symbolic links are not creatable on this host");
-        }
+        TestSymbolicLinks.createOrSkip(link, root.resolve("real"));
 
         assertThrows(IllegalArgumentException.class, () -> service.captureScope(root, Path.of("linked")));
         assertThrows(IllegalArgumentException.class, () -> service.captureScope(root, Path.of("linked/src")));

@@ -128,16 +128,20 @@ prouve pas », qui se contredisent déjà), docstring du gate, `module-dependenc
 
 | Exigence (capacité › titre) | Scénario | Conception | Tâche | Test ou preuve |
 |---|---|---|---|---|
-| controles-de-fusion › Un test sans lien symbolique… | État du dépôt | D3 | 3.1–3.6 | à écrire |
+| controles-de-fusion › Un test sans lien symbolique… | État du dépôt | D3 | 3.1–3.6 | `check-test-platform-guards.py` rend 0 (987 fichiers de test) ; les six formes réinjectées sont refusées |
 | idem | Garde par aide | existant | 2.1 | `check-test-platform-guards.py --self-test` |
 | idem | Retour dans un catch | existant | 2.1 | `check-test-platform-guards.py --self-test` |
 | idem | Refus sous Windows et ailleurs | existant | 1.1 | `TestSymbolicLinksTest` |
-| idem | Capacité de lien vérifiée avant le code testé | D1 | 1.1, 1.2 | à écrire |
-| idem | Sonde ou catch suivi d'un saut | D3 | 2.1, 2.2 | à écrire |
-| idem | Drapeau posé par le try et le catch | D3 | 2.1, 2.2 | à écrire |
-| idem | Aide niée, quelle que soit sa casse | D3 | 2.1, 2.2 | à écrire |
-| idem | Présence du lien testée après coup | D3 | 2.1, 2.2 | à écrire |
-| idem | Formes acceptées | D3 | 2.1, 2.2 | à écrire |
+| idem | Capacité de lien vérifiée avant le code testé | D1 | 1.1, 1.2 | cas `requireSupport` de `minos-engine/src/test/java/com/minos/testsupport/TestSymbolicLinksTest.java` |
+| idem | Sonde ou catch suivi d'un saut | D3 | 2.1, 2.2 | `check-test-platform-guards.py --self-test` |
+| idem | Drapeau posé par le try et le catch | D3 | 2.1, 2.2 | `check-test-platform-guards.py --self-test` |
+| idem | Aide niée, quelle que soit sa casse | D3 | 2.1, 2.2 | `check-test-platform-guards.py --self-test` |
+| idem | Présence du lien testée après coup | D3 | 2.1, 2.2 | `check-test-platform-guards.py --self-test` |
+| idem | Formes acceptées | D3 | 2.1, 2.2 | `check-test-platform-guards.py --self-test` |
+
+Preuves manquantes, à relever en CI : l'exécution sous Linux, les deux tests PostgreSQL (sautés sur le poste) et
+le nombre de tests sautés comparé à `main`. La voie « saut » sous Windows n'est prouvée que par le nom de système
+injecté : le compte du poste crée des liens.
 
 ## Questions ouvertes
 

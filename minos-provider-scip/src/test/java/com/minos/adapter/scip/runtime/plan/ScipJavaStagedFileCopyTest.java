@@ -1,7 +1,7 @@
 package com.minos.adapter.scip.runtime.plan;
 
 import com.minos.source.SourceBudgetPolicy;
-import org.junit.jupiter.api.Assumptions;
+import com.minos.testsupport.TestSymbolicLinks;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -38,11 +38,7 @@ class ScipJavaStagedFileCopyTest {
         Files.writeString(sentinel, "untouched");
         Path workspace = Files.createDirectories(temporary.resolve("workspace"));
         Path target = workspace.resolve("Visible.java");
-        try {
-            Files.createSymbolicLink(target, sentinel);
-        } catch (UnsupportedOperationException | SecurityException | IOException exception) {
-            Assumptions.abort("symbolic links are unavailable: " + exception.getClass().getSimpleName());
-        }
+        TestSymbolicLinks.createOrSkip(target, sentinel);
 
         assertThrows(IOException.class, () -> ScipJavaProcessPlanFactory.copyRegularFileBounded(
                 project, source, target, SourceBudgetPolicy.DEFAULT.tracker("test staging")));

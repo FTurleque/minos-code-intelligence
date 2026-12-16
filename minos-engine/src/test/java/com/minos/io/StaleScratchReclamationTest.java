@@ -1,5 +1,6 @@
 package com.minos.io;
 
+import com.minos.testsupport.TestSymbolicLinks;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledOnOs;
 import org.junit.jupiter.api.condition.OS;
@@ -148,8 +149,9 @@ class StaleScratchReclamationTest {
     void anOldSymbolicLinkIsRemovedWithoutWalkingOrTouchingItsTarget() throws Exception {
         Path outside = Files.createDirectories(root.resolveSibling(root.getFileName() + "-outside"));
         Path precious = Files.writeString(outside.resolve("precious.txt"), "keep");
-        Path link = Files.createSymbolicLink(root.resolve("old-link"), outside);
-        assumeTrue(ageLink(link, NOW.minus(Duration.ofDays(5))), "this file system cannot date a symbolic link");
+        Path link = root.resolve("old-link");
+        TestSymbolicLinks.createOrSkip(link, outside);
+        assumeTrue(backdate(link, NOW.minus(Duration.ofDays(5))), "this file system cannot date a symbolic link");
 
         sweep(Set.of());
 
@@ -168,7 +170,7 @@ class StaleScratchReclamationTest {
         process.getInputStream().readAllBytes();
         assumeTrue(process.waitFor(30, TimeUnit.SECONDS) && process.exitValue() == 0 && Files.exists(junction),
                 "a junction could not be created on this host");
-        assumeTrue(ageLink(junction, NOW.minus(Duration.ofDays(5))), "this file system cannot date a junction");
+        assumeTrue(backdate(junction, NOW.minus(Duration.ofDays(5))), "this file system cannot date a junction");
 
         sweep(Set.of());
 
@@ -215,12 +217,12 @@ class StaleScratchReclamationTest {
         return directory.getParent();
     }
 
-    private static boolean ageLink(Path link, Instant modified) {
+    private static boolean backdate(Path entry, Instant modified) {
         try {
             FileTime time = FileTime.from(modified);
-            Files.getFileAttributeView(link, BasicFileAttributeView.class, LinkOption.NOFOLLOW_LINKS)
+            Files.getFileAttributeView(entry, BasicFileAttributeView.class, LinkOption.NOFOLLOW_LINKS)
                     .setTimes(time, time, time);
-            return Files.readAttributes(link, java.nio.file.attribute.BasicFileAttributes.class,
+            return Files.readAttributes(entry, java.nio.file.attribute.BasicFileAttributes.class,
                     LinkOption.NOFOLLOW_LINKS).lastModifiedTime().toInstant().isBefore(NOW.minus(LIFETIME));
         } catch (IOException | UnsupportedOperationException exception) {
             return false;

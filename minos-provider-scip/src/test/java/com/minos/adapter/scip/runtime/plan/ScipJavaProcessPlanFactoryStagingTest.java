@@ -2,6 +2,7 @@ package com.minos.adapter.scip.runtime.plan;
 
 import com.minos.source.ProjectIgnoreRules;
 import com.minos.source.SourceBudgetPolicy;
+import com.minos.testsupport.TestSymbolicLinks;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -72,12 +73,7 @@ class ScipJavaProcessPlanFactoryStagingTest {
         Files.writeString(project.resolve("pom.xml"), "<project/>", StandardCharsets.UTF_8);
         Files.writeString(outside, "class Secret {}", StandardCharsets.UTF_8);
         Path link = project.resolve("Secret.java");
-        try {
-            Files.createSymbolicLink(link, outside);
-        } catch (IOException | UnsupportedOperationException | SecurityException unavailable) {
-            Assumptions.assumeTrue(false, "symbolic links unavailable: " + unavailable.getMessage());
-            return;
-        }
+        TestSymbolicLinks.createOrSkip(link, outside);
 
         Path staged = ScipJavaProcessPlanFactory.prepareWritableWorkspace(project, run);
 

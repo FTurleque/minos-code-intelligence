@@ -4,6 +4,7 @@ import com.minos.io.BoundedFileLease;
 import com.minos.io.PrivateLocalStorage;
 import com.minos.remote.RemoteRepositoryMaterializer.RemoteMaterialization;
 import com.minos.remote.RemoteRepositoryRequest;
+import com.minos.testsupport.TestSymbolicLinks;
 import org.eclipse.jgit.api.Git;
 import org.eclipse.jgit.lib.PersonIdent;
 import org.junit.jupiter.api.Test;
@@ -111,7 +112,7 @@ class JGitRemoteRepositoryMaterializerLockTest {
         Path lockFile = onlyLockFile(root.resolve("home"));
         Path outside = Files.writeString(root.resolve("outside.txt"), "outside", StandardCharsets.UTF_8);
         Files.delete(lockFile);
-        Files.createSymbolicLink(lockFile, outside);
+        TestSymbolicLinks.createOrSkip(lockFile, outside);
 
         assertThrows(IOException.class, () -> materializer.materialize(request(commit)));
         assertEquals("outside", Files.readString(outside, StandardCharsets.UTF_8));
@@ -135,7 +136,7 @@ class JGitRemoteRepositoryMaterializerLockTest {
 
             Path outside = Files.writeString(root.resolve("outside.txt"), "outside", StandardCharsets.UTF_8);
             Files.delete(entry.resolve("registered.pin"));
-            Files.createSymbolicLink(entry.resolve("registered.pin"), outside);
+            TestSymbolicLinks.createOrSkip(entry.resolve("registered.pin"), outside);
             assertThrows(IOException.class, () -> materializer.pin(materialization));
             assertEquals("outside", Files.readString(outside, StandardCharsets.UTF_8));
         } finally {

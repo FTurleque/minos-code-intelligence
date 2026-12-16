@@ -2,6 +2,7 @@ package com.minos.orchestration;
 
 import com.minos.orchestration.ArtifactConfinement.Escape;
 import com.minos.orchestration.ArtifactConfinement.Reason;
+import com.minos.testsupport.TestSymbolicLinks;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -14,7 +15,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /** La décision unique de confinement d'un artefact au répertoire de run (Q5), cas par cas. */
 class ArtifactConfinementTest {
@@ -67,10 +67,10 @@ class ArtifactConfinementTest {
 
     @Test
     void aLinkIsRefusedEvenWhenItsTargetFallsBackInsideTheRunDirectory(@TempDir Path temp) throws IOException {
-        assumeTrue(canLink(temp), "symbolic links are not available here");
         Path runDirectory = Files.createDirectories(temp.resolve("run"));
         Path real = write(runDirectory.resolve("real.scip"));
-        Path link = Files.createSymbolicLink(runDirectory.resolve(INDEX_FILE), real);
+        Path link = runDirectory.resolve(INDEX_FILE);
+        TestSymbolicLinks.createOrSkip(link, real);
 
         assertEquals(Reason.LINKED, reasonOf(runDirectory, link));
     }
@@ -79,10 +79,10 @@ class ArtifactConfinementTest {
     void aDirectoryOnTheWayThatIsALinkIsRefusedEvenWhenItLeadsInsideTheRunDirectory(@TempDir Path temp)
             throws IOException {
         // V-L4-03: "no link on the way" is the whole guarantee, not only for the last component.
-        assumeTrue(canLink(temp), "symbolic links are not available here");
         Path runDirectory = Files.createDirectories(temp.resolve("run"));
         Path real = write(runDirectory.resolve("provider").resolve("scope").resolve(INDEX_FILE));
-        Path linkedDirectory = Files.createSymbolicLink(runDirectory.resolve("shortcut"), real.getParent());
+        Path linkedDirectory = runDirectory.resolve("shortcut");
+        TestSymbolicLinks.createOrSkip(linkedDirectory, real.getParent());
 
         assertEquals(Reason.LINKED, reasonOf(runDirectory, linkedDirectory.resolve(INDEX_FILE)));
     }
@@ -105,15 +105,5 @@ class ArtifactConfinementTest {
     private static Path write(Path file) throws IOException {
         Files.createDirectories(file.getParent());
         return Files.writeString(file, "scip:content");
-    }
-
-    private static boolean canLink(Path directory) {
-        try {
-            Path target = Files.createDirectories(directory.resolve("probe-target"));
-            Files.createSymbolicLink(directory.resolve("probe-link"), target);
-            return true;
-        } catch (IOException | UnsupportedOperationException unavailable) {
-            return false;
-        }
     }
 }

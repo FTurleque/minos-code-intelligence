@@ -1,5 +1,6 @@
 package com.minos.io;
 
+import com.minos.testsupport.TestSymbolicLinks;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -14,7 +15,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
  * The single-open read: a leaf replaced by a link after the type look is refused by the open itself.
@@ -47,7 +47,7 @@ class OpenRegularFileNoFollowTest {
     void aLinkLeafIsRefusedWithoutBeingFollowed(@TempDir Path root) throws Exception {
         Path secret = Files.writeString(root.resolve("secret.txt"), "SECRET", StandardCharsets.UTF_8);
         Path link = root.resolve("link.txt");
-        assumeTrue(canLink(link, secret), "this platform/account cannot create symbolic links");
+        TestSymbolicLinks.createOrSkip(link, secret);
 
         ConfinedFileOpener.ConfinementException failure = assertThrows(
                 ConfinedFileOpener.ConfinementException.class,
@@ -60,9 +60,7 @@ class OpenRegularFileNoFollowTest {
     void aLeafSwappedForALinkAfterTheLookIsRefusedNotFollowed(@TempDir Path root) throws Exception {
         Path file = Files.writeString(root.resolve("envelope.tsv"), "legitimate", StandardCharsets.UTF_8);
         Path secret = Files.writeString(root.resolve("secret.txt"), "SECRET", StandardCharsets.UTF_8);
-        Path probe = root.resolve("probe.lnk");
-        assumeTrue(canLink(probe, secret), "this platform/account cannot create symbolic links");
-        Files.delete(probe);
+        TestSymbolicLinks.requireSupport(root);
 
         Runnable beforeOpen = () -> {
             try {
@@ -81,15 +79,6 @@ class OpenRegularFileNoFollowTest {
         try (InputStream input = ConfinedFileOpener.openRegularFileNoFollow(file, beforeOpen)) {
             String read = new String(input.readAllBytes(), StandardCharsets.UTF_8);
             assertTrue(read.isEmpty(), "the swapped-in link was followed and exposed: " + read.length());
-        }
-    }
-
-    private static boolean canLink(Path link, Path target) {
-        try {
-            Files.createSymbolicLink(link, target);
-            return true;
-        } catch (UnsupportedOperationException | IOException unsupported) {
-            return false;
         }
     }
 }
