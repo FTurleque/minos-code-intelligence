@@ -4,7 +4,7 @@ Suivi de la correction des constats de [`findings.md`](findings.md), dans l'ordr
 
 ## État au 2026-12-15
 
-Les quatre constats du sprint 16 (AUD-QUA-22, AUD-QUA-23, AUD-QUA-24, AUD-TST-19) sont passés à « Fermé » dans `findings.json` et `findings.md`, sur décision du propriétaire, au vu de la PR #886 et de ses gates rejoués sur `d2f47e65`. Cette fermeture est celle du mainteneur : la prochaine vérification de l'auditeur la confirme ou la rouvre. La vérification du même jour (`versions/2026-12-15/`, commit `911d4f19c`) ouvre cinq constats Faibles, regroupés au sprint 18 (section « Sprint 18 »).
+Les quatre constats du sprint 16 (AUD-QUA-22, AUD-QUA-23, AUD-QUA-24, AUD-TST-19) sont passés à « Fermé » dans `findings.json` et `findings.md`, sur décision du propriétaire, au vu de la PR #886 et de ses gates rejoués sur `d2f47e65`. Cette fermeture est celle du mainteneur : la prochaine vérification de l'auditeur la confirme ou la rouvre. La vérification du même jour ([`versions/2026-12-15/etat.md`](versions/2026-12-15/etat.md), PR #900) ouvre cinq constats Faibles, regroupés au sprint 18 (section « Sprint 18 »).
 
 ## État au 2026-12-14
 
@@ -433,7 +433,7 @@ AUD-QUA-17 n'appelle aucune correction : les trois inexactitudes de `java-api.md
 
 ## Sprint 18 — Reprises de la vérification du 15/12 (spécifié le 2026-12-15, non implémenté)
 
-Cinq constats Faibles, sans prérequis d'un sprint antérieur, relus au HEAD `48c3a4484` et traités par quatre changements. Leurs sources (`sprints.md`, `findings.json`, `versions/2026-12-15/`) viennent du commit `911d4f19c` de la branche `docs/versionner-la-verification-du-15-12`, absent d'`origin/main` : la PR de spécification se fusionne après ce commit.
+Cinq constats Faibles, sans prérequis d'un sprint antérieur, relus au HEAD `48c3a4484` et traités par quatre changements. Leurs sources sont [`sprints.md`](sprints.md), [`findings.json`](findings.json) et la vérification figée [`versions/2026-12-15/`](versions/2026-12-15/etat.md) (PR #900).
 
 | Constat | Changement OpenSpec | Statut | Écart constaté à l'analyse |
 |---|---|---|---|
