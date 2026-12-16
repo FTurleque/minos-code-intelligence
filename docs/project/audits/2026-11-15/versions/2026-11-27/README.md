@@ -18,3 +18,4 @@ Vérification sur `main` au commit `4f4cac81`. Ce dossier est l'état figé de c
 - [`findings.md`](findings.md) : constats
 - [`sprints.md`](sprints.md) : sprints
 - [`sprints-meta.json`](sprints-meta.json) : sprints (données)
+- [`tableau-de-bord.html`](tableau-de-bord.html) : tableau de bord, page autonome à ouvrir dans un navigateur
