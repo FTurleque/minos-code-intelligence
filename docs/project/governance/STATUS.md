@@ -288,7 +288,7 @@ Les replays M15/M28 historiques sont isolés dans `.github/workflows/historical-
 
 ### Docker
 
-Le runtime Docker peut démarrer **pgAdmin** pour inspecter son PostgreSQL géré ([guide](../../user/inspecter-postgresql-avec-pgadmin.md)) : service optionnel (profil `pgadmin`) publié sur `127.0.0.1` seulement, rôle `minos_inspect` limité à `SELECT` sur une liste fermée de tables et de colonnes, actions `EnablePgAdmin`, `StopPgAdmin`, `RemovePgAdmin`. Qualifié le 2026-11-13 sur Docker Desktop (Windows, Docker 29.9.4, pgAdmin 9.19.0) : activation, arrêt et retrait rejoués sur un runtime jetable, droits du rôle testés contre PostgreSQL réel (`PostgresInspectionRoleTest`). Limites : hôte Windows et PostgreSQL géré seulement ; les actions n'ont pas été rejouées sur une installation faite par l'installateur.
+Le runtime Docker peut démarrer **pgAdmin** pour inspecter son PostgreSQL géré ([guide](../../user/inspecter-postgresql-avec-pgadmin.md)) : service optionnel (profil `pgadmin`) publié sur `127.0.0.1` seulement, rôle `minos_inspect` limité à `SELECT` sur une liste fermée de tables et de colonnes, actions `EnablePgAdmin`, `StopPgAdmin`, `RemovePgAdmin`. Qualifié le 2026-11-13 sur Docker Desktop (Windows, Docker 29.9.3, pgAdmin 9.19.0) : activation, arrêt et retrait rejoués sur un runtime jetable, droits du rôle testés contre PostgreSQL réel (`PostgresInspectionRoleTest`). Limites : hôte Windows et PostgreSQL géré seulement ; les actions n'ont pas été rejouées sur une installation faite par l'installateur.
 
 `.github/workflows/docker-release-validation.yml` qualifie à chaque candidat l'image provider-complete Linux/amd64 exacte.
 

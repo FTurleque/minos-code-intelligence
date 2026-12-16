@@ -331,6 +331,29 @@ Relevé du 2026-12-06 : `marketplace.json` de chaque marketplace lu au commit é
 
 Ajouter un plugin suit la même relecture et ajoute une ligne à ce tableau et à `docs/developer/ai-configuration.md` : le gate refuse un plugin activé que l'une des deux pages ne nomme pas.
 
+## CLI OpenSpec
+
+Les skills `openspec-*` sont des instructions que la CLI `openspec` écrit sur le poste de chaque contributeur et que l'agent suit avec ses droits (AUD-SEC-20). Ils ne sont pas versionnés dans le dépôt : un skill personnel de même nom masquerait la copie du projet. La version de la CLI est donc ce que le dépôt fixe.
+
+- Paquet : [`@fission-ai/openspec`](https://www.npmjs.com/package/@fission-ai/openspec), Node 22.20 au moins.
+- Version de référence : celle de la commande d'installation ci-dessous, écrite aussi dans `.claude/rules/openspec.md`. `scripts/quality/check-agent-plugins.py` échoue quand les deux diffèrent ou ne sont pas exactes.
+
+```powershell
+npm install -g @fission-ai/openspec@2.4.1
+```
+
+```powershell
+openspec config profile
+```
+
+```powershell
+openspec init --tools claude --scope global
+```
+
+Le profil est `custom`, avec les douze flux `propose`, `explore`, `new`, `continue`, `apply`, `update`, `ff`, `sync`, `archive`, `bulk-archive`, `verify` et `onboard` (à vérifier par `openspec config list`). `openspec init` écrit les skills dans `~/.agents/skills` et les lie depuis `~/.claude/skills`. Le dépôt contrôle la version, pas le texte des skills installés ni la version réellement présente sur un poste : au début de session, le hook `.claude/hooks/session_start.py` signale une CLI d'une autre version.
+
+Monter de version : changer la version aux deux endroits par une PR, rejouer « Comparer au schéma officiel » (`docs/developer/openspec-detailed-uml.md`), puis relire ce que la mise à jour changerait dans les skills du poste (`openspec update --dry-run`).
+
 ## Frontière avec la CI
 
 Aucune modification de workflow GitHub Actions n'est incluse dans S5 en juillet 2026. L'épinglage immuable des actions, les checks distants et la branch protection restent dans M21-S2, explicitement en pause jusqu'en août.

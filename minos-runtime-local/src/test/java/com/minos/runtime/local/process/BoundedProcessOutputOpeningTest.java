@@ -1,6 +1,7 @@
 package com.minos.runtime.local.process;
 
 import com.minos.io.PrivateLocalStorage;
+import com.minos.testsupport.TestSymbolicLinks;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -14,7 +15,6 @@ import java.nio.file.Path;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
  * The diagnostic files of a provider run are created new and hardened (AUD-SEC-03): a name that reappears between the
@@ -64,14 +64,15 @@ class BoundedProcessOutputOpeningTest {
 
     @Test
     void aLinkWhichReappearedUnderTheNameIsNotFollowed(@TempDir Path run) throws Exception {
+        TestSymbolicLinks.requireSupport(run);
         Path stdout = run.resolve("provider.stdout.log");
         Path sentinel = Files.writeString(run.resolve("sentinel.txt"), "untouched", StandardCharsets.UTF_8);
 
         assertThrows(IOException.class, () -> BoundedProcessOutput.openTarget(stdout, () -> {
             try {
                 Files.createSymbolicLink(stdout, sentinel);
-            } catch (IOException | UnsupportedOperationException ignored) {
-                assumeTrue(false, "this platform/account cannot create symbolic links");
+            } catch (IOException failure) {
+                throw new IllegalStateException("the test could not swap in its symbolic link", failure);
             }
         }));
 

@@ -144,11 +144,11 @@ du schéma, modèle.
 ### Comparer au schéma officiel
 
 Le fork est une copie figée : `openspec update` ne touche jamais `openspec/schemas/`. Base du fork :
-`spec-driven` d'OpenSpec **1.14.3**, empreintes SHA-256 :
+`spec-driven` d'OpenSpec **2.4.1**, empreintes SHA-256 :
 
 | Fichier amont | SHA-256 |
 |---|---|
-| `schema.yaml` | `b6f28f305ab7f33b061949251bba82c79de66c82424cfed60582327db3f888f2` |
+| `schema.yaml` | `70ddfd2cd0d08a3f929f5cee7f5c45d9a7e67b9d1e7d878e5f231a0fe91e7aa3` |
 | `templates/design.md` | `6ccc87f5017fb190e69e8759dd4e20d5ac3320cc4dabf152708bf8f2aa5205f8` |
 | `templates/proposal.md` | `0dd70e35db5c696ba8ac3cc3a53e2d6561865c1e4e7d49db5a1eaa3e4a6ad86e` |
 | `templates/spec.md` | `1cccfb573f031c6352bed2a879b7035ff710bc909112fc23d10bdcfcdd8d4318` |

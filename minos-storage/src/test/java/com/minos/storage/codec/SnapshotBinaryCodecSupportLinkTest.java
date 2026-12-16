@@ -4,6 +4,7 @@ import com.minos.domain.Symbol;
 import com.minos.io.PrivateLocalStorage;
 import com.minos.store.CodeKnowledgeSnapshot;
 import com.minos.store.SymbolSnapshot;
+import com.minos.testsupport.TestSymbolicLinks;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -16,7 +17,6 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
  * The binary snapshot writers open their file through the private, link-free stream (AUD-SEC-03): a link standing in
@@ -25,13 +25,9 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
  */
 class SnapshotBinaryCodecSupportLinkTest {
 
-    private static Path linkTo(Path sentinel, Path link) throws IOException {
-        try {
-            return Files.createSymbolicLink(link, sentinel);
-        } catch (UnsupportedOperationException | IOException unsupported) {
-            assumeTrue(false, "this platform/account cannot create symbolic links");
-            return link;
-        }
+    private static Path linkTo(Path sentinel, Path link) {
+        TestSymbolicLinks.createOrSkip(link, sentinel);
+        return link;
     }
 
     @Test

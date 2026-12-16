@@ -4,6 +4,7 @@ import com.minos.storage.home.ProjectPathMappingStore;
 import com.minos.io.PrivateLocalStorage;
 import com.minos.domain.registry.ProjectPathMapping;
 import com.minos.registry.RegisteredProject;
+import com.minos.testsupport.TestSymbolicLinks;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -115,11 +116,7 @@ class LegacyRegistryBackupTest {
         Path outside = Files.writeString(temp.resolve("outside.properties"),
                 Files.readString(fixture.record()), StandardCharsets.UTF_8);
         Files.delete(fixture.record());
-        try {
-            Files.createSymbolicLink(fixture.record(), outside);
-        } catch (UnsupportedOperationException | IOException unsupported) {
-            org.junit.jupiter.api.Assumptions.assumeTrue(false, "this platform/account cannot create symbolic links");
-        }
+        TestSymbolicLinks.createOrSkip(fixture.record(), outside);
 
         // A linked entry is not read as a registry entry: nothing is copied from the link target.
         try {

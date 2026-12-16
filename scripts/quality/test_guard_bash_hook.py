@@ -107,6 +107,8 @@ SIGNING_TURNED_OFF = (
     "git rebase -x 'git -c commit.gpgsign=1 commit' -x 'git -c commit.gpgsign=00 commit' x",
     "git rebase -x 'git -c commit.gpgsign=$V commit' -x 'git -c commit.gpgsign=0k commit' x",
     "git rebase -x 'echo commit.gpgsign=commit.gpgsign=false' x",  # a value does not hide the next setting
+    # A closing brace and a backslash end a value.
+    "git rebase -x 'git -c commit.gpgsign=0} x' x", "git rebase -x 'git -c commit.gpgsign=0\\;x' x",
 )
 # The value or the key cannot be read, or git rejects the value; a section renamed to `commit` may carry the value.
 SIGNING_UNREADABLE = (
@@ -117,6 +119,7 @@ SIGNING_UNREADABLE = (
     "git --config-env=commit.gpgsign=V commit -m x", "git --config-env Commit.gpgsign=V pull",
     "git --config-env=commit.gpgsign=ON commit -m x",  # `ON` is the name of a variable, not a value
     "git rebase -x 'git -c commit.gpgsign=$V commit --amend' x", "git rebase -x 'git -c commit.gpgsign=abc commit' x",
+    "git rebase -x 'git -c commit.gpgsign=\\false commit' x",
 )
 # Signing turned on, read or left to the configuration in place; `-c` on a command that does not commit; plain text.
 SIGNING_KEPT = (
@@ -131,6 +134,7 @@ SIGNING_KEPT = (
     "git rebase -x 'git -c commit.gpgsign commit --amend' x",
     "git rebase -x 'git -c commit.gpgsign=\"yes\" commit --amend' x",
     "git rebase -x 'git config --get commit.gpgsign' x", "git commit -m 'refuser commit.gpgsign=0'",
+    "git rebase -x \"git -c commit.gpgsign='yes' commit\" x",
 )
 # Values given to git and to the guard: both read the same boolean, a value that git rejects is unreadable.
 BOOLEAN_VALUES = (

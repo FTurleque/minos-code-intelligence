@@ -6,7 +6,7 @@ import com.minos.orchestration.IndexerNegotiationResult.IndexerSelection;
 import com.minos.orchestration.IndexingRun.ExecutionCheckpoint;
 import com.minos.orchestration.IndexingRun.IndexerExecution;
 import com.minos.orchestration.IndexingResumePlanner.Outcome;
-import org.junit.jupiter.api.Assumptions;
+import com.minos.testsupport.TestSymbolicLinks;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -97,11 +97,7 @@ class IndexingResumePlannerTest {
         Path real = setup.validArtifact();
         Path link = real.resolveSibling("index.scip");
         Files.move(real, real.resolveSibling("real.scip"));
-        try {
-            Files.createSymbolicLink(link, real.resolveSibling("real.scip"));
-        } catch (IOException | UnsupportedOperationException | SecurityException unsupported) {
-            Assumptions.assumeTrue(false, "symbolic links are not creatable on this host");
-        }
+        TestSymbolicLinks.createOrSkip(link, real.resolveSibling("real.scip"));
         IndexingRun run = setup.interruptedRun(link, IndexingRun.Status.INTERRUPTED, IndexingRun.CURRENT_FORMAT_VERSION);
         setup.store.saveRun(run);
         setup.store.saveProjectState(setup.stateOffering(run.id()));

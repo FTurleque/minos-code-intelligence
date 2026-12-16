@@ -8,6 +8,7 @@ import com.minos.hosted.HostedTenantState;
 import com.minos.io.PrivateLocalStorage;
 import com.minos.testsupport.DerivedTenantKeys;
 import com.minos.testsupport.ParkedThreads;
+import com.minos.testsupport.TestSymbolicLinks;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -108,7 +109,7 @@ class FileHostedControlPlaneStoreLockTest {
         UUID tenant = UUID.randomUUID();
         Path outside = Files.writeString(root.resolve("outside.txt"), "outside");
         Path store = Files.createDirectories(root.resolve("store"));
-        Files.createSymbolicLink(store.resolve(tenant + ".lock"), outside);
+        TestSymbolicLinks.createOrSkip(store.resolve(tenant + ".lock"), outside);
         FileHostedControlPlaneStore hosted = store(store, Duration.ofSeconds(10));
 
         assertThrows(IOException.class, () -> hosted.create(state(tenant)));

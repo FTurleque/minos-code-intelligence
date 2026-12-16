@@ -202,28 +202,47 @@ class PostEditTest(HookCase):
         self.assertNotIn("en LF", self.notes(self.root, "scripts/a.ps1"))
 
 
+def path_without_cli() -> str:
+    """Le `PATH` de l'hôte, privé des dossiers qui portent `openspec`."""
+    names = ("openspec", "openspec.cmd", "openspec.exe", "openspec.bat")
+    folders = os.environ.get("PATH", "").split(os.pathsep)
+    return os.pathsep.join(folder for folder in folders
+                           if folder and not any((Path(folder) / name).is_file() for name in names))
+
+
 class SessionStartTest(HookCase):
     SUIVI = "docs/project/audits/2026-10-10/SUIVI.md"
-    FAKE = "import pathlib\nprint(pathlib.Path('changements.txt').read_text())\n"
+    # La doublure lit la version annoncée dans `version.txt`, à côté d'elle ; « echec » la fait sortir en erreur.
+    FAKE = ("import pathlib, sys\n"
+            "if '--version' not in sys.argv:\n"
+            "    print(pathlib.Path('changements.txt').read_text())\n"
+            "    sys.exit()\n"
+            "version = pathlib.Path(__file__).with_name('version.txt').read_text()\n"
+            "sys.exit(1) if version == 'echec' else print(version)\n")
+    SIGNAL = "CLI openspec"
 
     def setUp(self) -> None:
         super().setUp()
         for base, name, sprint in ((self.root, "principal", 1), (self.tree, "arbre", 2)):
             write(base, "changements.txt", f"changement-{name}  1/2 tasks\n")
             write(base, self.SUIVI, f"## Sprint {sprint} {name}\n")
+            write(base, ".claude/rules/openspec.md", "Outil : `openspec` 2.4.1 ; skills du poste.\n")
+        run_git(self.tree, "add", ".claude/rules/openspec.md")
         run_git(self.tree, "commit", "--allow-empty", "-m", "propre à l'arbre")
         self.shims = self.base / "outils"
         script = write(self.shims, "faux_openspec.py", self.FAKE)
+        write(self.shims, "version.txt", "2.4.1")
         if os.name == "nt":
             write(self.shims, "openspec.cmd", f'@"{sys.executable}" "{script}" %*\r\n')
         else:
             write(self.shims, "openspec", f'#!/bin/sh\nexec "{sys.executable}" "{script}" "$@"\n').chmod(0o755)
 
-    def context(self, cwd: Path | None) -> str:
+    def context(self, cwd: Path | None, path: str | None = None) -> str:
         event = {"hook_event_name": "SessionStart"}
         if cwd is not None:
             event["cwd"] = str(cwd)
-        path = str(self.shims) + os.pathsep + os.environ.get("PATH", "")
+        if path is None:
+            path = str(self.shims) + os.pathsep + os.environ.get("PATH", "")
         return self.run_hook("session_start.py", event, PATH=path)["additionalContext"]
 
     def head(self, directory: Path) -> str:
@@ -260,6 +279,25 @@ class SessionStartTest(HookCase):
     def test_an_older_audit_is_not_announced_for_a_newer_one_without_tracking(self) -> None:
         write(self.tree, "docs/project/audits/2026-11-15/README.md")
         self.assertNotIn("Audit en cours", self.context(self.tree))
+
+    def test_another_version_of_the_cli_is_reported_with_both_versions(self) -> None:
+        write(self.shims, "version.txt", "2.5.0")
+        text = self.context(self.tree)
+        self.assertIn(f"{self.SIGNAL} 2.5.0", text)
+        self.assertIn("2.4.1", text)
+
+    def test_the_reference_version_of_the_cli_is_not_reported(self) -> None:
+        self.assertNotIn(self.SIGNAL, self.context(self.tree))
+
+    def test_a_missing_failing_or_unreadable_cli_leaves_the_rest_of_the_context(self) -> None:
+        for label, version, path in (("absente", None, path_without_cli()), ("en echec", "echec", None),
+                                     ("illisible", "pas de version ici", None)):
+            with self.subTest(cli=label):
+                if version is not None:
+                    write(self.shims, "version.txt", version)
+                text = self.context(self.tree, path)
+                self.assertIn("Sprint 2 arbre", text)
+                self.assertNotIn(self.SIGNAL, text)
 
 
 if __name__ == "__main__":

@@ -5,6 +5,7 @@ import com.minos.orchestration.IndexingResumeTest.Fixture;
 import com.minos.orchestration.IndexingRuntimePorts.IndexerExecutor;
 import com.minos.orchestration.IndexingRuntimePorts.IndexingArtifact;
 import com.minos.orchestration.IndexingRuntimePorts.IndexingExecutionRequest;
+import com.minos.testsupport.TestSymbolicLinks;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -18,7 +19,6 @@ import java.util.function.BiFunction;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
  * Q5 (confinement) : le chemin d'artefact rendu par un exécuteur doit rester dans le répertoire de run
@@ -32,7 +32,6 @@ class IndexingArtifactConfinementTest {
     private static final Instant T0 = Instant.parse("2026-09-26T08:00:00Z");
     private static final String INDEX_FILE = "index.scip";
     private static final String SYMBOLIC_LINK = "symbolic link";
-    private static final String LINKS_UNAVAILABLE = "symbolic links are not available here";
     private static final String OUTSIDE_CONTENT = "scip:a file that is not in the run directory";
 
     @Test
@@ -49,7 +48,7 @@ class IndexingArtifactConfinementTest {
 
     @Test
     void anArtifactThatIsASymbolicLinkToAFileOutsideTheRunDirectoryIsRefused(@TempDir Path temp) throws Exception {
-        assumeTrue(symbolicLinksAvailable(temp), LINKS_UNAVAILABLE);
+        TestSymbolicLinks.requireSupport(temp);
         Fixture fixture = new Fixture(temp);
         Path outside = outsideArtifact(fixture);
         BiFunction<Path, IndexingExecutionRequest, Path> throughALeafLink = (runDirectory, request) ->
@@ -62,7 +61,7 @@ class IndexingArtifactConfinementTest {
 
     @Test
     void anArtifactUnderADirectoryLinkedOutsideTheRunDirectoryIsRefused(@TempDir Path temp) throws Exception {
-        assumeTrue(symbolicLinksAvailable(temp), LINKS_UNAVAILABLE);
+        TestSymbolicLinks.requireSupport(temp);
         Fixture fixture = new Fixture(temp);
         Path outside = outsideArtifact(fixture);
         BiFunction<Path, IndexingExecutionRequest, Path> throughAnAncestorLink = (runDirectory, request) ->
@@ -77,7 +76,7 @@ class IndexingArtifactConfinementTest {
     void anArtifactReplacedByALinkWhileLaterProvidersRanIsRefusedBeforeStaging(@TempDir Path temp) throws Exception {
         // V-L4-03: the first scope's artifact was confined when its provider returned; the provider of the second
         // scope then runs, and the directory of the first artifact is swapped for a link to a copy outside.
-        assumeTrue(symbolicLinksAvailable(temp), LINKS_UNAVAILABLE);
+        TestSymbolicLinks.requireSupport(temp);
         Fixture fixture = new Fixture(temp);
         Path outside = outsideArtifact(fixture);
         IndexerExecutor swapsTheFirstArtifactsDirectory = new Fixture.Executor(fixture, 99) {
@@ -199,17 +198,6 @@ class IndexingArtifactConfinementTest {
             return Files.createSymbolicLink(link, target);
         } catch (IOException failure) {
             throw new IllegalStateException("the test could not create its symbolic link", failure);
-        }
-    }
-
-    /** Sous Windows sans privilège, la création d'un lien échoue : les tests de lien sautent, ils n'échouent pas. */
-    private static boolean symbolicLinksAvailable(Path directory) {
-        try {
-            Path target = Files.createDirectories(directory.resolve("probe-target"));
-            Files.createSymbolicLink(directory.resolve("probe-link"), target);
-            return true;
-        } catch (IOException | UnsupportedOperationException unavailable) {
-            return false;
         }
     }
 }

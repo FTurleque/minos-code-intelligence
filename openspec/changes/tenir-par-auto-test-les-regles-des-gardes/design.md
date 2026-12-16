@@ -67,14 +67,16 @@ M06 excepté.
 
 | Exigence (capacité › titre) | Scénario | Conception | Tâche | Test ou preuve |
 |---|---|---|---|---|
-| controles-de-fusion › Le gate de couverture applique les deux planchers d'une classe | Lignes sous le plancher, branches au-dessus | D1 | 1.1 | à écrire |
-| idem | Branches sous le plancher, lignes au-dessus | D1 | 1.1 | scénario 24 ; nom de la classe à écrire |
-| garde-fous-d-agent › La mémoire d'agent versionnée ne porte que des leçons durables | Type écrit ailleurs ou deux fois | D2 | 2.1 | à écrire |
-| idem | Nom refusé dans un sous-dossier et type entre guillemets | D2 | 2.1 | à écrire |
-| idem | Texte avant l'en-tête | D2 | 2.1 | à écrire |
-| garde-fous-d-agent › Une configuration git qui désactive la signature des commits est refusée | Valeur délimitée par une accolade, un antislash ou une apostrophe | D3 | 3.1 | à écrire |
+| controles-de-fusion › Le gate de couverture applique les deux planchers d'une classe | Lignes sous le plancher, branches au-dessus | D1 | 1.1 | scénario 31 `class-lines` de `jacoco_gate_self_test.py` ; J1 et J2 tués |
+| idem | Branches sous le plancher, lignes au-dessus | D1 | 1.1 | scénario 24, nom de la classe vérifié |
+| garde-fous-d-agent › La mémoire d'agent versionnée ne porte que des leçons durables | Type écrit ailleurs ou deux fois | D2 | 2.1 | `scripts/quality/test_check_agent_memory.py` : `test_a_type_written_elsewhere_or_twice_is_refused` ; M08, M09 et M23 tués |
+| idem | Nom refusé dans un sous-dossier et type entre guillemets | D2 | 2.1 | `scripts/quality/test_check_agent_memory.py` : `test_a_file_named_after_a_project_in_a_sub_folder_is_refused`, `test_a_quoted_type_is_accepted` ; M04 et M22 tués |
+| idem | Texte avant l'en-tête | D2 | 2.1 | `scripts/quality/test_check_agent_memory.py` : `test_text_before_the_header_is_refused` |
+| garde-fous-d-agent › Une configuration git qui désactive la signature des commits est refusée | Valeur délimitée par une accolade, un antislash ou une apostrophe | D3 | 3.1 | tables `SIGNING_TURNED_OFF`, `SIGNING_UNREADABLE` et `SIGNING_KEPT` de `test_guard_bash_hook.py`, en Bash, en PowerShell et en CRLF ; G03, G04, G06 et G13 tués |
 
-Les scénarios repris sans changement gardent leurs preuves du dossier.
+Les scénarios repris sans changement gardent leurs preuves du dossier. Mutants rejoués sur une copie de `scripts/`,
+`.claude/` et `.github/`, chacun tué par le cas de sa ligne ; M06 est équivalent. Preuve manquante : les auto-tests
+sous Linux, rejoués par la CI.
 
 ## Questions ouvertes
 

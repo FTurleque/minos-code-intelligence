@@ -1,7 +1,7 @@
 package com.minos.adapter.scip.runtime.install;
 
 import com.minos.io.PrivateLocalStorage;
-import org.junit.jupiter.api.Assumptions;
+import com.minos.testsupport.TestSymbolicLinks;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -57,11 +57,7 @@ class ManagedRuntimeDirectoryPublicationTest {
     void aWorkingDirectoryWhichIsALinkIsRefused(@TempDir Path temporary) throws Exception {
         Path real = Files.createDirectories(temporary.resolve("real"));
         Path link = temporary.resolve("link");
-        try {
-            Files.createSymbolicLink(link, real.toAbsolutePath());
-        } catch (UnsupportedOperationException | SecurityException | IOException exception) {
-            Assumptions.abort("symbolic links are unavailable: " + exception.getClass().getSimpleName());
-        }
+        TestSymbolicLinks.createOrSkip(link, real.toAbsolutePath());
 
         assertThrows(IOException.class, () -> ManagedPolyglotScipRuntimeManager.newCommandLog(link));
 

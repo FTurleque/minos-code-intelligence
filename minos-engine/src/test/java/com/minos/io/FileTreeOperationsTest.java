@@ -1,5 +1,6 @@
 package com.minos.io;
 
+import com.minos.testsupport.TestSymbolicLinks;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -23,17 +24,13 @@ class FileTreeOperationsTest {
         Path target = Files.createDirectories(temporaryDirectory.resolve("target/nested"));
         Files.writeString(target.resolve("inside.txt"), "deleted");
         Path link = temporaryDirectory.resolve("target/outside-link");
-        try {
-            Files.createSymbolicLink(link, outside);
-        } catch (UnsupportedOperationException | IOException exception) {
-            link = null;
-        }
+        TestSymbolicLinks.createOrSkip(link, outside);
 
         FileTreeOperations.deleteRecursively(temporaryDirectory.resolve("target"));
 
         assertFalse(Files.exists(temporaryDirectory.resolve("target")));
         assertTrue(Files.isRegularFile(evidence));
-        if (link != null) assertFalse(Files.exists(link));
+        assertFalse(Files.exists(link));
     }
 
     @Test

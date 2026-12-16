@@ -1,5 +1,6 @@
 package com.minos.program.analysis;
 
+import com.minos.testsupport.TestSymbolicLinks;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -11,7 +12,6 @@ import java.nio.file.Path;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
  * The security rule set the analysis reads and the file its fingerprint covers must be the same file.
@@ -34,8 +34,7 @@ class JavaSecurityConfigConfinementTest {
         Files.writeString(target, "sources=a\nsinks=b\n", StandardCharsets.UTF_8);
         Path config = root.resolve(JavaSourceProgramGraphProvider.SECURITY_CONFIG);
         Files.createDirectories(config.getParent());
-        assumeTrue(canCreateSymbolicLinks(root), "this platform/account cannot create symbolic links");
-        Files.createSymbolicLink(config, target);
+        TestSymbolicLinks.createOrSkip(config, target);
 
         IOException failure = assertThrows(IOException.class, () -> JavaSourceWorkspace.securityConfig(root));
 
@@ -60,21 +59,5 @@ class JavaSecurityConfigConfinementTest {
     @Test
     void anAbsentSecurityConfigStaysAbsent(@TempDir Path root) throws IOException {
         assertTrue(JavaSourceWorkspace.securityConfig(root).isEmpty());
-    }
-
-    private static boolean canCreateSymbolicLinks(Path root) {
-        Path probe = root.resolve("minos-symlink-probe");
-        try {
-            Files.createSymbolicLink(probe, root);
-            return true;
-        } catch (IOException | UnsupportedOperationException unsupported) {
-            return false;
-        } finally {
-            try {
-                Files.deleteIfExists(probe);
-            } catch (IOException ignored) {
-                // Probe cleanup failure must not mask the capability answer.
-            }
-        }
     }
 }

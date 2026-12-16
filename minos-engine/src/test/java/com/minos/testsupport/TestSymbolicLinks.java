@@ -23,9 +23,32 @@ public final class TestSymbolicLinks {
         createOrSkip(link, target, System.getProperty("os.name", ""), Files::createSymbolicLink);
     }
 
+    /**
+     * For a test whose link is created by the code under test, or by another thread: skips or fails here, with the rule
+     * of {@link #createOrSkip(Path, Path)}, before that code runs. The probe link is removed.
+     */
+    public static void requireSupport(Path directory) {
+        requireSupport(directory, System.getProperty("os.name", ""), Files::createSymbolicLink);
+    }
+
     /** The system call, replaceable so that both refusals are tested on any host. */
     interface LinkCreation {
         void create(Path link, Path target) throws IOException;
+    }
+
+    static void requireSupport(Path directory, String osName, LinkCreation creation) {
+        try {
+            Path probe = Files.createTempDirectory(directory, "link-support");
+            Path link = probe.resolve("link");
+            try {
+                createOrSkip(link, probe, osName, creation);
+            } finally {
+                Files.deleteIfExists(link);
+                Files.delete(probe);
+            }
+        } catch (IOException fixtureError) {
+            throw new UncheckedIOException("the test could not check symbolic-link support", fixtureError);
+        }
     }
 
     static void createOrSkip(Path link, Path target, String osName, LinkCreation creation) {

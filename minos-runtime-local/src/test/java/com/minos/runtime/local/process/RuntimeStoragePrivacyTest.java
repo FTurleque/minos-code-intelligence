@@ -8,6 +8,7 @@ import com.minos.orchestration.IndexerNegotiationResult.IndexerSelection;
 import com.minos.orchestration.IndexerQualification;
 import com.minos.orchestration.IndexingMode;
 import com.minos.orchestration.IndexingRuntimePorts.IndexingExecutionRequest;
+import com.minos.testsupport.TestSymbolicLinks;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -53,7 +54,7 @@ class RuntimeStoragePrivacyTest {
     void aDiagnosticOutputNeverFollowsALinkPlacedAtItsName(@TempDir Path temp) throws Exception {
         Path outside = Files.writeString(temp.resolve("outside.txt"), "untouched", StandardCharsets.UTF_8);
         Path target = temp.resolve("provider.stderr.log");
-        Files.createSymbolicLink(target, outside);
+        TestSymbolicLinks.createOrSkip(target, outside);
 
         try (OutputStream output = BoundedProcessOutput.openTarget(target)) {
             output.write('x');

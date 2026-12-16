@@ -2,6 +2,7 @@ package com.minos.adapter.scip.ingestion;
 
 import com.minos.orchestration.ScipSymbolSnapshotRequest;
 import com.minos.storage.local.store.FileSymbolSnapshotStore;
+import com.minos.testsupport.TestSymbolicLinks;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.scip_code.scip.Index;
@@ -21,7 +22,6 @@ import java.util.stream.Stream;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
  * An artifact a provider wrote is opened through the confined channel and the frozen copy is written through the private
@@ -46,8 +46,8 @@ class ScipArtifactOpeningTest {
             Files.delete(file);
             Files.createSymbolicLink(file, sentinel);
             swapped.set(true);
-        } catch (IOException | UnsupportedOperationException unsupported) {
-            assumeTrue(false, "this platform/account cannot create symbolic links");
+        } catch (IOException failure) {
+            throw new IllegalStateException("the test could not swap in its symbolic link", failure);
         }
     }
 
@@ -55,6 +55,7 @@ class ScipArtifactOpeningTest {
 
     @Test
     void anIndexReplacedByALinkBetweenTheCheckAndTheOpenIsRefused(@TempDir Path temp) throws Exception {
+        TestSymbolicLinks.requireSupport(temp);
         Path file = indexFile(temp);
         Path sentinel = Files.writeString(temp.resolve("sentinel.txt"), "untouched", StandardCharsets.UTF_8);
         AtomicBoolean swapped = new AtomicBoolean();
@@ -116,6 +117,7 @@ class ScipArtifactOpeningTest {
     @Test
     void aSourceReplacedByALinkBetweenTheCheckAndTheOpenIsRefusedAndNothingIsLeftFrozen(@TempDir Path temp)
             throws Exception {
+        TestSymbolicLinks.requireSupport(temp);
         Path file = indexFile(temp);
         Path sentinel = Files.writeString(temp.resolve("sentinel.txt"), "untouched", StandardCharsets.UTF_8);
         Path scratch = temp.resolve("scratch");
@@ -135,6 +137,7 @@ class ScipArtifactOpeningTest {
 
     @Test
     void aFrozenFileReplacedByALinkBeforeTheWriteIsRefusedAndTheTargetIsIntact(@TempDir Path temp) throws Exception {
+        TestSymbolicLinks.requireSupport(temp);
         Path file = indexFile(temp);
         Path sentinel = Files.writeString(temp.resolve("sentinel.txt"), "untouched", StandardCharsets.UTF_8);
         Path scratch = temp.resolve("scratch");

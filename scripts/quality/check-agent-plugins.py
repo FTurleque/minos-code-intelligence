@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Fail when a Claude Code plugin marketplace or plugin declared by .claude/settings.json is not pinned (AUD-SEC-17).
+"""Fail when a Claude Code plugin marketplace or plugin declared by .claude/settings.json is not pinned (AUD-SEC-17),
+or when the reference version of the OpenSpec CLI is not one exact version (AUD-SEC-20).
 
 Agent plugins (skills, agents, commands, hooks, MCP servers) run with the rights of whoever opens the repository and
 trusts the folder. A marketplace that follows a branch changes the code they load without a pull request of this
@@ -19,11 +20,15 @@ Rules:
    no second list in this gate.
 5. The gate and its self-test are steps of the `invariants` job of `.github/workflows/pr-ci.yml`, with no `if:`
    (`gate_cli.find_ci_wiring_violations`).
+6. The section « CLI OpenSpec » of `docs/developer/supply-chain.md` writes `@fission-ai/openspec@X.Y.Z`, and
+   `.claude/rules/openspec.md` writes `` `openspec` X.Y.Z ``: every version written is exact and all of them are equal.
+   A missing page, section or rule, or one that writes no version, fails.
 
 What this gate does not prove: that the pinned commit exists or was reviewed (the review goes with each pull request
 that changes a `ref`), that a plugin entry of a marketplace with its own remote source is pinned (read in the
-marketplace file at the pinned commit, not here), and anything about plugins a contributor installs outside the
-repository or about a shell write to `.claude/settings.json`.
+marketplace file at the pinned commit, not here), anything about plugins a contributor installs outside the
+repository or about a shell write to `.claude/settings.json`, and the version of the OpenSpec CLI installed on a
+workstation or the text of the skills it writes there (`.claude/hooks/session_start.py` warns about the version).
 
 `--root` points the gate at another tree (default: this repository).
 Self-test: scripts/quality/test_check_agent_plugins.py.
@@ -45,6 +50,13 @@ SETTINGS = ".claude/settings.json"
 DOCUMENTATION_PAGES = ("docs/developer/ai-configuration.md", "docs/developer/supply-chain.md")
 PINNABLE_SOURCE_TYPES = frozenset({"github", "git"})
 FULL_COMMIT_SHA = re.compile(r"[0-9a-f]{40}")
+OPENSPEC_RULE = ".claude/rules/openspec.md"
+OPENSPEC_PAGE = DOCUMENTATION_PAGES[1]
+OPENSPEC_SECTION = "CLI OpenSpec"
+HEADING = re.compile(r"(?P<marks>#{1,6})\s+(?P<title>.*)")
+OPENSPEC_PACKAGE_SPEC = re.compile(r"@fission-ai/openspec@(?P<spec>[^\s`\"'),;]+)")
+OPENSPEC_RULE_SPEC = re.compile(r"`openspec`\s+(?P<spec>[\^~<>=v]*\d[\w.*+-]*|latest\b)")
+EXACT_VERSION = re.compile(r"\d+\.\d+\.\d+")
 PLUGIN_KEY = re.compile(r"^(?P<plugin>[^@\s]+)@(?P<marketplace>[^@\s]+)$")
 CI_STEPS = ("scripts/quality/check-agent-plugins.py", "scripts/quality/test_check_agent_plugins.py")
 
@@ -124,8 +136,58 @@ def check_plugins(root: Path, marketplaces: dict, plugins: dict) -> tuple[list[s
     return failures, documented
 
 
+def section_of(text: str, title: str) -> str | None:
+    """The lines under the heading that holds ``title``, up to the next heading of its level or above; a `#` line
+    inside a code block is no heading. None without such a heading."""
+    collected: list[str] = []
+    level = 0
+    fenced = False
+    for line in text.splitlines():
+        fenced ^= line.lstrip().startswith("```")
+        heading = None if fenced else HEADING.fullmatch(line)
+        if heading and level and len(heading["marks"]) <= level:
+            break
+        if level:
+            collected.append(line)
+        elif heading and title in heading["title"]:
+            level = len(heading["marks"])
+    return "\n".join(collected) if level else None
+
+
+def openspec_versions(root: Path, relative: str, pattern: re.Pattern[str], section: str | None,
+                      expected: str) -> tuple[list[str], set[str]]:
+    """(failures, exact versions) of the CLI written by ``pattern`` in a page, or in one of its sections."""
+    path = root / relative
+    if not path.is_file():
+        return [f"{relative} not found: it must write the reference version of the OpenSpec CLI"], set()
+    text = path.read_text(encoding="utf-8")
+    if section is not None:
+        text = section_of(text, section)
+        if text is None:
+            return [f"{relative} has no section « {section} »"], set()
+    specs = {match["spec"].rstrip(".") for match in pattern.finditer(text)}
+    if not specs:
+        return [f"{relative} writes no version of the OpenSpec CLI (expected {expected})"], set()
+    inexact = sorted(spec for spec in specs if not EXACT_VERSION.fullmatch(spec))
+    failures = [f"{relative} writes `{spec}` for the OpenSpec CLI: an exact version X.Y.Z is required"
+                for spec in inexact]
+    return failures, specs - set(inexact)
+
+
+def check_openspec_version(root: Path) -> list[str]:
+    """Rule 6."""
+    page_failures, page = openspec_versions(root, OPENSPEC_PAGE, OPENSPEC_PACKAGE_SPEC, OPENSPEC_SECTION,
+                                            "`@fission-ai/openspec@X.Y.Z`")
+    rule_failures, rule = openspec_versions(root, OPENSPEC_RULE, OPENSPEC_RULE_SPEC, None, "`openspec` X.Y.Z")
+    failures = page_failures + rule_failures
+    if page and rule and len(page | rule) > 1:
+        failures.append(f"{OPENSPEC_PAGE} writes the OpenSpec CLI {', '.join(sorted(page))} and {OPENSPEC_RULE} writes "
+                        f"{', '.join(sorted(rule))}: they must write the same single version")
+    return failures
+
+
 def check(root: Path) -> tuple[list[str], int, int]:
-    failures = gate_cli.find_ci_wiring_violations(root, CI_STEPS)
+    failures = gate_cli.find_ci_wiring_violations(root, CI_STEPS) + check_openspec_version(root)
     settings, unreadable = read_settings(root)
     if settings is None:
         return failures + unreadable, 0, 0

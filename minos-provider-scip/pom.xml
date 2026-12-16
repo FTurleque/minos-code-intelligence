@@ -25,6 +25,14 @@
             <version>${project.version}</version>
         </dependency>
         <dependency>
+            <!-- TestSymbolicLinks (com.minos.testsupport), one copy for the tests of every module; test scope only -->
+            <groupId>com.minos</groupId>
+            <artifactId>minos-engine</artifactId>
+            <version>${project.version}</version>
+            <type>test-jar</type>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
             <groupId>com.minos</groupId>
             <artifactId>minos-storage</artifactId>
             <version>${project.version}</version>

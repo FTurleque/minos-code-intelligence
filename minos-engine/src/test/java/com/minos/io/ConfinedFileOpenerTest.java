@@ -1,5 +1,6 @@
 package com.minos.io;
 
+import com.minos.testsupport.TestSymbolicLinks;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -18,7 +19,6 @@ import java.util.concurrent.atomic.AtomicReference;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
  * Adversarial coverage for the confinement guarantee itself.
@@ -49,7 +49,7 @@ class ConfinedFileOpenerTest {
             Path file = root.resolve("src/Main.java");
             Files.createDirectories(file.getParent());
             Files.writeString(file, "class Main {}", StandardCharsets.UTF_8);
-            assumeTrue(canCreateSymbolicLinks(root), "this platform/account cannot create symbolic links");
+            TestSymbolicLinks.requireSupport(root);
 
             Runnable beforeOpen = () -> {
                 try {
@@ -76,7 +76,7 @@ class ConfinedFileOpenerTest {
         Files.createDirectories(file.getParent());
         Files.writeString(file, "class Main {}", StandardCharsets.UTF_8);
         Files.writeString(inside, "class Other {}", StandardCharsets.UTF_8);
-        assumeTrue(canCreateSymbolicLinks(root), "this platform/account cannot create symbolic links");
+        TestSymbolicLinks.requireSupport(root);
 
         Runnable beforeOpen = () -> {
             try {
@@ -137,8 +137,7 @@ class ConfinedFileOpenerTest {
                 Files.createTempFile("minos-confined-escape-", ".txt"), "SECRET", StandardCharsets.UTF_8);
         try {
             Files.createDirectories(root.resolve("src"));
-            assumeTrue(canCreateSymbolicLinks(root), "this platform/account cannot create symbolic links");
-            Files.createSymbolicLink(root.resolve("src/Escape.java"), outside);
+            TestSymbolicLinks.createOrSkip(root.resolve("src/Escape.java"), outside);
 
             assertThrows(ConfinedFileOpener.ConfinementException.class,
                     () -> read(root, Path.of("src", "Escape.java")));
@@ -152,8 +151,7 @@ class ConfinedFileOpenerTest {
         Path outsideDirectory = Files.createTempDirectory("minos-confined-outside-dir-");
         try {
             Files.writeString(outsideDirectory.resolve("Main.java"), "SECRET", StandardCharsets.UTF_8);
-            assumeTrue(canCreateSymbolicLinks(root), "this platform/account cannot create symbolic links");
-            Files.createSymbolicLink(root.resolve("src"), outsideDirectory);
+            TestSymbolicLinks.createOrSkip(root.resolve("src"), outsideDirectory);
 
             assertThrows(ConfinedFileOpener.ConfinementException.class,
                     () -> read(root, Path.of("src", "Main.java")),
@@ -209,7 +207,7 @@ class ConfinedFileOpenerTest {
             Path file = root.resolve("src/Main.java");
             Files.createDirectories(file.getParent());
             Files.writeString(file, "class Main {}", StandardCharsets.UTF_8);
-            assumeTrue(canCreateSymbolicLinks(root), "this platform/account cannot create symbolic links");
+            TestSymbolicLinks.requireSupport(root);
 
             CountDownLatch atSeam = new CountDownLatch(1);
             CountDownLatch replaced = new CountDownLatch(1);
@@ -254,23 +252,6 @@ class ConfinedFileOpenerTest {
             ByteBuffer buffer = ByteBuffer.allocate(4096);
             int read = channel.read(buffer);
             return read <= 0 ? "" : new String(buffer.array(), 0, read, StandardCharsets.UTF_8);
-        }
-    }
-
-    /** Windows only allows symlink creation for privileged or developer-mode accounts. */
-    private static boolean canCreateSymbolicLinks(Path root) {
-        Path probe = root.resolve("minos-symlink-probe");
-        try {
-            Files.createSymbolicLink(probe, root);
-            return true;
-        } catch (IOException | UnsupportedOperationException unsupported) {
-            return false;
-        } finally {
-            try {
-                Files.deleteIfExists(probe);
-            } catch (IOException ignored) {
-                // Probe cleanup failure must not mask the capability answer.
-            }
         }
     }
 }

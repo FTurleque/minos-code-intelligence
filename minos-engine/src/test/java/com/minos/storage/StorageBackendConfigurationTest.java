@@ -1,5 +1,6 @@
 package com.minos.storage;
 
+import com.minos.testsupport.TestSymbolicLinks;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
@@ -13,7 +14,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 class StorageBackendConfigurationTest {
     private static final String MANAGED_LOOPBACK_URL = "jdbc:postgresql://127.0.0.1:5432/minos";
@@ -263,12 +263,7 @@ class StorageBackendConfigurationTest {
         Path outside = parent.resolve("outside.password");
         Files.writeString(outside, "outside-secret\n");
         Path link = secretDirectory.resolve("postgres.password");
-        try {
-            Files.createSymbolicLink(link, outside);
-        } catch (UnsupportedOperationException | IOException | SecurityException exception) {
-            assumeTrue(false, "symbolic links are unavailable on this runner: " + exception.getMessage());
-            return;
-        }
+        TestSymbolicLinks.createOrSkip(link, outside);
         Properties file = postgresPasswordFile("secrets/postgres.password");
         MinosRuntimeSettings settings = MinosRuntimeSettings.testing(home, file, Map.of(), new Properties());
 
@@ -285,12 +280,7 @@ class StorageBackendConfigurationTest {
         Path physicalSecretDirectory = Files.createDirectories(home.resolve("physical-secrets"));
         Files.writeString(physicalSecretDirectory.resolve("postgres.password"), "inside-secret\n");
         Path linkedDirectory = home.resolve("secrets");
-        try {
-            Files.createSymbolicLink(linkedDirectory, physicalSecretDirectory);
-        } catch (UnsupportedOperationException | IOException | SecurityException exception) {
-            assumeTrue(false, "symbolic links are unavailable on this runner: " + exception.getMessage());
-            return;
-        }
+        TestSymbolicLinks.createOrSkip(linkedDirectory, physicalSecretDirectory);
         Properties file = postgresPasswordFile("secrets/postgres.password");
         MinosRuntimeSettings settings = MinosRuntimeSettings.testing(home, file, Map.of(), new Properties());
 

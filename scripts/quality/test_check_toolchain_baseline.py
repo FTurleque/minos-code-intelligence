@@ -402,6 +402,62 @@ class MavenMentionTest(unittest.TestCase):
         self.assertGreaterEqual(compared, 1, "docker-runtime.md names the Maven of the image")
 
 
+class GradleMentionTest(unittest.TestCase):
+    """Rule 2, on the current documents: a Gradle version written after the word Gradle is the wrapper's."""
+
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.root = Path(directory.name)
+        self.write(gate.WRAPPER, wrapper("9.9.4"))
+        for relative in gate.MAVEN_DOCUMENTS:
+            self.write(relative, "# Page\n\nNo version here.\n")
+
+    def write(self, relative: str, content: str) -> None:
+        path = self.root / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content, encoding="utf-8")
+
+    def mentions(self) -> list[str]:
+        """What the whole gate says of the Gradle versions written in the current documents."""
+        listed = tuple(f"{relative}:" for relative in gate.MAVEN_DOCUMENTS)
+        return [failure for failure in gate.check(self.root)[0]
+                if failure.startswith(listed) and " states Gradle " in failure]
+
+    def expected(self, line: int, stated: str) -> str:
+        return (f"{gate.STATUS}:{line} states Gradle {stated}; the wrapper of {gate.WRAPPER} is 9.9.4: write Gradle 9.9.4 "
+                "or refer to that file")
+
+    def test_a_stale_version_is_refused_with_its_line(self):
+        # (text, line of the number, version stated)
+        stale = (("Docker 29 with Gradle 9.9.3.\n", 3, "9.9.3"), ("Gradle **9.9.3** builds it.\n", 3, "9.9.3"),
+                 ("Gradle `9.9.3` builds it.\n", 3, "9.9.3"), ("built by gradle 9.9.3\n", 3, "9.9.3"),
+                 ("Gradle 9.9 builds it.\n", 3, "9.9"), ("built by Gradle\n9.9.3 today\n", 4, "9.9.3"))
+        for text, line, stated in stale:
+            with self.subTest(text=text):
+                self.write(gate.STATUS, f"# Status\n\n{text}")
+                self.assertEqual([self.expected(line, stated)], self.mentions())
+
+    def test_the_version_of_the_wrapper_is_accepted_in_the_same_writings(self):
+        for text in ("Docker 29 with Gradle 9.9.4.\n", "Gradle **9.9.4** builds it.\n", "Gradle `9.9.4` builds it.\n",
+                     "built by gradle 9.9.4\n", "built by Gradle\n9.9.4 today\n"):
+            with self.subTest(text=text):
+                self.write(gate.STATUS, f"# Status\n\n{text}")
+                self.assertEqual([], self.mentions())
+
+    def test_the_version_of_another_tool_is_not_read(self):
+        for text in ("Gradle / IntelliJ Platform 2026.1\n", "Gradle, Java 21\n", "IntelliJ Platform Gradle Plugin 2.6.0\n",
+                     "(`build.gradle.kts`) et `gson-2.14.0.jar`\n", "Gradle:\n\n9.9.3 is a number of its own\n"):
+            with self.subTest(text=text):
+                self.write(gate.STATUS, f"# Status\n\n{text}")
+                self.assertEqual([], self.mentions())
+
+    def test_a_missing_document_is_refused(self):
+        (self.root / gate.CODE_AUDIT).unlink()
+        self.assertIn(f"{gate.CODE_AUDIT} is missing: the Gradle versions it states cannot be checked",
+                      gate.check(self.root)[0])
+
+
 class TemurinMentionTest(unittest.TestCase):
     """Rule 15: a Temurin major written in a current document is the Java baseline of the product."""
 

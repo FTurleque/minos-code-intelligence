@@ -78,11 +78,11 @@ table est par exigence.
 
 | Exigence (capacité › titre) | Scénario | Conception | Tâche | Test ou preuve |
 |---|---|---|---|---|
-| socle-d-execution › Les versions de Gradle écrites… | Version périmée dans l'état du produit | D1 | 1.1, 1.2 | à écrire |
-| socle-d-execution › Les versions de Gradle écrites… | Autres écritures de la version | D1 | 1.1, 1.2 | à écrire |
-| socle-d-execution › Les versions de Gradle écrites… | Version d'un autre outil | D1 | 1.1, 1.2 | à écrire |
-| socle-d-execution › Les versions de Gradle écrites… | Dépôt après correction | D2, D3, D4 | 1.3 | à écrire |
-| persistance-snapshots › L'attente d'un verrou de mutation est prouvée par un signal observé | (dossier seul) | D5 | 2.1 | à écrire |
+| socle-d-execution › Les versions de Gradle écrites… | Version périmée dans l'état du produit | D1 | 1.1, 1.2 | `scripts/quality/test_check_toolchain_baseline.py#GradleMentionTest` : `test_a_stale_version_is_refused_with_its_line` |
+| socle-d-execution › Les versions de Gradle écrites… | Autres écritures de la version | D1 | 1.1, 1.2 | `scripts/quality/test_check_toolchain_baseline.py#GradleMentionTest` : `test_a_stale_version_is_refused_with_its_line`, `test_the_version_of_the_wrapper_is_accepted_in_the_same_writings`, `test_a_missing_document_is_refused` |
+| socle-d-execution › Les versions de Gradle écrites… | Version d'un autre outil | D1 | 1.1, 1.2 | `scripts/quality/test_check_toolchain_baseline.py#GradleMentionTest` : `test_the_version_of_another_tool_is_not_read` |
+| socle-d-execution › Les versions de Gradle écrites… | Dépôt après correction | D2, D3, D4 | 1.3 | `python scripts/quality/check-toolchain-baseline.py` rend 0 sur le dépôt ; `git grep -nE "9\.9\.[0-9]" -- docs/developer .claude/skills` ne rend que `TOOLCHAIN_POLICY.md` |
+| persistance-snapshots › L'attente d'un verrou de mutation est prouvée par un signal observé | (dossier seul) | D5 | 2.1 | ligne du dossier `persistance-snapshots` ; chaque méthode citée trouvée par `git grep` ; les tests Java cités sont exécutés par la CI |
 
 ## Questions ouvertes
 

@@ -27,6 +27,27 @@ def active_changes(tree: Path) -> str:
     return "; ".join(lines[:8])
 
 
+def version_gap(tree: Path) -> str:
+    """Le signalement d'une CLI `openspec` d'une autre version que celle de la règle, ou "".
+
+    Une règle absente ou sans version, une CLI absente, en échec ou à la sortie illisible ne disent rien.
+    """
+    openspec = shutil.which("openspec")
+    if not openspec:
+        return ""
+    try:
+        rule = (tree / ".claude" / "rules" / "openspec.md").read_text(encoding="utf-8")
+        out = subprocess.run([openspec, "--version"], cwd=tree, capture_output=True, text=True, timeout=5, check=False)
+    except Exception:
+        return ""
+    expected = re.search(r"`openspec` (\d+\.\d+\.\d+)", rule)
+    installed = re.search(r"^\s*(\d+\.\d+\.\d+)\s*$", out.stdout, re.MULTILINE)
+    if out.returncode or not expected or not installed or installed[1] == expected[1]:
+        return ""
+    return (f"CLI openspec {installed[1]} sur ce poste, {expected[1]} attendue "
+            "(docs/developer/supply-chain.md, « CLI OpenSpec »).")
+
+
 def audit_progress(tree: Path) -> str:
     """La dernière section de sprint du suivi de l'audit en cours, ou "".
 
@@ -55,6 +76,9 @@ def main() -> None:
     changes = active_changes(tree)
     if changes:
         parts.append(f"Changements OpenSpec actifs : {changes}.")
+    gap = version_gap(tree)
+    if gap:
+        parts.append(gap)
     audit = audit_progress(tree)
     if audit:
         parts.append(audit)

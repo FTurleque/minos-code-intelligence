@@ -2,6 +2,7 @@ package com.minos.context;
 
 import com.minos.domain.PositionEncoding;
 import com.minos.domain.SymbolLocation;
+import com.minos.testsupport.TestSymbolicLinks;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -13,7 +14,6 @@ import java.nio.file.Path;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
  * The reader must serve bytes from the object it validated, not from whatever the pathname resolves
@@ -36,8 +36,7 @@ class LocalSourceReaderConfinementTest {
             throws IOException {
         Files.writeString(outside.resolve("secret.txt"), "SECRET", StandardCharsets.UTF_8);
         Files.createDirectories(root.resolve("src"));
-        assumeTrue(canCreateSymbolicLinks(root), "this platform/account cannot create symbolic links");
-        Files.createSymbolicLink(root.resolve("src/Main.java"), outside.resolve("secret.txt"));
+        TestSymbolicLinks.createOrSkip(root.resolve("src/Main.java"), outside.resolve("secret.txt"));
         LocalSourceReader reader = new LocalSourceReader(root);
 
         IllegalArgumentException failure = assertThrows(IllegalArgumentException.class,
@@ -52,8 +51,7 @@ class LocalSourceReaderConfinementTest {
     void refusesASymlinkedSourceEvenWhenItsTargetIsInsideTheProject(@TempDir Path root) throws IOException {
         Files.createDirectories(root.resolve("src"));
         Files.writeString(root.resolve("src/Real.java"), "class Real {}", StandardCharsets.UTF_8);
-        assumeTrue(canCreateSymbolicLinks(root), "this platform/account cannot create symbolic links");
-        Files.createSymbolicLink(root.resolve("src/Main.java"), root.resolve("src/Real.java"));
+        TestSymbolicLinks.createOrSkip(root.resolve("src/Main.java"), root.resolve("src/Real.java"));
         LocalSourceReader reader = new LocalSourceReader(root);
 
         // Fail-closed by design: accepting an in-project link would mean deciding containment from a
@@ -66,8 +64,7 @@ class LocalSourceReaderConfinementTest {
     void refusesASourceReachedThroughASymlinkedDirectory(@TempDir Path root, @TempDir Path outside)
             throws IOException {
         Files.writeString(outside.resolve("Main.java"), "SECRET", StandardCharsets.UTF_8);
-        assumeTrue(canCreateSymbolicLinks(root), "this platform/account cannot create symbolic links");
-        Files.createSymbolicLink(root.resolve("src"), outside);
+        TestSymbolicLinks.createOrSkip(root.resolve("src"), outside);
         LocalSourceReader reader = new LocalSourceReader(root);
 
         // Same verdict on both platforms: the POSIX descent refuses to follow the linked directory
@@ -99,21 +96,5 @@ class LocalSourceReaderConfinementTest {
         assertEquals("class Main {}", excerpt.content());
         assertEquals("class Main {}\nint tail;\n",
                 reader.readFull("src/main/java/com/minos/Main.java").content());
-    }
-
-    private static boolean canCreateSymbolicLinks(Path root) {
-        Path probe = root.resolve("minos-symlink-probe");
-        try {
-            Files.createSymbolicLink(probe, root);
-            return true;
-        } catch (IOException | UnsupportedOperationException unsupported) {
-            return false;
-        } finally {
-            try {
-                Files.deleteIfExists(probe);
-            } catch (IOException ignored) {
-                // Probe cleanup failure must not mask the capability answer.
-            }
-        }
     }
 }

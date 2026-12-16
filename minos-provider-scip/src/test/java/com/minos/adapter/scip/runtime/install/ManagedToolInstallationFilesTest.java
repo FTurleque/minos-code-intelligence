@@ -1,7 +1,7 @@
 package com.minos.adapter.scip.runtime.install;
 
 import com.minos.io.PrivateLocalStorage;
-import org.junit.jupiter.api.Assumptions;
+import com.minos.testsupport.TestSymbolicLinks;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -59,15 +59,6 @@ class ManagedToolInstallationFilesTest {
         return patched;
     }
 
-    private static Path symbolicLink(Path link, Path target) throws IOException {
-        try {
-            return Files.createSymbolicLink(link, target.toAbsolutePath());
-        } catch (UnsupportedOperationException | SecurityException | IOException exception) {
-            Assumptions.abort("symbolic links are unavailable: " + exception.getClass().getSimpleName());
-            return link;
-        }
-    }
-
     // ------------------------------------------------------------------ archive extraction
 
     @Test
@@ -106,7 +97,7 @@ class ManagedToolInstallationFilesTest {
         Files.writeString(sentinel, "untouched");
         Path root = temporary.resolve("root");
         PrivateLocalStorage.ensurePrivateDirectory(root);
-        symbolicLink(root.resolve("a.txt"), sentinel);
+        TestSymbolicLinks.createOrSkip(root.resolve("a.txt"), sentinel.toAbsolutePath());
         Path archive = temporary.resolve("tool.zip");
         Files.write(archive, zip("a.txt", "overwritten"));
 

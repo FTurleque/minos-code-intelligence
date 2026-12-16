@@ -1,5 +1,6 @@
 package com.minos.io;
 
+import com.minos.testsupport.TestSymbolicLinks;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -170,7 +171,7 @@ class SharedCacheLeaseRegistryTest {
     @Test
     void aSymbolicLinkLeaseFileIsRefusedNotFollowed(@TempDir Path root) throws Exception {
         Path outside = Files.writeString(root.resolve("outside.txt"), "outside");
-        Files.createSymbolicLink(root.resolve("entry.lease"), outside);
+        TestSymbolicLinks.createOrSkip(root.resolve("entry.lease"), outside);
         SharedCacheLeaseRegistry registry = registry(root);
 
         assertThrows(IOException.class, () -> registry.acquire("entry"));
@@ -181,7 +182,7 @@ class SharedCacheLeaseRegistryTest {
     @Test
     void anEvictionLeaseOnASymbolicLinkIsRefusedToo(@TempDir Path root) throws Exception {
         Path outside = Files.writeString(root.resolve("outside.txt"), "outside");
-        Files.createSymbolicLink(root.resolve("entry.lease"), outside);
+        TestSymbolicLinks.createOrSkip(root.resolve("entry.lease"), outside);
 
         assertThrows(IOException.class, () -> registry(root).tryAcquireEviction("entry"));
     }

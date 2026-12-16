@@ -1,10 +1,9 @@
 package com.minos.source;
 
-import org.junit.jupiter.api.Assumptions;
+import com.minos.testsupport.TestSymbolicLinks;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
@@ -31,11 +30,7 @@ class ProjectIgnoreRulesConfinementTest {
         Path project = Files.createDirectories(home.resolve("project"));
         Path outside = Files.writeString(home.resolve("outside-ignore"), "*.java\n");
         Path linkedIgnore = project.resolve(".gitignore");
-        try {
-            Files.createSymbolicLink(linkedIgnore, outside);
-        } catch (IOException | UnsupportedOperationException | SecurityException unavailable) {
-            Assumptions.assumeTrue(false, "symbolic-link creation is unavailable: " + unavailable.getMessage());
-        }
+        TestSymbolicLinks.createOrSkip(linkedIgnore, outside);
 
         ProjectIgnoreRules rules = ProjectIgnoreRules.load(project);
 

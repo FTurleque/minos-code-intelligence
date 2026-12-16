@@ -3,6 +3,7 @@ package com.minos.storage.local.store;
 import com.minos.semantic.SemanticDocumentKind;
 import com.minos.semantic.SemanticProjection;
 import com.minos.semantic.SemanticProjectionStore;
+import com.minos.testsupport.TestSymbolicLinks;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -206,14 +207,8 @@ class FileSemanticProjectionStoreTest {
         FileSemanticProjectionStore elsewhere = new FileSemanticProjectionStore(temp.resolve("elsewhere"));
         publish(elsewhere, projection(PROJECT, 5, 0.5f));
         Path root = Files.createDirectories(temp.resolve("projections"));
-        boolean linked;
-        try {
-            Files.createSymbolicLink(root.resolve(PROJECT), temp.resolve("elsewhere").resolve(PROJECT));
-            linked = true;
-        } catch (IOException | UnsupportedOperationException | SecurityException refused) {
-            linked = false;
-        }
-        org.junit.jupiter.api.Assumptions.assumeTrue(linked, "this account cannot create a symbolic link");
+        TestSymbolicLinks.createOrSkip(
+                root.resolve(PROJECT), temp.resolve("elsewhere").resolve(PROJECT));
 
         assertThrows(SemanticProjectionStore.UnreadableProjectionException.class,
                 () -> new FileSemanticProjectionStore(root).read(PROJECT));

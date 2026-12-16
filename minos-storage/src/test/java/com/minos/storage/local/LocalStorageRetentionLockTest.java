@@ -5,6 +5,7 @@ import com.minos.storage.local.incremental.FileProjectFingerprintSnapshotStore;
 import com.minos.storage.local.orchestration.FileIndexStateStore;
 import com.minos.io.PrivateLocalStorage;
 import com.minos.testsupport.ParkedThreads;
+import com.minos.testsupport.TestSymbolicLinks;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -138,7 +139,8 @@ class LocalStorageRetentionLockTest {
         UUID projectId = UUID.randomUUID();
         LocalStorageRetentionService retention = service(home, Duration.ofSeconds(10));
         Path outside = Files.writeString(home.resolve("outside.txt"), "outside");
-        Files.createSymbolicLink(home.resolve("retention-locks").resolve(projectId + ".lock"), outside);
+        TestSymbolicLinks.createOrSkip(
+                home.resolve("retention-locks").resolve(projectId + ".lock"), outside);
 
         assertThrows(IOException.class, () -> retention.compact(projectId, POLICY));
         assertEquals("outside", Files.readString(outside));

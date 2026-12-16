@@ -29,6 +29,9 @@ PR_CI = """jobs:
         run: python scripts/quality/test_check_agent_plugins.py -v
 """
 DOCUMENTED = "| `outil@epingle` | pinned plugin |\n"
+RULE = ".claude/rules/openspec.md"
+SECTION = "\n## CLI OpenSpec\n\n```bash\n# global install\nnpm install -g @fission-ai/openspec@2.4.1\n```\n\n## Next\n"
+RULE_TEXT = "Outil : `openspec` 2.4.1 ; commandes `openspec init`.\n"
 
 
 def settings(ref: object = SHA, enabled: object = None, source_type: str = "github") -> dict:
@@ -49,7 +52,8 @@ class CheckAgentPluginsTest(unittest.TestCase):
         files: dict[str, object] = {
             SETTINGS: json.dumps(settings(), indent=2),
             AI_CONFIGURATION: DOCUMENTED,
-            SUPPLY_CHAIN: DOCUMENTED,
+            SUPPLY_CHAIN: DOCUMENTED + SECTION,
+            RULE: RULE_TEXT,
             ".github/workflows/pr-ci.yml": PR_CI,
         }
         files.update(overrides or {})
@@ -178,6 +182,30 @@ class CheckAgentPluginsTest(unittest.TestCase):
     def test_a_gate_missing_from_the_invariants_job_fails(self):
         self.assert_refused({".github/workflows/pr-ci.yml": "jobs:\n  invariants:\n    steps: []\n"},
                             "check-agent-plugins.py", "test_check_agent_plugins.py")
+
+    # Rule 6: the reference version of the OpenSpec CLI is exact and written once, the same in both places
+
+    def test_two_different_cli_versions_are_refused(self):
+        self.assert_refused({RULE: "Outil : `openspec` 2.4.0.\n"}, SUPPLY_CHAIN, RULE, "2.4.1", "2.4.0")
+
+    def test_a_cli_version_that_is_not_exact_is_refused(self):
+        self.assert_refused({RULE: "Outil : `openspec` 2.4.x.\n"}, RULE, "2.4.x")
+        self.assert_refused({RULE: RULE_TEXT + "Ou `openspec` latest.\n"}, RULE, "latest")
+        for spec in ("^2.4.1", "latest"):
+            with self.subTest(spec=spec):
+                self.assert_refused({SUPPLY_CHAIN: DOCUMENTED + SECTION.replace("@2.4.1", f"@{spec}")},
+                                    SUPPLY_CHAIN, spec)
+
+    def test_a_missing_section_rule_or_version_is_refused(self):
+        for label, overrides, named in (
+                ("no section", {SUPPLY_CHAIN: DOCUMENTED}, SUPPLY_CHAIN),
+                ("version outside of the section", {SUPPLY_CHAIN: DOCUMENTED + "\n## CLI OpenSpec\n\nTo do.\n"
+                                                                  "\n## Next\n\n@fission-ai/openspec@2.4.1\n"},
+                 SUPPLY_CHAIN),
+                ("no rule", {RULE: None}, RULE),
+                ("rule without version", {RULE: "Outil : `openspec`.\n"}, RULE)):
+            with self.subTest(label=label):
+                self.assert_refused(overrides, named)
 
     # Command line
 
