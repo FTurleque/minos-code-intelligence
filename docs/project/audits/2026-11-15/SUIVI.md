@@ -4,7 +4,7 @@ Suivi de la correction des constats de [`findings.md`](findings.md), dans l'ordr
 
 ## État au 2026-12-16
 
-Les quatre changements du sprint 18 sont implémentés sur la branche `chore/implementer-le-sprint-18`, non fusionnés : les cinq constats restent ouverts jusqu'à la fusion et aux preuves de la CI (section « Sprint 18 »).
+Les quatre changements du sprint 18 sont fusionnés (PR #903) et archivés. La clôture des cinq constats dans `findings.json` reste à l'auditeur (section « Sprint 18 »).
 
 ## État au 2026-12-15
 
@@ -435,17 +435,17 @@ AUD-QUA-17 n'appelle aucune correction : les trois inexactitudes de `java-api.md
 
 **Restes.** Aucune tâche ouverte : le plancher de `RemoteCloneBudget` tient sous Linux et sous Windows, et les jobs du plugin IntelliJ passent sans les sommes retirées. Les aides à sonde suivies d'`assumeTrue` sautent aussi sous Linux au lieu d'échouer : non durcies (reprises par le sprint 18, AUD-TST-20).
 
-## Sprint 18 — Reprises de la vérification du 15/12 (spécifié le 2026-12-15, implémenté le 2026-12-16, non fusionné)
+## Sprint 18 — Reprises de la vérification du 15/12 (fusionné et archivé le 2026-12-16)
 
 Cinq constats Faibles, sans prérequis d'un sprint antérieur, relus au HEAD `48c3a4484` et traités par quatre changements. Leurs sources sont [`sprints.md`](sprints.md), [`findings.json`](findings.json) et la vérification figée [`versions/2026-12-15/`](versions/2026-12-15/etat.md) (PR #900).
 
 | Constat | Changement OpenSpec | Statut | Écart constaté à l'analyse |
 |---|---|---|---|
-| AUD-QUA-25 | `tenir-exacts-gradle-et-la-trace-du-bail-distant` | Implémenté | Le motif « Gradle X.Y.Z » de l'action ne lit pas la forme de `code-audit.md` ; la version est aussi recopiée dans le skill `minos-dependency-update`, hors de la liste des documents contrôlés. |
-| AUD-QUA-26 | idem | Implémenté | Aucun des quatre tests réécrits n'est cité par le dossier : la case 2.3 de `synchroniser-les-tests-de-bail-par-un-signal` était fausse à l'archivage. L'archive n'est pas réécrite. |
-| AUD-TST-20 | `sauter-un-test-sans-lien-seulement-sous-windows` | Implémenté | 52 sites dans 37 fichiers, contre « au moins 27 », dont deux réussites muettes que le gate ne peut pas voir ; six autres fichiers créent un lien sans garde ; l'action laisse trois des six formes et la sonde suivie d'`assumeTrue` ; deux modules n'ont pas le `test-jar` de l'aide. |
-| AUD-TST-21 | `tenir-par-auto-test-les-regles-des-gardes` | Implémenté | Le mutant de l'ancre `\A` est équivalent (lecture par `match`) : aucun test ne peut le tuer. L'ordre des deux types proposé ne tue pas le mutant de la clé en double. |
-| AUD-SEC-20 | `fixer-la-version-de-la-cli-openspec` | Implémenté | La règle écrit « 2.4.x » et non plus « 2.2.x » ; des skills versionnés seraient masqués par les skills personnels ; la comparaison au schéma officiel date de la version 1.14.3 et `schema.yaml` amont diffère. |
+| AUD-QUA-25 | `tenir-exacts-gradle-et-la-trace-du-bail-distant` | Fusionné | Le motif « Gradle X.Y.Z » de l'action ne lit pas la forme de `code-audit.md` ; la version est aussi recopiée dans le skill `minos-dependency-update`, hors de la liste des documents contrôlés. |
+| AUD-QUA-26 | idem | Fusionné | Aucun des quatre tests réécrits n'est cité par le dossier : la case 2.3 de `synchroniser-les-tests-de-bail-par-un-signal` était fausse à l'archivage. L'archive n'est pas réécrite. |
+| AUD-TST-20 | `sauter-un-test-sans-lien-seulement-sous-windows` | Fusionné | 52 sites dans 37 fichiers, contre « au moins 27 », dont deux réussites muettes que le gate ne peut pas voir ; six autres fichiers créent un lien sans garde ; l'action laisse trois des six formes et la sonde suivie d'`assumeTrue` ; deux modules n'ont pas le `test-jar` de l'aide. |
+| AUD-TST-21 | `tenir-par-auto-test-les-regles-des-gardes` | Fusionné | Le mutant de l'ancre `\A` est équivalent (lecture par `match`) : aucun test ne peut le tuer. L'ordre des deux types proposé ne tue pas le mutant de la clé en double. |
+| AUD-SEC-20 | `fixer-la-version-de-la-cli-openspec` | Fusionné | La règle écrit « 2.4.x » et non plus « 2.2.x » ; des skills versionnés seraient masqués par les skills personnels ; la comparaison au schéma officiel date de la version 1.14.3 et `schema.yaml` amont diffère. |
 
 **Découpage.** Un changement par thème : exactitude documentaire (QUA-26 n'a pas de delta et rejoint QUA-25), tests de liens (un seul changement : la règle du gate ne passe au vert qu'une fois les fichiers migrés), auto-tests des gardes, version d'OpenSpec.
 
@@ -464,9 +464,7 @@ Cinq constats Faibles, sans prérequis d'un sprint antérieur, relus au HEAD `48
 
 **Preuves obtenues sur le poste (Windows).** Mutants J1, J2, M04, M08, M09, M22, M23, G03, G04, G06 et G13 tués ; six formes de garde de lien réinjectées et refusées ; `mvnw -pl minos-app,minos-provider-scip,minos-integration-git -am test` sans échec (5057 tests, 382 sautés).
 
-**Preuves attendues de la CI.** Les tests de liens sous Linux, les deux tests PostgreSQL de liens (tâche 3.3 du changement des liens, sautés sur le poste) et le nombre de tests sautés comparé à `main` sur les deux systèmes (tâche 5.2).
-
-**À l'archivage.** La ligne d'une exigence `ADDED` entre dans son dossier de capacité dans le commit d'archivage (le gate la refuse avant) : changements Gradle, gardes et OpenSpec.
+**Preuves de la CI (PR #903, comparée à `main` `5147f94f1`).** `Verify` vert sur les deux systèmes ; 5075 tests contre 5072, les trois de plus étant ceux de `requireSupport` ; tests sautés inchangés (173 sous Ubuntu, 382 sous Windows) ; les deux tests PostgreSQL de liens s'exécutent sous Ubuntu. Les échecs du premier passage (`429` de Maven Central) ont été levés par relance.
 
 ## Recouvrements entre changements
 

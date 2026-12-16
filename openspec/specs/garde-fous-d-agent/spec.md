@@ -259,6 +259,12 @@ Une commande `git config` qui écrit dans `commit.gpgsign` une valeur fausse pou
 - **WHEN** le même auto-test compare la lecture du garde à `git -c commit.gpgsign=<valeur> config --type=bool commit.gpgsign`
 - **THEN** les deux lectures sont égales pour chaque valeur, une valeur que git rejette étant illisible pour le garde
 
+#### Scenario: Valeur délimitée par une accolade, un antislash ou une apostrophe
+- **GIVEN** le même dépôt, et `git rebase -x 'git -c commit.gpgsign=0} x' x`, `git rebase -x 'git -c commit.gpgsign=0\;x' x`, `git rebase -x 'git -c commit.gpgsign=\false commit' x` et `git rebase -x "git -c commit.gpgsign='yes' commit" x`
+- **WHEN** le même auto-test envoie chaque commande au garde
+- **THEN** la décision est `deny` pour les deux premières et `ask` pour la troisième
+- **AND** la quatrième passe sans décision
+
 ### Requirement: La mémoire d'agent versionnée ne porte que des leçons durables
 Chaque fichier de `.claude/agent-memory/<agent>/` autre que `MEMORY.md` SHALL être un `.md` dont l'en-tête donne un nom, une description et un seul type, `feedback` ou `reference`. `scripts/quality/check-agent-memory.py` SHALL échouer sur un autre type, un fichier ou un dossier nommé `project_*` ou `user_*`, un en-tête absent ou illisible et un fichier hors d'un dossier d'agent.
 
@@ -282,6 +288,21 @@ Chaque fichier de `.claude/agent-memory/<agent>/` autre que `MEMORY.md` SHALL ê
 - **WHEN** `python scripts/quality/check-agent-memory.py` est exécuté sur le dépôt
 - **THEN** il se termine avec le code 0
 
+#### Scenario: Type écrit ailleurs ou deux fois
+- **GIVEN** l'auto-test du gate, avec un `type: project` de premier niveau à côté d'un `metadata.type` valide, puis `metadata.type` écrit `project` puis `reference`, puis `type:` indenté sous `name:`
+- **WHEN** `python scripts/quality/test_check_agent_memory.py` est exécuté
+- **THEN** chaque cas est refusé, message nommant le fichier
+
+#### Scenario: Nom refusé dans un sous-dossier et type entre guillemets
+- **GIVEN** l'auto-test du gate, avec `x/project_y.md` de type `feedback`, puis une mémoire de type `"reference"` écrit entre guillemets
+- **WHEN** le même auto-test est exécuté
+- **THEN** le premier cas est refusé et le second accepté
+
+#### Scenario: Texte avant l'en-tête
+- **GIVEN** l'auto-test du gate, avec une mémoire dont une ligne précède l'en-tête `---`
+- **WHEN** le même auto-test est exécuté
+- **THEN** le cas est refusé, message nommant le fichier
+
 ### Requirement: L'index de la mémoire d'agent correspond à ses fichiers
 Chaque dossier d'agent SHALL avoir un `MEMORY.md` qui lie exactement une fois chaque fichier de mémoire du dossier et aucun fichier absent, par des entrées `- [titre](fichier)` seulement. Le gate SHALL échouer sinon, et quand `.claude/agent-memory/` ne contient aucun dossier d'agent.
 
@@ -299,6 +320,46 @@ Chaque dossier d'agent SHALL avoir un `MEMORY.md` qui lie exactement une fois ch
 - **GIVEN** l'auto-test du gate, avec un dossier d'agent sans `MEMORY.md`, un index qui n'est pas en UTF-8, puis un arbre sans mémoire d'agent
 - **WHEN** le même auto-test est exécuté
 - **THEN** chaque cas constate l'échec du gate
+
+### Requirement: La version de la CLI OpenSpec est fixée et documentée
+`docs/developer/supply-chain.md` SHALL avoir une section « CLI OpenSpec » qui donne le paquet, la version exacte de référence, la commande d'installation, ce qui est installé sur le poste et la procédure de montée. `.claude/rules/openspec.md` SHALL écrire la même version. `check-agent-plugins.py` SHALL échouer sur une section ou une règle absente, une version absente ou non exacte, ou deux versions différentes.
+
+#### Scenario: Dépôt cohérent
+- **WHEN** `python scripts/quality/check-agent-plugins.py` est exécuté sur le dépôt
+- **THEN** il se termine avec le code 0
+
+#### Scenario: Deux versions différentes
+- **GIVEN** l'auto-test du gate, avec une section qui écrit `@fission-ai/openspec@2.4.1` et une règle qui écrit 2.4.0
+- **WHEN** `python scripts/quality/test_check_agent_plugins.py` est exécuté
+- **THEN** le cas constate le code 1 et un message qui nomme les deux fichiers et les deux versions
+
+#### Scenario: Version non exacte
+- **GIVEN** l'auto-test du gate, avec une règle qui écrit « 2.4.x », puis une section qui écrit `@fission-ai/openspec@^2.4.1` ou `@latest`
+- **WHEN** le même auto-test est exécuté
+- **THEN** chaque cas est refusé, message nommant le fichier
+
+#### Scenario: Section, règle ou version absente
+- **GIVEN** l'auto-test du gate, avec une page de chaîne d'approvisionnement sans section « CLI OpenSpec », puis sans `.claude/rules/openspec.md`, puis avec une règle qui n'écrit aucune version
+- **WHEN** le même auto-test est exécuté
+- **THEN** chaque cas constate le code 1 et un message qui nomme le fichier
+
+### Requirement: Un poste à une autre version de la CLI OpenSpec est signalé au début de session
+Quand la CLI `openspec` du poste annonce une version différente de celle de `.claude/rules/openspec.md`, le hook de début de session SHALL le dire en nommant les deux versions. Une CLI absente, en échec ou à la sortie illisible SHALL NOT faire échouer le hook ni bloquer la session.
+
+#### Scenario: Version différente
+- **GIVEN** l'auto-test des hooks, avec une doublure d'`openspec` qui annonce 2.5.0 et une règle qui écrit 2.4.1
+- **WHEN** `python scripts/quality/test_claude_hooks_worktree.py` exécute le hook de début de session
+- **THEN** le contexte rendu nomme 2.5.0 et 2.4.1
+
+#### Scenario: Même version
+- **GIVEN** la même doublure qui annonce 2.4.1
+- **WHEN** le même auto-test est exécuté
+- **THEN** le contexte rendu ne porte aucun signalement de version
+
+#### Scenario: CLI absente, en échec ou illisible
+- **GIVEN** un `PATH` sans `openspec`, puis une doublure qui sort avec le code 1 sans rien écrire, puis une doublure qui répond un texte sans version
+- **WHEN** le même auto-test est exécuté
+- **THEN** le hook rend le reste du contexte et se termine avec le code 0
 
 ## Documentation liée
 

@@ -880,7 +880,7 @@ La classe `com/minos/integration/git/TrustedRepositoryOpening` SHALL être décl
 - **THEN** il se termine avec le code 0
 
 ### Requirement: Un test sans lien symbolique est sauté ou en échec, jamais réussi
-Un test Java qui ne peut pas créer son lien symbolique SHALL être compté comme sauté sous Windows et SHALL échouer sur tout autre système. Le gate des gardes de test MUST refuser un `return` sans valeur gardé par une aide de lien niée, ou placé sans saut préalable dans le `catch` d'une création de lien.
+Un test Java qui ne peut pas créer son lien symbolique SHALL être compté comme sauté sous Windows et SHALL échouer sur tout autre système. Le gate des gardes de test MUST refuser un saut ou un `return` sans valeur décidé par la réussite d'une création de lien (aide niée ou sondée, `catch` de la création, présence du lien testée après coup) et SHALL écrire les formes qu'il ne lit pas.
 
 #### Scenario: État du dépôt
 - **GIVEN** le dépôt au commit candidat
@@ -899,8 +899,39 @@ Un test Java qui ne peut pas créer son lien symbolique SHALL être compté comm
 
 #### Scenario: Refus sous Windows et ailleurs
 - **GIVEN** une création de lien refusée, avec le nom de système injecté
-- **WHEN** `mvnw -pl minos-engine -am test -Dtest=TestSymbolicLinksTest` est exécuté
+- **WHEN** `mvnw -pl minos-engine -am test -Dtest=TestSymbolicLinksTest "-Dsurefire.failIfNoSpecifiedTests=false"` est exécuté
 - **THEN** le test est abandonné (compté sauté) pour Windows et échoue pour Linux
+
+#### Scenario: Capacité de lien vérifiée avant le code testé
+- **GIVEN** un test dont le lien est créé par le code testé, et une création refusée avec le nom de système injecté
+- **WHEN** `mvnw -pl minos-engine -am test -Dtest=TestSymbolicLinksTest "-Dsurefire.failIfNoSpecifiedTests=false"` est exécuté
+- **THEN** la vérification de la capacité abandonne le test pour Windows et le fait échouer pour Linux
+- **AND** aucun fichier de la vérification ne reste dans le répertoire donné
+
+#### Scenario: Sonde ou catch suivi d'un saut
+- **GIVEN** un test qui appelle `assumeTrue(canCreateSymbolicLinks(dir), "…")`, et un test dont le `catch` d'un `createSymbolicLink` appelle `assumeTrue(false, "…")`, `abort("…")` ou lève `TestAbortedException`
+- **WHEN** `python scripts/quality/check-test-platform-guards.py --self-test` les évalue
+- **THEN** chaque cas constate le code 1
+
+#### Scenario: Drapeau posé par le try et le catch
+- **GIVEN** `boolean linked; try { Files.createSymbolicLink(a, b); linked = true; } catch (IOException e) { linked = false; } assumeTrue(linked, "…");`
+- **WHEN** le même auto-test l'évalue
+- **THEN** le cas constate le code 1
+
+#### Scenario: Aide niée, quelle que soit sa casse
+- **GIVEN** `if (!symlink(a, b)) return;`, `if (!supportsSymlinks(a, b)) return;`, `boolean linked = tryLink(a, b); if (!linked) return;` et une aide qui fait `catch (IOException e) { return; }` autour de la création
+- **WHEN** le même auto-test les évalue
+- **THEN** chaque cas constate le code 1
+
+#### Scenario: Présence du lien testée après coup
+- **GIVEN** une méthode de test qui fait `if (!Files.isSymbolicLink(link)) return;`, puis `if (Files.notExists(link, LinkOption.NOFOLLOW_LINKS)) return;`
+- **WHEN** le même auto-test les évalue
+- **THEN** chaque cas constate le code 1
+
+#### Scenario: Formes acceptées
+- **GIVEN** un test `@EnabledOnOs(OS.LINUX)` qui crée ses liens directement, un appel à `TestSymbolicLinks.createOrSkip`, `assertTrue(Files.isSymbolicLink(link))`, et la forme de l'aide elle-même (appel de création injecté dont le `catch` abandonne)
+- **WHEN** le même auto-test les évalue
+- **THEN** le cas constate le code 0
 
 ### Requirement: Le budget d'un clone distant garde un plancher de couverture minimal
 La classe `com/minos/integration/git/RemoteCloneBudget` SHALL être déclarée dans un scope JaCoCo et y porter un plancher de classe d'au moins 0,75 en lignes et 0,70 en branches. Un plancher absent, un plancher inférieur à l'un de ces minimums ou une classe retirée du scope MUST faire échouer l'auto-test du gate.
@@ -919,6 +950,19 @@ La classe `com/minos/integration/git/RemoteCloneBudget` SHALL être déclarée d
 - **GIVEN** une copie de la table où le plancher de la classe vaut 0,10 en lignes et en branches
 - **WHEN** le même auto-test juge cette copie
 - **THEN** elle est refusée pour chacun des deux compteurs
+
+### Requirement: Le gate de couverture applique les deux planchers d'une classe
+Pour chaque classe qui porte un plancher dans un scope, `check-jacoco.py` SHALL échouer quand sa couverture de lignes est sous son plancher de lignes, ou sa couverture de branches sous son plancher de branches, chaque mesure étant comparée à son propre plancher, et SHALL nommer la classe. Son auto-test MUST constater chacun des deux refus séparément.
+
+#### Scenario: Lignes sous le plancher, branches au-dessus
+- **GIVEN** l'auto-test du gate, avec une classe au plancher de lignes 0,80 et de branches 0,50, mesurée à 0,60 en lignes et 0,90 en branches, dans un scope dont les seuils sont atteints
+- **WHEN** `python scripts/quality/check-jacoco.py --self-test` est exécuté
+- **THEN** le cas constate le code 1 et un message qui nomme la classe, sa mesure de lignes et le plancher 0,800
+
+#### Scenario: Branches sous le plancher, lignes au-dessus
+- **GIVEN** l'auto-test du gate, avec une classe dont les lignes dépassent leur plancher et les branches non
+- **WHEN** le même auto-test est exécuté
+- **THEN** le cas constate le code 1, le scope en échec et un message qui nomme la classe
 
 ## Documentation liée
 
