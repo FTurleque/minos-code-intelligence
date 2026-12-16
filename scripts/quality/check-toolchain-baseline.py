@@ -11,7 +11,9 @@ The wrapper is the reference. Rules:
 
 1. `minos-intellij/gradle/wrapper/gradle-wrapper.properties` names one Gradle distribution version.
 2. `docs/developer/TOOLCHAIN_POLICY.md` states that version (`Gradle: **X**`), and so does `AGENTS.md`
-   (`Gradle **X**`).
+   (`Gradle **X**`). In the closed list MAVEN_DOCUMENTS, every version written after the word Gradle (`X.Y` or
+   `X.Y.Z`, any case, behind blanks, bold or code marks and at most one line break) is that version too. A version
+   behind another separator (a word, a parenthesis, punctuation: `Gradle (X.Y.Z today)`) is not read.
 3. No workflow holds a `gradle-version:`, whatever its value: the release builds the plugin with the
    wrapper (`./gradlew` or `gradlew.bat` in `minos-intellij`), like the pull-request CI, so it has no
    version of its own to drift. `gradle/actions/setup-gradle` may stay for its cache, without it.
@@ -19,7 +21,8 @@ The wrapper is the reference. Rules:
 A raise of the wrapper therefore fails this gate until the policy and AGENTS.md follow: the change of
 baseline is made in one pull request, in the open. What this gate does not prove: that the version is
 qualified on Linux and Windows (the plugin jobs do), that a workflow which builds the plugin calls the
-wrapper rather than a `gradle` found on the runner, nor that prose elsewhere repeats the version.
+wrapper rather than a `gradle` found on the runner, nor that a version written outside the list, or in a form
+rule 2 does not read, is current.
 
 The Java baseline of the product follows the same model. `maven.compiler.release` of the root POM is the
 reference `N`. Rules:
@@ -726,6 +729,31 @@ NEXT_MAJOR = re.compile(
     rf"{BLANKS}{MARKS}{KIND}{MARKS}(?P<major>\d{{2}})(?![.,]\d){NO_MAJOR}", re.IGNORECASE)
 
 
+# A Gradle version as a document writes it: after the word Gradle, behind bold or code marks, blanks and at most one
+# line break. Any other separator (a word, a parenthesis, punctuation) is left unread.
+GRADLE_MENTION = re.compile(rf"\bgradle{MARKS}{BLANKS}{MARKS}(?P<version>\d+(?:\.\d+)+)", re.IGNORECASE)
+
+
+def check_gradle_mentions(root: Path, version: str) -> tuple[list[str], int]:
+    """(failures, number of Gradle versions found in agreement): rule 2, on the closed list MAVEN_DOCUMENTS."""
+    failures: list[str] = []
+    agreeing = 0
+    for relative in MAVEN_DOCUMENTS:
+        text = read(root, relative)
+        if text is None:
+            failures.append(f"{relative} is missing: the Gradle versions it states cannot be checked")
+            continue
+        for mention in GRADLE_MENTION.finditer(text):
+            stated = mention.group("version")
+            if stated == version:
+                agreeing += 1
+                continue
+            number = text.count("\n", 0, mention.start("version")) + 1
+            failures.append(f"{relative}:{number} states Gradle {stated}; the wrapper of {WRAPPER} is {version}: "
+                            f"write Gradle {version} or refer to that file")
+    return failures, agreeing
+
+
 def temurin_majors(text: str) -> list[tuple[int, str]]:
     """(line of the number, major) of every Temurin major a document writes, without repeating one on the same line."""
     found: dict[tuple[int, str], None] = {}
@@ -758,14 +786,16 @@ def check_temurin_mentions(root: Path, version: str) -> tuple[list[str], int]:
 def check(root: Path) -> tuple[list[str], str, int]:
     """(failures, both baselines, number of places compared with their reference)."""
     gradle_failures, gradle, gradle_compared = check_gradle(root)
+    written_failures, written = check_gradle_mentions(root, gradle) if gradle else ([], 0)
     java_failures, java, java_compared = check_java(root)
     lock_failures, locked = check_plugin_locks(root)
     sum_failures, pinned = check_wrapper_sums(root)
     mention_failures, mentions = check_maven_mentions(root)
     # Without a Java baseline, check_java has already failed: there is no major to compare with.
     temurin_failures, temurins = check_temurin_mentions(root, java) if java else ([], 0)
-    return (gradle_failures + java_failures + lock_failures + sum_failures + mention_failures + temurin_failures,
-            f"gradle={gradle}, java={java}", gradle_compared + java_compared + locked + pinned + mentions + temurins)
+    return (gradle_failures + written_failures + java_failures + lock_failures + sum_failures + mention_failures
+            + temurin_failures, f"gradle={gradle}, java={java}",
+            gradle_compared + written + java_compared + locked + pinned + mentions + temurins)
 
 
 def main() -> int:
