@@ -8,7 +8,9 @@ JSON result. Runs without pytest so it can be invoked from any CI step. This mod
 """
 from __future__ import annotations
 
+import contextlib
 import importlib
+import io
 import json
 import sys
 import tempfile
@@ -38,6 +40,7 @@ def run_self_test(gate: ModuleType) -> int:
 </report>
 """
     failures: list[str] = []
+    reported: list[str] = []  # the failure lines the last run wrote
 
     def run(scopes: dict, *, skip: list[str] | None = None, xml: str | None = None) -> tuple[int, list[str]]:
         original = dict(gate.SCOPES)
@@ -53,8 +56,11 @@ def run_self_test(gate: ModuleType) -> int:
                     argv += ["--skip-scope", name]
                 saved_argv = sys.argv
                 sys.argv = argv
+                errors = io.StringIO()
                 try:
-                    code = gate.main()
+                    with contextlib.redirect_stderr(errors):
+                        code = gate.main()
+                    reported[:] = [line[3:] for line in errors.getvalue().splitlines() if line.startswith(" - ")]
                 finally:
                     sys.argv = saved_argv
                 payload = json.loads(output.read_text(encoding="utf-8"))
@@ -250,6 +256,33 @@ def run_self_test(gate: ModuleType) -> int:
     }}, xml=eroded_xml)
     expect("eroded environment filter: exit", code, 1)
     expect("eroded environment filter: failures", failed, ["eroded-filter"])
+    expect("eroded environment filter: the class is named", reported,
+           [f"eroded-filter: prefix {environment} line=1.000 (min {filter_floor['line']:.3f}), "
+            f"branch=0.500 (min {filter_floor['branch']:.3f})"])
+
+    # 31. a class whose covered lines alone fall under its class floor fails the gate although its branches and the
+    #     scope pass: each counter is compared with its own floor.
+    lines = "com/minos/selftest/lines/Covered"
+    lines_xml = """<?xml version="1.0" encoding="UTF-8"?>
+<report name="self-test-class-lines">
+  <class name="com/minos/selftest/lines/Neighbour">
+    <counter type="LINE" covered="990" missed="10"/>
+    <counter type="BRANCH" covered="990" missed="10"/>
+  </class>
+  <class name="com/minos/selftest/lines/Covered">
+    <counter type="LINE" covered="6" missed="4"/>
+    <counter type="BRANCH" covered="9" missed="1"/>
+  </class>
+</report>
+"""
+    code, failed = run({"class-lines": {
+        "prefixes": ("com/minos/selftest/lines/", lines), "line": 0.50, "branch": 0.50,
+        "prefixMinimums": {lines: {"line": 0.80, "branch": 0.50}},
+    }}, xml=lines_xml)
+    expect("class lines under their floor: exit", code, 1)
+    expect("class lines under their floor: failures", failed, ["class-lines"])
+    expect("class lines under their floor: the class is named", reported,
+           [f"class-lines: prefix {lines} line=0.600 (min 0.800), branch=0.900 (min 0.500)"])
 
     # 25-27. the trusted opening of an analysed repository keeps its class floor (AUD-TST-19): a copy of the real table
     #     without the floor, without the class, or with either counter lowered is refused by name.
@@ -293,5 +326,5 @@ def run_self_test(gate: ModuleType) -> int:
 
     if gate_cli.report_failure_list("MINOS JACOCO GATE SELF-TEST", failures):
         return 1
-    print("MINOS JACOCO GATE SELF-TEST SUCCESS (30 scenarios)")
+    print("MINOS JACOCO GATE SELF-TEST SUCCESS (31 scenarios)")
     return 0

@@ -122,6 +122,32 @@ class CheckAgentMemoryTest(unittest.TestCase):
                 self.assertTrue(any("outside of a `- [title](file)` entry" in failure for failure in failures), failures)
                 self.assertTrue(any("reference_gone.md, which does not exist" in failure for failure in failures), failures)
 
+    def test_a_type_written_elsewhere_or_twice_is_refused(self):
+        variants = {
+            "top-level type beside a valid one": memory(header="name: lesson\ndescription: x\ntype: project\n"),
+            "metadata type given twice": "---\nname: lesson\ndescription: x\nmetadata:\n  type: project\n  type: reference\n---\n",
+            "type indented under name": "---\nname: lesson\n  type: feedback\ndescription: x\n---\n",
+        }
+        for label, content in variants.items():
+            with self.subTest(variant=label):
+                failures = self.run_gate({LESSON: content})
+                self.assertEqual(1, len(failures), failures)
+                self.assertIn(LESSON, failures[0])
+
+    def test_a_file_named_after_a_project_in_a_sub_folder_is_refused(self):
+        name = "x/project_y.md"
+        failures = self.run_gate({f"{AGENT}/{name}": memory(), INDEX: f"- [Lesson](feedback_lesson.md)\n- [Other]({name})\n"})
+        self.assertEqual(1, len(failures), failures)
+        self.assertIn(f"{AGENT}/{name}", failures[0])
+
+    def test_a_quoted_type_is_accepted(self):
+        self.assertEqual([], self.run_gate({LESSON: memory('"reference"')}))
+
+    def test_text_before_the_header_is_refused(self):
+        failures = self.run_gate({LESSON: "A note.\n" + memory()})
+        self.assertEqual(1, len(failures), failures)
+        self.assertIn(LESSON, failures[0])
+
     def test_a_type_written_in_the_body_does_not_count(self):
         self.assertEqual([], self.run_gate({LESSON: memory() + "\ntype: project\n"}))
 
