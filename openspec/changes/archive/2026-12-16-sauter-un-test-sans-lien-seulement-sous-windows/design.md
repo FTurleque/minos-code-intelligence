@@ -139,9 +139,10 @@ prouve pas », qui se contredisent déjà), docstring du gate, `module-dependenc
 | idem | Présence du lien testée après coup | D3 | 2.1, 2.2 | `check-test-platform-guards.py --self-test` |
 | idem | Formes acceptées | D3 | 2.1, 2.2 | `check-test-platform-guards.py --self-test` |
 
-Preuves manquantes, à relever en CI : l'exécution sous Linux, les deux tests PostgreSQL (sautés sur le poste) et
-le nombre de tests sautés comparé à `main`. La voie « saut » sous Windows n'est prouvée que par le nom de système
-injecté : le compte du poste crée des liens.
+CI de la PR 903, comparée à `main` (`5147f94f1`) : 5075 tests contre 5072, les trois de plus étant ceux de
+`requireSupport` ; tests sautés inchangés, 173 sous Ubuntu et 382 sous Windows, où les deux tests `/proc` sont sautés
+par restriction. Les deux tests PostgreSQL de liens s'exécutent sous Ubuntu. La voie « saut » sous Windows n'est
+prouvée que par le nom de système injecté : le compte du poste et celui de la CI créent des liens.
 
 ## Questions ouvertes
 

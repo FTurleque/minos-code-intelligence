@@ -13,8 +13,8 @@
 
 - [x] 3.1 AUD-TST-20 — `minos-engine` (15 fichiers) : `createOrSkip` ou `requireSupport` ; renommer `ageLink` ; vérifier par `mvnw -B -ntp -pl minos-engine -am test`
 - [x] 3.2 AUD-TST-20 — `minos-application` (5 fichiers) ; vérifier par `mvnw -B -ntp -pl minos-application -am test`
-- [ ] 3.3 AUD-TST-20 — `minos-storage` (5 fichiers, dont un test PostgreSQL) ; vérifier par `mvnw -B -ntp -pl minos-storage -am test` et, pour PostgreSQL, par la CI Linux
-  - Migration faite et module vert sous Windows. Reste : `PostgresSnapshotScratchFileLinkTest` (2 tests sautés sur le poste), à vérifier par la CI Linux.
+- [x] 3.3 AUD-TST-20 — `minos-storage` (5 fichiers, dont un test PostgreSQL) ; vérifier par `mvnw -B -ntp -pl minos-storage -am test` et, pour PostgreSQL, par la CI Linux
+  - `PostgresSnapshotScratchFileLinkTest` (2 tests sautés sur le poste) s'exécute sans saut dans la CI Linux de la PR 903.
 - [x] 3.4 AUD-TST-20 — `minos-runtime-local` (3 fichiers, dont `ProcessTableTest` selon D2) ; vérifier par `mvnw -B -ntp -pl minos-runtime-local -am test`
 - [x] 3.5 AUD-TST-20 — `minos-provider-scip` (7 fichiers) et `minos-app` (2 fichiers) ; vérifier par `mvnw -B -ntp -pl minos-provider-scip,minos-app -am test`
 - [x] 3.6 AUD-TST-20 — Créations sans garde (D6) : `SharedCacheLeaseRegistryTest`, `AbsoluteSecretFileTest`, `JGitRemoteRepositoryMaterializerLockTest`, `RuntimeStoragePrivacyTest`, `LocalStorageRetentionLockTest`, `FileHostedControlPlaneStoreLockTest` ; refaire le relevé des `createSymbolicLink` non restreints à un système ; vérifier par `mvnw -B -ntp -pl minos-engine,minos-integration-git,minos-runtime-local,minos-storage -am test`
@@ -27,7 +27,7 @@
 ## 5. Clôture
 
 - [x] 5.1 Mettre à jour la matrice de traçabilité du design en nommant les preuves manquantes ; vérifier qu'aucune ligne n'affirme une couverture sans preuve
-- [ ] 5.2 Relever en CI Ubuntu et Windows les sept modules verts et comparer le nombre de tests sautés à `main` ; noter l'écart et son explication
+- [x] 5.2 Relever en CI Ubuntu et Windows les sept modules verts et comparer le nombre de tests sautés à `main` ; noter l'écart et son explication
 - [x] 5.3 Valider les spécifications et les dossiers : `openspec validate --all --strict` et `python scripts/docs/check-capability-dossiers.py`
 - [x] 5.4 Lister les documents à mettre à jour avant archivage (`SUIVI.md`, dossier `controles-de-fusion`, `testing.md`, `quality-gates.md`, `module-dependencies.md`) ; vérifier que chacun est fait ou nommé comme reste
 
