@@ -75,14 +75,26 @@ réellement installée sur un poste.
 
 | Exigence (capacité › titre) | Scénario | Conception | Tâche | Test ou preuve |
 |---|---|---|---|---|
-| garde-fous-d-agent › La version de la CLI OpenSpec est fixée et documentée | Dépôt cohérent | D2 | 1.3 | à écrire |
-| idem | Deux versions différentes | D2 | 1.1, 1.2 | à écrire |
-| idem | Version non exacte | D2 | 1.1, 1.2 | à écrire |
-| idem | Section, règle ou version absente | D2 | 1.1, 1.2 | à écrire |
-| garde-fous-d-agent › Un poste à une autre version de la CLI OpenSpec est signalé au début de session | Version différente | D3 | 2.1, 2.2 | à écrire |
-| idem | Même version | D3 | 2.1, 2.2 | à écrire |
-| idem | CLI absente, en échec ou illisible | D3 | 2.1, 2.2 | à écrire |
+| garde-fous-d-agent › La version de la CLI OpenSpec est fixée et documentée | Dépôt cohérent | D2 | 1.3 | `python scripts/quality/check-agent-plugins.py` rend 0 sur le dépôt |
+| idem | Deux versions différentes | D2 | 1.1, 1.2 | `scripts/quality/test_check_agent_plugins.py` : `test_two_different_cli_versions_are_refused` (échecs nommés ; le code 1 vient de `test_main_reports_the_failures_and_exits_with_one`) |
+| idem | Version non exacte | D2 | 1.1, 1.2 | `scripts/quality/test_check_agent_plugins.py` : `test_a_cli_version_that_is_not_exact_is_refused` |
+| idem | Section, règle ou version absente | D2 | 1.1, 1.2 | `scripts/quality/test_check_agent_plugins.py` : `test_a_missing_section_rule_or_version_is_refused` |
+| garde-fous-d-agent › Un poste à une autre version de la CLI OpenSpec est signalé au début de session | Version différente | D3 | 2.1, 2.2 | `scripts/quality/test_claude_hooks_worktree.py` : `test_another_version_of_the_cli_is_reported_with_both_versions` |
+| idem | Même version | D3 | 2.1, 2.2 | `scripts/quality/test_claude_hooks_worktree.py` : `test_the_reference_version_of_the_cli_is_not_reported` |
+| idem | CLI absente, en échec ou illisible | D3 | 2.1, 2.2 | `scripts/quality/test_claude_hooks_worktree.py` : `test_a_missing_failing_or_unreadable_cli_leaves_the_rest_of_the_context` |
+
+Preuves manquantes : les deux auto-tests sous Linux, rejoués par la CI ; la version installée sur un poste, qui
+n'est pas vérifiable en CI.
+
+## Comparaison au schéma amont 2.4.1
+
+Les quatre modèles amont ont l'empreinte du tableau du guide. `schema.yaml` diffère, sans évolution de format à
+reporter dans `openspec/schemas/detailed-uml/` : il déclare les mêmes champs (`name`, `version` 1, `description`,
+`artifacts` avec `id`, `generates`, `description`, `template`, `instruction`, `requires`, et `apply` avec
+`requires`, `tracks`, `instruction`), et les règles que ses consignes énoncent sur les marqueurs, la limite de 500
+caractères, `## Purpose`, `skip_specs`, les cases de tâches et `## Workflow follow-up` sont déjà celles du fork.
+Les écarts restants sont des consignes propres à MINOS (design toujours produit, conception après les specs).
 
 ## Questions ouvertes
 
-- [Question] D1 et D3 à confirmer par le propriétaire ; recommandation : les deux telles qu'écrites.
+Aucune : D1 et D3 sont retenues par le propriétaire.

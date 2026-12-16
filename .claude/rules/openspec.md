@@ -5,7 +5,7 @@ paths:
 
 # OpenSpec
 
-`openspec/config.yaml` fait contrat (schéma projet `detailed-uml`, artefacts **en français**). Outil : `openspec` 2.4.x ; skills installés sur le poste par la CLI (`openspec init --tools claude --scope global`). Guide complet : `docs/developer/openspec-detailed-uml.md`. Les consignes détaillées vivent dans `openspec/schemas/detailed-uml/` (schéma et modèles) ; cette règle n'en garde que l'essentiel.
+`openspec/config.yaml` fait contrat (schéma projet `detailed-uml`, artefacts **en français**). Outil : `openspec` 2.4.1 ; skills installés sur le poste par la CLI (`openspec init --tools claude --scope global`), installation et montée dans `docs/developer/supply-chain.md` (« CLI OpenSpec »). Guide complet : `docs/developer/openspec-detailed-uml.md`. Les consignes détaillées vivent dans `openspec/schemas/detailed-uml/` (schéma et modèles) ; cette règle n'en garde que l'essentiel.
 
 ## Rédiger un changement
 - **proposal.md** : titres techniques anglais conservés (`## Why`, `## What Changes`, `## Capabilities`, `## Impact`), contenu en français ; **Hors périmètre** (toujours) ; statut des informations ; Impact (modules du reactor, surfaces publiques CLI/API/MCP/IntelliJ/NEXUS, ADR créé ou amendé, gates à rejouer, plateformes, documentation durable).
