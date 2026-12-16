@@ -67,7 +67,7 @@ Charge par sprint en bornes basse et haute (S 0,25 à 1 j, M 1 à 3 j, L 3 à 8 
 - Pas de graphe d'appels complet (aucun outil d'indexation utilisé, par règle de l'audit) : le code atteint par ServiceLoader ou réflexion est couvert par lecture, pas par traçage.
 - Aucune CVE vérifiée pour les dépendances Maven ni pour les images : OSV et l'API GitHub sont refusés par le proxy de l'environnement d'audit ; npm audit est propre sur les deux verrous.
 - Comportement à l'exécution non observé : aucune mesure de durée ni de mémoire ; les constats de performance sont calculés. JGit n'a pas été exécuté pour AUD-SEC-01 (le mécanisme est prouvé par un test du dépôt).
-- Non exécutés : ArchUnit et règles Archgate, PIT, build Gradle et tests du plugin IntelliJ, scripts PowerShell (pas de pwsh), images Docker, workflows GitHub, état réel des rulesets et des secrets.
+- Non exécutés : règles Archgate (ArchUnit a tourné avec le build Maven), PIT, build Gradle et tests du plugin IntelliJ, scripts PowerShell (pas de pwsh), images Docker, workflows GitHub, état réel des rulesets et des secrets.
 - Survolés plutôt qu'audités en profondeur : plugin IntelliJ, installeur Windows et scripts PowerShell, tests adversariaux du bac à sable, montage de la racine réelle pour les providers qui exécutent du code du dépôt (rust-analyzer, scip-dotnet).
 
 ## Fichiers

@@ -161,8 +161,8 @@
     },
     "ordre_interne": [],
     "statuts": {
-      "Fermé avec réserve": 6,
-      "Fermé": 1
+      "Fermé avec réserve": 5,
+      "Fermé": 2
     },
     "fermes": 7
   },
@@ -379,7 +379,8 @@
       "Faible": 6
     },
     "statuts": {
-      "Fermé avec réserve": 7
+      "Fermé avec réserve": 6,
+      "Fermé": 1
     },
     "fermes": 7
   },
@@ -431,7 +432,33 @@
       "Faible": 4
     },
     "statuts": {
-      "Ouvert": 4
+      "Fermé avec réserve": 3,
+      "Fermé": 1
+    },
+    "fermes": 4
+  },
+  {
+    "numero": 18,
+    "titre": "Reprises de la vérification du 15/12",
+    "pourquoi": "Cinq défauts Faibles relevés après les PR #886 à #898 : une montée d'outil qui a réécrit un relevé daté, un dossier de capacité sans la ligne qu'une tâche cochée annonce, une règle des tests sans lien symbolique présentée comme générale alors que 27 fichiers sautent encore sous Linux, des mutants qui survivent dans le code ajouté, et des skills OpenSpec sortis du périmètre épinglé. Le numéro 17 est celui du sprint de réserves du mainteneur, sans constat. Indépendants entre eux, aucun ne touche le produit livré.",
+    "sortie": "STATUS.md garde le relevé daté et le gate lit Gradle partout où il est cité ; le dossier persistance-snapshots porte la ligne du bail distant ; la règle des liens symboliques est générale ou sa limite écrite, et le gate voit les formes relevées ; les mutants relevés sont tués ; la version des skills OpenSpec est fixée et documentée.",
+    "constats": [
+      "AUD-QUA-25",
+      "AUD-QUA-26",
+      "AUD-TST-20",
+      "AUD-TST-21",
+      "AUD-SEC-20"
+    ],
+    "ordre_interne": [],
+    "composition": {
+      "Faible": 5
+    },
+    "charge_jours": [
+      2.0,
+      7
+    ],
+    "statuts": {
+      "Ouvert": 5
     },
     "fermes": 0
   }
