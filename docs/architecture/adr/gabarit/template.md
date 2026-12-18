@@ -1,61 +1,64 @@
 ---
-id: ARCH-NNNN
-title: "Titre court qui énonce la décision"
-domain: architecture
+id: <PREFIXE-NNN>
+title: <titre>
+domain: <domaine enregistré>
 rules: false
 ---
 
-# Titre court qui énonce la décision
-
-- **Statut** : Proposed | Accepted | Superseded | Rejected
-- **Date** : AAAA-MM-JJ
-- **Origine** : jalon, audit ou changement OpenSpec
-- **Remplace** : ADR-XXXX (si applicable)
-- **Remplacé par** : ADR-YYYY (à remplir si cet ADR est remplacé plus tard)
-
-Copier ce fichier en `docs/architecture/adr/{PRÉFIXE}-{NNNN}-titre-en-kebab-case.md` : préfixe du domaine (`architecture` → `ARCH`, `backend` → `BE`, `data` → `DATA`, `general` → `GEN`, `security` → `SEC`) et numéro suivant de l'index. L'en-tête YAML reste en ligne 1 ; `id` reprend le début du nom de fichier (`ARCH-NNNN`), le titre `#` reprend exactement `title`. `rules: true` seulement avec un fichier compagnon `{même nom}.rules.ts` dont la règle a été vue en échec sur une violation ; `files` borne le périmètre d'une règle qui ne regarde qu'une partie du dépôt. Les titres de section restent ceux d'Archgate ; le texte est en français.
+# <titre>
 
 ## Context
 
-Faits vérifiés (`fichier:ligne`, mesures, gates), contraintes, options considérées.
+<Problème et contraintes. Faits établis avec leur source ; hypothèses étiquetées comme telles.>
+
+### Critères de décision
+
+<Quels critères départagent les options et lequel prime en cas de conflit ?>
+
+### Alternatives
+- **<option>** — <pourquoi écartée>. <Étudiée à l'époque (source) | Analyse du <date>.>
 
 ## Decision
 
-Ce qui est décidé, conditions prouvables (test, gate), ce qui est exclu.
+**Statut : proposée (<date>).** <Responsables.>
+
+<Choix proposé et justification par le critère décisif. Préciser ce qui devient obligatoire ou interdit.>
+
+Périmètre : <modules et dossiers concernés>. Hors périmètre : <…>.
 
 ## Do's and Don'ts
 
 ### Do
-
-- Ce que la décision impose, en une phrase vérifiable.
+- <Exemple conforme.>
 
 ### Don't
-
-- Ce que la décision interdit.
+- <Contre-exemple et éventuelle dérogation motivée.>
 
 ## Consequences
 
-### Positives
+### Positive
+- <…>
 
-- …
+### Negative
+- <…>
 
-### Négatives
+### Risks
+- <Risque, mesure de réduction et événement déclenchant une réévaluation.>
 
-- …
-
-### Risques
-
-- …
+### Réversibilité
+<Comment revenir en arrière et à quel coût ?>
 
 ## Compliance and Enforcement
 
-- Contrôle automatique : gate `scripts/…/check-….py` (job `invariants`), règle de `scripts/architecture/check-module-boundaries.py`, test, ou règle Archgate compagnon — ce qu'il vérifie.
-- Revue : ce qu'un relecteur doit vérifier.
+### Automated Enforcement
+- <Règle ou test existant, chemin, commande et modules réellement couverts. « Aucun » si rien n'existe.>
 
-## Mise en œuvre
-
-(Complété à l'implémentation : écarts à la conception, preuves.)
+### Manual Enforcement
+- <Ce que la revue humaine vérifie.>
 
 ## References
 
-- ADR liés, changement OpenSpec, sections arc42.
+- Changement OpenSpec : <lien>
+- Vues arc42 : <sections>
+- Étude ou PR : <lien>
+- Remplace : <ID et lien> · Remplacé par : <ID et lien>
