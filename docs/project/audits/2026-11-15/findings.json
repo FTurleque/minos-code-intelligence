@@ -85,6 +85,12 @@
         "head": "a7b430d2",
         "statut": "Fermé avec réserve",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
       }
     ]
   },
@@ -177,6 +183,12 @@
       {
         "date": "2026-12-16",
         "head": "a7b430d2",
+        "statut": "Fermé",
+        "recontrole": false
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
         "statut": "Fermé",
         "recontrole": false
       }
@@ -277,6 +289,12 @@
         "head": "a7b430d2",
         "statut": "Fermé avec réserve",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
       }
     ]
   },
@@ -366,6 +384,12 @@
         "date": "2026-12-16",
         "head": "a7b430d2",
         "statut": "Fermé"
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
+        "statut": "Fermé",
+        "recontrole": false
       }
     ]
   },
@@ -456,6 +480,12 @@
       {
         "date": "2026-12-16",
         "head": "a7b430d2",
+        "statut": "Fermé",
+        "recontrole": false
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
         "statut": "Fermé",
         "recontrole": false
       }
@@ -550,6 +580,12 @@
         "head": "a7b430d2",
         "statut": "Fermé",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
+        "statut": "Fermé",
+        "recontrole": false
       }
     ]
   },
@@ -640,6 +676,12 @@
         "head": "a7b430d2",
         "statut": "Fermé avec réserve",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
       }
     ]
   },
@@ -727,6 +769,12 @@
       {
         "date": "2026-12-16",
         "head": "a7b430d2",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
         "statut": "Fermé avec réserve",
         "recontrole": false
       }
@@ -819,6 +867,12 @@
         "head": "a7b430d2",
         "statut": "Fermé avec réserve",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
       }
     ]
   },
@@ -908,6 +962,12 @@
       {
         "date": "2026-12-16",
         "head": "a7b430d2",
+        "statut": "Fermé",
+        "recontrole": false
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
         "statut": "Fermé",
         "recontrole": false
       }
@@ -1004,6 +1064,12 @@
         "head": "a7b430d2",
         "statut": "Fermé",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
+        "statut": "Fermé",
+        "recontrole": false
       }
     ]
   },
@@ -1091,6 +1157,12 @@
       {
         "date": "2026-12-16",
         "head": "a7b430d2",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
         "statut": "Fermé avec réserve",
         "recontrole": false
       }
@@ -1183,6 +1255,12 @@
         "head": "a7b430d2",
         "statut": "Fermé avec réserve",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
       }
     ]
   },
@@ -1270,6 +1348,12 @@
         "date": "2026-12-16",
         "head": "a7b430d2",
         "statut": "Fermé"
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
+        "statut": "Fermé",
+        "recontrole": false
       }
     ]
   },
@@ -1357,6 +1441,12 @@
         "date": "2026-12-16",
         "head": "a7b430d2",
         "statut": "Fermé"
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
+        "statut": "Fermé",
+        "recontrole": false
       }
     ]
   },
@@ -1445,6 +1535,12 @@
       {
         "date": "2026-12-16",
         "head": "a7b430d2",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
         "statut": "Fermé avec réserve",
         "recontrole": false
       }
@@ -1536,6 +1632,12 @@
       {
         "date": "2026-12-16",
         "head": "a7b430d2",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
         "statut": "Fermé avec réserve",
         "recontrole": false
       }
@@ -1632,6 +1734,12 @@
         "head": "a7b430d2",
         "statut": "Fermé avec réserve",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
       }
     ]
   },
@@ -1719,6 +1827,12 @@
       {
         "date": "2026-12-16",
         "head": "a7b430d2",
+        "statut": "Fermé",
+        "recontrole": false
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
         "statut": "Fermé",
         "recontrole": false
       }
@@ -1813,6 +1927,12 @@
         "head": "a7b430d2",
         "statut": "Fermé avec réserve",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
       }
     ]
   },
@@ -1902,6 +2022,12 @@
       {
         "date": "2026-12-16",
         "head": "a7b430d2",
+        "statut": "Fermé",
+        "recontrole": false
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
         "statut": "Fermé",
         "recontrole": false
       }
@@ -1998,6 +2124,12 @@
         "head": "a7b430d2",
         "statut": "Fermé avec réserve",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
       }
     ]
   },
@@ -2092,6 +2224,12 @@
         "head": "a7b430d2",
         "statut": "Fermé avec réserve",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
       }
     ]
   },
@@ -2183,6 +2321,12 @@
       {
         "date": "2026-12-16",
         "head": "a7b430d2",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
         "statut": "Fermé avec réserve",
         "recontrole": false
       }
@@ -2279,6 +2423,12 @@
         "head": "a7b430d2",
         "statut": "Fermé avec réserve",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
       }
     ]
   },
@@ -2368,6 +2518,12 @@
       {
         "date": "2026-12-16",
         "head": "a7b430d2",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
         "statut": "Fermé avec réserve",
         "recontrole": false
       }
@@ -2462,6 +2618,12 @@
         "head": "a7b430d2",
         "statut": "Fermé avec réserve",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
       }
     ]
   },
@@ -2552,6 +2714,12 @@
       {
         "date": "2026-12-16",
         "head": "a7b430d2",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
         "statut": "Fermé avec réserve",
         "recontrole": false
       }
@@ -2646,6 +2814,12 @@
         "head": "a7b430d2",
         "statut": "Fermé avec réserve",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
       }
     ]
   },
@@ -2736,6 +2910,12 @@
       {
         "date": "2026-12-16",
         "head": "a7b430d2",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
         "statut": "Fermé avec réserve",
         "recontrole": false
       }
@@ -2830,6 +3010,12 @@
         "head": "a7b430d2",
         "statut": "Fermé avec réserve",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
       }
     ]
   },
@@ -2922,6 +3108,12 @@
         "head": "a7b430d2",
         "statut": "Fermé",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
+        "statut": "Fermé",
+        "recontrole": false
       }
     ]
   },
@@ -3012,6 +3204,12 @@
         "date": "2026-12-16",
         "head": "a7b430d2",
         "statut": "Fermé"
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
+        "statut": "Fermé",
+        "recontrole": false
       }
     ]
   },
@@ -3101,6 +3299,12 @@
       {
         "date": "2026-12-16",
         "head": "a7b430d2",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
         "statut": "Fermé avec réserve",
         "recontrole": false
       }
@@ -3195,6 +3399,12 @@
         "head": "a7b430d2",
         "statut": "Fermé avec réserve",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
       }
     ]
   },
@@ -3283,6 +3493,12 @@
       {
         "date": "2026-12-16",
         "head": "a7b430d2",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
         "statut": "Fermé avec réserve",
         "recontrole": false
       }
@@ -3378,6 +3594,12 @@
         "head": "a7b430d2",
         "statut": "Fermé avec réserve",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
       }
     ]
   },
@@ -3469,6 +3691,12 @@
       {
         "date": "2026-12-16",
         "head": "a7b430d2",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
         "statut": "Fermé avec réserve",
         "recontrole": false
       }
@@ -3563,6 +3791,12 @@
         "head": "a7b430d2",
         "statut": "Fermé",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
+        "statut": "Fermé",
+        "recontrole": false
       }
     ]
   },
@@ -3653,6 +3887,12 @@
       {
         "date": "2026-12-16",
         "head": "a7b430d2",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
         "statut": "Fermé avec réserve",
         "recontrole": false
       }
@@ -3747,6 +3987,12 @@
         "head": "a7b430d2",
         "statut": "Fermé",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
+        "statut": "Fermé",
+        "recontrole": false
       }
     ]
   },
@@ -3837,6 +4083,12 @@
       {
         "date": "2026-12-16",
         "head": "a7b430d2",
+        "statut": "Fermé",
+        "recontrole": false
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
         "statut": "Fermé",
         "recontrole": false
       }
@@ -3930,6 +4182,12 @@
       {
         "date": "2026-12-16",
         "head": "a7b430d2",
+        "statut": "Fermé",
+        "recontrole": false
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
         "statut": "Fermé",
         "recontrole": false
       }
@@ -4026,6 +4284,12 @@
         "head": "a7b430d2",
         "statut": "Fermé",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
+        "statut": "Fermé",
+        "recontrole": false
       }
     ]
   },
@@ -4116,6 +4380,12 @@
       {
         "date": "2026-12-16",
         "head": "a7b430d2",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
         "statut": "Fermé avec réserve",
         "recontrole": false
       }
@@ -4212,6 +4482,12 @@
         "head": "a7b430d2",
         "statut": "Fermé avec réserve",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
       }
     ]
   },
@@ -4306,6 +4582,12 @@
         "head": "a7b430d2",
         "statut": "Fermé avec réserve",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
       }
     ]
   },
@@ -4397,6 +4679,12 @@
         "head": "a7b430d2",
         "statut": "Info",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
+        "statut": "Info",
+        "recontrole": false
       }
     ]
   },
@@ -4484,6 +4772,12 @@
       {
         "date": "2026-12-16",
         "head": "a7b430d2",
+        "statut": "Info",
+        "recontrole": false
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
         "statut": "Info",
         "recontrole": false
       }
@@ -4574,6 +4868,12 @@
       {
         "date": "2026-12-16",
         "head": "a7b430d2",
+        "statut": "Info",
+        "recontrole": false
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
         "statut": "Info",
         "recontrole": false
       }
@@ -4667,6 +4967,12 @@
         "head": "a7b430d2",
         "statut": "Info",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
+        "statut": "Info",
+        "recontrole": false
       }
     ]
   },
@@ -4756,6 +5062,12 @@
       {
         "date": "2026-12-16",
         "head": "a7b430d2",
+        "statut": "Info",
+        "recontrole": false
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
         "statut": "Info",
         "recontrole": false
       }
@@ -4849,6 +5161,12 @@
         "head": "a7b430d2",
         "statut": "Info",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
+        "statut": "Info",
+        "recontrole": false
       }
     ]
   },
@@ -4938,6 +5256,12 @@
       {
         "date": "2026-12-16",
         "head": "a7b430d2",
+        "statut": "Info",
+        "recontrole": false
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
         "statut": "Info",
         "recontrole": false
       }
@@ -5031,6 +5355,12 @@
         "head": "a7b430d2",
         "statut": "Info",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
+        "statut": "Info",
+        "recontrole": false
       }
     ]
   },
@@ -5120,6 +5450,12 @@
       {
         "date": "2026-12-16",
         "head": "a7b430d2",
+        "statut": "Info",
+        "recontrole": false
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
         "statut": "Info",
         "recontrole": false
       }
@@ -5213,6 +5549,12 @@
         "head": "a7b430d2",
         "statut": "Info",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
+        "statut": "Info",
+        "recontrole": false
       }
     ]
   },
@@ -5299,6 +5641,12 @@
       {
         "date": "2026-12-16",
         "head": "a7b430d2",
+        "statut": "Info",
+        "recontrole": false
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
         "statut": "Info",
         "recontrole": false
       }
@@ -5391,6 +5739,12 @@
         "head": "a7b430d2",
         "statut": "Fermé",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
+        "statut": "Fermé",
+        "recontrole": false
       }
     ],
     "changement": "PR #767, compter-l-ancien-chemin-d-un-renommage-dans-la-portee (archivé)"
@@ -5469,6 +5823,12 @@
       {
         "date": "2026-12-16",
         "head": "a7b430d2",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
         "statut": "Fermé avec réserve",
         "recontrole": false
       }
@@ -5558,6 +5918,12 @@
         "head": "a7b430d2",
         "statut": "Fermé avec réserve",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
       }
     ],
     "verification": {
@@ -5636,6 +6002,12 @@
         "date": "2026-12-16",
         "head": "a7b430d2",
         "statut": "Fermé avec réserve"
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
       }
     ],
     "verification": {
@@ -5710,6 +6082,12 @@
       {
         "date": "2026-12-16",
         "head": "a7b430d2",
+        "statut": "Fermé",
+        "recontrole": false
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
         "statut": "Fermé",
         "recontrole": false
       }
@@ -5787,6 +6165,12 @@
       {
         "date": "2026-12-16",
         "head": "a7b430d2",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
         "statut": "Fermé avec réserve",
         "recontrole": false
       }
@@ -5869,6 +6253,12 @@
         "head": "a7b430d2",
         "statut": "Fermé avec réserve",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
       }
     ],
     "verification": {
@@ -5940,6 +6330,12 @@
         "head": "a7b430d2",
         "statut": "Fermé",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
+        "statut": "Fermé",
+        "recontrole": false
       }
     ],
     "verification": {
@@ -6009,6 +6405,12 @@
       {
         "date": "2026-12-16",
         "head": "a7b430d2",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
         "statut": "Fermé avec réserve",
         "recontrole": false
       }
@@ -6086,6 +6488,12 @@
         "head": "a7b430d2",
         "statut": "Fermé",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
+        "statut": "Fermé",
+        "recontrole": false
       }
     ],
     "verification": {
@@ -6159,6 +6567,12 @@
         "date": "2026-12-16",
         "head": "a7b430d2",
         "statut": "Fermé avec réserve"
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
       }
     ],
     "verification": {
@@ -6231,6 +6645,12 @@
         "date": "2026-12-16",
         "head": "a7b430d2",
         "statut": "Fermé avec réserve"
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
       }
     ],
     "verification": {
@@ -6302,6 +6722,12 @@
       {
         "date": "2026-12-16",
         "head": "a7b430d2",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
         "statut": "Fermé avec réserve",
         "recontrole": false
       }
@@ -6377,6 +6803,12 @@
         "head": "a7b430d2",
         "statut": "Fermé avec réserve",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
       }
     ],
     "verification": {
@@ -6448,6 +6880,12 @@
         "date": "2026-12-16",
         "head": "a7b430d2",
         "statut": "Fermé avec réserve"
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
       }
     ],
     "verification": {
@@ -6523,6 +6961,12 @@
         "head": "a7b430d2",
         "statut": "Fermé",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
+        "statut": "Fermé",
+        "recontrole": false
       }
     ],
     "verification": {
@@ -6592,6 +7036,12 @@
       {
         "date": "2026-12-16",
         "head": "a7b430d2",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
         "statut": "Fermé avec réserve",
         "recontrole": false
       }
@@ -6665,6 +7115,12 @@
         "head": "a7b430d2",
         "statut": "Fermé avec réserve",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
       }
     ],
     "verification": {
@@ -6733,6 +7189,12 @@
         "date": "2026-12-16",
         "head": "a7b430d2",
         "statut": "Fermé"
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
+        "statut": "Fermé",
+        "recontrole": false
       }
     ],
     "verification": {
@@ -6797,6 +7259,12 @@
       {
         "date": "2026-12-16",
         "head": "a7b430d2",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
         "statut": "Fermé avec réserve",
         "recontrole": false
       }
@@ -6867,6 +7335,12 @@
         "head": "a7b430d2",
         "statut": "Fermé avec réserve",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
       }
     ],
     "verification": {
@@ -6931,6 +7405,12 @@
       {
         "date": "2026-12-16",
         "head": "a7b430d2",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
         "statut": "Fermé avec réserve",
         "recontrole": false
       }
@@ -7001,6 +7481,12 @@
         "date": "2026-12-16",
         "head": "a7b430d2",
         "statut": "Fermé"
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
+        "statut": "Fermé",
+        "recontrole": false
       }
     ],
     "verification": {
@@ -7067,6 +7553,12 @@
         "date": "2026-12-16",
         "head": "a7b430d2",
         "statut": "Fermé"
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
+        "statut": "Fermé",
+        "recontrole": false
       }
     ],
     "verification": {
@@ -7132,6 +7624,12 @@
       {
         "date": "2026-12-16",
         "head": "a7b430d2",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
         "statut": "Fermé avec réserve",
         "recontrole": false
       }
@@ -7202,6 +7700,12 @@
         "head": "a7b430d2",
         "statut": "Fermé",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
+        "statut": "Fermé",
+        "recontrole": false
       }
     ],
     "verification": {
@@ -7261,6 +7765,12 @@
       {
         "date": "2026-12-16",
         "head": "a7b430d2",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
         "statut": "Fermé avec réserve",
         "recontrole": false
       }
@@ -7326,6 +7836,12 @@
         "head": "a7b430d2",
         "statut": "Fermé avec réserve",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
       }
     ],
     "verification": {
@@ -7389,6 +7905,12 @@
         "head": "a7b430d2",
         "statut": "Fermé",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
+        "statut": "Fermé",
+        "recontrole": false
       }
     ],
     "verification": {
@@ -7448,6 +7970,12 @@
         "date": "2026-12-16",
         "head": "a7b430d2",
         "statut": "Fermé avec réserve"
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
       }
     ],
     "verification": {
@@ -7503,6 +8031,12 @@
         "date": "2026-12-16",
         "head": "a7b430d2",
         "statut": "Fermé avec réserve"
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
       }
     ],
     "verification": {
@@ -7557,6 +8091,12 @@
         "date": "2026-12-16",
         "head": "a7b430d2",
         "statut": "Fermé avec réserve"
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
       }
     ],
     "verification": {
@@ -7610,6 +8150,12 @@
       {
         "date": "2026-12-16",
         "head": "a7b430d2",
+        "statut": "Fermé",
+        "recontrole": false
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
         "statut": "Fermé",
         "recontrole": false
       }
@@ -7669,6 +8215,12 @@
         "head": "a7b430d2",
         "statut": "Fermé avec réserve",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
       }
     ],
     "verification": {
@@ -7725,6 +8277,12 @@
         "date": "2026-12-16",
         "head": "a7b430d2",
         "statut": "Fermé avec réserve"
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
       }
     ],
     "verification": {
@@ -7781,6 +8339,12 @@
         "date": "2026-12-16",
         "head": "a7b430d2",
         "statut": "Fermé avec réserve"
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
       }
     ],
     "verification": {
@@ -7837,6 +8401,12 @@
         "date": "2026-12-16",
         "head": "a7b430d2",
         "statut": "Fermé avec réserve"
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
       }
     ],
     "verification": {
@@ -7886,6 +8456,12 @@
         "date": "2026-12-16",
         "head": "a7b430d2",
         "statut": "Fermé avec réserve"
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
       }
     ],
     "verification": {
@@ -7936,6 +8512,12 @@
         "date": "2026-12-16",
         "head": "a7b430d2",
         "statut": "Fermé avec réserve"
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
       }
     ],
     "verification": {
@@ -7985,6 +8567,12 @@
       {
         "date": "2026-12-16",
         "head": "a7b430d2",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
         "statut": "Fermé avec réserve",
         "recontrole": false
       }
@@ -8037,6 +8625,12 @@
         "date": "2026-12-16",
         "head": "a7b430d2",
         "statut": "Fermé avec réserve"
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
       }
     ],
     "verification": {
@@ -8087,6 +8681,12 @@
         "date": "2026-12-16",
         "head": "a7b430d2",
         "statut": "Fermé"
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
+        "statut": "Fermé",
+        "recontrole": false
       }
     ],
     "verification": {
@@ -8137,6 +8737,12 @@
         "date": "2026-12-16",
         "head": "a7b430d2",
         "statut": "Fermé avec réserve"
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
       }
     ],
     "verification": {
@@ -8186,6 +8792,12 @@
         "date": "2026-12-16",
         "head": "a7b430d2",
         "statut": "Fermé avec réserve"
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
       }
     ],
     "verification": {
@@ -8229,6 +8841,12 @@
       {
         "date": "2026-12-16",
         "head": "a7b430d2",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
         "statut": "Fermé avec réserve",
         "recontrole": false
       }
@@ -8275,6 +8893,12 @@
         "date": "2026-12-16",
         "head": "a7b430d2",
         "statut": "Fermé avec réserve"
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
       }
     ],
     "verification": {
@@ -8319,6 +8943,12 @@
         "date": "2026-12-16",
         "head": "a7b430d2",
         "statut": "Fermé"
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
+        "statut": "Fermé",
+        "recontrole": false
       }
     ],
     "verification": {
@@ -8363,6 +8993,12 @@
         "date": "2026-12-16",
         "head": "a7b430d2",
         "statut": "Fermé avec réserve"
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
       }
     ],
     "verification": {
@@ -8411,6 +9047,12 @@
         "date": "2026-12-16",
         "head": "a7b430d2",
         "statut": "Fermé avec réserve"
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
       }
     ]
   },
@@ -8450,6 +9092,12 @@
         "date": "2026-12-16",
         "head": "a7b430d2",
         "statut": "Fermé avec réserve"
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
       }
     ]
   },
@@ -8489,6 +9137,12 @@
         "date": "2026-12-16",
         "head": "a7b430d2",
         "statut": "Fermé avec réserve"
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
       }
     ]
   },
@@ -8528,6 +9182,12 @@
         "date": "2026-12-16",
         "head": "a7b430d2",
         "statut": "Fermé"
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
+        "statut": "Fermé",
+        "recontrole": false
       }
     ]
   },
@@ -8567,6 +9227,12 @@
         "date": "2026-12-16",
         "head": "a7b430d2",
         "statut": "Fermé avec réserve"
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
       }
     ]
   },
@@ -8590,14 +9256,21 @@
     "statut": "Ouvert",
     "changement": null,
     "verification": {
-      "verdict": "Constat ouvert le 16/12.",
-      "date": "2026-12-16",
-      "head": "a7b430d2"
+      "verdict": "Aucun fichier cité par le constat n'a changé entre a7b430d2 et e09fc586 : seuls docs/architecture/adr/gabarit/template.md (PR #905) et les fichiers de l'audit (PR #906) diffèrent. Le sprint 19 n'est pas commencé (aucune branche ni changement OpenSpec fusionné). Défaut toujours présent au HEAD, preuve du 16/12 inchangée.",
+      "preuve": "Aucun fichier cité par le constat n'a changé entre a7b430d2 et e09fc586 : seuls docs/architecture/adr/gabarit/template.md (PR #905) et les fichiers de l'audit (PR #906) diffèrent. Le sprint 19 n'est pas commencé (aucune branche ni changement OpenSpec fusionné). Défaut toujours présent au HEAD, preuve du 16/12 inchangée.",
+      "reserve": "",
+      "date": "2026-12-19",
+      "head": "e09fc586"
     },
     "historique_statut": [
       {
         "date": "2026-12-16",
         "head": "a7b430d2",
+        "statut": "Ouvert"
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
         "statut": "Ouvert"
       }
     ]
@@ -8622,14 +9295,21 @@
     "statut": "Ouvert",
     "changement": null,
     "verification": {
-      "verdict": "Constat ouvert le 16/12.",
-      "date": "2026-12-16",
-      "head": "a7b430d2"
+      "verdict": "Aucun fichier cité par le constat n'a changé entre a7b430d2 et e09fc586 : seuls docs/architecture/adr/gabarit/template.md (PR #905) et les fichiers de l'audit (PR #906) diffèrent. Le sprint 19 n'est pas commencé (aucune branche ni changement OpenSpec fusionné). Défaut toujours présent au HEAD, preuve du 16/12 inchangée.",
+      "preuve": "Aucun fichier cité par le constat n'a changé entre a7b430d2 et e09fc586 : seuls docs/architecture/adr/gabarit/template.md (PR #905) et les fichiers de l'audit (PR #906) diffèrent. Le sprint 19 n'est pas commencé (aucune branche ni changement OpenSpec fusionné). Défaut toujours présent au HEAD, preuve du 16/12 inchangée.",
+      "reserve": "",
+      "date": "2026-12-19",
+      "head": "e09fc586"
     },
     "historique_statut": [
       {
         "date": "2026-12-16",
         "head": "a7b430d2",
+        "statut": "Ouvert"
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
         "statut": "Ouvert"
       }
     ]
@@ -8654,14 +9334,21 @@
     "statut": "Ouvert",
     "changement": null,
     "verification": {
-      "verdict": "Constat ouvert le 16/12.",
-      "date": "2026-12-16",
-      "head": "a7b430d2"
+      "verdict": "Aucun fichier cité par le constat n'a changé entre a7b430d2 et e09fc586 : seuls docs/architecture/adr/gabarit/template.md (PR #905) et les fichiers de l'audit (PR #906) diffèrent. Le sprint 19 n'est pas commencé (aucune branche ni changement OpenSpec fusionné). Défaut toujours présent au HEAD, preuve du 16/12 inchangée.",
+      "preuve": "Aucun fichier cité par le constat n'a changé entre a7b430d2 et e09fc586 : seuls docs/architecture/adr/gabarit/template.md (PR #905) et les fichiers de l'audit (PR #906) diffèrent. Le sprint 19 n'est pas commencé (aucune branche ni changement OpenSpec fusionné). Défaut toujours présent au HEAD, preuve du 16/12 inchangée.",
+      "reserve": "",
+      "date": "2026-12-19",
+      "head": "e09fc586"
     },
     "historique_statut": [
       {
         "date": "2026-12-16",
         "head": "a7b430d2",
+        "statut": "Ouvert"
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
         "statut": "Ouvert"
       }
     ]
@@ -8686,14 +9373,53 @@
     "statut": "Ouvert",
     "changement": null,
     "verification": {
-      "verdict": "Constat ouvert le 16/12.",
-      "date": "2026-12-16",
-      "head": "a7b430d2"
+      "verdict": "Aucun fichier cité par le constat n'a changé entre a7b430d2 et e09fc586 : seuls docs/architecture/adr/gabarit/template.md (PR #905) et les fichiers de l'audit (PR #906) diffèrent. Le sprint 19 n'est pas commencé (aucune branche ni changement OpenSpec fusionné). Défaut toujours présent au HEAD, preuve du 16/12 inchangée.",
+      "preuve": "Aucun fichier cité par le constat n'a changé entre a7b430d2 et e09fc586 : seuls docs/architecture/adr/gabarit/template.md (PR #905) et les fichiers de l'audit (PR #906) diffèrent. Le sprint 19 n'est pas commencé (aucune branche ni changement OpenSpec fusionné). Défaut toujours présent au HEAD, preuve du 16/12 inchangée.",
+      "reserve": "",
+      "date": "2026-12-19",
+      "head": "e09fc586"
     },
     "historique_statut": [
       {
         "date": "2026-12-16",
         "head": "a7b430d2",
+        "statut": "Ouvert"
+      },
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
+        "statut": "Ouvert"
+      }
+    ]
+  },
+  {
+    "id": "AUD-QUA-28",
+    "titre": "Le gabarit d'ADR remplacé par la PR #905 contredit l'ADR accepté GEN-0073 et la commande /minos:adr : identifiant à trois chiffres, statut en français dans le corps, section « Mise en œuvre » retirée",
+    "severite": "Faible",
+    "axe": "Qualité",
+    "axes": [
+      "Qualité"
+    ],
+    "preuve": "docs/architecture/adr/gabarit/template.md:2 `id: <PREFIXE-NNN>` (trois chiffres) alors que GEN-0073 (Accepted), décision § 2, exige « {PRÉFIXE}-{NNNN} … numéro à quatre chiffres », que README.md:38, .claude/rules/documentation.md:76-78 et .claude/commands/minos/adr.md:10-11 écrivent {NNNN} et que la règle Archgate GEN-0073…rules.ts:14 lit `\\d{4}` ; template.md:23 `**Statut : proposée (<date>).**` dans la section Decision, alors que README.md:7-12 et documentation.md:80 fixent les statuts `Proposed | Accepted | Superseded | Rejected` et que 33 des 49 ADR portent une ligne `- **Statut** : …` ; aucune section « Mise en œuvre » (21 ADR sur 49 en ont une), alors que /minos:adr (adr.md:12) la liste parmi les sections d'un nouvel ADR et que adr.md:15 et documentation.md:82 disent de ne compléter un ADR accepté que par elle ; sous-titres `Positive`, `Negative`, `Risks` (:39-45) au lieu de `Positives`, `Négatives`, `Risques` des 25 ADR existants. Le texte d'aide de l'ancien gabarit (préfixes par domaine, règle `rules: true`, titre `#` égal au `title`) a disparu. Rejoué sur copie e09fc586 : run_gates.py --fast 33/33 et check-current-docs SUCCESS, aucun gate Python ne lit le gabarit (GEN-0073:76 « aucun gate Python ne lit les ADR ») ; Archgate non exécuté ici.",
+    "impact": "Un ADR rédigé depuis le gabarit, à la main ou par /minos:adr, part d'un identifiant que la règle Archgate refuse, d'un statut qui ne correspond pas à l'index, et sans la section où se consigne la mise en œuvre : la convention du registre ne tient plus que par la commande et la relecture. Aucun ADR n'a encore été écrit depuis ce gabarit.",
+    "effort": "S",
+    "action": "Remettre dans le gabarit `id: <PRÉFIXE>-<NNNN>`, la ligne `- **Statut** : Proposed | Accepted | Superseded | Rejected` (avec la date et l'origine), la section « Mise en œuvre » et les sous-titres en français, ou bien amender GEN-0073 par un ADR et aligner README.md, documentation.md et /minos:adr sur le nouveau modèle ; ajouter à la règle Archgate ou à un gate un contrôle du gabarit (identifiant à quatre chiffres, sections exigées).",
+    "connu": "",
+    "confiance": "confirmé",
+    "sprint": 19,
+    "depends_on": [],
+    "bloque": [],
+    "statut": "Ouvert",
+    "changement": null,
+    "verification": {
+      "verdict": "Constat ouvert le 19/12.",
+      "date": "2026-12-19",
+      "head": "e09fc586"
+    },
+    "historique_statut": [
+      {
+        "date": "2026-12-19",
+        "head": "e09fc586",
         "statut": "Ouvert"
       }
     ]

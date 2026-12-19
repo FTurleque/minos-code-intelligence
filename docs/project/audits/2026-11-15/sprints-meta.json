@@ -465,25 +465,26 @@
   },
   {
     "numero": 19,
-    "titre": "Reprises de la vérification du 16/12",
-    "pourquoi": "Quatre défauts Faibles relevés dans le code du sprint 18 et de la PR #899 : le gel des dossiers datés d'audit qui laisse ajouter un fichier dans un dossier figé, un gate de dossiers de capacités qui lit une preuve par sous-chaîne, des formes de saut décidé par la présence du lien que le gate des gardes de test ne voit pas, et des mutants qui survivent dans la règle de version OpenSpec et le signal de session. Indépendants entre eux, aucun ne touche le produit livré.",
-    "sortie": "Un ajout dans un dossier daté existant demande confirmation ; une preuve chemin#méthode est vérifiée sur la méthode exacte de la classe citée ; le gate des gardes de test refuse les formes relevées ou les déclare comme limites ; les mutants relevés sont tués.",
+    "titre": "Reprises des vérifications du 16/12 et du 19/12",
+    "pourquoi": "Cinq défauts Faibles relevés dans le code du sprint 18, de la PR #899 et de la PR #905 : le gel des dossiers datés d'audit qui laisse ajouter un fichier dans un dossier figé, un gate de dossiers de capacités qui lit une preuve par sous-chaîne, des formes de saut décidé par la présence du lien que le gate des gardes de test ne voit pas, des mutants qui survivent dans la règle de version OpenSpec et le signal de session, et un gabarit d'ADR qui contredit la convention du registre (GEN-0073). Indépendants entre eux, aucun ne touche le produit livré.",
+    "sortie": "Un ajout dans un dossier daté existant demande confirmation ; une preuve chemin#méthode est vérifiée sur la méthode exacte de la classe citée ; le gate des gardes de test refuse les formes relevées ou les déclare comme limites ; les mutants relevés sont tués ; le gabarit d'ADR et GEN-0073, l'index et /minos:adr disent la même chose.",
     "constats": [
       "AUD-SEC-21",
       "AUD-QUA-27",
       "AUD-TST-22",
-      "AUD-TST-23"
+      "AUD-TST-23",
+      "AUD-QUA-28"
     ],
     "ordre_interne": [],
     "composition": {
-      "Faible": 4
+      "Faible": 5
     },
     "charge_jours": [
-      1.0,
-      4
+      1.25,
+      5
     ],
     "statuts": {
-      "Ouvert": 4
+      "Ouvert": 5
     },
     "fermes": 0
   }
