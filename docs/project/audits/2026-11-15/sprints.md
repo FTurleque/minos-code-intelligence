@@ -6,7 +6,7 @@ L'affectation a été contrôlée par script (`consolidate.py`) : chaque constat
 
 ## Vue d'ensemble
 
-Au 15/12 : les sprints 1 à 16 sont exécutés et vérifiés (aucun partiel ne subsiste) ; le sprint 17 du mainteneur, sans constat, lève des réserves de fermeture. Un sprint 18 de reprises reçoit les cinq constats Faibles ouverts ce jour ([`versions/2026-12-15/etat.md`](versions/2026-12-15/etat.md)).
+Au 16/12 : les sprints 1 à 16 et 18 sont exécutés et vérifiés (aucun partiel ne subsiste) ; le sprint 17 du mainteneur, sans constat, lève des réserves de fermeture. Un sprint 19 de reprises reçoit les quatre constats Faibles ouverts ce jour ([`versions/2026-12-16/etat.md`](versions/2026-12-16/etat.md)).
 
 | Sprint | Titre | Constats | Composition | Charge (j) |
 |---|---|---:|---|---|
@@ -39,7 +39,7 @@ Les constats qui débloquent le plus de travail en aval :
 **Prérequis des sprints antérieurs.** aucun.
 **Ordre interne.** libre ; la liste ci-dessous donne l’ordre recommandé.
 
-| ID | Sévérité | Effort | Dépend de | Statut (15/12) | Titre |
+| ID | Sévérité | Effort | Dépend de | Statut (16/12) | Titre |
 |---|---|---|---|---|---|
 | AUD-TST-01 | Moyenne | S | – | Fermé avec réserve | Les zones nouvelles depuis le 10/10 (minos-explorer 1 291 l., voie WSL2 2 367 l., projection 2D ~1 017 l., QueryViewMemoryBudget 327 l.) ne sont dans aucun scope JaCoCo nominatif : seul le scope global les voit |
 | AUD-TST-02 | Moyenne | M | – | Fermé | Le front de l'explorateur (app.js, 784 lignes, 45 fonctions) n'est jamais exécuté par un test : seules des recherches de sous-chaînes le vérifient, sans contrôle de syntaxe ni lint en CI |
@@ -59,7 +59,7 @@ Les constats qui débloquent le plus de travail en aval :
 **Prérequis des sprints antérieurs.** aucun.
 **Ordre interne.** libre ; la liste ci-dessous donne l’ordre recommandé.
 
-| ID | Sévérité | Effort | Dépend de | Statut (15/12) | Titre |
+| ID | Sévérité | Effort | Dépend de | Statut (16/12) | Titre |
 |---|---|---|---|---|---|
 | AUD-SEC-01 | Faible | M | – | Fermé avec réserve | Le clone distant (JGit) est hors du périmètre de la décision sur les filtres Git : il applique les pilotes filter.* de la configuration de l'utilisateur au contenu d'un dépôt non fiable, et sa revalidation ouvre le dépôt sans passer par l'ouverture de confiance (règle 5) |
 | AUD-SEC-05 | Faible | S | – | Fermé | L'invariant « le motif de secret l'emporte sur toute liste » n'est pas appliqué aux variables héritées : il tient seulement par le contenu des listes statiques |
@@ -79,7 +79,7 @@ Les constats qui débloquent le plus de travail en aval :
 **Prérequis des sprints antérieurs.** aucun.
 **Ordre interne.** libre ; la liste ci-dessous donne l’ordre recommandé.
 
-| ID | Sévérité | Effort | Dépend de | Statut (15/12) | Titre |
+| ID | Sévérité | Effort | Dépend de | Statut (16/12) | Titre |
 |---|---|---|---|---|---|
 | AUD-QUA-02 | Moyenne | M | – | Fermé avec réserve | MCP, explorateur et worker WSL ne conservent aucune trace de pile d'un échec interne : seul le type de l'exception est écrit, et l'explorateur ne donne même pas la cause racine |
 | AUD-QUA-01 | Moyenne | M | – | Fermé avec réserve | Les trois surfaces (explorateur, API, MCP) traduisent toute IllegalArgumentException en erreur d'usage sans rien journaliser : un bogue interne s'affiche comme « requête invalide » |
@@ -96,7 +96,7 @@ Les constats qui débloquent le plus de travail en aval :
 **Prérequis des sprints antérieurs.** AUD-PERF-13 (S1), AUD-TST-02 (S1).
 **Ordre interne.** libre ; la liste ci-dessous donne l’ordre recommandé.
 
-| ID | Sévérité | Effort | Dépend de | Statut (15/12) | Titre |
+| ID | Sévérité | Effort | Dépend de | Statut (16/12) | Titre |
 |---|---|---|---|---|---|
 | AUD-PERF-01 | Moyenne | S | AUD-PERF-13 | Fermé avec réserve | Préparation de la projection 2D sous PostgreSQL et pages de l'explorateur : chaque page de 1 000 vecteurs recompte tous les documents du projet (COUNT(*) par page, coût quadratique par passe, calculé et non mesuré) |
 | AUD-PERF-02 | Faible | M | AUD-PERF-13 | Fermé avec réserve | Projection PCA : jusqu'à 43 lectures complètes de l'index (borne théorique, nombre réel de passes non relevé), y compris pour les passes d'ajustement qui ne retiennent qu'un échantillon |
@@ -114,7 +114,7 @@ Les constats qui débloquent le plus de travail en aval :
 **Prérequis des sprints antérieurs.** aucun.
 **Ordre interne.** libre ; la liste ci-dessous donne l’ordre recommandé.
 
-| ID | Sévérité | Effort | Dépend de | Statut (15/12) | Titre |
+| ID | Sévérité | Effort | Dépend de | Statut (16/12) | Titre |
 |---|---|---|---|---|---|
 | AUD-PERF-04 | Moyenne | M | – | Fermé avec réserve | Caches applicatifs à taille fixe hors du budget de mémoire des vues : corpus hybride 256 Mio, index vectoriel 256 Mio, graphe de programme 256 Mio, projection jusqu'à 512 Mio de fichier, symboles retenus par l'explorateur |
 | AUD-PERF-05 | Faible | S | – | Fermé avec réserve | AUD-PERF-16 toujours ouvert : la charge utile PostgreSQL est relue par project_id seul, hors de la version dont la taille a été réservée |
@@ -130,7 +130,7 @@ Les constats qui débloquent le plus de travail en aval :
 **Prérequis des sprints antérieurs.** aucun.
 **Ordre interne.** libre ; la liste ci-dessous donne l’ordre recommandé.
 
-| ID | Sévérité | Effort | Dépend de | Statut (15/12) | Titre |
+| ID | Sévérité | Effort | Dépend de | Statut (16/12) | Titre |
 |---|---|---|---|---|---|
 | AUD-PERF-07 | Faible | S | – | Fermé avec réserve | Voie WSL2 : l'arbre source est haché une fois de plus par indexation scip-java (seul indexeur de cette voie), en plus des empreintes déjà calculées par l'orchestration |
 | AUD-PERF-08 | Faible | S | – | Fermé avec réserve | Voie WSL2 : l'artefact SCIP (jusqu'à 512 Mio) est lu cinq à six fois entre l'acceptation du paquet et sa copie sous runs/ |
@@ -149,7 +149,7 @@ Les constats qui débloquent le plus de travail en aval :
 **Prérequis des sprints antérieurs.** aucun.
 **Ordre interne.** libre ; la liste ci-dessous donne l’ordre recommandé.
 
-| ID | Sévérité | Effort | Dépend de | Statut (15/12) | Titre |
+| ID | Sévérité | Effort | Dépend de | Statut (16/12) | Titre |
 |---|---|---|---|---|---|
 | AUD-ARC-02 | Moyenne | L | – | Fermé avec réserve | MinosApplication sert de localisateur de services : 36 méthodes publiques d'instance, dont 15 rendent un type du moteur et compositionRoot() rend la racine de composition ; les cas d'usage reçoivent l'objet entier et y puisent 14 collaborateurs |
 | AUD-ARC-01 | Moyenne | L | – | Fermé avec réserve | minos-application embarque et câble elle-même trois adaptateurs d'infrastructure (client HTTP Ollama, analyseur Java fondé sur javac, lecteur de fichiers sidecar), hors de la racine de composition |
@@ -167,7 +167,7 @@ Les constats qui débloquent le plus de travail en aval :
 **Prérequis des sprints antérieurs.** AUD-ARC-01 (S7), AUD-ARC-02 (S7), AUD-TST-02 (S1).
 **Ordre interne.** AUD-ARC-08 avant AUD-ARC-07.
 
-| ID | Sévérité | Effort | Dépend de | Statut (15/12) | Titre |
+| ID | Sévérité | Effort | Dépend de | Statut (16/12) | Titre |
 |---|---|---|---|---|---|
 | AUD-ARC-08 | Faible | S | – | Fermé | minos-nexus est classé surface mais sert de bibliothèque de traduction à une autre surface : arête minos-cli → minos-nexus en portée compile, module de 4 classes (347 l.) dont une sans appelant |
 | AUD-ARC-04 | Faible | M | AUD-ARC-01, AUD-ARC-02 | Fermé | Les tables du garde de frontières sont recopiées dans ModuleArchitectureTest : chaque mouvement de cliquet (82 commits sur check-module-boundaries.py, 1 912 l.) doit être fait deux fois |
@@ -183,7 +183,7 @@ Les constats qui débloquent le plus de travail en aval :
 
 **Prérequis des sprints antérieurs.** aucun.
 
-| ID | Sévérité | Effort | Dépend de | Statut (15/12) | Titre |
+| ID | Sévérité | Effort | Dépend de | Statut (16/12) | Titre |
 |---|---|---|---|---|---|
 | AUD-ARC-11 | Faible | S | – | Fermé avec réserve | Règle A19 : retirer une entrée encore valide de la liste des adaptateurs embarqués lève leur protection sans que le garde le voie |
 | AUD-PERF-14 | Faible | S | – | Fermé avec réserve | La table de symboles de l'explorateur survit à l'éviction de sa vue jusqu'au prochain accès à la WeakHashMap, qui n'a lieu qu'après le chargement de la vue suivante : les symboles de l'ancien snapshot restent retenus hors de tout compte |
@@ -196,7 +196,7 @@ Les constats qui débloquent le plus de travail en aval :
 
 **Prérequis des sprints antérieurs.** aucun.
 
-| ID | Sévérité | Effort | Dépend de | Statut (15/12) | Titre |
+| ID | Sévérité | Effort | Dépend de | Statut (16/12) | Titre |
 |---|---|---|---|---|---|
 | AUD-ARC-12 | Faible | S | – | Fermé avec réserve | La prose d'architecture cite encore l'ancien garde de frontières (lignes 59-85, copie dans ModuleArchitectureTest, « liste MODULES du script ») et ne décrit nulle part son découpage en huit modules |
 | AUD-TST-13 | Faible | S | – | Fermé | Le garde de frontières n'est pas vérifié sur le câblage de main() pour A2, A8, A9, A16 et A19, alors que la docstring de l'auto-test annonce « every rule » |
@@ -211,7 +211,7 @@ Les constats qui débloquent le plus de travail en aval :
 
 **Prérequis des sprints antérieurs.** aucun.
 
-| ID | Sévérité | Effort | Dépend de | Statut (15/12) | Titre |
+| ID | Sévérité | Effort | Dépend de | Statut (16/12) | Titre |
 |---|---|---|---|---|---|
 | AUD-ARC-13 | Faible | S | – | Fermé | A11 ne voit que les types de retour : une signature publique de MinosApplication nomme encore un type du moteur en paramètre, et une méthode publique à paramètre moteur passe le garde |
 | AUD-ARC-14 | Faible | M | – | Fermé avec réserve | Quatre classes publiques du package com.minos.application reçoivent encore l'application entière et y puisent leurs ports |
@@ -233,7 +233,7 @@ Les constats qui débloquent le plus de travail en aval :
 
 **Prérequis des sprints antérieurs.** aucun.
 
-| ID | Sévérité | Effort | Dépend de | Statut (15/12) | Titre |
+| ID | Sévérité | Effort | Dépend de | Statut (16/12) | Titre |
 |---|---|---|---|---|---|
 | AUD-QUA-09 | Faible | S | – | Fermé | java-api.md:372 promet comme remplaçant une méthode que la façade n'expose plus publiquement (projectIndexing(executorDecorator)) |
 | AUD-ARC-17 | Faible | S | – | Fermé avec réserve | A11 (retours et paramètres) ne voit pas les méthodes publiques génériques de MinosApplication |
@@ -252,7 +252,7 @@ Les constats qui débloquent le plus de travail en aval :
 
 **Prérequis des sprints antérieurs.** aucun.
 
-| ID | Sévérité | Effort | Dépend de | Statut (15/12) | Titre |
+| ID | Sévérité | Effort | Dépend de | Statut (16/12) | Titre |
 |---|---|---|---|---|---|
 | AUD-ARC-19 | Faible | S | – | Fermé avec réserve | A11 ne lit ni la clause `throws` ni l'en-tête de classe de MinosApplication (paramètres de type, extends, implements) |
 | AUD-QUA-13 | Faible | S | – | Fermé avec réserve | La documentation courante cite encore la fabrique retirée `ProjectIndexingUseCase.viaWsl` |
@@ -267,7 +267,7 @@ Les constats qui débloquent le plus de travail en aval :
 
 **Prérequis des sprints antérieurs.** aucun.
 
-| ID | Sévérité | Effort | Dépend de | Statut (15/12) | Titre |
+| ID | Sévérité | Effort | Dépend de | Statut (16/12) | Titre |
 |---|---|---|---|---|---|
 | AUD-SEC-17 | Moyenne | S | – | Fermé avec réserve | Plugins Claude Code déclarés dans .claude/settings.json sans épinglage, sans gate et sans documentation de chaîne d'approvisionnement |
 | AUD-SEC-18 | Faible | S | – | Fermé avec réserve | La confirmation sur `-c alias.*` / `core.hooksPath` se contourne par les formes équivalentes de la même ligne |
@@ -285,7 +285,7 @@ Les constats qui débloquent le plus de travail en aval :
 
 **Prérequis des sprints antérieurs.** aucun.
 
-| ID | Sévérité | Effort | Dépend de | Statut (15/12) | Titre |
+| ID | Sévérité | Effort | Dépend de | Statut (16/12) | Titre |
 |---|---|---|---|---|---|
 | AUD-SEC-19 | Faible | S | – | Fermé avec réserve | Le garde de configuration git laisse passer `New-Item -Path Env:` et l'écriture `git config commit.gpgsign false`, que la page annonce couvertes ou que la forme `-c` refuse |
 | AUD-TST-17 | Faible | S | – | Fermé avec réserve | Des mutants des gardes survivent à leurs auto-tests : deux dans la lecture de `git config`, sept dans la lecture des supertypes de la façade (côté sur-refus) |
@@ -303,7 +303,7 @@ Les constats qui débloquent le plus de travail en aval :
 
 **Prérequis des sprints antérieurs.** aucun.
 
-| ID | Sévérité | Effort | Dépend de | Statut (15/12) | Titre |
+| ID | Sévérité | Effort | Dépend de | Statut (16/12) | Titre |
 |---|---|---|---|---|---|
 | AUD-QUA-22 | Faible | S | – | Fermé avec réserve | Le suivi et l'index des audits ne consignent pas les PR #883 et #884 : AUD-SEC-01 garde « reste : rapport JaCoCo agrégé (tâche 2.4) » et l'index date les derniers archivages du 2026-12-12 |
 | AUD-QUA-23 | Faible | S | – | Fermé avec réserve | La mémoire d'agent versionnée porte des états de chantier datés que sa propre règle interdit, et se contredit sur ARCH-0087 |
@@ -318,13 +318,28 @@ Les constats qui débloquent le plus de travail en aval :
 
 **Prérequis des sprints antérieurs.** aucun.
 
-| ID | Sévérité | Effort | Dépend de | Statut (15/12) | Titre |
+| ID | Sévérité | Effort | Dépend de | Statut (16/12) | Titre |
 |---|---|---|---|---|---|
-| AUD-QUA-25 | Faible | S | – | Ouvert · **nouveau 15/12** | La montée de Gradle 9.9.4 a réécrit un relevé daté (« Docker 29.9.3 » devenu « 29.9.4 » dans STATUS.md) et oublié la mention « 9.9.3 aujourd'hui » de code-audit.md ; le gate ne lit Gradle que dans deux documents |
-| AUD-QUA-26 | Faible | S | – | Ouvert · **nouveau 15/12** | Le dossier de capacité persistance-snapshots n'a pas reçu la ligne de traçabilité du bail d'indexation distante, alors que la tâche 2.3 du changement la déclare faite |
-| AUD-TST-20 | Faible | M | – | Ouvert · **nouveau 15/12** | La règle « un test sans lien symbolique est sauté sous Windows, en échec ailleurs » est spécifiée et documentée comme générale, mais au moins 27 fichiers de test sautent encore sous Linux par assumeTrue, et le gate laisse passer 6 formes de retour silencieux |
-| AUD-TST-21 | Faible | S | – | Ouvert · **nouveau 15/12** | Des mutants du code ajouté par les sprints 16 et 17 survivent à leurs auto-tests : lecture de rebase --exec, gate de mémoire d'agent, application du plancher de lignes par check-jacoco |
-| AUD-SEC-20 | Faible | S | – | Ouvert · **nouveau 15/12** | Les skills OpenSpec quittent le périmètre épinglé : générés par la CLI globale de chaque poste, de version non fixée et absente de supply-chain.md |
+| AUD-QUA-25 | Faible | S | – | Fermé avec réserve | La montée de Gradle 9.9.4 a réécrit un relevé daté (« Docker 29.9.3 » devenu « 29.9.4 » dans STATUS.md) et oublié la mention « 9.9.3 aujourd'hui » de code-audit.md ; le gate ne lit Gradle que dans deux documents |
+| AUD-QUA-26 | Faible | S | – | Fermé avec réserve | Le dossier de capacité persistance-snapshots n'a pas reçu la ligne de traçabilité du bail d'indexation distante, alors que la tâche 2.3 du changement la déclare faite |
+| AUD-TST-20 | Faible | M | – | Fermé avec réserve | La règle « un test sans lien symbolique est sauté sous Windows, en échec ailleurs » est spécifiée et documentée comme générale, mais au moins 27 fichiers de test sautent encore sous Linux par assumeTrue, et le gate laisse passer 6 formes de retour silencieux |
+| AUD-TST-21 | Faible | S | – | Fermé | Des mutants du code ajouté par les sprints 16 et 17 survivent à leurs auto-tests : lecture de rebase --exec, gate de mémoire d'agent, application du plancher de lignes par check-jacoco |
+| AUD-SEC-20 | Faible | S | – | Fermé avec réserve | Les skills OpenSpec quittent le périmètre épinglé : générés par la CLI globale de chaque poste, de version non fixée et absente de supply-chain.md |
+
+## Sprint 19 — Reprises de la vérification du 16/12
+
+**Pourquoi ici.** Quatre défauts Faibles relevés dans le code du sprint 18 et de la PR #899 : le gel des dossiers datés d'audit qui laisse ajouter un fichier dans un dossier figé, un gate de dossiers de capacités qui lit une preuve par sous-chaîne, des formes de saut décidé par la présence du lien que le gate des gardes de test ne voit pas, et des mutants qui survivent dans la règle de version OpenSpec et le signal de session. Indépendants entre eux, aucun ne touche le produit livré.
+
+**Critère de sortie.** Un ajout dans un dossier daté existant demande confirmation ; une preuve chemin#méthode est vérifiée sur la méthode exacte de la classe citée ; le gate des gardes de test refuse les formes relevées ou les déclare comme limites ; les mutants relevés sont tués.
+
+**Prérequis des sprints antérieurs.** aucun.
+
+| ID | Sévérité | Effort | Dépend de | Statut (16/12) | Titre |
+|---|---|---|---|---|---|
+| AUD-SEC-21 | Faible | S | – | Ouvert · **nouveau 16/12** | Le gel des versions datées d'un audit (guard_paths.py) laisse ajouter sans confirmation un fichier ou un sous-dossier dans un dossier daté existant, alors que la documentation ne libère que la création d'un nouveau dossier |
+| AUD-QUA-27 | Faible | S | – | Ouvert · **nouveau 16/12** | check-capability-dossiers ne vérifie une preuve `chemin#méthode` que par sous-chaîne : un nom tronqué ou homonyme passe, et la ligne ajoutée au dossier socle-d-execution cite un test porté par trois classes |
+| AUD-TST-22 | Faible | S | – | Ouvert · **nouveau 16/12** | Le gate des gardes de test laisse passer un saut décidé par la présence du lien (assume sur isSymbolicLink/NOFOLLOW_LINKS) ou un abort hors catch, formes absentes des limites qu'il déclare |
+| AUD-TST-23 | Faible | S | – | Ouvert · **nouveau 16/12** | Quatre mutants de la règle de version OpenSpec et du signal de session survivent à leurs auto-tests |
 
 ## Constats Info, hors sprint
 
