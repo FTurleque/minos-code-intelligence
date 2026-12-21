@@ -121,7 +121,7 @@
           Report only: failBuildOnCVSS=11 never fails on a score; failOnError=true makes a download or analysis
           error a failed build, so an error is never read as "no vulnerability".
         -->
-        <dependency-check.maven.plugin.version>13.0.0</dependency-check.maven.plugin.version>
+        <dependency-check.maven.plugin.version>13.1.0</dependency-check.maven.plugin.version>
         <dependency-check.failBuildOnCVSS>11</dependency-check.failBuildOnCVSS>
         <maven.resources.plugin.version>3.5.0</maven.resources.plugin.version>
         <!--
