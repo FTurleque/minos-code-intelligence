@@ -9,7 +9,7 @@
 # META-INF/licenses/<artifact>-<version>/ from the very JAR that is shipped, keeping the relative
 # paths of the JAR. `jar xf` silently extracts nothing for an absent entry: the tests fail the build
 # instead. Nothing else of this stage reaches the final image.
-FROM eclipse-temurin:21.0.13.1_2-jdk-noble@sha256:43151467884a80872f6b3683c08969a8d07188ce3d0c357da52bb7e931c350c1 AS licenses
+FROM eclipse-temurin:21.0.13.1_2-jdk-noble@sha256:a14f6874e06bff96fbb3eba067a30fdb3581cf6ec59e1666b0e32b8635242138 AS licenses
 COPY minos-code-intelligence-*-all.jar /tmp/minos.jar
 RUN mkdir -p /licenses \
     && cd /licenses \
@@ -19,7 +19,7 @@ RUN mkdir -p /licenses \
     && test -n "$(find META-INF/licenses -type f -size +0c -print -quit)" \
     && chmod -R a+rX /licenses
 
-FROM eclipse-temurin:21.0.13.1_2-jre-noble@sha256:d8c4be3c3bfbb003cf84ce7ad32dd73533cee8f21bd8a0a1f9a38eaddcdfd443
+FROM eclipse-temurin:21.0.13.1_2-jre-noble@sha256:db4cf61361c5cea7f09b6bbfecfc909f5be488e00f8fb03a17c4426df1e05a25
 
 ARG MINOS_VERSION=dev
 ARG MINOS_GIT_COMMIT=unknown
