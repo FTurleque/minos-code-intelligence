@@ -369,6 +369,41 @@ Réparation, dans tous les cas : relancer l'installateur MINOS, ou
 
 Si la construction d'une des deux images échoue, le runtime installé n'est pas modifié. La qualification de mise à niveau (`scripts/ci/qualify-docker-upgrade.ps1`) rejoue ce passage d'une image à deux et vérifie que le plan de requête mis à niveau tourne sur l'image de requête.
 
+### Mise à jour d'une installation existante : image PostgreSQL
+
+L'image pgvector apporte aussi la bibliothèque C du système (glibc), qui fixe l'ordre de tri du texte. Quand une nouvelle image change de glibc, une base existante s'ouvre et MINOS fonctionne, mais ses index sur du texte restent rangés selon l'ancien ordre : une recherche peut manquer une ligne. PostgreSQL le signale dans son journal à chaque connexion :
+
+```text
+WARNING:  database "minos" has a collation version mismatch
+```
+
+MINOS ne reconstruit pas ces index lui-même. Le passage de pgvector `0.8.7-pg17` (glibc 2.36) à `1.0.0-pg17` (glibc 2.41) est concerné ; une base créée directement par la nouvelle image ne l'est pas.
+
+Après le premier démarrage avec la nouvelle image, fermer les clients MCP, puis repérer le conteneur et lire les versions. `minos-mcp-prod` est le nom du projet Compose (`MINOS_COMPOSE_PROJECT` dans le `.env` du runtime) ; `minos` est le nom par défaut du rôle et de la base (`MINOS_POSTGRES_USER`, `MINOS_POSTGRES_DATABASE`).
+
+```powershell
+$Postgres = docker ps -q --filter label=io.minos.installation=minos-mcp-prod --filter label=io.minos.runtime-plane=storage
+docker exec $Postgres psql -U minos -d minos -c 'SELECT datname, datcollversion, pg_database_collation_actual_version(oid) AS image FROM pg_database WHERE datallowconn'
+```
+
+Si `datcollversion` et `image` diffèrent, reconstruire les index, et seulement ensuite enregistrer la nouvelle version :
+
+```powershell
+docker exec $Postgres psql -U minos -d minos -c 'REINDEX DATABASE minos'
+docker exec $Postgres psql -U minos -d minos -c 'ALTER DATABASE minos REFRESH COLLATION VERSION' -c 'ALTER DATABASE postgres REFRESH COLLATION VERSION' -c 'ALTER DATABASE template1 REFRESH COLLATION VERSION'
+```
+
+- `REINDEX` ne modifie pas les données, mais bloque les écritures, et le plus souvent les lectures, de chaque table pendant sa reconstruction. S'il échoue, ne pas lancer `REFRESH COLLATION VERSION` : cette commande fait taire l'avertissement sans rien réparer.
+- `postgres` et `template1` ne contiennent aucune donnée de MINOS : enregistrer la version y suffit.
+
+Mettre enfin à niveau l'extension, puis rejouer la requête de lecture : les deux colonnes doivent être égales.
+
+```powershell
+docker exec $Postgres psql -U minos -d minos -c 'ALTER EXTENSION vector UPDATE'
+```
+
+Une base PostgreSQL externe est exposée au même problème quand son serveur change de système : appliquer les mêmes commandes SQL avec un rôle propriétaire de la base.
+
 ## Service optionnel `minos-explorer`
 
 Le fichier `compose-mcp.connected.yaml` déclare un service `minos-explorer`, **arrêté par défaut** (profil
@@ -434,7 +469,7 @@ Les caches applicatifs de chaque JVM (corpus de la recherche hybride, graphes de
 
 ### Mesures et marges
 
-Mesurées le 2026-10-02 sur un hôte à 16 CPU, Docker Desktop (cgroup v2 : `memory.peak`, `pids.peak`). La mémoire de pic inclut le cache de pages et le tas paresseux de la JVM, que le noyau et le ramasse-miettes réduisent sous plafond : un pic « sans plafond » est un majorant, le **plancher** (le plus petit plafond pour lequel la charge réussit) est la vraie mesure. Méthode, rejouable : un conteneur configuré comme le service (`docker run --read-only --cap-drop ALL --security-opt no-new-privileges`, uid 10001, mêmes variables d'environnement et tmpfs que le compose, avec `--memory M --memory-swap M --pids-limit P`), la commande mesurée, puis lecture de `/sys/fs/cgroup/memory.peak`, `pids.peak`, `memory.events` (`oom_kill`) et `pids.events` (`max` = créations refusées) avant l'arrêt du conteneur.
+Mesurées le 2026-10-02 (Ollama : le 2026-12-23, version 0.40.24) sur un hôte à 16 CPU, Docker Desktop (cgroup v2 : `memory.peak`, `pids.peak`). La mémoire de pic inclut le cache de pages et le tas paresseux de la JVM, que le noyau et le ramasse-miettes réduisent sous plafond : un pic « sans plafond » est un majorant, le **plancher** (le plus petit plafond pour lequel la charge réussit) est la vraie mesure. Méthode, rejouable : un conteneur configuré comme le service (`docker run --read-only --cap-drop ALL --security-opt no-new-privileges`, uid 10001, mêmes variables d'environnement et tmpfs que le compose, avec `--memory M --memory-swap M --pids-limit P`), la commande mesurée, puis lecture de `/sys/fs/cgroup/memory.peak`, `pids.peak`, `memory.events` (`oom_kill`) et `pids.events` (`max` = créations refusées) avant l'arrêt du conteneur.
 
 | Rôle | Charge | Sans plafond (majorant) | Plancher mesuré | Plafond retenu | Marge |
 |---|---|---|---|---|---|
@@ -442,7 +477,7 @@ Mesurées le 2026-10-02 sur un hôte à 16 CPU, Docker Desktop (cgroup v2 : `mem
 | administration | la charge la plus lourde que le plan sache produire : `git-activity` (dépôt de 1 667 commits : 333 Mio, 39 PID ; dépôt de 636 Mo de `.git` : 187 Mio, 40 PID), `project add` (237 Mio, 39 PID), `index --dry-run` (113 à 269 Mio, 37 à 41 PID), `tools verify --all` (209 à 212 Mio, 43 PID), sonde providers (81 Mio, 25 PID) | **333 Mio, 43 PID** | `git-activity` : 128 Mio réussit ; `index --dry-run` : 64 Mio / 32 PID réussit, 24 PID échoue (`OutOfMemoryError: unable to create native thread`) | 2 Gio / 256 PID (aux plafonds : 120 Mio, 34 PID) | mémoire ×6 sur le pire cas mesuré ; PID ×6 sur 43 et ×8 sur le plancher de 32 |
 | tâches ponctuelles | sonde providers (commande exacte du compose, `network none`), les quatre amorçages sous plafond via `docker compose run` | 81 Mio, 25 PID | 128 Mio / 32 PID | 512 Mio / 128 PID | ×6 mémoire, ×5 PID |
 | PostgreSQL | 30 000 vecteurs de 768 dimensions (121 Mo), 8 recherches exactes simultanées ; puis construction d'un index HNSW (voir ci-dessous) | 448 Mio, 29 PID ; HNSW : 602 Mio | non cherché | 1 Gio / 128 PID | ×1,7 sur la construction HNSW, ×2,3 sur les recherches |
-| Ollama | modèle par défaut `nomic-embed-text` : pull, chargement, 4 embeddings simultanés | 312 Mio, 57 PID | 300 Mio réussit, 200 Mio échoue (voir Dépannage) | 2 Gio / 256 PID | ×6,6 mémoire, ×4,5 PID |
+| Ollama | modèle par défaut `nomic-embed-text` : pull, chargement, 4 embeddings simultanés, sonde de santé du compose (`ollama list` toutes les 5 s) | 755 Mio pull compris, 518 Mio modèle déjà présent, 57 PID | 600 Mio réussit (2 runs sur 2) ; 512 Mio : conteneur tué 1 fois sur 3 ; 300 Mio échoue (voir Dépannage) | 2 Gio / 256 PID | mémoire ×2,7 sur le pic, ×3,4 sur le plancher ; PID ×4,5 |
 
 **Le plafond d'administration de 2 Gio est un plafond généreux, non dérivé du pire cas.** Le pire cas mesuré est de 333 Mio sans plafond (et le plancher est inférieur à 128 Mio) ; 2 Gio laisse de la place pour ce qui n'a pas pu être mesuré : une indexation sémantique ou hybride par `minos-admin` (aucun instantané d'index n'est construisible dans le conteneur, puisqu'il ne lance aucun provider), un `import-scip` volumineux (l'import d'un fichier de 2,4 Mo, et `project add` sur toute l'arborescence de travail, ont échoué en `AccessDeniedException` avant de mesurer quoi que ce soit), un très gros projet. Il n'y a pas d'indexation réelle à mesurer dans Docker : le plan admin ne lance aucun provider (voir [disposition des sandboxes](../developer/remote-worker-sandbox-disposition.md)) ; la planification (`index --dry-run`) en tient lieu.
 
@@ -467,7 +502,7 @@ Quand un plafond est atteint, Docker ne le dit pas de lui-même : le conteneur e
 
 `<RÔLE>` vaut `MCP`, `ADMIN`, `JOB`, `POSTGRES` ou `OLLAMA` (table ci-dessus). Après modification du `.env`, recréer le service (`docker compose up -d --force-recreate <service>`).
 
-Testé avec un plafond volontairement trop bas : Ollama sous 200 Mio, requête d'embedding → HTTP 500, `docker logs` : `Load failed … llama-server process has terminated: signal: killed`, conteneur toujours `healthy`, `OOMKilled=true`, aucun redémarrage : **silencieux sans diagnostic**, d'où le message de `Status` ; sous 300 Mio la même requête réussit.
+Testé avec un plafond volontairement trop bas (Ollama 0.40.24, sonde de santé du compose, sans politique de redémarrage) : sous 200 et 300 Mio, le conteneur est tué avant de répondre à une requête d'embedding (code 137, `OOMKilled=true`). Sous 475 et 512 Mio, les premières requêtes réussissent, puis le conteneur peut être tué : un premier essai réussi ne prouve donc pas que le plafond suffit. Sous 600 Mio, toutes les requêtes réussissent. Dans le runtime, `restart: unless-stopped` relance le conteneur tué : des redémarrages répétés d'Ollama désignent d'abord ce plafond.
 
 ## Ollama sans privilèges
 
