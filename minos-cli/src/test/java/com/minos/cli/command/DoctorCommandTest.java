@@ -1,5 +1,6 @@
 package com.minos.cli.command;
 
+import com.minos.application.ResumableRunInventory;
 import com.minos.cli.operations.AutonomousIndexOperations;
 import com.minos.cli.support.CliExitCodes;
 import com.minos.cli.support.CliJson;
@@ -30,7 +31,7 @@ class DoctorCommandTest {
      */
     @Test
     void productionWiringProbesTheRealHost(@TempDir Path home) throws Exception {
-        DoctorCommand doctor = new DoctorCommand(home, operations());
+        DoctorCommand doctor = new DoctorCommand(home, operations(), ResumableRunInventory::none);
         StringBuilder output = new StringBuilder();
 
         doctor.run(new String[]{"--format", "json"}, output, new StringBuilder());
@@ -145,7 +146,7 @@ class DoctorCommandTest {
     /** On every OS the integrated backends support today, the real probe must say UNAVAILABLE and cite ADR 0041. */
     @Test
     void theRealProbeReportsRemoteIndexingClosedByDecisionOnThisHost(@TempDir Path home) throws Exception {
-        DoctorCommand doctor = new DoctorCommand(home, operations());
+        DoctorCommand doctor = new DoctorCommand(home, operations(), ResumableRunInventory::none);
         StringBuilder output = new StringBuilder();
 
         int exit = doctor.run(new String[0], output, new StringBuilder());

@@ -431,7 +431,7 @@ La correspondance des chemins du plan Docker se configure par `com.minos.applica
 
 ### Staging injecté du cycle SCIP, version 1.3.0
 
-Aucune signature de `com.minos.api` ni de `com.minos.application.MinosApplication` ne change, et `MinosApplicationComposer.snapshotLifecycle` garde la sienne. La classe interne `com.minos.adapter.scip.runtime.ScipProjectSnapshotLifecycle` n'a plus qu'un constructeur, qui reçoit le magasin actif et le port `com.minos.store.StagingSnapshotStores` par lequel elle ouvre ses magasins de travail ([ADR 0068](../architecture/adr/ARCH-0068-modules-dependances-et-propriete-des-packages.md), « Mise en œuvre »). Un code qui la construisait lui-même doit être modifié et recompilé (rupture de source et binaire) :
+Aucune signature de `com.minos.api` ni de `com.minos.application.MinosApplication` ne change, et `MinosApplicationComposer.snapshotLifecycle` garde la sienne. La classe interne `com.minos.adapter.scip.runtime.ScipProjectSnapshotLifecycle` n'a plus qu'un constructeur, qui reçoit le magasin actif et le port `com.minos.store.StagingSnapshotStores` par lequel elle ouvre ses magasins de travail ([mise en œuvre de l'ADR 0068](../project/history/adr/mise-en-oeuvre/ARCH-0068.md)). Un code qui la construisait lui-même doit être modifié et recompilé (rupture de source et binaire) :
 
 | Signature 1.2.0 | Signature 1.3.0 |
 |---|---|
@@ -453,7 +453,7 @@ Quatre signatures de classes publiques internes prennent le port de lecture au l
 | `new CodeSearchService(CodeKnowledgeStore, SourceReader)` | `new CodeSearchService(CodeKnowledgeReader, SourceReader)` |
 | `ModuleFilterGuard.require(CodeKnowledgeStore, String, SymbolSearchCriteria)` | `ModuleFilterGuard.require(CodeKnowledgeReader, String, SymbolSearchCriteria)` |
 
-### Packages internes renommés : un package, un module ([ADR 0044](../architecture/adr/archive/0044-un-package-un-module.md))
+### Packages internes renommés : un package, un module ([ADR 0044](../project/history/adr/0044-un-package-un-module.md))
 
 Aucune signature de `com.minos.api` ne change : les contrats publics ne nomment que `com.minos.api.*` et
 `com.minos.application.MinosApplication`, comme type opaque ; les accesseurs de `MinosApplication` sont internes. Les points d'entrée de processus gardent leur nom
@@ -483,7 +483,7 @@ Seuls changent des packages internes : un code qui importait directement l'une d
 
 **Alias supprimés.** Les quatre alias dépréciés de `minos-cli` — `com.minos.cli.ProjectOperations`, `com.minos.cli.ProjectSymbolQuery`, `com.minos.cli.LocalProjectOperations`, `com.minos.cli.LocalProjectSymbolQuery` — n'existent plus : ils ne faisaient que déléguer aux types de `com.minos.application` du même nom, à utiliser directement.
 
-### Constructeurs télescopiques retirés ([ADR 0045](../architecture/adr/archive/0045-constructeur-unique-et-point-d-entree-nomme.md))
+### Constructeurs télescopiques retirés ([ADR 0045](../project/history/adr/0045-constructeur-unique-et-point-d-entree-nomme.md))
 
 Aucune signature de `com.minos.api` ni de `com.minos.application.MinosApplication` ne change : `MinosApplication` est regroupée par domaine en interne, et ses accesseurs gardent nom, type et instance retournée.
 

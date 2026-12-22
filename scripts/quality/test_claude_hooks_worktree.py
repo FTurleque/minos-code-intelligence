@@ -31,7 +31,7 @@ PROTECTED = (
     ".github/workflows/pr-ci.yml",
     ".github/required-checks.json",
     "scripts/architecture/private-io-allowlist.json",
-    "docs/architecture/adr/archive/ARCH-0001-ancien.md",
+    "docs/project/history/adr/ARCH-0001-ancien.md",
     "LICENSE",
     "SECURITY.md",
     "CONTRIBUTING.md",

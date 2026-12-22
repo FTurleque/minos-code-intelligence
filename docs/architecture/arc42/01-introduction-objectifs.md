@@ -1,6 +1,6 @@
 # Section 1 — Introduction et objectifs
 
-> Preuves : `pom.xml` racine, `docs/architecture/adr/README.md`, `docs/architecture/adr/0001-*.md`,
+> Preuves : `pom.xml` racine, `docs/architecture/adr/README.md`, `docs/architecture/adr/ARCH-0064-*.md`,
 > `docs/project/research/COMPARATIF_FONDATIONS_CODE_INTELLIGENCE.md`,
 > `minos-cli/src/main/java/com/minos/cli/MinosCli.java` (USAGE)
 

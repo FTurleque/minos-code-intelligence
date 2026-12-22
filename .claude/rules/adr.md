@@ -8,7 +8,7 @@ paths:
 # Règles — Quand écrire un ADR (et quand ne pas en écrire)
 
 Référence humaine : section « Quand écrire un ADR » de `docs/architecture/adr/README.md` et
-[GEN-0073](../../docs/architecture/adr/GEN-0073-tenir-le-registre-d-adr-au-format-archgate.md). Format, gabarit
+[GEN-0088](../../docs/architecture/adr/GEN-0088-tenir-le-registre-d-adr-selon-trois-gabarits.md). Format, gabarits
 et index : `.claude/rules/documentation.md` (section ADR) et la commande `/minos:adr`.
 
 ## Le filtre : trois questions, trois « oui »
@@ -29,6 +29,7 @@ n'est pas un ADR.
 | Contenu | Où l'écrire |
 |---|---|
 | état d'un jalon, preuve de qualification, SHA, mesure datée | `docs/project/history/` ou le suivi d'audit |
+| récit de la mise en œuvre d'un ADR | `docs/project/history/adr/mise-en-oeuvre/{ID}.md` |
 | plan, backlog, ordre de travail | `docs/project/roadmap/` ou un changement OpenSpec |
 | exigence et scénarios d'un comportement | `openspec/specs/` par un changement OpenSpec |
 | étude, comparaison, option sans décision | `docs/project/research/` |
@@ -40,25 +41,33 @@ n'est pas un ADR.
 
 - **Un ADR existant couvre déjà le sujet** : le citer, ou clarifier son texte si son sens ne change pas. Jamais
   d'ADR jumeau.
-- **La décision change en entier** : le nouvel ADR passe `Accepted`, l'ancien passe `Superseded` et part en
-  archive.
+- **La décision change en entier** : le nouvel ADR est accepté, l'ancien est remplacé et part en archive.
 - **La décision change en partie** : pas d'« amendement » qui cohabite avec l'original. Écrire un **ADR
   consolidé** qui réunit toute la décision en vigueur et remplace les deux. À tout moment, une décision se lit en
   **un seul** ADR actif.
 
 ## Cycle de vie
 
-- `Proposed` est un état transitoire. Une proposition qui n'est portée par aucun changement OpenSpec en cours est
-  archivée `Rejected`.
+- « Proposée » est un état transitoire. Une proposition qui n'est portée par aucun changement OpenSpec en cours est
+  archivée comme rejetée. Seul le propriétaire accepte une décision, à une date écrite.
 - Une décision exécutée une fois pour toutes (migration, renommage, déplacement) et qui n'impose plus de règle au
   code est archivée. Si elle impose encore une règle, l'ADR ne garde que cette règle.
-- Un ADR retiré n'est **jamais supprimé** : il part dans `docs/architecture/adr/archive/` avec un bandeau qui dit
-  ce qui le remplace. Son numéro reste unique, jamais réutilisé ni renuméroté. Archgate ne lit pas l'archive.
+- Un ADR retiré n'est **jamais supprimé** : il part dans `docs/project/history/adr/` par `git mv`, avec un bandeau
+  qui dit ce qui le remplace. Son numéro reste unique, jamais réutilisé ni renuméroté. Archgate ne lit pas
+  l'archive.
 
 ## Forme d'un ADR actif
 
+- Il suit le gabarit le plus court qui explique le choix, dans `docs/architecture/adr/gabarit/` : `adr-light.md`
+  (effet circonscrit, retour simple), `template.md` (standard : plusieurs modules ou options) ou `adr-extended.md`
+  (migration difficile à inverser, risque majeur). Le risque prime sur le nombre de modules.
+- `Decision` s'ouvre par `**Statut : acceptée (AAAA-MM-JJ).** Origine : …` et porte une ligne
+  `Périmètre : … Hors périmètre : …`. Ses points numérotés sont cités par le code et les gates : garder leur numéro.
+  Elle seule peut ajouter des sous-sections propres au sujet, pour grouper ses points.
+- Une alternative est sourcée, ou présentée comme une analyse datée. Aucune raison historique n'est inventée.
 - Rédigé au présent : il dit ce qui est décidé aujourd'hui, sans récit du chantier ni « auparavant »,
-  « désormais » ou « mis à jour pour… ».
+  « désormais » ou « mis à jour pour… ». Livraisons, mesures datées et preuves vont dans la fiche de mise en œuvre,
+  citée dans `References`.
 - Il porte des `Do's and Don'ts` vérifiables. Une contrainte qui se lit dans des fichiers a sa **règle Archgate
   compagnon** (`{ID}-{slug}.rules.ts`), qui lit les mêmes sources que le gate Python correspondant ; sinon,
   `Compliance and Enforcement` dit comment elle est tenue (test, revue, gate de CI).
@@ -67,14 +76,16 @@ n'est pas un ADR.
 
 ## Contrôles
 
-Tenus par `GEN-0073-tenir-le-registre-d-adr-au-format-archgate.rules.ts` (`archgate check`) :
+Tenus par `GEN-0088-tenir-le-registre-d-adr-selon-trois-gabarits.rules.ts` (`archgate check`) :
 
 - fichier nommé `{PRÉFIXE}-{NNNN}-{slug}.md`, `id` égal au début du nom, préfixe cohérent avec `domain` ;
-- numéro unique dans le registre **et** dans l'archive ;
+- numéro unique dans le registre **et** dans les archives ;
 - chaque ADR actif figure dans l'index `docs/architecture/adr/README.md` ;
 - titre `#` identique au `title` ;
-- sections `Decision` et `Do's and Don'ts` présentes (avertissement).
+- les six sections dans l'ordre du gabarit, leurs sous-sections communes, le statut et le périmètre ;
+- les trois gabarits présents et conformes ;
+- aucune archive dans le registre.
 
-À vérifier en revue, faute de contrôle automatique : les quatre autres sections obligatoires (`Context`,
-`Consequences`, `Compliance and Enforcement`, `References`), aucun ADR actif au statut `Superseded` ou `Rejected`,
-aucun ADR archivé présenté comme actif dans l'index.
+À vérifier en revue, faute de contrôle automatique : le niveau de gabarit adapté au risque, les sous-sections
+`Critères de décision`, `Alternatives` et `Réversibilité` des niveaux standard et extended, l'exactitude des sources,
+l'absence de récit de chantier.

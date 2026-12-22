@@ -131,7 +131,8 @@ public final class MinosCliRunner {
                         .orElseThrow(MinosCli.ServiceNotConfigured::new)));
         LazyApplication.Deferred<ProjectInspectionService> inspection =
                 application.deferred(MinosApplication::projectInspectionService);
-        return cli.resumeStatus(projectId -> inspection.get().resumableRun(projectId)).build();
+        return cli.resumeStatus(projectId -> inspection.get().resumableRun(projectId))
+                .resumableRuns(() -> inspection.get().resumableRuns()).build();
     }
 
     /**

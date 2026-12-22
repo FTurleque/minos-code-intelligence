@@ -241,7 +241,7 @@ def evaluate() -> str:
         "float32",
         "256",
         "KEEP_CURRENT_M20_BACKEND",
-        "does **not** add HNSW",
+        "n'ajoute **pas** HNSW",
     )
 
     guide_path = "docs/developer/semantic-retrieval-2.md"

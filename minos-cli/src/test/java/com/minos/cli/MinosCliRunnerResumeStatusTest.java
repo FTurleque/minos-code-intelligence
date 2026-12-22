@@ -10,6 +10,7 @@ import java.nio.file.Path;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -34,6 +35,28 @@ class MinosCliRunnerResumeStatusTest {
             assertTrue(output.toString().contains("\"resumableRunId\":\"" + runId + "\""), output.toString());
             assertTrue(output.toString().contains("\"resumableRunPhase\":\"PROVIDER_EXECUTION\""), output.toString());
             assertTrue(output.toString().contains("\"resumableTargets\":1"), output.toString());
+        }
+    }
+
+    @Test
+    void doctorThroughTheRunnerListsTheInterruptedResumableRun(@TempDir Path temp) throws Exception {
+        try (MinosApplication application = MinosApplication.open(temp.resolve("home"))) {
+            StringBuilder before = new StringBuilder();
+            int exitBefore = MinosCliRunner.run(application, new String[]{"doctor", "--format", "json"}, before,
+                    new StringBuilder());
+            assertFalse(before.toString().contains("resumableRuns"), before.toString());
+
+            UUID runId = ResumableRunFixtures.seedInterruptedResumableRun(application, temp);
+
+            StringBuilder json = new StringBuilder();
+            StringBuilder error = new StringBuilder();
+            int exitJson = MinosCliRunner.run(application, new String[]{"doctor", "--format", "json"}, json, error);
+
+            assertEquals(exitBefore, exitJson, "a run offered for resume never changes the verdict");
+            assertTrue(json.toString().contains("\"projectName\":\"" + ResumableRunFixtures.PROJECT_NAME
+                    + "\",\"resumableRunId\":\"" + runId + "\",\"resumableRunPhase\":\"PROVIDER_EXECUTION\""),
+                    json.toString());
+            assertEquals("", error.toString());
         }
     }
 }
