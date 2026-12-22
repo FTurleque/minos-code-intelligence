@@ -651,9 +651,10 @@ function Resolve-Image([string] $RequestedTag, [string] $RequestedVersion, [stri
 }
 
 # AUD-DEP-15: a release builds TWO images from docker/Dockerfile.mcp.release. The administration image
-# (target `admin`, MINOS_IMAGE: indexing, provider tools, provider probe) is the provider-complete image; the
-# query image (target `query`, MINOS_QUERY_IMAGE: the persistent minos-mcp plane and the jobs that only need
-# java or sh) is a JRE and the MINOS jar, with no compiler and no provider tool.
+# (target `admin`, MINOS_IMAGE: administration, tool inventory and verification; it refuses indexing and runs no
+# provider, SEC-0074) is the provider-complete image; the query image (target `query`, MINOS_QUERY_IMAGE: the
+# persistent minos-mcp plane and the jobs that only need java or sh) is a JRE and the MINOS jar, with no compiler
+# and no provider tool.
 #
 # The targets are read from the Dockerfile that is about to be built, not assumed: the Docker A -> B upgrade
 # qualification installs the PREVIOUS release with its own recipe (-SourceRoot), and that recipe may predate
