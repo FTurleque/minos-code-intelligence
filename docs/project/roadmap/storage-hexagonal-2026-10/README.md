@@ -6,7 +6,7 @@ Date : 2026-10-05. **Décisions acceptées.** L'avancement de chaque tâche est 
 
 1. Partir de la tête à jour de `main`, seule branche d'intégration. Ouvrir une branche d'implémentation distincte.
 2. Lire les ADR [0055](../../history/adr/0055-unifier-les-adaptateurs-de-stockage.md), [0056](../../../architecture/adr/ARCH-0056-ports-de-lecture-des-snapshots.md), [0057](../../../architecture/adr/ARCH-0057-finaliser-les-frontieres-hexagonales.md), puis [TASKS.md](TASKS.md).
-3. Livrées : **SH-02 à SH-06**. Ouvertes : **SH-01, SH-07, SH-11, SH-12**, et ce qui reste de **SH-08, SH-09, SH-10**.
+3. Livrées : **SH-02 à SH-07**. Ouvertes : **SH-01, SH-11, SH-12**, et ce qui reste de **SH-08, SH-09, SH-10**.
 4. Traiter les tâches ouvertes selon leurs dépendances. SH-11 accompagne chaque PR ; ce n'est pas une permission de différer les tests à la fin.
 5. Utiliser [START-WITH-CLAUDE.md](START-WITH-CLAUDE.md). Les issues GitHub servent au suivi quotidien ; ce dossier porte le plan versionné. Synchroniser leurs états dans chaque PR.
 
@@ -22,7 +22,7 @@ L'analyse de conversation portait sur `main@730b760`. L'inspection de préparati
 | Un package par module | ADR 0044 et checker en place | Maintenir pendant la fusion |
 | Stockage local/PostgreSQL | Deux modules, codec local utilisé par PostgreSQL | SH-02/03 |
 | Workflow d'indexation en CLI | Résolu le 2026-10-21 : cas d'usage `ProjectIndexingUseCase` (minos-application), la CLI délègue | SH-05 |
-| Ollama dans application | Adaptateur et construction encore présents | SH-07 |
+| Ollama dans application | Résolu le 2026-11-19 : construit par `minos-bootstrap` seul ; l'adaptateur reste dans `minos-application`, sous garde ([ARCH-0087](../../../architecture/adr/ARCH-0087-adaptateurs-embarques-et-facade-reduite.md)) | SH-07 |
 | I/O dans engine | Mécanismes concrets, protections existantes | SH-08, relié à A5 |
 | Chargement SPI contextuel | Résidu signalé ADR 0042 / ARCHI-SUIVI | SH-10, relié à A8 |
 
@@ -137,7 +137,7 @@ Chantier parent : [#334](https://github.com/FTurleque/minos-code-intelligence/is
 | SH-04 | [#338](https://github.com/FTurleque/minos-code-intelligence/issues/338) | Implémenté (2026-10-23) |
 | SH-05 | [#339](https://github.com/FTurleque/minos-code-intelligence/issues/339) | Fait (2026-10-21) |
 | SH-06 | [#340](https://github.com/FTurleque/minos-code-intelligence/issues/340) | Fait (2026-10-28, PR #591) : staging du cycle SCIP par le port `StagingSnapshotStores`, `minos-storage` en portée `test` dans le provider |
-| SH-07 | [#341](https://github.com/FTurleque/minos-code-intelligence/issues/341) | À faire |
+| SH-07 | [#341](https://github.com/FTurleque/minos-code-intelligence/issues/341) | Fait (2026-11-19, PR #785) : construction par `minos-bootstrap` ; adaptateur gardé dans `minos-application` par décision (ARCH-0087 § 1) |
 | SH-08 | [#342](https://github.com/FTurleque/minos-code-intelligence/issues/342) | Port d'ACL de plateforme fait (2026-10-25, PR #564) ; les autres mécanismes d'E/S du moteur ne sont pas traités |
 | SH-09 | [#343](https://github.com/FTurleque/minos-code-intelligence/issues/343) | Export NEXUS fait (2026-10-26, cas d'usage `KnowledgeExportUseCase`, traduction du contrat dans `minos-nexus`) ; les façades des autres capacités ne sont pas traitées |
 | SH-10 | [#344](https://github.com/FTurleque/minos-code-intelligence/issues/344) | Chargeur explicite fait (2026-10-21) ; les tests des services dans le JAR ombré et d'un hôte embarqué restent |

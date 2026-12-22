@@ -133,7 +133,7 @@ Les valeurs de production :
     - Lecture : `snapshot payload exceeds persisted byte limit`, sans chemin.
     - Rabaisser le plafond rend illisible un snapshot publié au-dessus de la nouvelle valeur, et suppose de réindexer.
 13. **Poids estimé d'une vue.** C'est ce qu'un cache compte pour une vue. Il vaut le plus grand de deux termes, plus l'index des arêtes entrantes :
-    - la somme des comptes : 1 024 octets par symbole, 640 par occurrence, 1 024 par relation ;
+    - la somme des comptes : 64 Kio de base par vue, plus 1 024 octets par symbole, 640 par occurrence, 1 024 par relation ;
     - la taille persistée multipliée par l'amplification du format du snapshot lu.
 
     La valeur prudente de V1 et V2 couvre aussi une chaîne UTF-16 de caractères à deux octets. Le poids estimé reste supérieur ou égal au tas retenu, ce que `QueryViewWeightTest` prouve pour les vocabulaires ASCII, Latin-1, CJK et mixte. L'amplification de V3 ne suffit pas seule : sur ces corpus riches en relations, 125 % du fichier vaut 0,84 à 0,88 du tas retenu. C'est la somme des comptes qui porte la garantie, et ce terme ne se retire pas.

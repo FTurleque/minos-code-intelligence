@@ -74,7 +74,8 @@ class MinosCliSurfaceTest {
                 Map.entry("runtimeIntelligenceServiceSupplier", "package"),
                 Map.entry("teamControlPlane", "package"),
                 Map.entry("teamControlPlaneSupplier", "package"),
-                Map.entry("resumeStatus", "package")));
+                Map.entry("resumeStatus", "package"),
+                Map.entry("resumableRuns", "package")));
 
         assertEquals(expected, visibility);
         assertEquals(0, builder.getConstructors().length, "the Builder is only reachable through MinosCli.builder");

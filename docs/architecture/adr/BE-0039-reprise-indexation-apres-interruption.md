@@ -134,8 +134,8 @@ La reprise ne dépend pas du marqueur pour être correcte : si le répertoire a 
 ### 6. La reprise est visible et pilotable
 
 - `minos index` reprend par défaut. `--no-resume` force un run complet. `--resume-only` échoue sans créer de run si aucune reprise n'est possible, ce qui sert en CI.
-- La sortie texte et JSON indique le nombre de cibles réutilisées et réexécutées, sous la forme `resumed: 5/8 cibles réutilisées, 3 réexécutées`, et la raison d'une reprise refusée.
-- `minos_index_status` et `minos doctor` exposent `resumableRunId`, l'âge du point de contrôle et le nombre de cibles réutilisables.
+- La sortie de `minos index` indique le nombre de cibles réutilisées et réexécutées, et la raison d'une reprise refusée. En texte : `resumed: attempt 2, 5/8 targets reused, 3 re-executed`, `resumed: refused (<raison>), 8 re-executed` ou `resumed: none`. En JSON : l'objet `resumed` (`attempt`, `reusedTargets`, `reexecutedTargets`, `refusalReason`).
+- `minos_index_status`, `minos index-status` et `minos doctor` exposent `resumableRunId`, l'âge du point de contrôle et le nombre de cibles réutilisables. `doctor` liste tous les projets qui offrent une reprise (section `resumableRuns`, absente si aucun n'en offre), sans changer son verdict.
 - Aucun chemin absolu n'apparaît dans ces messages (`PublicErrorMessages`).
 - **(j) Drapeaux.** `--no-resume` implique `--force-full` : un projet inchangé est réindexé au lieu de répondre `NO_CHANGES`. `--dry-run` n'exécute rien et n'a pas de politique de reprise : `--dry-run --no-resume` et `--dry-run --resume-only` sont refusés avec le code 2. Le run reprenable se lit avec `minos index-status`.
 
@@ -220,6 +220,7 @@ Les tests se lancent par `./mvnw verify`.
 - `RunDirectoryRetentionTest` (`minos-runtime-local`) et `SnapshotRetentionOrphanTest` (`minos-storage`) : runs marqués et temporaires orphelins.
 - `ScipResumableArtifactCapabilityTest` (`minos-provider-scip`) : providers qui déclarent `RESUMABLE_ARTIFACT`.
 - `NoResumeIndexingTest` et `IndexCommandResumeFlagsTest` (`minos-cli`) : drapeaux de reprise.
+- `ProjectInspectionServiceResumableRunTest` (`minos-application`), `MinosCliRunnerResumeStatusTest` et `DoctorCommandResumableRunsTest` (`minos-cli`) : offre de reprise lue sans écriture ni bail, et rendue par `index-status` et `doctor`.
 - `ProjectStatusReadIsLeaseFreeTest` (`minos-bootstrap`) et `LocalStorageRetentionPreparedSnapshotTest` (`minos-storage`) : lecture d'état sans bail, ordre des verrous.
 - Portée `resume-orchestration` de `scripts/quality/check-jacoco.py` (job `verify`) : au moins 75 % des lignes et 55 % des branches de `IndexingResumePlanner`, `AuthoritativeProjectStateReconciler`, `IndexingRunExecutor` et `IndexingRunResumption`.
 

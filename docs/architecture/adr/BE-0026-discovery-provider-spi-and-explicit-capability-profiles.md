@@ -92,6 +92,7 @@ Les SPI de découverte sont internes à `minos-engine` et se changent sans migra
 
 - `ProviderConformanceKitTest` (`minos-engine`) : refus de toute capacité implicite, profil exhaustif et déterministe, refus des descripteurs dupliqués.
 - `ProjectDiscoveryServiceTest` (`minos-engine`) : un nouveau plugin de découverte ne modifie pas l'orchestrateur central.
+- `ProviderPlatformApiContractTest` (`minos-api`) : version, signatures et composants de `ProviderPlatformApi` v1, sans type interne exposé.
 - `CompositeProviderRuntimeManagerTest` (`minos-runtime-local`) : routage sans branche centrale par provider, refus des extensions dupliquées.
 
 Ces tests sont lancés par `mvnw verify`.

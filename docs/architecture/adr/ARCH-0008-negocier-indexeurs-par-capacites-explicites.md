@@ -42,7 +42,7 @@ MINOS doit donc savoir, avant de lancer un indexeur, ce que celui-ci sait réell
 7. Les rejets restent observables : build non qualifié, capacité absente, fournisseur expérimental ou priorité inférieure.
 8. L'ordre de sélection est déterministe : priorité décroissante, puis identifiant.
 9. La négociation ne lance aucun processus fournisseur. L'exécution et son cycle de vie relèvent de l'indexation, qui n'exécute qu'un plan déjà négocié et observable.
-10. Les connaissances propres à SCIP restent dans `adapter.scip` et sont adaptées vers les contrats du package `orchestration`.
+10. Les connaissances propres à SCIP (format, lecture de l'artefact, normalisation, catalogue des indexeurs) restent dans `adapter.scip` et sont adaptées vers les contrats du package `orchestration`. Seul le port du cas d'usage `import-scip` y nomme le format qu'il importe : `ScipArtifactImporter`, avec sa requête `ScipSymbolSnapshotRequest` et son rapport `ScipSymbolSnapshotReport`. Ces deux types sont des données pures, sans type Protobuf ni détail du format ([ARCH-0064](ARCH-0064-coeur-agnostique-du-langage-et-de-l-indexeur.md), [ARCH-0068](ARCH-0068-modules-dependances-et-propriete-des-packages.md)).
 
 Périmètre : package `orchestration` de `minos-engine` et catalogue SCIP de `minos-provider-scip`. Hors périmètre : l'exécution des indexeurs et la liste des indexeurs livrés ([BE-0065](BE-0065-providers-scip-polyglottes-livres-dans-le-paquet.md)).
 
@@ -59,7 +59,7 @@ Périmètre : package `orchestration` de `minos-engine` et catalogue SCIP de `mi
 - Ne pas présenter une capacité comme un résultat sémantiquement complet.
 - Ne pas sélectionner un indexeur expérimental sans autorisation explicite de l'appelant.
 - Ne lancer aucun processus fournisseur pendant la négociation.
-- Ne pas sortir de `adapter.scip` une connaissance propre à SCIP.
+- Ne pas sortir de `adapter.scip` une connaissance propre à SCIP, ni ajouter à `orchestration` un autre type nommé d'après SCIP que ceux du point 10.
 
 ## Consequences
 
@@ -93,7 +93,7 @@ Le registre et les descripteurs ne sont pas une donnée persistée. Revenir à u
 
 ### Manual Enforcement
 
-- Les rejets restent observables, aucun type SCIP n'entre dans `orchestration` et la négociation ne lance aucun processus.
+- Les rejets restent observables, aucun type SCIP hors du port d'import du point 10 n'entre dans `orchestration` et la négociation ne lance aucun processus.
 
 ## References
 
