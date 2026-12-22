@@ -10,5 +10,5 @@
     "skipLibCheck": true,
     "types": []
   },
-  "include": ["*.rules.ts", "../rules.d.ts"]
+  "include": ["*.rules.ts", "gabarit/fonctions-communes.ts", "../rules.d.ts"]
 }

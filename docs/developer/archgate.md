@@ -26,7 +26,7 @@ docs/architecture/
     {ID}-slug.md               ADR, {ID} = préfixe du domaine + numéro (ARCH-0068) : en-tête YAML puis sections Archgate
     {ID}-slug.rules.ts         règle compagnon, quand rules: true
     README.md                  index ; sans en-tête, Archgate le signale comme non lu
-    gabarit/                   adr-light.md, template.md (standard), adr-extended.md ; un sous-dossier n'est pas lu par Archgate
+    gabarit/                   adr-light.md, template.md (standard), adr-extended.md, fonctions-communes.ts ; un sous-dossier n'est pas lu par Archgate
     tsconfig.json              vérification de type des règles par l'éditeur et par tsc (ES2022, strict) ; Archgate ne s'en sert pas
 ```
 
@@ -63,7 +63,7 @@ Chaque règle lit la source de vérité du gate (script, table, POM, configurati
 | ARCH-0057 | `no-jpms-module-descriptor` | `module-info.java` dans un module du reactor | propre à Archgate |
 | ARCH-0058 | `allowed-dependency-tables-identical` | `ModuleArchitectureTest` ne charge plus `module-boundaries.json` ou y recopie une table de politique ; section `allowedDependencies` illisible | `check-module-boundaries.py` A17 |
 | SEC-0061 | `private-local-storage-keeps-its-entries`, `three-stream-openings-exist` | entrée de `PrivateLocalStorage` ajoutée à la liste de tolérance ; ouverture en flux retirée | `check-private-io.py` (complémentaire) |
-| GEN-0088 | `adr-id-matches-file-name`, `adr-number-is-unique`, `adr-listed-in-index`, `adr-heading-matches-title`, `adr-follows-template`, `templates-follow-registry`, `registry-holds-no-archive`, `archgate-adrs-holds-only-gitkeep` | nom ou id hors convention, préfixe étranger au domaine, numéro réutilisé, ADR absent de l'index, titre différent du title ; section, statut ou périmètre manquant dans un ADR ou un gabarit ; archive dans le registre ; fichier dans `.archgate/adrs/` | propre à Archgate |
+| GEN-0088 | `adr-id-matches-file-name`, `adr-number-is-unique`, `adr-listed-in-index`, `adr-heading-matches-title`, `adr-follows-template`, `templates-follow-registry`, `rule-helpers-match-template`, `registry-holds-no-archive`, `archgate-adrs-holds-only-gitkeep` | nom ou id hors convention, préfixe étranger au domaine, numéro réutilisé, ADR absent de l'index, titre différent du title ; section, statut ou périmètre manquant dans un ADR ou un gabarit ; copie divergente d'une fonction commune ; archive dans le registre ; fichier dans `.archgate/adrs/` | propre à Archgate |
 | GEN-0077 | `enforcer-matches-java-release`, `workflow-java-steps-match-release`, `temurin-images-match-release`, `documents-state-java-release`, `no-server-framework-in-poms` | version Java divergente du POM ; framework serveur dans un POM | `check-toolchain-baseline.py` (second exécutant, sauf la dernière) |
 | ARCH-0068 | `governed-modules-match-reactor` (A7), `one-package-one-module` (A3), `package-roots-owned-by-module` (A14) | module non gouverné (liste des modules lue dans `module-boundaries.json`) ; package éclaté ; nouvelle racine de packages | `check-module-boundaries.py` |
 | SEC-0070 | `decision-limitation-in-code`, `product-facts-requires-limitation` | disparition de la limitation publique `WORKER_UNTRUSTED_CODE_CLOSED_BY_DECISION_ADR_0041` | `product-facts.py --check` |
@@ -76,7 +76,7 @@ Les invariants non portés demandent d'analyser du XML Maven à portées multipl
 
 1. Vérifier que l'invariant est déjà gardé par un gate Python et qu'un test de ce gate existe.
 2. Créer `docs/architecture/adr/{ID}-slug.rules.ts` à côté de l'ADR canonique (même nom de base, identifiants de règle en kebab-case anglais ; `files` dans l'en-tête si la règle ne regarde qu'une partie du dépôt) et passer son en-tête à `rules: true`.
-3. La règle lit la source de vérité du gate ; elle ne recopie aucune liste.
+3. La règle lit la source de vérité du gate ; elle ne recopie aucune liste. Pour masquer les commentaires Java, compter les lignes ou lire les modules du reactor, elle recopie à l'identique les fonctions de [`gabarit/fonctions-communes.ts`](../architecture/adr/gabarit/fonctions-communes.ts) : Archgate refuse tout import local.
 4. Vérifier les types : `npx --package typescript tsc -p docs/architecture/adr/tsconfig.json` après un `archgate check` (qui génère `docs/architecture/rules.d.ts`) ; aucune erreur attendue.
 5. Prouver la règle au rouge : muter la source (par exemple retirer un module de `MODULES`), constater l'échec de `archgate check`, rétablir.
 6. Compléter la section `Compliance and Enforcement` de l'ADR et la table ci-dessus, puis rejouer `python .claude/scripts/run_gates.py --fast` et `python scripts/docs/check-current-docs.py`.

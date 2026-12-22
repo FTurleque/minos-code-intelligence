@@ -8,6 +8,7 @@
 // - Décision § 3 : sections et sous-sections des gabarits, statut en tête de Decision, périmètre ; gabarits conformes.
 // - Décision § 5 : aucune archive dans le registre.
 // - Revue : chaque ADR figure dans l'index README.md.
+// - Compliance : les fonctions communes recopiées dans les règles sont identiques à gabarit/fonctions-communes.ts.
 
 const REGISTRY = "docs/architecture/adr";
 const ARCHIVE = "docs/project/history/adr";
@@ -17,6 +18,7 @@ const ADR_FILE = /^([A-Z]+)-(\d{4})-[^/]+\.md$/;
 const BRIDGE_DIRECTORY = ".archgate/adrs";
 const TEMPLATES = ["adr-light.md", "template.md", "adr-extended.md"];
 const TEMPLATE_ID = "id: <PRÉFIXE-NNNN>";
+const COMMON_HELPERS = `${REGISTRY}/gabarit/fonctions-communes.ts`;
 const SECTIONS = ["Context", "Decision", "Do's and Don'ts", "Consequences", "Compliance and Enforcement", "References"];
 // Sous-sections communes aux trois gabarits ; les autres (Alternatives, Réversibilité…) dépendent du niveau.
 const SUBSECTIONS: Record<string, string[]> = {
@@ -98,6 +100,21 @@ function templateGaps(text: string): string[] {
 async function domainPrefixes(ctx: RuleContext): Promise<Record<string, string>> {
   const config = (await ctx.readJSON(CONFIG)) as { domains?: Record<string, string> };
   return { ...BUILT_IN_PREFIXES, ...(config.domains ?? {}) };
+}
+
+/** Les déclarations type et function de premier niveau d'un fichier, par nom, fins de ligne normalisées. */
+function declarations(text: string): Map<string, { source: string; line: number }> {
+  const normalized = text.replace(/\r\n/g, "\n");
+  const found = new Map<string, { source: string; line: number }>();
+  for (const start of normalized.matchAll(/^(type|function) (\w+)\b/gm)) {
+    const terminator = start[1] === "type" ? ";\n" : "\n}\n";
+    const end = normalized.indexOf(terminator, start.index);
+    found.set(start[2], {
+      source: normalized.slice(start.index, end < 0 ? undefined : end + terminator.length),
+      line: normalized.slice(0, start.index).split("\n").length,
+    });
+  }
+  return found;
 }
 
 export default {
@@ -235,6 +252,31 @@ export default {
           const gaps = templateGaps(text);
           if (text.split(/\r?\n/)[1] !== TEMPLATE_ID) gaps.push(`la ligne 2 n'est pas « ${TEMPLATE_ID} » (numéro à quatre chiffres)`);
           for (const gap of gaps) ctx.report.violation({ message: `Gabarit hors convention : ${gap}.`, file });
+        }
+      },
+    },
+
+    "rule-helpers-match-template": {
+      description: "Les fonctions communes recopiées dans les règles sont identiques à gabarit/fonctions-communes.ts",
+      severity: "error",
+      async check(ctx) {
+        const present = await ctx.glob(COMMON_HELPERS);
+        const canonical = present.length === 0 ? new Map() : declarations(await ctx.readFile(COMMON_HELPERS));
+        if (canonical.size === 0) {
+          ctx.report.violation({ message: `${COMMON_HELPERS} absent ou sans fonction : les copies ne peuvent pas être comparées.`, file: REGISTRY });
+          return;
+        }
+        for (const file of (await ctx.glob(`${REGISTRY}/*.rules.ts`)).sort()) {
+          for (const [name, copy] of declarations(await ctx.readFile(file))) {
+            const expected = canonical.get(name);
+            if (expected === undefined || expected.source === copy.source) continue;
+            ctx.report.violation({
+              message: `${name} diffère de sa version canonique, ${COMMON_HELPERS}.`,
+              file,
+              line: copy.line,
+              fix: `Recopier ${name} depuis ${COMMON_HELPERS} ; une correction se fait dans ce fichier, puis dans toutes les copies.`,
+            });
+          }
         }
       },
     },

@@ -32,6 +32,7 @@ async function readPolicy(ctx: RuleContext): Promise<string> {
   }
 }
 
+// Copies de gabarit/fonctions-communes.ts, contrôlées par GEN-0088 (rule-helpers-match-template).
 function reactorModules(pom: string): string[] {
   const withoutComments = pom.replace(/<!--[\s\S]*?-->/g, "");
   return [...withoutComments.matchAll(/<module>\s*([^<]*?)\s*<\/module>/g)].map((match) =>
