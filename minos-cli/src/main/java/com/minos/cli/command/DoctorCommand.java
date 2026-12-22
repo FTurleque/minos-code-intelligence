@@ -1,9 +1,12 @@
 package com.minos.cli.command;
 
 import com.minos.application.HostDiagnosticsService;
+import com.minos.application.ResumableRunInventory;
+import com.minos.application.ResumableRunStatus;
 import com.minos.application.WorkerSandboxDiagnosis;
 import com.minos.application.WslJavaDiagnosis;
 import com.minos.cli.operations.AutonomousIndexOperations;
+import com.minos.cli.operations.ResumableRunsSource;
 import com.minos.cli.support.CliCommandSupport;
 import com.minos.cli.support.CliExitCodes;
 import com.minos.cli.support.CliJson;
@@ -12,6 +15,7 @@ import com.minos.output.SymbolOutputFormat;
 
 import java.io.IOException;
 import java.nio.file.Path;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -37,6 +41,11 @@ import java.util.function.Supplier;
  * <p>The {@code wslJava} section, present only where the host offers the WSL2 route (Windows), gives the state and
  * expected action of each prerequisite of that route. The route is optional: the section never changes the
  * verdict, and it carries identifiers and actions only, never a path.</p>
+ *
+ * <p>The {@code resumableRuns} section, present only when a project offers an interrupted run for resume (ADR 0039
+ * sec. 6), gives the run, its phase, the age of its last checkpoint and its reusable targets. It never changes the
+ * verdict: {@code minos index} resumes the run by default. Projects that could not be read are counted in a warning
+ * on the error stream.</p>
  */
 public final class DoctorCommand {
     public static final String NAME = "doctor";
@@ -49,32 +58,34 @@ public final class DoctorCommand {
     private final Function<Path, WorkerSandboxReport> sandboxProbe;
     private final Function<String, Optional<Path>> commandLocator;
     private final Supplier<Optional<WslJavaDiagnosis>> wslJavaProbe;
+    private final ResumableRunsSource resumableRuns;
 
     /**
      * Production wiring: the sandbox probe and the command lookup are the real host ones, through the host
      * diagnostics service of the application (ADR 0042, ADR 0058) — there is no production path that injects
      * another probe.
      */
-    public DoctorCommand(Path home, AutonomousIndexOperations operations) {
-        this(home, operations, DoctorCommand::probeWorkerSandbox, DoctorCommand::probeWslJava);
+    public DoctorCommand(Path home, AutonomousIndexOperations operations, ResumableRunsSource resumableRuns) {
+        this(home, operations, DoctorCommand::probeWorkerSandbox, DoctorCommand::probeWslJava, resumableRuns);
     }
 
     /**
      * Package-private seam: the sandbox probe is injectable so the report can be tested without an OS probe; no
-     * WSL route is probed then.
+     * WSL route is probed and no run is offered for resume then.
      */
     DoctorCommand(Path home, AutonomousIndexOperations operations, Function<Path, WorkerSandboxReport> sandboxProbe) {
-        this(home, operations, sandboxProbe, Optional::empty);
+        this(home, operations, sandboxProbe, Optional::empty, ResumableRunInventory::none);
     }
 
-    /** Package-private seam: the WSL route probe is injectable so the section can be tested on any host. */
+    /** Package-private seam: every host probe is injectable so each section can be tested on any host. */
     DoctorCommand(Path home, AutonomousIndexOperations operations, Function<Path, WorkerSandboxReport> sandboxProbe,
-                  Supplier<Optional<WslJavaDiagnosis>> wslJavaProbe) {
+                  Supplier<Optional<WslJavaDiagnosis>> wslJavaProbe, ResumableRunsSource resumableRuns) {
         this.home = Objects.requireNonNull(home, "home").toAbsolutePath().normalize();
         this.operations = Objects.requireNonNull(operations, "operations");
         this.sandboxProbe = Objects.requireNonNull(sandboxProbe, "sandboxProbe");
         this.commandLocator = DoctorCommand::locateCommand;
         this.wslJavaProbe = Objects.requireNonNull(wslJavaProbe, "wslJavaProbe");
+        this.resumableRuns = Objects.requireNonNull(resumableRuns, "resumableRuns");
     }
 
     /**
@@ -114,6 +125,19 @@ public final class DoctorCommand {
         }
     }
 
+    /** Everything one run of {@code doctor} observed, rendered as text or as JSON. */
+    private record Report(
+            List<AutonomousIndexOperations.ProviderView> providers,
+            Map<String, String> commands,
+            Map<String, String> privateStorage,
+            WorkerSandboxReport sandbox,
+            Optional<WslJavaDiagnosis> wslJava,
+            List<ResumableRunInventory.ProjectRun> resumableRuns,
+            Instant observedAt,
+            boolean ready
+    ) {
+    }
+
     /** Real host probe (managed-local first, then untrusted code), through the host diagnostics service. */
     static WorkerSandboxReport probeWorkerSandbox(Path home) {
         WorkerSandboxDiagnosis diagnosis = HostDiagnosticsService.defaults().workerSandbox(home);
@@ -150,10 +174,12 @@ public final class DoctorCommand {
             boolean ready = providers.stream()
                     .filter(AutonomousIndexOperations.ProviderView::requiredByDefault)
                     .noneMatch(ToolsCommand::blocksReadiness);
+            Report report = new Report(providers, commands, privateStorage, sandbox, wslJava,
+                    readResumableRuns(error), Instant.now(), ready);
             if (format == SymbolOutputFormat.JSON) {
-                renderJson(output, providers, commands, privateStorage, sandbox, wslJava, ready);
+                renderJson(output, report);
             } else {
-                renderText(output, providers, commands, privateStorage, sandbox, wslJava, ready);
+                renderText(output, report);
             }
             return ready ? CliExitCodes.SUCCESS : CliExitCodes.EXECUTION_ERROR;
         });
@@ -163,22 +189,31 @@ public final class DoctorCommand {
         return USAGE;
     }
 
-    private void renderJson(
-            Appendable output,
-            List<AutonomousIndexOperations.ProviderView> providers,
-            Map<String, String> commands,
-            Map<String, String> privateStorage,
-            WorkerSandboxReport sandbox,
-            Optional<WslJavaDiagnosis> wslJava,
-            boolean ready
-    ) throws IOException {
+    /** The offered runs; what could not be read is a warning, since a diagnosis reports damage instead of failing on it. */
+    private List<ResumableRunInventory.ProjectRun> readResumableRuns(Appendable error) throws IOException {
+        ResumableRunInventory inventory;
+        try {
+            inventory = resumableRuns.resumableRuns();
+        } catch (IOException | RuntimeException unreadableRegistry) {
+            if (Thread.currentThread().isInterrupted()) throw unreadableRegistry;
+            error.append("warning: resumable runs could not be read\n");
+            return List.of();
+        }
+        if (!inventory.unreadable().isEmpty()) {
+            error.append("warning: resumable runs could not be read for ")
+                    .append(Integer.toString(inventory.unreadable().size())).append(" project(s)\n");
+        }
+        return inventory.runs();
+    }
+
+    private void renderJson(Appendable output, Report report) throws IOException {
         Map<String, Object> map = new LinkedHashMap<>();
         map.put("minosHome", home.toString());
         map.put("javaRuntime", System.getProperty("java.runtime.version"));
         map.put("javaHome", System.getProperty("java.home"));
-        map.put("commands", commands);
+        map.put("commands", report.commands());
         List<Map<String, Object>> values = new ArrayList<>();
-        for (var provider : providers) {
+        for (var provider : report.providers()) {
             Map<String, Object> value = new LinkedHashMap<>();
             value.put("id", provider.id());
             value.put("version", provider.version());
@@ -189,10 +224,13 @@ public final class DoctorCommand {
             values.add(value);
         }
         map.put("providers", values);
-        map.put("privateStoragePermissions", privateStorage);
-        map.put("workerSandbox", sandboxJson(sandbox));
-        wslJava.ifPresent(diagnosis -> map.put("wslJava", wslJavaJson(diagnosis)));
-        map.put("ready", ready);
+        map.put("privateStoragePermissions", report.privateStorage());
+        map.put("workerSandbox", sandboxJson(report.sandbox()));
+        report.wslJava().ifPresent(diagnosis -> map.put("wslJava", wslJavaJson(diagnosis)));
+        if (!report.resumableRuns().isEmpty()) {
+            map.put("resumableRuns", resumableRunsJson(report));
+        }
+        map.put("ready", report.ready());
         output.append(CliJson.render(map)).append('\n');
     }
 
@@ -244,28 +282,50 @@ public final class DoctorCommand {
         }
     }
 
+    /** Same keys and same meaning as {@code minos index-status --format json}. */
+    private static List<Map<String, Object>> resumableRunsJson(Report report) {
+        List<Map<String, Object>> values = new ArrayList<>();
+        for (ResumableRunInventory.ProjectRun offered : report.resumableRuns()) {
+            ResumableRunStatus run = offered.run();
+            Map<String, Object> value = new LinkedHashMap<>();
+            value.put("projectId", offered.projectId());
+            value.put("projectName", offered.projectName());
+            value.put("resumableRunId", run.runId().toString());
+            value.put("resumableRunPhase", run.phase());
+            value.put("resumableCheckpointAgeSeconds", run.checkpointAgeSeconds(report.observedAt()));
+            value.put("resumableTargets", run.resumableTargets());
+            values.add(value);
+        }
+        return values;
+    }
+
+    private static void renderResumableRunsText(Appendable output, Report report) throws IOException {
+        for (ResumableRunInventory.ProjectRun offered : report.resumableRuns()) {
+            ResumableRunStatus run = offered.run();
+            output.append("resumableRun[").append(run.runId().toString()).append("]: project ")
+                    .append(offered.projectId()).append(" (").append(offered.projectName()).append("), phase ")
+                    .append(run.phase()).append(", checkpoint age ")
+                    .append(Long.toString(run.checkpointAgeSeconds(report.observedAt()))).append(" s, ")
+                    .append(Integer.toString(run.resumableTargets())).append('/')
+                    .append(Integer.toString(run.completedExecutions())).append(" targets reusable\n");
+        }
+    }
+
     private static String availability(boolean available) {
         return available ? "AVAILABLE" : "UNAVAILABLE";
     }
 
-    private void renderText(
-            Appendable output,
-            List<AutonomousIndexOperations.ProviderView> providers,
-            Map<String, String> commands,
-            Map<String, String> privateStorage,
-            WorkerSandboxReport sandbox,
-            Optional<WslJavaDiagnosis> wslJava,
-            boolean ready
-    ) throws IOException {
+    private void renderText(Appendable output, Report report) throws IOException {
+        WorkerSandboxReport sandbox = report.sandbox();
         output.append("MINOS_HOME: ").append(home.toString()).append('\n');
         output.append("Java runtime: ").append(System.getProperty("java.runtime.version", "unknown")).append('\n');
         output.append("Java home: ").append(System.getProperty("java.home", "unknown")).append('\n');
-        for (Map.Entry<String, String> entry : commands.entrySet()) {
+        for (Map.Entry<String, String> entry : report.commands().entrySet()) {
             output.append("command[").append(entry.getKey()).append("]: ")
                     .append(entry.getValue() == null ? "NOT_FOUND" : entry.getValue()).append('\n');
         }
-        output.append(ToolsCommand.render(providers, SymbolOutputFormat.TEXT)).append('\n');
-        for (Map.Entry<String, String> entry : privateStorage.entrySet()) {
+        output.append(ToolsCommand.render(report.providers(), SymbolOutputFormat.TEXT)).append('\n');
+        for (Map.Entry<String, String> entry : report.privateStorage().entrySet()) {
             output.append("privateStorage[").append(entry.getKey()).append("]: ")
                     .append(entry.getValue()).append('\n');
         }
@@ -279,10 +339,11 @@ public final class DoctorCommand {
             output.append("workerSandbox[cause]: ").append(sandbox.cause()).append('\n');
             output.append("workerSandbox[reason]: ").append(sandbox.reason()).append('\n');
         }
-        if (wslJava.isPresent()) {
-            renderWslJavaText(output, wslJava.get());
+        if (report.wslJava().isPresent()) {
+            renderWslJavaText(output, report.wslJava().get());
         }
-        output.append("verdict: ").append(ready ? "READY" : "ACTION_REQUIRED").append('\n');
+        renderResumableRunsText(output, report);
+        output.append("verdict: ").append(report.ready() ? "READY" : "ACTION_REQUIRED").append('\n');
     }
 
     /**

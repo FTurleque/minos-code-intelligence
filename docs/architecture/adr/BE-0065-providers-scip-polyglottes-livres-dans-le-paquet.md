@@ -1,59 +1,124 @@
 ---
 id: BE-0065
-title: "Providers SCIP polyglottes sous preuve, livrés dans le paquet"
+title: "Qualifier les providers SCIP sur preuve et les livrer dans le paquet"
 domain: backend
 rules: false
 ---
 
-# Providers SCIP polyglottes sous preuve, livrés dans le paquet
-
-- **Statut** : Accepted
-- **Date** : 2026-10-23
-- **Origine** : consolidation du registre (décision du propriétaire du 2026-10-23)
-- **Remplace** : [ADR-0032](archive/0032-evidence-gated-polyglot-scip-providers.md) (« Evidence-gated polyglot SCIP providers »), [ADR-0040](archive/0040-distribution-auto-portante-indexeurs-embarques.md)
-- **Remplacé par** : —
+# Qualifier les providers SCIP sur preuve et les livrer dans le paquet
 
 ## Context
 
-Un provider qui émet des symboles et des références ne fournit pas pour autant CFG, def-use, data-flow ou faits de sécurité ; « M23 keeps structured snapshots authoritative », la recherche sémantique restant optionnelle et `HEURISTIC` (ADR 0032, Context). L'ajout de C/C++, C#, Go et Rust ne doit ni créer de branche par langage dans le cœur ni traiter la disponibilité d'un parser ou d'un indexeur amont comme un support MINOS (ADR 0032). Les écosystèmes évalués ont des contraintes opératoires très différentes : binaires amont limités à certaines plateformes, SDK imposé, installation par `go install`, Rust émis par `rust-analyzer scip` (ADR 0032, Context ; versions et plateformes : `ScipIndexerCatalog` et [`polyglot-providers.md`](../../user/polyglot-providers.md)).
+MINOS n'analyse pas lui-même chaque langage. Il s'appuie sur des providers, des outils externes qui produisent un index au format SCIP, un format d'échange de symboles et de références. Couvrir C/C++, C#, Go et Rust en plus de Java, TypeScript et Python pose deux problèmes.
 
-Exigence produit (ADR 0040) : après le setup Windows ou le dépliage du ZIP, MINOS est utilisable immédiatement ; l'utilisateur n'installe pas lui-même les indexeurs dont MINOS a besoin. Dans le périmètre : les indexeurs qualifiés et les outils propres à MINOS. Hors périmètre : les toolchains du projet analysé (JDK du projet, Node.js, Go, SDK .NET, `cargo`/`rustc`), que MINOS détecte sans les installer.
+**Ce qu'un provider prouve.** Un provider qui émet des symboles et des références ne fournit pas pour autant le flot de contrôle (CFG), le def-use, le flux de données ou des faits de sécurité. L'existence d'un indexeur amont n'est pas non plus un support MINOS : certains binaires n'existent que pour quelques plateformes, d'autres outils imposent un SDK ou une toolchain. Les snapshots structurés font autorité, et la recherche sémantique reste optionnelle et `HEURISTIC`.
 
-L'ADR 0040 reprend et modifie le régime d'installation de l'ADR 0032 (§ 5, 7 et 8) : la charge d'outils embarquée et le catalogue épinglé s'ajoutent aux installations locales sous `MINOS_HOME/tools`. Le cœur agnostique et le rôle de SCIP sont fixés par l'[ADR 0064](ARCH-0064-coeur-agnostique-du-langage-et-de-l-indexeur.md).
+**Comment l'utilisateur l'obtient.** Après le setup Windows ou le dépliage du ZIP, MINOS doit être utilisable immédiatement, sans que l'utilisateur installe lui-même les indexeurs. Cette exigence couvre les indexeurs qualifiés et les outils propres à MINOS. Elle ne couvre pas les toolchains du projet analysé (JDK du projet, Node.js, Go, SDK .NET, `cargo` et `rustc`), que MINOS détecte sans les installer.
+
+Les versions et plateformes de chaque provider sont dans `ScipIndexerCatalog` et dans [`polyglot-providers.md`](../../user/polyglot-providers.md). Le cœur agnostique et le rôle de SCIP sont fixés par [ARCH-0064](ARCH-0064-coeur-agnostique-du-langage-et-de-l-indexeur.md).
+
+### Critères de décision
+
+1. Rien n'est annoncé ni exécuté sans preuve : une disposition repose sur des fixtures et des gates, un outil exécuté sur une empreinte. Ce critère prime.
+2. Installer MINOS suffit pour indexer les langages couverts, même sans réseau.
+3. Le poste de l'utilisateur n'est pas modifié hors de `MINOS_HOME`.
+4. Le cœur et les surfaces ne se fragmentent pas par langage.
+
+### Alternatives
+
+Livraison des outils, étudiée le 2026-09-24 ([ADR-0040](../../project/history/adr/0040-distribution-auto-portante-indexeurs-embarques.md)) et le 2026-07-28 ([ADR-0032](../../project/history/adr/0032-evidence-gated-polyglot-scip-providers.md)) :
+
+| Critère et seuil | Situation d'origine : `tools install` manuel, en ligne | Option A : charge embarquée et amorçage | Option B : installation globale des toolchains | Preuve |
+|---|---|---|---|---|
+| Utilisable après le setup, sans réseau | non | oui, pour les langages couverts par la charge | non étudié | ADR-0040, « Context » |
+| Outil vérifié par une empreinte du catalogue | artefacts épinglés | artefacts épinglés et arbres du paquet | non : installeurs système opaques | ADR-0032, « Rejected alternatives » |
+| Poste inchangé hors de `MINOS_HOME` | oui | oui | non : `dotnet tool` global, `GOBIN` de l'utilisateur, `rustup` | ADR-0032, « Rejected alternatives » |
+| Taille du setup et du ZIP | faible | en hausse | non étudié | ADR-0040, « Coûts et risques » |
+
+L'option A est retenue. L'option B affaiblirait l'isolation locale et la reproductibilité. Le choix s'inverserait si les licences de redistribution interdisaient d'embarquer les outils : un composant non redistribuable reste en téléchargement et n'entre pas dans la charge.
+
+Intégration des langages, options écartées le 2026-07-28 (ADR-0032) :
+
+- **Ajouter des branches par langage dans le cœur** — les surfaces divergeraient à chaque nouvel écosystème.
+- **Déclarer pleinement supporté tout langage qui émet du SCIP** — SCIP est un contrat de transport, pas la preuve qu'un indexeur émet chaque fait utilisable.
+- **Déduire CFG, flux de données ou sécurité des symboles et références** — la capacité du moteur et la preuve du provider sont deux choses distinctes.
+- **Forcer C/C++ sous Windows par un contournement non qualifié** — une limite de plateforme deviendrait une fausse promesse de support.
+- **Changer le backend vectoriel sémantique en même temps** — aucune mesure nouvelle ne le justifie.
 
 ## Decision
 
-### Intégration d'un provider (ADR 0032)
+**Statut : acceptée (2026-10-23).** Origine : décision du propriétaire, consolidation d'ADR-0032 et d'ADR-0040.
 
-1. **Pipeline commun.** Toute intégration de langage alimente l'ingestion SCIP et le pipeline de snapshot existants ; aucun modèle de domaine ni chemin de stockage propre à un langage n'est introduit (ADR 0032 § 1). La découverte reste pilotée par SPI : les vocabulaires `Language` et `BuildSystem` peuvent s'étendre, `ProjectDiscoveryService` ne branche sur aucun langage (ADR 0032 § 2, repris par l'ADR 0064).
-2. **Profil exhaustif.** Chaque provider a un profil de capacités et opératoire explicite et exhaustif : identifiant et version, langages, build systems, niveau de chaque capacité, limitations, plateformes de qualification, prérequis d'exécution, comportement d'installation et de disponibilité, stabilité des identités, provenance (ADR 0032 § 3).
-3. **Disposition sur preuve.** `QUALIFIED`, `QUALIFIED_WITH_CONSTRAINTS` ou `EXPERIMENTAL` ne s'attribuent qu'après le passage des fixtures et des gates de plateforme correspondants ; un provider qui ne tient pas son contrat d'exécution ou de plateforme reste expérimental ou est documenté non supporté sur cette plateforme (ADR 0032 § 4). Le support de découverte n'est pas un support d'exécution : C/C++ reste non supporté à l'exécution sous Windows tant qu'une voie Windows reproductible n'est pas prouvée (ADR 0032 § 6). Une promotion se fonde sur le même HEAD exact sous Windows et Linux ; un provider inapplicable à une plateforme y rapporte une limitation documentée, jamais un faux PASS (ADR 0032 § 14).
-4. **Identité et provenance.** La stabilité des identités se mesure par indexations répétées de fixtures, sans collision triviale entre espaces de noms ni entre surcharges ; les symboles bruts restent conservés comme `ProviderReference` (ADR 0032 § 9). Chaque symbole, occurrence et relation garde l'identifiant et la version du provider, le run d'indexation et l'origine SCIP ; un fait amont absent reste non résolu, aucune relation n'est fabriquée (ADR 0032 § 10).
-5. **Pas de capacité avancée sans preuve.** Un nouveau provider ne revendique par défaut ni CFG, ni def-use, ni data-flow interprocédural, ni analyse de sécurité ; ces capacités exigent une preuve propre au provider (ADR 0032 § 11).
-6. **Sémantique subordonnée.** Les snapshots polyglottes peuvent alimenter les documents sémantiques par le chemin existant ; les résultats sémantiques restent `HEURISTIC`, optionnels et subordonnés aux faits structurés ; `KEEP_CURRENT_M20_BACKEND` reste en vigueur ([ADR 0031](BE-0031-local-learned-semantic-retrieval-with-measurement-gated-ann.md) ; ADR 0032 § 12).
-7. **Surfaces additives.** CLI, API Java, MCP, IntelliJ et NEXUS exposent les données de provider et de découverte par les contrats partagés du cœur, sans tables de capacités par langage codées en dur et divergentes (ADR 0032 § 13).
+### Intégration d'un provider
 
-### Installation et livraison des outils (ADR 0032 § 5, 7, 8, modifiés par ADR 0040)
+1. **Pipeline commun.** Toute intégration de langage alimente l'ingestion SCIP et le pipeline de snapshot existants. Aucun modèle de domaine ni chemin de stockage n'est propre à un langage. La découverte reste pilotée par SPI ([BE-0026](BE-0026-discovery-provider-spi-and-explicit-capability-profiles.md)) : les vocabulaires `Language` et `BuildSystem` peuvent s'étendre, et `ProjectDiscoveryService` ne branche sur aucun langage.
+2. **Profil exhaustif.** Chaque provider a un profil explicite de capacités et d'exploitation : identifiant et version, langages, systèmes de build, niveau de chaque capacité, limitations, plateformes de qualification, prérequis d'exécution, comportement d'installation et de disponibilité, stabilité des identités, provenance.
+3. **Disposition sur preuve.**
+   - `QUALIFIED`, `QUALIFIED_WITH_CONSTRAINTS` et `EXPERIMENTAL` ne s'attribuent qu'après le passage des fixtures et des gates de plateforme correspondants.
+   - Un provider qui ne tient pas son contrat d'exécution ou de plateforme reste expérimental, ou est documenté non supporté sur cette plateforme.
+   - Découvrir un langage n'est pas savoir l'indexer : C/C++ reste non supporté à l'exécution sous Windows tant qu'une voie Windows reproductible n'est pas prouvée.
+   - Une promotion se fonde sur le même HEAD exact sous Windows et Linux. Un provider inapplicable à une plateforme y rapporte une limitation documentée, jamais un faux PASS.
+4. **Identité et provenance.** La stabilité des identités se mesure par indexations répétées de fixtures, sans collision triviale entre espaces de noms ni entre surcharges. Les symboles bruts restent conservés comme `ProviderReference`. Chaque symbole, occurrence et relation garde l'identifiant et la version du provider, le run d'indexation et l'origine SCIP. Un fait amont absent reste non résolu : aucune relation n'est fabriquée.
+5. **Pas de capacité avancée sans preuve.** Un nouveau provider ne revendique par défaut ni CFG, ni def-use, ni flux de données interprocédural, ni analyse de sécurité. Ces capacités exigent une preuve propre au provider.
+6. **Sémantique subordonnée.** Les snapshots polyglottes peuvent alimenter les documents sémantiques par le chemin existant. Les résultats sémantiques restent `HEURISTIC`, optionnels et subordonnés aux faits structurés. `KEEP_CURRENT_M20_BACKEND` reste en vigueur ([BE-0031](BE-0031-local-learned-semantic-retrieval-with-measurement-gated-ann.md)).
+7. **Surfaces additives.** CLI, API Java, MCP, IntelliJ et NEXUS exposent les données de provider et de découverte par les contrats partagés du cœur, sans tables de capacités par langage codées en dur et divergentes.
 
-8. **Une seule description.** Le paquet contient une charge d'outils versionnée sous `<installation>/tools/`, décrite par `TOOLS-MANIFEST.json` (identifiant, version exacte, plateforme, chemin relatif, taille, SHA-256, licence, URL d'origine) (ADR 0040 § 1). La description unique est le catalogue `minos-provider-scip/src/main/resources/com/minos/adapter/scip/runtime/embedded-tools.json` : les gestionnaires Java le lisent, `docker/Dockerfile.mcp.release` porte exactement ses valeurs, la construction de `tools/` part de lui, et `ScipIndexerCatalog` annonce les mêmes versions ; le moindre écart fait échouer le build (ADR 0040 § 1 et « Mise en œuvre »). Node.js porte une seule version majeure entre plateformes (ADR 0040, « Mise en œuvre »).
-9. **Amorçage sans réseau.** Au premier lancement, et chaque fois que `MINOS_HOME/tools` est incomplet, MINOS copie les composants manquants depuis `<installation>/tools/` en vérifiant le SHA-256 avant et après copie, de façon idempotente, atomique et durable, sous permissions privées ; le répertoire d'installation reste en lecture seule et rien n'est exécuté depuis un emplacement modifiable sans élévation (ADR 0040 § 2). Un artefact embarqué altéré est refusé, jamais remplacé par un téléchargement (ADR 0040, « Mise en œuvre »).
-10. **Installations locales, toolchains intactes.** Une installation gérée par MINOS reste confinée sous `MINOS_HOME/tools` ; aucune installation globale npm, dotnet, go ou rust n'est faite et aucun service distant obligatoire n'est introduit (ADR 0032 § 5). scip-dotnet s'installe par un chemin d'outil local et scip-go par un `GOBIN` propre, tous deux à version épinglée sous `MINOS_HOME/tools` (ADR 0032 § 7). Le provider Rust exige un `cargo`/`rustc` compatible et la version épinglée de `rust-analyzer` ; MINOS ne modifie pas la toolchain Rust de l'utilisateur, et l'installation reste explicitement non supportée s'il ne peut gérer l'indexeur de façon reproductible (ADR 0032 § 8). Les toolchains du projet analysé ne sont pas installées ; aucun JDK n'est embarqué : l'indexation Java exige un JDK complet, Git Bash, PowerShell 5.1 et `csc.exe` sur le poste (ADR 0040, « Mise en œuvre », décision du propriétaire). Sous Windows natif, scip-java est `BLOCKED` et aucune voie n'indexe aujourd'hui un projet Java depuis Windows ([ADR 0074](SEC-0074-java-non-indexable-depuis-windows-voie-wsl2.md)).
-11. **Téléchargements épinglés.** Si un composant est absent du paquet (plateforme non couverte), corrompu, ou qu'une version plus récente est explicitement demandée, MINOS le télécharge automatiquement aux conditions suivantes : version et SHA-256 attendus pris dans le catalogue, jamais auprès du serveur ; téléchargement fait par MINOS, jamais par un provider en cours d'exécution, la politique d'egress `DENY` des providers restant inchangée ; liste blanche d'hôtes en HTTPS sans redirection hors liste ; téléchargement borné et journalisé ; en cas d'échec, provider déclaré indisponible avec sa raison, sans dégrader l'index. Un mode `--offline` et la variable `MINOS_TOOLS_OFFLINE=1` désactivent ce repli (ADR 0040 § 3 ; réalisation partielle : voir « Écarts constatés »).
-12. **Intégrité de ce qui est exécuté.** Trois natures de composant : les artefacts épinglés sont comparés au SHA-256 du catalogue ; les arbres assemblés à la construction sont comparés au manifeste du paquet, marqués (`.minos-integrity.sha256`) et revérifiés à chaque inspection ; le classpath de scip-java résolu à l'installation (`coursier fetch --classpath`, jamais `launch`) est comparé jar par jar au verrou `scip-java-classpath.lock.json`, tout écart faisant échouer l'installation avant l'écriture de `classpath.txt`, et le plan d'indexation revérifie chaque jar contre le verrou avant chaque exécution (ADR 0040, « Mise en œuvre »).
-13. **Diagnostic par outil.** `minos doctor` distingue un outil embarqué et vérifié, téléchargé, absent (avec sa raison) et une dépendance externe du poste manquante, en nommant l'outil à installer (ADR 0040 § 4). L'origine est le diagnostic `tools origin: <composant>=embedded|downloaded` ; une dépendance externe manquante est préfixée `machine prerequisite (not shipped by MINOS)` ; aucun champ JSON dédié (ADR 0040, « Mise en œuvre »).
-14. **Aucune étape manuelle au démarrage.** Le `README.txt` généré et les guides d'installation ne présentent pas `tools install` comme une étape de démarrage ; `minos tools install` reste disponible pour un ajout ou une mise à niveau explicite. Le setup Windows vérifie en fin d'installation, par `doctor --format json`, que les indexeurs embarqués sont amorçables, sans bloquer si une dépendance externe du poste manque (ADR 0040 § 5).
-15. **Chaîne d'approvisionnement.** Chaque composant embarqué entre dans le SBOM CycloneDX et dans `THIRD-PARTY-NOTICES.txt` avec sa licence ; une release dont la charge diverge du catalogue est refusée ; la mise à jour transactionnelle de l'installation traite la charge comme le reste du payload (staging, bascule, rollback) (ADR 0040 § 6). Les notices agrégées du jar ombré ne couvrent que les dépendances Maven ; les outils de la charge qui ne viennent pas de Maven en restent hors (ADR 0040, « Mise en œuvre », décision du propriétaire).
-16. **Variante lite.** `minos-<version>-windows-x64-lite.zip`, sans `tools/`, est produite par le même script et vérifiée par le même gate ; la mise à jour d'une installation complète par un ZIP lite supprime `tools/` de façon transactionnelle (ADR 0040, « Mise en œuvre », décision du propriétaire).
+### Installation et livraison des outils
+
+8. **Une seule description.**
+   - Le paquet contient une charge d'outils versionnée sous `<installation>/tools/`, décrite par `TOOLS-MANIFEST.json` : identifiant, version exacte, plateforme, chemin relatif, taille, SHA-256, licence, URL d'origine.
+   - La description unique est le catalogue `minos-provider-scip/src/main/resources/com/minos/adapter/scip/runtime/embedded-tools.json`. Les gestionnaires Java le lisent, `docker/Dockerfile.mcp.release` porte exactement ses valeurs, la construction de `tools/` part de lui et `ScipIndexerCatalog` annonce les mêmes versions.
+   - Le moindre écart fait échouer le build. Node.js porte une seule version majeure entre plateformes.
+9. **Amorçage sans réseau.** Au premier lancement, et chaque fois que `MINOS_HOME/tools` est incomplet, MINOS copie les composants manquants depuis `<installation>/tools/`. Il vérifie le SHA-256 avant et après la copie, qui est idempotente, atomique et durable, sous permissions privées. Le répertoire d'installation reste en lecture seule, et rien n'est exécuté depuis un emplacement modifiable sans élévation. Un artefact embarqué altéré est refusé, jamais remplacé par un téléchargement.
+10. **Installations locales, toolchains intactes.**
+    - Une installation gérée par MINOS reste confinée sous `MINOS_HOME/tools`. Aucune installation globale npm, dotnet, go ou rust n'est faite, et aucun service distant obligatoire n'est introduit.
+    - scip-dotnet s'installe par un chemin d'outil local et scip-go par un `GOBIN` propre, tous deux à version épinglée sous `MINOS_HOME/tools`.
+    - Le provider Rust exige un `cargo` et un `rustc` compatibles et la version épinglée de `rust-analyzer`. MINOS ne modifie pas la toolchain Rust de l'utilisateur. L'installation reste explicitement non supportée si MINOS ne peut gérer l'indexeur de façon reproductible.
+    - Les toolchains du projet analysé ne sont pas installées et aucun JDK n'est embarqué. L'indexation Java exige sur le poste un JDK complet et, pour la chaîne Windows, Git Bash, PowerShell 5.1 et `csc.exe`.
+    - Sous Windows natif, scip-java est `BLOCKED` ([SEC-0074](SEC-0074-java-non-indexable-depuis-windows-voie-wsl2.md)). Un projet Java s'indexe depuis Windows par la seule voie WSL2 ([SEC-0079](SEC-0079-indexation-java-depuis-windows-par-wsl2.md)).
+11. **Téléchargements épinglés.** MINOS télécharge automatiquement un composant absent du paquet (plateforme non couverte), corrompu, ou dont une version plus récente est explicitement demandée. Les conditions sont strictes :
+    - la version et le SHA-256 attendus viennent du catalogue, jamais du serveur ;
+    - MINOS fait le téléchargement, jamais un provider en cours d'exécution : la politique de sortie réseau `DENY` des providers ne change pas ;
+    - les hôtes sont en liste blanche, en HTTPS, sans redirection hors liste ;
+    - le téléchargement est borné et journalisé ;
+    - en cas d'échec, le provider est déclaré indisponible avec sa raison, sans dégrader l'index.
+
+    Un mode `--offline` et la variable `MINOS_TOOLS_OFFLINE=1` désactivent ce repli. Ce point n'est réalisé qu'en partie : voir « Écarts constatés ».
+12. **Intégrité de ce qui est exécuté.** Il y a trois natures de composant :
+    - les artefacts épinglés sont comparés au SHA-256 du catalogue ;
+    - les arbres assemblés à la construction sont comparés au manifeste du paquet, marqués (`.minos-integrity.sha256`) et revérifiés à chaque inspection ;
+    - le classpath de scip-java résolu à l'installation (`coursier fetch --classpath`, jamais `launch`) est comparé jar par jar au verrou `scip-java-classpath.lock.json`. Tout écart fait échouer l'installation avant l'écriture de `classpath.txt`, et le plan d'indexation revérifie chaque jar contre le verrou avant chaque exécution.
+
+    [SEC-0080](SEC-0080-forcage-nominatif-d-une-dependance-du-verrou-de-scip-java.md) complète ce point : il fixe comment le verrou peut forcer la version d'une dépendance.
+13. **Diagnostic par outil.** `minos doctor` distingue un outil embarqué et vérifié, téléchargé, absent avec sa raison, et une dépendance externe du poste manquante, en nommant l'outil à installer. L'origine est le diagnostic `tools origin: <composant>=embedded|downloaded`. Une dépendance externe manquante porte le préfixe `machine prerequisite (not shipped by MINOS)`. Aucun champ JSON dédié n'existe.
+14. **Aucune étape manuelle au démarrage.** Le `README.txt` généré et les guides d'installation ne présentent pas `tools install` comme une étape de démarrage. `minos tools install` reste disponible pour un ajout ou une mise à niveau explicite. En fin d'installation, le setup Windows vérifie par `doctor --format json` que les indexeurs embarqués sont amorçables, sans bloquer si une dépendance externe du poste manque.
+15. **Chaîne d'approvisionnement.** Chaque composant embarqué entre avec sa licence dans le SBOM CycloneDX et dans `THIRD-PARTY-NOTICES.txt`. Une release dont la charge diverge du catalogue est refusée. La mise à jour transactionnelle de l'installation traite la charge comme le reste du contenu livré (préparation, bascule, retour arrière). Les notices agrégées du jar ombré ne couvrent que les dépendances Maven : les outils de la charge qui ne viennent pas de Maven en restent hors.
+16. **Variante lite.** Le même script produit `minos-<version>-windows-x64-lite.zip`, sans `tools/`, et le même gate la vérifie. Mettre à jour une installation complète par un ZIP lite supprime `tools/` de façon transactionnelle.
+
+Périmètre : `minos-provider-scip`, découverte de `minos-engine`, construction du paquet Windows, image Docker de release, `doctor` et guides d'installation. Hors périmètre : les toolchains du projet analysé, le confinement des providers ([SEC-0070](SEC-0070-code-non-fiable-confinement-et-indexation-distante.md)) et le build Maven hors ligne ([SEC-0076](SEC-0076-depot-maven-designe-en-lecture-seule-et-maven-hors-ligne.md)).
+
+### Architecture et migration
+
+```mermaid
+flowchart LR
+    catalogue["catalogue embedded-tools.json"] --> build["construction du paquet"]
+    build --> payload["installation : tools/ en lecture seule"]
+    payload -->|"copie vérifiée par SHA-256"| home["MINOS_HOME/tools"]
+    catalogue -->|"téléchargement épinglé"| home
+    home -->|"revérifié avant usage"| provider["provider confiné, réseau DENY"]
+    provider -->|SCIP| ingestion["ingestion et snapshot communs"]
+```
+
+Une installation existante ne demande aucune étape de migration : l'amorçage complète `MINOS_HOME/tools` quand il est incomplet, et la mise à jour transactionnelle remplace la charge. Les index déjà produits ne changent pas.
 
 ## Do's and Don'ts
 
 ### Do
 
 - Faire passer toute intégration de langage par l'ingestion SCIP et le pipeline de snapshot existants.
-- Donner à chaque provider un profil de capacités et opératoire explicite et exhaustif.
-- N'attribuer `QUALIFIED`, `QUALIFIED_WITH_CONSTRAINTS` ou `EXPERIMENTAL` qu'après le passage des fixtures et des gates de plateforme.
+- Donner à chaque provider un profil exhaustif, et n'attribuer une disposition qu'après le passage des fixtures et des gates de plateforme.
 - Conserver pour chaque symbole, occurrence et relation l'identifiant et la version du provider, le run d'indexation et l'origine SCIP.
-- Décrire la charge d'outils dans le seul catalogue `embedded-tools.json` et prendre dans ce catalogue la version et le SHA-256 de tout artefact téléchargé ou embarqué.
+- Décrire la charge d'outils dans le seul catalogue `embedded-tools.json`, et y prendre la version et le SHA-256 de tout artefact téléchargé ou embarqué.
 - Amorcer `MINOS_HOME/tools` depuis la charge embarquée, sans réseau, en vérifiant le SHA-256 avant et après copie.
 - Faire distinguer par `minos doctor` un outil MINOS absent d'une dépendance externe du poste manquante.
 - Faire entrer chaque composant embarqué dans le SBOM CycloneDX et dans `THIRD-PARTY-NOTICES.txt`.
@@ -61,7 +126,7 @@ L'ADR 0040 reprend et modifie le régime d'installation de l'ADR 0032 (§ 5, 7 e
 ### Don't
 
 - Ne pas faire brancher `ProjectDiscoveryService` sur un langage.
-- Ne pas revendiquer CFG, def-use, data-flow interprocédural ou analyse de sécurité pour un provider sans preuve propre.
+- Ne pas revendiquer CFG, def-use, flux de données interprocédural ou analyse de sécurité pour un provider sans preuve propre.
 - Ne pas fabriquer de relation absente en amont.
 - Ne pas maintenir dans les surfaces des tables de capacités par langage codées en dur.
 - Ne pas faire d'installation globale npm, dotnet, go ou rust, ni modifier la toolchain Rust ou les toolchains du projet analysé.
@@ -71,43 +136,71 @@ L'ADR 0040 reprend et modifie le régime d'installation de l'ADR 0032 (§ 5, 7 e
 
 ## Consequences
 
-### Positives
+### Positive
 
-- MINOS gagne des chemins polyglottes sans fragmenter son architecture de providers ; les revendications de capacités sont comparables et vérifiables (ADR 0032).
-- Les contraintes de plateforme et d'exécution deviennent des faits produit visibles ; identité stable et provenance restent des gates (ADR 0032).
-- Installer MINOS suffit pour indexer les langages couverts par la charge, y compris sur un poste sans accès Internet ; la distinction « outil MINOS » / « toolchain du projet » est explicite (ADR 0040).
+- MINOS couvre plusieurs langages sans fragmenter son architecture de providers, et leurs capacités se comparent et se vérifient.
+- Les contraintes de plateforme et d'exécution sont des faits visibles du produit.
+- Installer MINOS suffit pour indexer les langages couverts par la charge, même sur un poste sans accès Internet.
+- L'utilisateur distingue un outil MINOS manquant d'une toolchain de son projet manquante.
 
-### Négatives
+### Negative
 
-- Un transport SCIP commun n'implique pas une complétude sémantique commune ; la qualité des relations structurelles varie fortement d'un provider à l'autre (ADR 0032).
-- Les providers .NET, Go et Rust dépendent de toolchains locales dont l'absence bloque la disponibilité (ADR 0032) ; aucun projet Java ne s'indexe depuis Windows (ADR 0074).
-- Le setup et le ZIP grossissent ; la variante lite existe pour les environnements qui gèrent leurs outils (ADR 0040).
+- Un transport SCIP commun n'implique pas une complétude sémantique commune : la qualité des relations structurelles varie fortement d'un provider à l'autre.
+- Les providers .NET, Go et Rust dépendent de toolchains locales dont l'absence bloque la disponibilité.
+- Aucun projet Java ne s'indexe sous Windows natif : il faut WSL2.
+- Le setup et le ZIP grossissent. La variante lite existe pour les environnements qui gèrent leurs outils.
 
-### Risques
+### Risks
 
-- Composants tiers à jour : les versions vivent dans le catalogue, vu par le gate ; la veille OSV hebdomadaire ne couvre ni les binaires sans nom de paquet (Coursier, scip-clang, rust-analyzer) ni les avis du runtime Node.js (ADR 0040, « Mise en œuvre »).
-- Le verrou de classpath de scip-java se régénère à chaque montée de version ; l'image Docker construit son propre classpath sans ce verrou ; une fenêtre reste entre la vérification d'un jar et son ouverture par la JVM (ADR 0040, « Mise en œuvre »).
-- Les profils doivent être réévalués quand la version d'un provider change ([ADR 0026](BE-0026-discovery-provider-spi-and-explicit-capability-profiles.md), « Limites »).
+- **Composants vulnérables.** Les versions vivent dans le catalogue, que le gate lit, et une veille OSV hebdomadaire les interroge. Elle ne couvre ni les binaires sans nom de paquet (Coursier, scip-clang, rust-analyzer) ni les avis du runtime Node.js.
+- **Classpath de scip-java.** Le verrou se régénère à chaque montée de version. L'image Docker construit son propre classpath sans ce verrou. Une fenêtre reste entre la vérification d'un jar et son ouverture par la JVM.
+- **Profil périmé.** Un changement de version d'un provider impose de réévaluer son profil.
+
+### Réversibilité
+
+Revenir à une installation manuelle consiste à ne livrer que la variante lite, qui existe déjà. Aucun index n'est à restaurer, et la mise à jour transactionnelle prévoit le retour arrière de la charge. Le coût porte sur l'utilisateur, qui réinstalle ses outils en ligne. Retirer un provider rend son langage indisponible sans toucher aux autres. Relâcher les exigences de preuve ou d'empreinte n'est pas un retour arrière : cela demande un ADR qui remplace celui-ci.
 
 ## Compliance and Enforcement
 
-- Gate `scripts/quality/check-polyglot-provider-consistency.py`, lancé par `scripts/remediation/check-post-mne.py` (job `invariants`) — vocabulaires `Language` et `BuildSystem`, marqueurs de découverte de `DefaultDiscoveryPlugins`, aucune branche `Language.CSHARP|GO|RUST|CPP|C` dans `ProjectDiscoveryService`, dispositions `QUALIFIED_WITH_CONSTRAINTS` et plateformes de qualification dans `ScipIndexerCatalog`, `CALL_RELATIONS` et `INCREMENTAL_INDEXING` `UNSUPPORTED`, installation de scip-clang et de rust-analyzer laissée à l'opérateur, scip-dotnet par `--tool-path`, scip-go par `GOBIN` isolé, aucun `rustup` implicite ni installation globale ; il exige aussi dans le texte de l'ADR les chaînes « Evidence-gated polyglot SCIP providers » et « structured snapshots authoritative », reprises ci-dessus.
-- Gate `scripts/quality/check-tools-manifest.py` (job `invariants`, auto-test `scripts/quality/test_check_tools_manifest.py`) — une seule description de la charge : catalogue, gestionnaires Java sans empreinte en dur, `ARG` du Dockerfile, construction Windows, versions de `ScipIndexerCatalog`, une seule version majeure de Node, verrou de classpath de scip-java aligné sur le catalogue, chaque archive épinglée de l'image vérifiée avant usage (une seule instruction `RUN` par `ARG` d'empreinte du catalogue, ouverte par `set -e`, un `sha256sum -c -` non neutralisé, y compris par `set +o errexit`, qui porte sur une cible de `curl -o` de la même instruction, avant tout usage du fichier, nom de base compris) ; avec `--distribution`, manifeste, fichiers, tailles, empreintes, SBOM et notices d'une distribution construite.
-- Script `scripts/quality/check-embedded-tools-advisories.py`, lancé chaque semaine par `.github/workflows/embedded-tools-advisories.yml` (hors PR, non exigé) — avis OSV sur les entrées du catalogue et les jars du verrou de scip-java.
-- Tests `ManagedPolyglotScipRuntimeManagerTest`, `M24PolyglotIdentityProvenanceTest` (`minos-provider-scip`), `M24PolyglotDiscoveryTest`, `ProviderConformanceKitTest` (`minos-engine`), lancés par `mvnw verify`.
-- Aucune règle Archgate compagnon (`rules: false`) : les deux gates Python lisent déjà les sources ; une règle qui lirait les mêmes reste à écrire et à voir en échec.
-- Revue : un nouveau provider arrive avec un profil exhaustif et une disposition fondée sur fixtures et gates de plateforme ; un nouveau composant embarqué entre dans le catalogue, le SBOM et les notices dans le même changement.
+### Automated Enforcement
 
-## Écarts constatés
+- `scripts/quality/check-polyglot-provider-consistency.py`, lancé par `scripts/remediation/check-post-mne.py` (job `invariants`) :
+  - vocabulaires `Language` et `BuildSystem`, marqueurs de découverte de `DefaultDiscoveryPlugins`, aucune branche `Language.CSHARP`, `GO`, `RUST`, `CPP` ou `C` dans `ProjectDiscoveryService` ;
+  - dispositions `QUALIFIED_WITH_CONSTRAINTS` et plateformes de qualification dans `ScipIndexerCatalog`, `CALL_RELATIONS` et `INCREMENTAL_INDEXING` à `UNSUPPORTED` ;
+  - installation de scip-clang et de rust-analyzer laissée à l'opérateur, scip-dotnet par `--tool-path`, scip-go par `GOBIN` isolé, aucun `rustup` implicite ni installation globale.
+- `scripts/quality/check-tools-manifest.py` (job `invariants`, auto-test `scripts/quality/test_check_tools_manifest.py`) :
+  - une seule description de la charge : catalogue, gestionnaires Java sans empreinte en dur, `ARG` du Dockerfile, construction Windows, versions de `ScipIndexerCatalog`, une seule version majeure de Node, verrou de classpath aligné sur le catalogue ;
+  - chaque archive épinglée de l'image vérifiée avant usage : une seule instruction `RUN` par `ARG` d'empreinte du catalogue, ouverte par `set -e`, avec un `sha256sum -c -` non neutralisé, y compris par `set +o errexit`. Il porte sur une cible de `curl -o` de la même instruction, avant tout usage du fichier, nom de base compris ;
+  - avec `--distribution` : manifeste, fichiers, tailles, empreintes, SBOM et notices d'une distribution construite.
+- `scripts/quality/check-embedded-tools-advisories.py`, lancé chaque semaine par `.github/workflows/embedded-tools-advisories.yml`, hors PR et non exigé : avis OSV sur les entrées du catalogue et les jars du verrou de scip-java.
+- Tests lancés par `mvnw verify` : `ManagedPolyglotScipRuntimeManagerTest` et `M24PolyglotIdentityProvenanceTest` (`minos-provider-scip`), `M24PolyglotDiscoveryTest` et `ProviderConformanceKitTest` (`minos-engine`).
+- Aucune règle Archgate compagnon : les deux gates Python lisent déjà les sources.
 
-Relevés le 2026-10-23 (audit des ADR), preuves relues au HEAD `2f773e57` ; la décision ci-dessus reste celle en vigueur tant qu'un amendement ou une correction du code n'a pas tranché.
+### Manual Enforcement
 
-- Point 11 (ADR 0040 § 3) : le repli par téléchargement automatique n'est pas réalisé ; `minos tools install` télécharge des artefacts épinglés et vérifiés, et seule la variable `MINOS_TOOLS_OFFLINE=1` interdit tout téléchargement ; l'option de CLI `--offline` n'existe pas. Le propriétaire n'a pas tranché entre dette et abandon — preuve : `minos-provider-scip/src/main/java/com/minos/adapter/scip/runtime/install/ToolsNetworkPolicy.java:15` ; section « Mise en œuvre » de l'[ADR 0040](archive/0040-distribution-auto-portante-indexeurs-embarques.md).
-- Point 15 (ADR 0040 § 6) : `check-tools-manifest.py` est un gate autonome du job `invariants`, pas une extension de `scripts/release/check-supply-chain.py`, qui ne le cite pas — preuve : `.github/workflows/pr-ci.yml:118`.
-- Point 10 et [ADR 0074](SEC-0074-java-non-indexable-depuis-windows-voie-wsl2.md) : sous Windows natif, scip-java est `BLOCKED` alors que l'ADR 0040 (« Mise en œuvre ») livre son classpath dans le paquet Windows et tient le critère « machine neuve sans réseau » pour Java si les prérequis du poste sont présents ; aucun des deux textes ne nomme ce rapport — preuve : `minos-provider-scip/src/main/java/com/minos/adapter/scip/runtime/install/ManagedScipProviderRuntimeManager.java:104`.
+- Un nouveau provider arrive avec un profil exhaustif et une disposition fondée sur des fixtures et des gates de plateforme.
+- Un nouveau composant embarqué entre dans le catalogue, le SBOM et les notices dans le même changement.
+
+### Suivi après déploiement
+
+| Indicateur | Seuil de réexamen | Échéance | Responsable | Action |
+|---|---|---|---|---|
+| Avis OSV sur un composant du catalogue ou un jar du verrou | un avis | chaque semaine | propriétaire | montée de catalogue qualifiée, forçage nominatif (SEC-0080) ou dérogation datée |
+| Version d'un provider | tout changement | à chaque montée | relecteur de la PR | réévaluer le profil et la disposition |
+| Repli par téléchargement automatique (point 11) | non réalisé | non datée | propriétaire | trancher entre dette et abandon |
+
+### Écarts constatés
+
+Relevés le 2026-10-23, preuves relues le 2026-12-22. La décision reste en vigueur tant qu'un ADR ou une correction du code n'a pas tranché.
+
+- Point 11 : le téléchargement automatique de repli n'est pas réalisé. `minos tools install` télécharge des artefacts épinglés et vérifiés, et seule la variable `MINOS_TOOLS_OFFLINE=1` interdit tout téléchargement. L'option de CLI `--offline` n'existe pas (`minos-provider-scip/src/main/java/com/minos/adapter/scip/runtime/install/ToolsNetworkPolicy.java:15`). Le propriétaire n'a pas tranché entre dette et abandon.
+- Point 15 : ADR-0040 prévoyait `check-tools-manifest.py` comme extension de `scripts/release/check-supply-chain.py`. C'est un gate autonome du job `invariants` (`.github/workflows/pr-ci.yml:137`), et `check-supply-chain.py` ne le cite pas.
+- Point 10 : le paquet Windows livre le classpath de scip-java alors que scip-java y est `BLOCKED` en natif (`minos-provider-scip/src/main/java/com/minos/adapter/scip/runtime/install/ManagedScipProviderRuntimeManager.java:98`). ADR-0040 tenait le critère « machine neuve sans réseau » pour Java si les prérequis du poste sont présents. Ni ADR-0040 ni SEC-0074 ne traitent ce rapport.
 
 ## References
 
-- ADR actifs : [ADR 0064](ARCH-0064-coeur-agnostique-du-langage-et-de-l-indexeur.md) (cœur agnostique, SCIP privilégié), [ADR 0026](BE-0026-discovery-provider-spi-and-explicit-capability-profiles.md) (SPI et profils de capacités), [ADR 0031](BE-0031-local-learned-semantic-retrieval-with-measurement-gated-ann.md) (couche sémantique), [ADR 0074](SEC-0074-java-non-indexable-depuis-windows-voie-wsl2.md) (scip-java sous Windows natif), [ADR 0080](SEC-0080-forcage-nominatif-d-une-dependance-du-verrou-de-scip-java.md) (forçage nominatif d'une dépendance du verrou de scip-java, complète le § 12), [ADR 0061](SEC-0061-deux-niveaux-de-confidentialite-pour-l-ecriture-de-fichiers-prives.md) (E/S privées), [ADR 0070](SEC-0070-code-non-fiable-confinement-et-indexation-distante.md) (confinement des providers, egress `DENY`), [ADR 0072](ARCH-0072-graphe-de-programme-honnete-sur-ses-capacites.md) (capacités avancées du graphe de programme).
-- ADR archivés : [ADR 0032](archive/0032-evidence-gated-polyglot-scip-providers.md) (table « Final M24 disposition », SHA de qualification, PR #82), [ADR 0040](archive/0040-distribution-auto-portante-indexeurs-embarques.md) (contexte daté, plan d'implémentation en lots, « Mise en œuvre » détaillée).
-- Exécution M24 : [`M24_EXECUTION.md`](../../project/roadmap/M24_EXECUTION.md) ; providers : [`docs/user/polyglot-providers.md`](../../user/polyglot-providers.md), [`docs/developer/polyglot-providers.md`](../../developer/polyglot-providers.md) ; chaîne d'approvisionnement : [`docs/developer/supply-chain.md`](../../developer/supply-chain.md) ; [`ROADMAP.md`](../../project/governance/ROADMAP.md) (§ Supply-chain).
+- Exécution du jalon M24 : [`M24_EXECUTION.md`](../../project/roadmap/M24_EXECUTION.md) ; progression : [`ROADMAP.md`](../../project/governance/ROADMAP.md) (§ Supply-chain).
+- Providers : [utilisateur](../../user/polyglot-providers.md), [développeur](../../developer/polyglot-providers.md) ; chaîne d'approvisionnement : [`supply-chain.md`](../../developer/supply-chain.md).
+- Origine de chaque point dans les ADR remplacés : [fiche BE-0065](../../project/history/adr/mise-en-oeuvre/BE-0065.md).
+- Décisions liées : [ARCH-0064](ARCH-0064-coeur-agnostique-du-langage-et-de-l-indexeur.md) (cœur agnostique), [BE-0026](BE-0026-discovery-provider-spi-and-explicit-capability-profiles.md) (SPI et profils), [BE-0031](BE-0031-local-learned-semantic-retrieval-with-measurement-gated-ann.md) (couche sémantique), [ARCH-0072](ARCH-0072-graphe-de-programme-honnete-sur-ses-capacites.md) (capacités avancées), [SEC-0061](SEC-0061-deux-niveaux-de-confidentialite-pour-l-ecriture-de-fichiers-prives.md) (E/S privées), [SEC-0070](SEC-0070-code-non-fiable-confinement-et-indexation-distante.md) (confinement, réseau `DENY`), [SEC-0074](SEC-0074-java-non-indexable-depuis-windows-voie-wsl2.md) et [SEC-0079](SEC-0079-indexation-java-depuis-windows-par-wsl2.md) (Java depuis Windows), [SEC-0080](SEC-0080-forcage-nominatif-d-une-dependance-du-verrou-de-scip-java.md) (forçage nominatif, complète le § 12).
+- Remplace : [ADR-0032](../../project/history/adr/0032-evidence-gated-polyglot-scip-providers.md) (dispositions finales du jalon M24), [ADR-0040](../../project/history/adr/0040-distribution-auto-portante-indexeurs-embarques.md) (contexte daté, plan en lots, mise en œuvre détaillée).
