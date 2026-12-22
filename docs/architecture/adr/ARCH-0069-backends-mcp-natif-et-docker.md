@@ -55,8 +55,8 @@ Le backend est un choix explicite et versionné, lu derrière un point d'entrée
 ### 2. Docker : backend autonome, plan de requête durci
 
 - Docker est un backend autonome de premier rang, et pas nécessairement un simple MCP en lecture seule non autonome.
-- L'administration et l'indexation Docker forment un plan distinct, afin de ne pas affaiblir le serveur MCP en lecture seule.
-- Le conteneur MCP est une surface de lecture sans chaîne de compilation. `docker/Dockerfile.mcp.release` construit deux cibles : `query` (JRE et jar), utilisée par `minos-mcp` et par les tâches qui n'exécutent que `java` ou `sh`, et `admin` (image complète), utilisée par les services qui lancent ou sondent des providers.
+- L'administration Docker forme un plan distinct, afin de ne pas affaiblir le serveur MCP en lecture seule. Elle couvre l'administration, l'inventaire et la vérification des outils. Elle refuse l'indexation et ne lance aucun provider ([SEC-0074](SEC-0074-java-non-indexable-depuis-windows-voie-wsl2.md), qui prévaut par décision du propriétaire du 2026-12-22).
+- Le conteneur MCP est une surface de lecture sans chaîne de compilation. `docker/Dockerfile.mcp.release` construit deux cibles : `query` (JRE et jar), utilisée par `minos-mcp` et par les tâches qui n'exécutent que `java` ou `sh`, et `admin` (image complète), utilisée par les services qui administrent l'installation ou sondent les outils des providers.
 - Les projets de l'hôte sont montés en lecture seule, un montage par projet exposé, sans racine des projets montée ([SEC-0075](SEC-0075-exposer-au-runtime-docker-seulement-les-projets-inscrits.md)).
 - Le plan de requête lit sans écrire. Les fichiers Compose montent le répertoire de données en lecture seule pour `minos-mcp`. Les lectures du registre et des observations runtime prennent un bail partagé sur le verrou existant, ouvert en lecture (`BoundedFileLease.acquireShared`), sans rien créer, durcir ni migrer. Les écritures gardent leur bail exclusif.
 

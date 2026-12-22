@@ -51,7 +51,7 @@ La direction des dépendances est strictement ascendante : les couches basses ig
 | Technologie | Rôle | Module |
 |------------|------|--------|
 | Java 21 | Langage et runtime | Tous |
-| Maven 3.9 | Build, frontières et releases CI-friendly | `pom.xml` racine |
+| Maven 3 (à partir de 3.9) | Build, frontières et releases CI-friendly | `pom.xml` racine |
 | SCIP (protobuf) | Protocole d'indexation sémantique | `minos-provider-scip` |
 | SDK Java MCP | Transport MCP STDIO | `minos-mcp` |
 | JGit | Intégration Git locale | `minos-integration-git` |

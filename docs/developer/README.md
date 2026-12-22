@@ -128,7 +128,7 @@ flowchart TB
 .\mvnw.cmd clean verify
 ```
 
-La toolchain est contractualisée par Maven Enforcer : Java 21 et Maven 3.9.x.
+La toolchain est contractualisée par Maven Enforcer : Java 21 et Maven 3 à partir de 3.9.
 
 Le build du module final produit également le SBOM de distribution dans `target/sbom/minos-cyclonedx.json`.
 

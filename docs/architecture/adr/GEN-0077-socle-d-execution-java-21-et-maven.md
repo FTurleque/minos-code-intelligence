@@ -47,7 +47,7 @@ Autres options écartées :
 - **Une plage de deux versions dans Maven Enforcer** (ADR 0059) : un livrable construit sur une autre version resterait possible, ce que la politique de toolchain refuse.
 - **Reporter le contrôle de la baseline** (ADR 0059) : les fichiers qui écrivent la version divergent.
 
-Maven 3.9.x est retenu pour sa stabilité, son support des projets Java et de la CI, et parce que l'auteur le maîtrise. Une migration vers Maven 4 reste possible quand elle apportera un bénéfice réel.
+Maven 3 est retenu pour sa stabilité, son support des projets Java et de la CI, et parce que l'auteur le maîtrise. Une migration vers Maven 4 reste possible quand elle apportera un bénéfice réel.
 
 ## Decision
 
@@ -60,7 +60,7 @@ Java 21 est la version avec support long que le pair MCP sait exécuter, et une 
 3. **Plugin IntelliJ en Java 21.** Sa baseline suit IntelliJ Platform, pas le produit. Tant que le produit est en Java 21, ses étapes de workflow sont des étapes du produit. Si le produit change de version, elles forment une liste fermée du gate ; Java 21 ailleurs, ou toute troisième version, est refusé. Le plugin reste un client externe du protocole CLI.
 4. **Fin de support suivie.** La politique de toolchain écrit la date de fin de support de la baseline et ouvre le changement suivant au plus tard douze mois avant. Une baseline hors support figure au registre des risques tant qu'elle n'est pas remplacée.
 5. **Majeur du JDK hors propositions automatiques.** La règle `ignore` de Dependabot sur les montées majeures d'`eclipse-temurin` est gardée : le majeur du JDK suit cette politique.
-6. **Maven par le wrapper.** Le build utilise Apache Maven 3.9.x par le Maven Wrapper versionné (`mvnw`, `mvnw.cmd`), point d'entrée canonique du build.
+6. **Maven par le wrapper.** Le build utilise Apache Maven 3, à partir de 3.9, par le Maven Wrapper versionné (`mvnw`, `mvnw.cmd`), point d'entrée canonique du build. Le wrapper fixe la version exacte et Maven Enforcer exige `[3.9,4.0)` (décision du propriétaire du 2026-12-22). Le Maven que lance un provider suit sa propre règle ([SEC-0076](SEC-0076-depot-maven-designe-en-lecture-seule-et-maven-hors-ligne.md)).
 7. **Aucun framework serveur dans le cœur.** Le domaine et les services ne dépendent d'aucun framework serveur (Spring, Quarkus, Micronaut).
    - La CLI, le MCP et l'API restent des adaptateurs périphériques. Une couche réseau future peut choisir son framework, sans qu'il pénètre le domaine.
    - Les objets de transport (DTO) et les objets du domaine ne dépendent pas du framework d'exposition.
@@ -157,10 +157,6 @@ Changer de version de Java coûte une PR et une requalification sous Linux, Wind
 | Fin de support de Temurin 21, au plus tôt décembre 2029 | douze mois avant | décembre 2028 | propriétaire | ouvrir le changement de baseline suivant |
 | Version du runtime Java de MORPHEUS | différente de 21 | non datée | propriétaire | réexaminer la version Java du produit |
 | Bénéfice d'une migration vers Maven 4 | un bénéfice réel est établi | non datée | propriétaire | réviser le point 6 |
-
-### Écarts constatés
-
-- **Point 6, à trancher par le propriétaire** (relevé le 2026-10-23, toujours ouvert au 2026-12-22). La décision retient Maven 3.9.x, comme `docs/developer/TOOLCHAIN_POLICY.md:11`. Le wrapper télécharge Maven 3.10.3 (`.mvn/wrapper/maven-wrapper.properties:3`), que l'enforcer accepte (`pom.xml:208`), et `AGENTS.md:15` écrit « Maven 3.9+ ».
 
 ## References
 

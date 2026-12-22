@@ -316,7 +316,7 @@ La **gate JaCoCo ciblée** de `PR Validation` (`scripts/quality/check-jacoco.py`
 ## Supply-chain et toolchains
 
 - Maven Wrapper : version de Maven (acceptée par la plage `[3.9,4.0)` de l'enforcer) et somme SHA-256 de sa distribution dans `.mvn/wrapper/maven-wrapper.properties` ; l'image Docker et les outils embarqués (`embedded-tools.json`) restent en Maven 3.9.16 ;
-- cœur MINOS : Java 21 / Maven 3.9.x ;
+- cœur MINOS : Java 21 / Maven 3 à partir de 3.9 ;
 - plugin IntelliJ : Java 21 / Gradle 9.9.4 / IntelliJ Platform 2026.1 ;
 - Dependabot couvre Maven, GitHub Actions **et le build Gradle `minos-intellij`** ;
 - les actions GitHub sont épinglées sur des SHA immuables ;
