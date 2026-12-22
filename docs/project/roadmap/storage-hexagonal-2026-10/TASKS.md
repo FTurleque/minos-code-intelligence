@@ -149,22 +149,22 @@ Tests ScipProjectSnapshotLifecycle, import/promotion multi-provider, reprise et 
 
 ## SH-07 — Isoler l'adaptateur Ollama de la configuration applicative
 
-- État : À faire
+- État : fait (2026-11-19, PR #785, changement OpenSpec archivé `2026-11-19-cabler-les-adaptateurs-embarques-par-la-racine-de-composition`) — `minos-bootstrap` seul construit l'adaptateur ; la classe reste dans `minos-application` par décision ([ARCH-0087](../../../architecture/adr/ARCH-0087-adaptateurs-embarques-et-facade-reduite.md) § 1), et son déplacement s'ouvrira avec un second fournisseur appris
 - Priorité : P2
 - Dépendances : SH-01
 - Point d'entrée : `minos-application/src/main/java/com/minos/application/semantic/OllamaEmbeddingProvider.java`, `minos-application/src/main/java/com/minos/application/semantic/EmbeddingProvider.java`, `minos-application/src/main/java/com/minos/application/MinosApplicationRuntimeConfiguration.java`, `minos-bootstrap/src/main/java/com/minos/bootstrap`
 
 ### Actions
 
-- [ ] Définir la frontière d'adaptateur (package technique bootstrap ou module dédié si isolation justifiée) et documenter son graphe avant déplacement.
-- [ ] Déplacer HTTP/Ollama et sa construction hors application ; conserver port, modèles et algorithmes de ranking côté cœur/cas d'usage.
-- [ ] Préserver clés de configuration, opt-in, refus des endpoints non autorisés, timeouts, bornes, dimensions et redaction.
-- [ ] Coordonner avec l'étude #333 ; aucune modification du modèle, des scores ou des providers par défaut dans cette extraction.
+- [x] Définir la frontière d'adaptateur (package technique bootstrap ou module dédié si isolation justifiée) et documenter son graphe avant déplacement. — ARCH-0087 § 1, tenue par la règle A19 du garde de modules.
+- [ ] Déplacer HTTP/Ollama et sa construction hors application ; conserver port, modèles et algorithmes de ranking côté cœur/cas d'usage. — Construction déplacée dans `DefaultMinosApplicationComposer` ; déplacement de la classe écarté par décision (ARCH-0087 § 1), donc non fait.
+- [x] Préserver clés de configuration, opt-in, refus des endpoints non autorisés, timeouts, bornes, dimensions et redaction.
+- [x] Coordonner avec l'étude #333 ; aucune modification du modèle, des scores ou des providers par défaut dans cette extraction. — #333 est une étude fusionnée ; la PR #785 garde les goldens inchangés.
 
 ### Critères d'acceptation
 
-- [ ] Les cas d'usage se testent sans endpoint HTTP ; l'assemblage réel sélectionne le même fournisseur.
-- [ ] Tests de validation et limites Ollama conservés ; sorties et comportement sans fournisseur identiques.
+- [x] Les cas d'usage se testent sans endpoint HTTP ; l'assemblage réel sélectionne le même fournisseur. — `DefaultMinosApplicationComposerTest`, `M23SemanticProviderConfigurationTest` (`minos-bootstrap`).
+- [x] Tests de validation et limites Ollama conservés ; sorties et comportement sans fournisseur identiques. — `OllamaEmbeddingProvider*Test` et `EmbeddingProviderLimitationsTest` (`minos-application`).
 
 ### Vérification
 
