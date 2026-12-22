@@ -26,7 +26,8 @@
 ## ADR
 
 - [Index des ADR](adr/README.md)
-- [Gabarit d'ADR](adr/gabarit/template.md)
+- Gabarits : [light](adr/gabarit/adr-light.md), [standard](adr/gabarit/template.md), [extended](adr/gabarit/adr-extended.md)
+- [ADR archivés et fiches de mise en œuvre](../project/history/adr/README.md)
 
 ## Scénarios qualité
 
@@ -55,10 +56,10 @@ Tous les diagrammes sont en Mermaid. Aucun diagramme ASCII ni image binaire n'es
 
 ## Évolution proposée — octobre 2026
 
-[Étude arc42 et vue C4 Component](../project/research/minos-evolution-2026-10/README.md) · [Roadmap](../project/research/minos-evolution-2026-10/ROADMAP.md) · [ADR 0048–0054](adr/README.md).
+[Étude arc42 et vue C4 Component](../project/research/minos-evolution-2026-10/README.md) · [Roadmap](../project/research/minos-evolution-2026-10/ROADMAP.md) · [ADR 0048–0054, rejetés](../project/history/adr/README.md).
 
 Ces vues sont une cible proposée, distincte de l'architecture actuellement livrée. La base de conception est develop au 4 octobre 2026, notamment l'ADR-0042 (composition minos-bootstrap).
 
 ## Évolution acceptée — stockage et frontières
 
-[ADR 0055–0057 et backlog](../project/roadmap/storage-hexagonal-2026-10/README.md). La cible est séparée des diagrammes générés décrivant les POMs actuels.
+[ARCH-0068](adr/ARCH-0068-modules-dependances-et-propriete-des-packages.md) (qui remplace l'ADR 0055), [ARCH-0056](adr/ARCH-0056-ports-de-lecture-des-snapshots.md), [ARCH-0057](adr/ARCH-0057-finaliser-les-frontieres-hexagonales.md) et leur [backlog](../project/roadmap/storage-hexagonal-2026-10/README.md). La cible est séparée des diagrammes générés décrivant les POMs actuels.

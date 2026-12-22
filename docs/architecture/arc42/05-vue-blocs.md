@@ -58,7 +58,7 @@ La version d'une dépendance tierce se lit dans le `pom.xml` du module qui la d�
 - **Sources** : `minos-domain/src/main/java/com/minos/domain/`, `com/minos/diagnostics/` (`PublicErrorMessages`), `com/minos/program/`, `com/minos/semantic/`.
 
 ### minos-engine
-- **Responsabilité** : définit les ports (interfaces) du moteur et les services provider-indépendants : requêtes, découverte de projet, planification incrémentale et orchestration de l'indexation (cycle de vie, exécution des runs, reprise) — [ADR 0044](../adr/archive/0044-un-package-un-module.md).
+- **Responsabilité** : définit les ports (interfaces) du moteur et les services provider-indépendants : requêtes, découverte de projet, planification incrémentale et orchestration de l'indexation (cycle de vie, exécution des runs, reprise) — [ADR 0044](../../project/history/adr/0044-un-package-un-module.md).
 - **Types clés** : `CodeKnowledgeReader` (port de lecture), `CodeKnowledgeStore` (port d'écriture et de lecture), `SnapshotReadView` (vue de lecture du snapshot actif), `InMemoryCodeKnowledgeStore` (`com.minos.store`, implémentation interne du port de lecture, nommée par ce seul package — règle A18), `IndexerRegistry`, `IndexerProvider`, `SymbolQueryService`, `RelationshipQueryService`, `DependencyDerivationService`, `RelatedTestDerivationService`, `ProjectDiscoveryService`, `IndexingLifecycleService`, `IndexingRunExecutor`.
 - **Interfaces** : `CodeKnowledgeReader`, `CodeKnowledgeStore`, `CodeKnowledgeSnapshotStore`, `IndexerRegistry`, `IndexerProvider`, `ProjectDiscovery`, `RuntimeObservationStore`, SPI discovery (`BuildSystemDetector`, `LanguageDetector`…), `PlatformAccessControl` (port d'ACL de plateforme du stockage privé `com.minos.io`, découvert par ServiceLoader ; le moteur ne lance aucun processus).
 - **Dépendances** : `minos-domain`.
@@ -135,7 +135,7 @@ La version d'une dépendance tierce se lit dans le `pom.xml` du module qui la d�
 - **Sources** : `minos-bootstrap/src/main/java/com/minos/bootstrap/`.
 
 ### minos-app
-- **Responsabilité** : assemblage final (shaded JAR), point d'entrée NEXUS (`NexusExportBridgeMain`), routes `minos mcp` (`McpLaunchRouteProvider` → router backend natif/Docker) et `minos explorer serve` (`ExplorerLaunchRouteProvider`, qui câble la politique de lancement de l'explorateur), toutes deux dans `com.minos.app` et fournies à `MinosLauncher` par `META-INF/services` ([ADR 0044](../adr/archive/0044-un-package-un-module.md)).
+- **Responsabilité** : assemblage final (shaded JAR), point d'entrée NEXUS (`NexusExportBridgeMain`), routes `minos mcp` (`McpLaunchRouteProvider` → router backend natif/Docker) et `minos explorer serve` (`ExplorerLaunchRouteProvider`, qui câble la politique de lancement de l'explorateur), toutes deux dans `com.minos.app` et fournies à `MinosLauncher` par `META-INF/services` ([ADR 0044](../../project/history/adr/0044-un-package-un-module.md)).
 - **Dépendances** : tous les modules.
 - **Sources** : `minos-app/src/main/java/`.
 

@@ -5,7 +5,7 @@ Date : 2026-10-05. **Décisions acceptées.** L'avancement de chaque tâche est 
 ## Reprendre le chantier
 
 1. Partir de la tête à jour de `main`, seule branche d'intégration. Ouvrir une branche d'implémentation distincte.
-2. Lire les ADR [0055](../../../architecture/adr/archive/0055-unifier-les-adaptateurs-de-stockage.md), [0056](../../../architecture/adr/ARCH-0056-ports-de-lecture-des-snapshots.md), [0057](../../../architecture/adr/ARCH-0057-finaliser-les-frontieres-hexagonales.md), puis [TASKS.md](TASKS.md).
+2. Lire les ADR [0055](../../history/adr/0055-unifier-les-adaptateurs-de-stockage.md), [0056](../../../architecture/adr/ARCH-0056-ports-de-lecture-des-snapshots.md), [0057](../../../architecture/adr/ARCH-0057-finaliser-les-frontieres-hexagonales.md), puis [TASKS.md](TASKS.md).
 3. Livrées : **SH-02 à SH-06**. Ouvertes : **SH-01, SH-07, SH-11, SH-12**, et ce qui reste de **SH-08, SH-09, SH-10**.
 4. Traiter les tâches ouvertes selon leurs dépendances. SH-11 accompagne chaque PR ; ce n'est pas une permission de différer les tests à la fin.
 5. Utiliser [START-WITH-CLAUDE.md](START-WITH-CLAUDE.md). Les issues GitHub servent au suivi quotidien ; ce dossier porte le plan versionné. Synchroniser leurs états dans chaque PR.
@@ -61,7 +61,7 @@ Chaque tâche possède actions, fichiers, critères et vérifications dans [TASK
 
 ## Ordre de spécification issu du sprint 10 de l'audit du 10 octobre 2026
 
-Décisions du propriétaire du 2026-10-22 : [ADR 0062](../../../architecture/adr/archive/0062-confirmer-l-adr-0044-et-geler-les-racines-de-packages.md) et ordre de l'[ADR 0047](../../../architecture/adr/archive/0047-snapshot-pagine-ou-mappe-et-table-de-chaines.md). En attendant chaque chantier, la dette qu'il résorbe est figée par les règles A11 à A14 de `scripts/architecture/check-module-boundaries.py`. A11 et A13 comptent les fichiers qui utilisent chaque type, A12 les sites de lancement de chaque classe, et A11 a une seconde table sur le bytecode (`ModuleArchitectureTest`) : changement `rendre-les-cliquets-d-architecture-etanches`, préparation de SH-11. Chaque lot livré baisse un compteur ou retire une ligne de ces tables ; un `var` ou un chaînage n'en retire aucune. Compteurs de départ des lots : [suivi de l'audit](../../audits/archive/2026-10-10/SUIVI.md), section « Résorption de la dette d'architecture figée ».
+Décisions du propriétaire du 2026-10-22 : [ADR 0062](../../history/adr/0062-confirmer-l-adr-0044-et-geler-les-racines-de-packages.md) et ordre de l'[ADR 0047](../../history/adr/0047-snapshot-pagine-ou-mappe-et-table-de-chaines.md). En attendant chaque chantier, la dette qu'il résorbe est figée par les règles A11 à A14 de `scripts/architecture/check-module-boundaries.py`. A11 et A13 comptent les fichiers qui utilisent chaque type, A12 les sites de lancement de chaque classe, et A11 a une seconde table sur le bytecode (`ModuleArchitectureTest`) : changement `rendre-les-cliquets-d-architecture-etanches`, préparation de SH-11. Chaque lot livré baisse un compteur ou retire une ligne de ces tables ; un `var` ou un chaînage n'en retire aucune. Compteurs de départ des lots : [suivi de l'audit](../../audits/archive/2026-10-10/SUIVI.md), section « Résorption de la dette d'architecture figée ».
 
 | Chantier | Constat | Prérequis | État du prérequis | À spécifier |
 |---|---|---|---|---|

@@ -153,7 +153,7 @@ def evaluate() -> str:
     require(provider_doc_path, provider_doc, "minos-java-source-v1")
     require(provider_doc_path, provider_doc, "JAVA_AST_PARSE_ONLY_TYPE_ATTRIBUTION_NOT_PROVEN")
     require(provider_doc_path, provider_doc, "SECURITY_TAINT")
-    require(adr_path, adr, "Status: **Accepted**")
+    require(adr_path, adr, "**Statut : acceptée")
     require(adr_path, adr, "guessed-classpath")
 
     require(runner_path, runner, "scripts\\m21\\run-local.ps1")

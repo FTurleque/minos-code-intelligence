@@ -24,13 +24,14 @@ docs/
     quality/           audit de code (SpotBugs, PIT, couverture)
     generated/         documents générés par script, jamais édités à la main
   architecture/        dossier arc42, overview, diagrams/, quality/, risks/
-    adr/               registre unique des ADR (format Archgate) + gabarit/template.md
+    adr/               registre unique des ADR (format Archgate) + gabarit/ (trois gabarits)
   project/             piloter et auditer le projet
     governance/        STATUS.md, ROADMAP.md
     roadmap/           M<n>_EXECUTION.md, <chantier>-<AAAA-MM>/
     audits/            audit en cours <AAAA-MM-JJ>/ (dont versions/<date>/), archive/
     research/          études et expériences
-    history/           relevés figés (c0, m0, milestones, reconciliations, validation)
+    history/           relevés figés (c0, m0, milestones, reconciliations, validation) ;
+                       adr/ : ADR archivés et mise-en-oeuvre/<ID>.md
 ```
 
 `docs/README.md` est le **seul** fichier à la racine de `docs/`, et `user/`, `developer/`, `architecture/`,
@@ -50,6 +51,7 @@ Se poser la question du **lecteur**, pas du sujet :
 | lire un rapport d'analyse statique, de mutation ou de couverture | `docs/developer/quality/` |
 | comprendre l'architecture d'ensemble, un scénario qualité, un risque | `docs/architecture/` |
 | retrouver ou écrire une décision structurante | `docs/architecture/adr/` |
+| lire une décision retirée, ou comment une décision a été réalisée | `docs/project/history/adr/` |
 | connaître l'état livré et la progression | `docs/project/governance/` |
 | lire le plan d'un jalon ou d'un chantier | `docs/project/roadmap/` |
 | lire un audit | `docs/project/audits/` |
@@ -72,19 +74,20 @@ Un même sujet a souvent **deux pages** : `user/` dit comment s'en servir, `deve
 
 ## ADR
 
-- Registre unique : `docs/architecture/adr/`, au format et selon la convention Archgate (GEN-0073)
-- Partir de `gabarit/template.md` ; nommer le fichier `{PRÉFIXE}-{NNNN}-{slug}.md` (préfixe du domaine, numéro
+- Registre unique : `docs/architecture/adr/`, au format et selon la convention Archgate (GEN-0088)
+- Partir du gabarit adapté au risque (`gabarit/adr-light.md`, `template.md`, `adr-extended.md`) ; nommer le fichier `{PRÉFIXE}-{NNNN}-{slug}.md` (préfixe du domaine, numéro
   unique jamais renuméroté)
 - En-tête YAML en ligne 1 (`id: {PRÉFIXE}-{NNNN}`, `title`, `domain`, `rules`) ; titre `#` égal au `title` ;
   sections `Context` / `Decision` / `Do's and Don'ts` / `Consequences` / `Compliance and Enforcement` /
-  `References`, texte en français ; statut `Proposed | Accepted | Superseded | Rejected` dans le corps
+  `References`, texte en français ; `Decision` s'ouvre par `**Statut : acceptée|proposée (AAAA-MM-JJ).**`
 - Ajouter l'ADR à l'index de `docs/architecture/adr/README.md` et à `docs/architecture/arc42/09-decisions.md`
-- Une décision `Accepted` ne se réécrit pas : compléter « Mise en œuvre », consigner un écart dans « Écarts
-  constatés », ou écrire l'ADR qui la remplace (commande `/minos:adr`)
-- Un ADR amendé ne coexiste pas avec son amendement : amendement total → l'ancien passe `Superseded` ;
-  amendement partiel → un ADR consolidé remplace les deux
-- Les ADR `Superseded`, `Rejected` ou reclassés vivent dans `docs/architecture/adr/archive/` (non lu par
-  Archgate), jamais supprimés
+- Une décision acceptée ne se réécrit pas : clarifier sans changer le sens, consigner un écart dans « Écarts
+  constatés », ou écrire l'ADR qui la remplace (commande `/minos:adr`). Le récit de mise en œuvre va dans
+  `docs/project/history/adr/mise-en-oeuvre/{ID}.md`
+- Un ADR amendé ne coexiste pas avec son amendement : un amendement total remplace l'ancien ; pour un
+  amendement partiel, un ADR consolidé remplace les deux
+- Les ADR remplacés, rejetés ou reclassés vivent dans `docs/project/history/adr/` (non lu par Archgate), jamais
+  supprimés, jamais dans le registre
 
 ### Quand écrire un ADR
 
@@ -152,6 +155,9 @@ tests le citent.
 `docs/project/history/`, `docs/project/audits/archive/` et `openspec/changes/archive/` conservent l'état de
 leur époque (anciens SHA, « à valider », anciens nombres). Ne pas les « mettre à jour » : un lien cassé ou une
 erreur factuelle se corrige, avec confirmation.
+
+Exception : une fiche `docs/project/history/adr/mise-en-oeuvre/{ID}.md` reçoit des ajouts datés tant que son ADR est
+en vigueur. Son texte existant n'est pas réécrit.
 
 Lors d'un déplacement, leurs **liens** sont recalculés, leur **prose** n'est pas réécrite : elle cite les
 chemins de sa date.

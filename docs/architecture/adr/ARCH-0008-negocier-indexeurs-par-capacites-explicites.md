@@ -7,99 +7,97 @@ rules: false
 
 # Négocier les indexeurs par capacités explicites
 
-- Statut : **Accepté**
-- Date : **22 juillet 2026**
-- Validation : **23 juillet 2026**
-- Jalon : M1
-
 ## Context
 
-M0 a montré que deux indexeurs SCIP peuvent partager un protocole commun tout en ayant des comportements différents. `scip-java 0.13.1` est qualifié sur Maven multi-module et ne publie pas d'index final lorsque la compilation échoue. `scip-typescript 0.4.0` sait produire un index exploitable malgré certaines erreurs TypeScript, mais ses kinds, surcharges et relations structurelles ont des limites différentes.
+MINOS s'appuie sur des indexeurs, un ou plusieurs par langage, pour relever les symboles et les références d'un projet. Un indexeur SCIP produit un index dans le format d'échange SCIP. Partager ce format ne suffit pas à rendre deux indexeurs équivalents.
 
-Choisir un fournisseur uniquement à partir du langage ou de son nom masquerait ces différences et conduirait MINOS à inventer des garanties que les mesures ne démontrent pas.
+Les expériences du jalon M0 l'ont montré sur deux d'entre eux :
+
+- `scip-java 0.13.1` est qualifié sur Maven multi-module et ne publie aucun index final quand la compilation échoue ;
+- `scip-typescript 0.4.0` produit un index exploitable malgré certaines erreurs TypeScript, mais ses natures de symboles, ses surcharges et ses relations structurelles ont d'autres limites.
+
+MINOS doit donc savoir, avant de lancer un indexeur, ce que celui-ci sait réellement faire sur le projet.
+
+### Critères de décision
+
+1. MINOS n'annonce aucune garantie que les mesures ne démontrent pas. Ce critère prime.
+2. Un choix ou un refus d'indexeur s'explique et se reproduit.
+3. Un nouvel indexeur s'ajoute sans modifier la découverte des projets.
+
+### Alternatives
+
+- **Choisir l'indexeur d'après le langage ou son nom** — écarté : ce choix masque les différences de comportement et conduit à inventer des garanties. Étudié en juillet 2026 (texte d'origine de cet ADR, preuves du jalon M0).
+- **Choisir un seul indexeur pour tout le projet** — écarté : un projet multi-langages demanderait un fournisseur global artificiel. Analyse du 2026-12-22.
 
 ## Decision
 
-1. chaque indexeur est décrit par un `IndexerDescriptor` indépendant de son API native ;
-2. le descriptor expose version, langages, systèmes de build qualifiés, capacités positives, niveau de qualification, priorité et limitations ;
-3. une capacité signifie seulement « scénario observé/qualifié », jamais « résultat sémantiquement complet » ;
-4. `IndexerRegistry` sélectionne un indexeur séparément pour chaque langage détecté ;
-5. la sélection exige explicitement les capacités demandées par l'appelant ;
-6. les indexeurs expérimentaux sont exclus par défaut ;
-7. les rejets restent observables : build non qualifié, capacité absente, fournisseur expérimental ou priorité inférieure ;
-8. l'ordre de sélection est déterministe : priorité décroissante puis identifiant ;
-9. la négociation ne lance aucun processus fournisseur ; l'exécution et son cycle de vie relèvent de M1.4 ;
-10. les connaissances propres à SCIP restent dans `adapter.scip` et sont adaptées vers les contrats `orchestration`.
+**Statut : acceptée (2026-07-22).** Origine : jalon M1 (négociation des indexeurs), à partir des preuves du jalon M0.
+
+1. Chaque indexeur est décrit par un `IndexerDescriptor` indépendant de son API native.
+2. Le descripteur expose la version, les langages, les systèmes de build qualifiés, les capacités positives, le niveau de qualification, la priorité et les limitations.
+3. Une capacité signifie seulement « scénario observé et qualifié », jamais « résultat sémantiquement complet ».
+4. `IndexerRegistry` sélectionne un indexeur séparément pour chaque langage détecté.
+5. La sélection exige explicitement les capacités demandées par l'appelant.
+6. Les indexeurs expérimentaux sont exclus par défaut.
+7. Les rejets restent observables : build non qualifié, capacité absente, fournisseur expérimental ou priorité inférieure.
+8. L'ordre de sélection est déterministe : priorité décroissante, puis identifiant.
+9. La négociation ne lance aucun processus fournisseur. L'exécution et son cycle de vie relèvent de l'indexation, qui n'exécute qu'un plan déjà négocié et observable.
+10. Les connaissances propres à SCIP restent dans `adapter.scip` et sont adaptées vers les contrats du package `orchestration`.
+
+Périmètre : package `orchestration` de `minos-engine` et catalogue SCIP de `minos-provider-scip`. Hors périmètre : l'exécution des indexeurs et la liste des indexeurs livrés ([BE-0065](BE-0065-providers-scip-polyglottes-livres-dans-le-paquet.md)).
 
 ## Do's and Don'ts
 
 ### Do
 
-- Décrire chaque indexeur par un `IndexerDescriptor` indépendant de son API native.
-- Sélectionner un indexeur séparément pour chaque langage détecté, en exigeant les capacités demandées par l'appelant.
-- Garder les rejets observables : build non qualifié, capacité absente, fournisseur expérimental ou priorité inférieure.
-- Ordonner la sélection de manière déterministe : priorité décroissante puis identifiant.
+- Déclarer un nouvel indexeur par son `IndexerDescriptor`, limitations comprises.
+- Demander les capacités dont l'appel a besoin et traiter le cas « non couvert ».
+- Donner un motif à chaque candidat écarté.
 
 ### Don't
 
-- Ne pas lire une capacité comme un « résultat sémantiquement complet ».
-- Ne pas sélectionner d'indexeur expérimental par défaut.
+- Ne pas présenter une capacité comme un résultat sémantiquement complet.
+- Ne pas sélectionner un indexeur expérimental sans autorisation explicite de l'appelant.
 - Ne lancer aucun processus fournisseur pendant la négociation.
-- Ne pas sortir les connaissances propres à SCIP de `adapter.scip`.
-
-## Catalogue M1 issu des preuves M0
-
-### scip-java 0.13.1
-
-Capacités annoncées :
-
-- symboles ;
-- références ;
-- relations d'implémentation ;
-- Maven multi-module ;
-- sources de test.
-
-Contraintes conservées : Maven uniquement pour le périmètre qualifié M0, aucun index final sur échec de compilation, aucune relation `CALLS` explicite et kinds partiellement non spécifiés.
-
-### scip-typescript 0.4.0
-
-Capacités annoncées :
-
-- symboles ;
-- références ;
-- relations structurelles ;
-- multi-projet ;
-- sources de test ;
-- index partiel malgré certains échecs de build/type-check.
-
-Contraintes conservées : surcharges parfois fusionnées sous une identité fournisseur, kinds souvent non spécifiés, relations structurelles incomplètes et aucune relation `CALLS` explicite.
-
-Le descriptor TypeScript n'impose pas npm : M0 a démontré que les références multi-projets sont portées par `tsconfig`, npm servant à l'installation et à la vérité terrain.
+- Ne pas sortir de `adapter.scip` une connaissance propre à SCIP.
 
 ## Consequences
 
-- un projet multi-langages peut sélectionner plusieurs indexeurs sans créer de fournisseur global artificiel ;
-- un appelant peut demander une capacité forte et obtenir explicitement « non couvert » plutôt qu'un faux succès ;
-- un nouveau fournisseur peut être ajouté sans modifier le domaine de découverte ;
-- les limites fournisseurs deviennent des données de sélection et de diagnostic ;
-- M1.4 exécute uniquement un plan déjà négocié et observable.
+### Positive
+
+- Un projet multi-langages sélectionne plusieurs indexeurs.
+- Un appelant qui demande une capacité forte obtient « non couvert » plutôt qu'un faux succès.
+- Un nouveau fournisseur s'ajoute sans modifier le domaine de découverte.
+- Les limites des fournisseurs deviennent des données de sélection et de diagnostic.
+
+### Negative
+
+- Chaque indexeur demande une qualification et un descripteur tenus à la main avant d'être sélectionnable par défaut.
+- Un projet reste non couvert quand son système de build n'est pas qualifié, même si l'indexeur saurait peut-être le traiter.
+
+### Risks
+
+- Un descripteur peut annoncer une capacité que la version livrée n'a plus. Une montée de version d'un indexeur impose de revoir ses capacités et ses limitations.
+
+### Réversibilité
+
+Le registre et les descripteurs ne sont pas une donnée persistée. Revenir à un choix par langage supprimerait les motifs de rejet et l'exigence de capacités sur lesquels les appelants s'appuient. Un ADR qui remplace celui-ci est nécessaire.
 
 ## Compliance and Enforcement
 
-- Règle A2 de `scripts/architecture/check-module-boundaries.py` (job `invariants`) — dépendances autorisées entre modules et frontière hexagonale ; `minos-engine` (`orchestration`) ne dépend pas de `minos-provider-scip`.
-- Test `IndexerRegistryTest` (`minos-engine`) — enregistrement, sélection et rejets de la négociation.
-- Revue : rejets observables, aucun type SCIP dans `orchestration`, aucun lancement de processus pendant la négociation.
+### Automated Enforcement
 
-## Validation M1.3
+- `IndexerRegistryTest` (`minos-engine`), par `./mvnw -pl minos-engine -am test` : identifiant unique, sélection déterministe, motifs de rejet et exclusion des indexeurs expérimentaux.
+- `ScipIndexerCatalogTest` (`minos-provider-scip`) : sélection réelle sur les fixtures Maven et TypeScript, et différence entre Java et TypeScript quand le build échoue.
+- `scripts/architecture/check-module-boundaries.py` (job `invariants`), règle A2 : `minos-engine` ne dépend pas de `minos-provider-scip`.
 
-M1.3 a confirmé :
+### Manual Enforcement
 
-- unicité des indexeurs enregistrés ;
-- sélection déterministe par priorité ;
-- refus explicables pour build/capacités/qualification ;
-- sélection réelle `scip-java` sur la fixture Maven ;
-- sélection réelle `scip-typescript` sur les fixtures TypeScript ;
-- conservation de l'asymétrie d'index partiel Java/TypeScript ;
-- absence de types SCIP dans `orchestration`.
+- Les rejets restent observables, aucun type SCIP n'entre dans `orchestration` et la négociation ne lance aucun processus.
 
-La validation locale du head M1.3 a été confirmée par le développeur avant fusion de la PR #9 dans `main` au commit `0125802b364f481e2242c7d2bbb008beb4c2d8d7`.
+## References
+
+- Vues : [section 4 d'arc42](../arc42/04-strategie-solution.md) ; capacité [`decouverte-et-negociation`](../diagrams/capacites/decouverte-et-negociation.md).
+- Contrats du jalon : [`INDEXER_NEGOTIATION.md`](../../project/history/milestones/m1/INDEXER_NEGOTIATION.md) ; preuves des indexeurs : [`INDEXEURS_CAPACITES.md`](../../project/history/milestones/m0/INDEXEURS_CAPACITES.md).
+- Catalogue d'origine et validation du jalon : [fiche ARCH-0008](../../project/history/adr/mise-en-oeuvre/ARCH-0008.md).
+- Décisions liées : [ARCH-0064](ARCH-0064-coeur-agnostique-du-langage-et-de-l-indexeur.md) (cœur agnostique de l'indexeur), [BE-0026](BE-0026-discovery-provider-spi-and-explicit-capability-profiles.md) (profils de capacités).

@@ -1,6 +1,6 @@
 # Archgate
 
-[Archgate](https://cli.archgate.dev) lit les ADR et exécute des règles TypeScript (`*.rules.ts`) qui leur sont rattachées. Dans MINOS, il lit **le registre lui-même**, `docs/architecture/adr/` ([ADR 0063](../architecture/adr/archive/0063-ecrire-les-adr-au-format-archgate-dans-le-registre-arc42.md)), et ses règles sont un **second exécutant** d'invariants déjà gardés par des gates Python.
+[Archgate](https://cli.archgate.dev) lit les ADR et exécute des règles TypeScript (`*.rules.ts`) qui leur sont rattachées. Dans MINOS, il lit **le registre lui-même**, `docs/architecture/adr/` ([GEN-0088](../architecture/adr/GEN-0088-tenir-le-registre-d-adr-selon-trois-gabarits.md)), et ses règles sont un **second exécutant** d'invariants déjà gardés par des gates Python.
 
 ## Ce qui fait foi
 
@@ -26,11 +26,11 @@ docs/architecture/
     {ID}-slug.md               ADR, {ID} = préfixe du domaine + numéro (ARCH-0068) : en-tête YAML puis sections Archgate
     {ID}-slug.rules.ts         règle compagnon, quand rules: true
     README.md                  index ; sans en-tête, Archgate le signale comme non lu
-    gabarit/template.md        gabarit ; un sous-dossier n'est pas lu par Archgate
+    gabarit/                   adr-light.md, template.md (standard), adr-extended.md ; un sous-dossier n'est pas lu par Archgate
     tsconfig.json              vérification de type des règles par l'éditeur et par tsc (ES2022, strict) ; Archgate ne s'en sert pas
 ```
 
-Le format d'un ADR (en-tête, sections `Context`, `Decision`, `Do's and Don'ts`, `Consequences`, `Compliance and Enforcement`, `References`) est décrit dans le [gabarit](../architecture/adr/gabarit/template.md). L'en-tête doit être en ligne 1 ; un `id` en double est une erreur bloquante ; les sous-dossiers ne sont pas lus.
+Le format d'un ADR (en-tête, sections `Context`, `Decision`, `Do's and Don'ts`, `Consequences`, `Compliance and Enforcement`, `References`) est celui des trois gabarits : [light](../architecture/adr/gabarit/adr-light.md), [standard](../architecture/adr/gabarit/template.md), [extended](../architecture/adr/gabarit/adr-extended.md). Les ADR retirés et les fiches de mise en œuvre sont dans [`docs/project/history/adr/`](../project/history/adr/README.md), hors du dossier lu par Archgate. L'en-tête doit être en ligne 1 ; un `id` en double est une erreur bloquante ; les sous-dossiers ne sont pas lus.
 
 ## Commandes
 
@@ -63,7 +63,7 @@ Chaque règle lit la source de vérité du gate (script, table, POM, configurati
 | ARCH-0057 | `no-jpms-module-descriptor` | `module-info.java` dans un module du reactor | propre à Archgate |
 | ARCH-0058 | `allowed-dependency-tables-identical` | `ModuleArchitectureTest` ne charge plus `module-boundaries.json` ou y recopie une table de politique ; section `allowedDependencies` illisible | `check-module-boundaries.py` A17 |
 | SEC-0061 | `private-local-storage-keeps-its-entries`, `three-stream-openings-exist` | entrée de `PrivateLocalStorage` ajoutée à la liste de tolérance ; ouverture en flux retirée | `check-private-io.py` (complémentaire) |
-| GEN-0073 | `adr-id-matches-file-name`, `adr-number-is-unique`, `adr-listed-in-index`, `adr-heading-matches-title`, `adr-has-archgate-sections` (avertissement), `archgate-adrs-holds-only-gitkeep` | nom ou id hors convention, préfixe étranger au domaine, numéro réutilisé, ADR absent de l'index, titre différent du title ; fichier dans `.archgate/adrs/` | propre à Archgate |
+| GEN-0088 | `adr-id-matches-file-name`, `adr-number-is-unique`, `adr-listed-in-index`, `adr-heading-matches-title`, `adr-follows-template`, `templates-follow-registry`, `registry-holds-no-archive`, `archgate-adrs-holds-only-gitkeep` | nom ou id hors convention, préfixe étranger au domaine, numéro réutilisé, ADR absent de l'index, titre différent du title ; section, statut ou périmètre manquant dans un ADR ou un gabarit ; archive dans le registre ; fichier dans `.archgate/adrs/` | propre à Archgate |
 | GEN-0077 | `enforcer-matches-java-release`, `workflow-java-steps-match-release`, `temurin-images-match-release`, `documents-state-java-release`, `no-server-framework-in-poms` | version Java divergente du POM ; framework serveur dans un POM | `check-toolchain-baseline.py` (second exécutant, sauf la dernière) |
 | ARCH-0068 | `governed-modules-match-reactor` (A7), `one-package-one-module` (A3), `package-roots-owned-by-module` (A14) | module non gouverné (liste des modules lue dans `module-boundaries.json`) ; package éclaté ; nouvelle racine de packages | `check-module-boundaries.py` |
 | SEC-0070 | `decision-limitation-in-code`, `product-facts-requires-limitation` | disparition de la limitation publique `WORKER_UNTRUSTED_CODE_CLOSED_BY_DECISION_ADR_0041` | `product-facts.py --check` |
@@ -84,7 +84,7 @@ Les invariants non portés demandent d'analyser du XML Maven à portées multipl
 ## Limites
 
 - Archgate n'est pas dans la CI : un invariant n'est exigé que par son gate Python.
-- `archgate adr create` n'est pas utilisé (il numérote par domaine et écrit un gabarit anglais) ; un ADR s'écrit à partir du gabarit (`/minos:adr`).
+- `archgate adr create` n'est pas utilisé (il numérote par domaine et écrit un gabarit anglais) ; un ADR s'écrit à partir d'un des trois gabarits (`/minos:adr`).
 - Les résumés de `review-context` ne reprennent que les sections `Decision` et `Do's and Don'ts`.
 - `adr import` et `adr sync` servent aux ADR importés d'un autre dépôt, pas à ce registre.
-- Version éprouvée : Archgate 0.60.0.
+- Version éprouvée : Archgate 0.61.0.

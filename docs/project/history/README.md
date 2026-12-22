@@ -16,6 +16,9 @@ Pour l'état actuel du produit, utiliser :
 history/
 ├── c0/
 │   └── cadrage fonctionnel et architectural initial
+├── adr/
+│   ├── ADR remplacés, rejetés ou reclassés
+│   └── mise-en-oeuvre/ : réalisation et mesures des ADR en vigueur
 ├── validation/
 │   └── référentiels et campagnes de validation historiques transverses
 └── milestones/
