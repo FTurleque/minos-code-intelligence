@@ -7,46 +7,65 @@ rules: false
 
 # N’utiliser l’indexation incrémentale que sous preuve explicite de capacité
 
-- **Statut** : Accepted
-- **Date** : 24 juillet 2026
-- **Origine** : M7 — Indexation incrémentale
-
 ## Context
 
-Détecter un changement borné dans un projet ne prouve pas qu’un indexeur sait produire correctement un delta. Une optimisation incrémentale non qualifiée peut laisser un index incohérent.
+Quand peu de fichiers ont changé, réindexer seulement ces fichiers est tentant. Mais détecter un changement borné dans un projet ne prouve pas que l'indexeur sait produire correctement un index partiel, un « delta ».
+
+L'alternative est de déduire l'incrémental de la seule taille du changement. Elle est écartée parce qu'une optimisation non qualifiée peut laisser un index incohérent (source : décision du jalon M7).
 
 ## Decision
 
-MINOS planifie l’indexation selon `NONE`, `INCREMENTAL` ou `FULL` à partir d’empreintes et d’un `ProjectChangeSet`, mais n’autorise `INCREMENTAL` que si la capacité fournisseur correspondante est explicitement démontrée.
+**Statut : acceptée (2026-07-24).** Origine : jalon M7 (indexation incrémentale).
 
-- les empreintes projet/build/fichiers sont reproductibles et persistées ;
-- les règles d’invalidation sont conservatrices ;
+MINOS planifie l'indexation selon trois modes, `NONE`, `INCREMENTAL` ou `FULL`, à partir d'empreintes et d'un `ProjectChangeSet`. Il n'autorise `INCREMENTAL` que si la capacité correspondante du fournisseur est explicitement démontrée :
+
+- les empreintes du projet, du build et des fichiers sont reproductibles et persistées ;
+- les règles d'invalidation sont conservatrices ;
 - un changement de build ou une capacité manquante force `FULL` ;
-- l’absence de changement pertinent autorise `NONE` ;
-- le fallback complet est une propriété de sûreté, pas un échec.
+- l'absence de changement pertinent autorise `NONE` ;
+- le repli vers une indexation complète est une propriété de sûreté, pas un échec.
+
+Périmètre : planification de l'indexation dans `minos-engine` et capacités déclarées par les fournisseurs. Hors périmètre : la reprise d'une indexation interrompue ([BE-0039](BE-0039-reprise-indexation-apres-interruption.md)).
 
 ## Do's and Don'ts
 
 ### Do
 
-- Planifier `NONE`, `INCREMENTAL` ou `FULL` à partir d'empreintes et d'un `ProjectChangeSet`.
-- Rendre les empreintes projet, build et fichiers reproductibles et persistées.
-- Forcer `FULL` sur un changement de build ou une capacité manquante.
+- Calculer le mode à partir des empreintes persistées et du `ProjectChangeSet`.
+- Forcer `FULL` au moindre changement de build ou quand une capacité manque.
+- Déclarer `IndexerCapability.INCREMENTAL_INDEXING` pour un fournisseur seulement après l'avoir démontrée.
 
 ### Don't
 
-- Ne pas autoriser `INCREMENTAL` sans capacité fournisseur explicitement démontrée.
-- Ne pas traiter le repli complet comme un échec.
+- Ne pas choisir `INCREMENTAL` parce que le changement est petit.
+- Ne pas présenter le repli complet comme une erreur.
 
 ## Consequences
 
-MINOS peut optimiser les fournisseurs capables d’incrémental sans généraliser cette hypothèse à tous les indexeurs.
+### Positive
+
+- MINOS peut optimiser les fournisseurs capables d'incrémental sans étendre cette hypothèse à tous les indexeurs.
+
+### Negative
+
+- Avec un fournisseur non qualifié, un changement d'un seul fichier coûte une indexation complète.
+
+### Risks
+
+- Une capacité déclarée à tort laisserait un index incohérent. En cas de doute sur un fournisseur, lui retirer `INCREMENTAL_INDEXING` suffit à revenir à `FULL`.
 
 ## Compliance and Enforcement
 
-- Test `IncrementalIndexingPlannerTest` (`minos-engine`) — choix entre `NONE`, `INCREMENTAL` et `FULL`.
-- Revue : `INCREMENTAL` conditionné à `IndexerCapability.INCREMENTAL_INDEXING`, règles d'invalidation conservatrices.
+### Automated Enforcement
 
-## Preuves
+- `IncrementalIndexingPlannerTest` (`minos-engine`), par `./mvnw -pl minos-engine -am test` : choix entre `NONE`, `INCREMENTAL` et `FULL`.
 
-Voir [`../../project/history/milestones/m7/DECISION_M7.md`](../../project/history/milestones/m7/DECISION_M7.md) et les rapports M7 associés.
+### Manual Enforcement
+
+- `INCREMENTAL` reste conditionné à `IndexerCapability.INCREMENTAL_INDEXING`, et les règles d'invalidation restent conservatrices.
+
+## References
+
+- Décision et preuves du jalon : [`DECISION_M7.md`](../../project/history/milestones/m7/DECISION_M7.md), [`CONSERVATIVE_INVALIDATION.md`](../../project/history/milestones/m7/CONSERVATIVE_INVALIDATION.md), [`FINGERPRINTS_AND_CHANGESET.md`](../../project/history/milestones/m7/FINGERPRINTS_AND_CHANGESET.md), [`FINGERPRINT_SNAPSHOTS.md`](../../project/history/milestones/m7/FINGERPRINT_SNAPSHOTS.md), [`INCREMENTAL_EXECUTION.md`](../../project/history/milestones/m7/INCREMENTAL_EXECUTION.md).
+- Vues : [section 6](../arc42/06-vue-execution.md) ; [indexation nominale](../diagrams/seq-indexation-nominale.md).
+- Décisions liées : [ARCH-0008](ARCH-0008-negocier-indexeurs-par-capacites-explicites.md) (négociation par capacités), [DATA-0006](DATA-0006-promouvoir-les-index-de-maniere-atomique.md) (promotion atomique).
