@@ -125,7 +125,7 @@ flowchart LR
 Les trois valeurs (plafond de persistance 400 Mio, amplifications, plafond configuré du cache 512 Mio) viennent de `SnapshotLimits`
 (`minos-storage/src/main/java/com/minos/storage/codec/SnapshotLimits.java`), et `requireCacheCoversPersistable` impose que le plafond du
 cache couvre le plafond de persistance multiplié par l'amplification de V3. La décision est dans
-`docs/architecture/adr/DATA-0081-port-de-connaissance-et-persistance-des-snapshots-budget-memoire-des-vues.md` (points 12 à 14).
+`docs/architecture/adr/DATA-0085-port-de-connaissance-et-persistance-des-snapshots-vues-comptees.md` (points 12 à 14).
 Le plafond effectif du cache vaut `min(512 Mio, budget de mémoire des vues)` (`QueryViewMemoryBudget`, 50 % du tas
 maximal par défaut) : sous un petit tas, il descend sous le plafond configuré. Une vue admise par le budget mais plus
 lourde que ce plafond est retenue seule par son store (`BudgetedViewCache`) : elle sert les lectures suivantes, reste

@@ -177,7 +177,7 @@ def evaluate() -> str:
                   "#87", "#88", BASE, "M26-S9",
                   "M21-S2 / GitHub Actions reste **strictement en pause jusqu’en août 2026**")
     require_facts("docs/architecture/adr/DATA-0034-partial-runtime-observations-with-explicit-static-correlation.md", adr,
-                  "Partial runtime observations with explicit static correlation",
+                  "Conserver les observations runtime partielles séparées des faits statiques et corrélées à un snapshot exact",
                   "NOT_OBSERVED_IN_SELECTED_PARTIAL_SESSIONS")
 
     quality = read("scripts/quality/check-jacoco.py")
