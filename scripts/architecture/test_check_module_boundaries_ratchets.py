@@ -380,7 +380,7 @@ class ProcessLauncherRuleTest(RatchetTreeTestCase):
 
 
 class EngineConcreteCodeMeasureTest(RatchetTreeTestCase):
-    """AUD-ARC-05 — the share of concrete code of minos-engine is measured (ADR 0068, Mise en oeuvre), never ratcheted."""
+    """AUD-ARC-05 — the share of concrete code of minos-engine is measured (ADR 0068, section 5), never ratcheted."""
 
     def test_each_file_counts_for_its_first_top_level_declaration_with_all_its_lines(self):
         self.write("minos-engine", "com.minos.io", "Store", "public final class Store {\n    int a;\n}")

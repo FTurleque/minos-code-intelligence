@@ -73,7 +73,7 @@ La version d'une bibliothèque se lit dans le `pom.xml` racine ou dans celui du 
 | Isolement local | Aucun SDK réseau dans `minos-domain`/`minos-engine` | ADR-0001 |
 | Extensibilité | `IndexerRegistry`, `IndexerProvider` SPI, `ProviderCapabilityProfile` | ADR-0008, ADR-0026 |
 | Stabilité des surfaces | `minos-api` versionné, contrat CLI JSON négocié, MCP read-only | ADR-0016, ADR-0018, ADR-0027 |
-| Performance de requête | `SnapshotQueryView` en mémoire, index rebuil déclenchés explicitement | ADR-0024 |
+| Performance de requête | `SnapshotReadView` en mémoire, index rebuil déclenchés explicitement | ADR-0024 |
 | Résilience | Promotion atomique des snapshots, intégrité vérifiée, fail-closed | ADR-0006, ADR-0037 |
 | Sécurité tenant | Chiffrement AES-256-GCM, HMAC-SHA-256 audit, clés externes | ADR-0035 |
 
@@ -81,9 +81,9 @@ La version d'une bibliothèque se lit dans le `pom.xml` racine ou dans celui du 
 
 ## 4.5 Liens vers les ADR principaux
 
-- [ADR-0001](../adr/archive/0001-language-and-indexer-agnostic-core.md) — Agnosticisme du langage et de l'indexeur
+- [ADR-0001](../../project/history/adr/0001-language-and-indexer-agnostic-core.md) — Agnosticisme du langage et de l'indexeur
 - [ADR-0008](../adr/ARCH-0008-negocier-indexeurs-par-capacites-explicites.md) — Négociation par capacités
 - [ADR-0017](../adr/ARCH-0017-mcp-stdio-read-only.md) — MCP STDIO read-only
-- [ADR-0022](../adr/archive/0022-maven-reactor-and-module-boundaries.md) — Reactor Maven et frontières
+- [ADR-0022](../../project/history/adr/0022-maven-reactor-and-module-boundaries.md) — Reactor Maven et frontières
 - [ADR-0029](../adr/BE-0029-optional-rebuildable-semantic-layer-and-hybrid-ranking.md) — Couche sémantique optionnelle
-- [ADR-0037](../adr/archive/0037-first-class-native-and-docker-runtime-backends.md) — Backends natif et Docker
+- [ADR-0037](../../project/history/adr/0037-first-class-native-and-docker-runtime-backends.md) — Backends natif et Docker
