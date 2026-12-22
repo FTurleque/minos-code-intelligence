@@ -1,88 +1,125 @@
 ---
 id: SEC-0074
-title: "scip-java sous Windows : bloqué en natif, aucune voie d'indexation Java, WSL2 retenu pour la suite"
+title: "Bloquer scip-java sous Windows natif et retenir WSL2 pour indexer du Java depuis Windows"
 domain: security
 rules: false
 ---
 
-# scip-java sous Windows : bloqué en natif, aucune voie d'indexation Java, WSL2 retenu pour la suite
-
-- **Statut** : Accepted
-- **Date** : 2026-10-31
-- **Origine** : changement OpenSpec `rendre-l-echec-de-scip-java-sous-windows-actionnable` (tâche 5.2) ; décision du propriétaire du 2026-10-31
-- **Remplace** : ADR-0060
-- **Complété par** : [SEC-0076](SEC-0076-depot-maven-designe-en-lecture-seule-et-maven-hors-ligne.md) (dépôt Maven visible du bac à sable sans sortie réseau, décision 3) ; [SEC-0079](SEC-0079-indexation-java-depuis-windows-par-wsl2.md) (mise en œuvre de la décision 3 : option `minos index --via-wsl`, indexation locale, artefact v3 vérifié)
+# Bloquer scip-java sous Windows natif et retenir WSL2 pour indexer du Java depuis Windows
 
 ## Context
 
-Sous Windows, un provider géré s'exécute dans un conteneur AppContainer (ADR 0070). La chaîne scip-java Windows (runner PowerShell, shims compilés par `csc.exe`, patch compilé et empaqueté par la JVM du projet, scip-java lancé par `java`) échoue couche après couche sous ce conteneur, pour une cause commune : le conteneur ne peut ni lister la racine du volume ni les ancêtres des racines qui lui sont accordées. Les appels natifs du runner échouent (`DriveNotFoundException`), `csc.exe` ne crée pas son fichier temporaire (CS1619), la JVM du projet ne s'initialise pas (`java.security` illisible par `toRealPath`, `File.createTempFile`). Le diagnostic complet est dans le `design.md` du changement d'origine.
+scip-java est le provider, c'est-à-dire l'outil d'indexation externe, qui analyse les projets Java. Il lance le build du projet analysé, donc du code qui n'est pas de confiance. Sous Windows, MINOS exécute un provider dans un conteneur AppContainer ([SEC-0070](SEC-0070-code-non-fiable-confinement-et-indexation-distante.md)).
 
-Le runtime Docker ne prend pas le relais. Son plan d'administration (`minos-admin`) ne lance aucun provider : faute de bac à sable OS dans un conteneur durci (pas de `bwrap`, espaces de noms utilisateur refusés par le profil seccomp par défaut, cgroup en lecture seule), `index` y est refusé avant tout processus fils (`docs/developer/remote-worker-sandbox-disposition.md`). Mesure du 2026-10-31 sur une installation 1.3.0 avec Docker Desktop : `minos-admin index` d'un projet Maven sort en code 1 sur « provider runtime is not ready: scip-java — managed local provider sandbox tier is not provided by the Docker MCP backend ». Aucune voie n'indexe donc aujourd'hui un projet Java depuis un poste Windows.
+La chaîne scip-java ne fonctionne pas dans ce conteneur. Celui-ci ne peut lister ni la racine du volume ni les dossiers parents des racines qui lui sont accordées. Les appels natifs du script PowerShell, la compilation par `csc.exe` et l'initialisation de la JVM du projet échouent tous pour cette raison.
 
-Un index réel a été produit le 2026-10-15 dans un conteneur Linux lancé avec `--privileged` et un cgroup délégué : le bac à sable Linux qualifié (bubblewrap + cgroup v2) y tourne, au prix d'un conteneur qui n'isole plus la machine virtuelle de Docker. Mesure du 2026-10-31 dans WSL2 (Ubuntu 24.04, noyau 6.18) : systemd actif, cgroup v2, délégation `cpu memory pids` au service utilisateur, espaces de noms utilisateur autorisés, `systemd-run --user --scope` place un processus dans un cgroup délégué ; `bubblewrap` n'y est pas installé par défaut. Une fois bubblewrap installé, MINOS 1.3.0 (Java 25 et `minos.jar` de l'image Docker), lancé par `systemd-run --user --scope -p Delegate=yes`, qualifie son bac à sable : `workerSandbox[managedLocalProvider]: linux-bubblewrap-cgroup2-v5 AVAILABLE`, scip-java 0.13.2 `READY` ; le bac à sable lit en lecture seule un projet de `/mnt/n` et y refuse toute écriture. Lancé directement par `wsl --`, hors de la session systemd, il refuse le bac à sable (`LINUX_DELEGATED_CGROUP_V2_ROOT_MISSING`).
+Le runtime Docker ne prend pas le relais. Son plan d'administration (`minos-admin`) ne lance aucun provider : un conteneur durci n'offre pas de bac à sable du système d'exploitation, et `index` y est refusé avant tout processus fils.
 
-L'indexation réelle d'un projet Maven (`fixtures/java/java-simple`) depuis WSL n'aboutit pas encore, pour deux contraintes du bac à sable Linux qui valent sur tout Linux, pas seulement sous WSL : le JDK du projet doit être autonome et placé sous `/usr` (le JDK des paquets Debian/Ubuntu échoue sur `Error loading java.security file`, sa configuration étant sous `/etc` que le bac à sable ne monte pas ; un JDK hors de `/usr` échoue sur `libjli.so`) ; et la sortie réseau interdite empêche Maven de résoudre ses plugins (`maven-clean-plugin` : « Temporary failure in name resolution »), aucun dépôt Maven local n'étant visible dans le bac à sable.
+WSL2 exécute une vraie distribution Linux sur un poste Windows. Le bac à sable Linux de MINOS s'y qualifie quand `systemd-run --user --scope` place le processus dans un cgroup délégué. Ce bac à sable combine bubblewrap, qui isole les fichiers et le réseau, et cgroup v2, qui borne les ressources. Lancé directement par `wsl --`, MINOS refuse le bac à sable (`LINUX_DELEGATED_CGROUP_V2_ROOT_MISSING`).
 
-Le principe *capability-honest* interdit de déclarer prête une capacité absente, et d'en annoncer une qui n'existe pas.
+### Critères de décision
+
+1. Le confinement du code analysé n'est pas affaibli. Ce critère prime.
+2. Une capacité absente n'est ni déclarée prête ni annoncée (principe *capability-honest*).
+3. La garantie vaut sous Windows et sous Linux.
+
+### Alternatives
+
+Étudiées dans le changement `rendre-l-echec-de-scip-java-sous-windows-actionnable` (décision du 2026-10-31) :
+
+| Voie | Ce qu'elle résout | Raison de l'écart |
+|---|---|---|
+| Compiler les shims et le patch à l'installation, hors conteneur, sous empreinte ; donner au script son emplacement courant par un `PSDrive` | le script PowerShell et `csc.exe` | la JVM du projet ne s'initialise toujours pas : insuffisante seule |
+| Donner au conteneur une capacité AppContainer dédiée au listage de la racine du volume | la JVM du projet | élargit la surface du conteneur, contraire à SEC-0070 |
+| Installer hors du profil un JDK géré par MINOS pour la JVM du provider | la JVM du provider | la compilation analysée a encore besoin du JDK du projet |
+| Lancer un conteneur d'indexation `--privileged` avec un cgroup délégué | tout, mesuré le 2026-10-15 | le build analysé est du code non fiable, et un conteneur privilégié n'isole plus la machine virtuelle de Docker ni ses données |
+| Lancer un conteneur d'indexation au profil seccomp assoupli | peut-être bubblewrap, non mesuré | affaiblit le durcissement du conteneur pour du code non fiable |
 
 ## Decision
 
-1. **Sous Windows natif, scip-java est `BLOCKED`.** Installation et indexation Java sont refusées avant tout lancement de provider. Le diagnostic dit que l'exécution sous le bac à sable n'est pas qualifiée et qu'**aucune voie** ne permet d'indexer un projet Java depuis un poste Windows ; il ne renvoie vers aucun runtime qui ne le fait pas. Linux est inchangé.
+**Statut : acceptée (2026-10-31).** Origine : décision du propriétaire, changement OpenSpec `rendre-l-echec-de-scip-java-sous-windows-actionnable`.
+
+1. **Sous Windows natif, scip-java est `BLOCKED`.** L'installation et l'indexation Java y sont refusées avant tout lancement de provider. Le diagnostic dit que l'exécution sous le bac à sable n'est pas qualifiée, et ne renvoie vers aucun runtime qui n'indexe pas de Java. Tant que la voie du point 3 n'est pas qualifiée, il dit aussi qu'**aucune voie** ne permet d'indexer un projet Java depuis un poste Windows. Linux n'est pas concerné.
 2. **Le blocage natif ne se lève que par un test de bout en bout** qui exécute, sous le conteneur AppContainer, un appel natif depuis Windows PowerShell 5.1 et une JVM (`File.createTempFile`, initialisation de `java.security`).
-3. **La voie retenue pour indexer du Java depuis Windows est un MINOS Linux dans WSL2**, sous le bac à sable Linux qualifié (bubblewrap + cgroup v2 délégué par systemd). Elle n'est pas livrée : elle sera annoncée seulement après sa qualification (installation, lancement dans un scope systemd délégué, JDK du projet et dépôt Maven visibles du bac à sable sans sortie réseau, propriétaire des fichiers sur `/mnt/<lecteur>`, indexation réelle prouvée), par un ADR ou une mise en œuvre de celui-ci.
-4. **Critères de toute voie** : le confinement n'est pas affaibli (aucun octroi de liste sur `C:\`, `C:\Users` ou le profil, aucune élévation, aucun conteneur privilégié) ; la garantie vaut sur Windows et Linux.
+3. **La voie retenue pour indexer du Java depuis Windows est un MINOS Linux dans WSL2**, sous le bac à sable Linux qualifié (bubblewrap et cgroup v2 délégué par systemd). Elle ne s'annonce qu'après sa qualification, par un ADR ou une mise en œuvre de celui-ci. La qualification couvre :
+   - l'installation ;
+   - le lancement dans un scope systemd délégué ;
+   - le JDK du projet et le dépôt Maven visibles du bac à sable sans sortie réseau ;
+   - le propriétaire des fichiers sur `/mnt/<lecteur>` ;
+   - une indexation réelle prouvée.
+4. **Toute voie respecte les mêmes critères.** Le confinement n'est pas affaibli : aucun octroi de liste sur `C:\`, `C:\Users` ou le profil, aucune élévation, aucun conteneur privilégié. La garantie vaut sous Windows et sous Linux.
+
+### Relation avec SEC-0079
+
+[SEC-0079](SEC-0079-indexation-java-depuis-windows-par-wsl2.md) met en œuvre le point 3. Il ne remplace aucun point de cet ADR, et les deux se lisent ensemble :
+
+| Sujet | Fixé ici, toujours en vigueur | Ajouté par SEC-0079 |
+|---|---|---|
+| Exécution native | `BLOCKED`, levée seulement par le test du point 2 | rien : la voie WSL2 ne lève pas ce blocage |
+| Indexation depuis Windows | WSL2, le bac à sable Linux et les critères de qualification | la commande `minos index <projet> --via-wsl` et ses contrats |
+| Diagnostic natif | ne nomme que des voies qui indexent réellement du Java | la voie étant qualifiée, il nomme `--via-wsl` au lieu de dire qu'aucune voie n'existe |
+
+[SEC-0076](SEC-0076-depot-maven-designe-en-lecture-seule-et-maven-hors-ligne.md) fixe comment le dépôt Maven devient visible du bac à sable sans sortie réseau.
+
+Périmètre : scip-java sous Windows et choix de la voie d'indexation Java depuis un poste Windows. Hors périmètre : scip-java sous Linux natif, les autres providers et les contrats de la voie WSL2 (SEC-0079).
 
 ## Do's and Don'ts
 
 ### Do
 
 - Déclarer scip-java `BLOCKED` sous Windows natif et refuser installation et indexation Java avant tout lancement de provider.
-- Dire dans le diagnostic et la documentation qu'aucune voie n'indexe un projet Java depuis Windows, tant que la voie WSL2 n'est pas qualifiée.
-- Ne lever le blocage natif que par un test de bout en bout sous AppContainer (appel natif depuis Windows PowerShell 5.1 et JVM).
-- Construire la voie WSL2 sur le bac à sable Linux qualifié, cgroup délégué par systemd.
+- Ne nommer dans le diagnostic et la documentation qu'une voie qualifiée ; dire qu'aucune n'existe quand c'est le cas.
+- Ne lever le blocage natif que par le test de bout en bout du point 2.
+- Construire la voie WSL2 sur le bac à sable Linux qualifié, avec un cgroup délégué par systemd.
 
 ### Don't
 
-- Ne pas renvoyer l'utilisateur vers le runtime Docker pour indexer un projet Java : son plan d'administration ne lance aucun provider.
-- N'ajouter aucun octroi au conteneur AppContainer ; aucun octroi de liste sur `C:\`, `C:\Users` ou le profil ; aucune élévation.
-- Ne pas lancer un provider dans un conteneur `--privileged`, ni assouplir le profil seccomp ou le cgroup du conteneur d'administration pour y faire tourner bubblewrap.
-
-## Alternatives écartées
-
-| Voie | Résout | Raison de l'écart |
-|---|---|---|
-| Compiler shims et patch à l'installation, hors conteneur, sous empreinte ; emplacement courant du runner posé par un `PSDrive` | Couches du runner et de `csc.exe` | Ne rend pas la JVM du projet initialisable : insuffisante seule |
-| Capacité AppContainer dédiée au listage de la racine du volume | JVM du projet | Élargit la surface du conteneur, contraire à l'ADR 0070 |
-| JDK géré par MINOS, installé hors profil, pour la JVM du provider | JVM du provider | Le JDK du projet reste nécessaire à la compilation analysée |
-| Conteneur d'indexation `--privileged` avec cgroup délégué | Tout, mesuré le 2026-10-15 | Le build analysé (plugins Maven du projet) est du code non fiable ; un conteneur privilégié n'isole plus la machine virtuelle de Docker ni ses données |
-| Conteneur d'indexation avec profil seccomp assoupli | Peut-être bubblewrap | Non mesuré ; affaiblit le durcissement du conteneur pour du code non fiable |
+- Ne pas renvoyer l'utilisateur vers le runtime Docker pour indexer un projet Java.
+- N'ajouter aucun octroi au conteneur AppContainer, aucun octroi de liste sur `C:\`, `C:\Users` ou le profil, aucune élévation.
+- Ne pas lancer un provider dans un conteneur `--privileged`.
+- Ne pas assouplir le profil seccomp ni le cgroup du conteneur d'administration pour y faire tourner bubblewrap.
 
 ## Consequences
 
-### Positives
+### Positive
 
-- Le produit ne promet plus une voie absente : `doctor`, `tools verify`, la page de dépannage et l'état produit disent la même chose.
-- La voie future réutilise le confinement Linux déjà qualifié, sans conteneur privilégié.
+- `doctor`, `tools verify`, la page de dépannage et l'état produit disent la même chose, et aucun ne promet une voie absente.
+- La voie WSL2 réutilise le confinement Linux déjà qualifié, sans conteneur privilégié.
 
-### Négatives
+### Negative
 
-- Aucun projet Java ne s'indexe depuis un poste Windows tant que la voie WSL2 n'est pas livrée ; `minos doctor` et `minos tools verify` rapportent `ACTION_REQUIRED` (scip-java est requis par défaut).
-- Seul recours : indexer sur un hôte Linux, ou y produire un artefact SCIP importé sous Windows par `minos import-scip` (sans compilation par MINOS).
+- En natif, `minos doctor` et `minos tools verify` rapportent `ACTION_REQUIRED`, parce que scip-java est requis par défaut.
+- Sans WSL2, il reste à indexer sur un hôte Linux, ou à y produire un artefact SCIP importé sous Windows par `minos import-scip`, sans compilation par MINOS.
 
-### Risques
+### Risks
 
-- La voie WSL2 dépend de la configuration de l'utilisateur (systemd, bubblewrap) et lit les projets Windows par `/mnt/<lecteur>`, dont la sémantique de propriétaire et les performances restent à qualifier.
+- La voie WSL2 dépend de la configuration de l'utilisateur (systemd, bubblewrap) et lit les projets Windows par `/mnt/<lecteur>`, dont la sémantique de propriétaire et les performances diffèrent d'un système de fichiers Linux. La qualification du point 3 couvre le propriétaire des fichiers.
+
+### Réversibilité
+
+Le blocage natif se lève quand le test du point 2 réussit ; aucune donnée n'est à migrer. Accepter un octroi AppContainer ou un conteneur privilégié demande un ADR qui remplace celui-ci et SEC-0070 sur ce point.
 
 ## Compliance and Enforcement
 
-- Tests `ManagedScipProviderRuntimeManagerToolchainTest` (`minos-provider-scip`, build Maven des jobs `Verify`) : `onWindowsAnInstalledScipJavaIsBlockedUntilItsSandboxedExecutionIsQualified` (Windows seulement : `BLOCKED`, diagnostic qui renvoie vers `minos index <project> --via-wsl`, aucune mention du runtime Docker, indexation native refusée avant lancement en nommant `--via-wsl`) et `onLinuxScipJavaIsNotBlockedByTheWindowsSandboxQualification`.
-- `StrongProcessOwnershipIndexerExecutorTest` verrouille le refus de lancer un provider dans le plan d'administration Docker.
+### Automated Enforcement
+
+- `ManagedScipProviderRuntimeManagerToolchainTest` (`minos-provider-scip`, build Maven des jobs `Verify`) :
+  - `onWindowsAnInstalledScipJavaIsBlockedUntilItsSandboxedExecutionIsQualified`, sous Windows seulement : état `BLOCKED`, diagnostic et refus d'indexation avant lancement qui nomment `--via-wsl`, aucune mention du runtime Docker ;
+  - `onLinuxScipJavaIsNotBlockedByTheWindowsSandboxQualification`.
+- `StrongProcessOwnershipIndexerExecutorTest` (`minos-runtime-local`) : refus de lancer un provider dans le plan d'administration Docker.
 - Aucun gate `scripts/**/check-*.py` dédié.
-- Revue : aucun octroi AppContainer, aucune élévation, aucun conteneur privilégié ; la levée du blocage natif cite le test de bout en bout du point 2 ; l'annonce de la voie WSL2 cite sa qualification.
+
+### Manual Enforcement
+
+- Aucun octroi AppContainer, aucune élévation, aucun conteneur privilégié.
+- La levée du blocage natif cite le test de bout en bout du point 2.
+- L'annonce de la voie WSL2 cite sa qualification.
 
 ## References
 
-- Changement OpenSpec : `openspec/changes/rendre-l-echec-de-scip-java-sous-windows-actionnable/`.
-- Confinement du code non fiable : ADR [SEC-0070](SEC-0070-code-non-fiable-confinement-et-indexation-distante.md) ; backends MCP : ADR [ARCH-0069](ARCH-0069-backends-mcp-natif-et-docker.md) ; providers livrés : ADR [BE-0065](BE-0065-providers-scip-polyglottes-livres-dans-le-paquet.md).
-- Disposition des bacs à sable : [`docs/developer/remote-worker-sandbox-disposition.md`](../../developer/remote-worker-sandbox-disposition.md).
-- ADR remplacé : [0060](archive/0060-scip-java-windows-natif-bloque-indexation-java-par-docker.md).
+- Changement OpenSpec : `openspec/changes/archive/2026-10-31-rendre-l-echec-de-scip-java-sous-windows-actionnable/` (diagnostic complet dans `design.md`).
+- Qualification de la voie WSL2 : [`indexation-java-via-wsl.md`](../diagrams/capacites/indexation-java-via-wsl.md).
+- Bacs à sable par backend : [`remote-worker-sandbox-disposition.md`](../../developer/remote-worker-sandbox-disposition.md).
+- Mesures datées sous Docker et WSL2 : [fiche SEC-0074](../../project/history/adr/mise-en-oeuvre/SEC-0074.md).
+- Décisions liées : [SEC-0070](SEC-0070-code-non-fiable-confinement-et-indexation-distante.md) (confinement), [ARCH-0069](ARCH-0069-backends-mcp-natif-et-docker.md) (backends MCP), [BE-0065](BE-0065-providers-scip-polyglottes-livres-dans-le-paquet.md) (providers livrés).
+- Remplace : [ADR-0060](../../project/history/adr/0060-scip-java-windows-natif-bloque-indexation-java-par-docker.md) · Complété par : SEC-0076, SEC-0079.

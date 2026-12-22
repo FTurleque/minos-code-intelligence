@@ -2,6 +2,7 @@ package com.minos.application;
 
 import com.minos.discovery.ProjectDiscovery.Language;
 import com.minos.discovery.ProjectDiscoveryService;
+import com.minos.domain.registry.DegradedEntry;
 import com.minos.orchestration.IndexStateStore;
 import com.minos.orchestration.IndexingMode;
 import com.minos.orchestration.IndexingRun;
@@ -78,6 +79,55 @@ class ProjectInspectionServiceResumableRunTest {
     }
 
     @Test
+    void everyOfferedRunOfTheRegistryIsListedWithoutAnyWriteOrLease() throws Exception {
+        ReadOnlyStateStore states = new ReadOnlyStateStore();
+        states.seed(interruptedRun(2), failedState(Optional.of(runId)));
+        RegisteredProject idle = project(UUID.randomUUID(), "idle");
+
+        ResumableRunInventory inventory = service(states,
+                new ListedRegistry(List.of(idle, project(projectId, "demo")), List.of())).resumableRuns();
+
+        assertEquals(List.of("demo"), inventory.runs().stream()
+                .map(ResumableRunInventory.ProjectRun::projectName).toList());
+        assertEquals(projectId.toString(), inventory.runs().getFirst().projectId());
+        assertEquals(runId, inventory.runs().getFirst().run().runId());
+        assertEquals(List.of(), inventory.unreadable());
+        assertEquals(List.of(), states.refused);
+    }
+
+    @Test
+    void aDamagedProjectIsCountedAndDoesNotHideTheOtherRuns() throws Exception {
+        UUID damaged = UUID.randomUUID();
+        ReadOnlyStateStore states = new ReadOnlyStateStore();
+        states.seed(interruptedRun(2), failedState(Optional.of(runId)));
+        states.unreadable = damaged;
+        DegradedEntry entry = DegradedEntry.of("0-entry", "unreadable");
+
+        ResumableRunInventory inventory = service(states, new ListedRegistry(
+                List.of(project(damaged, "damaged"), project(projectId, "demo")), List.of(entry))).resumableRuns();
+
+        assertEquals(List.of(runId), inventory.runs().stream().map(offered -> offered.run().runId()).toList());
+        assertEquals(2, inventory.unreadable().size());
+        assertTrue(inventory.unreadable().contains(entry));
+        assertTrue(inventory.unreadable().stream().anyMatch(value -> value.entry().equals(damaged.toString())));
+    }
+
+    @Test
+    void anInterruptionIsNotReportedAsADamagedProject() {
+        ReadOnlyStateStore states = new ReadOnlyStateStore();
+        states.unreadable = projectId;
+        ProjectInspectionService service = service(states,
+                new ListedRegistry(List.of(project(projectId, "demo")), List.of()));
+
+        Thread.currentThread().interrupt();
+        try {
+            assertThrows(IllegalStateException.class, service::resumableRuns);
+        } finally {
+            assertTrue(Thread.interrupted(), "the interruption must stay visible to the caller");
+        }
+    }
+
+    @Test
     void theStatusRefusesAnInconsistentCount() {
         assertThrows(IllegalArgumentException.class,
                 () -> new ResumableRunStatus(runId, "PROVIDER_EXECUTION", CHECKPOINT, 3, 2));
@@ -91,8 +141,16 @@ class ProjectInspectionServiceResumableRunTest {
                 () -> new ResumableRunStatus(runId, "PROVIDER_EXECUTION", null, 1, 2));
     }
 
+    private static RegisteredProject project(UUID id, String name) {
+        return new RegisteredProject(id, Path.of(name), name, Optional.empty(), CHECKPOINT, CHECKPOINT);
+    }
+
     private ProjectInspectionService service(IndexStateStore states) {
-        return new ProjectInspectionService(ImportHistoryStores.none(), new UnusedRegistry(),
+        return service(states, new ListedRegistry(List.of(), List.of()));
+    }
+
+    private ProjectInspectionService service(IndexStateStore states, ProjectRegistry registry) {
+        return new ProjectInspectionService(ImportHistoryStores.none(), registry,
                 new ActiveSnapshotReadCostTest.CountingSnapshotStore(
                         new CodeKnowledgeSnapshot(projectId, "snapshot", List.of(), List.of(), List.of())),
                 states, new ProjectDiscoveryService(), List.of());
@@ -123,6 +181,7 @@ class ProjectInspectionServiceResumableRunTest {
         private final Map<UUID, ProjectIndexState> projects = new HashMap<>();
         private final Map<UUID, IndexingRun> runs = new HashMap<>();
         final List<String> refused = new ArrayList<>();
+        UUID unreadable;
 
         void seed(IndexingRun run, ProjectIndexState state) {
             runs.put(run.id(), run);
@@ -131,6 +190,7 @@ class ProjectInspectionServiceResumableRunTest {
 
         @Override
         public Optional<ProjectIndexState> findProjectState(UUID projectId) {
+            if (projectId.equals(unreadable)) throw new IllegalStateException("unreadable state");
             return Optional.ofNullable(projects.get(projectId));
         }
 
@@ -163,10 +223,12 @@ class ProjectInspectionServiceResumableRunTest {
         }
     }
 
-    private static final class UnusedRegistry implements ProjectRegistry {
+    /** A registry that only lists: the given projects, and the given entries as unreadable. */
+    private record ListedRegistry(List<RegisteredProject> listProjects, List<DegradedEntry> damaged)
+            implements ProjectRegistry {
+        @Override public Inventory inventory() { return new Inventory(listProjects, damaged); }
         @Override public RegisteredProject registerProject(Path rootPath, String displayName) { throw unused(); }
         @Override public Optional<RegisteredProject> findProject(UUID projectId) { return Optional.empty(); }
-        @Override public List<RegisteredProject> listProjects() { return List.of(); }
         @Override public RegisteredWorkspace createWorkspace(String name) { throw unused(); }
         @Override public RegisteredProject assignProjectToWorkspace(UUID projectId, UUID workspaceId) { throw unused(); }
         @Override public RegisteredProject removeProjectFromWorkspace(UUID projectId) { throw unused(); }

@@ -1,5 +1,6 @@
 package com.minos.cli.command;
 
+import com.minos.application.ResumableRunInventory;
 import com.minos.application.WslJavaDiagnosis;
 import com.minos.application.WslJavaDiagnosis.Check;
 import com.minos.application.WslJavaDiagnosis.State;
@@ -125,7 +126,7 @@ class DoctorCommandWslJavaTest {
     void theRealHostHasNoWslJavaSectionUnderLinux(@TempDir Path home) throws Exception {
         StringBuilder json = new StringBuilder();
 
-        new DoctorCommand(home, operations()).run(new String[]{"--format", "json"}, json, new StringBuilder());
+        new DoctorCommand(home, operations(), ResumableRunInventory::none).run(new String[]{"--format", "json"}, json, new StringBuilder());
 
         assertFalse(json.toString().contains("\"wslJava\""), json.toString());
     }
@@ -135,7 +136,7 @@ class DoctorCommandWslJavaTest {
     void theRealHostReportsEveryWslPrerequisiteUnderWindows(@TempDir Path home) throws Exception {
         StringBuilder text = new StringBuilder();
 
-        new DoctorCommand(home, operations()).run(new String[0], text, new StringBuilder());
+        new DoctorCommand(home, operations(), ResumableRunInventory::none).run(new String[0], text, new StringBuilder());
 
         assertTrue(text.toString().contains("wslJava[distribution]: "), text.toString());
         for (String id : IDENTIFIERS) {
@@ -157,7 +158,7 @@ class DoctorCommandWslJavaTest {
     private static DoctorCommand doctor(Path home, Supplier<Optional<WslJavaDiagnosis>> wslJava) {
         DoctorCommand.WorkerSandboxReport sandbox = new DoctorCommand.WorkerSandboxReport(
                 "fake-hard-backend", true, "fake-hard-backend", true, "QUALIFIED", Optional.empty(), List.of(), "");
-        return new DoctorCommand(home, operations(), ignored -> sandbox, wslJava);
+        return new DoctorCommand(home, operations(), ignored -> sandbox, wslJava, ResumableRunInventory::none);
     }
 
     private static AutonomousIndexOperations operations() {

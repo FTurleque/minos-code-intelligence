@@ -8,9 +8,10 @@ FROM mcr.microsoft.com/dotnet/sdk:10.0.405-noble@sha256:aff8e56307cc2389d1b07d60
 #          and the MINOS jar. No JDK, no compiler, no Rust/Go/.NET/Node toolchain, no package
 #          manager, no provider tool. Gates: M29DockerQueryImageContractTest (this text) and
 #          scripts/ci/qualify-docker-release.sh (the built image).
-#   admin  the ephemeral administration plane (indexing, provider tools, provider probe): the
-#          provider-complete image. It stays the LAST stage on purpose: a build without --target
-#          keeps producing the complete image, never a query image tagged as the complete one.
+#   admin  the ephemeral administration plane (administration, tool inventory and verification): the
+#          provider-complete image. It refuses indexing and runs no provider (SEC-0074). It stays the
+#          LAST stage on purpose: a build without --target keeps producing the complete image, never a
+#          query image tagged as the complete one.
 # Which Compose service uses which image is stated service by service in docker/compose-mcp.*.yaml.
 
 # AUD-DEP-16: both images redistribute the Java dependencies shaded into minos.jar, so they ship

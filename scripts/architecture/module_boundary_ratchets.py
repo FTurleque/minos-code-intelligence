@@ -231,7 +231,7 @@ def check_engine_types_named_by_surfaces(root: Path = ROOT, group_id: str | None
     return {surface: len(listed.get(surface, {})) for surface in sorted(ENGINE_TYPE_RATCHETED_MODULES)}
 
 
-# AUD-ARC-05, ADR 0068 (Mise en œuvre) — the share of concrete code of minos-engine is measured, never ratcheted: a
+# AUD-ARC-05, ADR 0068, section 5 — the share of concrete code of minos-engine is measured, never ratcheted: a
 # ratchet would refuse splitting a large class and accept turning a class into a record. A production file counts for
 # the kind of its first top-level declaration, with all its lines (comments and blank lines included).
 TOP_LEVEL_KIND = re.compile(r"^(?:@[\w.]+(?:\([^)]*\))?\s+)*(?:(?:public|protected|private|abstract|final|static|sealed"

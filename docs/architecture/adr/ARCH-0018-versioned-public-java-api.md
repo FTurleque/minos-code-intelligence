@@ -7,48 +7,65 @@ rules: false
 
 # Versionner une API Java publique indépendante des modèles internes
 
-- **Statut** : Accepted
-- **Date** : 24 juillet 2026
-- **Origine** : M11 — API publique
-
 ## Context
 
-Des systèmes Java doivent pouvoir consommer MINOS sans dépendre des adaptateurs SCIP, du stockage local, de la CLI, du MCP ou des classes internes susceptibles d’évoluer.
+Des systèmes Java doivent pouvoir appeler MINOS directement. S'ils utilisaient les classes internes, chaque évolution des adaptateurs SCIP, du stockage local, de la CLI ou du MCP pourrait les casser.
+
+L'alternative est de laisser les intégrations dépendre de ces classes internes. Elle est écartée parce que ces classes doivent pouvoir évoluer (source : question de décision du jalon M11, [`DECISION_M11.md`](../../project/history/milestones/m11/DECISION_M11.md)).
 
 ## Decision
 
+**Statut : acceptée (2026-07-24).** Origine : jalon M11 (API publique).
+
 MINOS expose un contrat Java public versionné autour de `MinosApi` et de son implémentation locale.
 
-- le contrat possède une version explicite ;
-- les modèles publics sont séparés des modèles internes et fournisseurs ;
-- la surface couvre les capacités métier déjà stabilisées ;
-- les implémentations locales restent remplaçables derrière le contrat ;
-- l’évolution du contrat doit rester additive ou passer par une nouvelle version explicite.
+- Le contrat possède une version explicite.
+- Les modèles publics sont séparés des modèles internes et des modèles des fournisseurs.
+- La surface couvre les capacités métier déjà stabilisées.
+- Les implémentations locales restent remplaçables derrière le contrat.
+- Le contrat évolue de façon additive, ou passe par une nouvelle version explicite.
+
+Périmètre : `minos-api`. Hors périmètre : la CLI ([ARCH-0016](ARCH-0016-stable-cli-contract.md)), le MCP ([ARCH-0017](ARCH-0017-mcp-stdio-read-only.md)) et la langue des valeurs sérialisées ([ARCH-0086](ARCH-0086-langue-des-constantes-des-contrats-publics.md)).
 
 ## Do's and Don'ts
 
 ### Do
 
-- Donner une version explicite au contrat Java public (`MinosApi`).
-- Séparer les modèles publics des modèles internes et fournisseurs.
-- Garder les implémentations locales remplaçables derrière le contrat.
-- Faire évoluer le contrat de façon additive ou par une nouvelle version explicite.
+- Déclarer une version de contrat explicite sur chaque API publique.
+- Convertir les modèles internes en modèles publics à la frontière.
+- Ajouter une méthode ou un champ sans changer ceux qui existent ; sinon, publier une nouvelle version.
 
 ### Don't
 
-- Ne pas faire dépendre les consommateurs Java des adaptateurs SCIP, du stockage local, de la CLI, du MCP ou des classes internes.
-- Ne pas changer le contrat de façon non additive sans nouvelle version explicite.
+- Ne nommer aucun type des adaptateurs SCIP, du stockage local, de la CLI, du MCP ou des classes internes dans une signature publique.
+- Ne pas modifier le contrat de façon incompatible sous la même version.
 
 ## Consequences
 
-Les intégrations Java disposent d’une frontière stable et testable sans couplage au stockage, à SCIP ou aux détails de lancement de MINOS.
+### Positive
+
+- Les intégrations Java disposent d'une frontière stable et testable, sans couplage au stockage, à SCIP ni au lancement de MINOS.
+
+### Negative
+
+- Les modèles publics doublent une partie des modèles internes, et une conversion s'écrit pour chaque donnée exposée.
+
+### Risks
+
+- Une API publique sans test de contrat pourrait laisser fuir un type interne. Un besoin incompatible avec le contrat en vigueur se traite par une nouvelle version.
 
 ## Compliance and Enforcement
 
-- Test `MinosApiContractTest` (`minos-api`, lancé par `mvnw verify`) — la version de contrat est explicite ; les signatures publiques et les composants des DTO ne nomment aucun type interne MINOS.
-- Tests de contrat des autres API publiques (`MinosMultiRepositoryApiContractTest`, `AdvancedCodeIntelligenceApiContractTest`, `SemanticCodeIntelligenceApiContractTest`) ; leur portée n’est pas détaillée ici.
-- Revue : toute évolution d’une API publique est additive ou passe par une nouvelle version explicite.
+### Automated Enforcement
 
-## Preuves
+- `MinosApiContractTest` (`minos-api`), par `./mvnw verify` : la version du contrat est explicite, et les signatures publiques et les composants des modèles publics ne nomment aucun type interne de MINOS.
+- `MinosMultiRepositoryApiContractTest`, `AdvancedCodeIntelligenceApiContractTest`, `SemanticCodeIntelligenceApiContractTest` et `SemanticExplorationApiContractTest` (`minos-api`) : tests de contrat des autres API publiques. Leur portée n'est pas détaillée ici.
 
-Voir [`../../project/history/milestones/m11/DECISION_M11.md`](../../project/history/milestones/m11/DECISION_M11.md) et [`../../project/history/milestones/m11/API.md`](../../project/history/milestones/m11/API.md).
+### Manual Enforcement
+
+- Toute évolution d'une API publique est additive ou passe par une nouvelle version explicite.
+
+## References
+
+- Guide : [`java-api.md`](../../user/java-api.md) ; vue : [`surfaces-publiques.md`](../diagrams/capacites/surfaces-publiques.md).
+- Décision et contrat du jalon : [`DECISION_M11.md`](../../project/history/milestones/m11/DECISION_M11.md), [`API.md`](../../project/history/milestones/m11/API.md).
