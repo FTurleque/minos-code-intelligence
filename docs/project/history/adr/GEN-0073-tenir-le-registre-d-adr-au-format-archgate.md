@@ -2,17 +2,19 @@
 id: GEN-0073
 title: "Tenir le registre d'ADR au format Archgate, à l'emplacement arc42"
 domain: general
-rules: true
+rules: false
 files: ["docs/architecture/adr/**", ".archgate/**"]
 ---
 
 # Tenir le registre d'ADR au format Archgate, à l'emplacement arc42
 
-- **Statut** : Accepted
+> **Archivé le 2026-12-22** : Superseded by [GEN-0088](../../../architecture/adr/GEN-0088-tenir-le-registre-d-adr-selon-trois-gabarits.md), qui fixe trois gabarits et range les archives dans la partie projet. Ce document est conservé pour l'historique ; il n'est plus lu par Archgate.
+
+- **Statut** : Superseded
 - **Date** : 2026-10-23
 - **Origine** : décisions du propriétaire du 2026-10-23 (format Archgate, tri du registre, convention d'identifiant Archgate)
-- **Remplace** : [ADR-0063](archive/0063-ecrire-les-adr-au-format-archgate-dans-le-registre-arc42.md)
-- **Remplacé par** : —
+- **Remplace** : [ADR-0063](0063-ecrire-les-adr-au-format-archgate-dans-le-registre-arc42.md)
+- **Remplacé par** : [GEN-0088](../../../architecture/adr/GEN-0088-tenir-le-registre-d-adr-selon-trois-gabarits.md)
 
 ## Context
 
@@ -79,6 +81,6 @@ Options considérées pour l'identifiant :
 
 ## References
 
-- [ARCH-0068](ARCH-0068-modules-dependances-et-propriete-des-packages.md) (règles A3, A7, A14 portées par Archgate).
-- Index du registre et critères : [`README.md`](README.md) ; fiche d'usage : `docs/developer/archgate.md`.
+- [ARCH-0068](../../../architecture/adr/ARCH-0068-modules-dependances-et-propriete-des-packages.md) (règles A3, A7, A14 portées par Archgate).
+- Index du registre et critères : [`README.md`](../../../architecture/adr/README.md) ; fiche d'usage : `docs/developer/archgate.md`.
 - Documentation Archgate : `reference/configuration` (`paths.adrs`), `reference/adr-schema`, `guides/writing-adrs`, `guides/writing-rules`.

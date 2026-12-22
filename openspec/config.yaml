@@ -57,7 +57,7 @@ rules:
     - Toujours énoncer ce qui est hors périmètre.
     - Indiquer les modules du reactor touchés et les surfaces publiques impactées
       (CLI, API Java, MCP, IntelliJ, NEXUS).
-    - Dire si le changement exige un nouvel ADR ou en amende un existant (citer son
+    - Dire si le changement exige un nouvel ADR ou en remplace un existant (citer son
       numéro).
   design:
     - Vérifier que le changement respecte la direction des dépendances entre modules

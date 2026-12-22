@@ -1,19 +1,30 @@
 /// <reference path="../rules.d.ts" />
 
-// Règles de l'ADR GEN-0073 (registre d'ADR au format Archgate). Contrôles propres à Archgate : aucun gate Python
-// ne lit l'en-tête, le nom ni les sections des ADR.
-// - Décision § 2 : fichier {PRÉFIXE}-{NNNN}-{slug}.md, id {PRÉFIXE}-{NNNN}, préfixe du domaine, numéro unique,
-//   titre # égal au title.
-// - Décision § 3 : sections Decision et Do's and Don'ts (avertissement).
+// Règles de l'ADR GEN-0088 (registre d'ADR au format Archgate, selon trois gabarits). Contrôles propres à Archgate :
+// aucun gate Python ne lit la forme des ADR.
 // - Décision § 1 : .archgate/adrs/ ne contient que .gitkeep.
+// - Décision § 2 : fichier {PRÉFIXE}-{NNNN}-{slug}.md, id {PRÉFIXE}-{NNNN}, préfixe du domaine, numéro unique archives
+//   comprises, titre # égal au title.
+// - Décision § 3 : sections et sous-sections des gabarits, statut en tête de Decision, périmètre ; gabarits conformes.
+// - Décision § 5 : aucune archive dans le registre.
 // - Revue : chaque ADR figure dans l'index README.md.
 
 const REGISTRY = "docs/architecture/adr";
+const ARCHIVE = "docs/project/history/adr";
 const INDEX = `${REGISTRY}/README.md`;
 const CONFIG = ".archgate/config.json";
 const ADR_FILE = /^([A-Z]+)-(\d{4})-[^/]+\.md$/;
 const BRIDGE_DIRECTORY = ".archgate/adrs";
-const REQUIRED_SECTIONS = ["Decision", "Do's and Don'ts"];
+const TEMPLATES = ["adr-light.md", "template.md", "adr-extended.md"];
+const TEMPLATE_ID = "id: <PRÉFIXE-NNNN>";
+const SECTIONS = ["Context", "Decision", "Do's and Don'ts", "Consequences", "Compliance and Enforcement", "References"];
+// Sous-sections communes aux trois gabarits ; les autres (Alternatives, Réversibilité…) dépendent du niveau.
+const SUBSECTIONS: Record<string, string[]> = {
+  "Do's and Don'ts": ["Do", "Don't"],
+  Consequences: ["Positive", "Negative", "Risks"],
+  "Compliance and Enforcement": ["Automated Enforcement", "Manual Enforcement"],
+};
+const STATUS = /^\*\*Statut : (?:acceptée|proposée) \((?:\d{4}-\d{2}-\d{2}|<AAAA-MM-JJ>)\)\.\*\*/;
 // Préfixes des domaines intégrés à Archgate (reference/adr-schema) ; les domaines du projet sont lus dans CONFIG.
 const BUILT_IN_PREFIXES: Record<string, string> = {
   architecture: "ARCH",
@@ -24,7 +35,7 @@ const BUILT_IN_PREFIXES: Record<string, string> = {
 };
 
 async function registryAdrs(ctx: RuleContext): Promise<string[]> {
-  // Le registre seul : ni archive/ ni gabarit/, qu'Archgate ne lit pas.
+  // Le registre seul, sans gabarit/, qu'Archgate ne lit pas.
   return (await ctx.glob(`${REGISTRY}/*.md`))
     .filter((file) => ADR_FILE.test(file.split("/").pop() as string))
     .sort();
@@ -41,6 +52,47 @@ function frontmatter(text: string): Record<string, string> | null {
     if (match) fields[match[1]] = match[2].replace(/^"(.*)"$/, "$1").replace(/\\"/g, '"');
   }
   return fields;
+}
+
+/** Les lignes de chaque section ##, hors blocs de code, dans l'ordre du document. */
+function sections(text: string): Map<string, string[]> {
+  const found = new Map<string, string[]>();
+  let current: string[] | null = null;
+  let fenced = false;
+  for (const line of text.split(/\r?\n/)) {
+    if (/^\s*```/.test(line)) fenced = !fenced;
+    const heading = fenced ? null : /^##\s+(.+?)\s*$/.exec(line);
+    if (heading) {
+      current = [];
+      found.set(heading[1], current);
+    } else if (!fenced) {
+      current?.push(line);
+    }
+  }
+  return found;
+}
+
+/** Les écarts d'un ADR ou d'un gabarit à la forme commune des trois gabarits. */
+function templateGaps(text: string): string[] {
+  const found = sections(text);
+  const gaps: string[] = [];
+  if ([...found.keys()].join("|") !== SECTIONS.join("|")) {
+    gaps.push(`sections « ${[...found.keys()].join(", ")} » au lieu de « ${SECTIONS.join(", ")} »`);
+  }
+  for (const [section, expected] of Object.entries(SUBSECTIONS)) {
+    const actual = (found.get(section) ?? []).filter((line) => line.startsWith("### ")).map((line) => line.slice(4).trim());
+    if (expected.some((name, index) => actual[index] !== name)) {
+      gaps.push(`« ${section} » ne s'ouvre pas par les sous-sections ${expected.join(", ")}`);
+    }
+  }
+  const decision = (found.get("Decision") ?? []).filter((line) => line.trim() !== "");
+  if (!STATUS.test(decision[0] ?? "")) {
+    gaps.push("« Decision » ne s'ouvre pas par **Statut : acceptée|proposée (AAAA-MM-JJ).**");
+  }
+  if (!decision.some((line) => /^Périmètre : .*Hors périmètre : /.test(line))) {
+    gaps.push("« Decision » n'a pas de ligne « Périmètre : … Hors périmètre : … »");
+  }
+  return gaps;
 }
 
 async function domainPrefixes(ctx: RuleContext): Promise<Record<string, string>> {
@@ -93,11 +145,11 @@ export default {
     },
 
     "adr-number-is-unique": {
-      description: "Un numéro à quatre chiffres ne désigne qu'un ADR, registre et archive compris (décision § 2)",
+      description: "Un numéro à quatre chiffres ne désigne qu'un ADR, registre et archives compris (décision § 2)",
       severity: "error",
       async check(ctx) {
         const owners = new Map<string, string[]>();
-        const files = [...(await ctx.glob(`${REGISTRY}/*.md`)), ...(await ctx.glob(`${REGISTRY}/archive/*.md`))];
+        const files = [...(await ctx.glob(`${REGISTRY}/*.md`)), ...(await ctx.glob(`${ARCHIVE}/*.md`))];
         for (const file of files) {
           const number = /^(?:[A-Z]+-)?(\d{4})-/.exec(file.split("/").pop() as string)?.[1];
           if (number) owners.set(number, [...(owners.get(number) ?? []), file]);
@@ -152,26 +204,51 @@ export default {
       },
     },
 
-    "adr-has-archgate-sections": {
-      description: "Chaque ADR du registre a les sections ## Decision et ## Do's and Don'ts lues par review-context (décision § 3)",
-      severity: "warning",
+    "adr-follows-template": {
+      description: "Chaque ADR a les sections et sous-sections communes des gabarits, son statut et son périmètre (décision § 3)",
+      severity: "error",
       async check(ctx) {
         for (const file of await registryAdrs(ctx)) {
-          const headings = new Set(
-            (await ctx.readFile(file))
-              .split(/\r?\n/)
-              .map((line) => /^##\s+(.+?)\s*$/.exec(line)?.[1])
-              .filter((heading): heading is string => heading !== undefined),
-          );
-          for (const section of REQUIRED_SECTIONS) {
-            if (!headings.has(section)) {
-              ctx.report.warning({
-                message: `Section « ## ${section} » absente : archgate review-context n'en donnera pas le résumé aux agents.`,
-                file,
-                fix: `Titrer la section correspondante « ## ${section} » sans en changer le texte.`,
-              });
-            }
+          for (const gap of templateGaps(await ctx.readFile(file))) {
+            ctx.report.violation({
+              message: `Forme hors gabarit : ${gap}.`,
+              file,
+              fix: `Reprendre la structure de ${REGISTRY}/gabarit/ sans changer la décision.`,
+            });
           }
+        }
+      },
+    },
+
+    "templates-follow-registry": {
+      description: "Les trois gabarits existent et respectent la convention du registre (décision § 2 et § 3)",
+      severity: "error",
+      async check(ctx) {
+        const present = await ctx.glob(`${REGISTRY}/gabarit/*.md`);
+        for (const name of TEMPLATES) {
+          const file = `${REGISTRY}/gabarit/${name}`;
+          if (!present.includes(file)) {
+            ctx.report.violation({ message: `Gabarit ${file} absent.`, file: REGISTRY });
+            continue;
+          }
+          const text = await ctx.readFile(file);
+          const gaps = templateGaps(text);
+          if (text.split(/\r?\n/)[1] !== TEMPLATE_ID) gaps.push(`la ligne 2 n'est pas « ${TEMPLATE_ID} » (numéro à quatre chiffres)`);
+          for (const gap of gaps) ctx.report.violation({ message: `Gabarit hors convention : ${gap}.`, file });
+        }
+      },
+    },
+
+    "registry-holds-no-archive": {
+      description: "Les ADR retirés vivent dans docs/project/history/adr, jamais dans le registre (décision § 5)",
+      severity: "error",
+      async check(ctx) {
+        for (const file of (await ctx.glob(`${REGISTRY}/archive/**/*`)).sort()) {
+          ctx.report.violation({
+            message: `${file} : le registre ne contient pas d'archive.`,
+            file,
+            fix: `Déplacer ce fichier dans ${ARCHIVE}/ par git mv et recalculer ses liens.`,
+          });
         }
       },
     },

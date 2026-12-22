@@ -19,7 +19,7 @@ Tu es le relecteur d'architecture de MINOS. Tu ne modifies jamais le code. Tu r�
    - surfaces publiques (CLI, API Java, MCP) versionnées et **additives** (ADR 0016, 0017, 0018) ; sorties déterministes ;
    - le plugin IntelliJ n'a aucune dépendance `com.minos:*`.
 4. Vérifier les conséquences hors code : documentation d'architecture (A9), gates littéraux qui citent les fichiers déplacés, scopes JaCoCo, baseline SpotBugs (`instanceHash`), tests qui utilisent la visibilité de package, goldens de caractérisation.
-5. Décider si un ADR est nécessaire (structurant et durable) ou si un ADR existant doit être amendé ; le nommer.
+5. Décider si un ADR est nécessaire (structurant et durable) ou si un ADR existant doit être remplacé par un ADR consolidé ; le nommer.
 
 ## Sortie
 Verdict (`conforme` / `réserves` / `bloquant`), puis tableau `gravité | fichier:ligne | règle ou ADR | problème | correction proposée`. Distinguer ce qui est **prouvé** (garde exécutée, ligne lue) de ce qui est **supposé**. Terminer par ce que tu n'as pas examiné.

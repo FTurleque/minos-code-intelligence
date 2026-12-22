@@ -1,5 +1,5 @@
 ---
-id: <PREFIXE-NNN>
+id: <PRÉFIXE-NNNN>
 title: <titre>
 domain: <domaine enregistré>
 rules: false
@@ -15,7 +15,7 @@ rules: false
 
 ## Decision
 
-**Statut : proposée (<date>).** <Responsables.>
+**Statut : proposée (<AAAA-MM-JJ>).** <Origine : jalon, audit, changement ou décision du propriétaire.>
 
 <Choix proposé et justification par le critère décisif. Préciser ce qui devient obligatoire ou interdit.>
 
@@ -48,9 +48,13 @@ Périmètre : <modules et dossiers concernés>. Hors périmètre : <…>.
 ### Manual Enforcement
 - <Ce que la revue humaine vérifie.>
 
+### Écarts constatés
+<Facultatif. Écart ouvert entre la décision et le code : date, preuve `chemin:ligne`, suite prévue. Retirer la rubrique sans écart.>
+
 ## References
 
 - Changement OpenSpec : <lien>
 - Vues arc42 : <sections>
 - Étude ou PR : <lien>
+- Mise en œuvre et mesures datées : <fiche de docs/project/history/adr/mise-en-oeuvre/>
 - Remplace : <ID et lien> · Remplacé par : <ID et lien>
