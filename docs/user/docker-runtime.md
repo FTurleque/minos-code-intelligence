@@ -369,6 +369,41 @@ Réparation, dans tous les cas : relancer l'installateur MINOS, ou
 
 Si la construction d'une des deux images échoue, le runtime installé n'est pas modifié. La qualification de mise à niveau (`scripts/ci/qualify-docker-upgrade.ps1`) rejoue ce passage d'une image à deux et vérifie que le plan de requête mis à niveau tourne sur l'image de requête.
 
+### Mise à jour d'une installation existante : image PostgreSQL
+
+L'image pgvector apporte aussi la bibliothèque C du système (glibc), qui fixe l'ordre de tri du texte. Quand une nouvelle image change de glibc, une base existante s'ouvre et MINOS fonctionne, mais ses index sur du texte restent rangés selon l'ancien ordre : une recherche peut manquer une ligne. PostgreSQL le signale dans son journal à chaque connexion :
+
+```text
+WARNING:  database "minos" has a collation version mismatch
+```
+
+MINOS ne reconstruit pas ces index lui-même. Le passage de pgvector `0.8.7-pg17` (glibc 2.36) à `1.0.0-pg17` (glibc 2.41) est concerné ; une base créée directement par la nouvelle image ne l'est pas.
+
+Après le premier démarrage avec la nouvelle image, fermer les clients MCP, puis repérer le conteneur et lire les versions. `minos-mcp-prod` est le nom du projet Compose (`MINOS_COMPOSE_PROJECT` dans le `.env` du runtime) ; `minos` est le nom par défaut du rôle et de la base (`MINOS_POSTGRES_USER`, `MINOS_POSTGRES_DATABASE`).
+
+```powershell
+$Postgres = docker ps -q --filter label=io.minos.installation=minos-mcp-prod --filter label=io.minos.runtime-plane=storage
+docker exec $Postgres psql -U minos -d minos -c 'SELECT datname, datcollversion, pg_database_collation_actual_version(oid) AS image FROM pg_database WHERE datallowconn'
+```
+
+Si `datcollversion` et `image` diffèrent, reconstruire les index, et seulement ensuite enregistrer la nouvelle version :
+
+```powershell
+docker exec $Postgres psql -U minos -d minos -c 'REINDEX DATABASE minos'
+docker exec $Postgres psql -U minos -d minos -c 'ALTER DATABASE minos REFRESH COLLATION VERSION' -c 'ALTER DATABASE postgres REFRESH COLLATION VERSION' -c 'ALTER DATABASE template1 REFRESH COLLATION VERSION'
+```
+
+- `REINDEX` ne modifie pas les données, mais bloque les écritures, et le plus souvent les lectures, de chaque table pendant sa reconstruction. S'il échoue, ne pas lancer `REFRESH COLLATION VERSION` : cette commande fait taire l'avertissement sans rien réparer.
+- `postgres` et `template1` ne contiennent aucune donnée de MINOS : enregistrer la version y suffit.
+
+Mettre enfin à niveau l'extension, puis rejouer la requête de lecture : les deux colonnes doivent être égales.
+
+```powershell
+docker exec $Postgres psql -U minos -d minos -c 'ALTER EXTENSION vector UPDATE'
+```
+
+Une base PostgreSQL externe est exposée au même problème quand son serveur change de système : appliquer les mêmes commandes SQL avec un rôle propriétaire de la base.
+
 ## Service optionnel `minos-explorer`
 
 Le fichier `compose-mcp.connected.yaml` déclare un service `minos-explorer`, **arrêté par défaut** (profil

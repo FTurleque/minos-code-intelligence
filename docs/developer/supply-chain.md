@@ -158,7 +158,7 @@ Dependabot réécrit **ensemble** le tag et le digest, ou seulement le digest qu
 
 **Ce que Dependabot ne fait pas, et qui reste à la charge de la revue de sa PR :**
 
-1. Il ne sait pas pourquoi une version est montée. Une PR pgvector ou ollama se relit avec les notes de version de l'amont : pgvector peut demander `ALTER EXTENSION vector UPDATE` sur une base existante, Ollama peut changer le comportement d'un runner ou l'empreinte mémoire.
+1. Il ne sait pas pourquoi une version est montée. Une PR pgvector ou ollama se relit avec les notes de version de l'amont : pgvector peut demander `ALTER EXTENSION vector UPDATE` sur une base existante, Ollama peut changer le comportement d'un runner ou l'empreinte mémoire. Une image pgvector peut aussi changer de glibc : ouvrir avec elle une base créée par l'image précédente et, si PostgreSQL signale `collation version mismatch`, ajouter ce passage à la procédure de réindexation ([Runtime Docker](../user/docker-runtime.md#mise-à-jour-dune-installation-existante--image-postgresql)).
 2. Les plafonds mémoire et PID du compose (`x-limits-ollama`, `x-limits-postgres`, `docs/user/docker-runtime.md`, « Mesures et marges ») ont été **mesurés** sur les versions épinglées au moment de S11 : après une montée d'Ollama ou de pgvector, rejouer la mesure avant de fusionner.
 3. Il ne lance pas la qualification Docker (`docker-upgrade-qualification.yml`, déclenchée à la main) : la lancer avant de fusionner une PR qui touche l'image du compose.
 4. Le gate `check-image-pins.py` reste rouge si Dependabot produisait un tag sans digest ou un digest sans tag ; il ne dit rien du bien-fondé de la montée.

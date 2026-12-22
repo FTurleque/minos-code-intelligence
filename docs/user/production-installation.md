@@ -524,6 +524,8 @@ L'upgrade supprime en revanche les fichiers programme de l'ancienne version abse
 
 Le switch backend (§11.1) reste rollback-safe et un runtime Docker compatible peut être réutilisé sans reconstruction inutile.
 
+Quand la nouvelle version change l'image PostgreSQL du runtime Docker, une base existante peut demander une reconstruction de ses index : [Mise à jour d'une installation existante : image PostgreSQL](docker-runtime.md#mise-à-jour-dune-installation-existante--image-postgresql).
+
 En cas d'échec de la mise à jour du programme (§11.2), la version précédente est automatiquement restaurée — aucune action manuelle requise. En cas d'interruption (crash, perte d'alimentation), relancer simplement le setup : la récupération est automatique au prochain lancement.
 
 ## 14. Désinstallation
