@@ -23,7 +23,7 @@ MINOS dispose de cinq outils d'audit. Quatre sont **à la demande**, hors du bui
 | Maven | wrapper du dépôt (version dans `.mvn/wrapper/maven-wrapper.properties`, plage Enforcer `[3.9,4.0)`) | `mvnw` / `mvnw.cmd` fait foi | exécuté |
 | `com.github.spotbugs:spotbugs-maven-plugin` | **4.10.4.1** | intégration Maven | exécuté |
 | `com.github.spotbugs:spotbugs` | **4.10.4** | moteur, épinglé dans le plugin ; aussi lancé en ligne de commande (`edu.umd.cs.findbugs.FindBugs2`) | exécuté |
-| `org.pitest:pitest-maven` | **1.30.0** | intégration Maven et moteur de mutation | exécuté |
+| `org.pitest:pitest-maven` | **1.31.0** (audit d'octobre exécuté en 1.30.0) | intégration Maven et moteur de mutation | exécuté |
 | `org.pitest:pitest-junit5-plugin` | **1.2.3** | lance les tests JUnit Platform sous PIT | exécuté (compatibilité JUnit 6 constatée, pas garantie, voir plus bas) |
 | `com.tngtech.archunit:archunit` | **1.5.1** | bibliothèque de test de `minos-app` (même version que les tests d'architecture de MORPHEUS) | exécuté |
 | `org.owasp:dependency-check-maven` | **13.1.0** (audit d'octobre exécuté en 13.0.0, voir « Base NVD ») | profils `audit-dependency-check` et `audit-dependency-check-tests` | exécuté |

@@ -104,7 +104,7 @@ Le format se change par un ADR qui remplace celui-ci, au prix d'une reprise de c
 
 ### Automated Enforcement
 
-- `GEN-0088-tenir-le-registre-d-adr-selon-trois-gabarits.rules.ts`, par `archgate check --adr GEN-0088` : nom, `id` et préfixe (`adr-id-matches-file-name`), numéro unique archives comprises (`adr-number-is-unique`), présence dans l'index (`adr-listed-in-index`), titre égal au `title` (`adr-heading-matches-title`), sections, statut et périmètre (`adr-follows-template`), trois gabarits conformes (`templates-follow-registry`), aucune archive dans le registre (`registry-holds-no-archive`), `.archgate/adrs/` vide (`archgate-adrs-holds-only-gitkeep`). Aucun gate Python ne contrôle la forme des ADR : ces règles se jouent à la demande, hors CI.
+- `GEN-0088-tenir-le-registre-d-adr-selon-trois-gabarits.rules.ts`, par `archgate check --adr GEN-0088` : nom, `id` et préfixe (`adr-id-matches-file-name`), numéro unique archives comprises (`adr-number-is-unique`), présence dans l'index (`adr-listed-in-index`), titre égal au `title` (`adr-heading-matches-title`), sections, statut et périmètre (`adr-follows-template`), trois gabarits conformes (`templates-follow-registry`), copies des fonctions communes identiques à [`gabarit/fonctions-communes.ts`](gabarit/fonctions-communes.ts) (`rule-helpers-match-template`), aucune archive dans le registre (`registry-holds-no-archive`), `.archgate/adrs/` vide (`archgate-adrs-holds-only-gitkeep`). Aucun gate Python ne contrôle la forme des ADR : ces règles se jouent à la demande, hors CI.
 - `archgate adr list` : un ADR actif absent de la liste a un en-tête invalide.
 
 ### Manual Enforcement
