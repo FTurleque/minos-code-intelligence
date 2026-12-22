@@ -84,6 +84,7 @@ Tenus par `GEN-0088-tenir-le-registre-d-adr-selon-trois-gabarits.rules.ts` (`arc
 - titre `#` identique au `title` ;
 - les six sections dans l'ordre du gabarit, leurs sous-sections communes, le statut et le périmètre ;
 - les trois gabarits présents et conformes ;
+- les fonctions recopiées dans les règles, identiques à `gabarit/fonctions-communes.ts` ;
 - aucune archive dans le registre.
 
 À vérifier en revue, faute de contrôle automatique : le niveau de gabarit adapté au risque, les sous-sections

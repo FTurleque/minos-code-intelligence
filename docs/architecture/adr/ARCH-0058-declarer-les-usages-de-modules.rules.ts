@@ -9,13 +9,59 @@ const POLICY = "scripts/architecture/module-boundaries.json";
 const TEST = "minos-app/src/test/java/com/minos/app/architecture/ModuleArchitectureTest.java";
 const READER = "minos-app/src/test/java/com/minos/app/architecture/ModuleBoundaryPolicy.java";
 
-function lineAt(text: string, index: number): number {
-  return text.slice(0, index).split("\n").length;
+function ligne(texte: string, index: number): number {
+  let l = 1;
+  for (let k = 0; k < index; k++) if (texte[k] === "\n") l++;
+  return l;
 }
 
-/** Le texte sans commentaires Java, littéraux de chaîne conservés. */
-function withoutComments(source: string): string {
-  return source.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, (comment) => comment.replace(/[^\n]/g, " "));
+// Copies de gabarit/fonctions-communes.ts, contrôlées par GEN-0088 (rule-helpers-match-template).
+type Jeton =
+  | { type: "commentaire"; fin: number }
+  | { type: "litteral"; fin: number; delimiteur: number }
+  | { type: "code"; fin: number };
+
+function finDeJeton(source: string, i: number): Jeton {
+  const n = source.length;
+  const c = source[i];
+  if (c === "/" && source[i + 1] === "/") {
+    const fin = source.indexOf("\n", i);
+    return { type: "commentaire", fin: fin < 0 ? n : fin };
+  }
+  if (c === "/" && source[i + 1] === "*") {
+    const fin = source.indexOf("*/", i + 2);
+    return { type: "commentaire", fin: fin < 0 ? n : fin + 2 };
+  }
+  if (source.startsWith('"""', i)) {
+    let j = i + 3;
+    while (j < n && !source.startsWith('"""', j)) j += source[j] === "\\" ? 2 : 1;
+    return { type: "litteral", fin: Math.min(n, j + 3), delimiteur: 3 };
+  }
+  if (c === '"' || c === "'") {
+    let j = i + 1;
+    while (j < n && source[j] !== c && source[j] !== "\n") j += source[j] === "\\" ? 2 : 1;
+    return { type: "litteral", fin: Math.min(n, j + 1), delimiteur: 1 };
+  }
+  return { type: "code", fin: i + 1 };
+}
+
+function masquerJava(source: string, garderLitteraux = false): string {
+  const out = source.split("");
+  const effacer = (debut: number, fin: number) => {
+    for (let k = debut; k < fin; k++) if (out[k] !== "\n" && out[k] !== "\r") out[k] = " ";
+  };
+  let i = 0;
+  while (i < source.length) {
+    const jeton = finDeJeton(source, i);
+    if (jeton.type === "commentaire") effacer(i, jeton.fin);
+    else if (jeton.type === "litteral" && !garderLitteraux) effacer(i + jeton.delimiteur, jeton.fin - jeton.delimiteur);
+    i = jeton.fin;
+  }
+  return out.join("");
+}
+
+function masquerCommentaires(source: string): string {
+  return masquerJava(source, true);
 }
 
 async function readOrEmpty(ctx: RuleContext, file: string): Promise<string> {
@@ -68,7 +114,7 @@ export default {
           });
           return;
         }
-        const code = withoutComments(test);
+        const code = masquerCommentaires(test);
         if (!/\bModuleBoundaryPolicy\s*\.\s*load\s*\(/.test(code)) {
           ctx.report.violation({
             message: `ModuleArchitectureTest ne charge plus la politique par ModuleBoundaryPolicy.load : il doit lire ${POLICY}.`,
@@ -76,7 +122,7 @@ export default {
             fix: `Charger la politique par ModuleBoundaryPolicy.load(Path.of("")) au lieu d'une table littérale.`,
           });
         }
-        if (!/"module-boundaries\.json"/.test(withoutComments(reader))) {
+        if (!/"module-boundaries\.json"/.test(masquerCommentaires(reader))) {
           ctx.report.violation({
             message: `ModuleBoundaryPolicy ne nomme plus module-boundaries.json : le test ArchUnit ne lit plus la source unique.`,
             file: READER,
@@ -86,7 +132,7 @@ export default {
           ctx.report.violation({
             message: `ModuleArchitectureTest déclare de nouveau la table de politique ${match[1]} : elle se lit dans ${POLICY} (ADR 0058, une seule politique).`,
             file: TEST,
-            line: lineAt(test, match.index ?? 0),
+            line: ligne(test, match.index ?? 0),
             fix: `Remplacer la table littérale ${match[1]} par la valeur chargée de ModuleBoundaryPolicy.`,
           });
         }
