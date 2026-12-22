@@ -78,8 +78,8 @@
         <!--
           Audit tooling (docs/developer/quality/code-audit.md). Both tools live in opt-in profiles only
           (audit-spotbugs, audit-mutation): the default clean verify never loads them.
-          spotbugs-maven-plugin 4.10.4.1 is the wrapper release built around SpotBugs 4.10.4; the engine
-          version is pinned separately below so that upgrading one is a visible decision.
+          spotbugs-maven-plugin wraps the SpotBugs engine; each has its own version below, so that upgrading
+          one is a visible decision.
         -->
         <spotbugs.maven.plugin.version>4.10.5.0</spotbugs.maven.plugin.version>
         <spotbugs.version>4.10.5</spotbugs.version>
@@ -388,8 +388,7 @@
           audit-mutation: PIT mutation testing (docs/developer/quality/code-audit.md).
           Off by default and never bound to a phase: it runs only through pitest:mutationCoverage.
           Default scope: every production class of each module (com.minos.*), with every test of the same module.
-          The initial three-class scope of minos-engine (2026-10-07) is no longer the default; narrow a run without
-          touching a POM: -DtargetClasses=... -DtargetTests=...
+          Narrow a run without touching a POM: -DtargetClasses=... -DtargetTests=...
         -->
         <profile>
             <id>audit-mutation</id>
