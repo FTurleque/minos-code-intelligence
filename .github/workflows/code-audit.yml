@@ -239,8 +239,8 @@ jobs:
       - name: Analyser les dépendances livrées puis celles des tests
         shell: bash
         env:
-          # Dependency-Check 13.0.0 ne sait pas rafraîchir le flux NVD sans clé (amont #8715) : sans ce secret, le job
-          # échoue sur l'erreur de mise à jour, jamais sur un faux « aucune vulnérabilité ».
+          # Le job passe la clé NVD : si le NVD la refuse, il échoue sur l'erreur de mise à jour, jamais sur un faux
+          # « aucune vulnérabilité ».
           NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
         run: |
           chmod +x mvnw

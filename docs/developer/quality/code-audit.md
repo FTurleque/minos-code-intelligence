@@ -26,7 +26,7 @@ MINOS dispose de cinq outils d'audit. Quatre sont **à la demande**, hors du bui
 | `org.pitest:pitest-maven` | **1.31.0** (audit d'octobre exécuté en 1.30.0) | intégration Maven et moteur de mutation | exécuté |
 | `org.pitest:pitest-junit5-plugin` | **1.2.3** | lance les tests JUnit Platform sous PIT | exécuté (compatibilité JUnit 6 constatée, pas garantie, voir plus bas) |
 | `com.tngtech.archunit:archunit` | **1.5.1** | bibliothèque de test de `minos-app` (même version que les tests d'architecture de MORPHEUS) | exécuté |
-| `org.owasp:dependency-check-maven` | **13.0.0** (analyse) et **12.2.2** (mise à jour anonyme de la base, voir « Base NVD ») | profils `audit-dependency-check` et `audit-dependency-check-tests` (même version que le profil `d2-security` de MORPHEUS) | exécuté |
+| `org.owasp:dependency-check-maven` | **13.1.0** (audit d'octobre exécuté en 13.0.0, voir « Base NVD ») | profils `audit-dependency-check` et `audit-dependency-check-tests` | exécuté |
 | Gitleaks | **8.30.1** (binaire Windows officiel, somme SHA-256 vérifiée contre `gitleaks_8.30.1_checksums.txt`) | installé hors dépôt, pas une dépendance Maven | exécuté |
 
 Les versions Maven sont des propriétés du `pom.xml` parent (`spotbugs.*`, `pitest.*`, `archunit.version`, `dependency-check.maven.plugin.version`) ; aucune n'est `LATEST` ni une plage.
@@ -153,11 +153,11 @@ python scripts/quality/audit-report-summary.py dependency-check target/dependenc
 
 La clé NVD se passe **par le nom** de la variable d'environnement (`-DnvdApiKeyEnvironmentVariable=NVD_API_KEY`), jamais par sa valeur sur la ligne de commande. `audit-report-summary.py dependency-check` affiche la date de la base (`NVD API Last Checked`, `NVD API Last Modified`) et échoue sur toute exception d'analyse.
 
-**Base NVD.** Dependency-Check 13.0.0 ne sait pas rafraîchir le flux NVD sans clé (anomalie amont #8715, constatée aussi dans MORPHEUS). Si la clé est absente ou refusée (`Invalid API Key` dans le journal), le build échoue : c'est une **erreur d'infrastructure, pas un résultat**. Repli constaté le 8 octobre : rafraîchir anonymement la base avec 12.2.2, qui écrit le même schéma H2, puis analyser avec 13.0.0 sans mise à jour :
+**Base NVD.** Si la clé est refusée (`Invalid API Key` dans le journal), le build échoue : c'est une **erreur d'infrastructure, pas un résultat**. Dependency-Check 13.1.0 corrige l'usage sans clé d'après ses notes de version (amont #8715, #8716) ; MINOS ne l'a pas mesuré. Sans clé, rafraîchir la base, puis analyser sans mise à jour, avec la même version :
 
 ```bash
-./mvnw -B -ntp -N -DdataDirectory=<base> -DossindexAnalyzerEnabled=false org.owasp:dependency-check-maven:12.2.2:update-only
-./mvnw -B -ntp -Paudit-dependency-check -DautoUpdate=false -DdataDirectory=<base> org.owasp:dependency-check-maven:13.0.0:aggregate
+./mvnw -B -ntp -N -DdataDirectory=<base> -DossindexAnalyzerEnabled=false org.owasp:dependency-check-maven:13.1.0:update-only
+./mvnw -B -ntp -Paudit-dependency-check -DautoUpdate=false -DdataDirectory=<base> org.owasp:dependency-check-maven:13.1.0:aggregate
 ```
 
 Placez la base hors du dépôt et hors du dépôt Maven partagé (`-DdataDirectory`), pour qu'une autre analyse concurrente (MORPHEUS) ne verrouille pas le même fichier H2.
