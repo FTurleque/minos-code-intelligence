@@ -82,6 +82,7 @@ class MinosCliBuilderTest {
         assertThrows(NullPointerException.class, () -> builder.runtimeIntelligenceService(null));
         assertThrows(NullPointerException.class, () -> builder.teamControlPlane(null));
         assertThrows(NullPointerException.class, () -> builder.resumeStatus(null));
+        assertThrows(NullPointerException.class, () -> builder.resumableRuns(null));
     }
 
     private static void assertUnconfigured(MinosCli cli, String command) throws IOException {

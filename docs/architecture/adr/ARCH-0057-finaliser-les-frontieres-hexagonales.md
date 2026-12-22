@@ -1,86 +1,120 @@
 ---
 id: ARCH-0057
-title: "Finaliser les frontières hexagonales sans refaire les corrections acquises"
+title: "Tenir les frontières hexagonales du monolithe par des cas d'usage partagés et des ports injectés"
 domain: architecture
 rules: true
 ---
 
-# Finaliser les frontières hexagonales sans refaire les corrections acquises
-
-Date : 2026-10-05. Statut : **Accepted — direction validée ; travaux résiduels planifiés**.
+# Tenir les frontières hexagonales du monolithe par des cas d'usage partagés et des ports injectés
 
 ## Context
 
-Minos reste un monolithe modulaire local-first avec un plugin IntelliJ externe. `develop` a déjà une couche application sans dépendance Maven vers les adaptateurs, une racine `minos-bootstrap`, un package par module et des gardes de sources (ADR 0042/0044/0045). Cela n'interdit pas encore tout mélange de responsabilités à l'intérieur des modules.
+MINOS est un monolithe modulaire qui tourne sur le poste de l'utilisateur, avec un plugin IntelliJ externe. Son architecture est hexagonale : les règles du produit sont au centre, et les techniques (fichiers, réseau, formats) sont des adaptateurs branchés sur des ports.
 
-Restent notamment `LocalAutonomousIndexOperations` dans la CLI, `OllamaEmbeddingProvider` et son instanciation dans la configuration applicative, les I/O concrètes de `com.minos.io` dans engine, et le staging local concret dans `ScipProjectSnapshotLifecycle`.
+Les dépendances Maven tiennent déjà une partie de ces frontières ([ARCH-0042](ARCH-0042-racine-de-composition.md), [ARCH-0068](ARCH-0068-modules-dependances-et-propriete-des-packages.md)). Elles n'empêchent pas un mélange de responsabilités **à l'intérieur** d'un module. Quatre mélanges sont visés :
+
+- une surface qui coordonne elle-même l'indexation ;
+- un calcul sémantique lié au client HTTP d'un fournisseur ;
+- un provider SCIP qui crée ses magasins de fichiers ;
+- des mécanismes d'entrée-sortie concrets au milieu des politiques du moteur.
+
+### Critères de décision
+
+1. Les garanties déjà qualifiées (reprise, verrouillage, confinement, publication atomique) ne régressent pas. Ce critère prime.
+2. Un même comportement n'existe qu'une fois, quelle que soit la surface.
+3. Les contrats publics restent stables.
+4. Une frontière se vérifie par un garde, pas par une convention.
+
+### Alternatives
+
+- **Refondre toute l'architecture en une fois** — écarté le 2026-10-05, avec la décision : le risque de régression sur des garanties qualifiées est trop grand.
+- **Copier dans l'application les records Git et les résultats de requête, ou les rendre par une classe finale** — écarté le 2026-10-26 (changement `faire-consommer-git-et-les-resultats-de-requete`, D1) : les copies doublent les modèles, et une classe finale empêche la CLI de différer l'ouverture de `MINOS_HOME`.
 
 ## Decision
 
-1. Préserver le monolithe modulaire, le bootstrap existant et le client IntelliJ externe. Aucun microservice, framework serveur ou migration JPMS n'est introduit par ce chantier.
-2. Déplacer la coordination d'indexation de la CLI vers un cas d'usage partagé, avec des ports et les garanties actuelles de reprise, verrouillage, empreinte et synchronisation.
-3. Garder SCIP comme adaptateur de normalisation/acquisition. Fournir son staging et sa publication par des ports injectés ; ne pas remplacer une dépendance de stockage par une dépendance vers bootstrap.
-4. Séparer le calcul sémantique des appels au fournisseur Ollama. Le port et les modèles restent côté cœur/cas d'usage ; l'adaptateur HTTP et sa construction relèvent d'une frontière technique et du bootstrap. Le module/package exact est un choix d'implémentation à justifier, pas un nouveau module imposé d'avance.
-5. Réduire progressivement le mélange des politiques et mécanismes I/O dans engine, avec une cartographie préalable. Ne pas multiplier mécaniquement les modules, casser les contrats existants ou disperser les primitives durcies. Une extraction physique nécessitant une nouvelle frontière doit expliciter son graphe et sa compatibilité avant code.
-6. Organiser les cas d'usage par capacité et faire consommer leurs résultats par API/CLI/MCP/NEXUS. Conserver les contrats publics. La scission de `minos-api` en deux artefacts demeure une option à évaluer ; elle n'est pas ratifiée par ce document.
-7. Protéger les frontières par les gardes existantes, complétées au niveau des packages/classes si nécessaire. ArchUnit est une option de réalisation, pas une dépendance de production imposée.
+**Statut : acceptée (2026-10-05).** Origine : chantier de consolidation du stockage et des frontières hexagonales.
+
+Chaque capacité est un cas d'usage de `minos-application`, appelé par toutes les surfaces, et chaque technique passe par un port que `minos-bootstrap` alimente.
+
+1. **Monolithe conservé.** MINOS garde son monolithe modulaire, sa racine de composition `minos-bootstrap` et son client IntelliJ externe. Aucun microservice, aucun framework serveur et aucune migration vers les modules Java (JPMS) n'est introduit.
+2. **Indexation partagée.** La coordination de l'indexation est un cas d'usage applicatif, `ProjectIndexingUseCase`, et la CLI ne fait qu'afficher son résultat. Il garde les garanties de reprise, de verrouillage, d'empreinte et de synchronisation. Une empreinte de référence illisible est déclarée par un diagnostic sans chemin. L'échec de publication d'une empreinte est une erreur de la commande.
+3. **SCIP adaptateur.** SCIP reste un adaptateur d'acquisition et de normalisation. Ses magasins de travail (le « staging ») et sa publication passent par des ports injectés : il reçoit le magasin actif et ouvre les autres par `StagingSnapshotStores`. Une dépendance de stockage n'est pas remplacée par une dépendance vers `minos-bootstrap`.
+4. **Sémantique séparée du fournisseur.** Le calcul sémantique ne dépend pas des appels à Ollama. Le port et les modèles restent du côté du cœur et des cas d'usage. L'adaptateur HTTP et sa construction relèvent d'une frontière technique et de `minos-bootstrap`. L'emplacement exact est un choix d'implémentation à justifier, sans module imposé d'avance ; [ARCH-0087](ARCH-0087-adaptateurs-embarques-et-facade-reduite.md) le fixe.
+5. **Entrées-sorties du moteur.** Le mélange entre politiques et mécanismes d'entrée-sortie de `minos-engine` se réduit par étapes, après une cartographie. Les modules ne se multiplient pas mécaniquement, les contrats existants ne sont pas cassés, les primitives durcies ne sont pas dispersées. Une extraction qui demande une nouvelle frontière explicite son graphe et sa compatibilité avant le code.
+6. **Cas d'usage par capacité.** L'API Java, la CLI, le MCP et NEXUS consomment les résultats des cas d'usage, et les contrats publics sont conservés.
+   - Une surface n'appelle pas un port du moteur. La façade `MinosApplication` n'en rend aucun ([ARCH-0087](ARCH-0087-adaptateurs-embarques-et-facade-reduite.md) § 2).
+   - Un record de lecture que rend un port applicatif est un résultat de cas d'usage, même s'il est défini dans `minos-engine` (décision D4 = a du 2026-10-26). `SymbolResult`, `UsageResult` et `RelationshipResult` sont ainsi publiés aux surfaces, et aucune signature de l'API Java ne les nomme. L'usage par une surface de tout autre type du moteur est une dette, tenue par [ARCH-0058](ARCH-0058-declarer-les-usages-de-modules.md) § 3.
+   - Les faits Git sont des records sans entrée-sortie de `minos-domain`, partagés plutôt que copiés.
+   - Le MCP n'appelle ni la liste ni l'installation des runtimes de providers.
+   - Scinder `minos-api` en deux artefacts reste une option à évaluer, que cette décision ne ratifie pas.
+7. **Frontières gardées.** Les gardes existants protègent ces frontières et se complètent au niveau des packages et des classes si nécessaire. Aucun cycle de packages n'est admis, plugin IntelliJ compris. ArchUnit est un moyen possible, jamais une dépendance de production.
+
+Chaque étape conserve le comportement, reste réversible et se valide avant la suivante. Restent invariants : le refus de `remote index` sur du code non fiable sans confinement ([SEC-0070](SEC-0070-code-non-fiable-confinement-et-indexation-distante.md)), le MCP en lecture seule, les limites de ressources, les contrôles d'entrées-sorties privées, les résultats partiels et l'isolation des secrets.
+
+Périmètre : les modules du reactor et, pour les cycles de packages, `minos-intellij`. Hors périmètre : la réunion des adaptateurs de stockage ([ARCH-0068](ARCH-0068-modules-dependances-et-propriete-des-packages.md) § 4), le port de lecture des snapshots ([ARCH-0056](ARCH-0056-ports-de-lecture-des-snapshots.md)).
 
 ## Do's and Don'ts
 
 ### Do
 
-- Préserver le monolithe modulaire, le bootstrap existant et le client IntelliJ externe.
-- Fournir le staging et la publication SCIP par des ports injectés.
-- Séparer le calcul sémantique des appels au fournisseur Ollama ; l'adaptateur HTTP et sa construction relèvent d'une frontière technique et du bootstrap.
-- Faire consommer les cas d'usage par API/CLI/MCP/NEXUS en conservant les contrats publics.
+- Écrire un comportement commun à plusieurs surfaces dans un cas d'usage de `minos-application`, testable sans la CLI.
+- Donner à un adaptateur ses magasins par un port du moteur, câblé dans `minos-bootstrap`.
+- Cartographier les primitives d'entrée-sortie et leurs consommateurs avant d'en déplacer une.
+- Garder une façade temporaire quand un consommateur public dépend de l'ancien contrat.
 
 ### Don't
 
-- Aucun microservice, framework serveur ni migration JPMS.
-- Ne pas remplacer une dépendance de stockage par une dépendance vers bootstrap.
-- Ne pas multiplier mécaniquement les modules ni disperser les primitives durcies.
-- Ne pas imposer ArchUnit comme dépendance de production.
+- Ne pas coordonner une indexation, une reprise ou une promotion dans une surface.
+- Ne pas ajouter de `module-info.java` à un module du reactor.
+- Ne pas créer un module pour chaque package, ni éparpiller les primitives d'entrée-sortie durcies.
+- Ne pas ajouter ArchUnit en dépendance de production.
+- Ne pas excuser un nouveau cycle de packages par une entrée dans `KNOWN_PACKAGE_CYCLES`.
 
-## Alternatives, conséquences et limites
+## Consequences
 
-Une refonte globale augmenterait le risque de régression sur des garanties déjà qualifiées. Chaque lot sera comportementalement conservateur, réversible et validé avant le suivant. Le coût est une transition en plusieurs PR et des façades temporaires éventuelles pour les consommateurs publics.
+### Positive
 
-La consolidation storage relève de l'ADR 0055. La séparation lecture/écriture relève de l'ADR 0056. Les nouvelles fonctionnalités de l'étude Semble/Serena (#333, ADR proposés 0048–0054) ne sont ni acceptées ni implémentées par ce chantier ; coordonner les fichiers sémantiques communs avant d'y travailler.
+- L'indexation, locale ou distante, se teste et s'appelle sans la CLI.
+- La CLI, l'API Java et le MCP donnent le même résultat, parce qu'ils appellent le même code.
+- Un provider SCIP se teste avec des doubles de ses ports.
 
-La fermeture de `remote index` non fiable (ADR 0041), MCP read-only, les limites de ressources, les contrôles privés I/O, les résultats partiels et l'isolation des secrets restent des invariants. Aucun benchmark n'a démontré de gain à ce stade.
+### Negative
 
-## Mise en œuvre
+- La transition passe par plusieurs étapes et peut garder des façades temporaires.
+- Aucun gain de performance n'est démontré.
 
-[Backlog SH-05 à SH-12](../../project/roadmap/storage-hexagonal-2026-10/README.md). Ne pas rouvrir A2/A3/A4 comme travaux non faits ; les utiliser comme régressions à protéger. Les résidus A5 et le chargeur SPI signalé dans l'ADR 0042 sont suivis explicitement.
+### Risks
 
-Cycles de packages (point 7, mis en œuvre le 2026-10-10, audit AUD-ARC-06) : le garde `scripts/architecture/check-module-boundaries.py` (règle A8) refuse tout cycle de packages absent de la table `KNOWN_PACKAGE_CYCLES` et toute entrée de cette table qui ne décrit plus exactement un cycle, de sorte qu'elle ne puisse que rétrécir. Les quatre cycles existants (quinze packages, dont trois dans le plugin IntelliJ, hors reactor) y ont d'abord été gelés, puis **levés** par le changement `casser-les-cycles-de-packages` (13 classes déplacées dans leur module, sans nouvel ADR : ADR 0044 respecté) ; la table est vide et le garde refuse tout cycle futur.
+- Déplacer une primitive d'entrée-sortie peut affaiblir une garantie de sécurité. La cartographie préalable et le garde `scripts/architecture/check-private-io.py` réduisent ce risque ; une rupture inévitable demande un nouvel ADR avant le code.
 
-Cas d'usage d'indexation (point 2, mis en œuvre le 2026-10-21, audit AUD-ARC-02, changement `unifier-l-orchestration-d-indexation`, tâche SH-05) : la préparation, l'exécution sous bail, la reprise d'un run promu, la promotion de l'empreinte, la synchronisation sémantique et la rétention vivent dans `ProjectIndexingUseCase` (`minos-application`, package `com.minos.application.indexing`), invocable sans la CLI ; `LocalAutonomousIndexOperations` ne fait plus que projeter son résultat sur les vues de la commande. Le coordinateur sans appelant `IncrementalIndexingCoordinator` et `IncrementalIndexingResult` sont supprimés, leurs tests reportés sur le cas d'usage. Une baseline d'empreinte illisible est désormais déclarée par un diagnostic sans chemin ; l'échec de publication de l'empreinte reste une erreur de la commande (décision du propriétaire du 2026-10-21).
+### Réversibilité
 
-Surfaces consommatrices des cas d'usage (point 6, lot 1, mis en œuvre le 2026-10-24, audit AUD-ARC-01, changement `faire-consommer-l-indexation-aux-surfaces`) : l'indexation distante est le cas d'usage `RemoteIndexingUseCase` (`minos-application`, package `com.minos.application.remote` : refus anticipé de l'ADR 0041, bail inter-JVM `RemoteIndexLease`, enregistrement, épinglage, exécution distribuée, preuves d'artefacts vérifiées, retour arrière), invocable sans la CLI ; la requête distante est validée par `RemoteSourceRequest.of` avant l'ouverture de l'application. `ProjectIndexingUseCase` rend des résumés en types JDK (`IndexPlanSummary`, `IndexExecutionSummary`, `ResumeTraceSummary`) et reçoit `IndexingResumeChoice` ; l'état de reprise est lu par `ProjectInspectionService.resumableRun` (`ResumableRunStatus`), sans écriture ni bail, par la CLI, l'API Java et le MCP ; liste et installation des runtimes passent par `ProviderPlatformService` (`ProviderRuntimeSummary`), que le MCP n'appelle pas (décision D7 du 2026-10-23). Sorties CLI, réponses MCP, valeurs de l'API Java et golden de caractérisation sont inchangés. Les lots suivants (diagnostic de l'hôte, contrôle hébergé, Git et résultats de requête, export NEXUS, noyau transverse) sont décrits dans le design du changement.
-
-Modèles de lecture publiés (point 6, mis en œuvre le 2026-10-26, audit AUD-ARC-01, lot 4, changement `faire-consommer-git-et-les-resultats-de-requete`, décision D4 = a du propriétaire) : un record de lecture que rend un port applicatif est un résultat de cas d'usage, même s'il est défini dans `minos-engine`. `SymbolResult`, `UsageResult` et `RelationshipResult` (`com.minos.query`), que rend `ProjectSymbolQuery`, sont ainsi publiés aux surfaces ; la CLI les rend, l'API Java les convertit en DTO de `com.minos.api`, et aucune signature publique ne les nomme. Leur usage par une surface est tenu par la règle A11 de l'ADR 0058, avec cette raison écrite ; tout autre type du moteur reste une dette. Un port du moteur, en revanche, n'est pas appelé par une surface : l'activité Git passe par la requête applicative `ProjectGitQuery` (`minos-application`). Les faits Git qu'elle rend, comme le port, sont des records sans E/S de `minos-domain` (`com.minos.domain.git`), partagés plutôt que copiés.
-
-Staging du cycle SCIP (point 3, mis en œuvre le 2026-10-28, audit AUD-ARC-08, changement `injecter-le-staging-du-cycle-scip`, tâche SH-06) : `ScipProjectSnapshotLifecycle` reçoit le magasin actif et ouvre ses magasins de travail par le port `com.minos.store.StagingSnapshotStores` du moteur, que `minos-bootstrap` implémente par `FileSymbolSnapshotStore::new` pour les deux backends. Le provider SCIP ne nomme pas `minos-storage` en production et ne le déclare qu'en portée `test` ; les magasins de travail vivent sous `staged-snapshots/<run>` de `MINOS_HOME`, nettoyés après la promotion, et une promotion reprise les relit.
-
-Façade sans port du moteur (point 6, mis en œuvre le 2026-11-24, audit AUD-ARC-02, changement `retirer-la-racine-de-composition-de-la-facade`, [ARCH-0087](ARCH-0087-adaptateurs-embarques-et-facade-reduite.md) § 2) : `MinosApplication` ne rend publiquement ni sa racine de composition ni aucun type de `minos-engine` ; ses ports sont privés au package `com.minos.application`, et les surfaces consomment les services et les cas d'usage de la façade. Les tests des autres modules lisent un port par `MinosApplicationTestAccess` (`test-jar` de `minos-application`, portée `test` seulement). Le garde (règle A11) tient la table `MINOS_APPLICATION_ENGINE_ACCESSORS` vide et refuse une méthode publique qui rend `MinosApplicationComposer` ; aucune sortie de la CLI, de l'API Java ni du MCP ne change.
+Chaque étape s'annule séparément, sans donnée à restaurer, puisqu'aucun format persisté ne change. Abandonner le principe des cas d'usage partagés remettrait la coordination dans les surfaces et demanderait un ADR qui remplace celui-ci. Aucun point de non-retour.
 
 ## Compliance and Enforcement
 
-- Gate `scripts/architecture/check-module-boundaries.py` (job `invariants`) — règle A2 (frontières hexagonales, POM et sources) et règle A8 (aucun cycle de packages, table `KNOWN_PACKAGE_CYCLES` vide, plugin compris) ; auto-tests `test_check_module_boundaries*.py`.
-- Test `ModuleArchitectureTest` (`minos-app`) — dépendances autorisées entre modules.
-- Règle Archgate `ARCH-0057-finaliser-les-frontieres-hexagonales.rules.ts` / `no-jpms-module-descriptor` : refuse tout `module-info.java` dans les sources d'un module du reactor (liste lue dans les `<modules>` du POM racine), premier pas d'une migration JPMS exclue par la décision 1 ; contrôle propre à Archgate, aucun gate Python ne le fait (lancée par `archgate check`, pas par la CI).
-- Revue : chaque lot reste comportementalement conservateur, réversible et validé avant le suivant.
+### Automated Enforcement
 
-## Écarts constatés
+- `scripts/architecture/check-module-boundaries.py` (job `invariants`) : règle A2 (frontières hexagonales, POM et sources), règle A8 (aucun cycle de packages, `KNOWN_PACKAGE_CYCLES` vide, plugin compris), règle A11 (aucun type du moteur hors liste dans une surface, aucun accesseur public de la façade typé moteur). Auto-tests : `scripts/architecture/test_check_module_boundaries*.py`.
+- `ModuleArchitectureTest` (`minos-app`) : dépendances autorisées entre modules, sur le bytecode.
+- `ARCH-0057-finaliser-les-frontieres-hexagonales.rules.ts`, règle `no-jpms-module-descriptor` : refuse tout `module-info.java` d'un module du reactor (décision 1). Elle se lance par `archgate check`, hors CI, et aucun gate Python ne fait ce contrôle.
 
-Relevés le 2026-10-23 (audit des ADR) ; la décision ci-dessus reste celle en vigueur tant qu'un amendement ou une correction du code n'a pas tranché.
+### Manual Enforcement
 
-- Point 4 : `OllamaEmbeddingProvider` vit dans `minos-application` et y est instancié par la configuration applicative — preuve : `minos-application/src/main/java/com/minos/application/MinosApplicationRuntimeConfiguration.java:53`.
+- Chaque étape conserve le comportement, reste réversible et est validée avant la suivante.
+- Un nouveau cas d'usage ne laisse aucune coordination dans la surface qui l'appelle.
+
+### Écarts constatés
+
+Relevés au 2026-12-22 ; la décision reste celle ci-dessus.
+
+- **Point 5, partiel.** Le lancement d'`icacls` a quitté le moteur, mais les autres mécanismes concrets y restent, par exemple `minos-engine/src/main/java/com/minos/io/PrivateLocalStorage.java` et `DurableAtomicFile.java`. La cartographie n'est pas faite (tâche SH-08, `docs/project/roadmap/storage-hexagonal-2026-10/TASKS.md:175`).
+- **Point 6, partiel.** Les façades de certaines capacités et l'évaluation d'un artefact de contrats pour l'API ne sont pas traitées (tâche SH-09, `docs/project/roadmap/storage-hexagonal-2026-10/TASKS.md:198`).
 
 ## References
 
-- [Cockburn — Ports and Adapters](https://alistair.cockburn.us/hexagonal-architecture)
-- [ArchUnit — couches, packages et cycles](https://www.archunit.org/userguide/html/000_Index.html)
-- [JetBrains — services](https://plugins.jetbrains.com/docs/intellij/plugin-services.html) et [threading](https://plugins.jetbrains.com/docs/intellij/threading-model.html)
-- [MCP — transports](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports)
+- Changements OpenSpec : `unifier-l-orchestration-d-indexation` (point 2), `injecter-le-staging-du-cycle-scip` (point 3), `faire-consommer-l-indexation-aux-surfaces` et `faire-consommer-git-et-les-resultats-de-requete` (point 6), `casser-les-cycles-de-packages` (point 7).
+- Vues arc42 : [section 5](../arc42/05-vue-blocs.md).
+- Plan : [tâches SH-05 à SH-12](../../project/roadmap/storage-hexagonal-2026-10/README.md).
+- Mise en œuvre et mesures datées : [fiche ARCH-0057](../../project/history/adr/mise-en-oeuvre/ARCH-0057.md).
+- Lectures : [Cockburn, Ports and Adapters](https://alistair.cockburn.us/hexagonal-architecture) ; [ArchUnit](https://www.archunit.org/userguide/html/000_Index.html) ; JetBrains, [services](https://plugins.jetbrains.com/docs/intellij/plugin-services.html) et [threading](https://plugins.jetbrains.com/docs/intellij/threading-model.html) ; [MCP, transports](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports).

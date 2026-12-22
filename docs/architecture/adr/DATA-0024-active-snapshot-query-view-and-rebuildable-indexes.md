@@ -1,140 +1,147 @@
 ---
 id: DATA-0024
-title: "Mettre en cache une vue de snapshot actif et reconstruire ses indexes en mémoire"
+title: "Mettre en cache une vue du snapshot actif et reconstruire ses index en mémoire"
 domain: data
 rules: false
 ---
 
-# Mettre en cache une vue de snapshot actif et reconstruire ses indexes en mémoire
-
-Date : 26 juillet 2026
-
-Statut : **Accepted — implémenté par M15-S7/S8**
-
-Origine : M15-S7 / M15-S8
-
-Relations : complété par [ADR 0047](archive/0047-snapshot-pagine-ou-mappe-et-table-de-chaines.md) (snapshot en mémoire et table de chaînes) et [ADR 0056](ARCH-0056-ports-de-lecture-des-snapshots.md) (ports de lecture des snapshots).
+# Mettre en cache une vue du snapshot actif et reconstruire ses index en mémoire
 
 ## Context
 
-Après M15-S6, la persistance locale est correctement séparée, mais les surfaces de lecture peuvent encore désérialiser le snapshot actif et reconstruire un store mémoire à chaque requête. Sur une séquence de requêtes portant sur le même snapshot, ce coût est répétitif et croît avec le volume de symboles, occurrences et relations.
+Les requêtes de MINOS lisent le **snapshot actif** d'un projet, un fichier qui contient ses symboles, leurs occurrences et leurs relations. Le relire et reconstruire ses index à chaque requête coûte cher, et ce coût croît avec la taille du projet. La mesure de référence du jalon M15 relève un chargement complet du snapshot par requête.
 
-Deux contraintes de correction dominent :
+Garder le snapshot en mémoire résout ce coût, à deux conditions de correction :
 
-1. une promotion de snapshot doit devenir visible immédiatement pour les nouvelles requêtes ;
-2. le snapshot persisté doit rester la source de vérité, afin qu'un index mémoire puisse toujours être détruit et reconstruit.
+1. une promotion de snapshot devient visible immédiatement pour les nouvelles requêtes ;
+2. le snapshot persisté reste la source de vérité, et un index en mémoire peut toujours être détruit puis reconstruit.
+
+Une promotion peut venir d'une autre instance du magasin, par exemple dans un autre processus. Un même `snapshotId` peut aussi être republié avec un contenu différent.
+
+### Critères de décision
+
+1. Une requête ne lit jamais un snapshot périmé. Ce critère prime.
+2. Des requêtes répétées sur le même snapshot ne le chargent qu'une fois.
+3. Les résultats et le format sur disque ne changent pas.
+
+### Alternatives
+
+Écartées par la décision du 2026-07-26 :
+
+- **Charger le snapshot à chaque requête** — écarté : le coût se répète à l'identique sur un snapshot inchangé.
+- **S'en remettre à une invalidation explicite après chaque promotion** — écarté : elle ne voit pas une promotion faite par une autre instance.
+- **Reconnaître une vue par `(projectId, snapshotId)` seul** — écarté : une republication sous le même identifiant rendrait un contenu périmé.
+- **Persister les index** — écarté : ils deviendraient une seconde source de vérité.
 
 ## Decision
 
-MINOS construit une `SnapshotQueryView` immuable contenant :
+**Statut : acceptée (2026-07-26).** Origine : jalon M15 (étapes S7 et S8).
 
-```text
-SnapshotDescriptor
-CodeKnowledgeSnapshot
-InMemoryCodeKnowledgeStore indexé
-coût de construction
-```
+MINOS construit une vue de requête immuable du snapshot actif, `SnapshotReadView`. L'ancien contrat `SnapshotQueryView` est servi depuis cette vue ([ARCH-0056](ARCH-0056-ports-de-lecture-des-snapshots.md)). Une vue contient :
 
-`FileSymbolSnapshotStore` conserve un cache borné de ces vues dont l'identité logique est :
+- le descripteur du snapshot (`SnapshotDescriptor`) ;
+- le snapshot lui-même (`CodeKnowledgeSnapshot`) ;
+- le magasin en mémoire et ses index (`InMemoryCodeKnowledgeStore`) ;
+- son coût de construction.
 
-```text
-(projectId, snapshotId)
-```
-
-Le descriptor complet (nom du fichier, checksum, version et cardinalités) est également comparé avant un cache hit. Cela protège le cas historique où un même `snapshotId` peut être republié avec un contenu différent.
+`FileSymbolSnapshotStore` conserve un cache borné de ces vues. L'identité logique d'une vue est `(projectId, snapshotId)`. Avant de servir une vue du cache, le magasin compare aussi le descripteur complet : nom du fichier, somme de contrôle, version et cardinalités.
 
 ### Publication sûre
 
-Sur cache miss :
+Quand la vue demandée n'est pas en cache, elle n'est publiée que si le snapshot chargé est toujours actif :
 
-```text
-read active descriptor A
-        ↓
-load + verify snapshot A
-        ↓
-build indexes
-        ↓
-read active descriptor again
-        ↓
-A still active ? ── no ──> discard and retry
-        │
-       yes
-        ↓
-publish immutable query view
+```mermaid
+flowchart TB
+    read[Lire le descripteur actif A] --> load[Charger et vérifier le snapshot A]
+    load --> build[Construire les index]
+    build --> again[Relire le descripteur actif]
+    again --> check{A est toujours actif ?}
+    check -->|oui| publish[Publier la vue immuable]
+    check -->|non| discard[Écarter la vue et recommencer]
+    discard --> read
 ```
 
-Une invalidation explicite après une promotion effectuée par la même instance est utilisée pour l'hygiène mémoire, mais **la correction ne dépend pas de ce callback**. Une promotion effectuée par une autre instance est détectée par la relecture du pointeur actif.
+Une instance qui promeut un snapshot invalide sa propre vue pour libérer la mémoire, mais **la correction ne dépend pas de cet appel**. La relecture du pointeur actif détecte une promotion faite par une autre instance.
 
-### Indexes reconstruisibles
+### Index reconstructibles
 
-Le store mémoire reconstruit notamment :
+Le magasin en mémoire reconstruit notamment ces index :
 
-```text
-symbolId          -> Symbol
-normalizedName    -> List<Symbol>
-qualifiedName     -> List<Symbol>
-fileId            -> List<Symbol>
-resolvedSymbolId  -> List<Occurrence>
-sourceEntity      -> List<Relationship>
-targetEntity      -> List<Relationship>
-relationshipKind  -> List<Relationship>
-```
+| Clé | Valeur |
+|---|---|
+| `symbolId` | symbole |
+| `normalizedName` | symboles |
+| `qualifiedName` | symboles |
+| `fileId` | symboles |
+| `resolvedSymbolId` | occurrences |
+| `sourceEntity` | relations |
+| `targetEntity` | relations |
+| `relationshipKind` | relations |
 
-Les entités normalisées restent canoniques. Les indexes ne sont jamais persistés comme nouvelle source de vérité en M15.
+Les entités normalisées restent la référence. Les index se reconstruisent entièrement depuis `CodeKnowledgeSnapshot` et ne sont jamais persistés comme une nouvelle source de vérité.
+
+### Invariants
+
+- `(projectId, snapshotId)` est l'identité logique du cache.
+- Le descripteur actif est la preuve de la version réellement sélectionnée.
+- Une vue servie depuis le cache ne masque jamais une promotion.
+- Les résultats, tris, filtres et limites des contrats existants ne changent pas.
+
+Périmètre : vue de requête et index du cœur (`minos-engine`), cache de `FileSymbolSnapshotStore` (`minos-storage`). Hors périmètre : le port de lecture ([ARCH-0056](ARCH-0056-ports-de-lecture-des-snapshots.md)), le format persisté, les plafonds en octets et le budget de mémoire des vues ([DATA-0085](DATA-0085-port-de-connaissance-et-persistance-des-snapshots-vues-comptees.md)), la rétention des anciens snapshots.
 
 ## Do's and Don'ts
 
 ### Do
 
-- Identifier une vue en cache par `(projectId, snapshotId)` et comparer le descriptor complet avant un cache hit.
-- Relire le descriptor actif après construction et écarter la vue si le snapshot n’est plus actif.
-- Garder les indexes entièrement reconstruisibles depuis `CodeKnowledgeSnapshot`.
+- Comparer le descripteur complet avant de servir une vue du cache.
+- Relire le descripteur actif après la construction et écarter la vue si le snapshot n'est plus actif.
+- Garder tout nouvel index reconstructible depuis `CodeKnowledgeSnapshot`.
 
 ### Don't
 
-- Ne pas faire dépendre la correction du cache du callback d’invalidation.
-- Ne jamais laisser un cache hit masquer une promotion.
-- Ne pas persister les indexes comme nouvelle source de vérité.
+- Ne pas faire dépendre la correction du cache de l'appel d'invalidation.
+- Ne jamais laisser une vue du cache masquer une promotion.
+- Ne pas persister les index comme une nouvelle source de vérité.
 - Ne pas modifier les résultats, tris, filtres et limites des contrats existants.
 
 ## Consequences
 
-### Positives
+### Positive
 
-- les requêtes répétées sur le même snapshot réutilisent une seule désérialisation ;
-- les indexes sont construits une fois par vue et partagés entre CLI/API/MCP/NEXUS lorsqu'ils utilisent le même store ;
-- les promotions concurrentes ne publient pas de vue obsolète ;
-- la compatibilité du format disque S6 reste inchangée ;
-- le coût de construction et la cardinalité des indexes deviennent mesurables pour M16.
+- Les requêtes répétées sur le même snapshot réutilisent une seule désérialisation.
+- Les index sont construits une fois par vue et partagés entre la CLI, l'API, le MCP et NEXUS lorsqu'ils utilisent le même magasin.
+- Une promotion concurrente ne publie pas de vue obsolète.
+- La décision ne change pas le format sur disque.
+- Le coût de construction et la cardinalité des index sont mesurables.
 
-### Limites
+### Negative
 
-- le cache est borné en nombre d'entrées, pas encore en octets ; M16 doit mesurer la mémoire réelle avant d'adopter une politique plus fine ;
-- les recherches lexicales de type préfixe/contains peuvent encore parcourir la liste d'un projet lorsque les indexes exacts ne suffisent pas à préserver le ranking historique ;
-- aucune persistence des indexes secondaires n'est décidée ;
-- aucune politique automatique de rétention des anciens snapshots n'est ajoutée.
+- Chaque vue en cache occupe la mémoire du processus.
+- Une recherche par préfixe ou par fragment de nom peut encore parcourir tous les symboles d'un projet, quand les index exacts ne suffisent pas à préserver le classement existant.
+- Les index sont reconstruits à chaque nouveau processus, puisqu'ils ne sont pas persistés.
+- Aucune politique automatique ne supprime les anciens snapshots.
+
+### Risks
+
+- De gros snapshots peuvent épuiser la mémoire. Les plafonds et le budget de DATA-0085 réduisent ce risque ; un coût de construction devenu gênant au démarrage ferait réexaminer la persistance des index.
+
+### Réversibilité
+
+Le cache se retire sans migration : le snapshot persisté contient tout, et les requêtes reviennent à un chargement complet chacune. Persister les index demanderait en revanche un format versionné et une règle de cohérence avec le snapshot.
 
 ## Compliance and Enforcement
 
-- Test `FileSymbolSnapshotStoreCacheTest` (`minos-storage`, lancé par `mvnw verify`) — réutilisation de la vue, promotion externe visible sans invalidation explicite, republication d’un même `snapshotId` sans contenu périmé, construction unique en cas de cache miss concurrent.
-- Revue : toute évolution du cache garde l’identité `(projectId, snapshotId)`, la comparaison du descriptor et la relecture du pointeur actif.
+### Automated Enforcement
 
-## Invariants
+- `FileSymbolSnapshotStoreCacheTest` (`minos-storage`, lancé par `mvnw verify`) : réutilisation de la vue, promotion externe visible sans invalidation explicite, republication d'un même `snapshotId` sans contenu périmé, construction unique quand plusieurs requêtes demandent la même vue absente du cache.
 
-- `(projectId, snapshotId)` reste l'identité logique de cache ;
-- le descriptor actif est la preuve de la version réellement sélectionnée ;
-- un cache hit ne doit jamais masquer une promotion ;
-- les résultats, tris, filtres et limites des contrats existants restent inchangés ;
-- les indexes doivent être entièrement reconstruisibles depuis `CodeKnowledgeSnapshot`.
+### Manual Enforcement
 
-## Validation
+- Toute évolution du cache garde l'identité `(projectId, snapshotId)`, la comparaison du descripteur et la relecture du pointeur actif.
 
-Les tests M15-S7/S8 couvrent cache hit, promotion externe, republication du même identifiant logique, concurrence, indexes de fichier/usages/relations et construction directe depuis un snapshot.
+## References
 
-La qualification exacte et les mesures avant/après sont enregistrées dans la PR #62 et l'issue #55.
-
-## Écarts constatés
-
-Relevés le 2026-10-23 (audit des ADR) ; la décision ci-dessus reste celle en vigueur tant qu'un amendement ou une correction du code n'a pas tranché.
-
-- Le cache de vues est borné aussi en octets, alors que « Limites » le dit borné en nombre d’entrées seulement — preuve : `minos-storage/src/main/java/com/minos/storage/local/store/FileSymbolSnapshotStore.java:59-60`.
+- Jalon : [`M15_EXECUTION.md`](../../project/roadmap/M15_EXECUTION.md) (S7 et S8), [`M15_S1_BASELINE.md`](../../project/history/milestones/m15/M15_S1_BASELINE.md) (mesure de référence).
+- Vues : [`persistance-snapshots.md`](../diagrams/capacites/persistance-snapshots.md) ; arc42, [section 8](../arc42/08-concepts-transverses.md).
+- Décision archivée liée : [ADR 0047](../../project/history/adr/0047-snapshot-pagine-ou-mappe-et-table-de-chaines.md) (snapshot en mémoire et table de chaînes).
+- Mise en œuvre : [fiche DATA-0024](../../project/history/adr/mise-en-oeuvre/DATA-0024.md).

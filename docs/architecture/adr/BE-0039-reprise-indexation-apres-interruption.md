@@ -7,221 +7,232 @@ rules: false
 
 # Reprendre une indexation interrompue au lieu de tout réindexer
 
-Status: Accepted — implémenté au sprint 2 (2026-09-26), lots 1 à 5 et corrections de revue (commits fusionnés `bc78af20`, `be4cacda`, `dd48ee64`, `90ab9197`, `6ce0f128`, `536700d0`, `e7bfbeba`, `d98aa913`, `58253065`, `8b5bfae0` ; faits produit régénérés : `1919d136`).
-
-Complète [0006](DATA-0006-promouvoir-les-index-de-maniere-atomique.md) (promotion atomique), [0014](BE-0014-safe-incremental-indexing.md) (indexation incrémentale sûre), [0021](archive/0021-native-runtime-autonomous-indexing.md) et [0038](archive/0038-aggregate-worker-resource-containment.md) (rétention des répertoires de run).
-
 ## Context
 
-Aujourd'hui, une indexation qui s'arrête brutalement (reboot, `kill`, fermeture du terminal, coupure de courant, arrêt du conteneur) est intégralement perdue, même quand la quasi-totalité du travail coûteux avait abouti.
+Une indexation lance un ou plusieurs indexeurs, les *providers*, sur les parties d'un projet. Chaque exécution, un *run*, produit des artefacts SCIP, prépare un snapshot (*staging*), puis le rend actif (*promotion*). Le travail coûteux est celui des providers. Un redémarrage, un `kill`, un terminal fermé ou une coupure de courant peut arrêter le processus alors que presque tout ce travail a abouti.
 
-### Ce qui existe déjà et qui fonctionne
+Sans reprise, le run interrompu est perdu et l'indexation suivante recommence tout : un monorepo à plusieurs providers, arrêté au dernier module, repart de zéro.
 
-- **Bail projet inter-JVM** : `ProjectIndexLease` (`minos-storage/.../orchestration/ProjectIndexLease.java`) pose un verrou fichier sous `MINOS_HOME/index-state/locks/indexing/<projectId>.lock`. Le système d'exploitation le libère à la mort du processus : après une coupure, le projet n'est pas bloqué.
-- **Trace de run durable** : `IndexingRunExecutor` appelle `stateStore.saveRun(...)` après **chaque** provider terminé, ainsi qu'à l'entrée des phases `STAGING` et `PROMOTION`. `FileIndexStateStore` écrit ces propriétés de façon atomique et durable.
-- **Artefacts déterministes et durables** : `ProcessIndexerExecutor` (`minos-runtime-local`) écrit l'artefact final dans `runs/<runId>/<indexerId>[/scopes/module-<sha256-16>]/index.scip`, par `DurableAtomicFile.replace` (fsync du fichier, `ATOMIC_MOVE`, fsync du répertoire). Le chemin du scope est le SHA-256 tronqué de la racine relative : il est reproductible d'un run à l'autre. Ces fichiers **ne sont pas supprimés** en fin de run, ni en cas d'échec.
-- **Réconciliation des métadonnées** : `AuthoritativeProjectStateReconciler.recoverAbandonedRuns` récupère déjà le cas « la promotion a réussi mais le processus est mort avant d'écrire les métadonnées » : si le run était en phase `PROMOTION` et que son snapshot préparé est devenu l'actif, il est repassé en `SUCCEEDED`.
+Deux propriétés rendent une reprise possible. L'artefact de chaque provider est écrit durablement sous `MINOS_HOME/runs/<runId>/`, à un chemin reproductible. Le verrou d'indexation d'un projet est libéré par le système à la mort du processus. Le danger est de réutiliser un artefact qui ne correspond plus aux sources, donc de publier un index faux.
 
-### Ce qui manque
+### Critères de décision
 
-1. **Aucune reprise.** Tout run `RUNNING` retrouvé sous bail exclusif est considéré comme abandonné et finalisé en `FAILED`, sans jamais regarder les artefacts sur disque. `IndexingRunExecutor.execute` tire ensuite un `UUID.randomUUID()` neuf : rien ne relie la nouvelle tentative au répertoire de run précédent. Un monorepo à 7 providers × N modules, interrompu au dernier module, recommence tout.
-2. **Le point de reprise n'est pas identifiable.** `IndexingRun.IndexerExecution` ne porte que `(language, indexerId, finalArtifact)` : ni la racine relative du scope, ni la version du provider, ni la taille, ni l'empreinte de l'artefact, ni celle des sources. Impossible de décider si un artefact retrouvé est encore valable.
-3. **Les artefacts ne sont pas protégés.** `RunDirectoryRetention.prune` se déclenche au **début** de chaque exécution provider, ignore l'état des runs et supprime par âge (7 j), nombre (16 runs) ou volume (4 Gio). Elle peut donc effacer précisément le run que l'on voulait reprendre, avant même qu'on l'ait lu.
-4. **Les snapshots préparés orphelins ne sont jamais nettoyés.** Un `.snapshot-*.tmp` laissé par un crash dans `<storageRoot>/<projectId>/` n'est balayé par aucune rétention.
+1. Un index partiel ou périmé n'est jamais présenté comme complet. Ce critère prime : au moindre doute, l'indexation est complète.
+2. Après une coupure, seuls s'exécutent les providers qui n'ont pas produit d'artefact valide.
+3. La reprise est visible, et l'utilisateur peut la refuser ou l'exiger.
+4. Un run interrompu ne bloque jamais une nouvelle indexation.
 
-### Objectifs et non-objectifs
+### Alternatives
 
-**Objectifs.** Après n'importe quelle coupure, relancer l'indexation du projet ne réexécute que les providers et scopes qui n'avaient pas produit d'artefact valide, ou reprend directement à la mise en snapshot. La reprise est sûre par défaut : au moindre doute, on réindexe entièrement. La reprise est explicite et visible.
+Étudiées dans la conception du 2026-09-26 :
 
-**Non-objectifs.** Reprendre *à l'intérieur* d'un provider (les indexeurs SCIP ne savent pas repartir d'un fichier donné) ; reprendre sur une autre machine ou un autre `MINOS_HOME` ; reprendre une indexation distante (elle est de toute façon fermée aujourd'hui, cf. constat A1 de l'audit) ; garantir une reprise après suppression manuelle de `MINOS_HOME/runs`.
+- **Finaliser tout run abandonné en échec et réindexer** — écarté : le travail déjà abouti est perdu, et « le processus est mort » se confond avec « l'indexation a échoué ».
+- **Reprendre à l'intérieur d'un provider** — écarté : les indexeurs SCIP ne savent pas repartir d'un fichier donné.
+- **Ouvrir un nouveau run et y copier les artefacts** — écarté : rouvrir le même run évite de déplacer ou de copier des artefacts qui peuvent atteindre 512 Mio.
+
+Décision du propriétaire du 2026-10-21 (changement `hacher-l-arbre-source-une-fois-par-indexation`) :
+
+- **Comparer taille et date au lieu de hacher les sources en fin de run** — écarté : une modification qui conserve la taille et la date passerait inaperçue.
 
 ## Decision
 
-### 1. Un run devient reprenable, avec des points de contrôle par cible
+**Statut : acceptée (2026-09-26).** Origine : constat R1 de l'audit de septembre 2026.
 
-L'unité de reprise est la **cible d'exécution** déjà utilisée par l'orchestrateur : `IndexingExecutionTarget = (indexerId, projectRelativeRoot)`. Sa clé stable est
+Les paragraphes 1 à 7 et les lettres (a) à (l) sont cités par le code : ils gardent leur numéro.
 
-```
+### 1. Un run est reprenable, avec des points de contrôle par cible
+
+L'unité de reprise est la **cible d'exécution** de l'orchestrateur, `IndexingExecutionTarget = (indexerId, projectRelativeRoot)`. Sa clé stable est :
+
+```text
 targetKey = sha256(indexerId + "\u0000" + providerVersion + "\u0000" + portable(projectRelativeRoot))
 ```
 
-`IndexingRun.IndexerExecution` est étendu et devient le point de contrôle durable :
+Chaque cible terminée laisse un point de contrôle durable, porté par `IndexingRun.IndexerExecution` :
 
 | Champ | Rôle |
 |---|---|
-| `language`, `indexerId` | existants |
-| `projectRelativeRoot` | identifie le scope (aujourd'hui perdu) |
+| `language`, `indexerId` | identifient l'indexeur |
+| `projectRelativeRoot` | identifie la partie du projet indexée, le *scope* |
 | `providerVersion` | invalide la réutilisation après mise à jour d'un indexeur |
-| `finalArtifact` | existant |
-| `artifactBytes`, `artifactSha256` | vérification d'intégrité avant réutilisation |
+| `finalArtifact` | désigne l'artefact |
+| `artifactBytes`, `artifactSha256` | vérifient l'intégrité avant réutilisation |
 | `scopeFingerprint` | empreinte des sources du scope au moment de la production |
-| `mode` | FULL ou INCREMENTAL, plus la liste des fichiers ciblés en incrémental |
-| `completedAt` | âge du point de contrôle |
+| `mode` | `FULL` ou `INCREMENTAL`, avec la liste des fichiers ciblés en incrémental |
+| `completedAt` | donne l'âge du point de contrôle |
 
-`ProcessIndexerExecutor` calcule le SHA-256 de l'artefact au moment où il le promeut et l'écrit à côté (`index.scip.sha256`, écriture durable) ; l'orchestrateur le recopie dans le point de contrôle. Le coût est d'environ une seconde pour 512 Mio, négligeable devant une exécution d'indexeur.
-
-`scopeFingerprint` réutilise `ProjectFingerprintService` / `FileFingerprint` (module `incremental`), restreint au sous-arbre du scope : c'est ce qui garantit qu'on ne recycle pas l'artefact d'un code qui a changé pendant la coupure.
+- **(a) Tout ou rien.** Ces champs vivent dans un record optionnel, `IndexingRun.ExecutionCheckpoint`. Son absence signifie « jamais reprenable ». Un point de contrôle incomplet ou douteux n'est pas persisté, ou est abandonné à la lecture ; il n'est jamais cru en partie.
+- **(b) Empreinte de l'artefact.** `ProcessIndexerExecutor` calcule le SHA-256 de l'artefact quand il le promeut et l'écrit durablement à côté, dans `index.scip.sha256`. L'orchestrateur recalcule ce SHA-256 par une lecture bornée qui refuse les liens, et le compare au fichier compagnon s'il existe. Un désaccord n'échoue pas le run : il rend la cible non reprenable. Un compagnon impossible à écrire n'échoue pas le run non plus.
+- **(c) Empreinte du scope.** `scopeFingerprint` réutilise `ProjectFingerprintService` et `FileFingerprint`, restreints au sous-arbre du scope.
+  - Elle est capturée **avant** le lancement du provider, une fois par scope et par run : une modification pendant l'exécution invalide la reprise.
+  - Elle couvre aussi les fichiers de contrôle de la racine (`.gitignore`, `.minosignore`) et les descripteurs de build et d'outillage des répertoires ancêtres (`pom.xml`, fichiers de verrouillage, `tsconfig*.json`, `.npmrc`, `.mvn/**`), sous la politique d'ignore de la racine.
+  - Un scope qui traverse un lien symbolique est refusé. Au-delà de 100 000 fichiers ou de 2 Gio de sources, aucun point de contrôle n'est persisté.
+  - Pour le scope racine, l'orchestration peut fournir l'empreinte de référence qu'elle a capturée avant la découverte (`ReferenceFingerprint`), si elle vient du service qui sert aux points de contrôle. Sinon l'empreinte est recapturée. L'empreinte de fin de run reste un hachage complet.
+- **(i) Format persistant.** `runFormatVersion` vaut 1 pour un run écrit sans point de contrôle : il reste lisible, jamais reprenable. Une valeur absente ou invalide est traitée comme 1, sans bloquer `listRuns`. Le format courant vaut 2. À l'écriture, seules les 3 265 premières exécutions gardent leur point de contrôle, pour tenir sous la borne d'entrées du fichier de run. À la lecture, jusqu'à 10 000 exécutions restent lisibles.
 
 ### 2. Un état `INTERRUPTED` distinct de `FAILED`
 
-`IndexingRun.Status` gagne `INTERRUPTED`, et `ProjectIndexState` un champ `resumableRunId`.
+`IndexingRun.Status` comprend `INTERRUPTED`, et `ProjectIndexState` porte un champ `resumableRunId`.
 
 ```mermaid
 stateDiagram-v2
     [*] --> RUNNING
-    RUNNING --> SUCCEEDED: promotion + métadonnées
-    RUNNING --> FAILED: échec explicite d'un provider
-    RUNNING --> INTERRUPTED: run abandonné retrouvé<br/>avec ≥ 1 point de contrôle valide
-    RUNNING --> SUCCEEDED2: promotion déjà autoritaire<br/>(récupération existante)
-    INTERRUPTED --> RUNNING: reprise (même runId, attempt+1)
-    INTERRUPTED --> FAILED: points de contrôle invalides<br/>ou expirés
-    SUCCEEDED2: SUCCEEDED
+    RUNNING --> SUCCEEDED: promotion et métadonnées,<br/>ou promotion déjà effective
+    RUNNING --> FAILED: échec explicite d'un provider,<br/>ou run abandonné sans rien à reprendre
+    RUNNING --> INTERRUPTED: run abandonné retrouvé<br/>avec un point de contrôle ou un snapshot préparé
+    INTERRUPTED --> RUNNING: reprise, même runId, attempt + 1
+    INTERRUPTED --> FAILED: reprise refusée, annulée ou remplacée
 ```
 
-`AuthoritativeProjectStateReconciler.recoverAbandonedRuns` est modifié ainsi : la récupération « promotion déjà autoritaire » reste prioritaire et inchangée ; sinon, un run abandonné qui possède au moins un point de contrôle **ou** un `stagedSnapshotId` devient `INTERRUPTED` au lieu de `FAILED`. L'état projet reste `STALE` (ou `FAILED` s'il n'y a pas de snapshot actif) et porte en plus `resumableRunId`. Un `INTERRUPTED` est terminal du point de vue de la disponibilité : il ne bloque jamais un nouveau run, il ne fait qu'offrir une reprise.
+- `AuthoritativeProjectStateReconciler.recoverAbandonedRuns` traite un run abandonné dans cet ordre. Si le snapshot préparé est déjà l'actif, le run passe `SUCCEEDED`. Sinon, s'il possède au moins un point de contrôle **ou** un `stagedSnapshotId`, il passe `INTERRUPTED`. Sinon, il passe `FAILED`.
+- L'état du projet reste `STALE`, ou `FAILED` s'il n'a pas de snapshot actif, et porte en plus `resumableRunId`.
+- `INTERRUPTED` est terminal du point de vue de la disponibilité : il ne bloque jamais un nouveau run, il offre seulement une reprise.
+- Une `InterruptedException` pendant un provider suit la même règle : le run devient `INTERRUPTED` s'il existe un point de contrôle ou un snapshot préparé, `FAILED` sinon. Le marqueur, le run puis l'état du projet sont écrits dans cet ordre, et le drapeau d'interruption du thread est rétabli.
+- **(d) Une seule offre par projet.** Un nouveau run qui ne reprend pas, parce que la reprise est interdite (`NO_RESUME`), refusée ou annulée, remplace le run offert : celui-ci passe `FAILED` avec la mention « superseded » et perd son marqueur. La réparation « snapshot stable » du réconciliateur fait de même.
+- **Persistance.** Les backends en fichiers et PostgreSQL stockent, relisent et retirent `resumableRunId` de la même façon. PostgreSQL le garde dans la colonne `resumable_run_id` de `project_index_state` (schéma v5). La rétention des runs protège le run offert comme le dernier run. Un run interrompu avant cette version du schéma n'a pas d'offre : l'indexation suivante est complète.
 
 ### 3. La reprise réutilise le même `runId`
 
-Reprendre, c'est **rouvrir** le run interrompu : même `runId`, donc même répertoire `runs/<runId>/`, donc aucun déplacement ni copie d'artefacts de 512 Mio. Un compteur `attempt` est incrémenté et tracé dans le message du run.
+Reprendre, c'est **rouvrir** le run interrompu : même `runId`, donc même répertoire `runs/<runId>/`, sans déplacer d'artefact. Un compteur `attempt` est incrémenté et tracé dans le message du run.
 
-Sous le bail exclusif, `IndexingRunExecutor` demande d'abord un plan de reprise à un nouveau composant `IndexingResumePlanner` (module `minos-engine`, package `com.minos.orchestration`) :
+Sous le bail exclusif du projet, `IndexingRunExecutor` demande un plan à `IndexingResumePlanner` (`minos-engine`, package `com.minos.orchestration`) :
 
-1. charger le run `INTERRUPTED` désigné par `resumableRunId` (au plus un par projet) ;
+1. charger le run `INTERRUPTED` désigné par `resumableRunId`, un au plus par projet ;
 2. pour chaque cible du nouveau plan, chercher un point de contrôle de même `targetKey` ;
 3. le retenir seulement si **toutes** ces conditions sont vraies :
-   - l'artefact existe, est un fichier régulier non-symlink, sous `MINOS_HOME/runs/<runId>/`, de taille et de SHA-256 conformes au point de contrôle ;
-   - `providerVersion` et la sélection d'indexeur sont identiques à celles négociées maintenant ;
-   - le mode est identique (un artefact produit en incrémental ne sert pas un run FULL) ;
-   - l'empreinte du scope recalculée est égale à `scopeFingerprint` ;
-   - le point de contrôle a moins de `resumeTtl` (défaut 24 h, borné par la rétention des runs) ;
-4. toute cible qui n'est pas retenue est réexécutée normalement ; tout écart inattendu (artefact illisible, hash différent, empreinte incalculable) **annule la reprise entière** et bascule en run complet, avec la raison journalisée.
+   - l'artefact existe, c'est un fichier régulier et non un lien symbolique, il est sous `MINOS_HOME/runs/<runId>/`, et sa taille et son SHA-256 sont ceux du point de contrôle ;
+   - la version du provider et la sélection d'indexeur sont celles négociées maintenant ;
+   - le mode est identique : un artefact produit en incrémental ne sert pas un run `FULL` ;
+   - l'empreinte du scope recalculée égale `scopeFingerprint` ;
+   - le point de contrôle a moins de `resumeTtl` (24 h par défaut, borné par la rétention des runs) ;
+4. réexécuter normalement toute cible non retenue. Un écart inattendu, comme un artefact illisible, un SHA-256 différent ou une empreinte incalculable, **annule la reprise entière** : l'indexation est complète et la raison est journalisée.
 
-Les cibles retenues sont injectées telles quelles dans `context.artifacts` / `context.executions` sans lancer le provider. Les temporaires d'un provider interrompu (`index.partial.scip`) sont supprimés à l'ouverture de la reprise.
+Les cibles retenues entrent dans `context.artifacts` et `context.executions` sans lancer le provider. Les temporaires d'un provider interrompu (`index.partial.scip`) sont supprimés à l'ouverture de la reprise. Un échec explicite d'un provider pendant une tentative rouverte consomme les points de contrôle : le run passe `FAILED`.
+
+- **(h) Réutilisation déclarée par provider.** Un artefact n'est réutilisable que si son indexeur déclare `IndexerCapability.RESUMABLE_ARTIFACT`. Cette capacité est absente par défaut, et `ResumableArtifactPolicy` se fonde sur elle, jamais sur une liste d'identifiants. `scip-java` est le seul à la déclarer, au niveau `FULL` : l'empreinte couvre ses sources et ses descripteurs Maven. `scip-typescript`, `scip-python` et les providers polyglottes la déclarent `UNSUPPORTED`.
 
 ### 4. Reprendre aussi les phases de staging et de promotion
 
-- Coupure en phase `PROVIDER_EXECUTION` → on repart aux providers manquants.
-- Coupure en phase `STAGING` → tous les artefacts sont là, on ne relance aucun provider et on remet en scène le snapshot. Le `.tmp` orphelin correspondant est supprimé avant.
-- Coupure en phase `PROMOTION` → si le snapshot préparé est déjà l'actif, la récupération existante conclut `SUCCEEDED` ; sinon le run reprend directement à la promotion du `stagedSnapshotId` déjà connu.
-
-Une rétention des snapshots préparés orphelins est ajoutée à `SnapshotRetentionService` : un `.snapshot-*.tmp` plus vieux que 24 h et non référencé par un run `RUNNING`/`INTERRUPTED` est supprimé.
+- **Coupure en `PROVIDER_EXECUTION`** : la reprise repart aux providers manquants.
+- **Coupure en `STAGING`** : tous les artefacts sont là. Aucun provider n'est relancé et le snapshot est préparé de nouveau.
+- **Coupure en `PROMOTION`** : si le snapshot préparé est déjà l'actif, le run passe `SUCCEEDED`. Sinon, la reprise promeut directement le `stagedSnapshotId` connu, aux conditions de (g).
+- **(g) Conditions de la promotion directe.** Toutes les cibles du plan courant ont un point de contrôle valide, et leurs clés égalent celles des exécutions du run interrompu. Sinon le snapshot préparé est périmé : le run repasse par les providers manquants et la préparation. Un échec de cette promotion annule la reprise et déclenche un run complet.
+- **(e) Temporaires orphelins.** `SnapshotRetentionService` supprime les `.snapshot-*.tmp` et les `.active-*.tmp` de plus de 24 h. L'âge est vérifié et la suppression faite sous le même bail, `SnapshotProjectLease`. Aucun run ne référence ces fichiers : un snapshot préparé est publié sous son nom final avant d'être référencé.
 
 ### 5. La rétention ne détruit pas ce qu'on veut reprendre
 
-Un fichier marqueur `runs/<runId>/.resumable` (écrit par l'orchestrateur quand un run passe `INTERRUPTED`, supprimé quand il devient terminal) permet à `RunDirectoryRetention`, qui vit dans `minos-runtime-local` et ne connaît pas le modèle de run, de protéger ce répertoire :
+Un fichier marqueur, `runs/<runId>/.resumable`, retient le répertoire d'un run. Il permet à `RunDirectoryRetention` (`minos-runtime-local`), qui ne connaît pas le modèle de run, de protéger ce répertoire.
 
-- les runs marqués sont supprimés **en dernier**, après tous les autres ;
-- ils ne sont supprimés que si le budget l'exige encore, ou s'ils dépassent `resumeTtl` ;
-- le run en cours reste protégé comme aujourd'hui (`protectedRunRoot`).
+- **(k) Vie du marqueur.** Il est posé avant le premier provider d'un run neuf : une indexation lancée par un autre processus ne peut pas effacer ses artefacts. Il est retiré à la fin du run, quel qu'en soit le résultat, sauf si le run est offert à la reprise.
+- **Durée de vie.** `RunDirectoryRetention.Policy.lifetime` la fixe à un seul endroit : `maxAge` (7 jours) pour un run ordinaire, `max(maxAge, resumeTtl)` pour un run marqué. Elle se mesure depuis la plus récente de deux dates, celle du marqueur et celle de la dernière écriture. Au-delà, même un run marqué est supprimé.
+- **Budget.** La rétention garde au plus 16 runs et 4 Gio. Les runs marqués sont supprimés **en dernier**, et seulement si le budget l'exige encore. Un parcours tronqué de `runs/` ne justifie pas la suppression d'un run marqué. Le run en cours reste protégé (`protectedRunRoot`).
+- **Horloge.** Une date dans le futur est ramenée à l'instant présent par la première passe de rétention qui la voit.
+- **(f) Durée de 24 h.** `IndexingResumePlanner.DEFAULT_RESUME_TTL`, `RunDirectoryRetention.DEFAULT_RESUME_TTL` et `SnapshotRetentionService.DEFAULT_ORPHAN_MAX_AGE` sont trois constantes distinctes, dans trois modules. Elles restent alignées à la main.
 
-La reprise ne dépend pas de ce marqueur pour sa correction : si le répertoire a disparu, la vérification de l'étape 3 échoue et on réindexe complètement.
+La reprise ne dépend pas du marqueur pour être correcte : si le répertoire a disparu, la vérification du § 3 échoue et l'indexation est complète.
 
 ### 6. La reprise est visible et pilotable
 
-- `minos index` reprend par défaut ; `--no-resume` force un run complet ; `--resume-only` échoue si aucune reprise n'est possible (utile en CI).
-- La sortie texte et JSON indique `resumed: 5/8 cibles réutilisées, 3 réexécutées` et la raison quand la reprise est refusée.
-- `minos_index_status` et `minos doctor` exposent `resumableRunId`, l'âge du point de contrôle et le nombre de cibles réutilisables.
-- Aucun chemin absolu n'est exposé dans ces messages (`PublicErrorMessages`).
+- `minos index` reprend par défaut. `--no-resume` force un run complet. `--resume-only` échoue sans créer de run si aucune reprise n'est possible, ce qui sert en CI.
+- La sortie de `minos index` indique le nombre de cibles réutilisées et réexécutées, et la raison d'une reprise refusée. En texte : `resumed: attempt 2, 5/8 targets reused, 3 re-executed`, `resumed: refused (<raison>), 8 re-executed` ou `resumed: none`. En JSON : l'objet `resumed` (`attempt`, `reusedTargets`, `reexecutedTargets`, `refusalReason`).
+- `minos_index_status`, `minos index-status` et `minos doctor` exposent `resumableRunId`, l'âge du point de contrôle et le nombre de cibles réutilisables. `doctor` liste tous les projets qui offrent une reprise (section `resumableRuns`, absente si aucun n'en offre), sans changer son verdict.
+- Aucun chemin absolu n'apparaît dans ces messages (`PublicErrorMessages`).
+- **(j) Drapeaux.** `--no-resume` implique `--force-full` : un projet inchangé est réindexé au lieu de répondre `NO_CHANGES`. `--dry-run` n'exécute rien et n'a pas de politique de reprise : `--dry-run --no-resume` et `--dry-run --resume-only` sont refusés avec le code 2. Le run reprenable se lit avec `minos index-status`.
 
 ### 7. Sécurité et intégrité
 
-Les artefacts réutilisés viennent de `MINOS_HOME`, pas d'une entrée non fiable, mais la reprise les traite quand même comme des données à valider : chemin confiné sous `runs/<runId>/` (résolution canonique, refus des liens symboliques), taille bornée par `IndexArtifactLimits.MAX_SCIP_ARTIFACT_BYTES`, SHA-256 vérifié avant ingestion. Le principe reste **fail-closed** : en cas de doute, réindexation complète, jamais un index partiel présenté comme complet.
+Les artefacts réutilisés viennent de `MINOS_HOME`, mais la reprise les valide comme des données non sûres : chemin canonique confiné sous `runs/<runId>/`, liens symboliques refusés, taille bornée par `IndexArtifactLimits.MAX_SCIP_ARTIFACT_BYTES`, SHA-256 vérifié avant ingestion. Chaque artefact réutilisé est revérifié juste avant la préparation du snapshot, même quand toutes les cibles sont réutilisées. Le principe est **fail-closed** : en cas de doute, réindexation complète, jamais un index partiel présenté comme complet.
+
+### Verrous d'un projet (l)
+
+Tout code qui prend plusieurs verrous d'un même projet suit un seul ordre :
+
+| Rang | Verrou | Pris par |
+|---|---|---|
+| 1 | bail de cycle de vie `ProjectIndexLease` (`IndexStateStore.acquireProjectLease`) | l'indexation, pendant toute sa durée |
+| 2 | verrou de rétention `retention-locks/<projet>.lock` | la seule rétention, toujours sous le rang 1 |
+| 3 | bail de mutation `SnapshotProjectLease` (`MINOS_HOME/.project-mutation-leases/<projet>.lock`) | la publication et la promotion des snapshots structurels et des empreintes, leur compaction, le store sémantique |
+| 4 | verrou de synchronisation sémantique | la synchronisation sémantique, toujours sous le rang 3 |
+| 5 | moniteurs en mémoire | en dernier : aucun autre verrou n'est pris ensuite |
+
+- Un verrou de rang inférieur ne se prend jamais en tenant un verrou de rang supérieur. Un bail de mutation n'est pas réentrant : le thread qui le tient ne le reprend pas.
+- **Une lecture d'état ne prend ni le rang 1 ni le rang 2, et n'écrit pas.** `minos_index_status` répond avec le dernier état publié par le run, `INDEXING` tant que le run n'a pas publié sa fin. Le snapshot actif rapporté est toujours celui qui fait autorité.
+- La réparation d'un état en retard appartient aux écritures, sous le rang 1. `IndexingLifecycleService.recoverProjectState` est une mutation et porte ce nom.
+- La rétention s'exécute sous le rang 1 parce que son unique appelant le tient ; elle ne le prend pas elle-même.
+
+Périmètre : orchestration de l'indexation (`minos-engine`), répertoires de run (`minos-runtime-local`), état et snapshots (`minos-storage`), surfaces CLI et MCP. Hors périmètre : la reprise sur une autre machine ou un autre `MINOS_HOME`, la reprise d'une indexation distante, et la garantie d'une reprise après suppression manuelle de `MINOS_HOME/runs`.
 
 ## Do's and Don'ts
 
 ### Do
 
-- Prendre comme unité de reprise la cible d'exécution `(indexerId, projectRelativeRoot)`, avec un point de contrôle durable par cible.
-- Distinguer l'état `INTERRUPTED` de `FAILED`.
-- Reprendre en rouvrant le run interrompu, sous le même `runId`.
-- Ne réutiliser un artefact que si tout concorde : fichier régulier confiné sous `runs/<runId>/`, taille et SHA-256, version du provider, mode, empreinte du scope et âge inférieur à `resumeTtl`.
-- Annuler toute la reprise et basculer en run complet, raison journalisée, au moindre écart inattendu.
+- Écrire un point de contrôle complet par cible terminée, ou n'en écrire aucun.
+- Rouvrir le run interrompu sous le même `runId`, en incrémentant `attempt`.
+- Ajouter toute nouvelle condition de réutilisation à celles du § 3 : elle s'additionne et ne remplace rien.
+- Journaliser la raison de tout refus de reprise et basculer en run complet.
+- Changer ensemble les trois constantes de 24 h.
+- Suivre l'ordre des verrous (l), et tester un nouvel `IndexStateStore` par le contrat commun.
 
 ### Don't
 
 - Ne pas présenter un index partiel comme complet.
-- Ne pas exposer de chemin absolu dans les messages de reprise.
+- Ne pas exposer de chemin absolu dans un message de reprise.
 - Ne pas laisser un run `INTERRUPTED` bloquer un nouveau run.
-- Ne pas réutiliser pour un run FULL un artefact produit en incrémental.
+- Ne pas réutiliser pour un run `FULL` un artefact produit en incrémental.
+- Ne pas déclarer `RESUMABLE_ARTIFACT` pour un indexeur dont l'artefact dépend d'un état que l'empreinte ne couvre pas.
+- Ne pas prendre de bail ni écrire depuis une lecture d'état.
 
 ## Consequences
 
-### Positives
+### Positive
 
-- une coupure coûte au pire le provider en cours, plus la mise en snapshot ;
-- le cas le plus fréquent (machine qui redort, terminal fermé) devient invisible pour l'utilisateur ;
-- les métadonnées de run gagnent le scope et l'empreinte des artefacts, ce qui sert aussi au diagnostic et à l'indexation incrémentale ;
-- `INTERRUPTED` distingue enfin « le processus est mort » de « l'indexation a échoué », ce que l'état actuel confond.
+- Avec un provider dont l'artefact est réutilisable, une coupure coûte au pire le provider en cours et la préparation du snapshot.
+- Une machine qui redémarre ou un terminal fermé devient transparent pour l'utilisateur.
+- `INTERRUPTED` distingue « le processus est mort » de « l'indexation a échoué ».
+- Le scope et l'empreinte des artefacts, gardés avec le run, servent aussi au diagnostic et à l'indexation incrémentale.
 
-### Coûts et risques
+### Negative
 
-| Risque | Atténuation |
-|---|---|
-| Réutiliser un artefact périmé et publier un index faux | Empreinte du scope + SHA-256 + version du provider + TTL ; fail-closed |
-| Occupation disque des runs interrompus | TTL de 24 h, budget de rétention inchangé (16 runs / 4 Gio / 7 j) |
-| Provider non déterministe dont l'artefact dépend d'un état externe | La réutilisation est un choix par provider : `IndexerCapability.RESUMABLE_ARTIFACT`, absente par défaut pour un indexeur non qualifié |
-| Format de run persistant modifié | Champ `runFormatVersion` ; un run écrit par une version antérieure est lisible mais jamais reprenable |
-| Coût du SHA-256 et de l'empreinte de scope | ~1 s/512 Mio, et l'empreinte de scope est déjà calculée par le planificateur incrémental |
+- Les cibles d'un indexeur sans `RESUMABLE_ARTIFACT` sont toujours réexécutées.
+- Entre 24 h et 7 jours, un répertoire marqué ne sert plus qu'au diagnostic et occupe le budget de volume. C'est le prix d'un marqueur qui ne raccourcit jamais la vie d'un run.
+- Chaque artefact est haché : environ une seconde pour 512 Mio.
+- Un run écrit au format 1 n'est jamais reprenable.
+
+### Risks
+
+- **Réutiliser un artefact périmé et publier un index faux.** L'empreinte du scope, le SHA-256, la version du provider et la durée de 24 h le préviennent, et tout doute mène au run complet.
+- **Artefact dépendant d'un état externe.** Pour `scip-java`, une dépendance SNAPSHOT remplacée aux mêmes coordonnées échappe à l'empreinte. Ce cas est accepté.
+- **Constantes de 24 h désalignées.** Chacune est affirmée par un test local, mais aucun mécanisme ne les relie.
+
+### Réversibilité
+
+`--no-resume` désactive la reprise pour une exécution. La désactiver partout revient à traiter tout run interrompu en échec : aucune donnée n'est à restaurer, et le coût est une indexation complète. Les points de contrôle déjà écrits et la colonne PostgreSQL resteraient sans usage.
 
 ## Compliance and Enforcement
 
-- Portée JaCoCo `resume-orchestration` de `scripts/quality/check-jacoco.py` (job `verify`) — couverture de `IndexingResumePlanner`, `AuthoritativeProjectStateReconciler` et `IndexingRunExecutor`.
-- Tests `IndexingResumePlannerTest`, `IndexingResumeTest`, `IndexingInterruptionTest` (`minos-engine`) et `ResumeAfterHardKillIntegrationTest` (`minos-bootstrap`) — conditions de réutilisation, état `INTERRUPTED`, reprise après arrêt brutal d'une JVM.
-- Revue : toute nouvelle condition de reprise échoue vers le run complet, jamais vers un index partiel.
+### Automated Enforcement
 
-## Plan d'implémentation
+Les tests se lancent par `./mvnw verify`.
 
-**Lot 1 — modèle et points de contrôle** (pré-requis, sans changement de comportement)
-`IndexingRun.IndexerExecution` étendu, `runFormatVersion`, lecture/écriture dans `FileIndexStateStore`, `index.scip.sha256` écrit par `ProcessIndexerExecutor`, empreinte de scope calculée par `IndexingRunExecutor`. Tests : aller-retour de persistance, compatibilité ascendante des runs existants.
+- `IndexingResumePlannerTest`, `IndexingResumeTest`, `InterruptedRunRecoveryTest` et `IndexingInterruptionTest` (`minos-engine`) : conditions de réutilisation, état `INTERRUPTED`, interruption d'un provider.
+- `ResumeAfterHardKillIntegrationTest` (`minos-bootstrap`) : une JVM fille tuée en cours d'indexation, puis reprise dans une nouvelle JVM.
+- `IndexStateStoreContract` (contrat de test de `minos-engine`), exécuté par `FileIndexStateStoreContractTest` et `PostgresIndexStateStoreContractTest` (`minos-storage`) : l'offre de reprise se garantit de la même façon dans les deux backends.
+- `RunDirectoryRetentionTest` (`minos-runtime-local`) et `SnapshotRetentionOrphanTest` (`minos-storage`) : runs marqués et temporaires orphelins.
+- `ScipResumableArtifactCapabilityTest` (`minos-provider-scip`) : providers qui déclarent `RESUMABLE_ARTIFACT`.
+- `NoResumeIndexingTest` et `IndexCommandResumeFlagsTest` (`minos-cli`) : drapeaux de reprise.
+- `ProjectInspectionServiceResumableRunTest` (`minos-application`), `MinosCliRunnerResumeStatusTest` et `DoctorCommandResumableRunsTest` (`minos-cli`) : offre de reprise lue sans écriture ni bail, et rendue par `index-status` et `doctor`.
+- `ProjectStatusReadIsLeaseFreeTest` (`minos-bootstrap`) et `LocalStorageRetentionPreparedSnapshotTest` (`minos-storage`) : lecture d'état sans bail, ordre des verrous.
+- Portée `resume-orchestration` de `scripts/quality/check-jacoco.py` (job `verify`) : au moins 75 % des lignes et 55 % des branches de `IndexingResumePlanner`, `AuthoritativeProjectStateReconciler`, `IndexingRunExecutor` et `IndexingRunResumption`.
 
-**Lot 2 — état `INTERRUPTED` et exposition**
-`IndexingRun.Status.INTERRUPTED`, `ProjectIndexState.resumableRunId`, modification de `recoverAbandonedRuns`, marqueur `.resumable`, rendu CLI/MCP/API. Tests : run abandonné avec et sans point de contrôle, priorité de la récupération « promotion autoritaire ».
+### Manual Enforcement
 
-**Lot 3 — reprise des providers**
-`IndexingResumePlanner`, câblage dans `IndexingRunExecutor`, drapeaux CLI. Tests : exécuteur qui échoue après N cibles puis reprise ; artefact tronqué ; fichier modifié dans un seul scope ; version de provider changée ; répertoire de run supprimé ; TTL dépassé.
+- Toute nouvelle condition de reprise échoue vers le run complet, jamais vers un index partiel.
+- Tout nouveau code qui prend deux verrous d'un projet respecte l'ordre (l).
 
-**Lot 4 — reprise du staging et de la promotion, nettoyage**
-Reprise par phase, rétention des `.tmp` orphelins, protection dans `RunDirectoryRetention`. Tests : coupure simulée entre stage et promote, et après promote.
+## References
 
-**Lot 5 — validation de bout en bout**
-Test d'intégration qui lance une indexation dans une JVM fille, la tue par `Process.destroyForcibly()` au milieu, relance dans une nouvelle JVM et vérifie que les providers déjà terminés ne sont pas réexécutés et que l'index final est identique, octet pour octet, à celui d'un run complet. Une variante Windows couvre l'absence de fsync de répertoire.
-
-**Couverture.** Ajouter au gate `scripts/quality/check-jacoco.py` un scope `resume-orchestration` (`IndexingResumePlanner`, `AuthoritativeProjectStateReconciler`, `IndexingRunExecutor`) avec un seuil d'au moins 75 % de lignes et 55 % de branches, au niveau du scope `critical-orchestration` existant.
-
-## Écarts d'implémentation
-
-Consignés à la livraison (sprint 2, revue `verif-qualite` rondes 0 à 4). Chaque écart a été arbitré par l'orchestrateur ; la conception ci-dessus reste la référence, ces points précisent comment elle est réalisée.
-
-- **(a) Point de contrôle imbriqué.** Les champs du tableau §1 sont portés par un record optionnel `IndexingRun.ExecutionCheckpoint` sur `IndexerExecution`, plutôt qu'à plat : l'absence exprime « jamais reprenable » (run au format antérieur, ou point de contrôle *withheld* — non persisté — au moindre doute), et la validation est tout-ou-rien.
-- **(b) SHA-256 recalculé par l'orchestrateur.** `ProcessIndexerExecutor` écrit bien `index.scip.sha256`, mais l'orchestrateur ne le recopie pas : il recalcule le SHA-256 de l'artefact (lecture bornée, liens refusés) et **vérifie** le compagnon s'il existe. Un désaccord ne fait pas échouer le run, il empêche seulement le point de contrôle (cible non reprenable). Un compagnon inscriptible n'est pas non plus une condition de succès du run.
-- **(c) Empreinte de scope.** Capturée **avant** le lancement du provider (une fois par scope, mémoïsée dans le run), pour qu'une modification pendant l'exécution invalide la reprise ; élargie au-delà du sous-arbre du scope aux fichiers de contrôle racine (`.gitignore`, `.minosignore`) et aux descripteurs de build et d'outillage des répertoires ancêtres (`pom.xml`, lockfiles, `tsconfig*.json`, `.npmrc`, `.mvn/**`), sous la politique d'ignore de la racine. Un scope traversant un lien symbolique est refusé. Au-delà du budget de sources (100 000 fichiers / 2 Gio), aucun point de contrôle n'est persisté.
-- **(d) Supersession.** Tout nouveau run qui ne reprend pas (politique `NO_RESUME`, reprise refusée ou annulée) supplante explicitement le run `INTERRUPTED` offert : celui-ci devient `FAILED` (« superseded ») et son marqueur est retiré, de sorte qu'un projet n'offre jamais plus d'un run à la reprise. `--no-resume` est exactement cette supersession ; `--resume-only` échoue sans créer de run.
-- **(e) Snapshots préparés orphelins.** Les `.snapshot-*.tmp` sont des temporaires de publication à nom unique, jamais référencés par un run (le snapshot préparé est publié sous son nom final avant d'être référencé) ; ils sont balayés par `SnapshotRetentionService` après 24 h, sous `SnapshotProjectLease` (âge vérifié et suppression sous le même bail), et non « avant la remise en scène » comme l'énonce §4. Depuis le 2026-10-08 (MINOS-AUD-H13), les `.active-*.tmp` plus vieux que 24 h sont balayés par la même règle : la promotion écrit puis renomme son temporaire de pointeur sous ce même bail, un temporaire ancien ne peut donc être que le reste d'une promotion interrompue.
-- **(f) Deux constantes de 24 h.** `IndexingResumePlanner.DEFAULT_RESUME_TTL` (`minos-engine`) et `RunDirectoryRetention.DEFAULT_RESUME_TTL` (`minos-runtime-local`) vivent dans deux modules sans dépendance commune ; elles doivent rester alignées à la main (`SnapshotRetentionService.DEFAULT_ORPHAN_MAX_AGE` suit la même valeur).
-- **(g) Reprise en phase `PROMOTION`.** La promotion directe du `stagedSnapshotId` connu n'a lieu que si **toutes** les cibles du plan courant possèdent un point de contrôle valide ; sinon le snapshot préparé est considéré périmé et le run repasse par les providers manquants et la mise en scène (fail-closed). Un échec de cette promotion annule la reprise et déclenche un run complet.
-- **(h) `IndexerCapability.RESUMABLE_ARTIFACT`.** Déclarée pour `scip-java` seul (profil `FULL`, justifié dans le catalogue : sources et descripteurs Maven couverts par l'empreinte, seul un SNAPSHOT de dépendance remplacé à coordonnées identiques y échappe) ; `scip-typescript`, `scip-python` et les providers polyglottes M24 la déclarent `UNSUPPORTED`. `ResumableArtifactPolicy` dérive de cette capacité, jamais d'une liste d'identifiants.
-- **(i) Format de run.** `runFormatVersion` vaut 1 (antérieur, jamais reprenable, valeur absente ou invalide dégradée à 1 sans bloquer `listRuns`) ou 2 (courant). À l'écriture, seules les 3 265 premières exécutions conservent leur point de contrôle pour rester sous la borne d'entrées du fichier de run ; à la lecture, jusqu'à 10 000 exécutions restent lisibles. Un point de contrôle incomplet ou invalide est abandonné à la lecture, jamais partiellement cru.
-- **(j) `--no-resume` est un run complet, `--dry-run` n'a pas de politique de reprise.** Conformément à §6, `--no-resume` implique `--force-full` : sur un projet déjà indexé et inchangé il n'est plus répondu `NO_CHANGES` (constat Q20 : le drapeau ne pilotait que la politique de reprise, le mode restant commandé par `--force-full`). `--dry-run` n'exécute rien : `--dry-run --no-resume` et `--dry-run --resume-only` sont refusés (code 2) au lieu d'ignorer silencieusement le drapeau ; le run reprenable se lit avec `minos index-status`.
-
-- **(k) Marqueur « répertoire retenu » et durée de vie (lot Fiabilité 1, R4, R5, R7).** Le marqueur `.resumable` de §5 ne dit plus seulement « run interrompu offert » : il retient le répertoire d'un run, posé avant le premier provider d'un run neuf (une seconde indexation, d'un autre processus, ne peut plus effacer ses artefacts) et retiré à la fin du run quel qu'en soit le résultat, sauf interruption offerte. Sa durée de vie est écrite une seule fois, `RunDirectoryRetention.Policy.lifetime` : `maxAge` (7 j) pour un run ordinaire, `max(maxAge, resumeTtl)` pour un run marqué, mesurée depuis la plus récente du marqueur et de la dernière écriture ; un run marqué ne vit donc jamais moins qu'un run ordinaire (§5 l'écrivait `resumeTtl` seul : 24 h, soit sept fois moins), et c'est la borne supérieure après laquelle même un run marqué est supprimé. Un parcours tronqué de `runs/` ne justifie plus de supprimer un run marqué ; le budget de nombre et de volume s'applique toujours aux runs marqués, supprimés en dernier. La promotion directe de §4 et de l'écart (g) exige en plus l'égalité des clés de cible (celles du plan courant et celles des exécutions du run interrompu) : sinon le snapshot préparé est re-préparé. La réparation « snapshot stable » du réconciliateur supplante le run offert et lève son marqueur, comme les autres chemins. Conséquence assumée : le planificateur refuse un point de contrôle de plus de 24 h (`resumeTtl`) alors que le répertoire marqué vit jusqu'à 7 j ; entre les deux, les artefacts ne servent plus qu'au diagnostic et occupent le budget de volume (4 Gio), ce qui est le prix d'un marqueur qui ne raccourcit jamais la vie. Une date dans le futur (saut d'horloge) est re-datée à now par la première passe de rétention qui la voit, pour que la borne tienne.
-- **(l) Régime de verrous d'un projet (lot Fiabilité 2, P1, Q3, Q4).** Un seul ordre de prise, à respecter par tout code qui prend plusieurs verrous d'un même projet : (1) le **bail de cycle de vie** `ProjectIndexLease` (`IndexStateStore.acquireProjectLease`, tenu pendant toute l'indexation), (2) le verrou de rétention `retention-locks/<projet>.lock`, pris par la seule rétention et toujours sous (1), (3) le **bail de mutation de snapshot** `SnapshotProjectLease` (`MINOS_HOME/.project-mutation-leases/<projet>.lock`, pris par la publication et la promotion des snapshots structurels **et des empreintes**, par la compaction des deux et par le store sémantique), (4) le verrou de synchronisation sémantique, toujours sous (3), (5) les moniteurs en mémoire, feuilles. On ne prend jamais un verrou de rang inférieur en tenant un verrou de rang supérieur, et un bail de mutation n'est jamais repris par son propre thread (il n'est pas réentrant). **Une lecture d'état ne prend ni (1) ni (2) et n'écrit pas** : `minos_index_status` répond avec le dernier état publié par le run (`INDEXING` tant que le run n'a pas publié sa fin), le snapshot actif rapporté étant toujours l'autoritaire ; la réparation d'un état en retard reste aux écritures, sous (1). `IndexingLifecycleService.recoverProjectState` (ancien `projectState`) est une mutation nommée comme telle. La rétention s'exécute sous (1) parce que son unique appelant le tient ; elle ne le prend pas elle-même, Q4 (un snapshot préparé supprimé avant sa promotion) n'étant pas reproductible sous la politique de production. L'inventaire complet, le graphe de prise et les preuves sont dans `docs/project/audits/archive/2026-09/FIAB-SUIVI.md` § 8.
-
-Autres précisions : une `InterruptedException` pendant un provider produit un run `INTERRUPTED` (marqueur, run, puis état projet) si au moins un point de contrôle ou un snapshot préparé existe, sinon `FAILED`, et le drapeau d'interruption est rejoué ; un échec explicite d'un provider pendant une tentative rouverte consomme les points de contrôle (le run devient `FAILED`), ce que l'aide de `minos index` documente ; chaque artefact réutilisé est revérifié (lien refusé, chemin canonique confiné sous `runs/<runId>/`, taille, SHA-256) juste avant la mise en scène, y compris quand toutes les cibles sont réutilisées.
-
-## Mise en œuvre — empreinte du scope racine (2026-10-21)
-
-Changement `hacher-l-arbre-source-une-fois-par-indexation` (AUD-PERF-04) : l'empreinte du scope racine d'un point de contrôle peut être fournie par l'orchestration (`ReferenceFingerprint`, empreinte de référence capturée avant la découverte) quand le service qui l'a produite capture comme celui des points de contrôle ; sinon elle est recapturée. La valeur persistée et la vérification de reprise sont inchangées. Le raccourci taille / date pour l'empreinte de fin de run est écarté (décision du propriétaire du 2026-10-21).
-
-## Mise en œuvre — offre de reprise persistée par les deux backends (2026-10-26)
-
-Changement `persister-la-reprise-dans-postgresql` (MINOS-AUD-E01). Le backend PostgreSQL stocke `resumableRunId` dans la colonne `resumable_run_id` de `project_index_state`, ajoutée par la migration de schéma v5. Il la relit et la retire comme le backend fichier. Sa rétention protège le run offert à la reprise comme le dernier run (§ 2).
-
-Le contrat `IndexStateStoreContract`, une interface de test du test-jar de `minos-engine`, fixe ces garanties pour tout `IndexStateStore`. `FileIndexStateStoreContractTest` et `PostgresIndexStateStoreContractTest` l'exécutent.
-
-Un run interrompu avant la migration n'a pas d'offre : l'indexation suivante est complète.
-
-## Écarts constatés
-
-Relevés le 2026-10-23 (audit des ADR) ; la décision ci-dessus reste celle en vigueur tant qu'un amendement ou une correction du code n'a pas tranché.
-
-- L'écart (f) dit les deux constantes de 24 h logées dans deux modules sans dépendance commune ; au HEAD, `IndexingResumePlanner` vit dans `minos-engine`, dont `minos-runtime-local` dépend ; les deux constantes restent distinctes et package-private — preuve : `minos-runtime-local/pom.xml:25` ; `minos-engine/src/main/java/com/minos/orchestration/IndexingResumePlanner.java:36` ; `minos-runtime-local/src/main/java/com/minos/runtime/local/workspace/RunDirectoryRetention.java:54`.
+- Changements OpenSpec : `hacher-l-arbre-source-une-fois-par-indexation` (§ 1, lettre c), `persister-la-reprise-dans-postgresql` (§ 2).
+- Vues : [section 6](../arc42/06-vue-execution.md) ; [persistance des snapshots](../diagrams/capacites/persistance-snapshots.md).
+- Audit : [`AUDIT-2026-09.md`](../../project/audits/archive/2026-09/AUDIT-2026-09.md) (constats R1, R4, R5, R7, Q3, Q4, Q20) ; inventaire des verrous et preuves : [`FIAB-SUIVI.md`](../../project/audits/archive/2026-09/FIAB-SUIVI.md), § 8.
+- Mise en œuvre, plan par lots et écarts arbitrés dans leur texte d'origine : [fiche BE-0039](../../project/history/adr/mise-en-oeuvre/BE-0039.md).
+- Décisions complétées : [DATA-0006](DATA-0006-promouvoir-les-index-de-maniere-atomique.md) (promotion atomique), [BE-0014](BE-0014-safe-incremental-indexing.md) (indexation incrémentale), et, archivées, [ADR 0021](../../project/history/adr/0021-native-runtime-autonomous-indexing.md) et [ADR 0038](../../project/history/adr/0038-aggregate-worker-resource-containment.md) (rétention des répertoires de run).

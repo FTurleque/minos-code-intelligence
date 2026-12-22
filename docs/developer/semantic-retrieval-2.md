@@ -40,7 +40,7 @@ localhost
 ::1
 ```
 
-À cette liste s'ajoute le service géré `minos-ollama`, **joint seulement depuis le runtime Docker** (`MINOS_RUNTIME_LOCATION=docker`) : hors Docker, le provider est construit (un `MINOS_HOME` écrit pour Docker reste ouvrable) mais `embed` échoue avant toute résolution de nom et la limite `OLLAMA_MANAGED_SERVICE_UNREACHABLE_OUTSIDE_DOCKER` est déclarée (ADR 0031, « Mise en œuvre »).
+À cette liste s'ajoute le service géré `minos-ollama`, **joint seulement depuis le runtime Docker** (`MINOS_RUNTIME_LOCATION=docker`) : hors Docker, le provider est construit (un `MINOS_HOME` écrit pour Docker reste ouvrable) mais `embed` échoue avant toute résolution de nom et la limite `OLLAMA_MANAGED_SERVICE_UNREACHABLE_OUTSIDE_DOCKER` est déclarée (BE-0031, point 2).
 
 Les redirects HTTP sont désactivés. Un endpoint distant est une erreur de configuration. M23 ne fournit aucun provider cloud implicite.
 

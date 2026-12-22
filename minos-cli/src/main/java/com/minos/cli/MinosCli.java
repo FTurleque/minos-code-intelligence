@@ -22,12 +22,14 @@ import com.minos.cli.command.TeamCommand;
 import com.minos.cli.command.ToolsCommand;
 import com.minos.cli.operations.AutonomousIndexOperations;
 import com.minos.cli.operations.IndexResumeStatusSource;
+import com.minos.cli.operations.ResumableRunsSource;
 import com.minos.cli.operations.RemoteIndexOperations;
 import com.minos.cli.support.CliCommandSupport;
 import com.minos.application.ProjectGitQuery;
 import com.minos.application.ProjectOperations;
 import com.minos.application.ProjectSymbolQuery;
 import com.minos.application.ProviderPlatformService;
+import com.minos.application.ResumableRunInventory;
 import com.minos.architecture.ProjectArchitectureQuery;
 import com.minos.application.dynamic.RuntimeIntelligenceService;
 import com.minos.application.team.TeamControlPlane;
@@ -148,7 +150,7 @@ public final class MinosCli {
         ImportScipCommand importScipCommand = projectOperations == null ? null : new ImportScipCommand(projectOperations);
         ToolsCommand toolsCommand = autonomousOperations == null ? null : new ToolsCommand(autonomousOperations);
         DoctorCommand doctorCommand = autonomousOperations == null || home == null
-                ? null : new DoctorCommand(home, autonomousOperations);
+                ? null : new DoctorCommand(home, autonomousOperations, builder.resumableRuns);
         ProviderCommand providerCommand = providerPlatformService == null
                 ? null : new ProviderCommand(providerPlatformService);
         ArchitectureCommand architectureCommand = architectureQuery == null
@@ -298,6 +300,7 @@ public final class MinosCli {
         private Supplier<RuntimeIntelligenceService> runtimeIntelligenceService;
         private Supplier<TeamControlPlane> teamControlPlane;
         private IndexResumeStatusSource resumeStatus;
+        private ResumableRunsSource resumableRuns = ResumableRunInventory::none;
 
         private Builder(ProjectSymbolQuery symbolQuery) {
             this.symbolQuery = Objects.requireNonNull(symbolQuery, "symbolQuery");
@@ -381,6 +384,11 @@ public final class MinosCli {
 
         Builder resumeStatus(IndexResumeStatusSource value) {
             this.resumeStatus = Objects.requireNonNull(value);
+            return this;
+        }
+
+        Builder resumableRuns(ResumableRunsSource value) {
+            this.resumableRuns = Objects.requireNonNull(value);
             return this;
         }
 

@@ -159,6 +159,31 @@ public final class ProjectInspectionService {
                 summary.completedExecutions()));
     }
 
+    /**
+     * The runs offered for resume across the registry, ordered by project identifier. Same reading as
+     * {@link #resumableRun(String)}: no write, no lease, no discovery. A project that cannot be read is one
+     * {@link DegradedEntry}, never a failure of the whole answer; a registry that cannot be listed at all still
+     * fails, and an interruption is rethrown.
+     */
+    public ResumableRunInventory resumableRuns() throws IOException {
+        ProjectRegistry.Inventory registered = registry.inventory();
+        List<ResumableRunInventory.ProjectRun> runs = new ArrayList<>();
+        List<DegradedEntry> unreadable = new ArrayList<>(registered.unreadable());
+        for (RegisteredProject project : registered.projects()) {
+            String id = project.id().toString();
+            try {
+                resumableRun(id).ifPresent(run ->
+                        runs.add(new ResumableRunInventory.ProjectRun(id, project.displayName(), run)));
+            } catch (RuntimeException failure) {
+                if (Thread.currentThread().isInterrupted()) throw failure;
+                unreadable.add(DegradedEntry.of(id, "resumable run could not be read", failure));
+            }
+        }
+        runs.sort(Comparator.comparing(ResumableRunInventory.ProjectRun::projectId));
+        unreadable.sort(Comparator.comparing(DegradedEntry::entry));
+        return new ResumableRunInventory(runs, unreadable);
+    }
+
     public record Inspection(ProjectView project, List<DegradedEntry> unreadable) {
         public Inspection {
             Objects.requireNonNull(project, "project");

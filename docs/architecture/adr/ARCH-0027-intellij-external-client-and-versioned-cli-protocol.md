@@ -1,99 +1,127 @@
 ---
 id: ARCH-0027
-title: "IntelliJ externe et protocole CLI versionné"
+title: "Traiter le plugin IntelliJ comme un client externe du protocole CLI versionné"
 domain: architecture
 rules: true
 files: ["minos-intellij/**"]
 ---
 
-# IntelliJ externe et protocole CLI versionné
-
-- Statut : Accepted
-- Date : 2026-07-27
-- Décision : M18
+# Traiter le plugin IntelliJ comme un client externe du protocole CLI versionné
 
 ## Context
 
-MINOS est qualifié avec Java 24. Les versions IntelliJ ciblées par M18 exécutent les plugins sur une plateforme Java 21. Faire dépendre directement le plugin des modules Maven MINOS couplerait les cycles de JVM, exposerait des classes internes et transformerait l'IDE en nouvelle composition du moteur.
+Un développeur veut consulter MINOS depuis IntelliJ sans passer par un terminal. Le plugin s'exécute dans la machine virtuelle Java (JVM) de l'IDE, dont la version est fixée par IntelliJ et non par MINOS : la plateforme visée est en Java 21, alors que MINOS est en Java 24 au moment du choix. La baseline de MINOS est depuis Java 21 elle aussi ([GEN-0077](GEN-0077-socle-d-execution-java-21-et-maven.md)). C'est une frontière de processus, et non de version Java, qui sépare le plugin et MINOS.
 
-M18 exige au contraire un plugin optionnel, sans duplication du métier et avec détection propre des incompatibilités de protocole.
+Le plugin doit rester optionnel, ne pas dupliquer le métier et détecter proprement une incompatibilité avec la version de MINOS installée.
+
+### Critères de décision
+
+1. Le plugin et le moteur évoluent sans se casser, et une incompatibilité est dite clairement. Ce critère prime.
+2. L'IDE ne devient pas une seconde implémentation du moteur.
+3. Installer ou retirer le plugin n'a aucun effet sur MINOS.
+
+### Alternatives
+
+Étudiées au jalon M18 en juillet 2026 (texte d'origine de cet ADR) :
+
+- **Faire dépendre le plugin des modules Maven de MINOS** — écarté : les cycles de JVM seraient couplés, des classes internes seraient exposées et l'IDE deviendrait une nouvelle composition du moteur.
+- **Réimplémenter l'activité Git dans le plugin** — écarté : `GitIntelligenceService` la fournit déjà.
+- **Garder un serveur MINOS résident pour l'IDE** — écarté tant qu'aucune mesure ne montre que le coût de démarrage des processus est un goulot.
 
 ## Decision
 
+**Statut : acceptée (2026-07-27).** Origine : jalon M18 (MINOS pour IntelliJ).
+
 Le plugin `minos-intellij` est un **client externe** :
 
-1. il est compilé indépendamment en Java 21 ;
-2. il ne déclare aucune dépendance `com.minos:*` ;
-3. il exécute la CLI MINOS locale dans des processus de fond ;
-4. il exige d'abord `minos ide handshake --format json` ;
-5. le protocole porte l'identifiant `minos-ide` et une version entière indépendante de `MinosApi.CONTRACT_VERSION` ;
-6. les opérations métier réutilisent les commandes JSON stables existantes (`project`, `index-status`, `find-symbol`, `find-usages`, relations, `architecture`, `impact`, `index`, `doctor`) ;
-7. M18 ajoute `git-activity` comme adapter CLI du `GitIntelligenceService` existant, sans réimplémentation Git dans le plugin.
+1. Il est compilé indépendamment, en Java 21.
+2. Il ne déclare aucune dépendance `com.minos:*`.
+3. Il exécute la CLI MINOS locale dans des processus de fond.
+4. Il exige d'abord `minos ide handshake --format json`, la commande par laquelle les deux côtés comparent leur version de protocole.
+5. Le protocole porte l'identifiant `minos-ide` et une version entière, indépendante de `MinosApi.CONTRACT_VERSION`.
+6. Les opérations métier réutilisent les commandes JSON stables existantes (`project`, `index-status`, `find-symbol`, `find-usages`, relations, `architecture`, `impact`, `index`, `doctor`).
+7. La commande `git-activity` adapte à la CLI le `GitIntelligenceService` existant, sans réimplémentation de Git dans le plugin.
 
-Le protocole IDE v1 décrit donc à la fois le handshake et le sous-ensemble de commandes/schémas JSON autorisés pour le client IntelliJ.
+Le protocole IDE v1 décrit donc à la fois l'échange initial et le sous-ensemble de commandes et de schémas JSON autorisés pour le client IntelliJ.
+
+### Compatibilité du protocole
+
+Le client accepte uniquement `protocolVersion = "1"`. Une autre version bloque les requêtes et affiche une erreur de compatibilité qui contient la version attendue et la version reçue.
+
+| Évolution | Effet sur la version |
+|---|---|
+| ajout d'un champ JSON optionnel | compatible, même version |
+| ajout d'une capacité (`capability`) | compatible, même version |
+| suppression ou renommage d'un champ consommé, changement sémantique | nouvelle version |
+| changement d'une commande obligatoire | nouvelle version |
+
+`MinosApi` peut évoluer indépendamment tant que le protocole IDE reste stable.
+
+### Données et processus
+
+- Le plugin ne touche jamais directement à `MINOS_HOME`, aux snapshots ni au pointeur actif. L'indexation et la réindexation passent par la CLI, qui prépare puis promeut l'index de manière atomique ([DATA-0006](DATA-0006-promouvoir-les-index-de-maniere-atomique.md)).
+- Les processus sont lancés hors de l'EDT, le fil d'exécution de l'interface d'IntelliJ, avec un délai maximum et une possibilité d'annulation.
+- Les arguments sont transmis séparément à `ProcessBuilder`. Aucune donnée du code source n'est interpolée dans une commande shell, hors l'adaptation Windows nécessaire aux lanceurs `.cmd` et `.bat`.
+
+Périmètre : `minos-intellij`, et dans `minos-cli` les commandes `ide handshake` et `git-activity`. Hors périmètre : le contrat général de la CLI ([ARCH-0016](ARCH-0016-stable-cli-contract.md)).
 
 ## Do's and Don'ts
 
 ### Do
 
-- Compiler le plugin indépendamment en Java 21 et exécuter la CLI MINOS locale dans des processus de fond.
-- Exiger d’abord `minos ide handshake --format json`.
-- Bloquer les requêtes et afficher les versions attendue et reçue lorsque `protocolVersion` diffère de `"1"`.
-- Passer à une nouvelle version de protocole pour toute suppression ou tout renommage d’un champ consommé, tout changement sémantique ou tout changement de commande obligatoire.
-- Lancer les processus hors EDT, avec délai maximum et possibilité d’annulation, en transmettant les arguments séparément.
+- Négocier le protocole avant toute requête, et afficher les versions attendue et reçue en cas de refus.
+- Passer par une commande JSON stable de la CLI pour toute donnée affichée dans l'IDE.
+- Donner à chaque processus un délai maximum et un moyen de l'annuler, hors de l'EDT.
+- Changer la version du protocole quand un champ consommé disparaît, change de nom ou de sens, ou quand une commande obligatoire change.
 
 ### Don't
 
-- Ne déclarer aucune dépendance `com.minos:*` dans le plugin.
-- Ne jamais toucher directement à `MINOS_HOME`, aux snapshots ou au pointeur actif depuis le plugin.
+- Ne déclarer ni n'importer aucun artefact ou type `com.minos.*` hors de `com.minos.intellij`.
+- Ne pas lire ni écrire `MINOS_HOME`, un snapshot ou le pointeur actif depuis le plugin.
 - Ne pas réimplémenter Git dans le plugin.
-- Ne pas créer de daemon long-lived avant preuve mesurée du besoin.
-
-## Compatibilité
-
-Le client M18 accepte uniquement `protocolVersion = "1"`. Une autre version bloque les requêtes et affiche une erreur de compatibilité contenant la version attendue et la version reçue.
-
-L'évolution du protocole suit les règles suivantes :
-
-- ajout de champ JSON optionnel : compatible dans la même version ;
-- ajout de capability : compatible ;
-- suppression/renommage d'un champ consommé ou changement sémantique : nouvelle version ;
-- changement de commande obligatoire : nouvelle version ;
-- `MinosApi` peut évoluer indépendamment tant que le protocole IDE reste stable.
-
-## Sécurité et lifecycle
-
-Le plugin ne touche jamais directement à `MINOS_HOME`, aux snapshots ou au pointeur actif. `index`/`reindex` passent par la CLI et réutilisent le lifecycle de staging/promotion atomique déjà qualifié.
-
-Les processus sont lancés hors EDT, avec délai maximum et possibilité d'annulation. Les arguments sont transmis séparément à `ProcessBuilder`; aucune donnée du code source n'est interpolée dans une commande shell hors adaptation Windows nécessaire aux launchers `.cmd`/`.bat`.
+- Ne pas créer de serveur résident avant une preuve mesurée du besoin.
 
 ## Consequences
 
-### Positives
+### Positive
 
-- frontière de compilation nette Java 21 / Java 24 ;
-- aucune fuite des classes internes dans IntelliJ ;
-- plugin installable/désinstallable sans effet sur MINOS ;
-- contrat testable sans lancer un IDE ;
-- même vérité métier que CLI/API/MCP.
+- Aucune classe interne de MINOS n'entre dans IntelliJ.
+- Le plugin s'installe et se désinstalle sans effet sur MINOS.
+- Le contrat se teste sans lancer un IDE.
+- L'IDE affiche la même vérité métier que la CLI, l'API et le MCP.
 
-### Coûts
+### Negative
 
-- lancement de processus locaux pour les requêtes ;
-- parsing JSON côté plugin ;
-- un futur mode serveur long-lived pourra être ajouté si les mesures montrent que le coût de démarrage devient un goulot.
+- Chaque requête lance un processus local.
+- Le plugin doit analyser du JSON.
 
-Ce dernier point est explicitement measurement-gated : M18 ne crée pas un daemon avant preuve du besoin.
+### Risks
+
+- Le coût de démarrage des processus peut devenir un goulot. Une mesure qui le montrerait rouvrirait l'étude d'un serveur résident.
+- Un changement sémantique sans changement de version ne serait pas détecté par l'échange initial. Seule la revue le tient.
+
+### Réversibilité
+
+Un serveur résident peut s'ajouter derrière le même protocole. Revenir à une dépendance directe lierait de nouveau la version Java de MINOS à celle d'IntelliJ et demanderait un ADR qui remplace celui-ci. Aucune donnée n'est à migrer.
 
 ## Compliance and Enforcement
 
-- Workflow `.github/workflows/intellij-plugin.yml:79-85` (check exigé « IntelliJ plugin (gate) ») — refuse toute dépendance `implementation("com.minos:` dans `minos-intellij`.
-- Gate `scripts/architecture/check-module-boundaries.py` (job `invariants`) — `minos-intellij` est une racine de sources externe (`EXTERNAL_SOURCE_ROOTS`) incluse dans la recherche de cycles de packages (A8).
-- Règle Archgate `ARCH-0027-intellij-external-client-and-versioned-cli-protocol.rules.ts` / `plugin-declares-no-minos-artifact` : refuse toute coordonnée `com.minos:*` (ou `group = "com.minos",`) dans les scripts Gradle, les verrous de dépendances, les catalogues de versions et les métadonnées de vérification de `minos-intellij` ; second exécutant, élargi, du grep `implementation("com.minos:` du workflow `intellij-plugin.yml` (lancée par `archgate check`, pas par la CI).
-- Règle Archgate `ARCH-0027-intellij-external-client-and-versioned-cli-protocol.rules.ts` / `plugin-imports-only-its-own-package` : refuse dans les sources de `minos-intellij` tout import d'un type `com.minos.*` hors de `com.minos.intellij` ; contrôle propre à Archgate, aucun gate Python ne le fait.
-- Tests `IdeCommandTest` (`minos-cli`) — handshake JSON stable — et `MinosCliClientTest` (`minos-intellij`, `gradlew test` du même workflow).
-- Revue : un champ consommé supprimé ou renommé, ou une commande obligatoire modifiée, s’accompagne d’une nouvelle version du protocole `minos-ide`.
+### Automated Enforcement
 
-## Mise en œuvre — baseline Java
+- Workflow `.github/workflows/intellij-plugin.yml` (check exigé « IntelliJ plugin (gate) ») : refuse toute dépendance `implementation("com.minos:` dans `minos-intellij`.
+- `scripts/architecture/check-module-boundaries.py` (job `invariants`) : `minos-intellij` est une racine de sources externe (`EXTERNAL_SOURCE_ROOTS`) incluse dans la recherche de cycles de packages (A8).
+- Règles Archgate de `ARCH-0027-intellij-external-client-and-versioned-cli-protocol.rules.ts`, par `archgate check --adr ARCH-0027`, hors CI :
+  - `plugin-declares-no-minos-artifact` refuse toute coordonnée `com.minos:*` (ou `group = "com.minos",`) dans les scripts Gradle, les verrous de dépendances, les catalogues de versions et les métadonnées de vérification du plugin. Elle élargit la recherche faite par le workflow.
+  - `plugin-imports-only-its-own-package` refuse dans les sources du plugin tout import d'un type `com.minos.*` hors de `com.minos.intellij`. Aucun gate Python ne fait ce contrôle.
+- `IdeCommandTest` (`minos-cli`) : la réponse JSON de `ide handshake` est stable.
+- `MinosProtocolHandshakeTest` et `MinosCliClientTest` (`minos-intellij`), par `gradlew test` dans le même workflow : refus d'une version incompatible avec les versions attendue et reçue, et nouvelle négociation quand l'exécutable change.
 
-La baseline du produit est **Java 21 LTS** ([ADR GEN-0077](GEN-0077-socle-d-execution-java-21-et-maven.md)), comme celle du plugin. La décision est inchangée : le plugin reste un client externe du protocole CLI, sans dépendance `com.minos:*` ; la frontière de processus, et non de version Java, sépare le plugin et MINOS.
+### Manual Enforcement
+
+- Un champ consommé supprimé ou renommé, ou une commande obligatoire modifiée, s'accompagne d'une nouvelle version du protocole `minos-ide`.
+
+## References
+
+- Vue : [`client-intellij.md`](../diagrams/capacites/client-intellij.md).
+- Jalon : [`M18_EXECUTION.md`](../../project/roadmap/M18_EXECUTION.md).
+- Décisions liées : [GEN-0077](GEN-0077-socle-d-execution-java-21-et-maven.md) (Java 21 et plugin), [ARCH-0018](ARCH-0018-versioned-public-java-api.md) (API Java).

@@ -128,7 +128,7 @@ Le blocage historique `docker compose` interactif de #246 est ainsi couvert par 
 
 ## Supply-chain et toolchains
 
-- cœur : Java 21 / Maven 3.9.x (plage `[3.9,4.0)`), wrapper Maven avec checksum (version dans `.mvn/wrapper/maven-wrapper.properties`) ; l'image Docker et les outils embarqués restent en Maven 3.9.16 ;
+- cœur : Java 21 / Maven 3 à partir de 3.9 (plage `[3.9,4.0)`), wrapper Maven avec checksum (version dans `.mvn/wrapper/maven-wrapper.properties`) ; l'image Docker et les outils embarqués restent en Maven 3.9.16 ;
 - IntelliJ : Java 21 / Gradle 9.9.4 / IntelliJ Platform 2026.1 ;
 - Dependabot : Maven + Gradle `minos-intellij` + GitHub Actions ;
 - workflows GitHub : actions épinglées par SHA ;
@@ -180,7 +180,7 @@ Les sprints 1 et 2 sont terminés ; suite ouverte par le sprint 2 : un changemen
 
 | Sujet | Décision | État |
 |---|---|---|
-| Distribution auto-portante : les indexeurs sont livrés dans le paquet, plus aucune étape `tools install` à la charge de l'utilisateur | [ADR 0040](../../architecture/adr/archive/0040-distribution-auto-portante-indexeurs-embarques.md) | implémentée (scip-java, scip-typescript ; qualification hors ligne physique à confirmer) |
+| Distribution auto-portante : les indexeurs sont livrés dans le paquet, plus aucune étape `tools install` à la charge de l'utilisateur | [ADR 0040](../history/adr/0040-distribution-auto-portante-indexeurs-embarques.md) | implémentée (scip-java, scip-typescript ; qualification hors ligne physique à confirmer) |
 | Exploration de l'index sémantique dans un navigateur : pgAdmin optionnel et explorateur vectoriel ([plan](../roadmap/explorateur-vectoriel-2026-11/README.md), [étude](../research/explorateur-vectoriel-2026-11/README.md)) | [ARCH-0082](../../architecture/adr/ARCH-0082-surface-http-locale-optionnelle-de-consultation.md), acceptée le 2026-11-13 | pgAdmin optionnel implémenté (`inspecter-postgresql-avec-pgadmin`, PostgreSQL géré du runtime Docker, hôte Windows) ; explorateur implémenté (`explorer-l-index-semantique-dans-un-navigateur` : lectures, API Java, `minos explorer serve`, service Docker non qualifié ; parcours navigateur du propriétaire à faire) ; carte 2D implémentée et archivée, qualification partielle (`projeter-l-index-semantique-en-2d` : préparation PCA par commande, cache fichier, routes en lecture, carte Canvas ; parcours navigateur fait sous Windows dans Chrome, seuils décidés, aucun changement ouvert pour UMAP, WebGL ni la 3D ; restent le parcours et les mesures sous Linux, sur un index réel et sur PostgreSQL) |
 
 La reprise d'une indexation interrompue ([ADR 0039](../../architecture/adr/BE-0039-reprise-indexation-apres-interruption.md)) n'est plus en conception : l'ADR est acceptée et implémentée au sprint 2 (`IndexingResumePlanner`, `IndexingRun.Status.INTERRUPTED` dans `minos-engine`).

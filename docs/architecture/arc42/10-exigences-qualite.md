@@ -88,7 +88,7 @@
 | Qualité | Q-5 Performance |
 | Stimulus | 20 requêtes successives `find-symbol` sur le même snapshot in-memory |
 | Environnement | Poste Windows, Java 24, snapshot M15 |
-| Réponse | Toutes les requêtes après la première sont servies depuis `SnapshotQueryView` |
+| Réponse | Toutes les requêtes après la première sont servies depuis `SnapshotReadView` |
 | Mesure | p50 ≤ 5 ms, p95 ≤ 10 ms |
 | Seuil | p50 ≤ 5 ms (baseline observée : 3,88 ms) |
 | Méthode de vérification | Benchmark E1-in-memory-repeat (`.minos-m0/benchmarks/`) |

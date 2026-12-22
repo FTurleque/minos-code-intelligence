@@ -7,45 +7,67 @@ rules: false
 
 # Conserver les tests liés comme dérivations explicables
 
-- **Statut** : Accepted
-- **Date** : 24 juillet 2026
-- **Origine** : M5 — Tests liés et dérivations explicables
-
 ## Context
 
-La relation entre un symbole de production et un test peut provenir de signaux de qualité différente : référence, appel, convention de nommage ou proximité. Une heuristique ne doit pas devenir silencieusement un fait certain.
+MINOS répond à la question « quels tests concernent ce code ? ». Le lien entre un symbole de production et un test vient de signaux de qualité différente : une référence, un appel, une convention de nommage ou une proximité de package.
+
+L'alternative est de rendre une simple liste de tests, sans dire d'où vient chaque lien. Elle est écartée parce qu'une heuristique y deviendrait silencieusement un fait certain (source : [`DECISION_M5.md`](../../project/history/milestones/m5/DECISION_M5.md), 2026-07-23).
 
 ## Decision
 
-MINOS représente `RELATED_TEST` comme une dérivation explicable.
+**Statut : acceptée (2026-07-24).** Origine : jalon M5 (tests liés).
 
-- chaque résultat conserve score, raisons et preuves ;
-- les signaux de référence/appel et les heuristiques restent distinguables ;
-- les conventions de nommage ou de proximité ne sont jamais promues en certitude ;
+MINOS représente un test lié par une relation `RELATED_TEST`, qui est une **dérivation explicable** :
+
+- chaque résultat conserve son score, ses raisons et ses preuves ;
+- les signaux de référence ou d'appel restent distinguables des heuristiques ;
+- une convention de nommage ou une proximité n'est jamais promue en certitude ;
 - les dérivations sont persistables et interrogeables comme les autres faits enrichis.
+
+Périmètre : dérivation et requête des tests liés (`minos-engine`), et surfaces qui les publient. Hors périmètre : la mesure de la couverture, qu'un test lié ne prouve pas.
 
 ## Do's and Don'ts
 
 ### Do
 
-- Représenter `RELATED_TEST` comme une dérivation explicable qui conserve score, raisons et preuves.
-- Garder distinguables les signaux de référence/appel et les heuristiques.
-- Rendre les dérivations persistables et interrogeables comme les autres faits enrichis.
+- Rendre le score, les raisons et les preuves avec chaque test lié.
+- Persister les tests liés dans le snapshot, à côté des autres relations.
 
 ### Don't
 
-- Ne jamais promouvoir une convention de nommage ou de proximité en certitude.
-- Ne pas confondre un signal de référence/appel avec une heuristique.
+- Ne jamais présenter comme certain un lien fondé sur le nommage ou la proximité.
+- Ne pas confondre un signal de référence ou d'appel avec une heuristique.
 
 ## Consequences
 
-Un consommateur peut exploiter les tests liés tout en comprenant la raison et la confiance de la relation. L’analyse d’impact peut réutiliser ces liens sans prétendre à une couverture runtime exhaustive.
+### Positive
+
+- Un consommateur sait pourquoi un test est proposé et quelle confiance lui accorder.
+- L'analyse d'impact réutilise ces liens sans prétendre à une couverture exhaustive à l'exécution.
+
+### Negative
+
+- Un test sans référence, sans appel et sans nom parlant n'est pas trouvé.
+
+### Risks
+
+- Un consommateur peut lire une liste de tests liés comme une preuve de couverture. Les raisons et le score réduisent ce risque ; les retirer d'une surface impose de réexaminer la décision.
 
 ## Compliance and Enforcement
 
-- Tests `RelatedTestDerivationServiceTest` et `RelatedTestHeuristicsTest` (`minos-engine`) — score, raisons et preuves des tests liés.
-- Revue : aucune heuristique présentée comme un fait certain.
+### Automated Enforcement
 
-## Preuves
+Tests de `minos-engine`, par `./mvnw -pl minos-engine -am test` :
 
-Voir [`../../project/history/milestones/m5/DECISION_M5.md`](../../project/history/milestones/m5/DECISION_M5.md) et les rapports M5 associés.
+- `RelatedTestDerivationServiceTest` : score, raisons et preuves ; un lien fondé sur le seul nommage reste heuristique ;
+- `RelatedTestHeuristicsTest` : conventions de nommage et chemins de test reconnus.
+
+### Manual Enforcement
+
+- Aucune heuristique n'est présentée comme un fait certain.
+
+## References
+
+- Décision et preuves du jalon : [`DECISION_M5.md`](../../project/history/milestones/m5/DECISION_M5.md), [`RELATED_TEST_DERIVATION.md`](../../project/history/milestones/m5/RELATED_TEST_DERIVATION.md) (signaux, poids et calcul du score) et les [rapports M5](../../project/history/milestones/m5/).
+- Vue : [`tests-lies-et-impact.md`](../diagrams/capacites/tests-lies-et-impact.md).
+- Décisions liées : [DATA-0010](DATA-0010-normalized-relationship-semantics.md) (relations), [BE-0015](BE-0015-conservative-impact-analysis.md) (impact).
