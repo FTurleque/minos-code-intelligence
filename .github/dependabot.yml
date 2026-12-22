@@ -14,6 +14,10 @@ updates:
         dependency-type: "production"
       maven-development:
         dependency-type: "development"
+    ignore:
+      # JGit 8 is compiled for Java 25 (class file 69): javac cannot read it while `maven.compiler.release` is 21.
+      - dependency-name: "org.eclipse.jgit:*"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: "gradle"
     directory: "/minos-intellij"
