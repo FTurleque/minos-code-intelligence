@@ -72,8 +72,11 @@ function stringsOf(node: Py | undefined): string[] | undefined {
   return values.every((value) => value !== undefined) ? (values as string[]) : undefined;
 }
 
-function lineOf(text: string, index: number): number {
-  return text.slice(0, index).split("\n").length;
+// Copies de gabarit/fonctions-communes.ts, contrôlées par GEN-0088 (rule-helpers-match-template).
+function ligne(texte: string, index: number): number {
+  let l = 1;
+  for (let k = 0; k < index; k++) if (texte[k] === "\n") l++;
+  return l;
 }
 
 interface Baseline {
@@ -149,7 +152,7 @@ export default {
             ctx.report.violation({
               message: `${baseline.pom} impose Java ${range}, alors que le POM compile pour ${baseline.version} (attendu ${expected}).`,
               file: baseline.pom,
-              line: lineOf(baseline.pomText, match.index ?? 0),
+              line: ligne(baseline.pomText, match.index ?? 0),
               fix: `Écrire ${expected}, ou changer maven.compiler.release dans la même PR.`,
             });
           }
@@ -289,7 +292,7 @@ export default {
             ctx.report.violation({
               message: `${policy} énonce Java ${match.groups?.version} imposé par ${match.groups?.range}, alors que le POM compile pour ${version}.`,
               file: policy,
-              line: lineOf(policyText, match.index ?? 0),
+              line: ligne(policyText, match.index ?? 0),
               fix: `Écrire Java **${version}**, enforced as \`${expectedRange}\`.`,
             });
           }
@@ -306,7 +309,7 @@ export default {
             ctx.report.violation({
               message: `${policy} date le support de Java ${match.groups?.version}, alors que le POM compile pour ${version}.`,
               file: policy,
-              line: lineOf(policyText, match.index ?? 0),
+              line: ligne(policyText, match.index ?? 0),
             });
           }
         }
@@ -324,7 +327,7 @@ export default {
               ctx.report.violation({
                 message: `${file} énonce Java ${match.groups?.version} pour le produit, alors que le POM compile pour ${version}.`,
                 file,
-                line: lineOf(text, match.index ?? 0),
+                line: ligne(text, match.index ?? 0),
                 fix: `Écrire ${version}, ou changer maven.compiler.release dans la même PR.`,
               });
             }
@@ -356,7 +359,7 @@ export default {
                 ctx.report.violation({
                   message: `${file} déclare ${groupId} (${framework}) : l'ADR GEN-0077 exclut tout framework serveur du cœur.`,
                   file,
-                  line: lineOf(text, match.index ?? 0),
+                  line: ligne(text, match.index ?? 0),
                   fix: "Retirer cette dépendance ; une exposition réseau future choisit son framework hors du domaine, par un nouvel ADR.",
                 });
               }
