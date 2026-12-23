@@ -9,6 +9,7 @@ l'opérateur lit la section de `docs/user/docker-runtime.md`.
 - Les actions `Status` et `Start` du runtime Docker lisent, sur le PostgreSQL géré, la version de collation et celle de l'extension `vector`.
 - Un écart affiche un avertissement qui nomme les deux versions et la section à suivre.
 - Une lecture impossible est dite telle quelle ; elle ne fait pas échouer l'action.
+- `Status` n'échoue plus sur un runtime sans projet exposé et liste chaque montage sur sa ligne (design, D5).
 
 ## Capabilities
 
@@ -32,7 +33,7 @@ Aucune.
 |---|---|---|
 | Aucun code ne lit `datcollversion` ni `extversion` | [Existant vérifié] | recherche dans `*.java`, `*.ps1`, `*.sh`, `*.py` |
 | Le migrateur ne met pas à niveau une extension existante | [Existant vérifié] | `PostgresSchemaMigrator.migrate`, `CREATE EXTENSION IF NOT EXISTS vector` |
-| La qualification Docker A → B utilise le stockage local, non PostgreSQL | [Question] | à vérifier à la tâche 1.1 ; non bloquante |
+| La qualification Docker A → B utilise le stockage local, non PostgreSQL | [Existant vérifié] | design, D6 |
 
 ## Impact
 
