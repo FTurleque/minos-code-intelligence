@@ -13,6 +13,8 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -244,6 +246,7 @@ class ManagedScipProviderRuntimeManagerToolchainTest {
 
         assertNotNull(outcome.get("install.failure"), outcome.values().toString());
         assertTrue(outcome.get("install.failure").startsWith("IllegalStateException: "), outcome.get("install.failure"));
+        assertFalse(outcome.get("install.failure").contains("Windows"), outcome.get("install.failure"));
         assertFalse(Files.exists(manager().scipJavaClasspathFile()),
                 "the classpath file is written last: its absence proves the verification refused the jars");
     }
@@ -282,6 +285,60 @@ class ManagedScipProviderRuntimeManagerToolchainTest {
         // Native indexing is refused before any provider is launched, and the refusal names the route.
         assertTrue(outcome.get("executor.failure").contains("provider runtime is not ready"), outcome.get("executor.failure"));
         assertTrue(outcome.get("executor.failure").contains("--via-wsl"), outcome.get("executor.failure"));
+    }
+
+    /** A Coursier on the PATH that leaves a file behind when it is launched. */
+    private Path coursierLeavingATrace() throws IOException {
+        Path trace = tools.resolve("cs-was-launched.txt");
+        FakeTools.write(tools, "cs", List.of("echo launched> \"" + trace + "\"", "exit /b 0"),
+                List.of("echo launched > '" + trace + "'", "exit 0"));
+        return trace;
+    }
+
+    private static void assertNativeInstallationRefused(ChildJvm.Outcome outcome) {
+        // The text names the WSL2 route; it is the whole reason, so nothing is called incomplete.
+        assertEquals("IllegalStateException: " + ManagedScipProviderRuntimeManager.SANDBOXED_EXECUTION_NOT_QUALIFIED,
+                outcome.get("install.failure"), outcome.values().toString());
+        assertTrue(outcome.get("install.failure").contains("minos index <project> --via-wsl"), outcome.get("install.failure"));
+    }
+
+    @Test
+    @EnabledOnOs(OS.WINDOWS)
+    void onWindowsInstallingScipJavaIsRefusedBeforeAnythingIsAcquired() throws Exception {
+        Path trace = coursierLeavingATrace();
+
+        // Offline, so that an installation that went on would fail on its download instead of using the network.
+        ChildJvm.Outcome outcome = child(JAVA, "install", Map.of("MINOS_TOOLS_OFFLINE", "1"));
+
+        assertNativeInstallationRefused(outcome);
+        assertFalse(Files.exists(home.resolve("tools")), "the refusal precedes any write under MINOS_HOME/tools");
+        assertFalse(Files.exists(trace), "the refusal precedes any process");
+    }
+
+    @Test
+    @EnabledOnOs(OS.WINDOWS)
+    void onWindowsInstallingACompleteScipJavaIsRefusedAndChangesNothing() throws Exception {
+        installedScipJavaOnWindows();
+        Path trace = coursierLeavingATrace();
+        Map<String, String> before = filesUnderTools();
+
+        ChildJvm.Outcome refused = child(JAVA, "install", Map.of("MINOS_TOOLS_OFFLINE", "1"));
+
+        assertNativeInstallationRefused(refused);
+        assertEquals(before, filesUnderTools());
+        assertFalse(Files.exists(trace), "the refusal precedes any process");
+        assertEquals("BLOCKED", child(JAVA, "inspect").get("inspect.state"));
+    }
+
+    private Map<String, String> filesUnderTools() throws IOException {
+        Path root = home.resolve("tools");
+        Map<String, String> files = new TreeMap<>();
+        try (Stream<Path> tree = Files.walk(root)) {
+            for (Path file : tree.filter(Files::isRegularFile).toList()) {
+                files.put(root.relativize(file).toString(), Files.readString(file));
+            }
+        }
+        return files;
     }
 
     @Test

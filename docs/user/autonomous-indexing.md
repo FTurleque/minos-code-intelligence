@@ -53,7 +53,7 @@ MINOS utilise le `IndexerRegistry` existant :
 Override explicite :
 
 ```powershell
-minos index my-project --provider scip-java
+minos index my-project --provider scip-typescript
 ```
 
 Un override incompatible avec le projet est rejeté ; il ne force pas MINOS à inventer une capacité.
@@ -83,7 +83,7 @@ minos index my-project --force-full
 
 ## Provider Java
 
-Le runtime géré utilise une version verrouillée de `scip-java` et Coursier.
+Le runtime géré utilise une version verrouillée de `scip-java` et Coursier. Il s'exécute sous Linux ; depuis Windows, un projet Java s'indexe par `minos index <projet> --via-wsl` ([mise en place](production-installation.md#2-ter-indexer-un-projet-java-depuis-windows-par-wsl2)).
 
 Préconditions du projet :
 
