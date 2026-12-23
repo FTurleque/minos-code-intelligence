@@ -27,11 +27,11 @@ public interface ProjectPathMappings {
     Replacement replace(ProjectPathMapping desired) throws IOException;
 
     /**
-     * Every project of the local registry, by its root relative to the container root of the saved single root
-     * mapping, read without writing anything. Refused as a whole when an entry is unreadable, or when no single root
-     * mapping is saved.
+     * Every project of the local registry, by its root relative to the container root of {@code mapping}, a single
+     * root mapping or a mount table; no entry is written. A project that no mount of a table exposes is listed too.
+     * Refused as a whole when an entry is unreadable.
      */
-    List<RegisteredRoot> registeredRoots() throws IOException;
+    List<RegisteredRoot> registeredRoots(ProjectPathMapping mapping) throws IOException;
 
     /**
      * Replaces the saved single root mapping by the mount table {@code table}, after saving the single root file

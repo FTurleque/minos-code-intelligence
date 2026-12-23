@@ -87,10 +87,22 @@ public final class ProjectPathMappingService {
         }
     }
 
-    /** The registered projects, by their root relative to the container root. */
+    /**
+     * The table left by the removal of a mount, and the display names of the projects still registered under that
+     * mount; empty when they could not be listed.
+     */
+    public record Removal(ProjectPathMapping table, Optional<List<String>> projects) {
+
+        public Removal {
+            Objects.requireNonNull(table, "table");
+            projects = projects.map(List::copyOf);
+        }
+    }
+
+    /** The registered projects, by their root relative to the container root of a mapping. */
     @FunctionalInterface
     interface RegisteredRoots {
-        List<RegisteredRoot> list() throws IOException;
+        List<RegisteredRoot> list(ProjectPathMapping mapping) throws IOException;
     }
 
     private final ProjectPathMappings store;
@@ -118,9 +130,9 @@ public final class ProjectPathMappingService {
 
     /** The registered projects of {@code home}: those of the local registry, refused when PostgreSQL holds them. */
     static RegisteredRoots registeredRootsOf(Path home, ProjectPathMappings store) {
-        return () -> {
+        return mapping -> {
             if (postgresqlBackend(home)) throw new IOException(POSTGRESQL_MIGRATION_REFUSED);
-            return store.registeredRoots();
+            return store.registeredRoots(mapping);
         };
     }
 
@@ -184,18 +196,30 @@ public final class ProjectPathMappingService {
         return next;
     }
 
-    /** Removes the mount {@code name} from the saved table and returns the saved table. */
-    public ProjectPathMapping removeMount(String name) throws IOException {
-        ProjectPathMapping next = requireTable().withoutMount(name);
+    /**
+     * Removes the mount {@code name} from the saved table, then lists the projects left without it. The removal
+     * stands when the listing fails.
+     */
+    public Removal removeMount(String name) throws IOException {
+        ProjectPathMapping saved = requireTable();
+        ProjectPathMapping next = saved.withoutMount(name);
         store.save(next);
-        return next;
+        try {
+            return new Removal(next, Optional.of(projectsUnder(name, saved)));
+        } catch (IOException | RuntimeException ignored) {
+            // The table is already saved, and walking the registry directory may also fail unchecked.
+            return new Removal(next, Optional.empty());
+        }
     }
 
-    /** The registered projects whose root lies under the mount path {@code mountPath}, by display name. */
-    public List<String> projectsUnder(String mountPath) throws IOException {
+    /**
+     * The registered projects whose root lies under {@code mountPath}, by display name. {@code table} still holds
+     * that mount: an entry stored by its absolute host path is placed only through it.
+     */
+    private List<String> projectsUnder(String mountPath, ProjectPathMapping table) throws IOException {
         List<String> names = new ArrayList<>();
         String comparable = mountPath.toLowerCase(Locale.ROOT);
-        for (RegisteredRoot root : registeredRoots.list()) {
+        for (RegisteredRoot root : registeredRoots.list(table)) {
             if (root.relativeRoot().isEmpty()) continue;
             String relative = root.relativeRoot().orElseThrow().toLowerCase(Locale.ROOT);
             if (relative.equals(comparable) || relative.startsWith(comparable + "/")) names.add(root.displayName());
@@ -221,7 +245,7 @@ public final class ProjectPathMappingService {
         ProjectPathMapping saved = existing.orElseThrow();
         if (saved.mountTable()) return new Migration(Outcome.UNCHANGED, saved, List.of());
 
-        List<RegisteredRoot> roots = new ArrayList<>(registeredRoots.list());
+        List<RegisteredRoot> roots = new ArrayList<>(registeredRoots.list(saved));
         // Without case, as nesting is judged: the shortest prefix comes first whatever its case.
         roots.sort(Comparator.comparing(root -> root.relativeRoot().orElse("").toLowerCase(Locale.ROOT)));
         List<String> refused = refusedPaths.stream().map(path -> path.toLowerCase(Locale.ROOT)).toList();
