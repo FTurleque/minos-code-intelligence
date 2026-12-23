@@ -553,6 +553,121 @@ class ArchiveCheckTest(unittest.TestCase):
         self.assertTrue(any("which no `curl -o` of this RUN instruction writes" in f for f in failures), failures)
 
 
+CLASSPATH_FETCH = ('    for repository in central https://mirror.example/maven2; do \\\n'
+                   '      export COURSIER_REPOSITORIES="$repository"; \\\n'
+                   '      if cs fetch "org.example:tool:1" > /tmp/tool.classpath; then \\\n'
+                   '        break; \\\n'
+                   '      fi; \\\n'
+                   '    done; \\\n')
+CLASSPATH_SUMS = ("    xargs sha256sum < /tmp/tool.classpath | sed 's# .*/#  #' | LC_ALL=C sort "
+                  "> /tmp/tool.sums; \\\n")
+CLASSPATH_SHOW = "    cat /tmp/tool.sums; \\\n"
+CLASSPATH_CHECK = "    printf '%s  %s\\n' \"${SCIP_JAVA_CLASSPATH_SHA256}\" /tmp/tool.sums | sha256sum -c -; \\\n"
+CLASSPATH_LAUNCH = '    cs launch "org.example:tool:1" --mode offline -- --version; \\\n'
+CLASSPATH_BOOTSTRAP = '    cs bootstrap "org.example:tool:1" --mode offline -o /usr/local/bin/tool\n'
+CLASSPATH_RUN = ("RUN set -eux; \\\n" + CLASSPATH_FETCH + CLASSPATH_SUMS + CLASSPATH_SHOW + CLASSPATH_CHECK + CLASSPATH_LAUNCH
+                 + CLASSPATH_BOOTSTRAP)
+
+
+class ClasspathCheckTest(unittest.TestCase):
+    """The jars Coursier resolves for the image are compared with the catalogue before any of them is executed."""
+
+    def failures(self, run: str, verified: int = 1) -> list[str]:
+        described = catalog()
+        described["providers"][0]["classpathSha256"] = OTHER_SHA
+        described["providers"][0]["dockerArgs"]["classpathSha256"] = "SCIP_JAVA_CLASSPATH_SHA256"
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / gate.DOCKERFILE
+            path.parent.mkdir(parents=True)
+            path.write_bytes(dockerfile(extra=f"ARG SCIP_JAVA_CLASSPATH_SHA256={OTHER_SHA}\n{run}").encode("utf-8"))
+            failures: list[str] = []
+            count = gate.check_archive_checks(Path(directory), described, failures)
+        self.assertEqual(verified if failures else 2, count)
+        return failures
+
+    def assert_refused(self, run: str, expected: str, verified: int = 1) -> None:
+        self.assertNotEqual(CLASSPATH_RUN, run, "the mutation changed nothing")
+        failures = self.failures(run, verified)
+        self.assertEqual(1, len(failures), failures)
+        self.assertIn("SCIP_JAVA_CLASSPATH_SHA256", failures[0])
+        self.assertIn(expected, failures[0])
+
+    def test_a_classpath_checked_before_any_launch_is_accepted(self):
+        self.assertEqual([], self.failures(CLASSPATH_RUN))
+
+    def test_a_launch_before_the_check_is_refused(self):
+        self.assert_refused(CLASSPATH_RUN.replace(CLASSPATH_CHECK + CLASSPATH_LAUNCH, CLASSPATH_LAUNCH + CLASSPATH_CHECK),
+                            "`cs launch` runs before the check")
+
+    def test_a_launch_that_may_download_after_the_check_is_refused(self):
+        self.assert_refused(CLASSPATH_RUN.replace(CLASSPATH_LAUNCH, CLASSPATH_LAUNCH.replace(" --mode offline", "")),
+                            "`cs launch` after the check")
+
+    def test_a_bootstrap_that_may_download_after_the_check_is_refused(self):
+        self.assert_refused(
+            CLASSPATH_RUN.replace(CLASSPATH_BOOTSTRAP, CLASSPATH_BOOTSTRAP.replace(" --mode offline", "")),
+            "`cs bootstrap` after the check")
+
+    def test_a_second_fetch_after_the_check_is_refused(self):
+        self.assert_refused(CLASSPATH_RUN.replace(CLASSPATH_CHECK, CLASSPATH_CHECK + '    cs fetch "org.example:x:1"; \\\n'),
+                            "`cs fetch` after the check")
+
+    def test_a_check_of_a_file_that_does_not_hold_the_jar_hashes_is_refused(self):
+        self.assert_refused(CLASSPATH_RUN.replace(CLASSPATH_SUMS, "    cp /tmp/known.sums /tmp/tool.sums; \\\n"),
+                            "is not written from the SHA-256 of the jars `cs fetch` listed")
+
+    def test_the_hashes_of_another_list_than_the_fetched_one_are_refused(self):
+        self.assert_refused(CLASSPATH_RUN.replace("sha256sum < /tmp/tool.classpath", "sha256sum < /tmp/other.classpath"),
+                            "is not written from the SHA-256 of the jars `cs fetch` listed")
+
+    def test_jars_run_from_the_list_before_the_check_are_refused(self):
+        self.assert_refused(CLASSPATH_RUN.replace(CLASSPATH_CHECK, '    java -cp "$(paste -sd: /tmp/tool.classpath)" Main; \\\n'
+                                                  + CLASSPATH_CHECK),
+                            "/tmp/tool.classpath is used before the check")
+
+    def test_a_list_rewritten_before_it_is_hashed_is_refused(self):
+        self.assert_refused(CLASSPATH_RUN.replace(CLASSPATH_SUMS, "    echo /tmp/known.jar > /tmp/tool.classpath; \\\n"
+                                                  + CLASSPATH_SUMS),
+                            "/tmp/tool.classpath is used before the check")
+
+    def test_coursier_named_by_its_path_or_after_options_is_seen(self):
+        for command in ("/usr/local/bin/cs launch", "cs --quiet launch"):
+            with self.subTest(command=command):
+                self.assert_refused(CLASSPATH_RUN.replace(CLASSPATH_CHECK, f'    {command} "org.example:tool:1"; \\\n'
+                                                          + CLASSPATH_CHECK), "`cs launch` runs before the check")
+                self.assert_refused(CLASSPATH_RUN.replace(CLASSPATH_LAUNCH, f'    {command} "org.example:tool:1"; \\\n'),
+                                    "`cs launch` after the check")
+
+    def test_the_offline_mode_of_the_launched_application_does_not_count(self):
+        self.assert_refused(CLASSPATH_RUN.replace(CLASSPATH_LAUNCH,
+                                                  '    cs launch "org.example:tool:1" -- --mode offline; \\\n'),
+                            "`cs launch` after the check")
+
+    def test_each_command_of_a_chain_after_the_check_is_offline(self):
+        self.assert_refused(CLASSPATH_RUN.replace(CLASSPATH_LAUNCH, '    cs launch "org.example:tool:1" && '
+                                                  + CLASSPATH_LAUNCH.lstrip()), "`cs launch` after the check")
+
+    def test_a_launch_chained_to_the_fetch_is_refused(self):
+        failures = self.failures(CLASSPATH_RUN.replace("> /tmp/tool.classpath; then",
+                                                       '> /tmp/tool.classpath && cs launch "x:y:1"; then'))
+        self.assertTrue(any("`cs launch` runs before the check" in failure for failure in failures), failures)
+
+    def test_coursier_in_another_instruction_is_refused(self):
+        run = CLASSPATH_RUN + 'RUN cs bootstrap "org.example:tool:1" -f -o /usr/local/bin/tool\n'
+        self.assert_refused(run, "`cs bootstrap` runs outside the RUN instruction", verified=2)
+
+    def test_the_installation_of_coursier_in_another_instruction_is_accepted(self):
+        self.assertEqual([], self.failures("RUN install -m 0755 /tmp/cs /usr/local/bin/cs; \\\n    cs --help >/dev/null\n"
+                                           + CLASSPATH_RUN))
+
+    def test_a_disarmed_check_is_refused(self):
+        self.assert_refused(CLASSPATH_RUN.replace("sha256sum -c -;", "sha256sum -c - || true;"), "disarms its check")
+
+    def test_a_missing_classpath_check_is_refused(self):
+        self.assert_refused(CLASSPATH_RUN.replace(CLASSPATH_CHECK, '    echo "${SCIP_JAVA_CLASSPATH_SHA256}"; \\\n'),
+                            "is checked 0 times")
+
+
 class ShippedTreeTest(unittest.TestCase):
     def test_the_repository_itself_passes(self):
         failures, components = gate.check(gate.DEFAULT_ROOT)
@@ -563,7 +678,8 @@ class ShippedTreeTest(unittest.TestCase):
         shipped = json.loads((gate.DEFAULT_ROOT / gate.CATALOG).read_text(encoding="utf-8"))
         hash_args = [name for name, (value, _origin) in gate.expected_docker_args(shipped).items()
                      if gate.SHA256.fullmatch(value)]
-        self.assertGreaterEqual(len(hash_args), 6)
+        self.assertGreaterEqual(len(hash_args), 7)
+        self.assertIn("SCIP_JAVA_CLASSPATH_SHA256", hash_args)
         self.assertEqual(len(hash_args), gate.verified_archives(gate.DEFAULT_ROOT))
 
     def test_the_shipped_dockerfile_with_a_disarmed_maven_check_is_refused(self):

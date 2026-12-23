@@ -43,7 +43,7 @@ Le catalogue `minos-provider-scip/src/main/resources/com/minos/adapter/scip/runt
 source. Le gate `scripts/quality/check-tools-manifest.py` (fonctions `check_node_runtime`, `check_dockerfile`,
 `check_provider_inventory`,
 `check_archive_checks`) s'exécute à chaque PR ; la lecture des versions sur les binaires et l'arrêt sur une
-version illisible ont lieu à la construction de l'image (`docker/Dockerfile.mcp.release:283-298`) ; la
+version illisible ont lieu à la construction de l'image (`docker/Dockerfile.mcp.release:323-338`) ; la
 comparaison finale n'a lieu que dans la qualification de release (`.github/workflows/docker-release-validation.yml`).
 La baseline Java suit un contrôle parallèle (`scripts/quality/check-toolchain-baseline.py`, référence
 `maven.compiler.release` de `pom.xml`), non dessiné ici.
