@@ -253,6 +253,12 @@ function ConvertFrom-BootstrapJson([string] $Output) {
     return ($Line | ConvertFrom-Json)
 }
 
+# True when a host read failed because the host user may not read the file.
+function Test-HostReadDenied([System.Management.Automation.ErrorRecord] $Failure) {
+    return ($Failure.Exception -is [System.UnauthorizedAccessException] -or
+        "$($Failure.CategoryInfo.Category)" -eq 'PermissionDenied')
+}
+
 # The lines of config/minos.properties in the MINOS data root, none when the file is absent. On a Linux host the
 # data root belongs to the container user and the host may not read it: the file is then read by the bootstrap
 # container, which mounts the same data root. Any other failure, and a failed container read, stops the caller.
@@ -262,11 +268,7 @@ function Read-DataRootSettings {
         if (-not (Test-Path -LiteralPath $Settings -PathType Leaf -ErrorAction Stop)) { return , @() }
         return , @(Get-Content -LiteralPath $Settings -ErrorAction Stop)
     }
-    catch {
-        $Denied = $_.Exception -is [System.UnauthorizedAccessException] -or
-            "$($_.CategoryInfo.Category)" -eq 'PermissionDenied'
-        if (-not $Denied) { throw }
-    }
+    catch { if (-not (Test-HostReadDenied $_)) { throw } }
     $Output = Invoke-ProjectMountBootstrap -Entrypoint @('--entrypoint', 'sh') `
         -Arguments @('-c', 'test ! -e "$0" || cat "$0"', '/var/lib/minos/config/minos.properties')
     return , @("$Output" -split "`r?`n")
@@ -421,13 +423,45 @@ function Get-DefaultProjectMountName([string] $Folder) {
     return ''
 }
 
+# The refusal to migrate a single-root runtime stored in PostgreSQL. $State says what was changed. Names no path.
+function Get-PostgresqlMigrationRefusal([string] $State) {
+    return ('This MINOS Docker runtime stores its projects in PostgreSQL and still mounts one projects root: its migration ' +
+        "to one mount per registered project is not supported. $State Remedy: uninstall the MINOS Docker runtime together " +
+        'with its data, install this release again, then expose each project with prod-mcp-release.ps1 -Action AddProject ' +
+        '-ProjectPath <folder>.')
+}
+
+# Refuses, before Install modifies anything, a runtime that mounts one projects root (mapping format 1) and stores its
+# projects in PostgreSQL (declared limit): its registry is not reachable from the bootstrap. Reads the mapping on the
+# host, without Docker. A mapping the host may not read (container-owned data root of a Linux host) is left to
+# Invoke-ProjectMountMigration, which asks the container.
+function Assert-ProjectMountMigrationSupported {
+    $MappingFile = Join-Path (Join-Path $DataRoot 'runtime') 'project-paths.properties'
+    try {
+        if (-not (Test-Path -LiteralPath $MappingFile -PathType Leaf -ErrorAction Stop)) { return }
+        $Mapping = @(Get-Content -LiteralPath $MappingFile -ErrorAction Stop)
+    }
+    catch {
+        if (Test-HostReadDenied $_) { return }
+        throw
+    }
+    if (@($Mapping -match '^\s*formatVersion\s*[=:]\s*1\s*$').Count -eq 0) { return }
+    if (Test-PostgresqlStorage) {
+        throw (Get-PostgresqlMigrationRefusal 'Nothing was changed and the installed runtime is kept.')
+    }
+}
+
 # Migration of a runtime that mounted one projects root (mapping format 1): one mount per registered project on its
 # current container path, so that no registry entry is rewritten. The plan is computed first, each folder is checked
 # on the host, then the table is written with the refused folders skipped. An unreadable registry entry refuses the
-# migration before anything is written; the caller's runtime snapshot is then restored. A runtime whose projects are
-# stored in PostgreSQL is not migrated (declared limit): its registry is not reachable from the bootstrap.
+# migration before the mapping is written; the installer then restores its own runtime snapshot, a direct Install does
+# not. PostgreSQL storage is refused by Assert-ProjectMountMigrationSupported, and here for a data root that only the
+# container can read.
 function Invoke-ProjectMountMigration {
-    if (Test-PostgresqlStorage) { throw 'This MINOS Docker runtime stores its projects in PostgreSQL and still mounts one projects root: its migration to one mount per registered project is not supported. Nothing was changed and the installed runtime is kept. Remedy: uninstall the MINOS Docker runtime together with its data, install this release again, then expose each project with prod-mcp-release.ps1 -Action AddProject -ProjectPath <folder>.' }
+    if (Test-PostgresqlStorage) {
+        throw (Get-PostgresqlMigrationRefusal ('The project mapping was not changed, but the runtime files ' +
+            'were already replaced: the previous ones, if any, are in the latest folder of backups.'))
+    }
     $Plan = ConvertFrom-BootstrapJson (Invoke-ProjectMountBootstrap -Arguments @('migrate-project-mounts', '--dry-run'))
     $Arguments = @('migrate-project-mounts')
     foreach ($Mount in @($Plan.mounts)) {
@@ -1187,6 +1221,12 @@ function Remove-PgAdminContainerAndVolume {
     }
     # Absent when pgAdmin was never started.
     $null = Invoke-DockerAllowFailure -Arguments @('network', 'rm', "${Project}_minos-inspect-ingress")
+}
+
+# Before the first write of Install, the rename below included. The recipe of a release that itself mounts one projects
+# root migrates nothing.
+if ($Action -eq 'Install' -and -not (Test-ComposeMountsProjectsRoot (Resolve-ComposeSource $SourceRoot))) {
+    Assert-ProjectMountMigrationSupported
 }
 
 Move-LegacyRuntimeCompose
