@@ -14,8 +14,8 @@ import java.util.Optional;
 import java.util.Properties;
 
 /**
- * Lists the local registry entries by their root relative to the container root of a single root mapping, reading
- * each entry as it is on disk: nothing is migrated or written. Run under the registry lease
+ * Lists the local registry entries by their root relative to the container root of a mapping, reading each entry as
+ * it is on disk: nothing is migrated or written. Run under the registry lease
  * ({@link InterProcessLocalProjectRegistry#registeredRoots}).
  */
 final class RegisteredRootInventory {
@@ -56,8 +56,8 @@ final class RegisteredRootInventory {
             if (trimmed(properties, "id").isEmpty() || displayName.isEmpty() || roots != 1) return Optional.empty();
             if (!detached.isEmpty()) return Optional.of(new RegisteredRoot(displayName, Optional.empty()));
             String portable = relative.isEmpty() ? existing.relativeForLegacyPath(legacy) : relative;
-            // Validates the relative root the same way a read of the registry resolves it.
-            existing.hostPathOf(portable);
+            // Validates the relative root; a table may have no mount for it, which does not make the entry unreadable.
+            existing.hostPathFor(portable);
             return Optional.of(new RegisteredRoot(displayName, Optional.of(portable)));
         } catch (IOException | IllegalArgumentException ignored) {
             return Optional.empty();

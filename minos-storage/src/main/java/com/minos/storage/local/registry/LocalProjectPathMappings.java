@@ -62,10 +62,10 @@ public final class LocalProjectPathMappings implements ProjectPathMappings {
     }
 
     @Override
-    public List<RegisteredRoot> registeredRoots() throws IOException {
-        ProjectPathMapping existing = requireSingleRoot();
+    public List<RegisteredRoot> registeredRoots(ProjectPathMapping mapping) throws IOException {
+        Objects.requireNonNull(mapping, "mapping");
         return new InterProcessLocalProjectRegistry(home.resolve(InterProcessLocalProjectRegistry.NAMESPACE))
-                .registeredRoots(existing);
+                .registeredRoots(mapping);
     }
 
     @Override

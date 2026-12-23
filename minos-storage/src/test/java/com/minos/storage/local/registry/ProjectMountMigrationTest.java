@@ -55,7 +55,7 @@ class ProjectMountMigrationTest {
         register(root, "Whole root");
         List<byte[]> before = entries();
 
-        List<RegisteredRoot> roots = new LocalProjectPathMappings(home).registeredRoots();
+        List<RegisteredRoot> roots = new LocalProjectPathMappings(home).registeredRoots(single);
 
         assertEquals(3, roots.size());
         assertTrue(roots.contains(new RegisteredRoot("A", Optional.of("a"))));
@@ -74,7 +74,24 @@ class ProjectMountMigrationTest {
                 StandardCharsets.UTF_8);
 
         assertEquals(List.of(new RegisteredRoot("Isolated", Optional.empty())),
-                new LocalProjectPathMappings(home).registeredRoots());
+                new LocalProjectPathMappings(home).registeredRoots(single));
+    }
+
+    @Test
+    void aTableListsTheProjectsOfItsMountsAndThoseNoMountExposes() throws Exception {
+        register(Files.createDirectories(root.resolve("a")), "A");
+        register(Files.createDirectories(root.resolve("b")), "B");
+        // An entry stored by its absolute host path is placed through the mount that exposes it.
+        writeEntry("displayName=Legacy\nrootPath=" + escaped(root.resolve("a").resolve("sub").toString()) + "\n");
+        ProjectPathMapping table = ProjectPathMapping.mounted(CONTAINER,
+                List.of(new ProjectMount("a", root.resolve("a").toString())));
+
+        List<RegisteredRoot> roots = new LocalProjectPathMappings(home).registeredRoots(table);
+
+        assertEquals(3, roots.size());
+        assertTrue(roots.contains(new RegisteredRoot("A", Optional.of("a"))), roots.toString());
+        assertTrue(roots.contains(new RegisteredRoot("B", Optional.of("b"))), roots.toString());
+        assertTrue(roots.contains(new RegisteredRoot("Legacy", Optional.of("a/sub"))), roots.toString());
     }
 
     @Test
@@ -83,7 +100,7 @@ class ProjectMountMigrationTest {
         Path broken = home.resolve("registry/projects/" + UUID.randomUUID() + ".properties");
         Files.writeString(broken, "id=not-a-uuid\n", StandardCharsets.UTF_8);
 
-        IOException refusal = assertThrows(IOException.class, () -> new LocalProjectPathMappings(home).registeredRoots());
+        IOException refusal = assertThrows(IOException.class, () -> new LocalProjectPathMappings(home).registeredRoots(single));
 
         assertTrue(refusal.getMessage().contains("1 registry entry"), refusal.getMessage());
         assertFalse(refusal.getMessage().contains(root.toString()), refusal.getMessage());
@@ -146,7 +163,6 @@ class ProjectMountMigrationTest {
         assertThrows(IllegalArgumentException.class, () -> mappings.migrateToTable(single));
         mappings.migrateToTable(table);
         assertThrows(IOException.class, () -> mappings.migrateToTable(table));
-        assertThrows(IOException.class, mappings::registeredRoots);
 
         Path otherHome = Files.createDirectories(temp.resolve("other-home"));
         assertThrows(IOException.class, () -> new LocalProjectPathMappings(otherHome).migrateToTable(table));
@@ -172,7 +188,7 @@ class ProjectMountMigrationTest {
     private void assertListingRefused() throws IOException {
         List<byte[]> before = entries();
 
-        IOException refusal = assertThrows(IOException.class, () -> new LocalProjectPathMappings(home).registeredRoots());
+        IOException refusal = assertThrows(IOException.class, () -> new LocalProjectPathMappings(home).registeredRoots(single));
 
         assertTrue(refusal.getMessage().contains("1 registry entry"), refusal.getMessage());
         assertFalse(refusal.getMessage().contains(root.toString()), refusal.getMessage());
