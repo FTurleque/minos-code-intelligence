@@ -1,0 +1,34 @@
+{
+  "campaign": "AUDIT-S19-S20",
+  "approved": true,
+  "delivery": "merge",
+  "parallel": 3,
+  "decisions": [
+    "2026-12-23 - Accord du proprietaire sur le plan : developper, committer, pousser, une PR par sprint, auto-correction et fusion automatique dans main sur CI verte, corriger la CI, archiver, supprimer les branches et worktrees de FURY. Ni tag, ni release, ni suppression Docker, sauf le conteneur PostgreSQL de test cree pour AUD-DEP-21.",
+    "2026-12-23 - Fusion automatique : exception a la memoire d'agent du depot, pour les deux PR de cette campagne seulement.",
+    "2026-12-23 - Le commit d'audit du 2026-12-23 est repris dans la PR du sprint 19.",
+    "2026-12-23 - AUD-DEP-21 : avertir par Status et Start, sans reparer la base ni controler un PostgreSQL externe.",
+    "2026-12-23 - Les modifications soumises a confirmation (guard_paths.py, BE-0031, ARCH-0082) se font au debut du sprint 19 ; la correction des deux ADR part avec sa PR."
+  ],
+  "sprints": [
+    {
+      "id": "SPR-19",
+      "changes": [
+        {"id": "geler-les-dossiers-dates-d-audit", "after": [], "locks": ["hooks-agent"]},
+        {"id": "refuser-un-saut-decide-par-la-presence-du-lien", "after": [], "locks": ["gardes-de-test"]},
+        {"id": "tenir-par-auto-test-la-version-d-openspec", "after": [], "locks": ["hooks-agent"]},
+        {"id": "verifier-une-preuve-par-sa-methode-exacte", "after": ["geler-les-dossiers-dates-d-audit", "refuser-un-saut-decide-par-la-presence-du-lien", "tenir-par-auto-test-la-version-d-openspec"], "locks": ["dossiers-de-capacite"]}
+      ]
+    },
+    {
+      "id": "SPR-20",
+      "changes": [
+        {"id": "neutraliser-le-nom-d-un-projet-affiche", "after": [], "locks": ["maven"]},
+        {"id": "signaler-une-collation-ou-une-extension-perimee", "after": [], "locks": ["docker"]},
+        {"id": "tenir-par-auto-test-l-appel-des-regles-de-jalon", "after": [], "locks": ["gate-jalons"]},
+        {"id": "decrire-l-action-sonar-epinglee", "after": [], "locks": ["quality-gates"]},
+        {"id": "corriger-les-references-du-registre-d-adr", "after": ["decrire-l-action-sonar-epinglee", "signaler-une-collation-ou-une-extension-perimee"], "locks": ["quality-gates"]}
+      ]
+    }
+  ]
+}
