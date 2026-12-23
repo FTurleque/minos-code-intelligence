@@ -224,13 +224,15 @@ def path_without_cli() -> str:
 
 class SessionStartTest(HookCase):
     SUIVI = "docs/project/audits/2026-10-10/SUIVI.md"
-    # La doublure lit la version annoncée dans `version.txt`, à côté d'elle ; « echec » la fait sortir en erreur.
+    # La doublure imprime le contenu de `version.txt`, à côté d'elle ; le préfixe « echec », non imprimé, la fait
+    # sortir avec le code 1.
     FAKE = ("import pathlib, sys\n"
             "if '--version' not in sys.argv:\n"
             "    print(pathlib.Path('changements.txt').read_text())\n"
             "    sys.exit()\n"
             "version = pathlib.Path(__file__).with_name('version.txt').read_text()\n"
-            "sys.exit(1) if version == 'echec' else print(version)\n")
+            "print(version.removeprefix('echec'))\n"
+            "sys.exit(1 if version.startswith('echec') else 0)\n")
     SIGNAL = "CLI openspec"
 
     def setUp(self) -> None:
@@ -303,7 +305,9 @@ class SessionStartTest(HookCase):
 
     def test_a_missing_failing_or_unreadable_cli_leaves_the_rest_of_the_context(self) -> None:
         for label, version, path in (("absente", None, path_without_cli()), ("en echec", "echec", None),
-                                     ("illisible", "pas de version ici", None)):
+                                     ("en echec apres une version", "echec 2.5.0", None),
+                                     ("illisible", "pas de version ici", None),
+                                     ("version entouree de texte", "openspec 2.5.0 (latest)", None)):
             with self.subTest(cli=label):
                 if version is not None:
                     write(self.shims, "version.txt", version)
