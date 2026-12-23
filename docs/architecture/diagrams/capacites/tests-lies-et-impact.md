@@ -1,7 +1,7 @@
 # Capacité `tests-lies-et-impact` — dossier durable
 
 Spec de référence : [openspec/specs/tests-lies-et-impact/spec.md](../../../../openspec/specs/tests-lies-et-impact/spec.md)
-· Relevé au commit `3b516b1e` (2026-11-03).
+· Relevé au commit `3b516b1e` (2026-11-03) ; vues complétées et relues au commit `1a8223318` (2026-12-23).
 
 ## Objet et périmètre
 
@@ -12,6 +12,19 @@ agent par MCP (`minos_impact`, `minos_impact_v2`, `minos_related_tests`), l'API 
 qualité des index SCIP produits par les providers.
 
 ## Vues
+
+| Vue | Où, ou pourquoi non applicable |
+|---|---|
+| Composants | V3 |
+| Séquence nominale et refus | V1 (impact de base), V6 (impact avancé) |
+| Activité ou décision | V4 (fichier de test), V5 (dérivation d'un test lié) |
+| Domaine | V2 |
+| États | Non applicable : un rapport d'impact et une relation `RELATED_TEST` sont immuables, sans cycle de vie |
+| Persistance | Non applicable : les relations dérivées sont enregistrées avec les autres relations du snapshot, sans table ni format propres |
+| Packages | Couvert par [module-dependencies.md](../module-dependencies.md) : dérivation dans `minos-engine`, impact dans `minos-application` |
+| Cas d'utilisation | Non applicable : deux lectures (impact, tests liés) pour un seul rôle, sur trois surfaces (V3) |
+| Déploiement | Non applicable : calcul dans le processus de la surface ou de l'indexation |
+| Contexte externe | Non applicable : aucun système externe ; la seule entrée est le snapshot |
 
 ### Comment une requête d'impact est-elle servie et quelles limites déclare-t-elle ?
 
@@ -47,12 +60,12 @@ sequenceDiagram
 ```
 
 `LocalProjectImpactQuery.analyzeImpact`
-(`minos-application/src/main/java/com/minos/impact/LocalProjectImpactQuery.java:40-46`) charge la vue active en
+(`minos-application/src/main/java/com/minos/impact/LocalProjectImpactQuery.java#analyzeImpact`) charge la vue active en
 cache, qui porte l'index des arêtes entrantes construit une fois pour elle. `ImpactAnalysisService` pose les
 limitations de base et ajoute `OCCURRENCE_REFERENCES_NOT_PROJECTED` dès que le snapshot contient une occurrence
-de référence résolue (`minos-engine/src/main/java/com/minos/query/SnapshotCoverageLimitations.java:35-40`). L'ordre
+de référence résolue (`minos-engine/src/main/java/com/minos/query/SnapshotCoverageLimitations.java#hasResolvedReferenceOccurrences`). L'ordre
 des limitations rendues suit l'ordre de déclaration de l'énumération
-(`minos-application/src/main/java/com/minos/impact/ImpactLimitation.java:8`). L'impact avancé
+(`minos-application/src/main/java/com/minos/impact/ImpactLimitation.java`). L'impact avancé
 (`AdvancedImpactService`, MCP `minos_impact_v2`) appelle d'abord cette analyse de base puis ajoute seulement les
 symboles absents de la base, par l'adjacence du graphe de programme en cache.
 
@@ -96,23 +109,160 @@ classDiagram
   ImpactAnalysisReport "1" *-- "0..*" ImpactLimitation : limitations
 ```
 
-Le record `ImpactAnalysisReport` (`minos-application/src/main/java/com/minos/impact/ImpactAnalysisReport.java:16`)
+Le record `ImpactAnalysisReport` (`minos-application/src/main/java/com/minos/impact/ImpactAnalysisReport.java`)
 porte la liste des impacts, celle des tests potentiellement impactés (arêtes `RELATED_TEST` heuristiques
 traversées) et les limitations. L'énumération est abrégée aux trois valeurs utiles ici ; elle en compte neuf.
+
+### Quelles parties de l'application calculent l'impact et les tests liés ?
+
+Type : flowchart (vue de composants, adaptation UML) · Portée : existant vérifié · Exigences : « Les sorties d'impact restent
+additives et reproductibles », « Un symbole de test polyglotte n'est pas un impact de production ordinaire »
+
+```mermaid
+flowchart LR
+  subgraph surf["Surfaces et contrats"]
+    cli["ImpactCommand, RelationshipCommand, IdeIntelligenceCommand (minos-cli)"]
+    mcp["MinosApplicationMcpBackend (minos-mcp)"]
+  end
+  subgraph intel["Intelligence de code"]
+    liq["LocalProjectImpactQuery, ImpactAnalysisService (minos-application)"]
+    adv["AdvancedImpactService (minos-application)"]
+    pgs["ProgramGraphService (minos-application)"]
+    pqs["ProjectQueryService (minos-application)"]
+    der["RelatedTestDerivationService (minos-engine)"]
+  end
+  subgraph prov["Providers"]
+    ing["ScipIngestionAdapter (minos-provider-scip)"]
+  end
+  subgraph pers["Persistance et secrets"]
+    store["Snapshot : symboles, occurrences, relations"]
+  end
+  cli --> liq
+  cli --> adv
+  cli --> pqs
+  mcp --> liq
+  mcp --> adv
+  mcp --> pqs
+  adv --> liq
+  adv --> pgs
+  ing -->|"à l'ingestion"| der
+  ing -->|"relations RELATED_TEST"| store
+  liq --> store
+  pqs --> store
+  pgs --> store
+```
+
+Les tests liés sont dérivés une fois, à l'ingestion de l'index SCIP
+(`minos-provider-scip/src/main/java/com/minos/adapter/scip/ingestion/ScipIngestionAdapter.java`), puis lus comme toute
+autre relation : une requête ne les recalcule pas. L'impact, lui, est calculé à chaque requête sur le snapshot actif. Un
+changement de la règle de dérivation ne se voit donc qu'après une nouvelle indexation. L'API Java, omise, passe par les
+mêmes services.
+
+### Quand un fichier est-il classé comme fichier de test ?
+
+Type : flowchart (diagramme d'activité, adaptation UML) · Portée : existant vérifié · Exigences : « Les fichiers de test des
+conventions polyglottes sont classés comme tests », « Un symbole de test polyglotte n'est pas un impact de production
+ordinaire »
+
+```mermaid
+flowchart TD
+  a(["isTestPath(fileId), casse et séparateurs normalisés"]) --> b{"nom de fichier de test ?"}
+  b -->|"*.test.*, *.spec.*, *_test.go, *_test.py, *_test.cc, test_*.py"| t(["Test"])
+  b -->|"non"| c{"dossier suivant ?"}
+  c -->|"aucun"| p(["Production"])
+  c -->|"src/main"| p
+  c -->|"src/test, src/tests, src/it, src/integrationtest, src/integration-test"| t
+  c -->|"__tests__, *.Tests, *.Test"| t
+  c -->|"test ou tests"| d{"premier dossier, ou source hors JVM ?"}
+  d -->|"oui"| t
+  d -->|"non"| c
+  c -->|"autre"| c
+```
+
+Le nom du fichier l'emporte sur les dossiers ; ensuite le premier dossier qui décide gagne, de la racine vers le fichier
+(`minos-engine/src/main/java/com/minos/query/RelatedTestDerivationService.java#isTestPath`). Un dossier `test` profond d'une
+source Java, Kotlin, Scala ou Groovy peut être un package de production : il ne suffit pas. Le mot « test » contenu dans un
+nom (`contest.py`, `latest/`) ne compte jamais.
+
+### Comment une relation de test lié est-elle dérivée et ses preuves bornées ?
+
+Type : flowchart (diagramme d'activité, adaptation UML) · Portée : existant vérifié · Exigences : « Les preuves d'une
+relation de test lié sont bornées et l'omission est déclarée », « Sous le plafond, les sorties de tests liés sont
+inchangées », « Les noms comparés par la dérivation des tests liés sont normalisés par une règle stable »
+
+```mermaid
+flowchart TD
+  a(["derive(symboles, occurrences, relations)"]) --> b["Écarte les symboles externes et générés"]
+  b --> c["Ancres de test par fichier : types, sinon fonctions, sinon OTHER"]
+  c --> n["Nom normalisé égal : NAMING_CONVENTION 0,55"]
+  c --> o["Occurrence résolue, ancre unique : DIRECT_REFERENCE 0,65"]
+  c --> r["Relation FACTUAL : DIRECT_CALL 0,80 ou DIRECT_REFERENCE 0,65"]
+  n --> k["Candidat (test, production)"]
+  o --> k
+  r --> k
+  k --> x["Contexte : TEST_LOCATION 0,10, PACKAGE_PROXIMITY 0,20"]
+  x --> m{"plus de 5 emplacements pour un type de preuve ?"}
+  m -->|"oui"| s["5 premiers gardés + une preuve de synthèse sans emplacement"]
+  m -->|"non"| f{"référence ou appel direct ?"}
+  s --> f
+  f -->|"oui"| d1(["RELATED_TEST : DERIVED, RESOLVED"])
+  f -->|"non"| d2(["RELATED_TEST : HEURISTIC"])
+```
+
+Le contexte seul ne crée jamais de candidat : il s'ajoute à un nom, une occurrence ou une relation. Le plafond
+(`MAX_LOCATIONS_PER_EVIDENCE_TYPE`) ne change ni les paires ni la confiance, car le poids d'un type est un maximum. Les noms
+sont comparés en minuscules `Locale.ROOT`, sans caractère hors `a-z0-9` ; un nom devenu vide ne lie rien
+(`minos-engine/src/main/java/com/minos/query/RelatedTestDerivationService.java#derive`).
+
+### Qu'ajoute l'impact avancé à l'impact de base ?
+
+Type : sequenceDiagram (UML, séquence) · Portée : existant vérifié · Exigences : « L'impact avancé conserve la limite de
+l'impact de base », « Les index d'impact sont construits une fois par vue ou par graphe en cache »
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant M as "MinosApplicationMcpBackend / IdeIntelligenceCommand"
+  participant A as "AdvancedImpactService"
+  participant B as "ProjectImpactQuery"
+  participant G as "ProgramGraphService"
+  M->>A: analyze(projet, requête)
+  A->>B: analyzeImpact(projet, requête)
+  alt pas de snapshot actif ou symbole racine invalide
+    B-->>M: IllegalStateException ou UsageException
+  else impact de base rendu
+    B-->>A: ImpactAnalysisReport
+    A->>G: impactGraph(projet)
+    G-->>A: graphe et adjacence, construite une fois par graphe en cache
+    loop tant que la file et les bornes le permettent
+      A->>A: suit l'adjacence, garde les symboles absents de la base
+      opt nœud déjà visité
+        A->>A: CYCLE_OBSERVED
+      end
+    end
+    A->>A: limitations du parcours : MAX_DEPTH_REACHED, MAX_RESULTS_REACHED
+    A-->>M: AdvancedImpactReport (baseline, advancedAdded, limitations)
+  end
+```
+
+Le rapport de base est rendu tel quel dans `baseline`, avec ses propres limitations ; `advancedAdded` ne contient que des
+symboles que la base n'a pas trouvés
+(`minos-application/src/main/java/com/minos/program/analysis/AdvancedImpactService.java`). `DYNAMIC_DISPATCH_NOT_PROVEN` et
+`RUNTIME_CONFIGURATION_NOT_PROVEN` sont toujours déclarées.
 
 ## Traçabilité
 
 | Exigence | Scénarios couverts | Vue | Preuves | Statut |
 |---|---|---|---|---|
 | L'analyse d'impact déclare les références par occurrence non projetées | 3/4 (parité Windows/Linux de l'ordre non testée) | V1 | `minos-application/src/test/java/com/minos/impact/ImpactAnalysisServiceTest.java#declaresOccurrenceReferencesNotProjectedEvenWhenNoImpactIsFound`, `minos-application/src/test/java/com/minos/impact/ImpactAnalysisServiceTest.java#doesNotDeclareOccurrenceReferencesWithoutResolvedReferenceOccurrences`, `minos-app/src/test/java/com/minos/app/impact/ImpactAnalysisRealFixtureTest.java#replaysVersionedTypeScriptMultiModuleImpactGraph`, `minos-app/src/test/resources/characterization/cli-json.golden` | couverte |
-| L'impact avancé conserve la limite de l'impact de base | 1/1 | V1, V2 | `minos-bootstrap/src/test/java/com/minos/bootstrap/program/analysis/ProgramGraphAnalysisTest.java#impactV2KeepsTheBaselineOccurrenceReferenceLimitation` | couverte |
-| Les sorties d'impact restent additives et reproductibles | 1/1 sur l'hôte qui exécute les goldens (comparaison inter-OS non prouvée) | V2 | `minos-app/src/test/java/com/minos/characterization/A2SurfaceCharacterizationTest.java#cliJsonOutputsAreUnchanged`, `minos-app/src/test/java/com/minos/characterization/A2SurfaceCharacterizationTest.java#mcpEveryToolOutputIsUnchanged` | partielle |
-| Les fichiers de test des conventions polyglottes sont classés comme tests | 4/4 | — | `minos-engine/src/test/java/com/minos/query/RelatedTestHeuristicsTest.java#theProjectTestConventionsAreTestPaths`, `minos-engine/src/test/java/com/minos/query/RelatedTestHeuristicsTest.java#aDirectoryThatMerelyContainsTheWordTestIsNotATestPath` | couverte |
-| Un symbole de test polyglotte n'est pas un impact de production ordinaire | 1/2 (relation obtenue par occurrence, pas par nommage seul) | — | `minos-engine/src/test/java/com/minos/query/RelatedTestDerivationServiceTest.java#recognisesAGoTestFileByItsSuffixConvention`, `minos-engine/src/test/java/com/minos/query/RelatedTestDerivationServiceTest.java#doesNotTreatAGoFileThatMerelyEndsWithTheWordTestAsATest` | partielle |
-| Les index d'impact sont construits une fois par vue ou par graphe en cache | 4/4 | V1 | `minos-application/src/test/java/com/minos/impact/ImpactIndexReuseTest.java#twoAnalysesOnTheSameViewBuildTheIncomingIndexOnce`, `minos-application/src/test/java/com/minos/impact/ImpactIndexReuseTest.java#simultaneousFirstAnalysesAllRenderTheExpectedReport`, `minos-application/src/test/java/com/minos/program/analysis/AdvancedImpactAdjacencyReuseTest.java#twoAdvancedImpactsOnTheSameCachedGraphBuildTheAdjacencyOnce` | couverte |
-| Les preuves d'une relation de test lié sont bornées et l'omission est déclarée | 3/3 | — | `minos-engine/src/test/java/com/minos/query/RelatedTestDerivationServiceTest.java#keepsFirstLocationsUpToTheCapAndDeclaresTheOmittedCount`, `minos-engine/src/test/java/com/minos/query/RelatedTestDerivationServiceTest.java#capChangesNeitherPairsNorConfidencesNorOrder`, `minos-engine/src/test/java/com/minos/query/RelatedTestDerivationServiceTest.java#keepsTheSameLocationsWhateverTheOccurrenceOrder` | couverte |
-| Sous le plafond, les sorties de tests liés sont inchangées | 3/3 (format de snapshot vérifié en lecture seulement) | — | `minos-engine/src/test/java/com/minos/query/RelatedTestDerivationServiceTest.java#keepsExactlyCapLocationsWithoutSummary`, `minos-storage/src/test/java/com/minos/storage/codec/SnapshotCodecV3Test.java#readsBackEveryEvidenceOfARelatedTestBeyondTheDerivationCap` | couverte |
-| Les noms comparés par la dérivation des tests liés sont normalisés par une règle stable | 5/5 | — | `minos-engine/src/test/java/com/minos/query/RelatedTestDerivationServiceTest.java#linksAMixedCaseProductionNameWithASeparatorByNamingConvention`, `minos-engine/src/test/java/com/minos/query/RelatedTestDerivationServiceTest.java#keepsANonAsciiCharacterWhoseRootLowerCaseIsAsciiLetter`, `minos-engine/src/test/java/com/minos/query/RelatedTestDerivationServiceTest.java#normalisesNamesIndependentlyOfTheHostDefaultLocale`, `minos-engine/src/test/java/com/minos/query/RelatedTestDerivationServiceTest.java#createsNoNamingLinkWhenNoAsciiLetterOrDigitRemains` (« Sorties inchangées » : les autres tests de la classe, inchangés) | couverte |
+| L'impact avancé conserve la limite de l'impact de base | 1/1 | V1, V2, V6 | `minos-bootstrap/src/test/java/com/minos/bootstrap/program/analysis/ProgramGraphAnalysisTest.java#impactV2KeepsTheBaselineOccurrenceReferenceLimitation` | couverte |
+| Les sorties d'impact restent additives et reproductibles | 1/1 sur l'hôte qui exécute les goldens (comparaison inter-OS non prouvée) | V2, V3 | `minos-app/src/test/java/com/minos/characterization/A2SurfaceCharacterizationTest.java#cliJsonOutputsAreUnchanged`, `minos-app/src/test/java/com/minos/characterization/A2SurfaceCharacterizationTest.java#mcpEveryToolOutputIsUnchanged` | partielle |
+| Les fichiers de test des conventions polyglottes sont classés comme tests | 4/4 | V4 | `minos-engine/src/test/java/com/minos/query/RelatedTestHeuristicsTest.java#theProjectTestConventionsAreTestPaths`, `minos-engine/src/test/java/com/minos/query/RelatedTestHeuristicsTest.java#aDirectoryThatMerelyContainsTheWordTestIsNotATestPath` | couverte |
+| Un symbole de test polyglotte n'est pas un impact de production ordinaire | 1/2 (relation obtenue par occurrence, pas par nommage seul) | V3, V4 | `minos-engine/src/test/java/com/minos/query/RelatedTestDerivationServiceTest.java#recognisesAGoTestFileByItsSuffixConvention`, `minos-engine/src/test/java/com/minos/query/RelatedTestDerivationServiceTest.java#doesNotTreatAGoFileThatMerelyEndsWithTheWordTestAsATest` | partielle |
+| Les index d'impact sont construits une fois par vue ou par graphe en cache | 4/4 | V1, V6 | `minos-application/src/test/java/com/minos/impact/ImpactIndexReuseTest.java#twoAnalysesOnTheSameViewBuildTheIncomingIndexOnce`, `minos-application/src/test/java/com/minos/impact/ImpactIndexReuseTest.java#simultaneousFirstAnalysesAllRenderTheExpectedReport`, `minos-application/src/test/java/com/minos/program/analysis/AdvancedImpactAdjacencyReuseTest.java#twoAdvancedImpactsOnTheSameCachedGraphBuildTheAdjacencyOnce` | couverte |
+| Les preuves d'une relation de test lié sont bornées et l'omission est déclarée | 3/3 | V5 | `minos-engine/src/test/java/com/minos/query/RelatedTestDerivationServiceTest.java#keepsFirstLocationsUpToTheCapAndDeclaresTheOmittedCount`, `minos-engine/src/test/java/com/minos/query/RelatedTestDerivationServiceTest.java#capChangesNeitherPairsNorConfidencesNorOrder`, `minos-engine/src/test/java/com/minos/query/RelatedTestDerivationServiceTest.java#keepsTheSameLocationsWhateverTheOccurrenceOrder` | couverte |
+| Sous le plafond, les sorties de tests liés sont inchangées | 3/3 (format de snapshot vérifié en lecture seulement) | V5 | `minos-engine/src/test/java/com/minos/query/RelatedTestDerivationServiceTest.java#keepsExactlyCapLocationsWithoutSummary`, `minos-storage/src/test/java/com/minos/storage/codec/SnapshotCodecV3Test.java#readsBackEveryEvidenceOfARelatedTestBeyondTheDerivationCap` | couverte |
+| Les noms comparés par la dérivation des tests liés sont normalisés par une règle stable | 5/5 | V5 | `minos-engine/src/test/java/com/minos/query/RelatedTestDerivationServiceTest.java#linksAMixedCaseProductionNameWithASeparatorByNamingConvention`, `minos-engine/src/test/java/com/minos/query/RelatedTestDerivationServiceTest.java#keepsANonAsciiCharacterWhoseRootLowerCaseIsAsciiLetter`, `minos-engine/src/test/java/com/minos/query/RelatedTestDerivationServiceTest.java#normalisesNamesIndependentlyOfTheHostDefaultLocale`, `minos-engine/src/test/java/com/minos/query/RelatedTestDerivationServiceTest.java#createsNoNamingLinkWhenNoAsciiLetterOrDigitRemains` (« Sorties inchangées » : les autres tests de la classe, inchangés) | couverte |
 
 Aucun gate `scripts/**/check-*.py` ne garde cette capacité.
 
@@ -120,9 +270,9 @@ Aucun gate `scripts/**/check-*.py` ne garde cette capacité.
 
 | Id | Écart | Preuve | Suite proposée |
 |---|---|---|---|
-| E1 | Le scénario parle d'une occurrence « visant ce symbole » ; le code déclare la limitation dès qu'une occurrence résolue existe dans le snapshot (conforme au texte de l'exigence, plus large que le scénario) | `minos-engine/src/main/java/com/minos/query/SnapshotCoverageLimitations.java:35` | [Question] Préciser le scénario ou l'exigence |
+| E1 | Le scénario parle d'une occurrence « visant ce symbole » ; le code déclare la limitation dès qu'une occurrence résolue existe dans le snapshot (conforme au texte de l'exigence, plus large que le scénario) | `minos-engine/src/main/java/com/minos/query/SnapshotCoverageLimitations.java#hasResolvedReferenceOccurrences` | [Question] Préciser le scénario ou l'exigence |
 | E2 | Le scénario Go demande une relation « par convention de nommage » ; le test l'obtient par une occurrence de référence | `minos-engine/src/test/java/com/minos/query/RelatedTestDerivationServiceTest.java:161` | [Proposition] Test complémentaire sans occurrence |
-| E4 | Une requête de tests liés ne déclare jamais `OCCURRENCE_REFERENCES_NOT_PROJECTED` : un résultat vide n'annonce aucune limite, en tension avec le Purpose de la spec | `minos-engine/src/main/java/com/minos/query/SnapshotCoverageLimitations.java:52` | [Question] Décision métier : faut-il une limite déclarée pour les tests liés ? |
+| E4 | Une requête de tests liés ne déclare jamais `OCCURRENCE_REFERENCES_NOT_PROJECTED` : un résultat vide n'annonce aucune limite, en tension avec le Purpose de la spec | `minos-engine/src/main/java/com/minos/query/SnapshotCoverageLimitations.java#relationshipLimitations` | [Question] Décision métier : faut-il une limite déclarée pour les tests liés ? |
 
 ## Questions ouvertes
 

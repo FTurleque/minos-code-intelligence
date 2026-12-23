@@ -1,7 +1,7 @@
 # Capacité `audit-qualite-code` — dossier durable
 
 Spec de référence : [openspec/specs/audit-qualite-code/spec.md](../../../../openspec/specs/audit-qualite-code/spec.md)
-· Relevé au commit `64d131e4` (2026-11-04).
+· Relevé au commit `64d131e4` (2026-11-04) ; vues complétées et relues au commit `1a8223318` (2026-12-23).
 
 ## Objet et périmètre
 
@@ -16,6 +16,19 @@ déclenché à la main : leurs exigences ne sont prouvées sur aucune PR. Les ga
 chaque PR dans le job `invariants`.
 
 ## Vues
+
+| Vue | Où, ou pourquoi non applicable |
+|---|---|
+| Composants | V2 |
+| Séquence nominale et refus | Non applicable : la capacité est faite de workflows et de scripts, décrits par leurs décisions (V1, V3) |
+| Activité ou décision | V1 (audit à la demande), V3 (gardes statiques) |
+| Domaine | V4 (cache pondéré partagé, seul type de production que la capacité spécifie) |
+| États | Non applicable : chaque exécution repart de zéro ; un rapport est complet ou ne l'est pas, sans cycle de vie |
+| Persistance | Non applicable : les rapports sont des artefacts de CI, et les bases figées des fichiers versionnés sous `quality/` |
+| Packages | Non applicable : aucun package propre à la capacité ; les règles de packages sont dans [frontieres-de-modules](frontieres-de-modules.md) |
+| Cas d'utilisation | Non applicable : un seul acteur humain, le mainteneur, avec un seul geste, lancer le workflow ; les déclencheurs sont en V2 |
+| Déploiement | Non applicable : rien n'est installé ; tout s'exécute sur les runners de GitHub Actions ou un poste de développement |
+| Contexte externe | V2 (base NVD et service d'avis) |
 
 ### Que fait l'audit outillé à la demande, et quand échoue-t-il ?
 
@@ -52,37 +65,149 @@ Chaque job a son entrée booléenne et tourne indépendamment. SpotBugs bloque c
 (`scripts/quality/spotbugs-cli.py`). La couverture JaCoCo ne fait pas partie de ce workflow : elle est jugée à
 chaque PR par `scripts/quality/check-jacoco.py` (capacité `controles-de-fusion`).
 
+### Quels contrôles tournent à la demande, à chaque PR ou chaque semaine ?
+
+Type : flowchart (vue de composants, adaptation Mermaid) · Portée : existant vérifié · Exigences : « Le build habituel n'exécute ni SpotBugs ni PIT », « Les verrous npm livrés sont analysés par le gate de vulnérabilités », « Le catalogue des outils embarqués a une veille planifiée à couverture déclarée », « Gitleaks couvre l'historique complet et ne publie aucun secret », « Les tests d'architecture importent tout le réacteur avant d'appliquer une règle »
+
+```mermaid
+flowchart LR
+  man(["Mainteneur"])
+  pr(["Pull request"])
+  cron(["Planification hebdomadaire"])
+  subgraph gouv["Qualité et gouvernance (.github, scripts/quality)"]
+    ca["code-audit.yml : SpotBugs, PIT, Dependency-Check"]
+    sum["audit-report-summary.py, spotbugs-cli.py"]
+    inv["pr-ci.yml, invariants : gardes statiques"]
+    vul["pr-ci.yml, vulnerability-scan : verrous npm"]
+    ver["pr-ci.yml, Verify"]
+    gl["secret-scan.yml : Gitleaks"]
+    eta["embedded-tools-advisories.yml : veille"]
+  end
+  subgraph compo["Composition et frontières"]
+    arch["ModuleArchitectureTest (minos-app)"]
+  end
+  nvd["Base NVD"]
+  osv["Service d'avis de vulnérabilité"]
+  man -->|"workflow_dispatch"| ca
+  ca --> sum
+  ca --> nvd
+  pr --> inv
+  pr --> vul
+  pr --> ver
+  pr --> gl
+  ver --> arch
+  cron --> eta
+  eta --> osv
+```
+
+L'audit outillé ne part que d'un lancement manuel (`.github/workflows/code-audit.yml`) ; le build habituel ne charge
+pas ses profils Maven. Les gardes statiques, le scan des verrous npm, Gitleaks et les tests d'architecture jugent
+chaque PR. La veille des outils embarqués est planifiée à part : un avis publié dans la semaine ne bloque pas
+une PR sans rapport (`.github/workflows/embedded-tools-advisories.yml`).
+
+### Que refusent les gardes statiques du code à chaque PR ?
+
+Type : flowchart (activité ou décision, adaptation Mermaid) · Portée : existant vérifié · Exigences : « Le nom d'une opération bornée dit son comportement au dépassement », « Un cache LRU pondéré n'est écrit qu'une fois », « La langue des commentaires de chaque module est déclarée », « Un fichier de production ne mêle pas deux langues hors d'une liste décroissante », « Le nombre de fichiers dont un commentaire cite un jalon ne peut que baisser », « Aucun identifiant de production ne porte un numéro de jalon », « Le tableau d'état de la mutation suit la liste des modules du reactor »
+
+```mermaid
+flowchart TD
+  INV["job invariants : chaque gate, puis son auto-test"] --> BH["check-bounded-helpers.py"]
+  INV --> MI["check-milestone-identifiers.py"]
+  INV --> CL["check-comment-language.py"]
+  INV --> MS["audit-report-summary.py mutation-status --check"]
+  BH --> B1{"safeAdd ou safeMultiply, checkedAdd sans throw, carte à ordre d'accès hors du cache partagé et de la liste ?"}
+  MI --> M1{"identifiant de production avec un jalon, hors de la liste connue ?"}
+  CL --> C1{"langue non déclarée, langues mêlées hors liste ?"}
+  CL --> C2{"compte de fichiers différent du maximum déclaré ?"}
+  MS --> S1{"tableau de mutation différent des modules du reactor ?"}
+  B1 & M1 & C1 & C2 & S1 -->|"oui"| KO["échec : fichier ou module nommé"]
+  B1 & M1 & C1 & C2 & S1 -->|"non"| OK["succès"]
+```
+
+Les listes et les maxima ne peuvent que baisser : une entrée périmée échoue aussi, comme un compte devenu
+inférieur au maximum (`scripts/quality/check-comment-language.py#check`). La configuration des langues est dans
+`scripts/quality/comment-language.json`. Les règles du cache et des opérations bornées sont dans
+`scripts/quality/check-bounded-helpers.py#check`.
+
+### Comment le cache partagé tient-il ses bornes, et qui l'utilise ?
+
+Type : classDiagram · Portée : existant vérifié · Exigences : « Un cache LRU pondéré n'est écrit qu'une fois », « Le cache partagé tient ses bornes et son poids », « Le cache partagé refuse un poids ou une borne invalide »
+
+```mermaid
+classDiagram
+  class WeightedLruCache~K, V~ {
+    -int maximumEntries
+    -long maximumWeight
+    -LinkedHashMap entries
+    -long weight
+    -long evictions
+    +get(key) V
+    +put(key, value, entryWeight) boolean
+    +remove(key)
+    +removeIf(filter)
+    +size() int
+    +weight() long
+    -evictLeastRecentlyRead()
+  }
+  class Weighted~V~ {
+    <<record>>
+    V value
+    long weight
+  }
+  class BudgetedViewCache
+  class FileSemanticVectorStore
+  class HybridSearchService
+  class SemanticSearchService
+  class SemanticCorpusQueryService
+  class ProgramGraphService
+  class FingerprintConstrainedJavaProgramGraphProvider
+  WeightedLruCache *-- Weighted
+  BudgetedViewCache --> WeightedLruCache
+  FileSemanticVectorStore --> WeightedLruCache
+  HybridSearchService --> WeightedLruCache
+  SemanticSearchService --> WeightedLruCache
+  SemanticCorpusQueryService --> WeightedLruCache
+  ProgramGraphService --> WeightedLruCache
+  FingerprintConstrainedJavaProgramGraphProvider --> WeightedLruCache
+```
+
+`minos-engine/src/main/java/com/minos/store/cache/WeightedLruCache.java` évince l'entrée lue le moins récemment tant
+que le nombre d'entrées ou le poids dépasse sa borne ; un poids négatif ou une borne invalide est refusé. Les
+utilisateurs sont dans `minos-storage` (`BudgetedViewCache`, `FileSemanticVectorStore`) et `minos-application` (les
+autres). Les deux cartes à ordre d'accès admises ailleurs sont déclarées par nom dans
+`scripts/quality/check-bounded-helpers.py`.
+
 ## Traçabilité
 
 | Exigence | Scénarios couverts | Vue | Preuves | Statut |
 |---|---|---|---|---|
-| Le build habituel n'exécute ni SpotBugs ni PIT | aucun test ; configuration conforme | — | aucune ; configuration dans `pom.xml:376` | manquante |
+| Le build habituel n'exécute ni SpotBugs ni PIT | aucun test ; configuration conforme | V2 | aucune ; configuration dans `pom.xml:368` (plugins liés aux seuls profils d'audit) | manquante |
 | SpotBugs produit des rapports exploitables et un contrôle bloquant explicite | rapports par le workflow manuel ; `spotbugs:check` jamais lancé (E2) | V1 | `.github/workflows/code-audit.yml` (job `spotbugs`) | partielle |
 | Aucune alerte n'est masquée pour obtenir un résultat vert | vrai aujourd'hui, non gardé | — | aucune ; filtre vide dans `quality/spotbugs-exclude.xml` | manquante |
 | PIT ne mute qu'un périmètre déclaré et ajustable sans modifier de POM | périmètre initial contredit par le POM (E1) | V1 | `.github/workflows/code-audit.yml` (job `mutation`, `-DtargetClasses`) | partielle |
 | Une analyse PIT sans mutation couverte n'est pas un succès | par le workflow manuel ; pas d'auto-test du résumé | V1 | `.github/workflows/code-audit.yml` (étape « Vérifier que PIT a réellement muté du code testé »), `scripts/quality/audit-report-summary.py` | partielle |
 | Les commandes documentées correspondent à la configuration | aucun ; documentation partiellement périmée (E4) | — | aucune | manquante |
 | L'état de la mutation par module est écrit une seule fois | aucun gate ; formule attendue absente (E5) | — | aucune | manquante |
-| Un module sans rapport complet n'est pas compté comme analysé | code présent, ni test ni étape | — | aucune ; code dans `scripts/quality/audit-report-summary.py:37` | manquante |
-| Le nom d'une opération bornée dit son comportement au dépassement | tous | — | `scripts/quality/check-bounded-helpers.py` (auto-test `--self-test`) | couverte |
-| Un cache LRU pondéré n'est écrit qu'une fois | tous | — | `scripts/quality/check-bounded-helpers.py` (auto-test `--self-test`) | couverte |
-| Le cache partagé tient ses bornes et son poids | tous | — | `minos-engine/src/test/java/com/minos/store/cache/WeightedLruCacheTest.java#evictsLeastRecentlyReadEntriesUntilTheWeightBoundHolds`, `minos-engine/src/test/java/com/minos/store/cache/WeightedLruCacheTest.java#concurrentReadsAndWritesKeepTheBoundsAndTheWeightConsistent` | couverte |
-| Le cache partagé refuse un poids ou une borne invalide | tous | — | `minos-engine/src/test/java/com/minos/store/cache/WeightedLruCacheTest.java#negativeWeightIsRefusedWithoutChangingTheCache`, `minos-engine/src/test/java/com/minos/store/cache/WeightedLruCacheTest.java#invalidBoundsAreRefusedAtConstruction` | couverte |
-| La langue des commentaires de chaque module est déclarée | tous (sous Linux) | — | `scripts/quality/check-comment-language.py` (auto-test `--self-test`), `scripts/quality/comment-language.json` | couverte |
-| Un fichier de production ne mêle pas deux langues hors d'une liste décroissante | tous | — | `scripts/quality/check-comment-language.py` (auto-test `--self-test`) | couverte |
-| Le nombre de fichiers dont un commentaire cite un jalon ne peut que baisser | tous | — | `scripts/quality/check-comment-language.py` (auto-test `--self-test`) | couverte |
-| Les verrous npm livrés sont analysés par le gate de vulnérabilités | paquet vulnérable dans un verrou : pas de copie témoin | — | `.github/workflows/pr-ci.yml` (job `vulnerability-scan`) | partielle |
+| Un module sans rapport complet n'est pas compté comme analysé | code présent, ni test ni étape | — | aucune ; code dans `scripts/quality/audit-report-summary.py#pit_module` | manquante |
+| Le nom d'une opération bornée dit son comportement au dépassement | tous | V3 | `scripts/quality/check-bounded-helpers.py` (auto-test `--self-test`) | couverte |
+| Un cache LRU pondéré n'est écrit qu'une fois | tous | V3, V4 | `scripts/quality/check-bounded-helpers.py` (auto-test `--self-test`) | couverte |
+| Le cache partagé tient ses bornes et son poids | tous | V4 | `minos-engine/src/test/java/com/minos/store/cache/WeightedLruCacheTest.java#evictsLeastRecentlyReadEntriesUntilTheWeightBoundHolds`, `minos-engine/src/test/java/com/minos/store/cache/WeightedLruCacheTest.java#concurrentReadsAndWritesKeepTheBoundsAndTheWeightConsistent` | couverte |
+| Le cache partagé refuse un poids ou une borne invalide | tous | V4 | `minos-engine/src/test/java/com/minos/store/cache/WeightedLruCacheTest.java#negativeWeightIsRefusedWithoutChangingTheCache`, `minos-engine/src/test/java/com/minos/store/cache/WeightedLruCacheTest.java#invalidBoundsAreRefusedAtConstruction` | couverte |
+| La langue des commentaires de chaque module est déclarée | tous (sous Linux) | V3 | `scripts/quality/check-comment-language.py` (auto-test `--self-test`), `scripts/quality/comment-language.json` | couverte |
+| Un fichier de production ne mêle pas deux langues hors d'une liste décroissante | tous | V3 | `scripts/quality/check-comment-language.py` (auto-test `--self-test`) | couverte |
+| Le nombre de fichiers dont un commentaire cite un jalon ne peut que baisser | tous | V3 | `scripts/quality/check-comment-language.py` (auto-test `--self-test`) | couverte |
+| Les verrous npm livrés sont analysés par le gate de vulnérabilités | paquet vulnérable dans un verrou : pas de copie témoin | V2 | `.github/workflows/pr-ci.yml` (job `vulnerability-scan`) | partielle |
 | Aucun verrou npm livré n'échappe au scan | tous | — | `scripts/quality/test_check_ci_wiring.py#test_a_shipped_lockfile_missing_from_the_scan_arguments_is_refused_by_name`, `scripts/quality/test_check_ci_wiring.py#test_the_repository_passes_its_shipped_lockfiles_and_a_copy_with_a_third_one_is_refused` | couverte |
-| Le catalogue des outils embarqués a une veille planifiée à couverture déclarée | tous (veille réelle planifiée, comme voulu) | — | `scripts/quality/check-embedded-tools-advisories.py` (auto-test `--self-test`), `.github/workflows/embedded-tools-advisories.yml` | couverte |
-| Aucun identifiant de production ne porte un numéro de jalon | tous | — | `scripts/quality/check-milestone-identifiers.py` (auto-test `--self-test`) | couverte |
+| Le catalogue des outils embarqués a une veille planifiée à couverture déclarée | tous (veille réelle planifiée, comme voulu) | V2 | `scripts/quality/check-embedded-tools-advisories.py` (auto-test `--self-test`), `.github/workflows/embedded-tools-advisories.yml` | couverte |
+| Aucun identifiant de production ne porte un numéro de jalon | tous | V3 | `scripts/quality/check-milestone-identifiers.py` (auto-test `--self-test`) | couverte |
 | Retirer un jalon d'un identifiant ne change aucune surface publique | tous | — | `minos-app/src/test/java/com/minos/characterization/A2SurfaceCharacterizationTest.java`, `minos-intellij/src/test/java/com/minos/intellij/PluginDescriptorActionsTest.java#aChangedActionIdIsRefusedByName` | couverte |
 | Le périmètre analysé par SpotBugs est prouvé par un décompte | par le workflow manuel ; pas d'auto-test | V1 | `scripts/quality/spotbugs-cli.py`, `.github/workflows/code-audit.yml` (étape « Prouver le périmètre analysé ») | partielle |
-| Les tests d'architecture importent tout le réacteur avant d'appliquer une règle | tous (pas de test négatif « module non compilé ») | — | `minos-app/src/test/java/com/minos/app/architecture/ModuleArchitectureTest.java#everyModuleIsImportedCompletely` | couverte |
+| Les tests d'architecture importent tout le réacteur avant d'appliquer une règle | tous (pas de test négatif « module non compilé ») | V2 | `minos-app/src/test/java/com/minos/app/architecture/ModuleArchitectureTest.java#everyModuleIsImportedCompletely` | couverte |
 | Les règles d'architecture obligatoires reprennent uniquement des décisions établies | tous ; aucun contrôle ne lit l'ADR que cite une règle | — | `minos-app/src/test/java/com/minos/app/architecture/ModuleArchitectureTest.java#everyPackageBelongsToOneModule`, `minos-app/src/test/java/com/minos/app/architecture/ModuleArchitectureTest.java#everyModuleOnlyUsesItsAllowedModules` | partielle |
 | Dependency-Check distingue une erreur d'un résultat | configuration et runs manuels consignés ; aucun test | V1 | `pom.xml`, `.github/workflows/code-audit.yml` (job `dependency-check`) | partielle |
 | Les composants hors du réacteur Maven restent visibles | matrice sans gate ; Dependency-Check du plugin absent (E7) | V1 | `docs/developer/quality/code-audit-couverture.md` | partielle |
-| Gitleaks couvre l'historique complet et ne publie aucun secret | historique complet et rédaction prouvés ; clone miroir et qualification manuels | — | `.github/workflows/secret-scan.yml`, `.gitleaks.toml` | partielle |
-| Le tableau d'état de la mutation suit la liste des modules du reactor | 4/4 | — | `scripts/quality/audit-report-summary.py#mutation_status_problems`, `scripts/quality/audit-report-summary.py#mutation_status_self_test` (`mutation-status --check` et `--self-test`, job `invariants`) | couverte |
+| Gitleaks couvre l'historique complet et ne publie aucun secret | historique complet et rédaction prouvés ; clone miroir et qualification manuels | V2 | `.github/workflows/secret-scan.yml`, `.gitleaks.toml` | partielle |
+| Le tableau d'état de la mutation suit la liste des modules du reactor | 4/4 | V3 | `scripts/quality/audit-report-summary.py#mutation_status_problems`, `scripts/quality/audit-report-summary.py#mutation_status_self_test` (`mutation-status --check` et `--self-test`, job `invariants`) | couverte |
 | Une mesure de mutation antérieure à une fusion de modules n'est pas reportée sur le module fusionné | 2/3 ; « Rapport produit par le workflow d'audit » attend une exécution de `.github/workflows/code-audit.yml` sur `main` | — | `docs/developer/quality/code-audit-couverture.md` (lignes `minos-storage` et `minos-explorer` « non exécuté »), `scripts/quality/audit-report-summary.py#mutation_status_self_test` | partielle |
 | Le point d'entrée du gate des jalons exécute chacune de ses règles | tous ; « appel retiré » constaté sur des copies mutées, hors de la CI | — | `scripts/quality/check-milestone-identifiers.py#entry_point_problems` | couverte |
 
@@ -92,12 +217,12 @@ Les gardes statiques portent leur auto-test en option (`--self-test`), exécuté
 
 | Id | Écart | Preuve | Suite proposée |
 |---|---|---|---|
-| E1 | Le scénario « Périmètre initial » attend trois classes `Hosted*` de `minos-engine` ; le POM mute toutes les classes `com.minos.*` du module, et la documentation suit encore l'ancien périmètre | `pom.xml:403-405`, `docs/developer/quality/code-audit.md:40` | [Proposition] Mettre le scénario et la documentation au périmètre du POM par un changement |
-| E2 | La spec définit le contrôle bloquant SpotBugs comme `spotbugs:check` avec `failThreshold` ; le workflow bloque par comparaison à une base figée, qu'aucune exigence ne décrit | `.github/workflows/code-audit.yml:80-90`, `scripts/quality/audit-report-summary.py:121` | [Proposition] Spécifier la base figée (comparaison par `instanceHash`) |
-| E3 | Le commentaire du POM nomme `target/spotbugs.html`, la spec et le workflow `target/reports/spotbugs.html` | `pom.xml:372` | [Proposition] Corriger le commentaire |
-| E4 | La documentation dit que `code-audit.yml` n'a pas été exécuté hors du poste, alors que des runs GitHub l'ont exécuté ; elle donne aussi une commande `compile` là où le workflow exige `test-compile` | `docs/developer/quality/code-audit.md:244`, `docs/developer/quality/code-audit.md:69` | [Proposition] Mettre la documentation à jour |
+| E1 | Le scénario « Périmètre initial » attend trois classes `Hosted*` de `minos-engine` ; le POM mute toutes les classes `com.minos.*` du module, comme le dit la documentation | `pom.xml:396`, `docs/developer/quality/code-audit.md:40` | [Décision] Spec corrigée par le changement `completer-les-vues-des-capacites`, en vigueur à son archivage |
+| E2 | La spec définit le contrôle bloquant SpotBugs comme `spotbugs:check` avec `failThreshold` ; le workflow bloque par comparaison à une base figée, qu'aucune exigence ne décrit | `.github/workflows/code-audit.yml:81-91`, `scripts/quality/audit-report-summary.py#compare_with_baseline` | [Décision] Spec précisée par le changement `completer-les-vues-des-capacites`, en vigueur à son archivage |
+| E3 | Le commentaire du POM nomme `target/spotbugs.html`, la spec et le workflow `target/reports/spotbugs.html` | `pom.xml:364` | [Proposition] Corriger le commentaire |
+| E4 | La documentation dit que `code-audit.yml` n'a pas été exécuté hors du poste, alors que des runs GitHub l'ont exécuté ; elle donne aussi une commande `compile` là où le workflow exige `test-compile` | `docs/developer/quality/code-audit.md:195`, `docs/developer/quality/code-audit.md:245`, `docs/developer/quality/code-audit.md:69` | [Proposition] Mettre la documentation à jour |
 | E5 | L'exigence attend la formule « modules sur 14 » une seule fois ; elle n'apparaît pas, le tableau unique utilisant une autre formulation | `docs/developer/quality/code-audit-couverture.md` | [Proposition] Ancrer le contrôle sur la structure du tableau, pas sur une phrase ([règle des gates](../../../developer/milestone-artifacts.md)) |
-| E7 | Le job du plugin n'a pas de Dependency-Check, alors que la clé NVD est désormais validée en CI | `.github/workflows/code-audit.yml:263` | [Question] À ajouter ? |
+| E7 | Le job du plugin n'a pas de Dependency-Check, alors que la clé NVD est désormais validée en CI | `.github/workflows/code-audit.yml:273` | [Question] À ajouter ? |
 
 ## Questions ouvertes
 

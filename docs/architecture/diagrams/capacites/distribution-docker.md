@@ -1,7 +1,7 @@
 # Capacité `distribution-docker` — dossier durable
 
 Spec de référence : [openspec/specs/distribution-docker/spec.md](../../../../openspec/specs/distribution-docker/spec.md)
-· Relevé au commit `50ec096c` (2026-11-05).
+· Relevé au commit `50ec096c` (2026-11-05) ; vues complétées et relues au commit `1a8223318` (2026-12-23).
 
 ## Objet et périmètre
 
@@ -17,6 +17,19 @@ lecture seule sous `/workspace/projects`, ajouté par `-Action AddProject` et re
 PostgreSQL géré, où la migration est refusée.
 
 ## Vues
+
+| Vue | Où, ou pourquoi non applicable |
+|---|---|
+| Composants | V2 (images par service), V7 (parties de l'application) |
+| Séquence nominale et refus | V1 (`Start`) |
+| Activité ou décision | V5 (journaux), V6 (zone de travail), V9 (`AddProject`), V11 (versions PostgreSQL) |
+| Domaine | V12 (table des montages) |
+| États | V10 (correspondance des chemins enregistrée) |
+| Persistance | Non applicable : la capacité n'ajoute aucune table ; la correspondance est un fichier unique `project-paths.properties` (V10) et les volumes sont dans V8 |
+| Packages | Couvert par [module-dependencies.md](../module-dependencies.md) : la capacité ne crée aucun module, elle emploie `minos-cli`, `minos-application`, `minos-domain`, `minos-engine` et `minos-storage` |
+| Cas d'utilisation | Non applicable : un seul acteur, l'opérateur du poste, lance toutes les actions du script (directement ou par l'installeur) ; V7 le montre |
+| Déploiement | V3 (montages), V4 (pgAdmin), V8 (pile connectée) |
+| Contexte externe | V8 (images tierces, réseau sortant de `minos-admin`) |
 
 ### Comment le cycle de vie refuse-t-il un plan de requête incohérent avant de le démarrer ?
 
@@ -60,7 +73,7 @@ migré puisse encore être arrêté.
 
 ### Quelle image chaque service utilise-t-il ?
 
-Type : flowchart (vue de composants, non UML) · Portée : existant vérifié · Exigences : « L'image du plan de
+Type : flowchart (vue de composants, adaptation UML) · Portée : existant vérifié · Exigences : « L'image du plan de
 requête ne contient ni compilateur ni outil de provider », « Chaque service Docker utilise l'image qui
 correspond à son rôle »
 
@@ -70,21 +83,21 @@ flowchart LR
     qry["cible query : JRE + jar, plane=query"]
     adm["cible admin : JDK, toolchains, outils de provider, plane=admin"]
   end
-  mcp["minos-mcp (plan de requête persistant)"] -->|"MINOS_QUERY_IMAGE"| qry
+  mcp["minos-mcp (plan de requête persistant), minos-explorer (pile connectée)"] -->|"MINOS_QUERY_IMAGE"| qry
   qjobs["minos-bootstrap, minos-data-bootstrap, minos-ollama-bootstrap"] -->|"MINOS_QUERY_IMAGE"| qry
   ajobs["minos-admin, minos-tools-bootstrap, minos-provider-probe"] -->|"MINOS_IMAGE"| adm
-  tiers["minos-postgres, minos-ollama (pile connectée)"] -->|"MINOS_POSTGRES_IMAGE, MINOS_OLLAMA_IMAGE"| ext["images tierces épinglées"]
+  tiers["minos-postgres, minos-ollama, minos-pgadmin (pile connectée)"] -->|"MINOS_POSTGRES_IMAGE, MINOS_OLLAMA_IMAGE, MINOS_PGADMIN_IMAGE"| ext["images tierces épinglées par empreinte"]
 ```
 
 Les fichiers `docker/compose-mcp.prod.yaml` et `docker/compose-mcp.connected.yaml` attribuent l'image de requête
-aux services qui n'exécutent que `java` ou `sh` (`docker/compose-mcp.prod.yaml:31`, `:112`, `:155`) et l'image
-d'administration aux services qui lancent un provider ou un outil embarqué (`docker/compose-mcp.prod.yaml:70`,
-`:186`, `:224`). Les services `minos-postgres` et `minos-ollama` de la pile connectée utilisent leurs propres
-images (voir Écarts, E3).
+aux services qui n'exécutent que `java` ou `sh` (`docker/compose-mcp.prod.yaml:31`, `:114`, `:157`) et l'image
+d'administration aux services d'administration, de copie ou de sonde des outils embarqués
+(`docker/compose-mcp.prod.yaml:72`, `:188`, `:226`). Les services `minos-postgres`, `minos-ollama` et `minos-pgadmin`
+de la pile connectée utilisent leurs propres images (`docker/compose-mcp.connected.yaml:359`, `:434`, `:488`).
 
 ### Que voit chaque conteneur d'un projet exposé ?
 
-Type : flowchart (vue de déploiement, non UML) · Portée : existant vérifié · Exigences : « Le runtime Docker ne
+Type : flowchart (vue de déploiement, adaptation UML) · Portée : existant vérifié · Exigences : « Le runtime Docker ne
 monte aucune racine des projets », « Exposer un projet Docker ajoute son montage puis l'inscrit », « L'override
 des montages est régénéré depuis la table », « Retirer un projet Docker retire son montage sans perdre son index »,
 « Le retrait d'un montage nomme les projets encore inscrits »
@@ -116,7 +129,7 @@ refusée.
 
 ### Comment pgAdmin atteint-il PostgreSQL sans l'exposer ?
 
-Type : flowchart (vue de déploiement, non UML) · Portée : existant vérifié · Exigences : « pgAdmin est un service
+Type : flowchart (vue de déploiement, adaptation UML) · Portée : existant vérifié · Exigences : « pgAdmin est un service
 optionnel publié sur la seule boucle locale », « pgAdmin se connecte par un rôle PostgreSQL limité à la lecture »,
 « Retirer pgAdmin ne supprime aucune donnée MINOS »
 
@@ -149,7 +162,7 @@ Limite : hôte Windows et PostgreSQL géré seulement.
 
 ### Quels services publiés bornent leur journal ?
 
-Type : flowchart · Portée : existant vérifié par le gate `check-compose-limits.py` · Exigences : changement
+Type : flowchart (vue de composants, adaptation UML) · Portée : existant vérifié par le gate `check-compose-limits.py` · Exigences : changement
 `fiabiliser-la-surface-de-l-explorateur` › « Le journal des services Docker publiés sur la boucle locale est borné »
 
 ```mermaid
@@ -165,7 +178,7 @@ par ce dépôt (aucun Docker lancé pour ce relevé).
 
 ### Comment la zone de travail PostgreSQL du plan de requête est-elle dimensionnée ?
 
-Type : flowchart · Portée : existant vérifié par `M29DockerQueryImageContractTest` · Exigences : changement
+Type : flowchart (diagramme d'activité, adaptation UML) · Portée : existant vérifié par `M29DockerQueryImageContractTest` · Exigences : changement
 `dimensionner-la-zone-de-travail-postgresql-du-plan-de-requete` › « La zone de travail PostgreSQL du plan de requête est
 dimensionnée pour le nombre déclaré de JVM »
 
@@ -186,35 +199,252 @@ Sous le tas par défaut du plan de requête, le budget des vues (50 %), la marge
 parts des caches applicatifs (13 %) tiennent sous le tas, en stockage local et PostgreSQL :
 `M29DockerQueryImageContractTest` le vérifie, `WeightedCacheInventoryTest` recense les caches pondérés.
 
+### Quelles parties de l'application la distribution Docker met-elle en jeu ?
+
+Type : flowchart (vue de composants, adaptation UML) · Portée : existant vérifié · Exigences : « Chaque service Docker
+utilise l'image qui correspond à son rôle », « L'installeur Windows ne demande aucune racine des projets Docker »,
+« L'override des montages est régénéré depuis la table »
+
+```mermaid
+flowchart LR
+  op["Opérateur ou installeur Windows"]
+  subgraph dist["Distribution"]
+    sw["switch-mcp-backend.ps1, configure-docker-mcp.ps1"]
+    lc["mcp-lifecycle.ps1"]
+    cmp["compose-mcp.prod.yaml, compose-mcp.connected.yaml"]
+    ovr["compose-mcp.projects.yaml (généré)"]
+  end
+  subgraph surf["Surfaces et contrats"]
+    boot["DockerRuntimeBootstrap (minos-cli)"]
+    mcps["MinosMcpServer (minos-mcp)"]
+  end
+  subgraph deco["Découverte et indexation"]
+    svc["ProjectPathMappingService (minos-application)"]
+    port["ProjectPathMappings (port, minos-engine)"]
+  end
+  subgraph pers["Persistance et secrets"]
+    loc["LocalProjectPathMappings (minos-storage)"]
+  end
+  op --> sw --> lc
+  op --> lc
+  lc -->|"docker compose"| cmp
+  lc -->|"écrit"| ovr
+  lc -->|"run minos-bootstrap"| boot
+  lc -->|"Attach : docker exec"| mcps
+  boot --> svc --> port
+  loc -. "réalise" .-> port
+```
+
+`mcp-lifecycle.ps1` ne modifie jamais lui-même la table des montages. Il la demande à
+`DockerRuntimeBootstrap` (`minos-cli/src/main/java/com/minos/cli/DockerRuntimeBootstrap.java`), qui passe par
+`ProjectPathMappingService` et le port `ProjectPathMappings`, réalisé par `LocalProjectPathMappings`. Le port est fourni
+par la partie « Composition et frontières » (`ProjectPathMappingService#forHome` résout le compositeur de l'application).
+
+### Où s'exécutent les services de la pile connectée et que publient-ils ?
+
+Type : flowchart (vue de déploiement, adaptation UML) · Portée : existant vérifié · Exigences : « Chaque service Docker
+utilise l'image qui correspond à son rôle », « pgAdmin est un service optionnel publié sur la seule boucle locale »
+
+```mermaid
+flowchart LR
+  host["Hôte : 127.0.0.1"]
+  net["Réseau externe"]
+  subgraph interne["réseau minos-runtime (internal: true)"]
+    mcp["minos-mcp"]
+    exp["minos-explorer (profil explorer)"]
+    adm["minos-admin (éphémère)"]
+    pg["minos-postgres (profil postgresql)"]
+    oll["minos-ollama (profil ollama)"]
+    pga["minos-pgadmin (profil pgadmin)"]
+  end
+  data[("MINOS_DATA_DIR")]
+  tools[("minos-provider-tools")]
+  pgvol[("minos-postgres-data, externe")]
+  ollvol[("minos-ollama-models, externe")]
+  host -->|"MINOS_EXPLORER_PORT, 8765 par défaut, par minos-explorer-ingress"| exp
+  host -->|"MINOS_PGADMIN_PORT, 5050 par défaut, par minos-inspect-ingress"| pga
+  adm -->|"minos-admin-egress"| net
+  mcp -->|"lecture seule"| data
+  exp -->|"lecture seule"| data
+  adm -->|"lecture et écriture"| data
+  mcp -->|"lecture seule"| tools
+  exp -->|"lecture seule"| tools
+  adm -->|"lecture seule"| tools
+  pg --- pgvol
+  oll --- ollvol
+```
+
+Seuls `minos-explorer` et `minos-pgadmin` publient un port, sur la boucle locale
+(`docker/compose-mcp.connected.yaml:158`, `:533`) ; `minos-mcp` n'est que sur le réseau interne (`:77`). Les services
+d'amorçage (`minos-bootstrap`, `minos-data-bootstrap`, `minos-tools-bootstrap`, `minos-provider-probe`,
+`minos-ollama-bootstrap`), omis ici, ont `network_mode: none`. Dans la pile de base (`docker/compose-mcp.prod.yaml:35`),
+`minos-mcp` n'a aucun réseau. Vue lue dans les fichiers compose, aucun conteneur lancé.
+
+### Quelles étapes et quels refus précèdent l'exposition d'un projet ?
+
+Type : flowchart (diagramme d'activité, adaptation UML) · Portée : existant vérifié · Exigences : « Exposer un projet
+Docker ajoute son montage puis l'inscrit », « Un dossier de projet dangereux est refusé avant tout montage », « La table
+des montages est bornée et sans chevauchement », « L'override des montages est régénéré depuis la table »
+
+```mermaid
+flowchart TD
+  a(["-Action AddProject"]) --> b{"Get-ProjectFolderRefusal : dossier absolu, existant, sans lien ni zone protégée ?"}
+  b -->|"non"| r1["Refus sans chemin, rien n'est changé"]
+  b -->|"oui"| c{"nom de montage valide ?"}
+  c -->|"non"| r2["Refus : passer -Name"]
+  c -->|"oui"| q{"Assert-QueryImagePlane"}
+  q -->|"image refusée"| r3["Refus, aucun conteneur démarré"]
+  q -->|"plan query"| u1["Update-ProjectMountsOverride"]
+  u1 --> d{"add-project-mount : table valide ?"}
+  d -->|"64 montages ou chevauchement"| r4["Refus, table inchangée"]
+  d -->|"oui"| u2["Table enregistrée, override régénéré"]
+  u2 --> e["compose up --force-recreate minos-mcp"]
+  e --> f["minos-admin project add /workspace/projects/nom"]
+  f --> z(["Projet exposé en lecture seule"])
+```
+
+L'ordre est celui de l'action `AddProject` de `docker/scripts/mcp-lifecycle.ps1`. Le dossier est contrôlé sur l'hôte
+par `Get-ProjectFolderRefusal`, puis la table par `ProjectPathMapping.withMount`, qui ne voit que des chemins.
+`Update-ProjectMountsOverride` écrit d'abord un override vide, relit la table et rejoue le contrôle de chaque dossier :
+un dossier absent ou devenu dangereux est omis avec un avertissement et l'action continue.
+
+### Par quels états passe la correspondance des chemins d'un runtime Docker ?
+
+Type : stateDiagram-v2 (UML, états) · Portée : existant vérifié · Exigences : « Une racine unique migre vers un montage
+par projet inscrit », « La migration d'une racine unique stockée dans PostgreSQL est refusée », « Le runtime Docker ne
+monte aucune racine des projets »
+
+```mermaid
+stateDiagram-v2
+  state "Absente (formatVersion 0)" as Absente
+  state "Racine unique (formatVersion 1)" as Racine
+  state "Table des montages (formatVersion 2)" as Table
+  [*] --> Absente
+  Absente --> Table : init-project-mounts, table vide
+  Absente --> Racine : configure-project-paths
+  Racine --> Table : migrate-project-mounts, un montage par projet inscrit
+  Racine --> Racine : migration refusée, PostgreSQL ou inscription illisible
+  Racine --> Racine : configure-project-paths --replace
+  Table --> Table : add-project-mount, remove-project-mount
+  Table --> Table : init ou migrate, inchangée
+  Table --> Table : configure-project-paths refusé
+```
+
+Les numéros sont ceux que rend `list-project-mounts` ; l'état est enregistré dans `project-paths.properties`. Aucune
+transition ne ramène une table à une racine unique. `Invoke-ProjectMountMigration` calcule d'abord un plan
+(`--dry-run`), contrôle chaque dossier sur l'hôte, puis migre avec un `--skip` par dossier refusé. Un projet inscrit à la
+racine (`ROOT`), détaché (`DETACHED`) ou refusé (`REFUSED`) n'est pas monté et un avertissement le nomme
+(`minos-application/src/main/java/com/minos/application/ProjectPathMappingService.java#migrate`).
+
+### Comment un écart de version du PostgreSQL géré est-il détecté ?
+
+Type : flowchart (diagramme d'activité, adaptation UML) · Portée : existant vérifié · Exigences : « Un écart de collation
+ou d'extension du PostgreSQL géré est signalé »
+
+```mermaid
+flowchart TD
+  a(["Status : 1 essai, Start : 5 essais"]) --> b{"Test-ManagedPostgresql ?"}
+  b -->|"non"| z(["Fin, aucune requête"])
+  b -->|"oui"| c{"conteneur minos-postgres en marche ?"}
+  c -->|"non"| n["Une ligne : versions non contrôlées"]
+  c -->|"oui"| d["psql en session de lecture seule, 5 s au plus"]
+  d --> e{"réponse conforme ?"}
+  e -->|"non"| n
+  e -->|"oui"| f{"collation et vector : enregistrée = fournie ?"}
+  f -->|"égales"| z
+  f -->|"une version vide"| m["Une ligne : version non comparée"]
+  f -->|"différentes"| w["Avertissement : deux versions et section de docker-runtime.md"]
+  n --> z
+  m --> z
+  w --> z
+```
+
+`Write-ManagedPostgresVersionCheck` (`docker/scripts/mcp-lifecycle.ps1`) ne corrige rien : reconstruire les index bloque
+les tables, l'opérateur choisit le moment. Toute erreur est dite en une ligne sans sa cause, et le code de sortie que lit
+l'appelant est restauré. Seul un échec de connexion (code 2 de `psql`) est rejoué, une seconde plus tard.
+
+### Que porte la table des montages et que refuse-t-elle ?
+
+Type : classDiagram (UML, classes) · Portée : existant vérifié · Exigences : « La table des montages est bornée et sans
+chevauchement », « Le retrait d'un montage nomme les projets encore inscrits »
+
+```mermaid
+classDiagram
+  direction LR
+  class ProjectPathMapping {
+    <<record>>
+    +String hostRoot
+    +String containerRoot
+    +int MAX_MOUNTS = 64
+    +withMount(name, hostFolder) ProjectPathMapping
+    +withoutMount(name) ProjectPathMapping
+    +mountTable() boolean
+  }
+  class ProjectMount {
+    <<record>>
+    +String path
+    +String hostRoot
+  }
+  class ProjectPathMappings {
+    <<interface>>
+    +loadOptional()
+    +save(mapping)
+    +registeredRoots(mapping)
+    +migrateToTable(table)
+  }
+  class ProjectPathMappingService {
+    +initialize(containerRoot) Outcome
+    +addMount(name, hostFolder) ProjectPathMapping
+    +removeMount(name) Removal
+    +migrate(refusedPaths, dryRun) Migration
+  }
+  class Removal {
+    <<record>>
+    +Optional projects
+  }
+  class LocalProjectPathMappings
+  ProjectPathMapping "1" *-- "0..64" ProjectMount : mounts
+  ProjectPathMappingService --> ProjectPathMappings : store
+  ProjectPathMappings <|.. LocalProjectPathMappings
+  ProjectPathMappings ..> ProjectPathMapping
+  ProjectPathMappingService ..> Removal : produit
+  Removal --> ProjectPathMapping : table
+```
+
+Une table a `hostRoot` nul. Son constructeur refuse plus de 64 montages, deux chemins de montage qui se recouvrent et deux
+dossiers de l'hôte égaux ou imbriqués
+(`minos-domain/src/main/java/com/minos/domain/registry/ProjectPathMapping.java#validateTable`). `Removal.projects` est
+vide quand les projets encore inscrits n'ont pas pu être listés : le retrait, déjà enregistré, reste acquis.
+
 ## Traçabilité
 
 | Exigence | Scénarios couverts | Vue | Preuves | Statut |
 |---|---|---|---|---|
 | L'image du plan de requête ne contient ni compilateur ni outil de provider | 3/3 | V1, V2 | `minos-app/src/test/java/com/minos/packaging/M29DockerQueryImageContractTest.java#queryTargetOfTheReleaseDockerfileCarriesNoToolchain`, `minos-app/src/test/java/com/minos/packaging/M29DockerQueryImageContractTest.java#toolchainReintroducedInTheQueryTargetIsRefusedWithItsLine`, `scripts/ci/qualify-docker-release.sh:274` (sonde des commandes), `.github/workflows/docker-release-validation.yml` | couverte |
-| Chaque service Docker utilise l'image qui correspond à son rôle | 2/2 | V2 | `minos-app/src/test/java/com/minos/packaging/M29DockerQueryImageContractTest.java#everyComposeServiceUsesTheImageOfItsRole`, `minos-app/src/test/java/com/minos/packaging/M29DockerQueryImageContractTest.java#queryServiceOnTheAdministrationImageIsRefusedWithItsName` | couverte |
+| Chaque service Docker utilise l'image qui correspond à son rôle | 2/2 | V2, V7, V8 | `minos-app/src/test/java/com/minos/packaging/M29DockerQueryImageContractTest.java#everyComposeServiceUsesTheImageOfItsRole`, `minos-app/src/test/java/com/minos/packaging/M29DockerQueryImageContractTest.java#queryServiceOnTheAdministrationImageIsRefusedWithItsName` | couverte |
 | Une installation sans image de requête échoue de façon actionnable | 3/4 (avertissement non asserté) | V1 | `scripts/install/test_mcp_lifecycle_query_image.py#test_start_without_the_query_image_fails_before_any_docker_call`, `scripts/install/test_mcp_lifecycle_query_image.py#test_start_refuses_a_query_image_that_is_not_a_query_plane_image`, `scripts/install/test_mcp_lifecycle_query_image.py#test_start_of_a_single_image_runtime_still_works`, `scripts/ci/qualify-docker-upgrade.ps1` (mise à niveau, `workflow_dispatch` et promotion seulement) | partielle |
-| Le runtime Docker ne monte aucune racine des projets | 2/2 | V3 | `minos-app/src/test/java/com/minos/packaging/M29DockerAdministrationContractTest.java#noShippedComposeFileMountsAProjectsRoot`, `minos-application/src/test/java/com/minos/application/ProjectPathMappingServiceTest.java#initializeCreatesAnEmptyTableOnceAndRefusesASingleRoot`, `scripts/install/test_mcp_lifecycle_query_image.py#test_an_empty_table_mounts_nothing` | couverte |
-| Exposer un projet Docker ajoute son montage puis l'inscrit | 3/3 | V3 | `scripts/install/test_mcp_lifecycle_query_image.py#test_a_dedicated_folder_is_mounted_then_registered`, `scripts/install/test_mcp_lifecycle_query_image.py#test_the_profile_is_refused_before_the_bootstrap`, `scripts/install/test_mcp_lifecycle_query_image.py#test_a_link_to_a_project_folder_is_refused_before_the_bootstrap`, relevé Docker Desktop du 2026-11-05 (`AddProject` d'un troisième dossier : trois projets disponibles, poignée de main MCP) | couverte |
-| La table des montages est bornée et sans chevauchement | 3/3 | V3 | `minos-domain/src/test/java/com/minos/domain/registry/ProjectPathMappingMountTableTest.java#withMountAddsANewNameAndRefusesInvalidOnes`, `minos-domain/src/test/java/com/minos/domain/registry/ProjectPathMappingMountTableTest.java#aHostFolderEqualToOrContainingAnotherIsRefused`, `minos-domain/src/test/java/com/minos/domain/registry/ProjectPathMappingMountTableTest.java#theTableIsCappedAtSixtyFourMounts` | couverte |
-| L'override des montages est régénéré depuis la table | 3/3 | V3 | `scripts/install/test_mcp_lifecycle_query_image.py#test_an_override_edited_by_hand_is_rewritten`, `scripts/install/test_mcp_lifecycle_query_image.py#test_docker_compose_accepts_the_override_with_special_characters`, `scripts/install/test_mcp_lifecycle_query_image.py#test_a_missing_folder_is_omitted_with_a_warning_and_the_start_goes_on` | couverte |
+| Le runtime Docker ne monte aucune racine des projets | 2/2 | V3, V10 | `minos-app/src/test/java/com/minos/packaging/M29DockerAdministrationContractTest.java#noShippedComposeFileMountsAProjectsRoot`, `minos-application/src/test/java/com/minos/application/ProjectPathMappingServiceTest.java#initializeCreatesAnEmptyTableOnceAndRefusesASingleRoot`, `scripts/install/test_mcp_lifecycle_query_image.py#test_an_empty_table_mounts_nothing` | couverte |
+| Exposer un projet Docker ajoute son montage puis l'inscrit | 3/3 | V3, V9 | `scripts/install/test_mcp_lifecycle_query_image.py#test_a_dedicated_folder_is_mounted_then_registered`, `scripts/install/test_mcp_lifecycle_query_image.py#test_the_profile_is_refused_before_the_bootstrap`, `scripts/install/test_mcp_lifecycle_query_image.py#test_a_link_to_a_project_folder_is_refused_before_the_bootstrap`, relevé Docker Desktop du 2026-11-05 (`AddProject` d'un troisième dossier : trois projets disponibles, poignée de main MCP) | couverte |
+| La table des montages est bornée et sans chevauchement | 3/3 | V3, V9, V12 | `minos-domain/src/test/java/com/minos/domain/registry/ProjectPathMappingMountTableTest.java#withMountAddsANewNameAndRefusesInvalidOnes`, `minos-domain/src/test/java/com/minos/domain/registry/ProjectPathMappingMountTableTest.java#aHostFolderEqualToOrContainingAnotherIsRefused`, `minos-domain/src/test/java/com/minos/domain/registry/ProjectPathMappingMountTableTest.java#theTableIsCappedAtSixtyFourMounts` | couverte |
+| L'override des montages est régénéré depuis la table | 3/3 | V3, V7, V9 | `scripts/install/test_mcp_lifecycle_query_image.py#test_an_override_edited_by_hand_is_rewritten`, `scripts/install/test_mcp_lifecycle_query_image.py#test_docker_compose_accepts_the_override_with_special_characters`, `scripts/install/test_mcp_lifecycle_query_image.py#test_a_missing_folder_is_omitted_with_a_warning_and_the_start_goes_on` | couverte |
 | Retirer un projet Docker retire son montage sans perdre son index | 2/2 (index existant non mesuré) | V3 | `scripts/install/test_mcp_lifecycle_query_image.py#test_remove_project_needs_a_name_and_recreates_the_query_plane`, `minos-domain/src/test/java/com/minos/domain/registry/ProjectPathMappingMountTableTest.java#withoutMountRemovesAKnownNameAndRefusesAnUnknownOne`, relevé Docker Desktop du 2026-11-05 (`RemoveProject` : projet inscrit, `rootAvailable: false`, projet jamais indexé) | partielle |
-| Une racine unique migre vers un montage par projet inscrit | 3/3 | V3 | `minos-application/src/test/java/com/minos/application/ProjectPathMappingServiceTest.java#migrationMountsEachProjectOnItsContainerPathAndSkipsTheRootAndDetachedOnes`, `minos-application/src/test/java/com/minos/application/ProjectPathMappingServiceTest.java#anUnreadableRegistryRefusesTheMigrationBeforeAnyWrite`, `minos-storage/src/test/java/com/minos/storage/local/registry/ProjectMountMigrationTest.java#theMigrationSavesTheSingleRootFileThenWritesTheTable`, `scripts/ci/qualify-docker-upgrade.ps1` (run 41541452830), relevé Docker Desktop du 2026-11-05 (v1.2.0 vers 1.3.0, deux montages, dossier voisin absent) | couverte |
-| La migration d'une racine unique stockée dans PostgreSQL est refusée | 1/1 | — | `minos-application/src/test/java/com/minos/application/ProjectPathMappingServiceTest.java#aHomeWhoseProjectsAreInPostgresqlIsNotMigratedAndTheRefusalGivesTheRemedy`, `scripts/install/test_docker_script_contexts.py#test_the_migration_is_refused_before_any_change_with_the_remedy` | couverte |
-| L'installeur Windows ne demande aucune racine des projets Docker | 2/2 | — | `minos-app/src/test/java/com/minos/packaging/DockerProjectsRootIgnoredContractTest.java#installerAsksForNoRootAndNamesTheCommandThatExposesAProject`, `minos-app/src/test/java/com/minos/packaging/DockerProjectsRootIgnoredContractTest.java#scriptsAcceptLegacyParametersWithAWarningAndForwardNoRoot`, parcours de l'assistant du candidat 1.3.0 par le propriétaire le 2026-11-02 | couverte |
-| Un dossier de projet dangereux est refusé avant tout montage | 3/3 | V3 | `scripts/install/test_mcp_lifecycle_query_image.py#test_the_profile_is_refused_before_the_bootstrap`, `minos-application/src/test/java/com/minos/application/ProjectPathMappingServiceTest.java#aDryRunWritesNothingAndARefusedFolderIsNotMounted`, `scripts/install/test_mcp_lifecycle_query_image.py#test_a_dedicated_folder_is_mounted_then_registered` | couverte |
+| Une racine unique migre vers un montage par projet inscrit | 3/3 | V10 | `minos-application/src/test/java/com/minos/application/ProjectPathMappingServiceTest.java#migrationMountsEachProjectOnItsContainerPathAndSkipsTheRootAndDetachedOnes`, `minos-application/src/test/java/com/minos/application/ProjectPathMappingServiceTest.java#anUnreadableRegistryRefusesTheMigrationBeforeAnyWrite`, `minos-storage/src/test/java/com/minos/storage/local/registry/ProjectMountMigrationTest.java#theMigrationSavesTheSingleRootFileThenWritesTheTable`, `scripts/ci/qualify-docker-upgrade.ps1` (run 41541452830), relevé Docker Desktop du 2026-11-05 (v1.2.0 vers 1.3.0, deux montages, dossier voisin absent) | couverte |
+| La migration d'une racine unique stockée dans PostgreSQL est refusée | 1/1 | V10 | `minos-application/src/test/java/com/minos/application/ProjectPathMappingServiceTest.java#aHomeWhoseProjectsAreInPostgresqlIsNotMigratedAndTheRefusalGivesTheRemedy`, `scripts/install/test_docker_script_contexts.py#test_the_migration_is_refused_before_any_change_with_the_remedy` | couverte |
+| L'installeur Windows ne demande aucune racine des projets Docker | 2/2 | V7 | `minos-app/src/test/java/com/minos/packaging/DockerProjectsRootIgnoredContractTest.java#installerAsksForNoRootAndNamesTheCommandThatExposesAProject`, `minos-app/src/test/java/com/minos/packaging/DockerProjectsRootIgnoredContractTest.java#scriptsAcceptLegacyParametersWithAWarningAndForwardNoRoot`, parcours de l'assistant du candidat 1.3.0 par le propriétaire le 2026-11-02 | couverte |
+| Un dossier de projet dangereux est refusé avant tout montage | 3/3 | V9 | `scripts/install/test_mcp_lifecycle_query_image.py#test_the_profile_is_refused_before_the_bootstrap`, `minos-application/src/test/java/com/minos/application/ProjectPathMappingServiceTest.java#aDryRunWritesNothingAndARefusedFolderIsNotMounted`, `scripts/install/test_mcp_lifecycle_query_image.py#test_a_dedicated_folder_is_mounted_then_registered` | couverte |
 | La qualification interroge le plan de requête sur des données en lecture seule | 2/3 (pas de cas fautif) | — | `scripts/ci/qualify-docker-release.sh:333` (montage `readonly`), `minos-app/src/test/java/com/minos/packaging/M29DockerQueryImageContractTest.java#qualificationQueriesTheMcpServerWithTheDataRootMountedReadOnly` | partielle |
 | Le plan de requête Docker fixe le tas de sa JVM en proportion de sa limite mémoire | contrat des fichiers livrés testé ; tas effectif mesuré à la main sur l'image locale sous `--memory 3g` (1 076 Mio), sans test automatique | — | `minos-app/src/test/java/com/minos/packaging/M29DockerQueryImageContractTest.java#theQueryPlaneSetsOneMaxRamPercentageEverywhereAndOnlyThere`, `minos-app/src/test/java/com/minos/packaging/M29DockerQueryImageContractTest.java#theDefaultQueryHeapGivesAViewBudgetThatHoldsTheHeaviestPersistableView` | partielle |
-| pgAdmin est un service optionnel publié sur la seule boucle locale | 3/3 | V4 | `scripts/install/test_mcp_lifecycle_pgadmin.py#test_compose_resolves_no_pgadmin_and_no_port_without_the_profile`, `scripts/install/test_mcp_lifecycle_pgadmin.py#test_compose_resolves_one_loopback_port_with_the_profile`, `scripts/install/test_mcp_lifecycle_pgadmin.py#test_a_missing_password_file_variable_is_refused_by_name`, `scripts/install/test_mcp_lifecycle_pgadmin.py#test_secrets_come_from_read_only_files_and_never_from_the_environment`, relevé Docker Desktop du 2026-11-13 (seul port publié : `127.0.0.1` vers pgAdmin) | couverte |
+| pgAdmin est un service optionnel publié sur la seule boucle locale | 3/3 | V4, V8 | `scripts/install/test_mcp_lifecycle_pgadmin.py#test_compose_resolves_no_pgadmin_and_no_port_without_the_profile`, `scripts/install/test_mcp_lifecycle_pgadmin.py#test_compose_resolves_one_loopback_port_with_the_profile`, `scripts/install/test_mcp_lifecycle_pgadmin.py#test_a_missing_password_file_variable_is_refused_by_name`, `scripts/install/test_mcp_lifecycle_pgadmin.py#test_secrets_come_from_read_only_files_and_never_from_the_environment`, relevé Docker Desktop du 2026-11-13 (seul port publié : `127.0.0.1` vers pgAdmin) | couverte |
 | pgAdmin se connecte par un rôle PostgreSQL limité à la lecture | 2/2 | V4 | `minos-storage/src/test/java/com/minos/storage/postgresql/PostgresInspectionRoleTest.java#writesAreRefusedByThePrivilegesOnceTheSessionIsNoLongerReadOnly`, `minos-storage/src/test/java/com/minos/storage/postgresql/PostgresInspectionRoleTest.java#theRootOfAProjectIsNotReadableWhileItsOtherColumnsAre`, `minos-storage/src/test/java/com/minos/storage/postgresql/PostgresInspectionRoleTest.java#onlyTheClosedListOfTablesIsReadable` | couverte |
 | Retirer pgAdmin ne supprime aucune donnée MINOS | 1/1 | V4 | `scripts/install/test_mcp_lifecycle_pgadmin.py#test_removal_takes_pgadmin_and_the_role_and_nothing_else`, `minos-storage/src/test/java/com/minos/storage/postgresql/PostgresInspectionRoleTest.java#removingTheRoleLeavesTheDataUntouched`, relevé Docker Desktop du 2026-11-13 (après `RemovePgAdmin` : conteneur, volume et rôle absents, 5 lignes de `semantic_documents` inchangées) | couverte |
 | Le contrat de l'image de requête publie les seuils de relations calculés | 2/2 | — | `minos-app/src/test/java/com/minos/packaging/M29DockerQueryImageContractTest.java#theResourceLimitsAnnounceTheComputedRelationshipThresholds` | couverte |
-| La zone de travail PostgreSQL du plan de requête est dimensionnée pour le nombre déclaré de JVM | 3/3 (mémoire réelle du conteneur non mesurée) | — | `minos-app/src/test/java/com/minos/packaging/M29DockerQueryImageContractTest.java#theScratchAreaOfTheQueryRoleHoldsOnePayloadPerDeclaredJvm` | couverte |
-| Le réglage de taille de la zone de travail survit à la régénération du fichier d'environnement | 2/2 | — | `scripts/install/test_mcp_lifecycle_query_image.py#test_the_scratch_size_is_carried_over`, `scripts/install/test_mcp_lifecycle_query_image.py#test_an_invalid_scratch_size_is_refused_by_name` | couverte |
-| Le budget des vues et les caches applicatifs tiennent sous le tas par défaut du plan de requête | 3/3 | — | `minos-app/src/test/java/com/minos/packaging/M29DockerQueryImageContractTest.java#theViewBudgetAndTheApplicationCachesFitTheDefaultQueryHeap`, `minos-app/src/test/java/com/minos/packaging/WeightedCacheInventoryTest.java#everyWeightedCacheOfProductionIsBoundedByAHeapShareOrListedWithItsReason` | couverte |
+| La zone de travail PostgreSQL du plan de requête est dimensionnée pour le nombre déclaré de JVM | 3/3 (mémoire réelle du conteneur non mesurée) | V6 | `minos-app/src/test/java/com/minos/packaging/M29DockerQueryImageContractTest.java#theScratchAreaOfTheQueryRoleHoldsOnePayloadPerDeclaredJvm` | couverte |
+| Le réglage de taille de la zone de travail survit à la régénération du fichier d'environnement | 2/2 | V6 | `scripts/install/test_mcp_lifecycle_query_image.py#test_the_scratch_size_is_carried_over`, `scripts/install/test_mcp_lifecycle_query_image.py#test_an_invalid_scratch_size_is_refused_by_name` | couverte |
+| Le budget des vues et les caches applicatifs tiennent sous le tas par défaut du plan de requête | 3/3 | V6 | `minos-app/src/test/java/com/minos/packaging/M29DockerQueryImageContractTest.java#theViewBudgetAndTheApplicationCachesFitTheDefaultQueryHeap`, `minos-app/src/test/java/com/minos/packaging/WeightedCacheInventoryTest.java#everyWeightedCacheOfProductionIsBoundedByAHeapShareOrListedWithItsReason` | couverte |
 | Les fichiers de distribution Docker ne présentent pas le plan d'administration comme lançant des providers | 3/4 (runtime : `qualify-docker-upgrade.ps1` ne s'exécute que dans la qualification Docker d'une PR concernée, aucun test) | V2 | `minos-app/src/test/java/com/minos/packaging/M29DockerAdministrationContractTest.java#aCommentThatAnnouncesTheLaunchOfProvidersIsRefusedAndNamedByFileAndLine`, `minos-app/src/test/java/com/minos/packaging/M29DockerAdministrationContractTest.java#theShippedFilesDoNotPresentTheAdministrationPlaneAsLaunchingProviders`, `minos-app/src/test/java/com/minos/packaging/M29DockerAdministrationContractTest.java#theProbeServiceIsNotConcernedByTheAdministrationServiceRule`, `scripts/ci/qualify-docker-upgrade.ps1:413` | partielle |
 | Le journal des services Docker publiés sur la boucle locale est borné | tous (rotation effective sur un conteneur non observée) | V5 | `scripts/quality/test_check_compose_limits.py#test_the_real_repository_is_bounded_and_wired`, `scripts/quality/test_check_compose_limits.py#test_a_published_service_without_logging_is_refused_by_name`, `scripts/quality/test_check_compose_limits.py#test_a_max_size_without_a_max_file_is_refused_naming_the_key`, `scripts/quality/test_check_compose_limits.py#test_a_driver_other_than_json_file_without_a_size_is_refused` | couverte |
-| Un écart de collation ou d'extension du PostgreSQL géré est signalé | tous, par une doublure de `docker` ; requête jouée aussi sur un conteneur de test à versions altérées, hors de la CI | — | `scripts/install/test_mcp_lifecycle_pgadmin.py#VersionCheckTests.test_a_stale_collation_is_reported_with_both_versions_and_the_section`, `scripts/install/test_mcp_lifecycle_pgadmin.py#VersionCheckTests.test_a_stale_vector_extension_is_reported_with_both_versions`, `scripts/install/test_mcp_lifecycle_pgadmin.py#VersionCheckTests.test_equal_versions_print_no_version_warning`, `scripts/install/test_mcp_lifecycle_pgadmin.py#VersionCheckTests.test_a_failed_read_is_said_without_its_message_and_does_not_fail_the_action`, `scripts/install/test_mcp_lifecycle_pgadmin.py#VersionCheckTests.test_without_a_managed_postgresql_no_query_is_sent` | couverte |
-| Le retrait d'un montage nomme les projets encore inscrits | 3/3 (aucun Docker réel) | V3 | `minos-cli/src/test/java/com/minos/cli/DockerRuntimeBootstrapTest.java#removingAMountNamesTheProjectsStillRegisteredUnderIt`, `minos-cli/src/test/java/com/minos/cli/DockerRuntimeBootstrapTest.java#anUnreadableRegistryIsReportedWithoutAPathAndTheMountStaysRemoved`, `minos-cli/src/test/java/com/minos/cli/DockerRuntimeBootstrapTest.java#projectsStoredInPostgresqlAreReportedAsNotListed`, `minos-application/src/test/java/com/minos/application/ProjectPathMappingServiceTest.java#removingAMountNamesTheProjectsUnderIt`, `minos-application/src/test/java/com/minos/application/ProjectPathMappingServiceTest.java#aRemovalStandsWhenTheProjectsCannotBeListed`, `minos-storage/src/test/java/com/minos/storage/local/registry/ProjectMountMigrationTest.java#aTableListsTheProjectsOfItsMountsAndThoseNoMountExposes` | couverte |
+| Un écart de collation ou d'extension du PostgreSQL géré est signalé | tous, par une doublure de `docker` ; requête jouée aussi sur un conteneur de test à versions altérées, hors de la CI | V11 | `scripts/install/test_mcp_lifecycle_pgadmin.py#VersionCheckTests.test_a_stale_collation_is_reported_with_both_versions_and_the_section`, `scripts/install/test_mcp_lifecycle_pgadmin.py#VersionCheckTests.test_a_stale_vector_extension_is_reported_with_both_versions`, `scripts/install/test_mcp_lifecycle_pgadmin.py#VersionCheckTests.test_equal_versions_print_no_version_warning`, `scripts/install/test_mcp_lifecycle_pgadmin.py#VersionCheckTests.test_a_failed_read_is_said_without_its_message_and_does_not_fail_the_action`, `scripts/install/test_mcp_lifecycle_pgadmin.py#VersionCheckTests.test_without_a_managed_postgresql_no_query_is_sent` | couverte |
+| Le retrait d'un montage nomme les projets encore inscrits | 3/3 (aucun Docker réel) | V3, V12 | `minos-cli/src/test/java/com/minos/cli/DockerRuntimeBootstrapTest.java#removingAMountNamesTheProjectsStillRegisteredUnderIt`, `minos-cli/src/test/java/com/minos/cli/DockerRuntimeBootstrapTest.java#anUnreadableRegistryIsReportedWithoutAPathAndTheMountStaysRemoved`, `minos-cli/src/test/java/com/minos/cli/DockerRuntimeBootstrapTest.java#projectsStoredInPostgresqlAreReportedAsNotListed`, `minos-application/src/test/java/com/minos/application/ProjectPathMappingServiceTest.java#removingAMountNamesTheProjectsUnderIt`, `minos-application/src/test/java/com/minos/application/ProjectPathMappingServiceTest.java#aRemovalStandsWhenTheProjectsCannotBeListed`, `minos-storage/src/test/java/com/minos/storage/local/registry/ProjectMountMigrationTest.java#aTableListsTheProjectsOfItsMountsAndThoseNoMountExposes` | couverte |
 
 ## Écarts
 
@@ -222,6 +452,7 @@ parts des caches applicatifs (13 %) tiennent sous le tas, en stockage local et P
 |---|---|---|---|
 | E5 | La garde contrôle 10 commandes (`cc`, `rustc`, `npm` en plus des 7 de la spec) | `scripts/ci/qualify-docker-release.sh:274` | Aucun : sur-ensemble conforme |
 | E6 | L'exigence dit « avant tout appel à Docker » ; le refus « image qui n'en est pas une » vient après `docker image inspect` (le scénario dit seulement « sans démarrer de conteneur ») | `docker/scripts/mcp-lifecycle.ps1#Assert-QueryImagePlane` | [Question] Énoncé de l'exigence plus strict que son scénario ; à préciser |
+| E7 | `mcp-lifecycle.ps1 -Action Install` lancé directement remplace le compose et le `.env` avant de refuser la migration d'un runtime PostgreSQL, alors que l'exigence et le message disent que rien n'est changé. Le contrôle préalable est dans `configure-docker-mcp.ps1`, parcours de l'installeur | `docker/scripts/mcp-lifecycle.ps1#Invoke-ProjectMountMigration`, `docker/scripts/configure-docker-mcp.ps1:180` | [Proposition] Contrôler le stockage avant la première écriture de `Install` |
 
 ## Questions ouvertes
 
