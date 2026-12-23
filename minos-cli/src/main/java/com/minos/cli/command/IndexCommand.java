@@ -116,7 +116,7 @@ public final class IndexCommand {
         }
         List<String> lines = new ArrayList<>();
         lines.add("projectId: " + plan.projectId());
-        lines.add("project: " + plan.projectName());
+        lines.add("project: " + CliCommandSupport.printableProjectName(plan.projectName()));
         lines.add("root: " + plan.rootPath());
         lines.add("languages: " + String.join(",", plan.languages()));
         lines.add("buildSystems: " + String.join(",", plan.buildSystems()));

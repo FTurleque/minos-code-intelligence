@@ -50,12 +50,12 @@ public final class ArchitectureCommand {
             default -> throw new IllegalStateException("non-graph architecture format");
         };
         if (options.module() == null) {
-            return ArchitectureResultRenderer.renderGraph(
+            return ArchitectureResultRenderer.renderTerminalGraph(
                     query.getArchitectureIntelligence(options.project()), null, graphFormat);
         }
         ArchitectureModuleSelection selection =
                 query.getArchitectureIntelligenceForModule(options.project(), options.module());
-        return ArchitectureResultRenderer.renderGraph(selection.view(), selection.moduleId(), graphFormat);
+        return ArchitectureResultRenderer.renderTerminalGraph(selection.view(), selection.moduleId(), graphFormat);
     }
 
     private String renderReport(Options options) throws IOException {

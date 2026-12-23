@@ -466,6 +466,51 @@ Cinq constats Faibles, sans prérequis d'un sprint antérieur, relus au HEAD `48
 
 **Preuves de la CI (PR #903, comparée à `main` `5147f94f1`).** `Verify` vert sur les deux systèmes ; 5075 tests contre 5072, les trois de plus étant ceux de `requireSupport` ; tests sautés inchangés (173 sous Ubuntu, 382 sous Windows) ; les deux tests PostgreSQL de liens s'exécutent sous Ubuntu. Les échecs du premier passage (`429` de Maven Central) ont été levés par relance.
 
+## Sprint 19 — Reprises des vérifications du 16/12 et du 19/12 (fusionné et archivé le 2026-12-23)
+
+Quatre constats Faibles, indépendants, relus au HEAD `ae1ec65a1` et traités par quatre changements dans une seule PR (campagne [`AUDIT-S19-S20`](../../sprints/campaigns/AUDIT-S19-S20.json)). AUD-QUA-28, cinquième constat du sprint, est fermé avec réserve depuis le 23/12 et n'est pas repris.
+
+| Constat | Changement OpenSpec | Statut | Écart constaté à l'analyse |
+|---|---|---|---|
+| AUD-SEC-21 | `geler-les-dossiers-dates-d-audit` | Fusionné | Aucun. |
+| AUD-QUA-27 | `verifier-une-preuve-par-sa-methode-exacte` | Fusionné | 22 citations de cinq dossiers à corriger, au-delà des deux dossiers nommés par le constat : 18 homonymes et 4 noms non définis. |
+| AUD-TST-22 | `refuser-un-saut-decide-par-la-presence-du-lien` | Fusionné | `@EnabledIf` reste une limite déclarée. |
+| AUD-TST-23 | `tenir-par-auto-test-la-version-d-openspec` | Fusionné | Aucun. |
+
+**ADR.** Aucun nouveau. Deux preuves fausses d'AUD-QUA-29 (sprint 20) sont corrigées ici, dans BE-0031 et ARCH-0082, sans changer leur décision.
+
+**Preuves obtenues sur le poste (Windows).** Chaque règle a son test rouge avant la correction. Les mutants P2, P7, S2 et S4 font échouer l'auto-test. Les six formes de saut sur un lien, injectées dans une copie des sources, sont refusées. La suppression d'un homonyme cité, sur une copie du dépôt, fait échouer le gate des dossiers. `run_gates.py` complet : 97 gates sur 97.
+
+**Limites.** Le gate des dossiers prouve qu'une définition unique existe, non que le test cité s'exécute ni qu'il est pertinent. Aucune source Java ne change : aucun build Maven n'a été lancé sur le poste, `Verify` le fait en CI.
+
+## Sprint 20 — Reprises de la vérification du 23/12 (fusionné et archivé le 2026-12-23)
+
+Six constats Faibles, relus au HEAD `ae1ec65a1` et traités par cinq changements dans une seule PR (campagne [`AUDIT-S19-S20`](../../sprints/campaigns/AUDIT-S19-S20.json)). Leurs sources sont [`sprints.md`](sprints.md), [`findings.json`](findings.json) et la vérification figée [`versions/2026-12-23/`](versions/2026-12-23/etat.md).
+
+| Constat | Changement OpenSpec | Statut | Écart constaté à l'analyse |
+|---|---|---|---|
+| AUD-SEC-22 | `neutraliser-le-nom-d-un-projet-affiche` | Fusionné | Cinq sorties de plus que la proposition : `project list`, `semantic status` et `hybrid status`, les graphes Mermaid et DOT, le module racine, l'amorce Docker. |
+| AUD-DEP-20 | `decrire-l-action-sonar-epinglee` | Fusionné | L'avis `GHSA-f79p-9c5r-xg88` a une borne basse (≥ 4) ; le retrait d'`unzip` porte sur deux autres actions du même dépôt. |
+| AUD-DEP-21 | `signaler-une-collation-ou-une-extension-perimee` | Fusionné | `Status` échouait sur un runtime sans projet exposé et comptait plusieurs montages pour un seul : corrigé ici. |
+| AUD-QUA-29 | `corriger-les-references-du-registre-d-adr` | Fusionné | Les preuves de BE-0031 et d'ARCH-0082 sont corrigées par la PR du sprint 19. Un ADR archivé de plus était cité par `.claude/rules/java-production.md` (0045). |
+| AUD-QUA-30 | idem | Fusionné | Aucun ADR du registre ne suit le gabarit light : la commande renvoie au gabarit. |
+| AUD-TST-24 | `tenir-par-auto-test-l-appel-des-regles-de-jalon` | Fusionné | Le retrait de l'appel de la troisième règle, `check(root)`, survivait aussi : il est couvert. |
+
+**ADR.** Aucun.
+
+**Décision du propriétaire** (2026-12-23). AUD-DEP-21 : avertir par `Status` et `Start`, sans modifier la base ; un serveur PostgreSQL externe n'est pas contrôlé.
+
+**Preuves obtenues sur le poste (Windows).** `mvnw -pl minos-cli,minos-application -am test` sans échec (4632 tests, 381 sautés). Chaque règle a son test rouge avant la correction ; pour AUD-TST-24, le rouge est le mutant. Le contrôle PostgreSQL est joué sous PowerShell 5.1 et 7, par une doublure de `docker`, puis sur un conteneur de test à versions altérées. `run_gates.py` complet : 97 gates sur 97.
+
+**Limites et suites possibles.**
+
+- AUD-SEC-22 ne couvre que le nom du projet : le chemin racine, les noms des autres modules et les branches Git sont affichés tels quels.
+- `remove-project-mount` ne nomme jamais les projets encore inscrits quand le runtime a une table de montages (défaut antérieur).
+- L'installateur Docker démarre PostgreSQL sans passer par `Start` : l'avertissement n'apparaît qu'au `Status` ou au `Start` suivant.
+- La qualification Docker A → B n'utilise que le stockage local.
+- `archgate check --adr GEN-0088` répond « réussi » sans exécuter de règle quand aucun ADR ne diffère de la base ; `--base <commit>` les exécute.
+- Une montée de l'action SonarCloud échoue au gate tant que sa relecture n'est pas écrite.
+
 ## Recouvrements entre changements
 
 - **Exigences `MODIFIED`** (six, chacune modifiée par un seul changement) :

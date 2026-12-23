@@ -6,6 +6,7 @@ Cet espace sert à piloter et auditer le projet. Il ne décrit pas comment utili
 |---|---|
 | [`governance/`](governance/) | [État opérationnel](governance/STATUS.md) et [roadmap produit](governance/ROADMAP.md), gardés par `check-current-docs.py` et `product-facts.py --check` |
 | [`roadmap/`](roadmap/) | plans d'exécution des jalons (`M<n>_EXECUTION.md`) et des chantiers datés (`<chantier>-<AAAA-MM>/`) |
+| [`sprints/`](sprints/campaigns/) | campagnes de sprints : manifeste sous `campaigns/`, tableau de suivi généré par sprint |
 | [`audits/`](audits/README.md) | audit en cours à la racine, audits clos sous `archive/` |
 | [`research/`](research/) | études et expériences |
 | [`history/`](history/README.md) | relevés figés : cadrage C0, retours M0, preuves M0 → M13, réconciliations, validations, [ADR archivés et fiches de mise en œuvre](history/adr/README.md) |

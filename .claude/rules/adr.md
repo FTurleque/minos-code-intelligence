@@ -47,7 +47,9 @@ n'est pas un ADR.
   **un seul** ADR actif.
 - **Plusieurs ADR se lisent toujours ensemble** : les regrouper dans l'un d'eux, qui garde son numéro. Reprendre
   chaque règle sans en changer le sens, écrire dans `References` quels points viennent de quel ADR, archiver les
-  autres, et corriger les points cités dans le code, les gates et la documentation.
+  autres, et corriger les points cités dans le code, les gates, la documentation et `.claude/` (règles, agents,
+  commandes, skills) : y chercher chaque numéro archivé, sous les formes `ADR NNNN` et `{PRÉFIXE}-NNNN`.
+  `check-archived-change-links.py` refuse un lien ou une ancre cassés, pas un numéro cité sans lien.
   Faire comparer ancien et nouveau texte, règle par règle, par un relecteur qui ne les a pas écrits : portées,
   exceptions et critère qui prime se perdent sans bruit.
 

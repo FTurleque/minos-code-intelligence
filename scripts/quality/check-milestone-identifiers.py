@@ -49,7 +49,9 @@ from __future__ import annotations
 
 import argparse
 import ast
+import contextlib
 import importlib.util
+import io
 import re
 import sys
 import tempfile
@@ -352,6 +354,35 @@ def script_and_workflow_problems() -> list[str]:
     return problems
 
 
+def run_entry_point(files: dict[str, str]) -> tuple[int, list[str]]:
+    """(exit code, stderr lines) of `main` on a temporary tree; the captured output never reaches the CI log."""
+    errors = io.StringIO()
+    with tempfile.TemporaryDirectory() as directory:
+        for relative, content in files.items():
+            write(Path(directory), relative, content)
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(errors):
+            code = main(["--root", directory])
+    return code, errors.getvalue().splitlines()
+
+
+def entry_point_problems() -> list[str]:
+    """`main` calls every rule: each message expected here can only come from the rule that owns it."""
+    compliant = {**GATES, f"{WORKFLOWS}/pr-ci.yml": "on: push\n"}
+    gate, workflow = "scripts/quality/check-m24-x.py", f"{WORKFLOWS}/m0-x.yml"
+    code, lines = run_entry_point({**compliant, gate: "", workflow: "on: push\n"})
+    problems = expect("the entry point refuses a milestone gate and a milestone workflow, one message each",
+                      code == 1 and len(lines) == 2
+                      and all(single([line for line in lines if path in line], LABEL) for path in (gate, workflow)),
+                      (code, lines))
+    production = f"{JAVA_MAIN}/Catalog.java"
+    code, lines = run_entry_point({**compliant, production: CATALOG})
+    problems += expect("the entry point refuses a production name with a milestone",
+                       code == 1 and single(lines, LABEL, production), (code, lines))
+    code, lines = run_entry_point(compliant)
+    problems += expect("the entry point accepts a compliant tree", code == 0 and lines == [], (code, lines))
+    return problems
+
+
 def self_test() -> int:
     problems: list[str] = []
 
@@ -413,12 +444,13 @@ def self_test() -> int:
                        single(failures, "Broken.java cannot be read"), failures)
 
     problems += script_and_workflow_problems()
+    problems += entry_point_problems()
 
     if gate_cli.report_failures(LABEL + " SELF-TEST", problems):
         return 1
     print(f"{LABEL} SELF-TEST SUCCESS (methods, one-digit milestones, file names, PowerShell variables, class= "
           f"references, service files, technical acronyms, literals and comments, stale, missing, unreasoned and "
-          f"unreadable; permanent gates, subprocess gates and milestone workflows)")
+          f"unreadable; permanent gates, subprocess gates and milestone workflows; entry point)")
     return 0
 
 

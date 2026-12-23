@@ -135,6 +135,18 @@ class GuardPathsTest(HookCase):
         self.expect("ask", dated, self.tree)
         self.assertIn("figé", self.judge(self.tree / dated)[1])
 
+    def test_a_file_added_to_an_existing_dated_version_asks(self) -> None:
+        versions = "docs/project/audits/2026-01-01/versions"
+        write(self.tree, f"{versions}/2026-01-05/etat.md")
+        for relative in (f"{versions}/2026-01-05/nouveau.md", f"{versions}/2026-01-05/sous/nouveau.md"):
+            self.expect("ask", relative, self.tree)
+            self.expect("passe", relative, self.root)  # dossier daté absent de cet arbre : création libre
+        self.expect("passe", f"{versions}/2026-01-09/etat.md", self.tree)
+
+    def test_a_versions_folder_of_the_archive_is_not_created_freely(self) -> None:
+        self.expect("ask", "docs/project/audits/archive/versions/x.md", self.tree)
+        self.expect("ask", "docs/project/audits/archive/versions/2026-01-05/x.md", self.tree)
+
     def test_the_index_of_the_versions_and_the_files_of_the_audit_are_not_frozen(self) -> None:
         for relative in ("docs/project/audits/2026-01-01/versions/README.md",
                          "docs/project/audits/2026-01-01/SUIVI.md"):
@@ -212,13 +224,15 @@ def path_without_cli() -> str:
 
 class SessionStartTest(HookCase):
     SUIVI = "docs/project/audits/2026-10-10/SUIVI.md"
-    # La doublure lit la version annoncée dans `version.txt`, à côté d'elle ; « echec » la fait sortir en erreur.
+    # La doublure imprime le contenu de `version.txt`, à côté d'elle ; le préfixe « echec », non imprimé, la fait
+    # sortir avec le code 1.
     FAKE = ("import pathlib, sys\n"
             "if '--version' not in sys.argv:\n"
             "    print(pathlib.Path('changements.txt').read_text())\n"
             "    sys.exit()\n"
             "version = pathlib.Path(__file__).with_name('version.txt').read_text()\n"
-            "sys.exit(1) if version == 'echec' else print(version)\n")
+            "print(version.removeprefix('echec'))\n"
+            "sys.exit(1 if version.startswith('echec') else 0)\n")
     SIGNAL = "CLI openspec"
 
     def setUp(self) -> None:
@@ -291,7 +305,9 @@ class SessionStartTest(HookCase):
 
     def test_a_missing_failing_or_unreadable_cli_leaves_the_rest_of_the_context(self) -> None:
         for label, version, path in (("absente", None, path_without_cli()), ("en echec", "echec", None),
-                                     ("illisible", "pas de version ici", None)):
+                                     ("en echec apres une version", "echec 2.5.0", None),
+                                     ("illisible", "pas de version ici", None),
+                                     ("version entouree de texte", "openspec 2.5.0 (latest)", None)):
             with self.subTest(cli=label):
                 if version is not None:
                     write(self.shims, "version.txt", version)

@@ -964,6 +964,113 @@ Pour chaque classe qui porte un plancher dans un scope, `check-jacoco.py` SHALL 
 - **WHEN** le même auto-test est exécuté
 - **THEN** le cas constate le code 1, le scope en échec et un message qui nomme la classe
 
+### Requirement: Un saut décidé par la présence d'un lien est refusé hors d'un catch
+Dans une méthode de test, `check-test-platform-guards.py` SHALL refuser un `assume*` qui lit `isSymbolicLink` ou `NOFOLLOW_LINKS`, et un `abort`, une `TestAbortedException` ou un `return` sans valeur décidé par un drapeau de lien, que la négation soit écrite `!`, `== false` ou par une branche `else`. Le gate SHALL nommer dans sa documentation `@EnabledIf` et les autres formes qu'il ne lit pas.
+
+#### Scenario: Présence du lien lue par une hypothèse
+- **GIVEN** des tests qui font `assumeTrue(Files.isSymbolicLink(a))`, puis `assumeTrue(Files.exists(a, LinkOption.NOFOLLOW_LINKS))` après une création au `catch` vide
+- **WHEN** `python scripts/quality/check-test-platform-guards.py --self-test` les évalue
+- **THEN** chaque cas constate le code 1 et un message qui nomme le fichier et la ligne
+
+#### Scenario: Abandon hors du catch
+- **GIVEN** des tests qui font `if (!linked) Assumptions.abort("x");`, puis `if (!linked) throw new TestAbortedException("x");`, où `linked` est posé par le `try` de la création
+- **WHEN** le même auto-test les évalue
+- **THEN** chaque cas constate le code 1
+
+#### Scenario: Négation écrite autrement
+- **GIVEN** des tests qui font `if (linked == false) return;`, puis `if (linked) { } else { return; }`
+- **WHEN** le même auto-test les évalue
+- **THEN** chaque cas constate le code 1
+
+#### Scenario: Formes acceptées
+- **GIVEN** `assertTrue(Files.isSymbolicLink(link))`, un appel à `TestSymbolicLinks.createOrSkip` et un `if (ready == false) return;` dans une aide sans lien
+- **WHEN** le même auto-test les évalue
+- **THEN** le cas constate le code 0
+
+#### Scenario: Dépôt réel
+- **GIVEN** le dépôt au commit candidat
+- **WHEN** `python scripts/quality/check-test-platform-guards.py` est exécuté
+- **THEN** il se termine avec le code 0
+
+### Requirement: Une preuve de dossier désigne une définition unique
+Dans un dossier de capacité, le membre d'une preuve `chemin#membre` SHALL être défini sous ce nom exact dans le fichier cité. Un nom défini par plusieurs classes SHALL être écrit `Classe.membre`. `check-capability-dossiers.py` SHALL échouer sinon, en nommant le dossier, l'exigence et le membre ; une sous-chaîne, un commentaire ou un littéral SHALL NOT valoir définition.
+
+#### Scenario: Nom tronqué
+- **GIVEN** un dossier qui cite `LeaseTest.java#same`, le fichier ne définissant que `sameOwnerRenews`
+- **WHEN** `python scripts/docs/test_check_capability_dossiers.py` est exécuté
+- **THEN** le cas constate un refus qui nomme l'exigence et `same`
+
+#### Scenario: Nom présent dans un commentaire seulement
+- **GIVEN** un dossier qui cite une méthode dont le nom n'apparaît que dans un commentaire et une chaîne du fichier
+- **WHEN** le même auto-test est exécuté
+- **THEN** le cas constate un refus
+
+#### Scenario: Homonyme non qualifié
+- **GIVEN** un fichier où deux classes définissent la même méthode, citée sans classe
+- **WHEN** le même auto-test est exécuté
+- **THEN** le cas constate un refus qui nomme les deux classes
+
+#### Scenario: Homonyme qualifié
+- **GIVEN** le même fichier et la citation `Classe.méthode`
+- **WHEN** le même auto-test est exécuté, puis de nouveau après suppression de la méthode de cette classe
+- **THEN** le premier cas est accepté et le second refusé
+
+#### Scenario: Dépôt réel
+- **GIVEN** le dépôt après correction des citations
+- **WHEN** `python scripts/docs/check-capability-dossiers.py` est exécuté
+- **THEN** il se termine avec le code 0
+
+### Requirement: La relecture écrite porte sur l'action qui reçoit le jeton d'analyse
+`docs/developer/supply-chain.md` SHALL écrire, dans la section du jeton SonarCloud, le commit et la version de l'action qui reçoit `SONAR_TOKEN` dans `pr-ci.yml`. `check-workflow-pins.py` SHALL échouer en nommant les deux fichiers si le commit ou la version diffère, si la section manque ou si le workflow n'écrit pas la version à côté du commit.
+
+#### Scenario: Action montée sans relecture
+- **GIVEN** une copie où le workflow épingle un autre commit que celui de la page
+- **WHEN** `python scripts/quality/test_check_workflow_pins.py` est exécuté
+- **THEN** le cas constate un refus qui nomme `pr-ci.yml`, `supply-chain.md` et les deux commits
+
+#### Scenario: Version fausse à côté du bon commit
+- **GIVEN** une copie où le commentaire de version du workflow ne correspond pas à celle de la page
+- **WHEN** le même auto-test est exécuté
+- **THEN** le cas constate un refus
+
+#### Scenario: Section absente
+- **GIVEN** une copie de la page sans la section du jeton SonarCloud
+- **WHEN** le même auto-test est exécuté
+- **THEN** le cas constate un refus
+
+#### Scenario: Dépôt réel
+- **GIVEN** le dépôt après réécriture du paragraphe
+- **WHEN** `python scripts/quality/check-workflow-pins.py` est exécuté
+- **THEN** il se termine avec le code 0
+
+### Requirement: Les liens et ancres des documents courants mènent à leur cible
+Dans les fichiers Markdown suivis de `docs/` et `.claude/`, hors `docs/project/history/` et `docs/project/audits/`, la cible d'un lien relatif SHALL exister à la casse près, et son ancre SHALL correspondre à un titre du fichier visé. `check-archived-change-links.py` SHALL échouer sinon en nommant le fichier, la ligne et la cible. Sa règle sur les archives OpenSpec SHALL NOT changer.
+
+#### Scenario: Ancre sans titre
+- **GIVEN** un document courant qui lie `page.md#ancien-titre`, la page n'ayant que « Nouveau titre »
+- **WHEN** `python scripts/docs/test_check_archived_change_links.py` est exécuté
+- **THEN** le cas constate un refus qui nomme le fichier, la ligne et l'ancre
+
+#### Scenario: Document visé absent
+- **GIVEN** un document de `docs/developer/` ou de `.claude/rules/` qui lie un ADR déplacé
+- **WHEN** le même auto-test est exécuté
+- **THEN** le cas constate un refus
+
+#### Scenario: Ancres valides
+- **GIVEN** des liens vers un titre accentué, un titre qui contient du code en ligne et le deuxième de deux titres identiques
+- **WHEN** le même auto-test est exécuté
+- **THEN** aucun n'est refusé
+
+#### Scenario: Historique
+- **GIVEN** un lien cassé dans `docs/project/audits/archive/`
+- **WHEN** le même auto-test est exécuté
+- **THEN** il n'est pas signalé
+
+#### Scenario: Dépôt réel
+- **GIVEN** le dépôt après correction des références
+- **WHEN** `python scripts/docs/check-archived-change-links.py` est exécuté
+- **THEN** il se termine avec le code 0
+
 ## Documentation liée
 
 - Dossier durable (vues, traçabilité, écarts) : [controles-de-fusion](../../../docs/architecture/diagrams/capacites/controles-de-fusion.md)

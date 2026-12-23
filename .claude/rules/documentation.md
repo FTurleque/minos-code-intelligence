@@ -28,6 +28,7 @@ docs/
   project/             piloter et auditer le projet
     governance/        STATUS.md, ROADMAP.md
     roadmap/           M<n>_EXECUTION.md, <chantier>-<AAAA-MM>/
+    sprints/           campaigns/<campagne>.json, <sprint>/SUIVI.md (généré, jamais édité à la main)
     audits/            audit en cours <AAAA-MM-JJ>/ (dont versions/<date>/), archive/
     research/          études et expériences
     history/           relevés figés (c0, m0, milestones, reconciliations, validation) ;

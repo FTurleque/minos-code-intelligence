@@ -51,10 +51,10 @@ sequenceDiagram
   end
 ```
 
-Le premier refus (`Assert-QueryImageConfigured`, `docker/scripts/mcp-lifecycle.ps1:702`) précède tout appel à
-Docker ; le second (`Assert-QueryImagePlane`, `docker/scripts/mcp-lifecycle.ps1:1290`) lit le label de l'image
+Le premier refus (`Assert-QueryImageConfigured`, `docker/scripts/mcp-lifecycle.ps1`) précède tout appel à
+Docker ; le second (`Assert-QueryImagePlane`, même script) lit le label de l'image
 par `docker image inspect` et refuse sans démarrer de conteneur. Un runtime installé par une version à une seule
-image démarre avec un avertissement (`docker/scripts/mcp-lifecycle.ps1:1291-1293`). Les actions Start, Validate,
+image démarre avec un avertissement (action `Start`). Les actions Start, Validate,
 Admin, AddProject et RemoveProject passent par la première garde ; Stop et Uninstall non, pour qu'un runtime non
 migré puisse encore être arrêté.
 
@@ -210,13 +210,14 @@ parts des caches applicatifs (13 %) tiennent sous le tas, en stockage local et P
 | Le budget des vues et les caches applicatifs tiennent sous le tas par défaut du plan de requête | 3/3 | — | `minos-app/src/test/java/com/minos/packaging/M29DockerQueryImageContractTest.java#theViewBudgetAndTheApplicationCachesFitTheDefaultQueryHeap`, `minos-app/src/test/java/com/minos/packaging/WeightedCacheInventoryTest.java#everyWeightedCacheOfProductionIsBoundedByAHeapShareOrListedWithItsReason` | couverte |
 | Les fichiers de distribution Docker ne présentent pas le plan d'administration comme lançant des providers | 3/4 (runtime : `qualify-docker-upgrade.ps1` ne s'exécute que dans la qualification Docker d'une PR concernée, aucun test) | V2 | `minos-app/src/test/java/com/minos/packaging/M29DockerAdministrationContractTest.java#aCommentThatAnnouncesTheLaunchOfProvidersIsRefusedAndNamedByFileAndLine`, `minos-app/src/test/java/com/minos/packaging/M29DockerAdministrationContractTest.java#theShippedFilesDoNotPresentTheAdministrationPlaneAsLaunchingProviders`, `minos-app/src/test/java/com/minos/packaging/M29DockerAdministrationContractTest.java#theProbeServiceIsNotConcernedByTheAdministrationServiceRule`, `scripts/ci/qualify-docker-upgrade.ps1:413` | partielle |
 | Le journal des services Docker publiés sur la boucle locale est borné | tous (rotation effective sur un conteneur non observée) | V5 | `scripts/quality/test_check_compose_limits.py#test_the_real_repository_is_bounded_and_wired`, `scripts/quality/test_check_compose_limits.py#test_a_published_service_without_logging_is_refused_by_name`, `scripts/quality/test_check_compose_limits.py#test_a_max_size_without_a_max_file_is_refused_naming_the_key`, `scripts/quality/test_check_compose_limits.py#test_a_driver_other_than_json_file_without_a_size_is_refused` | couverte |
+| Un écart de collation ou d'extension du PostgreSQL géré est signalé | tous, par une doublure de `docker` ; requête jouée aussi sur un conteneur de test à versions altérées, hors de la CI | — | `scripts/install/test_mcp_lifecycle_pgadmin.py#VersionCheckTests.test_a_stale_collation_is_reported_with_both_versions_and_the_section`, `scripts/install/test_mcp_lifecycle_pgadmin.py#VersionCheckTests.test_a_stale_vector_extension_is_reported_with_both_versions`, `scripts/install/test_mcp_lifecycle_pgadmin.py#VersionCheckTests.test_equal_versions_print_no_version_warning`, `scripts/install/test_mcp_lifecycle_pgadmin.py#VersionCheckTests.test_a_failed_read_is_said_without_its_message_and_does_not_fail_the_action`, `scripts/install/test_mcp_lifecycle_pgadmin.py#VersionCheckTests.test_without_a_managed_postgresql_no_query_is_sent` | couverte |
 
 ## Écarts
 
 | Id | Écart | Preuve | Suite proposée |
 |---|---|---|---|
 | E5 | La garde contrôle 10 commandes (`cc`, `rustc`, `npm` en plus des 7 de la spec) | `scripts/ci/qualify-docker-release.sh:274` | Aucun : sur-ensemble conforme |
-| E6 | L'exigence dit « avant tout appel à Docker » ; le refus « image qui n'en est pas une » vient après `docker image inspect` (le scénario dit seulement « sans démarrer de conteneur ») | `docker/scripts/mcp-lifecycle.ps1:726` | [Question] Énoncé de l'exigence plus strict que son scénario ; à préciser |
+| E6 | L'exigence dit « avant tout appel à Docker » ; le refus « image qui n'en est pas une » vient après `docker image inspect` (le scénario dit seulement « sans démarrer de conteneur ») | `docker/scripts/mcp-lifecycle.ps1#Assert-QueryImagePlane` | [Question] Énoncé de l'exigence plus strict que son scénario ; à préciser |
 
 ## Questions ouvertes
 

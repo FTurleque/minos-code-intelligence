@@ -177,7 +177,8 @@ public final class ProjectCommand {
         }
         List<String> lines = new ArrayList<>();
         for (ProjectOperations.ProjectView project : projects) {
-            lines.add(project.id() + "\t" + project.name() + "\t" + project.indexState() + "\t" + project.rootPath());
+            lines.add(project.id() + "\t" + CliCommandSupport.printableProjectName(project.name()) + "\t"
+                    + project.indexState() + "\t" + project.rootPath());
         }
         if (!inventory.degraded().isEmpty()) {
             lines.add("degraded: " + inventory.degraded().size());
@@ -192,7 +193,7 @@ public final class ProjectCommand {
         }
         return String.join("\n",
                 "id: " + project.id(),
-                "name: " + project.name(),
+                "name: " + CliCommandSupport.printableProjectName(project.name()),
                 "root: " + project.rootPath(),
                 "rootAvailable: " + project.rootAvailable(),
                 "languages: " + project.languages(),
@@ -215,7 +216,7 @@ public final class ProjectCommand {
         }
         return String.join("\n",
                 "projectId: " + project.id(),
-                "projectName: " + project.name(),
+                "projectName: " + CliCommandSupport.printableProjectName(project.name()),
                 "state: " + project.indexState(),
                 "activeSnapshotId: " + nullable(project.activeSnapshotId()),
                 "lastSuccessfulIndexAt: " + nullable(project.lastSuccessfulIndexAt()),
