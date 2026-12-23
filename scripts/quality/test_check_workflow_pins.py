@@ -6,6 +6,7 @@ from __future__ import annotations
 import contextlib
 import importlib.util
 import io
+import re
 import shutil
 import tempfile
 import unittest
@@ -19,6 +20,10 @@ _SPEC.loader.exec_module(gate)
 
 REPOSITORY = Path(__file__).resolve().parents[2]
 SHA = "3d3c42e5aac5ba805825da76410c181273ba90b1"
+OTHER_SHA = "0123456789abcdef0123456789abcdef01234567"
+PR_WORKFLOW = f"{gate.WORKFLOWS}/pr-ci.yml"
+SONAR_HEADING = "## Jeton SonarCloud"
+SONAR_REVIEW = f"{SONAR_HEADING} et code d'une pull request\n\nAction du scanner : `v8`, commit `{SHA}`.\n\n"
 RELEASE_SCRIPTS = ("scripts/release/build-windows-installer.ps1", "scripts/release/iscc-provenance.ps1",
                    "scripts/release/test-iscc-provenance.ps1")
 
@@ -63,6 +68,8 @@ class TreeTest(unittest.TestCase):
         self.write(RELEASE_SCRIPTS[0], INSTALLER_SCRIPT)
         self.write(RELEASE_SCRIPTS[1], "function Assert-IsccEngineVersion {}\n")
         self.write(RELEASE_SCRIPTS[2], "# tests\n")
+        self.write(PR_WORKFLOW, job_workflow(TOKEN_CHECK + REFUSAL + scanner_step()))
+        self.write(gate.SUPPLY_CHAIN_DOC, SONAR_REVIEW)
 
     def write(self, relative: str, content: str) -> None:
         path = self.root / relative
@@ -317,13 +324,13 @@ class FloatingRunnerTest(TreeTest):
 class WholeGateTest(TreeTest):
 
     def test_a_tree_in_agreement_is_accepted_with_its_counters(self):
-        self.assertEqual(([], 1, 1), gate.check(self.root))
+        self.assertEqual(([], 2, 2), gate.check(self.root))
 
     def test_the_root_option_points_the_gate_at_another_tree(self):
         stdout, stderr = io.StringIO(), io.StringIO()
         with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
             self.assertEqual(0, gate.main(["--root", str(self.root)]))
-        self.assertIn("WORKFLOW SUPPLY-CHAIN PIN GATE SUCCESS (external uses=1, runs-on=1, Inno=6.7.1)", stdout.getvalue())
+        self.assertIn("WORKFLOW SUPPLY-CHAIN PIN GATE SUCCESS (external uses=2, runs-on=2, Inno=6.7.1)", stdout.getvalue())
         self.write(f"{gate.WORKFLOWS}/release.yml", "jobs:\n  a:\n    runs-on: ubuntu-latest\n")
         with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
             self.assertEqual(1, gate.main(["--root", str(self.root)]))
@@ -341,6 +348,11 @@ class RepositoryTest(TreeTest):
         for relative in RELEASE_SCRIPTS:
             (self.root / relative).parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(REPOSITORY / relative, self.root / relative)
+        # The section alone: the rest of the page names scripts that this copy does not hold.
+        page = (REPOSITORY / gate.SUPPLY_CHAIN_DOC).read_text(encoding="utf-8")
+        self.assertIn(SONAR_HEADING, page)
+        self.write(gate.SUPPLY_CHAIN_DOC,
+                   SONAR_HEADING + page.split(SONAR_HEADING, 1)[1].split("\n## ", 1)[0] + "\n")
 
     def mutate(self, name: str, old: str, new: str) -> None:
         path = self.root / gate.WORKFLOWS / name
@@ -489,8 +501,22 @@ class RepositoryTest(TreeTest):
         for expected in (".github/workflows/pr-ci.yml:", "job 'sonar'", "sonar.host.url"):
             self.assertIn(expected, failures[0])
 
+    def test_the_analysis_action_of_the_repository_moved_without_its_review_is_refused(self):
+        # AUD-DEP-20, on the real workflow and the real section of the page.
+        self.copy_repository()
+        text = (self.root / PR_WORKFLOW).read_text(encoding="utf-8")
+        commit, version = re.search(r"sonarqube-scan-action@([0-9a-f]{40}) # (v[0-9.]+)", text).groups()
+        for moved in (f"{OTHER_SHA} # {version}", f"{commit} # v0.0.1"):
+            with self.subTest(moved=moved):
+                self.write(PR_WORKFLOW, text.replace(f"{commit} # {version}", moved))
+                failures = self.failures()
+                self.assertEqual(1, len(failures), failures)
+                for expected in (PR_WORKFLOW, gate.SUPPLY_CHAIN_DOC, *moved.split(" # "), commit, version):
+                    self.assertIn(expected, failures[0])
+
 
 CHECKOUT_STEP = f"      - name: Checkout\n        uses: actions/checkout@{SHA} # v7\n"
+CHECKOUT_STEP_WITHOUT_CREDENTIALS = CHECKOUT_STEP + "        with:\n          persist-credentials: false\n"
 LOGIN_STEP = (f"      - name: Log in\n        uses: docker/login-action@{SHA} # v4\n"
               "        with:\n          username: x\n")
 
@@ -745,9 +771,9 @@ class ReleaseAttestationTest(TreeTest):
                                                                       top="permissions: write-all\n"))))
 
     def test_a_documented_script_that_does_not_exist_is_refused(self):
-        self.write(gate.SUPPLY_CHAIN_DOC, "Run `scripts/release/build-windows-installer.ps1`, then\n"
+        self.write(gate.SUPPLY_CHAIN_DOC, SONAR_REVIEW + "Run `scripts/release/build-windows-installer.ps1`, then\n"
                                           "```powershell\n.\\scripts\\m21\\run-s5.ps1 -ExpectedHead <sha>\n```\n")
-        self.assertEqual(["docs/developer/supply-chain.md:3: names .\\scripts\\m21\\run-s5.ps1, which is not a file "
+        self.assertEqual(["docs/developer/supply-chain.md:7: names .\\scripts\\m21\\run-s5.ps1, which is not a file "
                           "of the repository."], self.failures())
 
     def test_the_repository_attests_what_its_releases_publish(self):
@@ -875,9 +901,9 @@ class SecretWithRepositoryCodeTest(TreeTest):
             with self.subTest(on=on):
                 text = job_workflow(TOKEN_CHECK + BUILD, on=on,
                                     job_env="    env:\n      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}\n")
-                self.write(f"{gate.WORKFLOWS}/pr-ci.yml", text)
+                self.write(f"{gate.WORKFLOWS}/analysis.yml", text)
                 self.assertEqual([], self.failures())
-        self.write(f"{gate.WORKFLOWS}/pr-ci.yml", job_workflow(TOKEN_CHECK + BUILD))
+        self.write(f"{gate.WORKFLOWS}/analysis.yml", job_workflow(TOKEN_CHECK + BUILD))
         failures = self.failures()
         self.assertTrue(any("runs repository code" in failure for failure in failures), failures)
 
@@ -925,6 +951,72 @@ class ScannerConfigurationTest(TreeTest):
     def test_a_job_without_the_analysis_token_or_a_workflow_without_pull_request_is_not_concerned(self):
         self.assertEqual([], self.violations(job_workflow(BUILD)))
         self.assertEqual([], self.violations(job_workflow(TOKEN_CHECK + scanner_step(), on="workflow_dispatch")))
+
+
+class SonarReviewTest(TreeTest):
+    """AUD-DEP-20: the written review covers the action that receives the SonarCloud token."""
+
+    PINNED = f"uses: {SCANNER_ACTION} # v8"
+
+    def change(self, relative: str, old: str, new: str) -> None:
+        text = (self.root / relative).read_text(encoding="utf-8")
+        self.assertIn(old, text)
+        self.write(relative, text.replace(old, new))
+
+    def assert_refused(self, *expected: str) -> None:
+        failures = self.failures()
+        self.assertEqual(1, len(failures), failures)
+        for part in (PR_WORKFLOW, gate.SUPPLY_CHAIN_DOC, *expected):
+            self.assertIn(part, failures[0])
+
+    def test_a_review_of_the_pinned_action_is_accepted(self):
+        self.assertEqual([], self.failures())
+
+    def test_another_commit_in_the_workflow_is_refused_and_names_both_commits(self):
+        self.change(PR_WORKFLOW, SCANNER_ACTION, SCANNER_ACTION.replace(SHA, OTHER_SHA))
+        self.assert_refused(SHA, OTHER_SHA)
+
+    def test_another_version_beside_the_right_commit_is_refused(self):
+        self.change(PR_WORKFLOW, self.PINNED, self.PINNED.replace("# v8", "# v9.0.0"))
+        self.assert_refused(f"v8 {SHA}", f"v9.0.0 {SHA}")
+
+    def test_the_right_version_elsewhere_in_the_section_does_not_hide_a_wrong_review(self):
+        self.change(PR_WORKFLOW, self.PINNED, self.PINNED.replace("# v8", "# v9.0.0"))
+        self.change(gate.SUPPLY_CHAIN_DOC, "Action du scanner", "Voir `v9.0.0`. Action du scanner")
+        self.assert_refused("v9.0.0")
+
+    def test_a_page_without_the_section_is_refused(self):
+        for page in ("# Supply chain\n", SONAR_REVIEW.replace(SONAR_HEADING, "## Autre jeton")):
+            with self.subTest(page=page):
+                self.write(gate.SUPPLY_CHAIN_DOC, page)
+                self.assert_refused("Jeton SonarCloud")
+        (self.root / gate.SUPPLY_CHAIN_DOC).unlink()
+        self.assert_refused("Jeton SonarCloud")
+
+    def test_a_review_written_under_another_heading_is_refused(self):
+        self.write(gate.SUPPLY_CHAIN_DOC, f"{SONAR_HEADING}\n\nRien.\n\n" + SONAR_REVIEW.replace(SONAR_HEADING, "## Autre"))
+        self.assert_refused("no reviewed version")
+
+    def test_a_workflow_without_the_version_beside_the_commit_is_refused(self):
+        for comment in ("", " # pinned"):
+            with self.subTest(comment=comment):
+                self.write(PR_WORKFLOW, job_workflow(TOKEN_CHECK + REFUSAL + scanner_step()))
+                self.change(PR_WORKFLOW, self.PINNED, self.PINNED.replace(" # v8", comment))
+                self.assert_refused("version comment")
+
+    def test_a_workflow_where_no_action_receives_the_token_is_refused(self):
+        self.write(PR_WORKFLOW, job_workflow(REFUSAL))
+        self.assert_refused("SONAR_TOKEN")
+        (self.root / PR_WORKFLOW).unlink()
+        self.assert_refused("SONAR_TOKEN")
+
+    def test_the_action_is_found_by_the_token_it_receives_not_by_its_name(self):
+        given = f"        with:\n          token: ${{{{ secrets.SONAR_TOKEN }}}}\n{SCANNER_ARGS}"
+        step = (f"      - name: Scan\n        # why this action\n        uses: example/scan@{OTHER_SHA} # v2.1\n{given}")
+        self.write(PR_WORKFLOW, job_workflow(CHECKOUT_STEP_WITHOUT_CREDENTIALS + REFUSAL + step))
+        self.assert_refused("example/scan", OTHER_SHA, "v2.1")
+        self.write(gate.SUPPLY_CHAIN_DOC, SONAR_REVIEW.replace("`v8`", "`v2.1`").replace(SHA, OTHER_SHA))
+        self.assertEqual([], self.failures())
 
 
 if __name__ == "__main__":

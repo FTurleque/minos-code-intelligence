@@ -27,6 +27,11 @@ step. A job that hands SONAR_TOKEN to a step refuses a sonar-project.properties 
 step before the analysis, and its analysis step writes sonar.host.url, sonar.organization and sonar.projectKey as
 literal values.
 
+Written review of the action that receives the SonarCloud token (AUD-DEP-20): the section "Jeton SonarCloud" of
+docs/developer/supply-chain.md writes the version and the commit of every external action that receives SONAR_TOKEN in
+pr-ci.yml, as "`vX.Y.Z`, commit `<sha>`", and no other. A bump of the action fails until its review is written. The gate
+proves that both texts agree, not that the review is right.
+
 Release provenance (AUD-DEP-06): a job that publishes release assets (`publish-windows-release.ps1` outside
 `-ValidateOnly`, `gh release create`, `gh release upload`) runs `actions/attest-build-provenance` before it and holds
 `id-token: write` and `attestations: write` at job level; no workflow grants either at its top level. Every script
@@ -40,6 +45,7 @@ from __future__ import annotations
 import re
 import sys
 from pathlib import Path
+from typing import NamedTuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import gate_cli  # noqa: E402 - après l'ajout du dossier du script au chemin
@@ -613,6 +619,89 @@ def find_scanner_configuration_violations(label: str, text: str) -> list[str]:
     return failures
 
 
+PR_WORKFLOW = f"{WORKFLOWS}/pr-ci.yml"
+SONAR_REVIEW_HEADING = re.compile(r"^##[ \t]+Jeton SonarCloud\b.*$", re.MULTILINE)
+SECTION_END = re.compile(r"^##?[ \t]", re.MULTILINE)
+# The reviewed release of an action, as the page writes it: "`v1.2.3`, commit `<sha>`".
+REVIEWED_ACTION = re.compile(r"`(?P<version>v\d[\w.-]*)`,\s+commit\s+`(?P<commit>[0-9a-fA-F]{40})`")
+VERSION_COMMENT = re.compile(r"\s#\s*(?P<version>v\d[\w.-]*)(?=\s|$)")
+
+
+class TokenAction(NamedTuple):
+    """An external action that receives SONAR_TOKEN; `version` is empty when the workflow writes none beside it."""
+    line: int
+    target: str
+    commit: str
+    version: str
+
+
+def _external_action(lines: list[str], step_line: int, step: list[str]) -> TokenAction | None:
+    """The external action a step calls, with the version comment that `lines`, the raw workflow, holds beside it."""
+    if not any(USES.search(line) for line in step):
+        return None
+    # The lines of a step carry no comment: its `uses:` is the first one of the raw text from the start of the step.
+    for number, line in enumerate(lines[step_line - 1:], start=step_line):
+        match = USES.search(_without_comment(line))
+        if match:
+            if match.group("target").startswith("./"):
+                return None
+            version = VERSION_COMMENT.search(line)
+            return TokenAction(number, match.group("target"), match.group("ref").lower(),
+                               version.group("version") if version else "")
+    return None
+
+
+def sonar_token_actions(text: str) -> list[TokenAction]:
+    """The external actions of a workflow that receive SONAR_TOKEN through the `env:` or the `with:` of their step."""
+    lines = text.splitlines()
+    return [action for _job, _job_line, body in _jobs(text) for step_line, step in _steps(body)
+            if any(reference == SONAR_TOKEN_SECRET for _n, _entry, reference in _step_secrets(step, step_line))
+            and (action := _external_action(lines, step_line, step)) is not None]
+
+
+def _sonar_review_section(page: str) -> str | None:
+    """The text under the heading "Jeton SonarCloud" of the supply-chain page, or None without that heading."""
+    heading = SONAR_REVIEW_HEADING.search(page)
+    if heading is None:
+        return None
+    end = SECTION_END.search(page, heading.end())
+    return page[heading.end():end.start() if end else len(page)]
+
+
+def _read_or_empty(path: Path) -> str:
+    return path.read_text(encoding="utf-8") if path.is_file() else ""
+
+
+def _releases(pairs: set[tuple[str, str]]) -> str:
+    return ", ".join(f"{version} {commit}" for version, commit in sorted(pairs))
+
+
+def find_sonar_review_violations(root: Path) -> list[str]:
+    """The written review names the version and the commit of the actions that receive SONAR_TOKEN, and no other."""
+    actions = sonar_token_actions(_read_or_empty(root / PR_WORKFLOW))
+    if not actions:
+        return [f"{PR_WORKFLOW}: no external action receives SONAR_TOKEN in the env: or with: of its step -- the review "
+                f"written in {SUPPLY_CHAIN_DOC} cannot be checked."]
+    unversioned = [f"{PR_WORKFLOW}:{action.line}: {action.target}@{action.commit} receives SONAR_TOKEN without a version "
+                   f"comment (# vX.Y.Z) beside its commit -- {SUPPLY_CHAIN_DOC} reviews a version."
+                   for action in actions if not action.version]
+    if unversioned:
+        return unversioned
+    section = _sonar_review_section(_read_or_empty(root / SUPPLY_CHAIN_DOC))
+    if section is None:
+        return [f"{SUPPLY_CHAIN_DOC}: section 'Jeton SonarCloud' not found -- it holds the review of the action that "
+                f"receives SONAR_TOKEN in {PR_WORKFLOW}."]
+    pinned = {(action.version, action.commit) for action in actions}
+    reviewed = {(match.group("version"), match.group("commit").lower()) for match in REVIEWED_ACTION.finditer(section)}
+    if reviewed == pinned:
+        return []
+    names = ", ".join(sorted({action.target for action in actions}))
+    return [f"{PR_WORKFLOW}:{actions[0].line}: {names} receives SONAR_TOKEN and is pinned to {_releases(pinned)}, while "
+            f"the section 'Jeton SonarCloud' of {SUPPLY_CHAIN_DOC} reviews "
+            f"{_releases(reviewed) or 'nothing: no reviewed version (`vX.Y.Z`, commit `<sha>`)'} -- read the release, its "
+            f"advisories and its action.yml, then write the review of the pinned version."]
+
+
 def _has_unsafe_interpolation(text: str) -> bool:
     matches = list(GHA_EXPRESSION.finditer(text))
     if not matches:
@@ -960,6 +1049,7 @@ def check(root: Path) -> tuple[list[str], int, int]:
         failures.extend(find_scanner_configuration_violations(label, text))
     failures.extend(find_stale_docker_login_entries(kept_logins))
     failures.extend(find_missing_documented_scripts(root))
+    failures.extend(find_sonar_review_violations(root))
     failures.extend(find_windows_qualification_coverage_violations(root))
     failures.extend(check_build_windows_installer_script(root))
     return failures, checked, runners
