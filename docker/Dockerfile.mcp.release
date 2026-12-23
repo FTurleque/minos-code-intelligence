@@ -88,6 +88,7 @@ ARG SCIP_CLANG_LINUX_SHA256=06fd18c576f979a726c651594644ec4a35db4f471f2160b3f72e
 ARG RUST_ANALYZER_LINUX_GZ_SHA256=ac4f42ddbbd040d75d847e991894776485783e28beb744b9719a660a99abe115
 ARG SCIP_TYPESCRIPT_VERSION=0.4.0
 ARG SCIP_JAVA_VERSION=0.13.2
+ARG SCIP_JAVA_CLASSPATH_SHA256=542d074ead1c11c9e7470d39fa61256d95f3212a95d86edd11bb70a57166d172
 ARG SCIP_JAVA_STANDALONE_REPORTED_VERSION=0.0.0-SNAPSHOT
 ARG SCIP_PYTHON_VERSION=0.6.6
 ARG SCIP_CLANG_VERSION=0.4.0
@@ -268,31 +269,43 @@ RUN set -eux; \
 # Build a standalone scip-java launcher while network is available. The Maven coordinate is
 # verified independently because the standalone wrapper reports 0.0.0-SNAPSHOT even though it
 # embeds the exact 0.13.2 artifact. Coursier coordinates are immutable upstream inputs but their
-# full transitive graph is not represented by a repository-owned lockfile; the produced executable
+# full transitive graph is not represented by a repository-owned lockfile (only the resolved jars
+# are, as one digest), and two bootstraps of the same jars differ byte for byte; the produced executable
 # is therefore recorded in provider evidence rather than advertised as bit-for-bit reproducible.
 # No provider indexes in a container: indexing is refused in the administration plane (no OS sandbox, SEC-0074),
 # so this launcher is only run for its version, by the tools probe; it is not part of any lockfile of the
 # repository (R-13). The persistent MCP query plane remains networkless.
-# Maven Central answers 429 to bursts of requests: the graph is fetched into the build cache first, retried with a
-# growing delay against the same repository, and the launch and bootstrap below read that cache.
+# Maven Central answers 429 to bursts of requests, for longer than a retry can wait: the graph is fetched into the
+# build cache from Maven Central, else from the copy of it Google hosts. Each attempt names one repository: given a
+# list, Coursier downloads a jar only from the repository that served its POM and fails on a 429 that comes later.
+# Coursier checks only a SHA-1 served beside the jar, so the repository is not trusted: the SHA-256 of every jar, sorted
+# with its name, must give SCIP_JAVA_CLASSPATH_SHA256 (embedded-tools.json) before any of them runs. The launch and the
+# bootstrap then read the cache alone (--mode offline), under the repository that filled it.
 RUN set -eux; \
     export COURSIER_CACHE=/tmp/minos-coursier-build-cache; \
     mkdir -p /run/minos-native; \
     chmod 1777 /run/minos-native; \
-    attempt=1; \
-    until cs fetch "org.scip-code:scip-java:${SCIP_JAVA_VERSION}" > /dev/null; do \
-      if [ "$attempt" -ge 5 ]; then \
-        echo "scip-java ${SCIP_JAVA_VERSION} could not be fetched after ${attempt} attempts" >&2; \
+    for attempt in 1 2 3 4 5; do \
+      for repository in central https://maven-central.storage-download.googleapis.com/maven2; do \
+        export COURSIER_REPOSITORIES="$repository"; \
+        if cs fetch "org.scip-code:scip-java:${SCIP_JAVA_VERSION}" > /tmp/scip-java.classpath; then \
+          break 2; \
+        fi; \
+      done; \
+      if [ "$attempt" -eq 5 ]; then \
+        echo "scip-java ${SCIP_JAVA_VERSION} could not be fetched from any repository after ${attempt} attempts" >&2; \
         exit 1; \
       fi; \
-      sleep $((attempt * 30)); \
-      attempt=$((attempt + 1)); \
+      sleep "$((attempt * 30))"; \
     done; \
-    cs launch "org.scip-code:scip-java:${SCIP_JAVA_VERSION}" \
+    xargs sha256sum < /tmp/scip-java.classpath | sed 's# .*/#  #' | LC_ALL=C sort > /tmp/scip-java-classpath.sha256; \
+    cat /tmp/scip-java-classpath.sha256; \
+    printf '%s  %s\n' "${SCIP_JAVA_CLASSPATH_SHA256}" /tmp/scip-java-classpath.sha256 | sha256sum -c -; \
+    cs launch "org.scip-code:scip-java:${SCIP_JAVA_VERSION}" --mode offline \
       --jvm system --main org.scip_code.scip_java.ScipJava -- --version \
       | tee /tmp/scip-java-coordinate.version; \
     grep -F "scip-java version ${SCIP_JAVA_VERSION}" /tmp/scip-java-coordinate.version; \
-    cs bootstrap "org.scip-code:scip-java:${SCIP_JAVA_VERSION}" \
+    cs bootstrap "org.scip-code:scip-java:${SCIP_JAVA_VERSION}" --mode offline \
       -M org.scip_code.scip_java.ScipJava \
       --standalone \
       --java-opt -Djna.tmpdir=/run/minos-native \
@@ -300,7 +313,7 @@ RUN set -eux; \
     chmod 0755 /usr/local/bin/scip-java; \
     scip-java --version | tee /tmp/scip-java-standalone.version; \
     grep -F "scip-java version ${SCIP_JAVA_STANDALONE_REPORTED_VERSION}" /tmp/scip-java-standalone.version; \
-    rm -rf /tmp/minos-coursier-build-cache \
+    rm -rf /tmp/minos-coursier-build-cache /tmp/scip-java.classpath /tmp/scip-java-classpath.sha256 \
       /tmp/scip-java-coordinate.version /tmp/scip-java-standalone.version
 
 # The toolchain versions of the provider inventory are read from the installed binaries: a version
@@ -347,7 +360,7 @@ RUN set -eux; \
       '  "networkPolicy": "provider payload is build-time prepared; persistent query runtime network none; ephemeral indexing may resolve project dependencies",' \
       "  \"buildTools\": {\"maven\":\"${MAVEN_VERSION}\"}," \
       '  "providers": [' \
-      "    {\"id\":\"scip-java\",\"version\":\"${SCIP_JAVA_VERSION}\",\"reportedVersion\":\"${SCIP_JAVA_STANDALONE_REPORTED_VERSION}\",\"delivery\":\"Coursier standalone bootstrap\",\"limitation\":\"standalone CLI reports embedded build metadata; artifact provenance is Maven coordinate org.scip-code:scip-java:${SCIP_JAVA_VERSION}; Coursier transitive graph is not repository-lockfile-backed; produced binary hash is retained as build evidence; real Maven indexing executes from a writable MINOS staging tree and may resolve project dependencies\"}," \
+      "    {\"id\":\"scip-java\",\"version\":\"${SCIP_JAVA_VERSION}\",\"reportedVersion\":\"${SCIP_JAVA_STANDALONE_REPORTED_VERSION}\",\"delivery\":\"Coursier standalone bootstrap\",\"limitation\":\"standalone CLI reports embedded build metadata; artifact provenance is Maven coordinate org.scip-code:scip-java:${SCIP_JAVA_VERSION}; Coursier transitive graph is not repository-lockfile-backed; the resolved jars are compared with a repository-owned SHA-256 before use; produced binary hash is retained as build evidence; real Maven indexing executes from a writable MINOS staging tree and may resolve project dependencies\"}," \
       "    {\"id\":\"scip-typescript\",\"version\":\"${SCIP_TYPESCRIPT_VERSION}\",\"delivery\":\"npm-lockfile+ci\",\"runtime\":\"Node ${node_runtime_version}\"}," \
       "    {\"id\":\"scip-python\",\"version\":\"${SCIP_PYTHON_VERSION}\",\"delivery\":\"npm-lockfile+ci\"}," \
       "    {\"id\":\"scip-clang\",\"version\":\"${SCIP_CLANG_VERSION}\",\"delivery\":\"GitHub release binary+sha256\"}," \

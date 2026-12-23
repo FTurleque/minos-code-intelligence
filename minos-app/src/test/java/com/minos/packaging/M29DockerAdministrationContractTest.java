@@ -194,12 +194,19 @@ class M29DockerAdministrationContractTest {
         assertTrue(dockerfile.contains("grep -F \"rust-analyzer ${RUST_ANALYZER_VERSION}\""));
         assertFalse(dockerfile.contains("grep -E \"${RUST_ANALYZER_RELEASE}|${RUST_ANALYZER_COMMIT}\""),
                 "rust-analyzer --version does not expose artifact release/commit provenance");
-        assertTrue(dockerfile.contains("until cs fetch \"org.scip-code:scip-java:${SCIP_JAVA_VERSION}\""),
-                "the scip-java graph must be fetched with retries before launch: Maven Central answers 429");
-        assertTrue(dockerfile.contains("cs launch \"org.scip-code:scip-java:${SCIP_JAVA_VERSION}\""));
+        assertTrue(dockerfile.contains("for repository in central "
+                        + "https://maven-central.storage-download.googleapis.com/maven2; do"),
+                "the scip-java graph must have a second repository: Maven Central answers 429 for minutes");
+        assertTrue(dockerfile.contains("export COURSIER_REPOSITORIES=\"$repository\""),
+                "each attempt resolves from one repository: with a list, Coursier downloads a jar only from the "
+                        + "repository that served its POM and does not fall back");
+        assertInOrder(dockerfile,
+                "if cs fetch \"org.scip-code:scip-java:${SCIP_JAVA_VERSION}\" > /tmp/scip-java.classpath",
+                "\"${SCIP_JAVA_CLASSPATH_SHA256}\" /tmp/scip-java-classpath.sha256 | sha256sum -c -",
+                "cs launch \"org.scip-code:scip-java:${SCIP_JAVA_VERSION}\" --mode offline",
+                "cs bootstrap \"org.scip-code:scip-java:${SCIP_JAVA_VERSION}\" --mode offline");
         assertTrue(dockerfile.contains("grep -F \"scip-java version ${SCIP_JAVA_VERSION}\" /tmp/scip-java-coordinate.version"),
                 "build must verify the exact Maven coordinate before standalone packaging");
-        assertTrue(dockerfile.contains("cs bootstrap \"org.scip-code:scip-java:${SCIP_JAVA_VERSION}\""));
         assertTrue(dockerfile.contains("--standalone"));
         assertTrue(dockerfile.contains("--java-opt -Djna.tmpdir=/run/minos-native"),
                 "standalone launcher must isolate JNA extraction from the noexec general temp directory");
@@ -402,6 +409,15 @@ class M29DockerAdministrationContractTest {
         List<String> violations = launcherCommentViolations(DOCKERFILE, mutated);
         assertTrue(violations.stream().anyMatch(v -> v.startsWith(DOCKERFILE + ":") && v.contains("administration plane indexes")),
                 "expected a violation naming the Dockerfile and its line, found " + violations);
+    }
+
+    private static void assertInOrder(String text, String... parts) {
+        int from = 0;
+        for (String part : parts) {
+            int at = text.indexOf(part, from);
+            assertTrue(at >= 0, "missing, or not after the previous step: " + part);
+            from = at + part.length();
+        }
     }
 
     private static List<String> administrationServiceViolations(String file, String compose) {

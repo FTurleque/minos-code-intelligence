@@ -253,6 +253,20 @@ Détail : [`testing.md`](testing.md). Les tests des autres modules ne démarrent
 
 **Portée du jeton : « Public Repo Read-only »**, vérifiée dans Docker Hub par le propriétaire du compte le 2026-10-28 (tâche 4.1 de `durcir-les-workflows-github`). L'API de Docker Hub ne permet pas de la lire : la vérification se refait à la main à chaque recréation du jeton, et se date ici. Elle borne ce que peuvent lire les deux jobs de la liste fermée ; les jobs de test ne lisent pas le jeton : ils se déconnectent avant de démarrer le conteneur de test et de lancer Maven.
 
+## Téléchargement de scip-java dans l'image Docker
+
+L'étape scip-java de `docker/Dockerfile.mcp.release` résout `org.scip-code:scip-java` pendant la construction de l'image. Le cache Maven du runner n'y entre pas, et Maven Central peut répondre 429 pendant plusieurs minutes (le 2026-12-23, au moins de 11:43 à 11:51 UTC).
+
+**Repli.** Chaque tour (cinq au plus, 30 à 120 secondes d'attente entre deux) essaie `central`, puis la copie de Maven Central hébergée par Google, `https://maven-central.storage-download.googleapis.com/maven2`. Sa page d'accueil la dit mise à jour douze fois par jour, sans support officiel de Google : elle sert de repli, jamais de source de confiance.
+
+Une tentative nomme un seul dépôt par `COURSIER_REPOSITORIES`. Avec une liste, Coursier ne télécharge un jar que depuis le dépôt qui a servi son POM : un 429 en cours de résolution fait échouer la commande sans repli. Les miroirs de Coursier (`repositories.mirrors`, `mirror.properties`) ne conviennent pas non plus : ils remplacent un dépôt, ils ne prennent pas le relais.
+
+**Intégrité.** Coursier ne compare un fichier qu'à une somme SHA-1 servie par le même dépôt, et l'accepte si cette somme manque. Le contrôle est donc fait par l'image : le SHA-256 de chaque jar résolu, avec son nom, forme une liste triée dont l'empreinte doit égaler `SCIP_JAVA_CLASSPATH_SHA256`, inscrite au catalogue (`classpathSha256` de scip-java dans `embedded-tools.json`). Un jar différent, ajouté ou manquant, d'où qu'il vienne, arrête la construction avant que scip-java ne soit lancé. `cs launch` et `cs bootstrap` ne lisent ensuite que le cache (`--mode offline`). `check-tools-manifest.py` garde cet ordre.
+
+**Monter scip-java.** La construction échoue sur l'empreinte et affiche la liste des jars. Comparer cette liste à `scip-java-classpath.lock.json` régénéré avant de recopier la nouvelle empreinte (`sha256sum` de la liste affichée) au catalogue, puis lancer `sync-tools-manifest.py --write`. Seuls peuvent différer les jars que `forcedVersions` déplace : l'image ne force aucune version ([ADR BE-0065](../architecture/adr/BE-0065-providers-scip-polyglottes-livres-dans-le-paquet.md), point 23). Pour scip-java 0.13.2, 68 des 70 jars sont ceux du verrou ; les deux autres sont `guava-33.6.0-jre.jar` et `jspecify-1.0.0.jar`, contre 33.7.2-jre et 1.0.1 dans le verrou.
+
+**Rejouer le repli.** `docker build --add-host repo1.maven.org:127.0.0.1 --target admin …` rend Maven Central injoignable pour Coursier.
+
 ## Cache Maven des workflows
 
 `actions/setup-java` (`cache: maven`) range `~/.m2/repository` sous une clé exacte, l'empreinte des `pom.xml` et du wrapper, et n'accepte aucune clé de repli. Un commentaire changé dans un POM suffit donc à vider le dépôt local de tous les jobs, et Maven Central répond 429 à ceux qui téléchargent tout en même temps.

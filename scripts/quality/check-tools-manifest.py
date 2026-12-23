@@ -25,6 +25,15 @@ removes it may. That instruction holds no shell glob (``*``, ``?``, ``[...]``) o
 check: a glob would name a file the check did not read. The list of ``ARG`` comes from the catalogue, so a tool added to
 it is covered.
 
+The jars Coursier resolves for the image come from no ``curl``: their ``ARG`` (key ``classpathSha256`` of the
+``dockerArgs`` of a provider) pins the SHA-256 of the sorted ``<sha256>  <jar name>`` lines. The same rules hold for it,
+except that ``<file>`` is written by one command, ``xargs sha256sum`` over the list ``cs fetch ... > <list>`` wrote, and
+named before the check by no other than ``cat <file>``, which shows the jars of a mismatch; that no other command names
+``<list>`` before the check; that ``cs fetch`` is the only call of ``cs`` before the check; that every call of ``cs``
+after it carries ``--mode offline`` before any `` -- `` and is no ``cs fetch``; and that no other ``RUN`` instruction
+calls a ``cs`` subcommand. ``cs`` is seen under any path and behind options without a separate value. Not seen: ``cs``
+behind a variable or another name, a jar read straight from the Coursier cache, and another downloader.
+
 The shell is read in the forms the Dockerfile uses, and another form is refused rather than understood: a command
 starts with ``curl``, ``if curl`` or ``rm -f`` (not ``until curl`` or ``VAR=x curl``), the output option is a short
 ``-o`` (not ``--output``), single quotes are part of the name, and a ``;`` ends a command even between quotes. What
@@ -375,6 +384,11 @@ QUOTED = re.compile(r"""\\.|"(?:\\.|[^"\\])*"|'[^']*'""")
 SHELL_GLOB = re.compile(r"(?<!\$)[*?]|\[(?=[^\s\]])")
 CURL_COMMAND = re.compile(r"^(?:RUN\s+)?(?:if\s+)?curl\s")
 CURL_OUTPUT = re.compile(r"\s-[A-Za-z]*o\s+(?P<target>(?:\"[^\"]*\"|[^\s\"])+)")
+CLASSPATH_DIGEST = "classpathSha256"
+COURSIER_COMMAND = re.compile(r"(?<![\w.-])cs(?:\s+-\S+)*\s+(?P<command>[a-z][a-z-]*)(?![\w./-])")
+OFFLINE_MODE = re.compile(r"\s--mode\s+offline(?![\w-])")
+FETCH_LIST = re.compile(r"^(?:if\s+)?cs\s+fetch\s[^|&<>]*>\s*(?P<list>\"[^\"]*\"|[^\s\";|&]+)$")
+HASHED_LIST = re.compile(r"^xargs\s+sha256sum\s+<\s*(?P<list>\"[^\"]*\"|[^\s\";|&]+)")
 
 
 def archive_check(name: str) -> re.Pattern[str]:
@@ -454,9 +468,21 @@ def check_archive_checks(root: Path, catalog: dict, failures: list[str]) -> int:
     verified = 0
     for name in hash_args:
         consumer = single_consumer(name, runs, declared.get(name, 0), failures)
-        if consumer is not None and archive_check_failures(name, consumer, failures):
+        if consumer is not None and archive_check_failures(name, consumer, origin_rules(name, catalog), failures):
             verified += 1
+    coursier_elsewhere_failures(catalog, runs, failures)
     return verified
+
+
+def resolved_args(catalog: dict) -> set[str]:
+    """The ARG that pin jars resolved by Coursier."""
+    return {provider["dockerArgs"][CLASSPATH_DIGEST] for provider in catalog.get("providers", [])
+            if CLASSPATH_DIGEST in (provider.get("dockerArgs") or {})}
+
+
+def origin_rules(name: str, catalog: dict):
+    """The rules proper to the way the file checked by ARG ``name`` is obtained: resolved by Coursier, or downloaded."""
+    return classpath_failures if name in resolved_args(catalog) else download_failures
 
 
 def single_consumer(name: str, runs: list[list[tuple[int, str]]], declared_at: int,
@@ -476,8 +502,9 @@ def single_consumer(name: str, runs: list[list[tuple[int, str]]], declared_at: i
     return consumers[0]
 
 
-def archive_check_failures(name: str, run: list[tuple[int, str]], failures: list[str]) -> bool:
-    """Whether the RUN instruction that consumes ``name`` checks its archive fail-closed before any use."""
+def archive_check_failures(name: str, run: list[tuple[int, str]], origin_failures, failures: list[str]) -> bool:
+    """Whether the RUN instruction that consumes ``name`` checks its archive fail-closed before any use;
+    ``origin_failures`` holds the rules proper to the way the checked file is obtained."""
     before = len(failures)
     first = run[0][0]
     options = SET_ERREXIT.match(run[0][1])
@@ -494,9 +521,67 @@ def archive_check_failures(name: str, run: list[tuple[int, str]], failures: list
                         f"`printf '%s  %s\\n' \"${{{name}}}\" <file> | sha256sum -c -`; expected exactly once")
         return False
     glob_failures(name, code, failures)
-    downloaded_file_failures(name, code, checks[0], failures)
-    use_before_check_failures(name, code, checks[0], failures)
+    origin_failures(name, code, checks[0], failures)
     return len(failures) == before
+
+
+def download_failures(name: str, code: list[tuple[int, str]], check: tuple[int, str], failures: list[str]) -> None:
+    """The rules of an archive ``curl`` downloads."""
+    downloaded_file_failures(name, code, check, failures)
+    use_before_check_failures(name, code, check, failures)
+
+
+def coursier_calls(command: str) -> list[tuple[str, bool]]:
+    """(subcommand, offline) of each call of Coursier in a shell command; what follows `` -- `` goes to the application."""
+    calls = []
+    for part in SHELL_OPERATOR.split(command):
+        own = part.split(" -- ", 1)[0]
+        calls += [(match.group("command"), OFFLINE_MODE.search(own) is not None) for match in COURSIER_COMMAND.finditer(own)]
+    return calls
+
+
+def classpath_failures(name: str, code: list[tuple[int, str]], check: tuple[int, str], failures: list[str]) -> None:
+    """The rules of the jars Coursier resolves: hashed from the fetched list, not used before the check, and nothing
+    downloaded after it."""
+    check_line, file = check
+    where = DOCKERFILE.as_posix()
+    commands = shell_commands(code)
+    before = [(number, command) for number, command in commands if number < check_line]
+    token = file.strip('"')
+    fetched = {match.group("list").strip('"') for _number, command in before
+               for match in [FETCH_LIST.match(command)] if match}
+    writers = [command for _number, command in before if names(command, token) and command != f"cat {token}"]
+    hashed = HASHED_LIST.match(writers[0]) if len(writers) == 1 else None
+    if hashed is None or hashed.group("list").strip('"') not in fetched:
+        failures.append(f"{where}:{check_line}: the file read by the check of ARG {name} is not written from the SHA-256 "
+                        "of the jars `cs fetch` listed")
+    for number, command in before:
+        for listed in sorted(fetched):
+            if names(command, listed) and not FETCH_LIST.match(command) and not HASHED_LIST.match(command) \
+                    and not coursier_calls(command):
+                failures.append(f"{where}:{number}: {listed} is used before the check of ARG {name} (only `cs fetch` may "
+                                "write it and `xargs sha256sum` read it)")
+    for number, command in commands:
+        for coursier, offline in coursier_calls(command):
+            if number < check_line and coursier != "fetch":
+                failures.append(f"{where}:{number}: `cs {coursier}` runs before the check of ARG {name}")
+            elif number > check_line and (coursier == "fetch" or not offline):
+                failures.append(f"{where}:{number}: `cs {coursier}` after the check of ARG {name} may download jars it "
+                                "did not read; use `--mode offline`")
+
+
+def coursier_elsewhere_failures(catalog: dict, runs: list[list[tuple[int, str]]], failures: list[str]) -> None:
+    """Reports a call of Coursier in a RUN instruction that checks no resolved jars: nothing verifies what it downloads."""
+    resolved = resolved_args(catalog)
+    if not resolved:
+        return
+    for run in runs:
+        if any(f"${{{name}}}" in line for name in resolved for _number, line in run):
+            continue
+        for number, command in shell_commands(run):
+            for coursier, _offline in coursier_calls(command):
+                failures.append(f"{DOCKERFILE.as_posix()}:{number}: `cs {coursier}` runs outside the RUN instruction that "
+                                f"checks ARG {', '.join(sorted(resolved))}")
 
 
 def disarming_failures(name: str, code: list[tuple[int, str]], failures: list[str]) -> bool:
