@@ -5,6 +5,7 @@ from __future__ import annotations
 import contextlib
 import importlib.util
 import io
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -153,7 +154,106 @@ class CheckArchivedChangeLinksTest(unittest.TestCase):
         self.assert_refused("", "openspec/changes/archive", extra={PROPOSAL: None})
         self.assert_refused("", "openspec/changes/archive", extra={PROPOSAL: None, f"{CHANGE}/note.txt": "x"})
 
-    # Rule 5: the gate and its self-test run in the `invariants` job
+    # Rule 5: the relative links and the anchors of the current documents
+
+    def run_current(self, text: str, name: str = "docs/developer/guide.md", **others: str) -> list[str]:
+        """Failures on a tree whose current document ``name`` holds ``text``; ``page`` is ``docs/developer/page.md``."""
+        extra = {name: text, "docs/developer/page.md": others.pop("page", "# Page\n\n## Nouveau titre\n")}
+        return self.run_gate("rien\n", extra={**extra, **others.pop("files", {})})
+
+    def assert_current_refused(self, text: str, *fragments: str, **others) -> None:
+        failures = self.run_current(text, **others)
+        self.assertEqual(1, len(failures), failures)
+        for fragment in fragments:
+            self.assertIn(fragment, failures[0])
+
+    def test_an_anchor_without_heading_is_refused(self):
+        self.assert_current_refused("ligne\n\n[x](page.md#ancien-titre)\n", "docs/developer/guide.md:3:",
+                                    "`page.md#ancien-titre`", "no heading of `docs/developer/page.md`")
+        self.assert_current_refused("# Guide\n\n[x](#absent)\n", "docs/developer/guide.md:3:", "`#absent`")
+        self.assert_current_refused("[x](page.md#Nouveau-Titre)\n", "`page.md#Nouveau-Titre`")
+
+    def test_a_moved_document_is_refused(self):
+        for name, target in (("docs/developer/guide.md", "../architecture/adr/ARCH-0001-x.md"),
+                             (".claude/rules/adr.md", "../../docs/architecture/adr/ARCH-0001-x.md")):
+            with self.subTest(name=name):
+                self.assert_current_refused(f"[x]({target})\n", f"{name}:1:", f"`{target}`", name=name)
+
+    def test_a_current_target_in_another_case_is_refused(self):
+        self.assert_current_refused("[x](Page.md)\n", "`Page.md`")
+
+    def test_a_reference_definition_of_a_current_document_is_read(self):
+        self.assert_current_refused("[x][ref]\n\n[ref]: page.md#absent\n", "docs/developer/guide.md:3:")
+
+    def test_valid_anchors_are_accepted(self):
+        page = ("# Étude des Entrées\n\n## Garde (`check-a_b.py`)\n\n## Suite\n\n## Suite\n\n## A — B : l'« été »\n\n"
+                "## Voir [le _guide_](guide.md) et **tout**\n\nTitre souligné\n---\n\n## Fermé ##\n\n"
+                "## Droits & `<id>`\n")
+        anchors = ("étude-des-entrées", "%C3%A9tude-des-entr%C3%A9es", "garde-check-a_bpy", "suite", "suite-1",
+                   "a--b--l-été-", "voir-le-guide-et-tout", "titre-souligné", "fermé",
+                   "droits--id")
+        for anchor in anchors:
+            with self.subTest(anchor=anchor):
+                self.assertEqual([], self.run_current(f"[x](page.md#{anchor})\n", page=page))
+        self.assert_current_refused("[x](page.md#suite-2)\n", "`page.md#suite-2`", page=page)
+
+    def test_a_pure_anchor_reads_its_own_document(self):
+        self.assertEqual([], self.run_current("## Mon titre\n\n[x](#mon-titre)\n"))
+
+    def test_an_explicit_html_anchor_is_accepted(self):
+        page = '<a id="Choix"></a>\n\n<a name="autre"></a>\n\n`<a id="code">`\n'
+        self.assertEqual([], self.run_current("[x](page.md#Choix) [y](page.md#autre)\n", page=page))
+        self.assert_current_refused("[x](page.md#code)\n", "`page.md#code`", page=page)
+
+    def test_a_heading_in_code_in_a_comment_or_in_the_front_matter_is_not_an_anchor(self):
+        for page in ("```sh\n# faux\n```\n", "<!--\n# faux\n-->\n", "---\nfaux\n---\n\n# Page\n"):
+            with self.subTest(page=page):
+                self.assert_current_refused("[x](page.md#faux)\n", "`page.md#faux`", page=page)
+
+    def test_code_comments_and_urls_of_a_current_document_are_not_links(self):
+        self.assertEqual([], self.run_current("```md\n[x](absent.md)\n```\n`[x](absent.md)`\n<!-- [x](absent.md) -->\n"
+                                              "<!--\n[x](absent.md)\n--> [y](https://example.org/x.md#z)\n"))
+        self.assert_current_refused("`<!--` [x](absent.md) `-->`\n", "`absent.md`")
+        self.assert_current_refused("<!--\n--> [x](absent.md)\n", "docs/developer/guide.md:2:")
+
+    def test_only_the_existence_of_a_file_that_is_not_markdown_is_checked(self):
+        files = {"src/A.java": "class A {}\n"}
+        self.assertEqual([], self.run_current("[x](../../src/A.java#L12) [y](../../src/#z)\n", files=files))
+        self.assert_current_refused("[x](../../src/B.java#L12)\n", "`../../src/B.java#L12`", files=files)
+
+    def test_history_audits_and_nested_checkouts_are_not_read(self):
+        broken = "[x](absent.md) [y](#absent)\n"
+        for name in ("docs/project/audits/archive/2026-01-01/RAPPORT.md", "docs/project/history/adr/0001-x.md",
+                     ".claude/worktrees/demo/docs/guide.md", "README.md"):
+            with self.subTest(name=name):
+                self.assertEqual([], self.run_current(broken, name=name))
+        self.assertEqual([], self.run_current(broken, name="docs/clone/guide.md", files={"docs/clone/.git": "gitdir: x\n"}))
+
+    def test_the_anchors_of_an_archived_change_are_not_checked(self):
+        self.assertEqual([], self.run_gate(f"[x]({TARGET}#absent) [y](#absent)\n"))
+
+    def test_a_broken_link_of_a_current_document_is_never_tolerated(self):
+        entry = {("docs/developer/guide.md", "absent.md"): "gone"}
+        failures = self.run_gate("rien\n", entry, {"docs/developer/guide.md": "[x](absent.md)\n"})
+        self.assertEqual(2, len(failures), failures)
+
+    def test_a_tree_without_current_document_is_refused(self):
+        self.assert_refused("rien\n", "docs", ".claude", extra={"docs/SUIVI.md": None})
+
+    def test_only_the_tracked_files_of_a_git_repository_are_read(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "docs").mkdir()
+            for name in ("été.md", "local.md"):
+                (root / "docs" / name).write_text("[x](absent.md)\n", encoding="utf-8")
+            for arguments in (("init", "--quiet"), ("add", "docs/été.md")):
+                subprocess.run(["git", "-C", directory, *arguments], check=True, capture_output=True)
+            self.assertEqual([root / "docs/été.md"], gate.current_documents(root))
+
+    def test_a_git_repository_that_git_cannot_read_is_a_failure(self):
+        self.assert_refused("rien\n", "git ls-files", extra={".git": "gitdir: absent\n"})
+
+    # Rule 6: the gate and its self-test run in the `invariants` job
 
     def test_a_gate_missing_from_the_invariants_job_is_refused(self):
         failures = self.run_gate("rien\n", extra={".github/workflows/pr-ci.yml": "jobs:\n  invariants:\n    steps: []\n"})
@@ -162,10 +262,11 @@ class CheckArchivedChangeLinksTest(unittest.TestCase):
     # The repository and the command line
 
     def test_the_archives_of_the_repository_hold_no_broken_link(self):
-        failures, files, links = gate.check(gate.DEFAULT_ROOT)
+        failures, *counters = gate.check(gate.DEFAULT_ROOT)
         self.assertEqual([], failures)
-        self.assertGreater(files, 0)
-        self.assertGreater(links, 0)
+        self.assertEqual(4, len(counters))
+        for counter in counters:
+            self.assertGreater(counter, 0)
 
     def test_main_reports_the_failures_and_exits_with_one(self):
         with tempfile.TemporaryDirectory() as directory:

@@ -17,4 +17,4 @@ Rédige ou complète un ADR pour : `$ARGUMENTS`. Un ADR documente un choix **str
 5. Si la décision change une règle gardée (frontières, E/S, supply-chain), mettre à jour le gate et `docs/developer/quality-gates.md` dans le même changement.
 6. Rejouer `python scripts/docs/check-current-docs.py` et `python scripts/docs/product-facts.py --check`  ; vérifier les liens, puis `archgate check --adr GEN-0088`.
 
-Modèles par niveau : ARCH-0020 (light), SEC-0083 (standard), ARCH-0042 (extended).
+Modèles par niveau : le gabarit `docs/architecture/adr/gabarit/adr-light.md` pour le niveau light, sans exemple au registre ; SEC-0083 (standard) ; ARCH-0042 (extended).

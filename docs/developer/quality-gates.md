@@ -183,14 +183,16 @@ Les scripts livrés ne dot-sourcent aucune bibliothèque : la distribution Windo
 - **Corriger** : garder la leçon durable et retirer l'état daté, qui va dans le `SUIVI.md` de l'audit en cours ou dans OpenSpec.
 - **Ce qu'il ne prouve pas** : qu'une leçon est vraie, ni que le texte d'une leçon ou de l'index ne décrit aucun état de chantier ; la revue le lit.
 
-## Liens des changements OpenSpec archivés (`check-archived-change-links.py`)
+## Liens des changements archivés et des documents courants (`check-archived-change-links.py`)
 
 `python scripts/docs/check-archived-change-links.py` (job `invariants`, auto-test `test_check_archived_change_links.py` sur arbres temporaires, racine paramétrable par `--root`) refuse tout lien relatif cassé des fichiers Markdown de `openspec/changes/archive/` (AUD-QUA-20). `openspec archive` descend un changement d'un niveau sans toucher à ses liens : le message nomme le fichier, la ligne et la cible, et propose la cible précédée d'un `../` quand elle existe.
 
 - **Lu** : liens en ligne, images et définitions de référence, hors blocs de code et code en ligne. Les URL et les ancres pures sont ignorées. La casse du chemin compte et seul `/` sépare les dossiers, même sous Windows ; une cible hors du dépôt, suivie d'un numéro de ligne (`design.md:42`) ou absolue sur un lecteur est refusée.
 - **Échecs** : cible absente ; dossier des archives absent ou sans fichier Markdown ; gate ou auto-test absent du job `invariants`.
 - **Corriger** : changer la cible du lien seule, jamais la prose ni le libellé d'une archive. Si la cible a été déplacée, pointer son nouvel emplacement. Si elle n'existe plus du tout, ajouter à `TOLERATED_LINKS` une entrée (fichier, cible) avec sa raison ; la liste est un **cliquet**, vide aujourd'hui : une entrée sans raison ou sans lien cassé échoue.
-- **Ce qu'il ne prouve pas** : qu'une ancre existe, qu'une cible présente sur le poste est suivie par Git, ni rien des liens des autres relevés figés et de la documentation courante. Il lit ligne à ligne : un code en ligne coupé par un retour à la ligne et un bloc de code indenté restent lus ; les liens HTML ne le sont pas.
+- **Documents courants** (AUD-QUA-29) : le même gate lit les fichiers Markdown de `docs/` et `.claude/` suivis par Git, hors `docs/project/history/` et `docs/project/audits/`. Sur un arbre sans `.git`, il lit tous les fichiers, sauf les checkouts imbriqués. Les règles de lecture sont les mêmes, avec trois différences : les commentaires HTML sont ignorés, une ancre pure (`#section`) est contrôlée, et aucun lien cassé n'est toléré.
+- **Ancres des documents courants** : l'ancre d'un lien vers un fichier Markdown correspond à un titre de ce fichier, calculée comme GitHub (minuscules, ponctuation retirée, un tiret par espace, `-1`, `-2` pour les titres répétés), ou à un `id` ou un `name` HTML explicite. Pour une autre cible (`A.java#L12`), seule l'existence du fichier compte. Échecs propres : cible ou ancre absente (fichier, ligne et cible nommés), aucun document courant, `git ls-files` en erreur.
+- **Ce qu'il ne prouve pas** : que le texte visé dit ce que le lien annonce, qu'une ancre citée par une archive existe, qu'une cible présente sur le poste est suivie par Git, qu'un chemin, un `fichier:ligne` ou un numéro d'ADR cité sans lien est juste, ni rien des liens des autres relevés figés. Un document nouveau n'est lu qu'une fois ajouté à l'index Git. Le gate lit ligne à ligne : un code en ligne coupé par un retour à la ligne et un bloc de code indenté restent lus ; les liens HTML et une référence `[x][ref]` sans définition ne le sont pas.
 
 ## Fins de ligne des scripts POSIX (`check-posix-script-eol.py`)
 
