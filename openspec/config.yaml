@@ -1,12 +1,23 @@
 schema: detailed-uml
 
+# Le schéma dit comment remplir chaque artefact (openspec/schemas/detailed-uml/) ; ce fichier porte
+# ce qui est propre à MINOS : contexte, carte des parties, vues UML exigées, règles de preuve.
+# Mode d'emploi : docs/developer/openspec-detailed-uml.md.
+#
+# Écriture : chaque règle est un bloc `>-`. Dans un scalaire nu, un deux-points suivi d'un espace
+# crée une clé et un astérisque en tête crée un alias ; OpenSpec ignore alors les règles de
+# l'artefact, ou le fichier entier, avec un simple avertissement.
 context: |
   MINOS est un moteur de code intelligence local-first, multi-langages, indépendant
   des fournisseurs d'IA et capability-honest : une capacité absente ou non qualifiée
   n'est jamais présentée comme acquise. Logiciel propriétaire source-available.
 
+  Mainteneur unique : à chaque arbitrage, la question est « une seule personne peut-elle
+  construire ET maintenir ça ? ».
+
   Langue : rédiger tous les artefacts OpenSpec en français (comme docs/, les ADR et
-  les PR du dépôt).
+  les PR du dépôt). Restent en anglais les marqueurs OpenSpec, les identifiants de code,
+  les commandes et les chemins.
 
   Toolchain (docs/developer/TOOLCHAIN_POLICY.md) :
   - Noyau, CLI, MCP, stockage, providers : Java 21 et Maven 3 à partir de 3.9, via le wrapper
@@ -17,36 +28,103 @@ context: |
   - CI de qualification : Ubuntu 24.04 et Windows Server 2022. Tout changement doit
     tenir sur les deux.
 
-  Architecture et frontières :
-  - Le reactor Maven impose les frontières de modules (ARCH-0068). Ne jamais créer
-    un module juste pour reproduire un package, ni introduire une dépendance contraire
-    à la direction domain -> engine -> runtime/storage -> adapters -> application ->
-    surfaces. minos-bootstrap est la racine de composition (ARCH-0042) ; minos-app
-    est l'assemblage distribué.
-  - Une décision d'architecture structurante donne lieu à un ADR dans
-    docs/architecture/adr/ (format Archgate) et non à une simple note de design.
-  - MCP en STDIO est en lecture seule (ARCH-0017). Les surfaces publiques (CLI, API
-    Java, MCP) sont versionnées et additives : pas de rupture de contrat.
-  - Fail-closed : le code non fiable est refusé par le sandbox OS, jamais exécuté
-    en mode dégradé.
+  SOURCES OPPOSABLES, à lire et à citer sans les recopier (une copie divergerait) :
+  - règles : AGENTS.md, .claude/rules/ (dont securite.md) ;
+  - décisions : docs/architecture/adr/ ; modules, packages et dépendances : ARCH-0068 et
+    scripts/architecture/module-boundaries.json ;
+  - livré et ouvert : docs/project/governance/STATUS.md et ROADMAP.md ;
+  - comportement exigé : openspec/specs/ ; vues, preuves et écarts :
+    docs/architecture/diagrams/capacites/ ;
+  - constats : l'audit en cours sous docs/project/audits/ (SUIVI.md, findings.md).
+  Une proposition qui enfreint un ADR accepté est fausse, sauf si elle propose
+  explicitement l'ADR qui le remplace.
 
-  Gates de non-régression à connaître :
-  - scripts/remediation/check-*.py et scripts/m*/check-*.py affirment des chaînes
-    littérales (noms de méthodes ou de classes, expressions d'appel exactes) dans
-    le source. Avant de renommer ou restructurer, grep ces scripts pour l'ancien nom
-    et rejouer le check concerné.
-  - Les gates JaCoCo (scripts/quality/check-jacoco.py) sont ciblés par scope. Sur
-    poste Windows, le scope m24-polyglot-provider-platform est rouge hors régression
-    (code Linux-only) ; comparer avec main avant d'investiguer.
-  - Les goldens de caractérisation (minos-app/src/test/resources/characterization/)
-    ne doivent pas dépendre de l'outillage de l'hôte.
+  CARTE DES PARTIES. Tout changement nomme les parties qu'il touche avec ces noms ; les
+  diagrammes les reprennent. Chaque capacité a son dossier durable, capacites/<capacité>.md.
+  | Partie | Code | Capacités | Autre documentation |
+  |---|---|---|---|
+  | Découverte et indexation | minos-engine (discovery, orchestration, incremental), minos-application (indexing) | decouverte-et-negociation | docs/developer/indexing-and-storage.md |
+  | Providers | minos-provider-scip | installation-des-providers | docs/developer/polyglot-providers.md |
+  | Confinement et exécution | minos-runtime-local | confinement-code-non-fiable, indexation-java-via-wsl | docs/developer/java-indexing-via-wsl.md |
+  | Persistance et secrets | minos-storage, minos-engine (store, storage, registry, io) | persistance-snapshots, stockage-prive-et-secrets | docs/architecture/LOCAL_PERSISTENCE_POLICY.md |
+  | Intelligence de code | minos-domain, minos-engine (query, dynamic), minos-application (architecture, impact, program, context) | program-graph-et-architecture, tests-lies-et-impact | docs/developer/domain-model.md, runtime-dynamic-intelligence.md |
+  | Sémantique et explorateur | minos-application (semantic), minos-explorer | recherche-semantique, exploration-semantique | docs/developer/semantic-hybrid-intelligence.md, semantic-explorer.md |
+  | Git et indexation distante | minos-integration-git, minos-engine et minos-application (remote) | analyse-git | docs/developer/multi-repo-git.md, remote-distributed-indexing.md |
+  | Équipe hébergée | minos-engine (hosted), minos-application (team) | controle-tenant-heberge | docs/developer/team-hosted-mode.md |
+  | Surfaces et contrats | minos-cli, minos-api, minos-mcp, minos-nexus, minos-application (output) | surfaces-publiques, journalisation | docs/developer/public-surfaces.md |
+  | Plugin IntelliJ | minos-intellij | client-intellij | docs/user/intellij-plugin.md |
+  | Composition et frontières | minos-bootstrap, minos-app, scripts/architecture | frontieres-de-modules | docs/developer/architecture.md |
+  | Distribution | docker, packaging, scripts/install, scripts/release | distribution-docker, installeur-windows, chaine-de-livraison, socle-d-execution | docs/developer/supply-chain.md |
+  | Qualité et gouvernance | scripts/quality, scripts/docs, .github, .claude | controles-de-fusion, audit-qualite-code, garde-fous-d-agent | docs/developer/quality-gates.md, testing.md |
+  Vues d'ensemble : docs/architecture/arc42/ (03 contexte, 05 blocs, 06 exécution, 07 déploiement)
+  et docs/architecture/diagrams/ ; module-dependencies.md y est généré, jamais édité.
+  Sans capacité dédiée à ce jour : observations d'exécution, indexation distante, contrat NEXUS.
+
+  INVARIANTS NON NÉGOCIABLES. Un changement qui en touche un le dit dès la proposition.
+  - Direction domain -> engine -> runtime/storage -> adapters -> application -> surfaces, sans
+    cycle ; un package appartient à un seul module ; ne jamais créer un module pour reproduire
+    un package (ARCH-0068). minos-bootstrap est la racine de composition (ARCH-0042) ; minos-app
+    est l'assemblage distribué.
+  - Fail-closed : le code non fiable s'exécute sous le bac à sable de l'OS ou est refusé,
+    jamais en mode dégradé (SEC-0070).
+  - Un snapshot est promu atomiquement, après réussite du provider, artefact lisible et
+    ingestion réussie ; sinon le précédent reste actif (DATA-0006).
+  - Le cœur ne dépend ni d'un langage ni d'un indexeur (ARCH-0064). Un graphe dit ce qui est
+    factuel, dérivé ou indisponible (ARCH-0072) ; un résultat vide n'est pas une preuve d'absence.
+  - MCP en STDIO est en lecture seule, stdout réservé au protocole (ARCH-0017). CLI, API Java
+    et MCP sont versionnés et additifs (ARCH-0016).
+  - Un dépôt analysé est une donnée hostile : ouverture Git contrôlée, valeurs affichées
+    neutralisées. Aucun chemin absolu ni secret dans une sortie publique ou un journal.
+  - Environnement des processus externes en liste d'autorisation ; outil exécuté vérifié par
+    empreinte ; écritures privées par les primitives existantes (SEC-0061).
+
+  EFFETS EN CHAÎNE, souvent oubliés dans une proposition :
+  - renommage ou déplacement : gates scripts/**/check-*.py, qui affirment des chaînes
+    littérales (skill minos-literal-gates), scopes de scripts/quality/check-jacoco.py, seuil Sonar
+    du module d'arrivée ;
+  - format persisté ou schéma PostgreSQL : version, migration, retour arrière, les deux backends ;
+  - surface publique : les autres surfaces, le plugin et NEXUS, les goldens de
+    minos-app/src/test/resources/characterization/ (indépendants de l'outillage de l'hôte),
+    docs/user/ et les notes de version ;
+  - outil, image ou action : catalogue, empreintes, SBOM, docs/developer/supply-chain.md ;
+  - lignes insérées dans un fichier cité : preuves chemin:ligne des dossiers de capacité ;
+  - gate ajouté : câblage dans le job invariants et auto-test (check-ci-wiring.py).
+
+  FAITS CONSTATÉS (audit du 15 novembre 2026, état au 23 décembre 2026). Ils sont datés ; les
+  relire avant de s'appuyer dessus.
+  - Aucun des 37 changements archivés en décembre 2026 ne porte de diagramme : demander des
+    vues sans dire lesquelles n'a rien produit. D'où les vues exigées par les règles « design ».
+  - Des tests passaient à vide (retour anticipé selon l'OS, saut au lieu d'un échec, assertion
+    toujours vraie) : AUD-TST-04, 05, 07, 20, 22.
+  - Des mutants des gates survivaient à leurs auto-tests, y compris l'appel d'une règle retiré
+    de main() : AUD-TST-13, 16, 17, 21, 23.
+  - Un contrôle fondé sur une liste de formes laisse passer la forme voisine (AUD-SEC-16, 18,
+    19, AUD-QUA-21). Une telle spec énumère les formes couvertes ET celles déclarées non lues.
+  - Une règle valait pour une voie et pas pour sa voisine : clone distant hors de la règle des
+    filtres Git (AUD-SEC-01), doctor sans la neutralisation de project (AUD-SEC-22).
+  - Une prose qui recopie un nombre, une version ou un état de chantier périme : AUD-QUA-10, 15,
+    16, 18, AUD-DEP-12.
+  - Des preuves chemin:ligne de dossiers étaient décalées de 1 à 9 lignes (AUD-QUA-32).
+  - Des constats de performance étaient des estimations sans mesure de référence (AUD-PERF-13).
+  - Sur poste Windows, le scope JaCoCo m24-polyglot-provider-platform est rouge hors régression
+    (code propre à Linux) ; comparer avec main avant d'investiguer.
+
+  LIMITES ASSUMÉES, à ne pas présenter comme des défauts ni promettre de lever en passant :
+  Java non indexable nativement sous Windows, voie WSL2 (SEC-0074) dont la CI ne joue pas le
+  bout en bout ; indexation distante de code non fiable fermée (SEC-0070) ; observations
+  d'exécution toujours partielles (DATA-0034) ; mode équipe embarqué et opt-in, pas un SaaS
+  (SEC-0071) ; explorateur HTTP optionnel, local et en lecture seule (ARCH-0082).
+
+  Étiqueter chaque information : [Exigence], [Existant vérifié] (avec sa preuve), [Décision],
+  [Proposition], [Question]. Le code prouve l'implémentation, pas l'intention ; un écart entre
+  code, tests et specs se documente, il ne se masque pas.
 
   Documentation (schéma detailed-uml, guide docs/developer/openspec-detailed-uml.md) :
-  - OpenSpec porte les exigences et leurs évolutions ; docs/architecture/ (arc42,
-    diagrams/) la vue consolidée ; les ADR les décisions structurantes.
-  - Dossier durable d'une capacité : docs/architecture/diagrams/capacites/<capacité>.md
-    (vues Mermaid, traçabilité, écarts), relié par la section « ## Documentation liée »
-    de openspec/specs/<capacité>/spec.md.
+  - OpenSpec porte les exigences et leurs évolutions ; docs/architecture/ la vue consolidée ;
+    les ADR (format Archgate) les décisions structurantes.
+  - Une spec ne contient que des exigences. Les diagrammes Mermaid vivent dans le design du
+    changement, puis dans le dossier durable de la capacité ou dans docs/architecture/, jamais
+    dans un delta. La section « ## Documentation liée » de la spec relie au dossier.
 
   Workflow Git : branches thématiques (docs/, build/, sec/, feat/…) fusionnées par PR
   dans main, seule branche d'intégration. Releases immuables (tags
@@ -54,38 +132,167 @@ context: |
 
 rules:
   proposal:
-    - Toujours énoncer ce qui est hors périmètre.
-    - Indiquer les modules du reactor touchés et les surfaces publiques impactées
-      (CLI, API Java, MCP, IntelliJ, NEXUS).
-    - Dire si le changement exige un nouvel ADR ou en remplace un existant (citer son
-      numéro).
-  design:
-    - Vérifier que le changement respecte la direction des dépendances entre modules
-      (ARCH-0068) et expliquer toute exception.
-    - Qualifier explicitement chaque capacité nouvelle (qualifiée, partielle ou
-      non supportée) ; ne jamais en présumer.
-    - Couvrir Windows et Linux ; signaler tout comportement propre à une plateforme.
+    - >-
+      Déclarer le type de changement (fonctionnel, architectural, documentaire, outillage), les
+      parties touchées selon la carte des parties, et toujours ce qui est hors périmètre.
+    - >-
+      Indiquer les modules du reactor touchés et les surfaces publiques impactées (CLI, API Java,
+      MCP, IntelliJ, NEXUS). Une règle valable sur une surface ou une voie vaut sur ses voisines ;
+      les énumérer, ou justifier l'écart.
+    - >-
+      Dire si le changement exige un nouvel ADR ou en remplace un existant (citer son identifiant).
+    - >-
+      Signaler dès la proposition tout effet coûteux à inverser, à savoir format persisté, contrat
+      public, modèle de confiance, toolchain, nouvelle dépendance.
+
   specs:
-    - Rédiger les exigences de façon testable et indiquer les cas de refus
-      (fail-closed) en plus du cas nominal.
-    - Chaque scénario est vérifiable par un test ou une commande locale.
+    - >-
+      Une exigence énonce un comportement atomique et observable, en 500 caractères ou moins. Une
+      exigence dont on ne sait pas écrire le scénario d'échec n'est pas une exigence.
+    - >-
+      Couvrir les cas de refus (fail-closed) en plus du cas nominal, avec l'erreur attendue et les
+      effets persistés ou leur absence. Chaque scénario est vérifiable par un test ou une commande
+      locale.
+    - >-
+      Les scénarios décrivent un comportement, pas des classes, sauf quand le composant est
+      lui-même le contrat (port, gate, règle d'architecture).
+    - >-
+      Aucun seuil, règle métier ou performance sans source ; poser une [Question] à la place. Une
+      borne sourcée a un scénario à la borne exacte et un autre juste au-delà.
+    - >-
+      Un comportement qui diffère entre Windows et Linux a un scénario par système.
+    - >-
+      Avant d'écrire un ADDED, chercher les termes centraux du comportement dans openspec/specs/ et
+      dans les deltas des changements actifs. Un cas ajouté à un comportement déjà décrit MODIFIE
+      son exigence. Une exigence qui dit « un seul », « seul X » ou « liste fermée » serait
+      contredite par un ADDED voisin, sans qu'aucune validation ne le voie.
+    - >-
+      Un MODIFIED reprend le bloc entier et garde le nom de chaque scénario. Un scénario dont le
+      sens change garde son titre et voit son contenu réécrit ; à défaut, REMOVED puis ADDED sous
+      un autre nom. Ne jamais renommer une exigence hors d'un RENAMED.
+
+  design:
+    - >-
+      Nommer le profil en tête. Le profil court est réservé à un changement qui ne modifie aucun
+      comportement exécutable (prose, liens, archivage). Tout le reste est au profil complet, gates,
+      hooks, scripts et workflows compris. Justifier en une ligne chaque section non applicable.
+    - >-
+      Au profil complet, ouvrir « Diagrammes » par le tableau « Vues du changement ». Chaque vue
+      exigée ci-dessous y a sa ligne, dessinée ou marquée « Non applicable » avec le fait qui le
+      justifie. Aucun squelette du modèle ni aucun nom commençant par « Exemple » ne reste.
+    - >-
+      Vues toujours exigées au profil complet. (1) Une vue de composants qui situe le changement
+      parmi les parties de la carte, avec leurs dépendances. (2) Un sequenceDiagram UML par scénario
+      principal, de la surface d'entrée jusqu'à la persistance ou à la sortie, avec ses refus en alt.
+      Pour un gate, un hook, un script ou un workflow, la vue d'activité de sa décision remplace la
+      séquence.
+    - >-
+      Vues exigées selon ce qui change. Modèle de domaine, port ou record public, un classDiagram
+      UML. Cycle de vie ou statut, un stateDiagram-v2 UML avec les transitions d'échec. Schéma
+      PostgreSQL ou format persisté, un erDiagram. Dépendance entre modules ou packages, une vue de
+      packages confrontée à ARCH-0068. Règle de décision ou pipeline à embranchements, une vue
+      d'activité. Nouvel acteur ou nouvelle commande, opération ou outil MCP, une vue de cas
+      d'utilisation. Processus, conteneur, port réseau ou installeur, une vue de déploiement.
+      Système externe, une vue de contexte.
+    - >-
+      Notation. classDiagram, sequenceDiagram et stateDiagram-v2 sont de l'UML. Composants, packages,
+      activité, cas d'utilisation, déploiement et contexte se dessinent en flowchart à sous-graphes,
+      comme les diagrammes existants du dépôt ; écrire l'adaptation dans la ligne « Type ». Pas de
+      PlantUML.
+    - >-
+      Chaque diagramme répond à une seule question, reprend les noms réels du code, distingue
+      l'existant de la cible, cite les exigences couvertes et s'accompagne d'une explication. Au-delà
+      d'une quinzaine de nœuds ou de participants, le scinder par partie. Un diagramme qui ne montre
+      rien que le texte ne dise déjà est retiré.
+    - >-
+      Partir des diagrammes durables existants (dossier de la capacité, docs/architecture/diagrams/,
+      arc42) et les faire évoluer ; ne pas en dessiner une seconde version concurrente.
+    - >-
+      Vérifier que le changement respecte la direction des dépendances entre modules (ARCH-0068) et
+      expliquer toute exception. Couvrir Windows et Linux ; signaler tout comportement propre à une
+      plateforme.
+    - >-
+      Qualifier explicitement chaque capacité nouvelle (qualifiée, partielle ou non supportée) ; ne
+      jamais en présumer.
+    - >-
+      Avant de concevoir un mécanisme à la main, chercher dans le JDK, les dépendances déjà déclarées
+      et les primitives existantes de MINOS. Écrire ce qui a été cherché, dans quelle version, et ce
+      qui n'y a pas été trouvé. Si la solution vit dans une dépendance absente, le signaler et
+      s'arrêter ; l'ajout est l'arbitrage du propriétaire, justifié par son coût d'exploitation.
+    - >-
+      N'introduire une interface que pour une entrée-sortie du domaine ou un remplacement réel ou
+      probable ; nommer les ports existants examinés.
+
   tasks:
-    - Porter l'identifiant du constat d'audit (AUD-…) quand il existe.
-    - Nommer les scripts check-*.py et les scopes JaCoCo à rejouer pour chaque tâche
-      qui renomme ou déplace du code.
-    - Prévoir les tests dans la même tâche que le code, pas dans une tâche finale.
+    - >-
+      Porter l'identifiant du constat d'audit (AUD-…) quand il existe, l'exigence couverte, les
+      modules touchés et la vérification, un test ou une commande identifiable. « Ça compile » et
+      « aucune exception » ne sont pas des preuves.
+    - >-
+      Nommer les scripts check-*.py et les scopes JaCoCo à rejouer pour chaque tâche qui renomme ou
+      déplace du code.
+    - >-
+      Prévoir les tests dans la même tâche que le code, pas dans une tâche finale. Vérifier que le
+      module nommé sait porter la preuve demandée, en citant un test existant de même nature.
+    - >-
+      Toute assertion négative est appariée à une assertion positive qui prouve que le mécanisme
+      existe et que l'ensemble examiné n'est pas vide. Un test sauté n'est pas une preuve ; dire sur
+      quel système il s'exécute.
+    - >-
+      Une tâche qui ajoute ou modifie un gate prévoit la mutation qui doit rougir pour chaque règle,
+      son appel depuis main() et la frontière de son périmètre compris.
+    - >-
+      La vérification ciblée couvre l'union des modules touchés depuis le début du changement, pas
+      seulement ceux du groupe courant. Ajouter un composant à un record ou à un contrat partagé
+      impose de lister les modules qui le construisent, tests compris.
+    - >-
+      Une tâche dont la preuve revient à deux acteurs (agent et propriétaire, local et CI) porte deux
+      cases, une par preuve.
+    - >-
+      Reporter chaque ligne du tableau « Vues du changement » à sa destination durable par une tâche
+      du groupe qui livre le comportement. Dans un dossier, citer une preuve par chemin#membre plutôt
+      que par chemin:ligne, et mettre à jour l'en-tête « Relevé au commit ».
+    - >-
+      Au-delà d'une quarantaine de fichiers touchés, proposer de scinder le changement ; la revue
+      devient un échantillonnage. Un contrôle mécanique reste avec le travail qu'il gouverne ; c'est
+      le travail de masse qui se scinde, par partie.
 
 operations:
   apply:
     guidance:
-      - Construire avec le wrapper Maven ; tout -pl s'accompagne de -am.
-      - Ne pas écrire de journaux de build dans le target/ racine, que clean supprime.
+      - >-
+        Construire avec le wrapper Maven ; tout -pl s'accompagne de -am. Jamais deux builds Maven
+        simultanés sur un poste Windows, ils se disputent les droits AppContainer du JDK partagé.
+      - >-
+        Ne pas écrire de journaux de build dans le target/ racine, que clean supprime.
+      - >-
+        Une divergence ou une décision découverte en implémentant s'écrit d'abord dans les artefacts
+        (design et tasks, specs si l'exigence change), puis dans le code. Relire alors les quatre
+        artefacts et les diagrammes, y compris ceux qu'on croit à jour.
+      - >-
+        Ne cocher une tâche qu'avec sa preuve ; écrire « test non écrit » ou « preuve manquante »
+        sinon. Une preuve de construction porte dans la tâche la commande, le commit ou l'état de
+        l'arbre, la date et les décomptes de tests, sautés compris. Une modification postérieure la
+        périme.
+      - >-
+        « Vérifié » et « écarté » nomment l'observation qui les fonde. Une cause attribuée à
+        l'environnement n'est recevable qu'après reproduction hors de cet environnement.
+      - >-
+        Ne commiter et ne pousser que sur demande explicite ou dans le mandat d'une campagne FURY
+        approuvée ; sinon laisser l'arbre modifié pour relecture.
   archive:
     guidance:
-      - Résumer le résultat de l'archivage et lister les docs/ à mettre à jour
-        (STATUS.md, ROADMAP.md, ADR) avant de conclure.
-      - Vérifier que chaque spec de référence touchée garde sa section
-        « ## Documentation liée » et que son dossier de capacité est à jour.
-      - Recalculer les liens relatifs du changement archivé, descendu d'un niveau
-        (../../../docs devient ../../../../docs), cible seule ; vérifier par
+      - >-
+        Résumer le résultat de l'archivage et lister les docs/ à mettre à jour (STATUS.md, ROADMAP.md,
+        ADR) avant de conclure.
+      - >-
+        Vérifier que chaque spec de référence touchée garde sa section « ## Documentation liée », que
+        son dossier de capacité est à jour et que chaque ligne de « Vues du changement » a atteint sa
+        destination.
+      - >-
+        Vérifier que toute décision prise en cours de route figure dans le design, ou dans un ADR si
+        elle est structurante.
+      - >-
+        Recalculer les liens relatifs du changement archivé, descendu d'un niveau (../../../docs
+        devient ../../../../docs), cible seule ; vérifier par
         python scripts/docs/check-archived-change-links.py.

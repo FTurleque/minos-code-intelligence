@@ -16,9 +16,33 @@ du projet. La règle courte pour les agents est `.claude/rules/openspec.md` ; la
 
 Ordre des artefacts : `proposal` → `specs` → `design` (requiert la proposition et les specs, pour référencer
 les exigences) → `tasks` (requiert specs et design) → `apply` (requiert tasks, suit `tasks.md`).
-`design.md` est toujours produit ; pour un changement purement documentaire, d'outillage ou de configuration,
-il se réduit à Contexte, Décisions, Vérification et Traçabilité, les autres sections portant
-« Non applicable : <raison> ».
+`design.md` est toujours produit, sous l'un des deux profils nommés en tête :
+
+- **complet** : tout changement d'un comportement exécutable, gates, hooks, scripts et workflows compris ;
+- **court** : aucun comportement exécutable ne change (prose, liens, archivage). Le design se réduit à Contexte,
+  Décisions, Vérification et Traçabilité, les autres sections portant « Non applicable : <raison> ».
+
+## Les vues exigées
+
+`openspec/config.yaml` porte la **carte des parties** de MINOS (code, capacités, documentation) et les vues
+attendues. Le tableau « Vues du changement » du design a une ligne par vue, dessinée ou « Non applicable » avec le
+fait qui le justifie, et nomme sa destination durable.
+
+| Ce qui change | Vue | Notation |
+|---|---|---|
+| Toujours (profil complet) | Composants, situés parmi les parties | `flowchart` à sous-graphes |
+| Toujours, par scénario principal | Séquence, refus en `alt` | `sequenceDiagram` (UML) |
+| Gate, hook, script, workflow, règle de décision | Activité (elle remplace la séquence pour un outil) | `flowchart` |
+| Modèle de domaine, port, record public | Classes | `classDiagram` (UML) |
+| Cycle de vie, statut | États, échecs compris | `stateDiagram-v2` (UML) |
+| Schéma PostgreSQL, format persisté | Entité-relation | `erDiagram` |
+| Dépendance entre modules ou packages | Packages, confrontés à ARCH-0068 | `flowchart` |
+| Acteur, commande, opération, outil MCP | Cas d'utilisation | `flowchart` |
+| Processus, conteneur, port réseau, installeur | Déploiement | `flowchart` |
+| Système externe | Contexte | `flowchart` |
+
+Mermaid n'a pas de notation UML pour les vues dessinées en `flowchart` : la ligne `Type :` écrit l'adaptation. Les
+blocs du modèle sont des squelettes, dont chaque nom « Exemple… » est remplacé ou supprimé.
 
 ## Qui porte quoi
 
@@ -74,7 +98,8 @@ comme **écart** ; on ne réécrit pas une exigence pour rendre le code conforme
 `scripts/docs/check-capability-dossiers.py` :
 
 1. un lien vers la spec de référence ;
-2. `## Vues` : une sous-section `###` par diagramme, titrée par la question à laquelle il répond, avec une ligne
+2. `## Vues` : d'abord le tableau de couverture `Vue | Où, ou pourquoi non applicable`, une ligne pour chacune des dix vues
+   (relu en revue, pas contrôlé par le gate) ; puis une sous-section `###` par diagramme, titrée par la question à laquelle il répond, avec une ligne
    `Type :` (type exact, portée existant ou cible, exigences illustrées), un seul bloc Mermaid, puis son
    explication ;
 3. `## Traçabilité` : une ligne par exigence de la spec (titre exact), avec scénarios, vue, preuves entre

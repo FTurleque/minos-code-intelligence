@@ -101,10 +101,13 @@ artifacts:
       `<planningHome.root>/openspec/specs/<capability-path>/spec.md` (racine donnée
       par `openspec instructions ... --json`), du titre au dernier scénario, puis le
       modifier ; le titre doit correspondre exactement. Ne jamais découper, raccourcir
-      ni réécrire un texte existant pour respecter la limite de longueur. Pour
-      ajouter un comportement sans changer l'existant, utiliser ADDED. Enrichir
-      une exigence existante (scénario d'erreur ajouté) reste un MODIFIED qui
-      conserve tout le texte d'origine.
+      ni réécrire un texte existant pour respecter la limite de longueur. Garder le
+      nom de chaque scénario. Enrichir une exigence existante (cas, voie ou
+      scénario d'erreur ajouté) est un MODIFIED qui conserve tout le texte
+      d'origine. ADDED est réservé à un comportement qu'aucune exigence ne décrit
+      et qu'aucune ne contredit (« un seul », « seul X », « liste fermée ») :
+      chercher ses termes dans `openspec/specs/` et dans les changements actifs
+      avant de l'écrire.
 
       Seuls les blocs d'exigences sont fusionnés à l'archivage : n'ajouter aucune
       autre section dans un delta. Les diagrammes métier vivent dans le dossier
@@ -123,15 +126,18 @@ artifacts:
     template: design.md
     instruction: |
       Rédiger, en français, la conception qui explique COMMENT réaliser le
-      changement. design.md est toujours produit. Sa profondeur suit la
-      complexité :
-      - évolution fonctionnelle ou architecturale : chaque section applicable du
-        modèle est remplie avec des faits vérifiés et au moins un diagramme qui
-        répond à une question précise ;
-      - changement purement documentaire, d'outillage ou de configuration : le
-        modèle peut se réduire à « Contexte », « Décisions », « Vérification » et
-        « Traçabilité », les autres sections écrivant « Non applicable : <raison> »
-        sur une ligne.
+      changement. design.md est toujours produit. Son profil, nommé en tête, fixe
+      sa profondeur :
+      - `complet` : tout changement d'un comportement exécutable, gates, hooks,
+        scripts et workflows compris. Chaque section applicable est remplie avec
+        des faits vérifiés, et le tableau « Vues du changement » porte une ligne
+        par vue exigée par les règles `design` de `openspec/config.yaml`, dessinée
+        ou « Non applicable : <fait> » ;
+      - `court` : aucun comportement exécutable ne change (prose, liens,
+        archivage). Le modèle se réduit à « Contexte », « Décisions »,
+        « Vérification » et « Traçabilité », les autres sections écrivant
+        « Non applicable : <raison> » sur une ligne ; supprimer les squelettes de
+        diagrammes.
 
       Chaque section du modèle est remplie ou porte « Non applicable : <raison> ».
       Ne jamais remplir une section de généralités.
@@ -156,7 +162,10 @@ artifacts:
         (interactions et alternatives d'erreur avec `alt`), stateDiagram-v2 (cycle
         de vie), flowchart (processus et décisions), erDiagram (persistance), vue
         de composants ou C4 (frontières). Nommer le type exact : un flowchart n'est
-        pas un diagramme UML. Chaque diagramme a un titre-question, utilise les
+        pas un diagramme UML. Les blocs du modèle sont des squelettes : remplacer
+        chaque nom « Exemple… » par un nom réel ou supprimer le bloc. Faire évoluer
+        le diagramme durable existant plutôt qu'en dessiner un concurrent. Chaque
+        diagramme a un titre-question, utilise les
         noms réels du code ou des documents, distingue existant et cible, est suivi
         d'une explication et des exigences qu'il illustre, et reste lisible
         (découper au-delà d'une quinzaine de nœuds). Échapper les libellés Mermaid
@@ -199,8 +208,9 @@ artifacts:
       - Chaque tâche dit comment vérifier qu'elle est faite (test, commande,
         comportement observable, artefact livré) et cite les exigences couvertes
         par « capacité › titre ».
-      - Chaque groupe livre la documentation que son travail exige : diagrammes du
-        dossier durable de la capacité, pages `docs/user/` ou `docs/developer/`,
+      - Chaque groupe livre la documentation que son travail exige : vues du tableau
+        « Vues du changement » reportées à leur destination durable (dossier de la
+        capacité, `docs/architecture/diagrams/`), pages `docs/user/` ou `docs/developer/`,
         vues arc42 touchées, ADR planifié par le design. La synchronisation des
         specs ne met à jour aucun document de conception.
       - Nommer les `check-*.py` et scopes JaCoCo à rejouer pour toute tâche qui
