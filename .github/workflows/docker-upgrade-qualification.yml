@@ -58,6 +58,7 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
+          cache-read-only: true
 
       - name: Assert exact candidate HEAD
         shell: bash
