@@ -1,5 +1,6 @@
 package com.minos.runtime.local.workspace;
 
+import com.minos.domain.registry.DegradedEntry;
 import com.minos.io.ConfinedFileOpener;
 import com.minos.io.FileTreeOperations;
 import com.minos.io.PrivateLocalStorage;
@@ -115,7 +116,7 @@ public final class ProviderWorkspaceFiles {
         int reported = ++reportedUnreadable[0];
         if (reported <= MAX_REPORTED_UNREADABLE) {
             LOGGER.log(System.Logger.Level.WARNING, "MINOS skipped the unreadable ignored directory '"
-                    + portable(relative) + "' while copying the provider workspace: "
+                    + DegradedEntry.printable(portable(relative)) + "' while copying the provider workspace: "
                     + failure.getClass().getSimpleName());
         } else if (reported == MAX_REPORTED_UNREADABLE + 1) {
             LOGGER.log(System.Logger.Level.WARNING, "MINOS skipped more than " + MAX_REPORTED_UNREADABLE

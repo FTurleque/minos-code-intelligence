@@ -12,6 +12,7 @@ import com.minos.cli.support.CliExitCodes;
 import com.minos.cli.support.CliJson;
 import com.minos.cli.support.CliOptions;
 import com.minos.output.SymbolOutputFormat;
+import com.minos.output.TerminalText;
 
 import java.io.IOException;
 import java.nio.file.Path;
@@ -304,7 +305,7 @@ public final class DoctorCommand {
             ResumableRunStatus run = offered.run();
             output.append("resumableRun[").append(run.runId().toString()).append("]: project ")
                     .append(offered.projectId()).append(" (")
-                    .append(CliCommandSupport.printableProjectName(offered.projectName())).append("), phase ")
+                    .append(TerminalText.value(offered.projectName())).append("), phase ")
                     .append(run.phase()).append(", checkpoint age ")
                     .append(Long.toString(run.checkpointAgeSeconds(report.observedAt()))).append(" s, ")
                     .append(Integer.toString(run.resumableTargets())).append('/')

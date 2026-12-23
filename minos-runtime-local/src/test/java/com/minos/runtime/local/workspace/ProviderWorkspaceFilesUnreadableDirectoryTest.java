@@ -57,6 +57,22 @@ class ProviderWorkspaceFilesUnreadableDirectoryTest {
         }
     }
 
+    /** DEL : un caractère de contrôle que Windows et Linux acceptent tous deux dans un nom de répertoire. */
+    @Test
+    void aControlCharacterInTheNameOfASkippedDirectoryIsReplacedInTheTrace(@TempDir Path home) throws Exception {
+        Path source = project(home);
+        Files.writeString(source.resolve(".gitignore"), "pg*/\n");
+        Path pgdata = Files.createDirectories(source.resolve("pg\u007fdata"));
+
+        try (UnreadableDirectory ignored = UnreadableDirectory.denyOrSkip(pgdata);
+             LogCapture logs = new LogCapture(ProviderWorkspaceFiles.class)) {
+            ProviderWorkspaceFiles.copyWorkspace(source, home.resolve("copy"), BUDGET, "test workspace");
+
+            String warning = logs.warnings().getFirst();
+            assertTrue(warning.contains("'pg_data'"), warning);
+        }
+    }
+
     @Test
     void aHardenedUnreadableDirectoryIsLeftOutOfTheCopy(@TempDir Path home) throws Exception {
         Path source = project(home);

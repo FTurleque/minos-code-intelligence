@@ -5,7 +5,6 @@ import com.minos.architecture.ArchitectureModule;
 import com.minos.architecture.ArchitectureModuleContext;
 import com.minos.architecture.ArchitectureModuleDependency;
 import com.minos.domain.Evidence;
-import com.minos.domain.registry.DegradedEntry;
 import com.minos.output.json.DeterministicJson;
 
 import java.util.ArrayList;
@@ -59,8 +58,8 @@ public final class ArchitectureResultRenderer {
         if (format == SymbolOutputFormat.JSON) {
             return DeterministicJson.render(map);
         }
-        return String.join("\n",
-                "project: " + DegradedEntry.printable(view.projectName()) + " (" + view.projectId() + ")",
+        return TerminalText.lines(
+                "project: " + view.projectName() + " (" + view.projectId() + ")",
                 "snapshot: " + view.snapshotId(),
                 "modules: " + view.overview().moduleCount(),
                 "languages: " + view.overview().languages(),
@@ -97,8 +96,8 @@ public final class ArchitectureResultRenderer {
         if (format == SymbolOutputFormat.JSON) {
             return DeterministicJson.render(map);
         }
-        return String.join("\n",
-                "module: " + shownName(context.module(), DegradedEntry::printable) + " (" + context.module().id() + ")",
+        return TerminalText.lines(
+                "module: " + context.module().name() + " (" + context.module().id() + ")",
                 "path: " + context.module().relativePath(),
                 "snapshot: " + context.snapshotId(),
                 "symbols: " + context.module().symbolCount(),
@@ -121,35 +120,30 @@ public final class ArchitectureResultRenderer {
     }
 
     /**
-     * The graph of {@link #renderGraph} for an output written on a terminal: the name of the project, which its root
-     * module also bears, carries no control sequence. The graph of {@link #renderGraph} keeps the original name.
+     * The graph of {@link #renderGraph} for an output written on a terminal: the names and paths of the project and of its
+     * modules carry no control sequence. The graph of {@link #renderGraph} keeps the original values.
      */
     public static String renderTerminalGraph(
             ArchitectureIntelligenceView view,
             String moduleId,
             GraphFormat format
     ) {
-        return renderGraph(view, moduleId, format, DegradedEntry::printable);
+        return renderGraph(view, moduleId, format, TerminalText::value);
     }
 
     private static String renderGraph(
             ArchitectureIntelligenceView view,
             String moduleId,
             GraphFormat format,
-            UnaryOperator<String> projectName
+            UnaryOperator<String> shown
     ) {
         Objects.requireNonNull(view, "view");
         Objects.requireNonNull(format, "format");
         GraphSelection selection = selectGraph(view, moduleId);
         return switch (format) {
-            case MERMAID -> renderMermaid(view, selection, projectName);
-            case DOT -> renderDot(view, selection, projectName);
+            case MERMAID -> renderMermaid(view, selection, shown);
+            case DOT -> renderDot(view, selection, shown);
         };
-    }
-
-    /** The name of a module as shown: the root module bears the name of the project, so it follows the same rule. */
-    private static String shownName(ArchitectureModule module, UnaryOperator<String> projectName) {
-        return module.relativePath().isBlank() ? projectName.apply(module.name()) : module.name();
     }
 
     private static GraphSelection selectGraph(ArchitectureIntelligenceView view, String moduleId) {
@@ -185,20 +179,21 @@ public final class ArchitectureResultRenderer {
     }
 
     private static String renderMermaid(ArchitectureIntelligenceView view, GraphSelection selection,
-                                        UnaryOperator<String> projectName) {
+                                        UnaryOperator<String> shown) {
         Map<String, String> aliases = aliases(selection.modules());
         StringBuilder result = new StringBuilder();
         result.append("flowchart LR\n");
-        result.append("  %% MINOS project: ").append(mermaidComment(projectName.apply(view.projectName())))
-                .append(" | snapshot: ").append(mermaidComment(view.snapshotId())).append('\n');
+        result.append("  %% MINOS project: ").append(mermaidComment(shown.apply(view.projectName())))
+                .append(" | snapshot: ").append(mermaidComment(shown.apply(view.snapshotId()))).append('\n');
         for (String limitation : view.dependencies().limitations()) {
             result.append("  %% limitation: ").append(mermaidComment(limitation)).append('\n');
         }
         for (ArchitectureModule module : selection.modules()) {
             // The line break is markup of MINOS: it is inserted after the texts of the repository are escaped.
             String label = module.relativePath().isBlank()
-                    ? mermaidText(shownName(module, projectName))
-                    : mermaidText(module.name()) + "<br/>" + mermaidText(module.relativePath());
+                    ? mermaidText(shown.apply(module.name()))
+                    : mermaidText(shown.apply(module.name())) + "<br/>"
+                            + mermaidText(shown.apply(module.relativePath()));
             result.append("  ").append(aliases.get(module.id()))
                     .append("[\"").append(label).append("\"]\n");
         }
@@ -211,20 +206,20 @@ public final class ArchitectureResultRenderer {
     }
 
     private static String renderDot(ArchitectureIntelligenceView view, GraphSelection selection,
-                                    UnaryOperator<String> projectName) {
+                                    UnaryOperator<String> shown) {
         StringBuilder result = new StringBuilder();
         result.append("digraph minos_architecture {\n");
         for (String limitation : view.dependencies().limitations()) {
             result.append("  // limitation: ").append(dotText(limitation)).append('\n');
         }
-        result.append("  graph [label=\"").append(dotText(projectName.apply(view.projectName())))
-                .append(" @ ").append(dotText(view.snapshotId()))
+        result.append("  graph [label=\"").append(dotText(shown.apply(view.projectName())))
+                .append(" @ ").append(dotText(shown.apply(view.snapshotId())))
                 .append("\", labelloc=\"t\", rankdir=\"LR\"];\n");
         result.append("  node [shape=box];\n");
         for (ArchitectureModule module : selection.modules()) {
             String label = module.relativePath().isBlank()
-                    ? shownName(module, projectName)
-                    : module.name() + "\n" + module.relativePath();
+                    ? shown.apply(module.name())
+                    : shown.apply(module.name()) + "\n" + shown.apply(module.relativePath());
             result.append("  \"").append(dotText(module.id())).append("\" [label=\"")
                     .append(dotText(label)).append("\"];\n");
         }

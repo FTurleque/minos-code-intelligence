@@ -1,12 +1,12 @@
 package com.minos.cli;
 
-import com.minos.cli.support.CliCommandSupport;
 import com.minos.cli.support.CliExitCodes;
 import com.minos.application.MinosHome;
 import com.minos.application.ProjectPathMappingService;
 import com.minos.diagnostics.PublicErrorMessages;
 import com.minos.domain.registry.ProjectMount;
 import com.minos.domain.registry.ProjectPathMapping;
+import com.minos.output.TerminalText;
 import com.minos.output.json.DeterministicJson;
 
 import java.io.IOException;
@@ -148,7 +148,7 @@ public final class DockerRuntimeBootstrap {
     static void reportStillRegistered(List<String> projects, Appendable output) throws IOException {
         for (String project : projects) {
             output.append("Project still registered with its index, reported rootAvailable: false: ")
-                    .append(CliCommandSupport.printableProjectName(project)).append('\n');
+                    .append(TerminalText.value(project)).append('\n');
         }
     }
 
@@ -266,9 +266,9 @@ public final class DockerRuntimeBootstrap {
             return CliExitCodes.SUCCESS;
         }
         output.append("MINOS Docker project path mapping replaced: ")
-                .append(desired.hostRoot())
+                .append(TerminalText.value(desired.hostRoot()))
                 .append(" <-> ")
-                .append(desired.containerRoot())
+                .append(TerminalText.value(desired.containerRoot()))
                 .append(" (rebased: ").append(Integer.toString(result.rebased()))
                 .append(", reattached: ").append(Integer.toString(result.reattached()))
                 .append(", detached: ").append(Integer.toString(result.detached()))
@@ -284,9 +284,9 @@ public final class DockerRuntimeBootstrap {
             ProjectPathMappingService.Outcome outcome, ProjectPathMapping desired, Appendable output) throws IOException {
         if (outcome == ProjectPathMappingService.Outcome.CREATED) {
             output.append("MINOS Docker project path mapping created: ")
-                    .append(desired.hostRoot())
+                    .append(TerminalText.value(desired.hostRoot()))
                     .append(" <-> ")
-                    .append(desired.containerRoot())
+                    .append(TerminalText.value(desired.containerRoot()))
                     .append('\n');
         } else {
             output.append("MINOS Docker project path mapping already matches requested roots.\n");
@@ -294,10 +294,10 @@ public final class DockerRuntimeBootstrap {
     }
 
     private static String publicMessage(Exception exception, String fallback) {
-        return PublicErrorMessages.sanitize(exception.getMessage(), fallback);
+        return TerminalText.value(PublicErrorMessages.sanitize(exception.getMessage(), fallback));
     }
 
     static String failureMessage(Exception exception) {
-        return PublicErrorMessages.sanitize(exception.getMessage(), exception.getClass().getSimpleName());
+        return publicMessage(exception, exception.getClass().getSimpleName());
     }
 }

@@ -8,6 +8,7 @@ import com.minos.cli.support.LazyApplication;
 import com.minos.output.SymbolOutputFormat;
 import com.minos.domain.registry.UnreadableRegistryException;
 import com.minos.application.semantic.SemanticIndexService;
+import com.minos.output.TerminalText;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -87,10 +88,9 @@ public final class RetrievalStatusCommand {
     private static String render(SemanticIndexService.Status status, Mode mode, SymbolOutputFormat format) {
         Map<String, Object> value = map(status, mode);
         if (format == SymbolOutputFormat.JSON) return CliJson.render(value);
-        value.replace("projectName", CliCommandSupport.printableProjectName(status.projectName()));
         List<String> lines = new ArrayList<>();
         value.forEach((key, item) -> lines.add(key + ": " + item));
-        return String.join("\n", lines);
+        return TerminalText.lines(lines);
     }
 
     private static Map<String, Object> map(SemanticIndexService.Status status, Mode mode) {

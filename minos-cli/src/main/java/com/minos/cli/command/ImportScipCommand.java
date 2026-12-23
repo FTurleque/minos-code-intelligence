@@ -6,6 +6,7 @@ import com.minos.cli.support.CliJson;
 import com.minos.cli.support.CliOptions;
 import com.minos.application.ProjectOperations;
 import com.minos.output.SymbolOutputFormat;
+import com.minos.output.TerminalText;
 
 import java.io.IOException;
 import java.nio.file.Path;
@@ -75,13 +76,14 @@ public final class ImportScipCommand {
         if (format == SymbolOutputFormat.JSON) {
             return CliJson.render(map);
         }
-        return "projectId: " + result.projectId() + "\n"
-                + "snapshotId: " + result.snapshotId() + "\n"
-                + "providerId: " + result.providerId() + "\n"
-                + "normalizedSymbols: " + result.normalizedSymbolCount() + "\n"
-                + "occurrences: " + result.occurrenceCount() + "\n"
-                + "relationships: " + result.relationshipCount() + "\n"
-                + "commitStatus: " + result.commitStatus().name()
+        return TerminalText.lines(
+                "projectId: " + result.projectId(),
+                "snapshotId: " + result.snapshotId(),
+                "providerId: " + result.providerId(),
+                "normalizedSymbols: " + result.normalizedSymbolCount(),
+                "occurrences: " + result.occurrenceCount(),
+                "relationships: " + result.relationshipCount(),
+                "commitStatus: " + result.commitStatus().name())
                 + (diagnostic == null ? "" : "\ndiagnostic: " + diagnostic);
     }
 
