@@ -3,6 +3,7 @@ package com.minos.output.json;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.function.IntPredicate;
 
 /**
  * Minimal deterministic JSON encoder shared by transport renderers, and the single place in the
@@ -29,6 +30,7 @@ public final class DeterministicJson {
 
     private static final char LINE_SEPARATOR = 0x2028;
     private static final char PARAGRAPH_SEPARATOR = 0x2029;
+    private static final IntPredicate NOTHING_MORE = codePoint -> false;
 
     private DeterministicJson() {
     }
@@ -138,38 +140,54 @@ public final class DeterministicJson {
         return builder.toString();
     }
 
+    /**
+     * Returns {@code value} as {@link #quote(String)} does, with every code point that {@code alsoEscaped} accepts
+     * escaped too (as a surrogate pair outside the basic plane): still valid JSON for the same value.
+     */
+    public static String quote(String value, IntPredicate alsoEscaped) {
+        StringBuilder builder = new StringBuilder(value.length() + 2);
+        quote(new JsonOutput(builder, Long.MAX_VALUE), value, alsoEscaped);
+        return builder.toString();
+    }
+
     /** Appends {@code value} to {@code builder} as a quoted, escaped JSON string. */
     public static void quote(StringBuilder builder, String value) {
         quote(new JsonOutput(builder, Long.MAX_VALUE), value);
     }
 
     private static void quote(JsonOutput output, String value) {
+        quote(output, value, NOTHING_MORE);
+    }
+
+    private static void quote(JsonOutput output, String value, IntPredicate alsoEscaped) {
         output.append('"');
-        for (int index = 0; index < value.length(); index++) {
-            char character = value.charAt(index);
-            switch (character) {
-                case '"' -> output.append("\\\"");
-                case '\\' -> output.append("\\\\");
-                case '\b' -> output.append("\\b");
-                case '\f' -> output.append("\\f");
-                case '\n' -> output.append("\\n");
-                case '\r' -> output.append("\\r");
-                case '\t' -> output.append("\\t");
-                default -> {
-                    if (Character.isHighSurrogate(character)
-                            && index + 1 < value.length()
-                            && Character.isLowSurrogate(value.charAt(index + 1))) {
-                        output.appendCodePoint(Character.toCodePoint(character, value.charAt(++index)));
-                    } else if (character < 0x20 || Character.isSurrogate(character)
-                            || character == LINE_SEPARATOR || character == PARAGRAPH_SEPARATOR) {
-                        output.append("\\u%04x".formatted((int) character));
-                    } else {
-                        output.append(character);
-                    }
+        value.codePoints().forEach(codePoint -> appendEscaped(output, codePoint, alsoEscaped));
+        output.append('"');
+    }
+
+    private static void appendEscaped(JsonOutput output, int codePoint, IntPredicate alsoEscaped) {
+        switch (codePoint) {
+            case '"' -> output.append("\\\"");
+            case '\\' -> output.append("\\\\");
+            case '\b' -> output.append("\\b");
+            case '\f' -> output.append("\\f");
+            case '\n' -> output.append("\\n");
+            case '\r' -> output.append("\\r");
+            case '\t' -> output.append("\\t");
+            default -> {
+                if (isAlwaysEscaped(codePoint) || alsoEscaped.test(codePoint)) {
+                    for (char unit : Character.toChars(codePoint)) output.append("\\u%04x".formatted((int) unit));
+                } else {
+                    output.appendCodePoint(codePoint);
                 }
             }
         }
-        output.append('"');
+    }
+
+    /** A control character, a surrogate without its pair, or a separator that breaks JavaScript consumers. */
+    private static boolean isAlwaysEscaped(int codePoint) {
+        return codePoint < 0x20 || Character.getType(codePoint) == Character.SURROGATE
+                || codePoint == LINE_SEPARATOR || codePoint == PARAGRAPH_SEPARATOR;
     }
 
     /** A {@code NaN} or infinite {@code Double}/{@code Float} reached the encoder; JSON cannot carry it. */

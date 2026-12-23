@@ -114,8 +114,7 @@ pas.
 
 ## Performance et mesure
 
-Non mesurée. Un parcours linéaire de plus par rapport affiché ; `quote` ne réécrit le texte que s'il contient un caractère
-visé.
+Non mesurée. Un parcours linéaire de plus par rapport affiché ; `quote` teste chaque caractère pendant son unique parcours.
 
 ## Compatibilité, migration et retour arrière
 
@@ -141,9 +140,10 @@ peut pas créer de colonne.
 
 ### D3 — Échapper les valeurs entre guillemets
 
-[Décision] `TerminalText.quote` part de `DeterministicJson.quote` et écrit `\uXXXX` pour chaque caractère que la règle
-remplacerait. `get-source` sert à lire un fichier : un `_` y changerait le contenu. `DeterministicJson` ne change pas, car
-JSON et MCP en dépendent.
+[Décision] `TerminalText.quote` demande à `DeterministicJson.quote(String, IntPredicate)` d'écrire aussi `\uXXXX` pour
+chaque caractère que la règle remplacerait. `DeterministicJson` reste ainsi le seul point d'échappement, ce que garde
+`JsonEscapeGuardTest`. `get-source` sert à lire un fichier : un `_` y changerait le contenu. `quote(String)` garde son
+résultat, car JSON et MCP en dépendent.
 
 ### D4 — Étendre la règle du graphe du terminal à tous les modules
 
@@ -205,7 +205,7 @@ Classes de test : `A` = `minos-application/src/test/java/com/minos/output/Reposi
 | idem | Sortie JSON | D1 | 1.2 | `C#theJsonOutputKeepsTheOriginalValueEscaped`, `A#jsonKeepsTheOriginalValue` |
 | idem | Graphe partagé avec le MCP | D4 | 1.2, 1.3 | `A#aGraphForATerminalNeutralisesEveryModuleAndTheSharedGraphIsUnchanged`, `A#aGraphForATerminalIsTheSharedGraphForOrdinaryModules` |
 | surfaces-publiques › Une valeur entre guillemets est échappée sans perte dans le texte | Symbole, relation et source | D3 | 1.2, 1.3 | `A#aControlSequenceInAQuotedValueIsEscaped` |
-| idem | Caractère hors du plan de base | D3 | 1.2, 1.3 | `A#aSupplementaryFormatCharacterIsEscapedAsItsSurrogatePair` |
+| idem | Caractère hors du plan de base | D3 | 1.2, 1.3 | `A#aSupplementaryFormatCharacterIsEscapedAsItsSurrogatePair`, `DeterministicJsonEncodingTest#moreCharactersCanBeEscapedWithoutChangingTheValue` |
 | idem | Valeur ordinaire | D3 | 1.2 | `A#anOrdinaryValueIsShownUnchanged` |
 | surfaces-publiques › Une erreur du lanceur n'agit pas sur le terminal | Caractère de formatage dans un message d'échec | D5 | 1.2, 1.3 | `P#aFormatCharacterInAFailureIsReplacedByTheLauncherAndTheDockerBootstrap` |
 | idem | Message sensible | D5 | 1.2 | `P#launcherAndDockerBootstrapUseTheSharedPublicRedactionPolicy` |

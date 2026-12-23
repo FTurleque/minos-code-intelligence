@@ -44,16 +44,11 @@ public final class TerminalText {
      * value, for example the content of a source file, can still be read back.
      */
     public static String quote(String value) {
-        String quoted = DeterministicJson.quote(value);
-        if (value(quoted).equals(quoted)) return quoted;
-        StringBuilder escaped = new StringBuilder(quoted.length() + 16);
-        quoted.codePoints().mapToObj(Character::toString).forEach(character -> {
-            if (value(character).equals(character)) {
-                escaped.append(character);
-            } else {
-                character.chars().forEach(unit -> escaped.append("\\u%04x".formatted(unit)));
-            }
-        });
-        return escaped.toString();
+        return DeterministicJson.quote(value, TerminalText::isUnsafe);
+    }
+
+    private static boolean isUnsafe(int codePoint) {
+        String character = Character.toString(codePoint);
+        return !value(character).equals(character);
     }
 }
