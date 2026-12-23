@@ -87,6 +87,7 @@ public final class RetrievalStatusCommand {
     private static String render(SemanticIndexService.Status status, Mode mode, SymbolOutputFormat format) {
         Map<String, Object> value = map(status, mode);
         if (format == SymbolOutputFormat.JSON) return CliJson.render(value);
+        value.replace("projectName", CliCommandSupport.printableProjectName(status.projectName()));
         List<String> lines = new ArrayList<>();
         value.forEach((key, item) -> lines.add(key + ": " + item));
         return String.join("\n", lines);

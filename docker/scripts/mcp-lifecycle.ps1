@@ -939,6 +939,89 @@ function Invoke-ManagedPostgresSql([string] $Container, [string] $User, [string]
     throw $Failure
 }
 
+# The versions PostgreSQL recorded in the current database, then the ones its image provides: `name|recorded|provided`.
+# Collation: both are empty for a locale without versions (C); only the recorded one is empty when PostgreSQL never
+# recorded it. Extension: no row when `vector` is not installed, which is no difference (MINOS creates it from the
+# image).
+$PostgresVersionsSql = @'
+SELECT 'collation', coalesce(datcollversion, ''), coalesce(pg_database_collation_actual_version(oid), '')
+  FROM pg_database WHERE datname = current_database()
+UNION ALL
+SELECT 'vector', e.extversion, coalesce(a.default_version, '')
+  FROM pg_extension e LEFT JOIN pg_available_extensions a ON a.name = e.extname
+ WHERE e.extname = 'vector';
+'@
+
+# Runs $PostgresVersionsSql in the managed PostgreSQL, through the trust-authenticated local socket of its container,
+# in a session that cannot write and that gives up after five seconds. Returns { name: (recorded, provided) }, or
+# $null when the answer is not exactly the expected one. psql exits 2 when it cannot connect (a server that is still
+# starting): only then is the query sent again, one second later, $Attempts times in all.
+function Read-ManagedPostgresVersions([string] $Container, [string] $User, [string] $Database, [int] $Attempts) {
+    for ($Attempt = 1; $Attempt -le $Attempts; $Attempt++) {
+        if ($Attempt -gt 1) { Start-Sleep -Seconds 1 }
+        # Standard error is dropped: PostgreSQL writes its own notice there on a stale database, and Windows
+        # PowerShell 5.1 would turn that line into an error if the preference of the caller were still Stop.
+        $Rows = @($PostgresVersionsSql | & $DockerCommand.Source exec -i -e PGCONNECT_TIMEOUT=5 `
+            -e 'PGOPTIONS=-c default_transaction_read_only=on -c statement_timeout=5000' $Container `
+            psql -X -w -q -A -t -v ON_ERROR_STOP=1 -U $User -d $Database -f - 2>$null)
+        if ($LASTEXITCODE -ne 2) { break }
+    }
+    if ($LASTEXITCODE -ne 0) { return $null }
+    $Versions = @{}
+    foreach ($Row in $Rows) {
+        if ([string]::IsNullOrWhiteSpace("$Row")) { continue }
+        if ("$Row".Trim() -cnotmatch '^(collation|vector)\|([0-9A-Za-z._+-]{0,64})\|([0-9A-Za-z._+-]{0,64})$') { return $null }
+        $Versions[$Matches[1]] = @($Matches[2], $Matches[3])
+    }
+    if (-not $Versions.ContainsKey('collation')) { return $null }
+    return $Versions
+}
+
+# Status and Start: warns when the managed PostgreSQL keeps data written with another collation or `vector` version
+# than the ones of its image. It only reports: rebuilding the indexes blocks the tables, so the operator chooses when.
+# An external server and the local storage are never queried. A check that could not be made is said in one line,
+# without its cause, and never fails the action nor changes the $LASTEXITCODE its caller reads.
+function Write-ManagedPostgresVersionCheck([int] $Attempts) {
+    $PreviousExitCode = $global:LASTEXITCODE
+    $ErrorActionPreference = 'Continue'
+    $NotChecked = 'MINOS managed PostgreSQL versions not checked'
+    try {
+        if (-not (Test-ManagedPostgresql 2>$null)) { return }
+        $User = Read-EnvironmentValue -Path $EnvironmentFile -Name 'MINOS_POSTGRES_USER'
+        if ($User -eq '') { $User = 'minos' }
+        $Database = Read-EnvironmentValue -Path $EnvironmentFile -Name 'MINOS_POSTGRES_DATABASE'
+        if ($Database -eq '') { $Database = 'minos' }
+        Assert-PostgresIdentifier $User 'MINOS_POSTGRES_USER'
+        Assert-PostgresIdentifier $Database 'MINOS_POSTGRES_DATABASE'
+        $Container = Get-RunningServiceContainer -Service 'minos-postgres' -Profile 'postgresql' 2>$null
+        if ([string]::IsNullOrWhiteSpace($Container)) {
+            Write-Host "${NotChecked}: its container is not running."
+            return
+        }
+        $Versions = Read-ManagedPostgresVersions -Container $Container -User $User -Database $Database -Attempts $Attempts
+        if ($null -eq $Versions) {
+            Write-Host "${NotChecked}: they could not be read. This action is not affected."
+            return
+        }
+        foreach ($Subject in @('collation', 'vector')) {
+            if (-not $Versions.ContainsKey($Subject)) { continue }
+            $Recorded, $Provided = $Versions[$Subject]
+            if ($Recorded -ceq $Provided) { continue }
+            if ($Recorded -eq '' -or $Provided -eq '') {
+                Write-Host "MINOS managed PostgreSQL $Subject version not compared: the database or its image gives none."
+                continue
+            }
+            $Fact = "The managed PostgreSQL has the vector extension $Recorded and its image provides ${Provided}: the extension was not updated."
+            if ($Subject -eq 'collation') {
+                $Fact = "The managed PostgreSQL recorded the collation version $Recorded and its image provides ${Provided}: indexes on text keep the old order and a search may miss a row until they are rebuilt."
+            }
+            Write-Warning "$Fact MINOS changed nothing. See docs/user/docker-runtime.md, `"Mise a jour d'une installation existante : image PostgreSQL`"."
+        }
+    }
+    catch { Write-Host "${NotChecked}: they could not be read. This action is not affected." }
+    finally { $global:LASTEXITCODE = $PreviousExitCode }
+}
+
 # 48 characters of the URL-safe base64 alphabet from the system generator: a libpq password file separates its
 # fields with ':' and escapes with '\', and neither character can appear.
 function New-RandomSecret {
@@ -1303,6 +1386,8 @@ MINOS_SEMANTIC_PROVIDER=$ResolvedSemanticProvider
         $null = Update-ProjectMountsOverride
         Compose @('up', '-d', '--force-recreate', 'minos-mcp')
         Write-Host 'MINOS Docker MCP query plane started.' -ForegroundColor Green
+        # A PostgreSQL started just before (Docker itself restarting, for example) gets a few seconds to answer.
+        Write-ManagedPostgresVersionCheck -Attempts 5
     }
     'Attach' {
         Require-Installed
@@ -1331,7 +1416,8 @@ MINOS_SEMANTIC_PROVIDER=$ResolvedSemanticProvider
         Get-Content -LiteralPath $MetadataFile
         Get-Content -LiteralPath $ProviderInventoryFile
         # Mounts by name; a host folder is printed only on request, for the user of this machine.
-        $Mounts = @(Get-ProjectMountStates)
+        # Not wrapped in @(): the function returns one array, which would be nested and count as one mount.
+        $Mounts = Get-ProjectMountStates
         Write-Host "Project mounts ($($Mounts.Count) of 64) under ${ContainerProjectsRoot}:"
         foreach ($Mount in $Mounts) {
             $State = 'mounted'
@@ -1342,6 +1428,7 @@ MINOS_SEMANTIC_PROVIDER=$ResolvedSemanticProvider
         }
         & docker ps -a --filter "name=^/$ContainerName$"
         Write-CeilingDiagnostics -Project $ComposeProject
+        Write-ManagedPostgresVersionCheck -Attempts 1
     }
     'Validate' {
         Require-Installed

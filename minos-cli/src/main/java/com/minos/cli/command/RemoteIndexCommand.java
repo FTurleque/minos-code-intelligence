@@ -122,7 +122,7 @@ public final class RemoteIndexCommand {
         List<String> lines = new ArrayList<>();
         lines.add(renderMaterialization(value.materialization(), SymbolOutputFormat.TEXT));
         lines.add("projectId: " + value.projectId());
-        lines.add("projectName: " + value.projectName());
+        lines.add("projectName: " + CliCommandSupport.printableProjectName(value.projectName()));
         lines.add("status: " + value.execution().status());
         lines.add("activeSnapshotId: " + nullable(value.execution().activeSnapshotId()));
         for (ArtifactEvidenceSummary artifact : value.artifacts()) {

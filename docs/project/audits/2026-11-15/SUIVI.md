@@ -483,6 +483,34 @@ Quatre constats Faibles, indépendants, relus au HEAD `ae1ec65a1` et traités pa
 
 **Limites.** Le gate des dossiers prouve qu'une définition unique existe, non que le test cité s'exécute ni qu'il est pertinent. Aucune source Java ne change : aucun build Maven n'a été lancé sur le poste, `Verify` le fait en CI.
 
+## Sprint 20 — Reprises de la vérification du 23/12 (fusionné et archivé le 2026-12-23)
+
+Six constats Faibles, relus au HEAD `ae1ec65a1` et traités par cinq changements dans une seule PR (campagne [`AUDIT-S19-S20`](../../sprints/campaigns/AUDIT-S19-S20.json)). Leurs sources sont [`sprints.md`](sprints.md), [`findings.json`](findings.json) et la vérification figée [`versions/2026-12-23/`](versions/2026-12-23/etat.md).
+
+| Constat | Changement OpenSpec | Statut | Écart constaté à l'analyse |
+|---|---|---|---|
+| AUD-SEC-22 | `neutraliser-le-nom-d-un-projet-affiche` | Fusionné | Cinq sorties de plus que la proposition : `project list`, `semantic status` et `hybrid status`, les graphes Mermaid et DOT, le module racine, l'amorce Docker. |
+| AUD-DEP-20 | `decrire-l-action-sonar-epinglee` | Fusionné | L'avis `GHSA-f79p-9c5r-xg88` a une borne basse (≥ 4) ; le retrait d'`unzip` porte sur deux autres actions du même dépôt. |
+| AUD-DEP-21 | `signaler-une-collation-ou-une-extension-perimee` | Fusionné | `Status` échouait sur un runtime sans projet exposé et comptait plusieurs montages pour un seul : corrigé ici. |
+| AUD-QUA-29 | `corriger-les-references-du-registre-d-adr` | Fusionné | Les preuves de BE-0031 et d'ARCH-0082 sont corrigées par la PR du sprint 19. Un ADR archivé de plus était cité par `.claude/rules/java-production.md` (0045). |
+| AUD-QUA-30 | idem | Fusionné | Aucun ADR du registre ne suit le gabarit light : la commande renvoie au gabarit. |
+| AUD-TST-24 | `tenir-par-auto-test-l-appel-des-regles-de-jalon` | Fusionné | Le retrait de l'appel de la troisième règle, `check(root)`, survivait aussi : il est couvert. |
+
+**ADR.** Aucun.
+
+**Décision du propriétaire** (2026-12-23). AUD-DEP-21 : avertir par `Status` et `Start`, sans modifier la base ; un serveur PostgreSQL externe n'est pas contrôlé.
+
+**Preuves obtenues sur le poste (Windows).** `mvnw -pl minos-cli,minos-application -am test` sans échec (4632 tests, 381 sautés). Chaque règle a son test rouge avant la correction ; pour AUD-TST-24, le rouge est le mutant. Le contrôle PostgreSQL est joué sous PowerShell 5.1 et 7, par une doublure de `docker`, puis sur un conteneur de test à versions altérées. `run_gates.py` complet : 97 gates sur 97.
+
+**Limites et suites possibles.**
+
+- AUD-SEC-22 ne couvre que le nom du projet : le chemin racine, les noms des autres modules et les branches Git sont affichés tels quels.
+- `remove-project-mount` ne nomme jamais les projets encore inscrits quand le runtime a une table de montages (défaut antérieur).
+- L'installateur Docker démarre PostgreSQL sans passer par `Start` : l'avertissement n'apparaît qu'au `Status` ou au `Start` suivant.
+- La qualification Docker A → B n'utilise que le stockage local.
+- `archgate check --adr GEN-0088` répond « réussi » sans exécuter de règle quand aucun ADR ne diffère de la base ; `--base <commit>` les exécute.
+- Une montée de l'action SonarCloud échoue au gate tant que sa relecture n'est pas écrite.
+
 ## Recouvrements entre changements
 
 - **Exigences `MODIFIED`** (six, chacune modifiée par un seul changement) :

@@ -5,8 +5,8 @@ Suivi local déclaré par le pilote. CI et fusion non vérifiées.
 
 | Change | Vague | Tâches | État |
 |---|---:|---:|---|
-| neutraliser-le-nom-d-un-projet-affiche | 1 | 0/7 | En attente |
-| signaler-une-collation-ou-une-extension-perimee | 1 | 0/9 | En attente |
-| tenir-par-auto-test-l-appel-des-regles-de-jalon | 1 | 0/6 | En attente |
-| decrire-l-action-sonar-epinglee | 2 | 0/8 | En attente |
-| corriger-les-references-du-registre-d-adr | 3 | 0/10 | En attente |
+| neutraliser-le-nom-d-un-projet-affiche | 1 | 7/7 | Intégré localement |
+| signaler-une-collation-ou-une-extension-perimee | 1 | 9/9 | Intégré localement |
+| tenir-par-auto-test-l-appel-des-regles-de-jalon | 1 | 6/6 | Intégré localement |
+| decrire-l-action-sonar-epinglee | 2 | 8/8 | Intégré localement |
+| corriger-les-references-du-registre-d-adr | 3 | 10/10 | Intégré localement |

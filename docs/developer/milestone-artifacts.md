@@ -36,7 +36,7 @@ Un gate qui cherche une phrase exacte casse à chaque reformulation légitime, m
 Tous s'exécutent dans le job `invariants`, avec leur auto-test :
 
 - `scripts/quality/check-milestone-artifact-references.py` échoue quand un script versionné sous `scripts/` n'est référencé par rien. Une référence valable est un workflow (exécution directe, condition `if:` ou chemin filtré), un autre script que la CI exécute (exécution ou assertion), la documentation, ou une liste explicite d'archives assumées. Le contrôle tourne une seule fois dans la CI. Son auto-test prouve au moins qu'un script fictif non référencé le fait échouer, et qu'un script référencé par chacune de ces voies le laisse passer.
-- `scripts/quality/check-milestone-identifiers.py` refuse un numéro de jalon dans un nom de production, dans un gate permanent (y compris ceux que `check-post-mne.py` lance par sous-processus), et tout workflow de jalon lancé autrement que par `workflow_dispatch`. Détail : [Gates qualité](quality-gates.md#garde-des-numéros-de-jalon-check-milestone-identifierspy).
+- `scripts/quality/check-milestone-identifiers.py` refuse un numéro de jalon dans un nom de production, dans un gate permanent (y compris ceux que `check-post-mne.py` lance par sous-processus), et tout workflow de jalon lancé autrement que par `workflow_dispatch`. Détail : [Gates qualité](quality-gates.md#garde-des-numéros-de-jalon-dans-les-noms-de-production-check-milestone-identifierspy).
 - `scripts/quality/check-ci-wiring.py` lit la structure des workflows et échoue sur une cible introuvable.
 
 La revue vérifie le reste : un gate nouveau ou modifié s'ancre sur une structure ou un comportement, et un nouveau script de jalon porte sa condition de retrait.

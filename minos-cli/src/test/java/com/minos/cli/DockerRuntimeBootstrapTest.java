@@ -206,6 +206,17 @@ class DockerRuntimeBootstrapTest {
     }
 
     @Test
+    void theNameOfAProjectLeftByARemovedMountCannotDriveTheTerminal() throws Exception {
+        StringBuilder output = new StringBuilder();
+
+        DockerRuntimeBootstrap.reportStillRegistered(
+                List.of("demo\u001b[31m\nverdict: READY\u202e", "D\u00e9mo projet 1"), output);
+
+        String prefix = "Project still registered with its index, reported rootAvailable: false: ";
+        assertEquals(prefix + "demo_[31m_verdict: READY_\n" + prefix + "D\u00e9mo projet 1\n", output.toString());
+    }
+
+    @Test
     void migrationReplacesTheSingleRootByOneMountPerProject(@TempDir Path temp) throws Exception {
         Path home = Files.createDirectories(temp.resolve("home"));
         Path root = Files.createDirectories(temp.resolve("root")).toRealPath();

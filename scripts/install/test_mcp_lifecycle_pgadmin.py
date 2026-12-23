@@ -11,6 +11,8 @@ interface only, and driven by three actions of docker/scripts/mcp-lifecycle.ps1 
 * the *whole script*, run with a ``docker`` executable that records its arguments and the standard input of
   ``docker exec -i``: what is sent to PostgreSQL is read from that record, and no secret is expected in an argument.
 
+The same recording docker proves the version check of the managed PostgreSQL that ``Status`` and ``Start`` print.
+
 Every PowerShell case runs under each PowerShell present (see test_mcp_lifecycle_query_image.py). The secret files
 are restricted with Windows access control lists, as the managed PostgreSQL configurator does: the enabling action
 targets Windows hosts and is refused elsewhere, which is asserted, not skipped.
@@ -265,8 +267,20 @@ joined = " ".join(arguments)
 with open(os.environ["FAKE_DOCKER_LOG"], "a", encoding="utf-8") as log:
     log.write(json.dumps(arguments) + "\n")
 if arguments[:1] == ["exec"] and "-i" in arguments:
+    sent = sys.stdin.read()
     with open(os.environ["FAKE_DOCKER_STDIN"], "a", encoding="utf-8") as record:
-        record.write("-- docker " + joined + "\n" + sys.stdin.read() + "\n")
+        record.write("-- docker " + joined + "\n" + sent + "\n")
+    if "datcollversion" in sent:
+        # The version query: standard output, standard error and exit code come from the test. The first
+        # `refusals` calls answer like a server that is still starting (psql exits 2).
+        answer = json.loads(os.environ["FAKE_DOCKER_VERSIONS"])
+        with open(os.environ["FAKE_DOCKER_STDIN"], encoding="utf-8") as record:
+            asked = record.read().count("-- docker ")
+        sys.stderr.write(answer["error"])
+        if asked <= answer["refusals"]:
+            sys.exit(2)
+        sys.stdout.write(answer["output"])
+        sys.exit(answer["code"])
 if arguments[:2] == ["image", "inspect"]:
     print(open(os.environ["FAKE_DOCKER_INSPECT"], encoding="ascii").read())
 if "list-project-mounts" in arguments:
@@ -282,12 +296,23 @@ if arguments[:2] == ["volume", "inspect"] and arguments[-1] not in os.environ.ge
     sys.exit(1)
 '''
 
+EQUAL_VERSIONS = "collation|2.41|2.41\nvector|1.0.0|1.0.0\n"
+# What PostgreSQL writes on standard error at every connection to a stale database: exit code 0 all the same.
+STALE_NOTICE = 'WARNING:  database "minos" has a collation version mismatch\n'
+
+
+def versions_answer(output: str = "", error: str = "", code: int = 0, refusals: int = 0) -> str:
+    """The answer of the fake docker to the version query (its FAKE_DOCKER_VERSIONS variable)."""
+    return json.dumps({"output": output, "error": error, "code": code, "refusals": refusals})
+
+
 WRAPPER = r"""
 param([string] $Script, [string] $Action, [string] $Root)
 $ErrorActionPreference = 'Stop'
 # Only the message of a refusal is printed: the position PowerShell adds to an error names this temporary wrapper.
 try { & $Script -Action $Action -InstallRoot (Join-Path $Root 'install') -DataRoot (Join-Path $Root 'data') }
 catch { Write-Output "REFUSED: $($_.Exception.Message)"; exit 1 }
+Write-Output "CALLER-EXIT-CODE=[$LASTEXITCODE]"
 """
 
 MANAGED_POSTGRESQL = ("# MINOS runtime configuration managed by the Windows installer\n"
@@ -376,6 +401,7 @@ class Runtime:
         environment.update(FAKE_DOCKER_LOG=str(self.log), FAKE_DOCKER_STDIN=str(self.stdin),
                            FAKE_DOCKER_INSPECT=str(self.inspect), FAKE_DOCKER_TABLE=str(self.table),
                            FAKE_DOCKER_RUNNING=running, FAKE_DOCKER_FAIL=failing, FAKE_DOCKER_VOLUMES=volumes,
+                           FAKE_DOCKER_VERSIONS=versions_answer(EQUAL_VERSIONS),
                            PATH=str(self.bin) + os.pathsep + os.environ.get("PATH", ""))
         environment.update(ambient or {})
         completed = subprocess.run(
@@ -725,6 +751,165 @@ class InstallCarryOverTests(lifecycle.PowerShellCase):
                 absent = lifecycle.run_named_functions(executable, directory, ("Get-PreservedPgAdminSettings",),
                                                        f"(Get-PreservedPgAdminSettings -Path '{directory / 'none.env'}') | ForEach-Object {{ \"$_\" }}")
                 self.assertEqual([], absent["value"], label)
+
+
+class VersionCheckTests(lifecycle.PowerShellCase):
+    """Status and Start compare the versions recorded in the managed PostgreSQL with those of its image."""
+
+    ACTIONS = ("Status", "Start")
+    SECTION = "docs/user/docker-runtime.md"
+    NOT_CHECKED = "versions not checked"
+    SECRET = "fixture-secret-of-a-failure"
+
+    def check(self, executable: str, action: str, answer: str, running: str = "minos-postgres",
+              prepare=None, failing: str = "", **options) -> tuple[str, Runtime]:
+        """Runs the action, which must succeed, and returns its output; the runtime keeps the recorded calls."""
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        runtime = Runtime(Path(folder.name), **options)
+        if prepare is not None:
+            prepare(runtime)
+        code, output = runtime.run(executable, action, running=running, failing=failing,
+                                   ambient={"FAKE_DOCKER_VERSIONS": answer})
+        self.assertEqual(0, code, (action, output))
+        self.assertIn("CALLER-EXIT-CODE=[0]", output, (action, "the check must not leave an exit code behind"))
+        if action == "Start":
+            self.assertIn("query plane started", output)
+        else:
+            self.assertIn("Project mounts (0 of 64)", output)
+        return output, runtime
+
+    def every_case(self, actions: tuple[str, ...] = ACTIONS):
+        """Both actions for the scenarios; the details of the shared check are proved with Status alone."""
+        for label, executable in self.runtimes:
+            for action in actions:
+                yield (label, action), executable, action
+
+    def queries(self, runtime: Runtime) -> list[str]:
+        return [call for call in runtime.calls() if call.startswith("exec ") and "psql" in call]
+
+    def assert_silent(self, output: str, context):
+        self.assertNotIn(self.SECTION, output, (context, "no version warning"))
+        self.assertNotIn(self.NOT_CHECKED, output, context)
+
+    def test_a_stale_collation_is_reported_with_both_versions_and_the_section(self):
+        for context, executable, action in self.every_case():
+            output, _ = self.check(executable, action, versions_answer(
+                "collation|2.36|2.41\nvector|1.0.0|1.0.0\n", STALE_NOTICE))
+            for expected in ("2.36", "2.41", "collation", self.SECTION, "image PostgreSQL"):
+                self.assertIn(expected, output, context)
+            self.assertNotIn("1.0.0", output, (context, "an equal version is not reported"))
+            self.assertNotIn(self.NOT_CHECKED, output, context)
+
+    def test_a_stale_vector_extension_is_reported_with_both_versions(self):
+        for context, executable, action in self.every_case():
+            output, _ = self.check(executable, action, versions_answer("collation|2.41|2.41\nvector|0.8.7|1.0.0\n"))
+            for expected in ("vector", "0.8.7", "1.0.0", self.SECTION):
+                self.assertIn(expected, output, context)
+            self.assertNotIn("2.41", output, (context, "an equal version is not reported"))
+
+    def test_equal_versions_print_no_version_warning(self):
+        for context, executable, action in self.every_case():
+            output, runtime = self.check(executable, action, versions_answer(EQUAL_VERSIONS))
+            self.assert_silent(output, context)
+            self.assertEqual(1, len(self.queries(runtime)), (context, runtime.calls()))
+
+    def test_a_failed_read_is_said_without_its_message_and_does_not_fail_the_action(self):
+        failure = f'psql: error: password "{self.SECRET}" refused\n'
+        for context, executable, action in self.every_case():
+            answers = [versions_answer(error=failure, code=1)]
+            if action == "Status":
+                answers += [versions_answer(error=failure, refusals=99),
+                            versions_answer(f"unexpected {self.SECRET}\n", failure),
+                            versions_answer(f"collation|{self.SECRET} $(x)|2.41\n", failure)]
+            for answer in answers:
+                output, _ = self.check(executable, action, answer)
+                self.assertIn(self.NOT_CHECKED, output, context)
+                self.assertNotIn(self.SECRET, output, context)
+                self.assertNotIn("psql", output, context)
+                self.assertNotIn(self.SECTION, output, context)
+
+    def test_a_failed_search_of_the_container_does_not_fail_the_action(self):
+        for context, executable, action in self.every_case(("Status",)):
+            output, runtime = self.check(executable, action, versions_answer(EQUAL_VERSIONS),
+                                         failing="ps -q --status running minos-postgres")
+            self.assertIn(self.NOT_CHECKED, output, context)
+            self.assertNotIn("fake docker failure", output, context)
+            self.assertEqual([], self.queries(runtime), context)
+
+    def test_without_a_managed_postgresql_no_query_is_sent(self):
+        def external(runtime: Runtime):
+            (runtime.data / "config" / "minos.properties").write_text(
+                MANAGED_POSTGRESQL.replace("managed=true", "managed=false")
+                + "minos.postgres.url=jdbc:postgresql://db.example:5432/minos\n", encoding="utf-8")
+
+        for context, executable, action in self.every_case():
+            for options in ({"managed_postgresql": False}, {"prepare": external}):
+                output, runtime = self.check(executable, action, versions_answer("collation|2.36|2.41\n"), **options)
+                self.assertEqual([], self.queries(runtime), context)
+                self.assertEqual("", runtime.sent_sql(), context)
+                self.assert_silent(output, context)
+
+    def test_a_stopped_managed_postgresql_is_not_queried_and_it_is_said(self):
+        for context, executable, action in self.every_case(("Status",)):
+            output, runtime = self.check(executable, action, versions_answer(EQUAL_VERSIONS), running="")
+            self.assertIn(self.NOT_CHECKED, output, context)
+            self.assertIn("not running", output, context)
+            self.assertEqual([], self.queries(runtime), context)
+
+    def test_a_version_that_is_not_recorded_is_said_and_an_absent_one_is_silent(self):
+        for context, executable, action in self.every_case(("Status",)):
+            unrecorded, _ = self.check(executable, action, versions_answer("collation||2.41\n"))
+            self.assertIn("not compared", unrecorded, context)
+            self.assertNotIn(self.SECTION, unrecorded, context)
+            # A locale without versions (C) and a database without the extension: there is nothing to compare.
+            absent, _ = self.check(executable, action, versions_answer("collation||\n"))
+            self.assert_silent(absent, context)
+            self.assertNotIn("not compared", absent, context)
+
+    def test_status_lists_each_project_mount_on_its_own_line(self):
+        def two_projects(runtime: Runtime):
+            mounts = [{"name": name, "hostRoot": (runtime.root / name).as_posix()} for name in ("alpha", "beta")]
+            (runtime.root / "alpha").mkdir()
+            runtime.table.write_text(json.dumps({"formatVersion": 2, "mounts": mounts}), encoding="ascii")
+
+        for label, executable in self.runtimes:
+            with tempfile.TemporaryDirectory() as tmp:
+                runtime = Runtime(Path(tmp))
+                two_projects(runtime)
+                code, output = runtime.run(executable, "Status")
+                self.assertEqual(0, code, (label, output))
+                self.assertIn("Project mounts (2 of 64) under /workspace/projects: alpha (mounted) "
+                              "beta (not mounted: host folder missing)", output, label)
+
+    def test_the_query_is_read_only_on_the_minos_database_and_carries_no_secret(self):
+        def renamed(runtime: Runtime):
+            text = runtime.environment.read_text(encoding="ascii")
+            runtime.environment.write_text(text.replace("POSTGRES_USER=minos", "POSTGRES_USER=owner_a").replace(
+                "POSTGRES_DATABASE=minos", "POSTGRES_DATABASE=base_b"), encoding="ascii")
+
+        for context, executable, action in self.every_case():
+            _, runtime = self.check(executable, action, versions_answer(EQUAL_VERSIONS), prepare=renamed)
+            (query,) = self.queries(runtime)
+            self.assertIn("-U owner_a -d base_b", query, context)
+            self.assertIn("default_transaction_read_only=on", query, context)
+            self.assertIn("fake-minos-postgres", query, context)
+            self.assertNotRegex(runtime.sent_sql(), r"(?i)\b(alter|create|drop|grant|insert|refresh|reindex|update)\b",
+                                context)
+            self.assertNotIn("fixture-postgres", "\n".join(runtime.calls()) + runtime.sent_sql(), context)
+
+    def test_start_waits_a_bounded_time_for_a_server_that_is_starting(self):
+        for label, executable in self.runtimes:
+            starting = versions_answer("collation|2.36|2.41\n", "psql: error: the database system is starting up\n",
+                                       refusals=2)
+            output, runtime = self.check(executable, "Start", starting)
+            self.assertIn("2.36", output, label)
+            self.assertEqual(3, len(self.queries(runtime)), label)
+            never = versions_answer(refusals=99)
+            _, runtime = self.check(executable, "Start", never)
+            self.assertLessEqual(len(self.queries(runtime)), 5, label)
+            _, runtime = self.check(executable, "Status", never)
+            self.assertEqual(1, len(self.queries(runtime)), (label, "Status does not wait"))
 
 
 if __name__ == "__main__":

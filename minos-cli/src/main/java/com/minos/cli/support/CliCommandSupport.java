@@ -241,6 +241,14 @@ public final class CliCommandSupport {
                 : DegradedEntry.printable(PublicErrorMessages.sanitize(diagnostic, REDACTED_DIAGNOSTIC));
     }
 
+    /**
+     * The name of a project as a text output shows it: a name is free text, so it is written with no control sequence
+     * nor line break ({@link DegradedEntry#printable}, as {@link #failureMessage}). JSON keeps the original value.
+     */
+    public static String printableProjectName(String projectName) {
+        return DegradedEntry.printable(projectName);
+    }
+
     public static List<String> publicDiagnostics(List<String> diagnostics) {
         return List.copyOf(diagnostics).stream().map(CliCommandSupport::publicDiagnostic).toList();
     }

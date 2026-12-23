@@ -1020,6 +1020,57 @@ Dans un dossier de capacité, le membre d'une preuve `chemin#membre` SHALL être
 - **WHEN** `python scripts/docs/check-capability-dossiers.py` est exécuté
 - **THEN** il se termine avec le code 0
 
+### Requirement: La relecture écrite porte sur l'action qui reçoit le jeton d'analyse
+`docs/developer/supply-chain.md` SHALL écrire, dans la section du jeton SonarCloud, le commit et la version de l'action qui reçoit `SONAR_TOKEN` dans `pr-ci.yml`. `check-workflow-pins.py` SHALL échouer en nommant les deux fichiers si le commit ou la version diffère, si la section manque ou si le workflow n'écrit pas la version à côté du commit.
+
+#### Scenario: Action montée sans relecture
+- **GIVEN** une copie où le workflow épingle un autre commit que celui de la page
+- **WHEN** `python scripts/quality/test_check_workflow_pins.py` est exécuté
+- **THEN** le cas constate un refus qui nomme `pr-ci.yml`, `supply-chain.md` et les deux commits
+
+#### Scenario: Version fausse à côté du bon commit
+- **GIVEN** une copie où le commentaire de version du workflow ne correspond pas à celle de la page
+- **WHEN** le même auto-test est exécuté
+- **THEN** le cas constate un refus
+
+#### Scenario: Section absente
+- **GIVEN** une copie de la page sans la section du jeton SonarCloud
+- **WHEN** le même auto-test est exécuté
+- **THEN** le cas constate un refus
+
+#### Scenario: Dépôt réel
+- **GIVEN** le dépôt après réécriture du paragraphe
+- **WHEN** `python scripts/quality/check-workflow-pins.py` est exécuté
+- **THEN** il se termine avec le code 0
+
+### Requirement: Les liens et ancres des documents courants mènent à leur cible
+Dans les fichiers Markdown suivis de `docs/` et `.claude/`, hors `docs/project/history/` et `docs/project/audits/`, la cible d'un lien relatif SHALL exister à la casse près, et son ancre SHALL correspondre à un titre du fichier visé. `check-archived-change-links.py` SHALL échouer sinon en nommant le fichier, la ligne et la cible. Sa règle sur les archives OpenSpec SHALL NOT changer.
+
+#### Scenario: Ancre sans titre
+- **GIVEN** un document courant qui lie `page.md#ancien-titre`, la page n'ayant que « Nouveau titre »
+- **WHEN** `python scripts/docs/test_check_archived_change_links.py` est exécuté
+- **THEN** le cas constate un refus qui nomme le fichier, la ligne et l'ancre
+
+#### Scenario: Document visé absent
+- **GIVEN** un document de `docs/developer/` ou de `.claude/rules/` qui lie un ADR déplacé
+- **WHEN** le même auto-test est exécuté
+- **THEN** le cas constate un refus
+
+#### Scenario: Ancres valides
+- **GIVEN** des liens vers un titre accentué, un titre qui contient du code en ligne et le deuxième de deux titres identiques
+- **WHEN** le même auto-test est exécuté
+- **THEN** aucun n'est refusé
+
+#### Scenario: Historique
+- **GIVEN** un lien cassé dans `docs/project/audits/archive/`
+- **WHEN** le même auto-test est exécuté
+- **THEN** il n'est pas signalé
+
+#### Scenario: Dépôt réel
+- **GIVEN** le dépôt après correction des références
+- **WHEN** `python scripts/docs/check-archived-change-links.py` est exécuté
+- **THEN** il se termine avec le code 0
+
 ## Documentation liée
 
 - Dossier durable (vues, traçabilité, écarts) : [controles-de-fusion](../../../docs/architecture/diagrams/capacites/controles-de-fusion.md)

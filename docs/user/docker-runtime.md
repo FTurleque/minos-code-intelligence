@@ -379,6 +379,15 @@ WARNING:  database "minos" has a collation version mismatch
 
 MINOS ne reconstruit pas ces index lui-même. Le passage de pgvector `0.8.7-pg17` (glibc 2.36) à `1.0.0-pg17` (glibc 2.41) est concerné ; une base créée directement par la nouvelle image ne l'est pas.
 
+`Status` et `Start` (`docker\scripts\prod-mcp-release.ps1`) comparent, dans la base MINOS du PostgreSQL géré, la version de collation et celle de l'extension `vector` à celles de l'image. Un écart affiche un avertissement qui nomme les deux versions et cette section ; des versions égales n'affichent rien. La lecture ne modifie pas la base. Une ligne « versions not checked » dit que la lecture a échoué ou que le conteneur est arrêté, une ligne « version not compared » que PostgreSQL ou l'image ne donne pas de version à comparer ; l'action se termine normalement.
+
+Ce contrôle ne voit pas :
+
+- un serveur PostgreSQL externe, jamais interrogé ;
+- les bases `postgres` et `template1`, ni une collation choisie colonne par colonne ;
+- l'état réel des index : l'avertissement disparaît dès que la version est enregistrée, index reconstruits ou non ;
+- la mise à jour elle-même : l'installateur démarre PostgreSQL sans passer par `Start`. Après une mise à jour, lancer `-Action Status`.
+
 Après le premier démarrage avec la nouvelle image, fermer les clients MCP, puis repérer le conteneur et lire les versions. `minos-mcp-prod` est le nom du projet Compose (`MINOS_COMPOSE_PROJECT` dans le `.env` du runtime) ; `minos` est le nom par défaut du rôle et de la base (`MINOS_POSTGRES_USER`, `MINOS_POSTGRES_DATABASE`).
 
 ```powershell
