@@ -86,7 +86,8 @@ images (voir Écarts, E3).
 
 Type : flowchart (vue de déploiement, non UML) · Portée : existant vérifié · Exigences : « Le runtime Docker ne
 monte aucune racine des projets », « Exposer un projet Docker ajoute son montage puis l'inscrit », « L'override
-des montages est régénéré depuis la table », « Retirer un projet Docker retire son montage sans perdre son index »
+des montages est régénéré depuis la table », « Retirer un projet Docker retire son montage sans perdre son index »,
+« Le retrait d'un montage nomme les projets encore inscrits »
 
 ```mermaid
 flowchart LR
@@ -106,7 +107,9 @@ flowchart LR
 
 `AddProject` contrôle le dossier sur l'hôte avant toute écriture, ajoute le montage à la table, régénère l'override
 et recrée `minos-mcp` ; `RemoveProject` retire le montage et recrée `minos-mcp`, le projet restant inscrit avec
-`rootAvailable: false` (`docker/scripts/mcp-lifecycle.ps1`, actions `AddProject` et `RemoveProject`). Relevé sur un
+`rootAvailable: false` (`docker/scripts/mcp-lifecycle.ps1`, actions `AddProject` et `RemoveProject`). L'amorce
+`remove-project-mount` nomme les projets encore inscrits sous le montage, ou dit qu'elle n'a pas pu les lister : c'est
+toujours le cas avec PostgreSQL, qu'elle n'atteint pas. Relevé sur un
 Docker Desktop réel le 2026-11-05 : après la mise à jour d'une installation à racine unique, `minos-mcp` et
 `minos-admin` listent seulement `alpha` et `team`, le dossier voisin est absent et l'écriture dans un montage est
 refusée.
@@ -211,6 +214,7 @@ parts des caches applicatifs (13 %) tiennent sous le tas, en stockage local et P
 | Les fichiers de distribution Docker ne présentent pas le plan d'administration comme lançant des providers | 3/4 (runtime : `qualify-docker-upgrade.ps1` ne s'exécute que dans la qualification Docker d'une PR concernée, aucun test) | V2 | `minos-app/src/test/java/com/minos/packaging/M29DockerAdministrationContractTest.java#aCommentThatAnnouncesTheLaunchOfProvidersIsRefusedAndNamedByFileAndLine`, `minos-app/src/test/java/com/minos/packaging/M29DockerAdministrationContractTest.java#theShippedFilesDoNotPresentTheAdministrationPlaneAsLaunchingProviders`, `minos-app/src/test/java/com/minos/packaging/M29DockerAdministrationContractTest.java#theProbeServiceIsNotConcernedByTheAdministrationServiceRule`, `scripts/ci/qualify-docker-upgrade.ps1:413` | partielle |
 | Le journal des services Docker publiés sur la boucle locale est borné | tous (rotation effective sur un conteneur non observée) | V5 | `scripts/quality/test_check_compose_limits.py#test_the_real_repository_is_bounded_and_wired`, `scripts/quality/test_check_compose_limits.py#test_a_published_service_without_logging_is_refused_by_name`, `scripts/quality/test_check_compose_limits.py#test_a_max_size_without_a_max_file_is_refused_naming_the_key`, `scripts/quality/test_check_compose_limits.py#test_a_driver_other_than_json_file_without_a_size_is_refused` | couverte |
 | Un écart de collation ou d'extension du PostgreSQL géré est signalé | tous, par une doublure de `docker` ; requête jouée aussi sur un conteneur de test à versions altérées, hors de la CI | — | `scripts/install/test_mcp_lifecycle_pgadmin.py#VersionCheckTests.test_a_stale_collation_is_reported_with_both_versions_and_the_section`, `scripts/install/test_mcp_lifecycle_pgadmin.py#VersionCheckTests.test_a_stale_vector_extension_is_reported_with_both_versions`, `scripts/install/test_mcp_lifecycle_pgadmin.py#VersionCheckTests.test_equal_versions_print_no_version_warning`, `scripts/install/test_mcp_lifecycle_pgadmin.py#VersionCheckTests.test_a_failed_read_is_said_without_its_message_and_does_not_fail_the_action`, `scripts/install/test_mcp_lifecycle_pgadmin.py#VersionCheckTests.test_without_a_managed_postgresql_no_query_is_sent` | couverte |
+| Le retrait d'un montage nomme les projets encore inscrits | 3/3 (aucun Docker réel) | V3 | `minos-cli/src/test/java/com/minos/cli/DockerRuntimeBootstrapTest.java#removingAMountNamesTheProjectsStillRegisteredUnderIt`, `minos-cli/src/test/java/com/minos/cli/DockerRuntimeBootstrapTest.java#anUnreadableRegistryIsReportedWithoutAPathAndTheMountStaysRemoved`, `minos-cli/src/test/java/com/minos/cli/DockerRuntimeBootstrapTest.java#projectsStoredInPostgresqlAreReportedAsNotListed`, `minos-application/src/test/java/com/minos/application/ProjectPathMappingServiceTest.java#removingAMountNamesTheProjectsUnderIt`, `minos-application/src/test/java/com/minos/application/ProjectPathMappingServiceTest.java#aRemovalStandsWhenTheProjectsCannotBeListed`, `minos-storage/src/test/java/com/minos/storage/local/registry/ProjectMountMigrationTest.java#aTableListsTheProjectsOfItsMountsAndThoseNoMountExposes` | couverte |
 
 ## Écarts
 
