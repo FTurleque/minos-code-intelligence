@@ -14,7 +14,7 @@ import java.util.Objects;
 import java.util.StringJoiner;
 
 import static com.minos.output.json.DeterministicJson.object;
-import static com.minos.output.json.DeterministicJson.quote;
+import static com.minos.output.TerminalText.quote;
 
 /**
  * Deterministic TEXT/JSON rendering of occurrence and relation results.

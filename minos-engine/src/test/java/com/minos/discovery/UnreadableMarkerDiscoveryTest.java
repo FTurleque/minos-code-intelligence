@@ -98,6 +98,19 @@ class UnreadableMarkerDiscoveryTest {
         }
     }
 
+    /** DEL : un caractère de contrôle que Windows et Linux acceptent tous deux dans un nom de fichier. */
+    @Test
+    void aControlCharacterInTheNameOfAnUnreadableFileIsReplacedInTheTrace(@TempDir Path root) throws Exception {
+        ProjectIgnorePolicy policy = ProjectIgnorePolicy.load(root);
+
+        try (LogCapture logs = new LogCapture(ProjectIgnorePolicy.class)) {
+            policy.reportUnreadable(Path.of("mod\u007fule", "pom.xml"), new IOException("refused"));
+
+            String warning = logs.warnings().getFirst();
+            assertTrue(warning.contains("'" + Path.of("mod_ule", "pom.xml") + "'"), warning);
+        }
+    }
+
     /** Un fichier qui existe mais ne s'ouvre pas ; le test est ignoré là où on ne peut pas le produire (administrateur). */
     private static void unreadable(Path file) throws IOException {
         Assumptions.assumeTrue(UnreadableFile.deny(file), "impossible de rendre un fichier illisible ici");

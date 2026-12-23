@@ -217,6 +217,22 @@ class DockerRuntimeBootstrapTest {
     }
 
     @Test
+    void theRootsOfTheMappingCannotDriveTheTerminal(@TempDir Path home) throws Exception {
+        StringBuilder output = new StringBuilder();
+        StringBuilder error = new StringBuilder();
+
+        bootstrap(home, output, error,
+                "configure-project-paths", "N:/dev\u202e", "/workspace/projects");
+        bootstrap(home, output, error,
+                "configure-project-paths", "--replace", "N:/other\u202e", "/workspace/projects");
+
+        assertEquals("", error.toString());
+        assertTrue(output.toString().contains("mapping created: N:/dev_ <-> "), output.toString());
+        assertTrue(output.toString().contains("mapping replaced: N:/other_ <-> "), output.toString());
+        assertEquals(-1, output.indexOf("\u202e"), output.toString());
+    }
+
+    @Test
     void migrationReplacesTheSingleRootByOneMountPerProject(@TempDir Path temp) throws Exception {
         Path home = Files.createDirectories(temp.resolve("home"));
         Path root = Files.createDirectories(temp.resolve("root")).toRealPath();

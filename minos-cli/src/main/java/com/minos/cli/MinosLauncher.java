@@ -7,6 +7,7 @@ import com.minos.application.MinosApplication;
 import com.minos.application.diagnostics.InternalFailureReporter;
 import com.minos.application.WslIndexingWorker;
 import com.minos.diagnostics.PublicErrorMessages;
+import com.minos.output.TerminalText;
 import com.minos.runtime.MinosVersion;
 
 import java.io.IOException;
@@ -158,7 +159,8 @@ public final class MinosLauncher {
     }
 
     static String failureMessage(Exception exception) {
-        return PublicErrorMessages.sanitize(exception.getMessage(), exception.getClass().getSimpleName());
+        return TerminalText.value(
+                PublicErrorMessages.sanitize(exception.getMessage(), exception.getClass().getSimpleName()));
     }
 
     private static boolean isHelp(String[] arguments) {

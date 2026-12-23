@@ -49,6 +49,10 @@ La plupart des commandes qui acceptent `--format` proposent deux représentation
 --format <text|json>
 ```
 
+En `text`, une valeur lue dans un dépôt (chemin, branche, module, symbole) ne peut pas agir sur le terminal : un caractère
+de contrôle, de formatage ou de séparation de ligne y est écrit `_`, ou sous sa forme échappée (`\uXXXX`, `\n`) quand la
+valeur est entre guillemets. Un chemin ordinaire s'affiche à l'identique. `json` garde toujours la valeur d'origine.
+
 La commande `architecture` ajoute :
 
 ```text
