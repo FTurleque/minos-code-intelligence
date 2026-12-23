@@ -504,7 +504,7 @@ Six constats Faibles, relus au HEAD `ae1ec65a1` et traités par cinq changements
 
 **Limites et suites possibles.**
 
-- AUD-SEC-22 ne couvre que le nom du projet : le chemin racine, les noms des autres modules et les branches Git sont affichés tels quels.
+- AUD-SEC-22 : les autres valeurs lues dans un dépôt (chemins, branches, modules, symboles, messages d'échec) sont couvertes par le changement `neutraliser-les-valeurs-du-depot-affichees` ([PR 926](https://github.com/FTurleque/minos-code-intelligence/pull/926), fusionnée et archivée le 2026-12-23). Les valeurs de l'hôte (`doctor`, `tools`) restent hors périmètre, et aucun gate n'impose `TerminalText` à une nouvelle commande.
 - `remove-project-mount` ne nomme jamais les projets encore inscrits quand le runtime a une table de montages (défaut antérieur).
 - L'installateur Docker démarre PostgreSQL sans passer par `Start` : l'avertissement n'apparaît qu'au `Status` ou au `Start` suivant.
 - La qualification Docker A → B n'utilise que le stockage local.
