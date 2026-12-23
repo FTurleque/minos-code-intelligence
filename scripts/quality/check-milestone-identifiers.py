@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Fail when a production name carries a milestone number instead of saying what it does.
+"""Fail when a production name, a permanent gate or an automatic workflow carries a milestone number.
 
-Policy: docs/architecture/adr/GEN-0043-retrait-des-artefacts-de-jalon.md, extended from scripts to production
-names. A name such as `qualifiedM24Providers` or `MinosM21Actions` tells which milestone introduced it, not what
-it guarantees: a reader has to know the milestone history to pick the right method.
+Policy: docs/developer/milestone-artifacts.md. A name such as `qualifiedM24Providers` or `MinosM21Actions` tells
+which milestone introduced it, not what it guarantees: a reader has to know the milestone history to pick the
+right method.
 
 A milestone segment is `M` or `m` followed by one or more digits, at the start of a name segment (start of the
 word, after `_` or `$`, or an upper-case `M` after a lower-case letter or a digit), and followed by the end of the
@@ -28,8 +28,19 @@ entry without a reason, and so does a file that cannot be read as UTF-8 (fail-cl
 file, the first line and the name. On success the gate prints how many files it read and how many entries the
 list still holds.
 
+Two rules cover the scripts and the workflows:
+
+- a permanent gate carries no milestone number in its file name or directory: every file under
+  `scripts/quality/`, `scripts/architecture/` and `scripts/docs/`, and every path of ACTIVE_MILESTONE_GATES in
+  `scripts/remediation/check-post-mne.py`, which runs those gates as subprocesses;
+- a workflow whose file name carries a milestone number is started by `workflow_dispatch` only: it is a
+  deliberate manual replay, not a gate.
+
+An empty directory, a missing or non-literal ACTIVE_MILESTONE_GATES, no workflow at all, and a milestone workflow
+whose triggers cannot be read all fail: the gate never passes because its target is gone.
+
 What this gate does not prove: that a name says what the code does, nor anything about test sources, fixtures,
-scripts outside `src/main`, JaCoCo scope names or gate output, which are data cited elsewhere.
+the other directories of `scripts/`, JaCoCo scope names or gate output, which are data cited elsewhere.
 
 `--root` points the gate at another tree (default: this repository). `--self-test` runs the gate on temporary
 trees: every refusal and every acceptance below has its own fixture.
@@ -37,13 +48,21 @@ trees: every refusal and every acceptance below has its own fixture.
 from __future__ import annotations
 
 import argparse
+import ast
+import importlib.util
 import re
 import sys
 import tempfile
+from collections.abc import Callable
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import gate_cli  # noqa: E402 - after the script's directory is added to the path
+
+_SPEC = importlib.util.spec_from_file_location("ci_wiring", Path(__file__).resolve().parent / "check-ci-wiring.py")
+assert _SPEC is not None and _SPEC.loader is not None
+ci_wiring = importlib.util.module_from_spec(_SPEC)
+_SPEC.loader.exec_module(ci_wiring)
 
 DEFAULT_ROOT = Path(__file__).resolve().parents[2]
 LABEL = "MILESTONE IDENTIFIERS GATE"
@@ -56,6 +75,8 @@ KNOWN_MILESTONE_IDENTIFIERS: dict[str, str] = {}
 # Start of a segment: no letter or digit before (start, `_`, `$`, punctuation), or an upper-case M after a lower-case
 # letter or a digit. End of a segment: anything but a lower-case letter (the digits are consumed greedily).
 MILESTONE_SEGMENT = re.compile(r"(?:(?<![A-Za-z0-9])|(?<=[a-z0-9])(?=M))[Mm][0-9]+(?![a-z])")
+# In the name of a script or a workflow, a number glued to a word counts too (`m0final.yml`).
+PATH_MILESTONE = re.compile(r"(?<![A-Za-z0-9])[Mm][0-9]{1,2}(?![0-9])")
 # `$` separates names (nested classes in a class= reference), so it is not part of a token.
 NAME_TOKEN = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 COMMENTS_AND_LITERALS = re.compile(
@@ -64,6 +85,11 @@ CLASS_ATTRIBUTE = re.compile(
     r"\b(?:class|implementation|implementationClass|serviceImplementation|serviceInterface|factoryClass|instance)"
     r"\s*=\s*\"([^\"]*)\"")
 ENVIRONMENT_NAME = re.compile(r"\bMINOS_[A-Za-z0-9_]+")
+PERMANENT_GATE_DIRECTORIES = ("scripts/quality", "scripts/architecture", "scripts/docs")
+SUBPROCESS_GATES_FILE = "scripts/remediation/check-post-mne.py"
+SUBPROCESS_GATES_NAME = "ACTIVE_MILESTONE_GATES"
+WORKFLOWS = ".github/workflows"
+MANUAL_REPLAY = "workflow_dispatch"
 CODE_SUFFIXES = (".java", ".kt")
 POWERSHELL_SUFFIXES = (".ps1", ".ps1frag", ".ps1.template")
 
@@ -148,6 +174,69 @@ def check(root: Path, known: dict[str, str] | None = None) -> tuple[list[str], i
     return failures, len(files), len(known)
 
 
+def path_milestone(path: str) -> str | None:
+    """The first component of a repository-relative path that carries a milestone number."""
+    return next((component for component in path.split("/")
+                 if has_milestone(component) or PATH_MILESTONE.search(component)), None)
+
+
+def subprocess_gates(root: Path) -> list[str] | None:
+    """The paths of ACTIVE_MILESTONE_GATES, None when the tuple is missing or is not a literal."""
+    try:
+        tree = ast.parse((root / SUBPROCESS_GATES_FILE).read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, SyntaxError):
+        return None
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and [ast.unparse(target) for target in node.targets] == [SUBPROCESS_GATES_NAME]:
+            try:
+                value = ast.literal_eval(node.value)
+            except ValueError:
+                return None
+            readable = isinstance(value, (tuple, list)) and value and all(isinstance(item, str) for item in value)
+            return list(value) if readable else None
+    return None
+
+
+def check_permanent_gates(root: Path) -> list[str]:
+    """No permanent gate, run directly or as a subprocess, is named after a milestone."""
+    failures: list[str] = []
+    for directory in PERMANENT_GATE_DIRECTORIES:
+        base = root / directory
+        files = gate_cli.repository_files(base, {"__pycache__"}) if base.is_dir() else []
+        if not files:
+            failures.append(f"{directory}/ is missing or empty; the permanent gates cannot be checked")
+        for relative in (path.relative_to(root).as_posix() for path in files):
+            if component := path_milestone(relative):
+                failures.append(f"{relative} is a permanent gate named after a milestone ({component}); name it "
+                                f"after what it protects")
+    indirect = subprocess_gates(root)
+    if indirect is None:
+        failures.append(f"{SUBPROCESS_GATES_NAME} is missing, empty or not a literal in {SUBPROCESS_GATES_FILE}; "
+                        f"the gates run as subprocesses cannot be checked")
+    for path in indirect or []:
+        if component := path_milestone(path):
+            failures.append(f"{SUBPROCESS_GATES_FILE} runs {path} on every pull request: a permanent gate cannot "
+                            f"carry a milestone number ({component})")
+    return failures
+
+
+def check_milestone_workflows(root: Path) -> list[str]:
+    """A workflow named after a milestone is a manual replay only."""
+    base = root / WORKFLOWS
+    files = sorted(path for path in base.glob("*") if path.suffix in (".yml", ".yaml")) if base.is_dir() else []
+    if not files:
+        return [f"{WORKFLOWS}/ holds no workflow; the milestone workflows cannot be checked"]
+    failures: list[str] = []
+    for path in files:
+        if path_milestone(path.name) is None:
+            continue
+        triggers = ci_wiring.workflow_triggers(path.read_text(encoding="utf-8"))
+        if triggers != [MANUAL_REPLAY]:
+            failures.append(f"{WORKFLOWS}/{path.name} is named after a milestone but starts on "
+                            f"{', '.join(triggers) or 'no readable trigger'}; keep {MANUAL_REPLAY} alone or rename it")
+    return failures
+
+
 # --- self-test -------------------------------------------------------------------------------------------------
 
 JAVA_MAIN = "minos-sample/src/main/java/com/example"
@@ -218,6 +307,51 @@ PLUGIN_XML = """<idea-plugin>
 """
 
 
+GATES = {
+    "scripts/quality/check-a.py": "", "scripts/architecture/check-b.py": "", "scripts/docs/check-c.py": "",
+    SUBPROCESS_GATES_FILE: f'{SUBPROCESS_GATES_NAME} = (\n    "scripts/quality/check-a.py",\n)\n',
+}
+
+
+def run_tree(rule: Callable[[Path], list[str]], files: dict[str, str]) -> list[str]:
+    with tempfile.TemporaryDirectory() as directory:
+        for relative, content in files.items():
+            write(Path(directory), relative, content)
+        return rule(Path(directory))
+
+
+def script_and_workflow_problems() -> list[str]:
+    problems: list[str] = []
+    failures = run_tree(check_permanent_gates, {**GATES, "scripts/m24/run.py": "", "scripts/quality/arm64.py": ""})
+    problems += expect("gates without a milestone and a milestone script elsewhere are accepted", failures == [],
+                       failures)
+    for path in ("scripts/quality/check-m24-providers.py", "scripts/docs/m19/check.py", "scripts/quality/m3final.py"):
+        failures = run_tree(check_permanent_gates, {**GATES, path: ""})
+        problems += expect(f"{path} is refused", single(failures, path, "named after a milestone"), failures)
+    tuple_of = f"{SUBPROCESS_GATES_NAME} = "
+    failures = run_tree(check_permanent_gates, {**GATES, SUBPROCESS_GATES_FILE: tuple_of + '("scripts/m24/check.py",)'})
+    problems += expect("a subprocess gate named after a milestone is refused",
+                       single(failures, "scripts/m24/check.py", "(m24)"), failures)
+    for label, source in (("missing", "OTHER = ()"), ("computed", tuple_of + "tuple(sorted(NAMES))"),
+                          ("empty", tuple_of + "()")):
+        failures = run_tree(check_permanent_gates, {**GATES, SUBPROCESS_GATES_FILE: source})
+        problems += expect(f"a {label} tuple is refused", single(failures, "cannot be checked"), failures)
+    failures = run_tree(check_permanent_gates, {path: body for path, body in GATES.items() if "/docs/" not in path})
+    problems += expect("a missing gate directory is refused", single(failures, "scripts/docs/ is missing"), failures)
+
+    replay = f"{WORKFLOWS}/m0-java-ci.yml"
+    for label, source in (("a block", f"on:\n  # why\n  {MANUAL_REPLAY}:\n\njobs:\n"),
+                          ("an inline", f"on: {MANUAL_REPLAY}\n")):
+        failures = run_tree(check_milestone_workflows, {replay: source, f"{WORKFLOWS}/pr-ci.yml": "on: push\n"})
+        problems += expect(f"{label} manual replay is accepted", failures == [], failures)
+    for label, source in (("a push", f"on:\n  {MANUAL_REPLAY}:\n  push:\n"), ("an unreadable", "jobs:\n")):
+        failures = run_tree(check_milestone_workflows, {replay: source})
+        problems += expect(f"{label} trigger is refused", single(failures, replay, "named after a milestone"), failures)
+    failures = run_tree(check_milestone_workflows, {})
+    problems += expect("a tree without workflow is refused", single(failures, "holds no workflow"), failures)
+    return problems
+
+
 def self_test() -> int:
     problems: list[str] = []
 
@@ -278,11 +412,13 @@ def self_test() -> int:
     problems += expect("a file that cannot be read as UTF-8 is refused",
                        single(failures, "Broken.java cannot be read"), failures)
 
+    problems += script_and_workflow_problems()
+
     if gate_cli.report_failures(LABEL + " SELF-TEST", problems):
         return 1
     print(f"{LABEL} SELF-TEST SUCCESS (methods, one-digit milestones, file names, PowerShell variables, class= "
           f"references, service files, technical acronyms, literals and comments, stale, missing, unreasoned and "
-          f"unreadable)")
+          f"unreadable; permanent gates, subprocess gates and milestone workflows)")
     return 0
 
 
@@ -294,6 +430,7 @@ def main(argv: list[str] | None = None) -> int:
     if arguments.self_test:
         return self_test()
     failures, files, entries = check(arguments.root)
+    failures += check_permanent_gates(arguments.root) + check_milestone_workflows(arguments.root)
     if gate_cli.report_failures(LABEL, failures):
         return 1
     print(f"{LABEL} SUCCESS (production files read={files}, milestone names left in the list={entries})")
