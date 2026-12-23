@@ -361,6 +361,42 @@ Quand la CLI `openspec` du poste annonce une version différente de celle de `.c
 - **WHEN** le même auto-test est exécuté
 - **THEN** le hook rend le reste du contexte et se termine avec le code 0
 
+### Requirement: Un dossier daté d'audit est figé dès qu'il existe
+Une écriture par un outil d'édition dans un dossier `docs/project/audits/<audit>/versions/<date>/` qui existe déjà SHALL demander confirmation, que le fichier existe ou non et quel que soit son sous-dossier. La création d'un dossier daté nouveau SHALL passer. Tout fichier sous `docs/project/audits/archive/` SHALL demander confirmation.
+
+#### Scenario: Fichier ajouté à un dossier daté existant
+- **GIVEN** un dépôt de test où `docs/project/audits/2026-01-01/versions/2026-01-05/etat.md` existe
+- **WHEN** `python scripts/quality/test_claude_hooks_worktree.py` soumet l'écriture de `versions/2026-01-05/nouveau.md` puis de `versions/2026-01-05/sous/nouveau.md`
+- **THEN** chaque écriture demande confirmation
+
+#### Scenario: Dossier daté nouveau
+- **GIVEN** le même dépôt, sans dossier `versions/2026-01-09/`
+- **WHEN** le même auto-test soumet l'écriture de `versions/2026-01-09/etat.md`
+- **THEN** l'écriture passe
+
+#### Scenario: Dossier d'archive
+- **GIVEN** le même dépôt, sans `docs/project/audits/archive/versions/`
+- **WHEN** le même auto-test soumet l'écriture de `docs/project/audits/archive/versions/x.md`
+- **THEN** l'écriture demande confirmation
+
+### Requirement: Les règles de version de la CLI OpenSpec sont tenues par leurs auto-tests
+Les auto-tests SHALL échouer si `check-agent-plugins.py` lit la version hors de la section « CLI OpenSpec » ou accepte une version suivie d'un suffixe, et si le hook de début de session signale une version annoncée par une CLI en échec ou entourée d'un autre texte.
+
+#### Scenario: Version écrite hors de la section
+- **GIVEN** une page de chaîne d'approvisionnement sans section « CLI OpenSpec », qui écrit `@fission-ai/openspec@2.4.1` sous un autre titre
+- **WHEN** `python scripts/quality/test_check_agent_plugins.py` est exécuté
+- **THEN** le cas constate un refus qui nomme `docs/developer/supply-chain.md`
+
+#### Scenario: Version suivie d'un suffixe
+- **GIVEN** une règle qui écrit `2.4.1-rc.1`, puis `2.4.1.0`
+- **WHEN** le même auto-test est exécuté
+- **THEN** chaque cas est refusé, message nommant le fichier
+
+#### Scenario: CLI en échec ou version entourée de texte
+- **GIVEN** une doublure d'`openspec` qui imprime 2.5.0 et sort avec le code 1, puis une doublure qui imprime « openspec 2.5.0 (latest) »
+- **WHEN** `python scripts/quality/test_claude_hooks_worktree.py` exécute le hook de début de session
+- **THEN** le contexte rendu ne porte aucun signalement de version
+
 ## Documentation liée
 
 - Dossier durable (vues, traçabilité, écarts) : [garde-fous-d-agent](../../../docs/architecture/diagrams/capacites/garde-fous-d-agent.md)

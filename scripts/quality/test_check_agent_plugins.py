@@ -196,9 +196,17 @@ class CheckAgentPluginsTest(unittest.TestCase):
                 self.assert_refused({SUPPLY_CHAIN: DOCUMENTED + SECTION.replace("@2.4.1", f"@{spec}")},
                                     SUPPLY_CHAIN, spec)
 
+    def test_a_cli_version_followed_by_a_suffix_is_refused(self):
+        for spec in ("2.4.1-rc.1", "2.4.1.0"):
+            with self.subTest(spec=spec):
+                # Between backticks, the version is named as inexact, not only as different from the page.
+                self.assert_refused({RULE: f"Outil : `openspec` {spec} ; commandes.\n"}, f"{RULE} writes `{spec}`")
+
     def test_a_missing_section_rule_or_version_is_refused(self):
         for label, overrides, named in (
                 ("no section", {SUPPLY_CHAIN: DOCUMENTED}, SUPPLY_CHAIN),
+                ("no section but the version under another title",
+                 {SUPPLY_CHAIN: DOCUMENTED + SECTION.replace("## CLI OpenSpec", "## Tools")}, SUPPLY_CHAIN),
                 ("version outside of the section", {SUPPLY_CHAIN: DOCUMENTED + "\n## CLI OpenSpec\n\nTo do.\n"
                                                                   "\n## Next\n\n@fission-ai/openspec@2.4.1\n"},
                  SUPPLY_CHAIN),

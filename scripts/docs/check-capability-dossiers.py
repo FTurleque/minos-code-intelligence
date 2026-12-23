@@ -20,9 +20,19 @@ the traceability table and the gaps of the capability `openspec/specs/<capabilit
 7. Every relative Markdown link of a dossier resolves to an existing file.
 8. The dossier directory exists with its README.md index (a missing target fails, it never passes by
    default, docs/developer/milestone-artifacts.md), and a cited proof path holds no `..` segment.
-9. A proof cited as `path#member` names a member that appears in that file.
+9. A proof cited as `path#member` names exactly one definition of that file, under its exact name: a
+   partial name, a call, a comment or a literal is not a definition. A name defined by several classes is
+   cited as `path#Class.member` (`Outer.Inner.member` when needed), and an inherited member by the class that
+   defines it. Overloads of one class are one definition, and a constructor is that of its class. A JavaScript
+   test is cited by its whole title.
 
-What this gate does not prove: that a proof actually tests the requirement, that a diagram is
+Rule 9 reads Python with `ast`, and Java, Kotlin and JavaScript with a lexical reader, not a compiler: what a
+method body or an initializer declares is not read, nor are the accessors a Java record derives from its
+components, so such a name is refused. A file-level name also defined by a class cannot be qualified: rename one. In a
+file of another extension, the member is only searched as a whole word.
+
+What this gate does not prove: that a proof actually tests the requirement, that a cited test runs or
+passes, that a diagram is
 semantically right or renders (Mermaid syntax is checked only by its first keyword), nor that a
 capability without a dossier is complete. `--report` prints the coverage of every capability.
 
@@ -31,9 +41,11 @@ Self-test: scripts/docs/test_check_capability_dossiers.py.
 from __future__ import annotations
 
 import argparse
+import ast
 import re
 import sys
 from dataclasses import dataclass, field
+from functools import lru_cache
 from pathlib import Path
 
 DEFAULT_ROOT = Path(__file__).resolve().parents[2]
@@ -128,15 +140,267 @@ def proof_members(cell: str) -> list[tuple[str, str]]:
     return members
 
 
+# A definition is a pair (owner, name): `("Outer.Inner", "method")`, owner "" at file level.
+Definition = tuple[str, str]
+LITERAL = '""'  # stands for any string or character literal once a source is tokenized
+STRINGS = r'"""(?:\\.|.)*?"""|"(?:\\.|[^"\\\n])*"|' + r"'(?:\\.|[^'\\\n])+'"
+COMMENTS = r"//[^\n]*|/\*.*?\*/"
+JAVA_TOKEN = re.compile(rf"(?P<comment>{COMMENTS})|(?P<literal>{STRINGS})|[\w$]+|\S", re.DOTALL)
+# Kotlin: a raw string has no escape, and a name between backticks may hold spaces.
+KOTLIN_TOKEN = re.compile(rf'(?P<comment>{COMMENTS})|(?P<literal>""".*?"""+|{STRINGS})|`[^`\n]+`|\w+|\S', re.DOTALL)
+# JavaScript: a `/` that follows an operator or an opening bracket starts a regular expression.
+JS_TOKEN = re.compile(rf"(?P<comment>{COMMENTS})|{STRINGS}|`(?:\\.|[^`\\])*`"
+                      r"|(?<=[=(,:\[!&|?{};])\s*/(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\\n\[])+/[a-z]*|[\w$]+|\S", re.DOTALL)
+IDENTIFIER = re.compile(r"[^\W\d][\w$]*")
+JAVA_TYPES = ("class", "interface", "enum")
+KOTLIN_TYPES = ("class", "interface", "object")
+JS_TESTS = ("test", "it", "describe")
+JS_NAMES = ("function", "class", "const", "let", "var")
+
+
+def tokens_of(pattern: re.Pattern[str], text: str) -> list[str]:
+    """The tokens of a source without its comments, every literal of a named group replaced by LITERAL."""
+    found = [match for match in pattern.finditer(text) if match.lastgroup != "comment"]
+    return [LITERAL if match.lastgroup == "literal" else match.group().strip() for match in found]
+
+
+@dataclass
+class Scope:
+    """One brace level: `members` when declarations are read in it, `constants` before the `;` of an enum."""
+    owner: str = ""
+    members: bool = True
+    constants: bool = False
+    resumes: bool = False  # the enclosing declaration goes on after the closing brace
+    header: list[str] = field(default_factory=list)
+
+
+def outside_parentheses(tokens: list[str]) -> tuple[list[str], int]:
+    """The tokens at depth 0, each group reduced to its `(`, and the number of groups left open."""
+    kept, depth = [], 0
+    for token in tokens:
+        if depth == 0:
+            kept.append(token)
+        depth += {"(": 1, ")": -1}.get(token, 0)
+    return kept, depth
+
+
+def without_annotations(tokens: list[str]) -> list[str]:
+    """Drop `@Name`, `@a.b.Name` and `@Name(`; `@interface` only loses its `@`."""
+    kept, i = [], 0
+    while i < len(tokens):
+        if tokens[i] != "@":
+            kept.append(tokens[i])
+            i += 1
+        elif tokens[i + 1:i + 2] == ["interface"]:
+            i += 1
+        else:
+            i += 2
+            while tokens[i:i + 1] == ["."]:
+                i += 2
+            i += tokens[i:i + 1] == ["("]
+    return kept
+
+
+def java_header(tokens: list[str]) -> list[str]:
+    return without_annotations(outside_parentheses(tokens)[0])
+
+
+def java_type_name(header: list[str]) -> str | None:
+    """The name a type declaration introduces, or None for any other declaration."""
+    for i, token in enumerate(header[:-1]):
+        if token == "=":
+            return None
+        if token in JAVA_TYPES or token == "record" and header[i + 2:i + 3] in (["("], ["<"]):
+            return header[i + 1]
+    return None
+
+
+def java_member_name(header: list[str]) -> str | None:
+    """The method, constructor or field a declaration introduces: the name before `(`, `=` or its end."""
+    end = next((i for i, token in enumerate(header) if token in ("(", "=")), len(header))
+    name = header[end - 1] if end else ""
+    return name if IDENTIFIER.fullmatch(name) and name != "static" else None
+
+
+def java_constants(tokens: list[str]) -> list[str]:
+    header = java_header(tokens)
+    return [name for i, name in enumerate(header)
+            if IDENTIFIER.fullmatch(name) and (i == 0 or header[i - 1] == ",")]
+
+
+def joined(owner: str, name: str) -> str:
+    return f"{owner}.{name}" if owner else name
+
+
+def declare_java(scope: Scope, found: list[Definition]) -> Scope:
+    """Record the declaration held by the header of `scope`; return the scope its body would open."""
+    header, scope.header = java_header(scope.header), []
+    type_name = java_type_name(header)
+    if type_name:
+        found.append((scope.owner, type_name))
+        return Scope(joined(scope.owner, type_name), constants="enum" in header)
+    name = java_member_name(header)
+    # File level holds only `package` and `import`; a constructor is the definition of its class.
+    if name and scope.owner and name != scope.owner.rpartition(".")[2]:
+        found.append((scope.owner, name))
+    return Scope(members=False)
+
+
+def open_java(scope: Scope, found: list[Definition]) -> Scope:
+    if not scope.members:
+        return Scope(members=False)
+    flat, depth = outside_parentheses(scope.header)
+    if scope.constants or depth or "=" in flat:  # constant body, annotation array, initializer
+        return Scope(members=False, resumes=True)
+    return declare_java(scope, found)
+
+
+def end_java(scope: Scope, found: list[Definition]) -> None:
+    """End of a declaration without body, or of the constants of an enum."""
+    if scope.constants:
+        found += [(scope.owner, name) for name in java_constants(scope.header)]
+        scope.constants, scope.header = False, []
+    elif scope.header:
+        declare_java(scope, found)
+
+
+def java_definitions(text: str) -> list[Definition]:
+    """Types and their members, at any nesting of types; the content of a body or an initializer is not read."""
+    found: list[Definition] = []
+    scopes = [Scope()]
+    for token in tokens_of(JAVA_TOKEN, text):
+        scope = scopes[-1]
+        if token == "{":
+            scopes.append(open_java(scope, found))
+        elif token == "}" and len(scopes) > 1:
+            end_java(scopes.pop(), found)
+        elif scope.members and token == ";":
+            end_java(scope, found)
+        elif scope.members:
+            scope.header.append(token)
+    return found
+
+
+def kotlin_name(tokens: list[str], i: int) -> str | None:
+    """The name declared by the keyword at `i`: for a function, the last name before its parameters."""
+    if tokens[i - 1:i] == [":"]:  # `Type::class`
+        return None
+    if tokens[i] == "fun":
+        end = next((j for j in range(i, len(tokens)) if tokens[j] == "("), i + 1)
+        return tokens[end - 1].strip("`") if end - 1 > i else None
+    name = tokens[i + 1].strip("`") if i + 1 < len(tokens) else ""
+    if tokens[i] == "object" and tokens[i - 1:i] == ["companion"] and not IDENTIFIER.fullmatch(name):
+        return "Companion"
+    return name if IDENTIFIER.match(name) else None
+
+
+def kotlin_definitions(text: str) -> list[Definition]:
+    """Types, functions and properties declared at file level or directly in a type."""
+    found: list[Definition] = []
+    owners: list[str | None] = [""]  # None: a body, in which nothing is read
+    pending: str | None = None  # the type whose body the next brace opens
+    depth = 0
+    tokens = tokens_of(KOTLIN_TOKEN, text)
+    for i, token in enumerate(tokens):
+        depth += {"(": 1, ")": -1}.get(token, 0)
+        if token == "{":
+            owners.append(pending if depth == 0 else None)
+            pending = None
+        elif token == "}" and len(owners) > 1:
+            owners.pop()
+        elif token in ("fun", "val", "var", *KOTLIN_TYPES) and owners[-1] is not None and depth == 0:
+            name = kotlin_name(tokens, i)
+            pending = joined(owners[-1], name) if name and token in KOTLIN_TYPES else None
+            found += [(owners[-1], name)] if name else []
+    return found
+
+
+def js_definitions(text: str) -> list[Definition]:
+    """Titles of `test`, `it` and `describe` at any depth, names declared at file level."""
+    found: list[Definition] = []
+    depth = 0
+    tokens = tokens_of(JS_TOKEN, text)
+    for i, token in enumerate(tokens[:-2]):
+        depth += {"{": 1, "(": 1, "}": -1, ")": -1}.get(token, 0)
+        following = tokens[i + 1]
+        if token in JS_TESTS and following == "(" and tokens[i - 1:i] != ["."] and tokens[i + 2][0] in "\"'`":
+            found.append(("", re.sub(r"\\(.)", r"\1", tokens[i + 2][1:-1])))
+        elif token in JS_NAMES and depth == 0 and IDENTIFIER.fullmatch(following):
+            found.append(("", following))
+    return found
+
+
+def python_targets(node: ast.stmt) -> list[str]:
+    targets = node.targets if isinstance(node, ast.Assign) else [node.target] if isinstance(node, ast.AnnAssign) else []
+    return [name.id for target in targets for name in ast.walk(target)
+            if isinstance(name, ast.Name) and isinstance(name.ctx, ast.Store)]
+
+
+def python_body(body: list[ast.stmt], owner: str) -> list[Definition]:
+    """Functions, classes and assignments of a module or class body, `if` / `try` / `with` blocks included."""
+    found: list[Definition] = []
+    for node in body:
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            found.append((owner, node.name))
+        elif isinstance(node, ast.ClassDef):
+            found += [(owner, node.name), *python_body(node.body, joined(owner, node.name))]
+        else:
+            found += [(owner, name) for name in python_targets(node)]
+            blocks = [getattr(node, name, []) for name in ("body", "orelse", "finalbody")]
+            blocks += [handler.body for handler in getattr(node, "handlers", [])]
+            found += [pair for block in blocks for pair in python_body(block, owner)]
+    return found
+
+
+def python_definitions(text: str) -> list[Definition]:
+    try:
+        return python_body(ast.parse(text).body, "")
+    except (SyntaxError, ValueError):
+        return []
+
+
+READERS = {".java": java_definitions, ".kt": kotlin_definitions, ".kts": kotlin_definitions, ".py": python_definitions,
+           ".js": js_definitions, ".mjs": js_definitions, ".cjs": js_definitions}
+
+
+@lru_cache(maxsize=None)
+def definitions(suffix: str, text: str) -> tuple[Definition, ...]:
+    """The definitions of a source; overloads of one class are one definition, two tests of one title are two."""
+    found = READERS[suffix](text)
+    return tuple(found) if READERS[suffix] is js_definitions else tuple(sorted(set(found)))
+
+
+def designated(found: tuple[Definition, ...], member: str) -> list[Definition]:
+    """The definitions `member` may name: its plain name, or its name qualified by one or more classes."""
+    exact = [pair for pair in found if pair[0] and joined(*pair) == member]
+    return exact or [pair for pair in found
+                     if pair[1] == member or pair[0] and joined(*pair).endswith(f".{member}")]
+
+
+def member_problem(suffix: str, text: str, member: str) -> str | None:
+    """Why `member` does not name one definition of the source, or None when it does."""
+    if suffix not in READERS:
+        whole_word = re.search(rf"(?<!\w){re.escape(member)}(?!\w)", text)
+        return None if whole_word else "absent from"
+    matches = designated(definitions(suffix, text), member)
+    if len(matches) == 1:
+        return None
+    if not matches:
+        return "absent from"
+    owners = ", ".join(sorted({f"`{joined(*pair)}`" for pair in matches}))
+    return f"defined {len(matches)} times ({owners}), to be cited as `Class.member`, in"
+
+
 def check_members(root: Path, title: str, cells: list[str], label: str) -> list[str]:
-    """A cited member must appear in its existing file: a renamed or invented test is not a proof."""
+    """A cited member must be one definition of its existing file: a renamed or invented test is not a proof."""
     failures = []
     for path, member in (pair for cell in cells for pair in proof_members(cell)):
         file = root / path
         if ".." in Path(path).parts or not file.is_file():
             continue
-        if member not in read(file):
-            failures.append(f"{label}: requirement `{title}` cites `{member}`, absent from `{path}`")
+        problem = member_problem(file.suffix, read(file), member)
+        if problem:
+            failures.append(f"{label}: requirement `{title}` cites `{member}`, {problem} `{path}`")
     return failures
 
 

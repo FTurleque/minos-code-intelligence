@@ -964,6 +964,62 @@ Pour chaque classe qui porte un plancher dans un scope, `check-jacoco.py` SHALL 
 - **WHEN** le même auto-test est exécuté
 - **THEN** le cas constate le code 1, le scope en échec et un message qui nomme la classe
 
+### Requirement: Un saut décidé par la présence d'un lien est refusé hors d'un catch
+Dans une méthode de test, `check-test-platform-guards.py` SHALL refuser un `assume*` qui lit `isSymbolicLink` ou `NOFOLLOW_LINKS`, et un `abort`, une `TestAbortedException` ou un `return` sans valeur décidé par un drapeau de lien, que la négation soit écrite `!`, `== false` ou par une branche `else`. Le gate SHALL nommer dans sa documentation `@EnabledIf` et les autres formes qu'il ne lit pas.
+
+#### Scenario: Présence du lien lue par une hypothèse
+- **GIVEN** des tests qui font `assumeTrue(Files.isSymbolicLink(a))`, puis `assumeTrue(Files.exists(a, LinkOption.NOFOLLOW_LINKS))` après une création au `catch` vide
+- **WHEN** `python scripts/quality/check-test-platform-guards.py --self-test` les évalue
+- **THEN** chaque cas constate le code 1 et un message qui nomme le fichier et la ligne
+
+#### Scenario: Abandon hors du catch
+- **GIVEN** des tests qui font `if (!linked) Assumptions.abort("x");`, puis `if (!linked) throw new TestAbortedException("x");`, où `linked` est posé par le `try` de la création
+- **WHEN** le même auto-test les évalue
+- **THEN** chaque cas constate le code 1
+
+#### Scenario: Négation écrite autrement
+- **GIVEN** des tests qui font `if (linked == false) return;`, puis `if (linked) { } else { return; }`
+- **WHEN** le même auto-test les évalue
+- **THEN** chaque cas constate le code 1
+
+#### Scenario: Formes acceptées
+- **GIVEN** `assertTrue(Files.isSymbolicLink(link))`, un appel à `TestSymbolicLinks.createOrSkip` et un `if (ready == false) return;` dans une aide sans lien
+- **WHEN** le même auto-test les évalue
+- **THEN** le cas constate le code 0
+
+#### Scenario: Dépôt réel
+- **GIVEN** le dépôt au commit candidat
+- **WHEN** `python scripts/quality/check-test-platform-guards.py` est exécuté
+- **THEN** il se termine avec le code 0
+
+### Requirement: Une preuve de dossier désigne une définition unique
+Dans un dossier de capacité, le membre d'une preuve `chemin#membre` SHALL être défini sous ce nom exact dans le fichier cité. Un nom défini par plusieurs classes SHALL être écrit `Classe.membre`. `check-capability-dossiers.py` SHALL échouer sinon, en nommant le dossier, l'exigence et le membre ; une sous-chaîne, un commentaire ou un littéral SHALL NOT valoir définition.
+
+#### Scenario: Nom tronqué
+- **GIVEN** un dossier qui cite `LeaseTest.java#same`, le fichier ne définissant que `sameOwnerRenews`
+- **WHEN** `python scripts/docs/test_check_capability_dossiers.py` est exécuté
+- **THEN** le cas constate un refus qui nomme l'exigence et `same`
+
+#### Scenario: Nom présent dans un commentaire seulement
+- **GIVEN** un dossier qui cite une méthode dont le nom n'apparaît que dans un commentaire et une chaîne du fichier
+- **WHEN** le même auto-test est exécuté
+- **THEN** le cas constate un refus
+
+#### Scenario: Homonyme non qualifié
+- **GIVEN** un fichier où deux classes définissent la même méthode, citée sans classe
+- **WHEN** le même auto-test est exécuté
+- **THEN** le cas constate un refus qui nomme les deux classes
+
+#### Scenario: Homonyme qualifié
+- **GIVEN** le même fichier et la citation `Classe.méthode`
+- **WHEN** le même auto-test est exécuté, puis de nouveau après suppression de la méthode de cette classe
+- **THEN** le premier cas est accepté et le second refusé
+
+#### Scenario: Dépôt réel
+- **GIVEN** le dépôt après correction des citations
+- **WHEN** `python scripts/docs/check-capability-dossiers.py` est exécuté
+- **THEN** il se termine avec le code 0
+
 ## Documentation liée
 
 - Dossier durable (vues, traçabilité, écarts) : [controles-de-fusion](../../../docs/architecture/diagrams/capacites/controles-de-fusion.md)
