@@ -484,7 +484,34 @@
       5
     ],
     "statuts": {
-      "Ouvert": 5
+      "Ouvert": 4,
+      "Fermé avec réserve": 1
+    },
+    "fermes": 1
+  },
+  {
+    "numero": 20,
+    "titre": "Reprises de la vérification du 23/12",
+    "pourquoi": "Six défauts Faibles relevés dans le code et la documentation des PR #907 à #921 : la sortie texte de doctor qui n'échappe pas le nom d'un projet, la documentation de chaîne d'approvisionnement restée sur l'ancienne action Sonar, la reprise manuelle après le changement de glibc de l'image pgvector, des références périmées laissées par la refonte du registre d'ADR, un exemple de gabarit Light faux dans /minos:adr et un appel de règle non couvert par l'auto-test du gate des identifiants de jalon. Indépendants entre eux et du sprint 19.",
+    "sortie": "Le nom d'un projet est neutralisé dans toutes les sorties texte ; supply-chain.md décrit l'action Sonar épinglée ; un changement de collation ou de version de l'extension vector est détecté ou sa procédure est tenue ; aucune référence à un ADR archivé, aucune ancre cassée ni preuve fichier:ligne fausse ; /minos:adr cite un exemple exact pour chaque niveau ; l'auto-test rougit si main() n'appelle plus les règles de GEN-0043.",
+    "constats": [
+      "AUD-SEC-22",
+      "AUD-DEP-20",
+      "AUD-DEP-21",
+      "AUD-QUA-29",
+      "AUD-QUA-30",
+      "AUD-TST-24"
+    ],
+    "ordre_interne": [],
+    "composition": {
+      "Faible": 6
+    },
+    "charge_jours": [
+      2.25,
+      8
+    ],
+    "statuts": {
+      "Ouvert": 6
     },
     "fermes": 0
   }
