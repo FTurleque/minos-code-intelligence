@@ -8,5 +8,5 @@ Suivi local déclaré par le pilote. CI et fusion non vérifiées.
 | neutraliser-le-nom-d-un-projet-affiche | 1 | 0/7 | Prêt |
 | signaler-une-collation-ou-une-extension-perimee | 1 | 0/9 | Prêt |
 | tenir-par-auto-test-l-appel-des-regles-de-jalon | 1 | 6/6 | Intégré localement |
-| decrire-l-action-sonar-epinglee | 2 | 0/8 | Prêt |
+| decrire-l-action-sonar-epinglee | 2 | 8/8 | Intégré localement |
 | corriger-les-references-du-registre-d-adr | 3 | 0/10 | En attente |
