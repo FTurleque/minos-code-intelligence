@@ -253,6 +253,20 @@ Détail : [`testing.md`](testing.md). Les tests des autres modules ne démarrent
 
 **Portée du jeton : « Public Repo Read-only »**, vérifiée dans Docker Hub par le propriétaire du compte le 2026-10-28 (tâche 4.1 de `durcir-les-workflows-github`). L'API de Docker Hub ne permet pas de la lire : la vérification se refait à la main à chaque recréation du jeton, et se date ici. Elle borne ce que peuvent lire les deux jobs de la liste fermée ; les jobs de test ne lisent pas le jeton : ils se déconnectent avant de démarrer le conteneur de test et de lancer Maven.
 
+## Cache Maven des workflows
+
+`actions/setup-java` (`cache: maven`) range `~/.m2/repository` sous une clé exacte, l'empreinte des `pom.xml` et du wrapper, et n'accepte aucune clé de repli. Un commentaire changé dans un POM suffit donc à vider le dépôt local de tous les jobs, et Maven Central répond 429 à ceux qui téléchargent tout en même temps.
+
+**Un seul job écrit.** Une entrée de cache est immuable : le premier job qui l'enregistre en fixe le contenu. `Verify` (`pr-ci.yml`, une entrée par système) est le seul à écrire, et seulement sur `main` (`cache-read-only: ${{ github.ref != 'refs/heads/main' }}`) : son `clean verify` résout tous les plugins, alors qu'un job `package` laisserait une entrée sans `maven-clean-plugin` ni les plugins de test. Les autres workflows portent `cache-read-only: true`. Une PR n'ajoute aucune entrée au quota du dépôt (10 Go).
+
+**Repli des pull requests.** Quand la clé exacte manque (`cache-hit` à `false`), une étape `actions/cache/restore` restaure la dernière entrée de `main` par préfixe (`setup-java-<OS>-x64-maven-`) ; Maven ne télécharge que ce qui a changé. L'étape existe dans les workflows Maven déclenchés par `pull_request`. Sur `main`, un POM modifié repart d'un dépôt local vide, pour que l'entrée ne garde pas les anciennes versions.
+
+- `path` est écrit en toutes lettres (`/home/runner/.m2/repository`, `C:\Users\runneradmin\.m2\repository`) : GitHub calcule la version d'une entrée sur la chaîne du chemin, et `~/.m2/repository` ne retrouve aucune entrée de `setup-java`. Contrôle : `gh api repos/FTurleque/minos-code-intelligence/actions/caches` donne le champ `version`, égal au SHA-256 de `<chemin>|zstd-without-long|1.0` (`|windows-only` avant `|1.0` sous Windows).
+- L'étape est recopiée dans chaque workflow, pas factorisée en action locale : le workflow d'une PR vient du commit de fusion et l'arbre extrait est la tête de la PR, si bien qu'une branche en retard n'aurait pas l'action ; `check-workflow-pins.py` et Dependabot ne lisent pas non plus `.github/actions/`.
+- Après une montée de `setup-java`, vérifier dans le journal d'une PR qui modifie un POM la ligne `Cache restored from key: setup-java-…` de l'étape de repli. `Cache not found for input keys` signale un préfixe ou un chemin changé.
+
+**Portée.** GitHub cloisonne les entrées par référence : ce qu'une PR écrirait n'est lisible que par elle, jamais par `main` ni par une release. `release-windows.yml` garde la clé exacte, sans repli ; `reproducible-build.yml`, qu'il appelle, n'a de repli que sur l'événement `pull_request`.
+
 ## Jeton du dépôt et délais des jobs (AUD-DEP-12)
 
 Chaque `actions/checkout` porte `persist-credentials: false` : le jeton du dépôt ne reste pas dans `.git/config` pour les étapes suivantes. Rien ne casse **parce que le dépôt est public** : les opérations Git qui suivent un checkout (`git fetch origin main` de `pr-ci.yml`, `git fetch --tags` et `git ls-remote` de `release-windows.yml` et de `publish-windows-release.ps1`) sont anonymes, aucun workflow ne pousse, et les appels `gh` reçoivent `GH_TOKEN` par variable d'environnement. Si le dépôt devenait privé, ces opérations devraient s'authentifier explicitement, dans la seule étape qui en a besoin.

@@ -110,11 +110,23 @@ jobs:
           test "$actual" = "$EXPECTED_SHA"
 
       - name: Set up Java 21
+        id: java
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: '21'
           cache: maven
+          cache-read-only: true
+
+      # setup-java has no fallback key: a changed pom.xml means an empty Maven repository, and Maven Central answers
+      # 429. `path` is, to the letter, the one setup-java saves under: another spelling matches no entry.
+      - name: Fall back to the latest Maven cache of main (pull request)
+        if: ${{ github.event_name == 'pull_request' && steps.java.outputs.cache-hit == 'false' }}
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: /home/runner/.m2/repository
+          key: ${{ steps.java.outputs.cache-primary-key }}
+          restore-keys: setup-java-Linux-x64-maven-
 
       - name: Verify Docker Engine and Compose are available
         shell: bash
