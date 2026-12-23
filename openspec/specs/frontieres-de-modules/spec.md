@@ -766,7 +766,7 @@ La CLI et l'API Java SHALL obtenir l'inspection et l'activité Git d'un projet p
 - **THEN** `api.golden` est inchangé
 
 ### Requirement: Les résultats de requête sont des modèles de lecture publiés
-Les seules entrées `query.*` des surfaces dans les deux tables A11 SHALL être `SymbolResult`, `UsageResult` et `RelationshipResult`, rendus par le port applicatif `ProjectSymbolQuery`. Chacune SHALL porter dans la table la raison écrite de sa présence (ADR 0057, point 6). Un autre type de `com.minos.query` nommé par une surface SHALL faire échouer A11.
+Les seules entrées `query.*` des surfaces dans les deux tables A11 SHALL être `SymbolResult`, `UsageResult` et `RelationshipResult`, rendus par le port applicatif `ProjectSymbolQuery`. Chacune SHALL porter dans la table la raison écrite de sa présence (ADR 0042, point 13). Un autre type de `com.minos.query` nommé par une surface SHALL faire échouer A11.
 
 #### Scenario: Les entrées de requête du dépôt réel
 - **GIVEN** le dépôt
@@ -1602,24 +1602,6 @@ Le retrait du public de `compositionRoot()` et des accesseurs typés moteur de `
 - **WHEN** `./mvnw -B -ntp -pl minos-cli -am test "-Dtest=LocalRemoteIndexOperationsRefusalTest" "-Dsurefire.failIfNoSpecifiedTests=false"` est exécuté
 - **THEN** le test réussit : le refus intervient avant toute matérialisation, bail, enregistrement ou épingle
 
-### Requirement: La documentation courante de la façade décrit son état en vigueur
-Hors des relevés figés (`docs/project/history/`, `docs/project/audits/`, archives), `docs/` et les sources de production de `minos-application` SHALL ne présenter `MinosApplication` ni comme une racine de composition, ni comme un accès public à `compositionRoot()`, et SHALL ne recopier le statut d'aucun ADR à côté d'un lien vers lui. La ligne d'ARCH-0087 de l'index des ADR SHALL citer les trois changements que l'ADR nomme.
-
-#### Scenario: Prose en vigueur
-- **GIVEN** le dépôt après correction
-- **WHEN** `git grep -nE 'Long-lived composition root|composition root long-lived|via .MinosApplication\.compositionRoot\(\).|ARCH-0087\]\([^)]*\) \(Proposed\)' -- docs minos-application/src/main ':!docs/project/history' ':!docs/project/audits' ':!**/archive/**'` est exécuté
-- **THEN** la commande ne rend aucune ligne et se termine avec le code 1
-
-#### Scenario: Ancienne description réintroduite
-- **GIVEN** une copie de travail où le Javadoc de classe de `MinosApplication` redevient « Long-lived composition root for one MINOS home »
-- **WHEN** la même commande est exécutée
-- **THEN** elle rend cette ligne et se termine avec le code 0, ce que la revue refuse
-
-#### Scenario: Index des ADR complet pour ARCH-0087
-- **GIVEN** le dépôt après correction
-- **WHEN** `git grep -n 'retirer-la-racine-de-composition-de-la-facade' -- docs/architecture/adr/README.md` est exécuté
-- **THEN** la commande rend la ligne d'ARCH-0087 et se termine avec le code 0
-
 ### Requirement: La table de rupture de la façade ne promet aucun remplaçant absent
 Dans `docs/user/java-api.md`, chaque remplaçant donné par une table de rupture de `MinosApplication` ou de ses cas d'usage SHALL être une méthode ou un constructeur public qui rend ce service, ou SHALL être écrit « aucun remplaçant public ». `retentionService()` SHALL être documenté sans remplaçant à la demande, la rétention suivant chaque indexation et chaque import qui publie un snapshot.
 
@@ -2213,6 +2195,19 @@ A11 SHALL lister dans `FACADE_SUPERTYPES` des noms qualifiés et comparer le nom
 - **AND** des homonymes d'un sous-paquet, des sources de test et un type membre d'un autre type
 - **WHEN** le même auto-test est exécuté
 - **THEN** chaque cas est accepté
+
+### Requirement: La documentation courante ne présente pas la façade comme une racine de composition
+Hors des relevés figés (`docs/project/history/`, `docs/project/audits/`, archives), `docs/` et les sources de production de `minos-application` SHALL ne présenter `MinosApplication` ni comme une racine de composition, ni comme un accès public à `compositionRoot()`, et SHALL ne recopier le statut d'aucun ADR à côté d'un lien vers lui.
+
+#### Scenario: Prose en vigueur
+- **GIVEN** le dépôt après correction
+- **WHEN** `git grep -nE 'Long-lived composition root|composition root long-lived|via .MinosApplication\.compositionRoot\(\).|ARCH-0042\]\([^)]*\) \(Proposed\)' -- docs minos-application/src/main ':!docs/project/history' ':!docs/project/audits' ':!**/archive/**'` est exécuté
+- **THEN** la commande ne rend aucune ligne et se termine avec le code 1
+
+#### Scenario: Ancienne description réintroduite
+- **GIVEN** une copie de travail où le Javadoc de classe de `MinosApplication` redevient « Long-lived composition root for one MINOS home »
+- **WHEN** la même commande est exécutée
+- **THEN** elle rend cette ligne et se termine avec le code 0, ce que la revue refuse
 
 ## Documentation liée
 
