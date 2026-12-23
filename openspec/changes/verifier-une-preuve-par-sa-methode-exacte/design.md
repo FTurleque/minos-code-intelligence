@@ -62,8 +62,7 @@ Le gate prouve l'existence d'une définition unique, non la pertinence de la pre
 - Lecture Java comparée à une recherche indépendante de 13 048 méthodes de classe de premier niveau du dépôt : aucune manquante.
 - Copie du dépôt : intacte, code 0 ; sans `GradleMentionTest.test_a_missing_document_is_refused`, code 1 ; sans l'homonyme de
   `MavenMentionTest`, non cité, code 0.
-- `python .claude/scripts/run_gates.py --fast` est joué ici. La suite complète `run_gates.py` (plus de 10 minutes) ne l'est pas :
-  le pilote la rejoue.
+- `python .claude/scripts/run_gates.py` complet : 97 gates sur 97, après intégration des quatre changements du sprint.
 
 ## Traçabilité
 

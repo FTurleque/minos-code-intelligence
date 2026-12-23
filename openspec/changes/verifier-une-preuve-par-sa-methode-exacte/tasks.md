@@ -11,7 +11,7 @@
 ## 3. Clôture
 
 - [x] 3.1 Remplir la matrice de traçabilité du design avec les preuves obtenues ; vérifier qu'aucune ligne n'affirme une couverture sans preuve
-- [ ] 3.2 Rejouer `python .claude/scripts/run_gates.py` et `python scripts/docs/check-capability-dossiers.py` ; vérifier qu'ils passent. Fait ici : `run_gates.py --fast` et le gate, verts ; ouvert : la suite complète (plus de 10 minutes), rejouée par le pilote
+- [x] 3.2 Rejouer `python .claude/scripts/run_gates.py` et `python scripts/docs/check-capability-dossiers.py` ; vérifier qu'ils passent. `run_gates.py` complet rejoué après intégration, vert
 - [x] 3.3 Valider les spécifications ; vérifier par `openspec validate --all --strict`
 - [x] 3.4 Lister les documents à mettre à jour avant archivage (`SUIVI.md` de l'audit, dossier de capacité) ; vérifier que chacun est fait ou nommé comme reste. Fait : `docs/developer/openspec-detailed-uml.md`, cinq dossiers de capacité. Reste au pilote : `SUIVI.md` de l'audit et du sprint, ligne de l'exigence nouvelle au dossier `controles-de-fusion` (à l'archivage)
 
