@@ -126,7 +126,7 @@ class ProjectPathMappingServiceTest {
 
         assertEquals(List.of(new ProjectMount("app", "D:/src/app")), added.mounts());
         assertEquals(List.of(added), store.saved);
-        assertEquals(EMPTY, service(new RecordingMappings(added)).removeMount("app"));
+        assertEquals(EMPTY, service(new RecordingMappings(added)).removeMount("app").table());
     }
 
     @Test
@@ -237,16 +237,38 @@ class ProjectPathMappingServiceTest {
     }
 
     @Test
-    void projectsUnderAMountAreNamed() throws Exception {
-        RecordingMappings store = new RecordingMappings(EMPTY);
+    void removingAMountNamesTheProjectsUnderIt() throws Exception {
+        ProjectPathMapping table = EMPTY.withMount("app", "D:/src/app").withMount("lib", "D:/src/lib");
+        RecordingMappings store = new RecordingMappings(table);
         store.roots.addAll(List.of(
                 new RegisteredRoot("App", Optional.of("app")),
                 new RegisteredRoot("App core", Optional.of("app/core")),
                 new RegisteredRoot("Apple", Optional.of("apple")),
                 new RegisteredRoot("Isolated", Optional.empty())));
 
-        assertEquals(List.of("App", "App core"), service(store).projectsUnder("app"));
-        assertEquals(List.of(), service(store).projectsUnder("lib"));
+        ProjectPathMappingService.Removal app = service(store).removeMount("app");
+        ProjectPathMappingService.Removal lib = service(store).removeMount("lib");
+
+        assertEquals(Optional.of(List.of("App", "App core")), app.projects());
+        assertEquals(table.withoutMount("app"), app.table());
+        assertEquals(Optional.of(List.of()), lib.projects());
+        assertEquals(table.withoutMount("lib"), lib.table());
+    }
+
+    @Test
+    void aRemovalStandsWhenTheProjectsCannotBeListed() throws Exception {
+        for (Exception failure : List.of(new IOException("unreadable"), new IllegalStateException("unreadable"))) {
+            RecordingMappings store = new RecordingMappings(EMPTY.withMount("app", "D:/src/app"));
+            ProjectPathMappingService service = new ProjectPathMappingService(store, mapping -> {
+                if (failure instanceof IOException io) throw io;
+                throw (RuntimeException) failure;
+            });
+
+            ProjectPathMappingService.Removal removal = service.removeMount("app");
+
+            assertEquals(Optional.empty(), removal.projects());
+            assertEquals(List.of(EMPTY), store.saved);
+        }
     }
 
     @Test
@@ -272,12 +294,12 @@ class ProjectPathMappingServiceTest {
         store.roots.add(new RegisteredRoot("A", Optional.of("a")));
 
         assertEquals(List.of(new RegisteredRoot("A", Optional.of("a"))),
-                ProjectPathMappingService.registeredRootsOf(home, store).list());
+                ProjectPathMappingService.registeredRootsOf(home, store).list(MAPPING));
     }
 
     @Test
     void refusesMissingArguments() {
-        assertThrows(NullPointerException.class, () -> new ProjectPathMappingService(null, List::of));
+        assertThrows(NullPointerException.class, () -> new ProjectPathMappingService(null, mapping -> List.of()));
         RecordingMappings store = new RecordingMappings(null);
         assertThrows(NullPointerException.class, () -> new ProjectPathMappingService(store, null));
         ProjectPathMappingService service = service(store);
@@ -326,7 +348,7 @@ class ProjectPathMappingServiceTest {
         }
 
         @Override
-        public List<RegisteredRoot> registeredRoots() throws IOException {
+        public List<RegisteredRoot> registeredRoots(ProjectPathMapping mapping) throws IOException {
             if (unreadable) throw new IOException("1 registry entry is unreadable");
             return List.copyOf(roots);
         }

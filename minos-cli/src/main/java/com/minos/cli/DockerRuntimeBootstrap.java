@@ -129,18 +129,14 @@ public final class DockerRuntimeBootstrap {
 
     private static int remove(Path home, String[] arguments, Appendable output, Appendable error) throws IOException {
         if (arguments.length != 1) return usage(error);
-        ProjectPathMappingService service = ProjectPathMappingService.forHome(home);
         String name = arguments[0];
-        service.removeMount(name);
+        ProjectPathMappingService.Removal removal = ProjectPathMappingService.forHome(home).removeMount(name);
         output.append("MINOS Docker project mount removed: ").append(name).append('\n');
-        List<String> projects;
-        try {
-            projects = service.projectsUnder(name);
-        } catch (IOException ignored) {
-            // The registry is only named in the report: the mount is already removed.
-            projects = List.of();
+        if (removal.projects().isPresent()) {
+            reportStillRegistered(removal.projects().orElseThrow(), output);
+        } else {
+            output.append("The projects still registered under this mount could not be listed.\n");
         }
-        reportStillRegistered(projects, output);
         return CliExitCodes.SUCCESS;
     }
 

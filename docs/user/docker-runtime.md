@@ -82,7 +82,7 @@ Sont refusés aussi : un dossier égal à un dossier déjà exposé, qui le cont
 .\prod-mcp-release.ps1 -Action RemoveProject -Name mon-projet
 ```
 
-Le montage est retiré et `minos-mcp` est recréé. Les projets inscrits sous ce montage **restent inscrits avec leur index** et `project list` les signale `rootAvailable: false`. Exposer de nouveau le même dossier sous le même nom les rend disponibles. Un nom inconnu est refusé sans rien changer.
+Le montage est retiré et `minos-mcp` est recréé. Les projets inscrits sous ce montage **restent inscrits avec leur index** et `project list` les signale `rootAvailable: false`. L'action les nomme ; si leur liste ne peut pas être établie (inscription illisible, ou projets stockés dans PostgreSQL), une ligne le dit et le retrait reste acquis. Exposer de nouveau le même dossier sous le même nom les rend disponibles. Un nom inconnu est refusé sans rien changer.
 
 ### Voir les projets exposés
 

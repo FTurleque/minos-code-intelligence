@@ -4,13 +4,16 @@ import com.minos.cli.support.CliExitCodes;
 import com.minos.domain.registry.ProjectMount;
 import com.minos.domain.registry.ProjectPathMapping;
 import com.minos.storage.home.ProjectPathMappingStore;
+import com.minos.storage.local.registry.LocalProjectRegistry;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -217,13 +220,84 @@ class DockerRuntimeBootstrapTest {
     }
 
     @Test
+    void removingAMountNamesTheProjectsStillRegisteredUnderIt(@TempDir Path temp) throws Exception {
+        Path home = homeWithMounts(temp, "app", "lib", "old");
+        register(home, temp.resolve("app"), "App\u001b[31m");
+        register(home, temp.resolve("app").resolve("core"), "App core");
+        register(home, temp.resolve("lib"), "Lib");
+        register(home, temp.resolve("old"), "Old");
+        // A project whose mount is already gone does not prevent the others from being named.
+        bootstrap(home, new StringBuilder(), new StringBuilder(), "remove-project-mount", "old");
+        StringBuilder output = new StringBuilder();
+        StringBuilder error = new StringBuilder();
+
+        assertEquals(CliExitCodes.SUCCESS, bootstrap(home, output, error, "remove-project-mount", "app"));
+
+        String prefix = "Project still registered with its index, reported rootAvailable: false: ";
+        List<String> lines = output.toString().lines().toList();
+        assertEquals("MINOS Docker project mount removed: app", lines.getFirst());
+        assertEquals(List.of(prefix + "App core", prefix + "App_[31m"),
+                lines.stream().skip(1).sorted().toList());
+        assertEquals("", error.toString());
+    }
+
+    @Test
+    void anUnreadableRegistryIsReportedWithoutAPathAndTheMountStaysRemoved(@TempDir Path temp) throws Exception {
+        Path home = homeWithMounts(temp, "app");
+        register(home, temp.resolve("app"), "App");
+        Files.writeString(home.resolve("registry/projects/" + UUID.randomUUID() + ".properties"),
+                "id=not-a-uuid\n");
+
+        assertRemovedWithoutListing(home);
+    }
+
+    @Test
+    void projectsStoredInPostgresqlAreReportedAsNotListed(@TempDir Path temp) throws Exception {
+        Path home = homeWithMounts(temp, "app");
+        Files.writeString(Files.createDirectories(home.resolve("config")).resolve("minos.properties"),
+                "minos.storage.backend=postgresql\n");
+
+        assertRemovedWithoutListing(home);
+    }
+
+    private static void assertRemovedWithoutListing(Path home) throws Exception {
+        StringBuilder output = new StringBuilder();
+        StringBuilder error = new StringBuilder();
+
+        assertEquals(CliExitCodes.SUCCESS, bootstrap(home, output, error, "remove-project-mount", "app"));
+
+        assertEquals("MINOS Docker project mount removed: app\n"
+                + "The projects still registered under this mount could not be listed.\n", output.toString());
+        assertEquals("", error.toString());
+        assertTrue(new ProjectPathMappingStore(home).loadOptional().orElseThrow().mounts().isEmpty());
+    }
+
+    /** A home whose saved mount table exposes one existing folder of {@code temp} per name. */
+    private static Path homeWithMounts(Path temp, String... names) throws IOException {
+        Path home = Files.createDirectories(temp.resolve("home"));
+        List<ProjectMount> mounts = new ArrayList<>();
+        for (String name : names) {
+            mounts.add(new ProjectMount(name, Files.createDirectories(temp.resolve(name)).toRealPath().toString()));
+        }
+        new ProjectPathMappingStore(home).save(ProjectPathMapping.mounted("/workspace/projects", mounts));
+        return home;
+    }
+
+    private static void register(Path home, Path project, String name) throws IOException {
+        ProjectPathMapping table = new ProjectPathMappingStore(home).loadOptional().orElseThrow();
+        new LocalProjectRegistry(
+                home.resolve("registry"), table, ProjectPathMapping.RuntimeLocation.NATIVE)
+                .registerProject(Files.createDirectories(project).toRealPath(), name);
+    }
+
+    @Test
     void migrationReplacesTheSingleRootByOneMountPerProject(@TempDir Path temp) throws Exception {
         Path home = Files.createDirectories(temp.resolve("home"));
         Path root = Files.createDirectories(temp.resolve("root")).toRealPath();
         ProjectPathMapping single = ProjectPathMapping.singleRoot(root.toString(), "/workspace/projects");
         new ProjectPathMappingStore(home).save(single);
-        com.minos.storage.local.registry.LocalProjectRegistry registry = new com.minos.storage.local.registry
-                .LocalProjectRegistry(home.resolve("registry"), single, ProjectPathMapping.RuntimeLocation.NATIVE);
+        LocalProjectRegistry registry = new LocalProjectRegistry(
+                home.resolve("registry"), single, ProjectPathMapping.RuntimeLocation.NATIVE);
         registry.registerProject(Files.createDirectories(root.resolve("a")), "A");
         registry.registerProject(Files.createDirectories(root.resolve("team").resolve("b")), "Team B");
         registry.registerProject(root, "Whole root");
