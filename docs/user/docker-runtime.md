@@ -141,7 +141,7 @@ Apache Maven         3.9.16
 
 Les toolchains nécessaires sont JDK 21, **Apache Maven 3.9.16**, Coursier, Node/npm, Python/pip, .NET SDK 10, Go et Rust/cargo/rustc/rust-analyzer.
 
-L'image d'administration les embarque parce que le service `minos-provider-probe` les sonde (versions de `java`, `javac`, `mvn`, `scip-java`, des indexeurs et des toolchains) et que `tools list` et `tools verify` inventorient les providers. Aucun de ces outils n'indexe dans un conteneur : `index` est refusé dans `minos-admin` avant tout processus fils. Le lanceur `scip-java` de l'image n'est donc lancé que pour afficher sa version ; son graphe transitif reste hors de tout verrou du dépôt (R-13).
+L'image d'administration les embarque parce que le service `minos-provider-probe` les sonde (versions de `java`, `javac`, `mvn`, `scip-java`, des indexeurs et des toolchains) et que `tools list` et `tools verify` inventorient les providers. Aucun de ces outils n'indexe dans un conteneur : `index` est refusé dans `minos-admin` avant tout processus fils. Le lanceur `scip-java` de l'image n'est donc lancé que pour afficher sa version ; son graphe transitif reste hors de tout verrou du dépôt, mais ses jars sont comparés à une empreinte SHA-256 à la construction (R-13).
 
 Le bundle provider est initialisé dans le volume Docker nommé :
 
@@ -166,6 +166,7 @@ La construction provider-complete applique désormais les invariants suivants :
 - Maven 3.9.16 vérifié par le SHA-256 possédé par le dépôt (`MAVEN_ZIP_SHA256` de `docker/Dockerfile.mcp.release`), distinct du checksum du Maven Wrapper du dépôt (`.mvn/wrapper/maven-wrapper.properties`), qui porte sa propre version de Maven ;
 - Node vérifié par une empreinte SHA-256 épinglée dans `embedded-tools.json` (la description unique des outils, voir `docs/developer/quality-gates.md`) ;
 - launcher Coursier, `scip-clang` et `rust-analyzer` vérifiés par SHA-256 attendu ;
+- jars de `scip-java` résolus par Coursier depuis Maven Central, ou depuis sa copie hébergée par Google si Maven Central refuse, et comparés à une empreinte SHA-256 du dépôt avant toute exécution ;
 - `scip-typescript` et `scip-python` installés avec les lockfiles npm v3 du dépôt et `npm ci --ignore-scripts` ;
 - `scip-dotnet` téléchargé comme `.nupkg` 0.2.14 exact, vérifié par SHA-256, puis installé avec une configuration NuGet contenant `<clear/>` et uniquement la source locale vérifiée ;
 - `scip-go` installé à la version exacte via `proxy.golang.org` avec `sum.golang.org`, les bypass `GONOSUMDB`, `GOPRIVATE` et `GONOPROXY` étant vidés ;
@@ -181,7 +182,7 @@ org.scip-code:scip-java:0.13.2
 
 Le launcher standalone construit via Coursier retourne actuellement `scip-java version 0.0.0-SNAPSHOT`; cette chaîne n'est pas la provenance de l'artefact. L'inventaire conserve séparément la coordonnée/version attendue et le checksum du binaire réellement exécuté.
 
-La coordonnée et le launcher Coursier sont épinglés, mais le graphe transitif Maven résolu par Coursier n'est pas encore matérialisé par un lockfile repository-owned. **MINOS ne présente donc pas cette étape comme bit-for-bit reproducible.** Cette limitation est explicitement suivie dans le registre des risques ; elle n'affecte pas la query plane persistante, qui reste offline et n'installe aucun provider à l'exécution.
+La coordonnée et le launcher Coursier sont épinglés, et l'ensemble des jars résolus est comparé à une empreinte SHA-256 du dépôt. Le graphe transitif Maven n'est pas matérialisé par un lockfile repository-owned, et deux constructions du launcher à partir des mêmes jars diffèrent octet par octet. **MINOS ne présente donc pas cette étape comme bit-for-bit reproducible.** Cette limitation est explicitement suivie dans le registre des risques ; elle n'affecte pas la query plane persistante, qui reste offline et n'installe aucun provider à l'exécution.
 
 JNA et le shim `javac` temporaire de scip-java ont besoin d'un emplacement exécutable. Le `/tmp` général reste `noexec`; les plans provider positionnent :
 
