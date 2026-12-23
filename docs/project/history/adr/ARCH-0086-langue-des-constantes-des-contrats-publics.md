@@ -7,6 +7,12 @@ rules: false
 
 # Écrire en anglais les constantes nouvelles des contrats publics et figer les valeurs françaises de la v1
 
+> **Archivé le 2026-12-23** : Superseded by [ARCH-0016](../../../architecture/adr/ARCH-0016-stable-cli-contract.md) (points 10 à 13), qui consolide la décision sans en changer le sens. Ce document est conservé pour l'historique ; il n'est plus lu par Archgate.
+
+- **Statut** : Superseded
+- **Date** : 2026-11-17
+- **Remplacé par** : [ARCH-0016](../../../architecture/adr/ARCH-0016-stable-cli-contract.md), points 10 à 13
+
 ## Context
 
 Un contrat public publie des constantes : des valeurs d'énumération et des codes d'erreur que les clients comparent mot pour mot. Trois surfaces versionnées publient les mêmes énumérations de `minos-application` sous leur nom Java : l'API HTTP `/api/v1/` de l'explorateur (`minos-explorer`), l'API Java `com.minos.api.SemanticExplorationApi` et la sortie JSON de `minos semantic projection`.
@@ -96,6 +102,6 @@ La règle pour les constantes nouvelles se change par un ADR, mais une constante
 ## References
 
 - Changement OpenSpec : `trancher-la-langue-du-contrat-de-l-explorateur` (décisions D1 à D4).
-- Guide : [`semantic-explorer.md`](../../developer/semantic-explorer.md) ; vue : [`exploration-semantique.md`](../diagrams/capacites/exploration-semantique.md).
-- Mise en œuvre : [fiche ARCH-0086](../../project/history/adr/mise-en-oeuvre/ARCH-0086.md).
-- Décisions liées : [ARCH-0082](ARCH-0082-surface-http-locale-optionnelle-de-consultation.md) (surface HTTP d'exploration), [ARCH-0018](ARCH-0018-versioned-public-java-api.md) (API Java).
+- Guide : [`semantic-explorer.md`](../../../developer/semantic-explorer.md) ; vue : [`exploration-semantique.md`](../../../architecture/diagrams/capacites/exploration-semantique.md).
+- Mise en œuvre : [fiche ARCH-0086](mise-en-oeuvre/ARCH-0086.md).
+- Décisions liées : [ARCH-0082](../../../architecture/adr/ARCH-0082-surface-http-locale-optionnelle-de-consultation.md) (surface HTTP d'exploration), [ARCH-0018](ARCH-0018-versioned-public-java-api.md) (API Java).

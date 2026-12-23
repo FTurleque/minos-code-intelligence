@@ -50,7 +50,7 @@ sequenceDiagram
 
 Points à retenir : l'empreinte est prise **avant** la découverte (MINOS-AUD-D06) ; la promotion du snapshot est
 atomique (ADR-0006) ; la baseline d'empreinte n'est promue que si l'espace de travail n'a pas changé pendant le run
-(ADR-0014).
+(ADR-0064).
 
 ## 2. Interroger un symbole
 

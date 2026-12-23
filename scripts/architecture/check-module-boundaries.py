@@ -148,7 +148,7 @@ def check_no_hidden_internal_dependencies(module: str, root: ET.Element, group_i
 
 
 def check_application_test_jar_scope(module: str, root: ET.Element, group_id: str | None = None) -> None:
-    """A2 / AUD-ARC-02, ADR 0087 section 2 — the test-jar of minos-application (MinosApplicationTestAccess, the test
+    """A2 / AUD-ARC-02, ADR 0042 points 19 to 21 — the test-jar of minos-application (MinosApplicationTestAccess, the test
     access to the package-private ports of MinosApplication) is declared in test scope only. Reads <type>, which
     minos_dependencies does not: its merged scopes are those of the edges, unchanged."""
     group_id = group_id or repository_group_id()
@@ -160,14 +160,14 @@ def check_application_test_jar_scope(module: str, root: ET.Element, group_id: st
         scope = (dependency.findtext("m:scope", default="", namespaces=NS) or "compile").strip()
         if scope != "test":
             fail(f"{module}: the test-jar of {APPLICATION_MODULE} is declared in scope {scope}; it carries the test "
-                 "access to the ports of MinosApplication and is allowed in test scope only (ADR 0087)")
+                 "access to the ports of MinosApplication and is allowed in test scope only (ADR 0042)")
 
 
 APPLICATION_TEST_ACCESS = "MinosApplicationTestAccess"
 
 
 def check_application_test_jar_content(module: str, root: ET.Element, group_id: str | None = None) -> None:
-    """A2 / AUD-SEC-12, ADR 0087 section 2 — the POM of minos-application declares one execution of the test-jar goal
+    """A2 / AUD-SEC-12, ADR 0042 points 19 to 21 — the POM of minos-application declares one execution of the test-jar goal
     of maven-jar-plugin (build, plugin management and profiles read), whose <includes> holds exactly the class file of
     MinosApplicationTestAccess, with no <excludes>: the test-jar read by the tests of the other modules publishes that
     class alone. The packaging IT ApplicationTestAccessPackagingIT checks the jar actually built."""
@@ -186,7 +186,7 @@ def check_application_test_jar_content(module: str, root: ET.Element, group_id: 
                 executions.append((plugin, execution))
     if len(executions) != 1:
         fail(f"{pom}: {len(executions)} executions of the test-jar goal of maven-jar-plugin; exactly one is allowed, "
-             f"including {expected} only (ADR 0087)")
+             f"including {expected} only (ADR 0042)")
     plugin, execution = executions[0]
     includes_element = execution.find("m:configuration/m:includes", NS)
     if includes_element is None:
@@ -195,12 +195,12 @@ def check_application_test_jar_content(module: str, root: ET.Element, group_id: 
                 if includes_element is not None else [])
     if includes != [expected]:
         found = ", ".join(includes) if includes_element is not None else "no <includes>"
-        fail(f"{pom}: the test-jar includes {found or 'an empty <includes>'}; it publishes {expected} only (ADR 0087)")
+        fail(f"{pom}: the test-jar includes {found or 'an empty <includes>'}; it publishes {expected} only (ADR 0042)")
     excludes = [(exclude.text or "").strip() for configuration in (execution, plugin)
                 for exclude in configuration.findall("m:configuration/m:excludes/m:exclude", NS)]
     if excludes:
         fail(f"{pom}: the test-jar declares <excludes> ({', '.join(excludes)}); it includes {expected} only "
-             "(ADR 0087)")
+             "(ADR 0042)")
 
 
 def test_only_dependency_violations(module: str, dependencies: dict[str, str]) -> list[str]:

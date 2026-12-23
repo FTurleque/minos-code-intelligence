@@ -19,7 +19,7 @@ the traceability table and the gaps of the capability `openspec/specs/<capabilit
    `path#member`); every cited path that looks like a repository path must exist.
 7. Every relative Markdown link of a dossier resolves to an existing file.
 8. The dossier directory exists with its README.md index (a missing target fails, it never passes by
-   default, GEN-0043), and a cited proof path holds no `..` segment.
+   default, docs/developer/milestone-artifacts.md), and a cited proof path holds no `..` segment.
 9. A proof cited as `path#member` names a member that appears in that file.
 
 What this gate does not prove: that a proof actually tests the requirement, that a diagram is

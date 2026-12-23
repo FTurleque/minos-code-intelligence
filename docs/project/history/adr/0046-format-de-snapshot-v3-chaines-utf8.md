@@ -11,7 +11,7 @@ rules: false
 
 Status: Accepted (2026-09-29) — mis en œuvre ; mesures, preuves et journal dans [`ARCHI-SUIVI.md`](../../audits/archive/2026-09/ARCHI-SUIVI.md) (lot 3, A6, § A6.10 et § A6.11).
 
-Complète l'audit [`AUDIT-2026-09.md`](../../audits/archive/2026-09/AUDIT-2026-09.md) (constat A6) et l'[ADR 0023](0023-decomposed-local-snapshot-persistence.md) (persistance locale décomposée, codecs versionnés, pointeur actif). Ne change ni l'[ADR 0024](../../../architecture/adr/DATA-0024-active-snapshot-query-view-and-rebuildable-indexes.md) (vue de requête et cache) ni le plafond de 256 Mio.
+Complète l'audit [`AUDIT-2026-09.md`](../../audits/archive/2026-09/AUDIT-2026-09.md) (constat A6) et l'[ADR 0023](0023-decomposed-local-snapshot-persistence.md) (persistance locale décomposée, codecs versionnés, pointeur actif). Ne change ni l'[ADR 0024](DATA-0024-active-snapshot-query-view-and-rebuildable-indexes.md) (vue de requête et cache) ni le plafond de 256 Mio.
 
 Prolongé par l'[ADR 0047](0047-snapshot-pagine-ou-mappe-et-table-de-chaines.md), qui s'appuie sur ce format V3 (dédoublonnage et table de chaînes du snapshot en mémoire).
 

@@ -5,7 +5,7 @@ Date : 2026-10-05. **Décisions acceptées.** L'avancement de chaque tâche est 
 ## Reprendre le chantier
 
 1. Partir de la tête à jour de `main`, seule branche d'intégration. Ouvrir une branche d'implémentation distincte.
-2. Lire les ADR [0055](../../history/adr/0055-unifier-les-adaptateurs-de-stockage.md), [0056](../../../architecture/adr/ARCH-0056-ports-de-lecture-des-snapshots.md), [0057](../../../architecture/adr/ARCH-0057-finaliser-les-frontieres-hexagonales.md), puis [TASKS.md](TASKS.md).
+2. Lire les ADR [0055](../../history/adr/0055-unifier-les-adaptateurs-de-stockage.md), [0056](../../../architecture/adr/ARCH-0056-ports-de-lecture-des-snapshots.md), [0057](../../history/adr/ARCH-0057-finaliser-les-frontieres-hexagonales.md), puis [TASKS.md](TASKS.md).
 3. Livrées : **SH-02 à SH-07**. Ouvertes : **SH-01, SH-11, SH-12**, et ce qui reste de **SH-08, SH-09, SH-10**.
 4. Traiter les tâches ouvertes selon leurs dépendances. SH-11 accompagne chaque PR ; ce n'est pas une permission de différer les tests à la fin.
 5. Utiliser [START-WITH-CLAUDE.md](START-WITH-CLAUDE.md). Les issues GitHub servent au suivi quotidien ; ce dossier porte le plan versionné. Synchroniser leurs états dans chaque PR.
@@ -22,7 +22,7 @@ L'analyse de conversation portait sur `main@730b760`. L'inspection de préparati
 | Un package par module | ADR 0044 et checker en place | Maintenir pendant la fusion |
 | Stockage local/PostgreSQL | Deux modules, codec local utilisé par PostgreSQL | SH-02/03 |
 | Workflow d'indexation en CLI | Résolu le 2026-10-21 : cas d'usage `ProjectIndexingUseCase` (minos-application), la CLI délègue | SH-05 |
-| Ollama dans application | Résolu le 2026-11-19 : construit par `minos-bootstrap` seul ; l'adaptateur reste dans `minos-application`, sous garde ([ARCH-0087](../../../architecture/adr/ARCH-0087-adaptateurs-embarques-et-facade-reduite.md)) | SH-07 |
+| Ollama dans application | Résolu le 2026-11-19 : construit par `minos-bootstrap` seul ; l'adaptateur reste dans `minos-application`, sous garde ([ARCH-0087](../../history/adr/ARCH-0087-adaptateurs-embarques-et-facade-reduite.md)) | SH-07 |
 | I/O dans engine | Mécanismes concrets, protections existantes | SH-08, relié à A5 |
 | Chargement SPI contextuel | Résidu signalé ADR 0042 / ARCHI-SUIVI | SH-10, relié à A8 |
 

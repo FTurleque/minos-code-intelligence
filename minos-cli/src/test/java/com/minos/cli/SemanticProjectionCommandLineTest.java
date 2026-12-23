@@ -211,7 +211,7 @@ class SemanticProjectionCommandLineTest {
     }
 
     /**
-     * The projection state the command serializes is frozen for contract version 1 (ARCH-0086): the four French values
+     * The projection state the command serializes is frozen for contract version 1 (ARCH-0016): the four French values
      * stay, in this order; a renamed value fails here once the repository is recompiled.
      */
     @Test

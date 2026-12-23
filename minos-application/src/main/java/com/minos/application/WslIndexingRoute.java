@@ -6,7 +6,7 @@ import java.util.Optional;
 
 /**
  * Port of the Windows route that runs scip-java in a WSL2 distribution, under the Linux sandbox, and hands back a
- * verified artifact (ADR SEC-0079).
+ * verified artifact (ADR SEC-0074).
  *
  * <p>The route is not a second orchestration: the single indexing use case
  * ({@code com.minos.application.indexing.ProjectIndexingUseCase}) keeps preparation, lease, promotion and retention,

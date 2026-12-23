@@ -178,7 +178,7 @@ def check_remote_indexing_wiring() -> None:
     require_facts("ProjectIndexingUseCase.java", autonomous, "executorDecorator", "UnaryOperator<IndexerExecutor>")
     require_facts("RemoteIndexingUseCase.java", remote_use_case,
                   "RemoteIndexingRuntime", "force", "verified artifact evidence")
-    # ADR 0087: the facade builds the remote use case, the materializer then the runtime of the composition root.
+    # ADR 0042: the facade builds the remote use case, the materializer then the runtime of the composition root.
     facade = read("minos-application/src/main/java/com/minos/application/MinosApplication.java")
     require_facts("MinosApplication.java", facade,
                   "compositionRoot.remoteRepositoryMaterializer(", "compositionRoot.remoteIndexingRuntime(")

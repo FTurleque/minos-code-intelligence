@@ -139,7 +139,7 @@ En contrepartie, les gates issus de `mnd`/`mne`/`post-mne`/`post-228` (`check-mn
 
 ## 7. G3 — inventaire des scripts et workflows de jalon
 
-Politique : [ADR 0043](../../../../architecture/adr/GEN-0043-retrait-des-artefacts-de-jalon.md). Inventaire exhaustif des 101 fichiers sous `scripts/m0`…`scripts/m29`, `scripts/remediation`, plus `scripts/intellij/check-m21-parity.py`, établi par un agent de recherche dédié puis revérifié par des lectures directes (`check-post-mne.py`, `check-polyglot.py`, `check-provider.py`, `check-m28.py`, `run-runtime-e2e.py`, `run-hosted-e2e.py`) avant classification. Trois états, définis par l'ADR 0043 : **permanent**, **gelé par assertion**, **archivé**.
+Politique : [ADR 0043](../../../history/adr/GEN-0043-retrait-des-artefacts-de-jalon.md). Inventaire exhaustif des 101 fichiers sous `scripts/m0`…`scripts/m29`, `scripts/remediation`, plus `scripts/intellij/check-m21-parity.py`, établi par un agent de recherche dédié puis revérifié par des lectures directes (`check-post-mne.py`, `check-polyglot.py`, `check-provider.py`, `check-m28.py`, `run-runtime-e2e.py`, `run-hosted-e2e.py`) avant classification. Trois états, définis par l'ADR 0043 : **permanent**, **gelé par assertion**, **archivé**.
 
 ### 7.1 Mécanisme clé : exécution indirecte
 

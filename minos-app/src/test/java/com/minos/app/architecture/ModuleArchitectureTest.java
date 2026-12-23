@@ -37,7 +37,7 @@ import org.junit.jupiter.api.Test;
  * <p>The module policy itself is decided by ADR 0022, ADR 0042 (A2 roles) and ADR 0044 (one package, one
  * module), and enforced at POM and source level by {@code scripts/architecture/check-module-boundaries.py}.
  * Maven only checks declared edges; it does not see a class that uses a module it reaches transitively, and the
- * source check does not see compiled classes. These tests check the same decisions on the bytecode. ADR 0057
+ * source check does not see compiled classes. These tests check the same decisions on the bytecode. ADR 0042
  * (point 7) names ArchUnit as an accepted way to complete the existing guards.
  *
  * <p>Every rule runs on an import that is first proven complete: each module's output directory must exist and
@@ -48,7 +48,7 @@ class ModuleArchitectureTest {
 
     /**
      * The module boundary policy, read from its single source scripts/architecture/module-boundaries.json (AUD-ARC-04,
-     * ADR 0058), the file check-module-boundaries.py reads too: no table of this test repeats it.
+     * ADR 0068), the file check-module-boundaries.py reads too: no table of this test repeats it.
      */
     private static final ModuleBoundaryPolicy POLICY = ModuleBoundaryPolicy.load(Path.of(""));
 
@@ -74,7 +74,7 @@ class ModuleArchitectureTest {
     private static final Set<String> CONTRACT_MODULES = POLICY.family("contract");
 
     /**
-     * A11 on the bytecode (AUD-ARC-01, ADR 0058 § 3): per surface and per contract module, the top-level minos-engine
+     * A11 on the bytecode (AUD-ARC-01, ADR 0068 § 6.3): per surface and per contract module, the top-level minos-engine
      * types its compiled classes depend on, with the number of its top-level classes that depend on each, read from
      * engineTypesUsedBySurfaceBytecode of the policy. The source view of the same debt is engineTypesNamedBySurface of
      * the same file; the bytecode also sees the calls chained on an engine result, which name no type, and misses a type
@@ -294,7 +294,7 @@ class ModuleArchitectureTest {
     }
 
     /**
-     * ADR 0058: a module's classes only use classes of the modules it declares. The table bounds the edges declared
+     * ADR 0068: a module's classes only use classes of the modules it declares. The table bounds the edges declared
      * in the POMs; without this rule Maven would also let a class use a module reached transitively (for example an
      * adapter calling {@code com.minos.domain.Preconditions} through minos-engine). Every module is evaluated before
      * the test fails, so the report lists all undeclared module uses at once.
@@ -323,7 +323,7 @@ class ModuleArchitectureTest {
     }
 
     /**
-     * AUD-ARC-14, ADR 0087: only the facade reads its ports. No production class other than MinosApplication (and its
+     * AUD-ARC-14, ADR 0042: only the facade reads its ports. No production class other than MinosApplication (and its
      * nested classes) calls a non-public method of MinosApplication whose return type involves a class of the engine
      * module or MinosApplicationComposer; the collaborators of the local operations are assembled by the facade. The
      * engine module is read from the policy: the core module that depends on another core module.
@@ -362,7 +362,7 @@ class ModuleArchitectureTest {
             }
         }
         assertTrue(violations.isEmpty(), "only MinosApplication reads its ports; assemble the collaborators in the "
-                + "facade (ADR 0087): " + String.join("; ", violations));
+                + "facade (ADR 0042): " + String.join("; ", violations));
     }
 
     /**
@@ -387,7 +387,7 @@ class ModuleArchitectureTest {
             }
         }
         List<String> problems = ratchetProblems(ENGINE_TYPES_USED_BY_SURFACE_BYTECODE, observed);
-        assertTrue(problems.isEmpty(), "A11 bytecode ratchet (ADR 0058 section 3: a surface reaches the engine through "
+        assertTrue(problems.isEmpty(), "A11 bytecode ratchet (ADR 0068 section 6.3: a surface reaches the engine through "
                 + "application ports; ENGINE_TYPES_USED_BY_SURFACE_BYTECODE only shrinks): " + String.join("; ", problems));
     }
 

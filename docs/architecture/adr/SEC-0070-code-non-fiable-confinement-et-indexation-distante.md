@@ -35,7 +35,6 @@ Pour l'indexation distante de code non fiable, deux options ont été étudiées
 | Quota d'écriture `OS_ENFORCED` sur les octets et les entrées | supervisé par MINOS sur les deux OS | atteint sur un hôte Linux provisionné ; hors d'atteinte sous Windows | non atteint, et déclaré comme tel | ADR-0041, § 2.1 et § 3 |
 | Revendication exacte sur tous les OS | exacte, mais refus sans diagnostic | conditionnelle : Linux provisionné seulement | exacte partout, refus diagnosticable | ADR-0041, § 6 |
 | Prérequis de l'opérateur | aucun pour ce quota | exécution root à l'installation, volume XFS ou ext4 avec quota de projet | aucun | ADR-0041, § 4 et § 5 |
-| Coût estimé | sans objet | 9 à 11 jours-personne | 4 à 5 jours-personne | ADR-0041, § 4 et § 5 |
 
 L'option (a) est écartée parce qu'elle ne rend pas la revendication vraie sous Windows, ajoute un prérequis root et lie MINOS au système de fichiers de l'opérateur. Un besoin confirmé d'indexation distante inverserait le choix pour Linux ; aucune demande n'était documentée à la date de l'étude.
 
@@ -128,7 +127,7 @@ Cette supervision est une décision, pas un état transitoire en attente d'une p
 - Le transport distant n'est pas supprimé. Il est fermé par décision, et ses tests prouvent le contrat qu'un futur backend devra honorer.
 - Rouvrir l'indexation distante de code non fiable exige un ADR qui remplace celui-ci, fondé sur un besoin confirmé.
 
-Périmètre : `minos-runtime-local` (exécution et confinement), `minos-engine` et `minos-integration-git` (sources et artefacts distants), `minos-application` et `minos-cli` (refus et diagnostic). Hors périmètre : GitHub ou GitLab Enterprise, SSH, sous-modules, LFS externe, ordonnanceur, workers non fiables et multi-tenant ; le transport entre Windows et une distribution WSL ([SEC-0079](SEC-0079-indexation-java-depuis-windows-par-wsl2.md)) ; les filtres Git d'un dépôt distant ([SEC-0083](SEC-0083-filtres-git-a-la-materialisation-d-un-depot-distant.md)).
+Périmètre : `minos-runtime-local` (exécution et confinement), `minos-engine` et `minos-integration-git` (sources et artefacts distants), `minos-application` et `minos-cli` (refus et diagnostic). Hors périmètre : GitHub ou GitLab Enterprise, SSH, sous-modules, LFS externe, ordonnanceur, workers non fiables et multi-tenant ; le transport entre Windows et une distribution WSL ([SEC-0074](SEC-0074-java-non-indexable-depuis-windows-voie-wsl2.md)) ; les filtres Git d'un dépôt distant ([SEC-0083](SEC-0083-filtres-git-a-la-materialisation-d-un-depot-distant.md)).
 
 ### Architecture et migration
 
@@ -155,41 +154,32 @@ La décision ne migre aucune donnée persistée : le cache des sources distantes
 
 ### Do
 
-- Décrire une source distante par `RemoteRepositoryRequest` et ne résoudre un secret que pendant le clone, depuis le nom de sa variable d'environnement.
-- Valider intégralement l'artefact d'un worker, `projectRelativeRoot` compris, avant de le faire passer par `ScipSymbolSnapshotImporter`, la préparation et la promotion atomique.
-- Rejeter `DENY` avant l'exécution du provider quand le backend choisi ne prouve pas que l'OS l'applique.
+- Ne résoudre un secret que pendant le clone, depuis le nom de sa variable d'environnement.
+- Valider intégralement l'artefact d'un worker, `projectRelativeRoot` compris, avant l'import, la préparation et la promotion atomique.
 - Accompagner toute implémentation propre à un OS d'une sonde d'exécution, de tests négatifs d'évasion et d'un test de chemin réel.
-- Déclarer chaque dimension par `WorkerResourceContainment`, avec sa disposition réelle.
-- Sous Linux, relire les limites du cgroup depuis le noyau avant l'exec, et borner le nombre de processus par `pids.max`.
-- Sous Windows, vérifier `IsProcessInJob` avant `ResumeThread`, appeler `TerminateJobObject` sur tous les chemins de sortie et journaliser chaque droit avant `icacls /grant`.
+- Déclarer chaque dimension par `WorkerResourceContainment`, avec sa disposition réelle, et toute nouvelle racine inscriptible dans la supervision.
 - Récupérer le résidu du provider quelle que soit l'issue du run.
-- Refuser `remote index` avant toute matérialisation, journaliser le refus et le rendre diagnosticable par `minos doctor`.
 - Aligner les revendications (README, documents, `WorkerSandboxQualification`) sur ce que l'OS applique, et faire évoluer le test verrou avec la décision sans jamais le supprimer.
 
 ### Don't
 
 - N'écrire ni la valeur ni la référence d'un secret dans l'origin Git, les métadonnées de cache, les manifestes ou les évidences de la CLI.
 - Ne pas indexer directement le `HEAD` d'une branche ; ne pas importer directement le ZIP du worker.
-- Ne pas traiter une séparation de processus comme un bac à sable, ni annoncer un bac à sable sur la seule présence d'un outil.
+- Ne pas annoncer un bac à sable sur une séparation de processus ou sur la seule présence d'un outil.
 - Ne pas rétrograder silencieusement `DENY` en `ALLOW`.
-- Ne pas déclarer `UNTRUSTED_CODE_SUPPORTED` sans frontière de job `OS_ENFORCED` sur les quatre dimensions agrégées, ni présenter une limite par processus comme une garantie agrégée.
-- Ne pas passer `prlimit --nproc` ; ne pas exécuter de code non fiable sous Linux sans racine cgroup déléguée réellement sondée.
-- Ne pas déclarer le quota d'écriture `OS_ENFORCED` : il est `SUPERVISED_HARD_KILL`.
+- Ne pas présenter une limite par processus comme une garantie agrégée, ni le quota d'écriture comme `OS_ENFORCED`.
+- Ne pas passer `prlimit --nproc`.
 - Ne pas lancer un provider sans frontière depuis `minos-runtime-local`.
-- Ne pas laisser un résidu ni un ancien run hors budget bloquer le run suivant.
-- Ne pas prévoir de valeur qui désactive le refus précoce de `remote index`.
-- Ne pas rouvrir `remote index` pour du code non fiable sans ADR qui remplace celui-ci.
+- Ne pas prévoir de valeur qui désactive le refus précoce de `remote index`, ni le rouvrir sans ADR qui remplace celui-ci.
 - Ne pas renommer la limitation publique `WORKER_UNTRUSTED_CODE_CLOSED_BY_DECISION_ADR_0041`.
 
 ## Consequences
 
 ### Positive
 
-- Une branche qui avance entre la demande et le clone produit un échec, jamais un autre snapshot silencieux. Le cache est une optimisation locale reconstructible, pas une autorité.
-- Une revendication `UNTRUSTED_CODE_SUPPORTED` correspond exactement au confinement applicable sur l'hôte. Un `fork` ne multiplie aucune limite agrégée et aucun descendant ne survit au run.
+- Une branche qui avance entre la demande et le clone produit un échec, jamais un autre snapshot silencieux.
+- Une revendication correspond exactement au confinement applicable sur l'hôte. Un `fork` ne multiplie aucune limite agrégée et aucun descendant ne survit au run.
 - Un provider ne peut ni remplir le disque, ni épuiser les entrées, ni empoisonner `runsRoot` sans être détruit.
-- L'absence d'une primitive se traduit par un refus avant exécution, journalisé et diagnosticable.
-- La disponibilité du bac à sable est sondée, jamais déduite du nom d'un exécutable.
 - Un futur backend conteneur ou machine virtuelle peut implémenter le même port et prouver `DENY` sans modifier le cœur ni la CLI.
 
 ### Negative
@@ -202,7 +192,7 @@ La décision ne migre aucune donnée persistée : le cache des sources distantes
 
 ### Risks
 
-- Un index SCIP ne prouve ni flux de contrôle, ni def-use, ni flux de données, ni capacité de sécurité. [BE-0026](BE-0026-discovery-provider-spi-and-explicit-capability-profiles.md), [BE-0065](BE-0065-providers-scip-polyglottes-livres-dans-le-paquet.md) et [ARCH-0072](ARCH-0072-graphe-de-programme-honnete-sur-ses-capacites.md) s'appliquent à tout artefact distant accepté.
+- Un index SCIP ne prouve ni flux de contrôle, ni def-use, ni flux de données, ni capacité de sécurité. [ARCH-0064](ARCH-0064-coeur-agnostique-du-langage-et-de-l-indexeur.md), [BE-0065](BE-0065-providers-scip-polyglottes-livres-dans-le-paquet.md) et [ARCH-0072](ARCH-0072-graphe-de-programme-honnete-sur-ses-capacites.md) s'appliquent à tout artefact distant accepté.
 - Un chemin inscriptible ajouté hors des racines supervisées échapperait au budget d'écriture. Toute nouvelle racine se déclare dans la supervision.
 
 ### Réversibilité
@@ -215,28 +205,24 @@ La décision ne migre aucune donnée persistée : le cache des sources distantes
 
 ### Automated Enforcement
 
-Gates du job `invariants` ; `scripts/remediation/check-post-mne.py` lance les deux premiers :
+La [fiche SEC-0070](../../project/history/adr/mise-en-oeuvre/SEC-0070.md) détaille ce que lit chaque contrôle.
 
-- `scripts/quality/check-remote-distributed-consistency.py` : validation de `RemoteRepositoryRequest` (hôtes, `https`, SHA-1 complet, `FETCH_ONLY`, ni `http://`, ni `ssh://`, ni `git@`), clone sans sous-module ni journalisation de secret, caches bornés, SHA-256 du manifeste, câblage par la racine de composition (`WorkerSandboxBackends.selectForUntrustedCode(home)`), noms des tests qui portent chaque contrat, et accord des documents (jalon M25, ADR-0033 archivé, guides utilisateur et développeur).
-- `scripts/quality/check-vertical-decomposition-consistency.py` : `NetworkGuarantee.NONE` et `NetworkGuarantee.OS_ENFORCED` dans `WorkerSandboxBackend` ; `FAIL_CLOSED_NOT_ENFORCED`, `UNTRUSTED_CODE_UNSUPPORTED` et `WORKER_SANDBOX_CLAIM_PROHIBITED` dans `WorkerSandboxQualification` ; refus fail-closed de `DENY` dans `LocalIsolatedIndexWorker`.
-- `scripts/docs/product-facts.py --check` : `OS_ENFORCED` exigé sur les octets et les entrées dans `WorkerResourceContainment.unmetRequirements()`, limitation littérale dans `WorkerSandboxQualification`, citation « ADR 0041 » dans `STATUS.md`, le README, `docs/developer/remote-worker-sandbox-disposition.md` et `docs/user/remote-indexing.md`, et refus de l'ancien nom du test verrou dans le README.
+Gates du job `invariants` :
+
+- `scripts/quality/check-remote-distributed-consistency.py` : sources épinglées, clone sans secret, caches bornés, SHA-256 du manifeste, câblage du bac à sable et accord des documents.
+- `scripts/quality/check-vertical-decomposition-consistency.py` : garanties réseau de `WorkerSandboxBackend`, dispositions de `WorkerSandboxQualification`, refus fail-closed de `DENY`.
+- `scripts/docs/product-facts.py --check` : `OS_ENFORCED` exigé sur les octets et les entrées, limitation littérale dans le code, citation de la décision dans `STATUS.md`, le README et les guides.
 
 Règles Archgate, par `archgate check --adr SEC-0070`, dans `SEC-0070-code-non-fiable-confinement-et-indexation-distante.rules.ts` :
 
-- `decision-limitation-in-code` refuse l'absence du littéral `"WORKER_UNTRUSTED_CODE_CLOSED_BY_DECISION_ADR_0041"`, hors commentaires, dans `WorkerSandboxQualification`.
-- `product-facts-requires-limitation` refuse que `scripts/docs/product-facts.py` cesse de comparer un texte à ce littéral.
-- La frontière de job et la qualification d'un bac à sable n'ont pas de règle Archgate : ce sont des comportements, prouvés par sonde et tests négatifs.
+- `decision-limitation-in-code` : le littéral `"WORKER_UNTRUSTED_CODE_CLOSED_BY_DECISION_ADR_0041"` est présent dans `WorkerSandboxQualification`, hors commentaires.
+- `product-facts-requires-limitation` : `scripts/docs/product-facts.py` compare un texte à ce littéral.
 
-Tests de `minos-runtime-local`, par `./mvnw verify` :
+Tests lancés par `./mvnw verify` :
 
-- `WorkerResourceContainmentTest`, dont le test verrou `currentOsBackendsStayFailClosedByDecisionAdr0041` : les backends intégrés restent rétrogradés pour du code non fiable ;
-- `WorkerSandboxQualificationTest` : aucune revendication de `DENY` ni de code non fiable sans preuve de l'OS ;
-- `WorkerSandboxBackendsTest` : sélection rapportée, trois causes, WARNING sans chemin ;
-- `LinuxBubblewrapWorkerSandboxBackendTest` : réseau isolé pour `DENY`, aucun `--nproc` ;
-- `LinuxCgroupJobContainmentTest` (Linux) et `WindowsJobObjectContainmentTest` (Windows) : limites agrégées réellement appliquées, aucun descendant survivant ;
-- `ProcessIndexerExecutorBoundaryRefusalTest` : aucun provider sans frontière.
-
-Tests de `minos-cli` : `LocalRemoteIndexOperationsRefusalTest` (refus avant toute matérialisation, sélection obligatoire) et `DoctorCommandTest` (indexation distante indisponible, cause et codes, sans chemin).
+- `minos-runtime-local`, revendications : `WorkerResourceContainmentTest`, dont le test verrou `currentOsBackendsStayFailClosedByDecisionAdr0041`, `WorkerSandboxQualificationTest`, `WorkerSandboxBackendsTest` ;
+- `minos-runtime-local`, confinement réel : `LinuxBubblewrapWorkerSandboxBackendTest`, `LinuxCgroupJobContainmentTest` (Linux), `WindowsJobObjectContainmentTest` (Windows), `ProcessIndexerExecutorBoundaryRefusalTest` ;
+- `minos-cli` : `LocalRemoteIndexOperationsRefusalTest` (refus avant toute matérialisation), `DoctorCommandTest` (diagnostic sans chemin).
 
 ### Manual Enforcement
 
@@ -260,4 +246,4 @@ Tests de `minos-cli` : `LocalRemoteIndexOperationsRefusalTest` (refus avant tout
 - Preuves de qualification : [`M25_EXECUTION.md`](../../project/roadmap/M25_EXECUTION.md), [`M28_EXECUTION.md`](../../project/roadmap/M28_EXECUTION.md). La disposition du jalon M25 pour un worker natif en `ALLOW` n'est pas l'état d'exploitation : le § 6 prévaut.
 - Mise en œuvre, contexte sourcé et contrôles détaillés : [fiche SEC-0070](../../project/history/adr/mise-en-oeuvre/SEC-0070.md).
 - Remplace : [ADR-0033](../../project/history/adr/0033-immutable-remote-revisions-and-verified-worker-artifacts.md) (points 1 à 7), [ADR-0036](../../project/history/adr/0036-fail-closed-production-boundaries-and-measured-program-graph.md) § 3 (§ 3), [ADR-0038](../../project/history/adr/0038-aggregate-worker-resource-containment.md) (§ 4 et § 5), [ADR-0041](../../project/history/adr/0041-indexation-distante-de-code-non-fiable.md) (§ 5 et § 6, étude des options et sources externes).
-- Décisions liées : [ARCH-0042](ARCH-0042-racine-de-composition.md) (racine de composition), [ARCH-0057](ARCH-0057-finaliser-les-frontieres-hexagonales.md) (fermeture de `remote index` tenue pour invariant), [SEC-0061](SEC-0061-deux-niveaux-de-confidentialite-pour-l-ecriture-de-fichiers-prives.md) (E/S privées), [SEC-0074](SEC-0074-java-non-indexable-depuis-windows-voie-wsl2.md) (frontière AppContainer à ne pas élargir), [SEC-0071](SEC-0071-plan-de-controle-d-equipe-embarque.md) et [ARCH-0072](ARCH-0072-graphe-de-programme-honnete-sur-ses-capacites.md) (autres parts de l'ADR-0036).
+- Décisions liées : [ARCH-0042](ARCH-0042-racine-de-composition.md) (racine de composition ; fermeture de `remote index` tenue pour invariant), [SEC-0061](SEC-0061-deux-niveaux-de-confidentialite-pour-l-ecriture-de-fichiers-prives.md) (E/S privées), [SEC-0074](SEC-0074-java-non-indexable-depuis-windows-voie-wsl2.md) (frontière AppContainer à ne pas élargir), [SEC-0071](SEC-0071-plan-de-controle-d-equipe-embarque.md) et [ARCH-0072](ARCH-0072-graphe-de-programme-honnete-sur-ses-capacites.md) (autres parts de l'ADR-0036).

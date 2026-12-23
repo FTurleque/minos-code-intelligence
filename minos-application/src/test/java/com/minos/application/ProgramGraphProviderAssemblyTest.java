@@ -28,7 +28,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /**
- * The assembler takes the program graph providers from the composition root (ADR 0087): the production list when the
+ * The assembler takes the program graph providers from the composition root (ADR 0042): the production list when the
  * builder gives none, then the completion of the root; an empty production list is refused before any completion.
  */
 class ProgramGraphProviderAssemblyTest {

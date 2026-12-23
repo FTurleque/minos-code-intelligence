@@ -16,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * BE-0026: the version 1 of {@link ProviderPlatformApi} is what a third party compiled against. A method or a DTO
+ * ARCH-0064: the version 1 of {@link ProviderPlatformApi} is what a third party compiled against. A method or a DTO
  * component removed, renamed, reordered or retyped breaks it, and so does an engine or adapter type in a signature.
  */
 class ProviderPlatformApiContractTest {

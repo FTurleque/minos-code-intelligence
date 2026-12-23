@@ -11,7 +11,7 @@ rules: false
 
 Status: Accepted (2026-10-13) pour l'option A, mise en œuvre ; options B et C toujours conditionnelles ; mesures dans [`ARCHI-SUIVI.md`](../../audits/archive/2026-09/ARCHI-SUIVI.md) (lot 3, A6, § A6.3 et § A6.11).
 
-Complète l'audit [`AUDIT-2026-09.md`](../../audits/archive/2026-09/AUDIT-2026-09.md) (constat A6, point 5). S'appuie sur l'[ADR 0046](0046-format-de-snapshot-v3-chaines-utf8.md) (format V3) et l'[ADR 0024](../../../architecture/adr/DATA-0024-active-snapshot-query-view-and-rebuildable-indexes.md) (vue de requête en mémoire, index reconstruits, cache borné).
+Complète l'audit [`AUDIT-2026-09.md`](../../audits/archive/2026-09/AUDIT-2026-09.md) (constat A6, point 5). S'appuie sur l'[ADR 0046](0046-format-de-snapshot-v3-chaines-utf8.md) (format V3) et l'[ADR 0024](DATA-0024-active-snapshot-query-view-and-rebuildable-indexes.md) (vue de requête en mémoire, index reconstruits, cache borné).
 
 ## Context
 

@@ -14,7 +14,7 @@
     <description>Provider-neutral local process execution and runtime management infrastructure.</description>
 
     <dependencies>
-        <!-- ADR 0058: used directly, so declared (was reached transitively). -->
+        <!-- ADR 0068: used directly, so declared (was reached transitively). -->
         <dependency>
             <groupId>com.minos</groupId>
             <artifactId>minos-domain</artifactId>

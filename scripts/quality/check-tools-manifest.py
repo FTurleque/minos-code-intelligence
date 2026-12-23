@@ -214,7 +214,7 @@ FORCED_MODULE = re.compile(r"[^\s:]+:[^\s:]+")
 
 
 def check_forced_versions(lock_path: Path, lock: dict, coordinate: str, names: set[str], failures: list[str]) -> None:
-    """A forced version (ADR SEC-0080) corrects one transitive dependency for one advisory: the module is
+    """A forced version (ADR BE-0065) corrects one transitive dependency for one advisory: the module is
     ``organisation:name``, forced once, with a version, an advisory and a reason, its jar is pinned by the lock, and
     it is never the provider itself. Absent or empty: nothing is forced."""
     forced = lock.get("forcedVersions", [])

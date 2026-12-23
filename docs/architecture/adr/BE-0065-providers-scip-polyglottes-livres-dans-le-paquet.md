@@ -15,6 +15,8 @@ MINOS n'analyse pas lui-même chaque langage. Il s'appuie sur des providers, des
 
 **Comment l'utilisateur l'obtient.** Après le setup Windows ou le dépliage du ZIP, MINOS doit être utilisable immédiatement, sans que l'utilisateur installe lui-même les indexeurs. Cette exigence couvre les indexeurs qualifiés et les outils propres à MINOS. Elle ne couvre pas les toolchains du projet analysé (JDK du projet, Node.js, Go, SDK .NET, `cargo` et `rustc`), que MINOS détecte sans les installer.
 
+**Que faire d'un avis de sécurité que l'amont ne corrige pas.** Le classpath de scip-java n'est pas livré en archive : MINOS le résout avec Coursier et compare chaque jar au verrou `scip-java-classpath.lock.json`. Un avis sur un jar transitif se corrige en montant scip-java. Le cas d'origine est guava 33.6.0-jre (`GHSA-xxph-c9ww-hj94`), corrigé en 33.7.2-jre, alors que scip-java 0.13.2 est la dernière version publiée.
+
 Les versions et plateformes de chaque provider sont dans `ScipIndexerCatalog` et dans [`polyglot-providers.md`](../../user/polyglot-providers.md). Le cœur agnostique et le rôle de SCIP sont fixés par [ARCH-0064](ARCH-0064-coeur-agnostique-du-langage-et-de-l-indexeur.md).
 
 ### Critères de décision
@@ -45,13 +47,19 @@ Intégration des langages, options écartées le 2026-07-28 (ADR-0032) :
 - **Forcer C/C++ sous Windows par un contournement non qualifié** — une limite de plateforme deviendrait une fausse promesse de support.
 - **Changer le backend vectoriel sémantique en même temps** — aucune mesure nouvelle ne le justifie.
 
+Avis transitif de scip-java, options écartées le 2026-11-10 (changement `forcer-guava-dans-le-classpath-de-scip-java`) :
+
+- **Remplacer un jar à la main dans le verrou** — aucune résolution ne prouve ce jar, et la somme n'est plus reproductible.
+- **Attendre l'amont sous dérogation datée** — le risque reste ouvert sans échéance.
+- **Retirer scip-java** — MINOS perd l'indexation Java.
+
 ## Decision
 
-**Statut : acceptée (2026-10-23).** Origine : décision du propriétaire, consolidation d'ADR-0032 et d'ADR-0040.
+**Statut : acceptée (2026-10-23).** Origine : décision du propriétaire, consolidation d'ADR-0032 et d'ADR-0040. Réunit aussi SEC-0080 (décision du propriétaire du 2026-11-11, risque R-29, constat AUD-DEP-03).
 
 ### Intégration d'un provider
 
-1. **Pipeline commun.** Toute intégration de langage alimente l'ingestion SCIP et le pipeline de snapshot existants. Aucun modèle de domaine ni chemin de stockage n'est propre à un langage. La découverte reste pilotée par SPI ([BE-0026](BE-0026-discovery-provider-spi-and-explicit-capability-profiles.md)) : les vocabulaires `Language` et `BuildSystem` peuvent s'étendre, et `ProjectDiscoveryService` ne branche sur aucun langage.
+1. **Pipeline commun.** Toute intégration de langage alimente l'ingestion SCIP et le pipeline de snapshot existants. Aucun modèle de domaine ni chemin de stockage n'est propre à un langage. La découverte reste pilotée par SPI, sans branche par langage ([ARCH-0064](ARCH-0064-coeur-agnostique-du-langage-et-de-l-indexeur.md) point 3).
 2. **Profil exhaustif.** Chaque provider a un profil explicite de capacités et d'exploitation : identifiant et version, langages, systèmes de build, niveau de chaque capacité, limitations, plateformes de qualification, prérequis d'exécution, comportement d'installation et de disponibilité, stabilité des identités, provenance.
 3. **Disposition sur preuve.**
    - `QUALIFIED`, `QUALIFIED_WITH_CONSTRAINTS` et `EXPERIMENTAL` ne s'attribuent qu'après le passage des fixtures et des gates de plateforme correspondants.
@@ -75,7 +83,7 @@ Intégration des langages, options écartées le 2026-07-28 (ADR-0032) :
     - scip-dotnet s'installe par un chemin d'outil local et scip-go par un `GOBIN` propre, tous deux à version épinglée sous `MINOS_HOME/tools`.
     - Le provider Rust exige un `cargo` et un `rustc` compatibles et la version épinglée de `rust-analyzer`. MINOS ne modifie pas la toolchain Rust de l'utilisateur. L'installation reste explicitement non supportée si MINOS ne peut gérer l'indexeur de façon reproductible.
     - Les toolchains du projet analysé ne sont pas installées et aucun JDK n'est embarqué. L'indexation Java exige sur le poste un JDK complet et, pour la chaîne Windows, Git Bash, PowerShell 5.1 et `csc.exe`.
-    - Sous Windows natif, scip-java est `BLOCKED` ([SEC-0074](SEC-0074-java-non-indexable-depuis-windows-voie-wsl2.md)). Un projet Java s'indexe depuis Windows par la seule voie WSL2 ([SEC-0079](SEC-0079-indexation-java-depuis-windows-par-wsl2.md)).
+    - Sous Windows natif, scip-java est `BLOCKED` ([SEC-0074](SEC-0074-java-non-indexable-depuis-windows-voie-wsl2.md)). Un projet Java s'indexe depuis Windows par la seule voie WSL2.
 11. **Téléchargements épinglés.** MINOS télécharge automatiquement un composant absent du paquet (plateforme non couverte), corrompu, ou dont une version plus récente est explicitement demandée. Les conditions sont strictes :
     - la version et le SHA-256 attendus viennent du catalogue, jamais du serveur ;
     - MINOS fait le téléchargement, jamais un provider en cours d'exécution : la politique de sortie réseau `DENY` des providers ne change pas ;
@@ -89,11 +97,23 @@ Intégration des langages, options écartées le 2026-07-28 (ADR-0032) :
     - les arbres assemblés à la construction sont comparés au manifeste du paquet, marqués (`.minos-integrity.sha256`) et revérifiés à chaque inspection ;
     - le classpath de scip-java résolu à l'installation (`coursier fetch --classpath`, jamais `launch`) est comparé jar par jar au verrou `scip-java-classpath.lock.json`. Tout écart fait échouer l'installation avant l'écriture de `classpath.txt`, et le plan d'indexation revérifie chaque jar contre le verrou avant chaque exécution.
 
-    [SEC-0080](SEC-0080-forcage-nominatif-d-une-dependance-du-verrou-de-scip-java.md) complète ce point : il fixe comment le verrou peut forcer la version d'une dépendance.
+    Les points 17 à 23 fixent comment le verrou peut forcer la version d'une dépendance.
 13. **Diagnostic par outil.** `minos doctor` distingue un outil embarqué et vérifié, téléchargé, absent avec sa raison, et une dépendance externe du poste manquante, en nommant l'outil à installer. L'origine est le diagnostic `tools origin: <composant>=embedded|downloaded`. Une dépendance externe manquante porte le préfixe `machine prerequisite (not shipped by MINOS)`. Aucun champ JSON dédié n'existe.
 14. **Aucune étape manuelle au démarrage.** Le `README.txt` généré et les guides d'installation ne présentent pas `tools install` comme une étape de démarrage. `minos tools install` reste disponible pour un ajout ou une mise à niveau explicite. En fin d'installation, le setup Windows vérifie par `doctor --format json` que les indexeurs embarqués sont amorçables, sans bloquer si une dépendance externe du poste manque.
 15. **Chaîne d'approvisionnement.** Chaque composant embarqué entre avec sa licence dans le SBOM CycloneDX et dans `THIRD-PARTY-NOTICES.txt`. Une release dont la charge diverge du catalogue est refusée. La mise à jour transactionnelle de l'installation traite la charge comme le reste du contenu livré (préparation, bascule, retour arrière). Les notices agrégées du jar ombré ne couvrent que les dépendances Maven : les outils de la charge qui ne viennent pas de Maven en restent hors.
 16. **Variante lite.** Le même script produit `minos-<version>-windows-x64-lite.zip`, sans `tools/`, et le même gate la vérifie. Mettre à jour une installation complète par un ZIP lite supprime `tools/` de façon transactionnelle.
+
+### Avis de sécurité transitif de scip-java
+
+17. Un avis sur une dépendance transitive du classpath de scip-java, qu'aucune version de scip-java ne corrige, peut se corriger par un **forçage nominatif** : la résolution Coursier impose la version du module touché.
+18. Le forçage est **listé avec sa raison** dans le verrou, que le catalogue déclare. Chaque module a une entrée `forcedVersions` : `module` au format `organisation:nom`, `version`, `advisory`, `reason`. Le forçage n'est écrit nulle part ailleurs ; `embedded-tools.json` ne le duplique pas.
+19. Le forçage est **vérifié par somme**. `scripts/release/build-embedded-tools.py --update-classpath-lock` régénère le verrou : il résout avec les versions forcées et recalcule la taille et le SHA-256 de chaque jar. L'installation sur le poste et la construction du paquet passent la même liste d'arguments : `fetch --classpath`, une option `--force-version` par entrée dans l'ordre du verrou, puis la coordonnée. Le verrou continue de refuser tout jar différent.
+20. Le forçage est **prouvé par une indexation Java réelle** avant d'être accepté : l'indexation hors ligne d'un projet Maven sous le bac à sable Linux réussit, avec le classpath installé par `minos tools install scip-java`.
+21. Un forçage vise un seul module, jamais scip-java lui-même. Les modules voisins suivent la résolution : un module sans avis n'est pas forcé pour garder son ancienne version.
+22. Le forçage se retire à la première version de scip-java qui embarque la correction, par une montée de catalogue qualifiée.
+23. Deux résolutions restent hors du verrou, donc sans forçage :
+    - le repli de `scip-java-windows-runner.ps1` sans classpath installé, puisque scip-java est `BLOCKED` sous Windows natif ([SEC-0074](SEC-0074-java-non-indexable-depuis-windows-voie-wsl2.md)) ;
+    - le lanceur autonome de `docker/Dockerfile.mcp.release`, image qui n'exécute aucun provider.
 
 Périmètre : `minos-provider-scip`, découverte de `minos-engine`, construction du paquet Windows, image Docker de release, `doctor` et guides d'installation. Hors périmètre : les toolchains du projet analysé, le confinement des providers ([SEC-0070](SEC-0070-code-non-fiable-confinement-et-indexation-distante.md)) et le build Maven hors ligne ([SEC-0076](SEC-0076-depot-maven-designe-en-lecture-seule-et-maven-hors-ligne.md)).
 
@@ -122,6 +142,8 @@ Une installation existante ne demande aucune étape de migration : l'amorçage c
 - Amorcer `MINOS_HOME/tools` depuis la charge embarquée, sans réseau, en vérifiant le SHA-256 avant et après copie.
 - Faire distinguer par `minos doctor` un outil MINOS absent d'une dépendance externe du poste manquante.
 - Faire entrer chaque composant embarqué dans le SBOM CycloneDX et dans `THIRD-PARTY-NOTICES.txt`.
+- Déclarer chaque forçage dans `forcedVersions` du verrou, avec l'avis corrigé et une raison ; régénérer le verrou par `build-embedded-tools.py --update-classpath-lock` et relire son diff jar par jar.
+- Prouver l'indexation Java réelle sous le bac à sable Linux avant d'accepter un forçage.
 
 ### Don't
 
@@ -133,6 +155,8 @@ Une installation existante ne demande aucune étape de migration : l'amorçage c
 - Ne pas faire télécharger un outil par un provider en cours d'exécution, ni remplacer par un téléchargement un artefact embarqué altéré.
 - Ne rien exécuter depuis un emplacement modifiable sans élévation.
 - Ne pas présenter `tools install` comme une étape de démarrage.
+- Ne pas remplacer ni ajouter un jar à la main dans le verrou, ni résoudre le classpath sans les versions forcées qu'il déclare.
+- Ne pas forcer scip-java lui-même ni un module sans avis, ni garder un forçage quand l'amont embarque la correction.
 
 ## Consequences
 
@@ -149,11 +173,14 @@ Une installation existante ne demande aucune étape de migration : l'amorçage c
 - Les providers .NET, Go et Rust dépendent de toolchains locales dont l'absence bloque la disponibilité.
 - Aucun projet Java ne s'indexe sous Windows natif : il faut WSL2.
 - Le setup et le ZIP grossissent. La variante lite existe pour les environnements qui gèrent leurs outils.
+- Sous forçage, scip-java tourne avec une version de dépendance que son projet n'a pas qualifiée. Une installation existante ne se vérifie plus contre un verrou régénéré, et MINOS la réinstalle.
 
 ### Risks
 
 - **Composants vulnérables.** Les versions vivent dans le catalogue, que le gate lit, et une veille OSV hebdomadaire les interroge. Elle ne couvre ni les binaires sans nom de paquet (Coursier, scip-clang, rust-analyzer) ni les avis du runtime Node.js.
 - **Classpath de scip-java.** Le verrou se régénère à chaque montée de version. L'image Docker construit son propre classpath sans ce verrou. Une fenêtre reste entre la vérification d'un jar et son ouverture par la JVM.
+- **Dépendance forcée incompatible.** Une API de la dépendance forcée peut casser scip-java ; l'indexation réelle du point 20 le détecte avant l'acceptation. Le retour arrière retire l'entrée `forcedVersions` et régénère le verrou, ce qui rouvre l'avis.
+- **Résolutions hors du verrou.** Celles du point 23 se font sans forçage. Elles restent sans effet tant que Windows natif est `BLOCKED` et que l'image n'exécute aucun provider ; changer l'un ou l'autre impose de revoir ce point.
 - **Profil périmé.** Un changement de version d'un provider impose de réévaluer son profil.
 
 ### Réversibilité
@@ -164,28 +191,25 @@ Revenir à une installation manuelle consiste à ne livrer que la variante lite,
 
 ### Automated Enforcement
 
-- `scripts/quality/check-polyglot-provider-consistency.py`, lancé par `scripts/remediation/check-post-mne.py` (job `invariants`) :
-  - vocabulaires `Language` et `BuildSystem`, marqueurs de découverte de `DefaultDiscoveryPlugins`, aucune branche `Language.CSHARP`, `GO`, `RUST`, `CPP` ou `C` dans `ProjectDiscoveryService` ;
-  - dispositions `QUALIFIED_WITH_CONSTRAINTS` et plateformes de qualification dans `ScipIndexerCatalog`, `CALL_RELATIONS` et `INCREMENTAL_INDEXING` à `UNSUPPORTED` ;
-  - installation de scip-clang et de rust-analyzer laissée à l'opérateur, scip-dotnet par `--tool-path`, scip-go par `GOBIN` isolé, aucun `rustup` implicite ni installation globale.
-- `scripts/quality/check-tools-manifest.py` (job `invariants`, auto-test `scripts/quality/test_check_tools_manifest.py`) :
-  - une seule description de la charge : catalogue, gestionnaires Java sans empreinte en dur, `ARG` du Dockerfile, construction Windows, versions de `ScipIndexerCatalog`, une seule version majeure de Node, verrou de classpath aligné sur le catalogue ;
-  - chaque archive épinglée de l'image vérifiée avant usage : une seule instruction `RUN` par `ARG` d'empreinte du catalogue, ouverte par `set -e`, avec un `sha256sum -c -` non neutralisé, y compris par `set +o errexit`. Il porte sur une cible de `curl -o` de la même instruction, avant tout usage du fichier, nom de base compris ;
-  - avec `--distribution` : manifeste, fichiers, tailles, empreintes, SBOM et notices d'une distribution construite.
+- `scripts/quality/check-polyglot-provider-consistency.py`, lancé par `scripts/remediation/check-post-mne.py` (job `invariants`) : vocabulaires et marqueurs de découverte, aucune branche par langage dans `ProjectDiscoveryService`, dispositions et plateformes de `ScipIndexerCatalog`, `CALL_RELATIONS` et `INCREMENTAL_INDEXING` à `UNSUPPORTED`, installations isolées sans `rustup` implicite ni installation globale.
+- `scripts/quality/check-tools-manifest.py` (job `invariants`, auto-test `scripts/quality/test_check_tools_manifest.py`) : une seule description de la charge ; chaque archive épinglée de l'image Docker vérifiée avant usage ; avec `--distribution`, manifeste, tailles, empreintes, SBOM et notices d'une distribution construite. Il refuse une entrée forcée sans module `organisation:nom`, version, avis ou raison, un module forcé deux fois, un jar forcé absent du verrou et le forçage de scip-java lui-même.
+- `scripts/release/test_build_embedded_tools.py` : arguments `--force-version`, régénération idempotente, refus d'un module forcé non résolu à sa version, verrou inchangé après un refus.
+- Étape « Offline Maven index under the Linux sandbox (scip-java, designated repository) » du job `Verify (ubuntu-24.04)` (`.github/workflows/pr-ci.yml`) : indexation réelle avec le classpath installé.
 - `scripts/quality/check-embedded-tools-advisories.py`, lancé chaque semaine par `.github/workflows/embedded-tools-advisories.yml`, hors PR et non exigé : avis OSV sur les entrées du catalogue et les jars du verrou de scip-java.
-- Tests lancés par `mvnw verify` : `ManagedPolyglotScipRuntimeManagerTest` et `M24PolyglotIdentityProvenanceTest` (`minos-provider-scip`), `M24PolyglotDiscoveryTest` et `ProviderConformanceKitTest` (`minos-engine`).
+- Tests lancés par `mvnw verify` : `ManagedPolyglotScipRuntimeManagerTest`, `M24PolyglotIdentityProvenanceTest` et `ClasspathLockTest` (`minos-provider-scip` ; ce dernier fige la commande avec `--force-version` et le refus d'une entrée malformée avant tout lancement de Coursier), `M24PolyglotDiscoveryTest` et `ProviderConformanceKitTest` (`minos-engine`).
 - Aucune règle Archgate compagnon : les deux gates Python lisent déjà les sources.
 
 ### Manual Enforcement
 
 - Un nouveau provider arrive avec un profil exhaustif et une disposition fondée sur des fixtures et des gates de plateforme.
 - Un nouveau composant embarqué entre dans le catalogue, le SBOM et les notices dans le même changement.
+- Le diff du verrou est relu jar par jar, et chaque jar qui change est justifié dans le changement qui le porte.
 
 ### Suivi après déploiement
 
 | Indicateur | Seuil de réexamen | Échéance | Responsable | Action |
 |---|---|---|---|---|
-| Avis OSV sur un composant du catalogue ou un jar du verrou | un avis | chaque semaine | propriétaire | montée de catalogue qualifiée, forçage nominatif (SEC-0080) ou dérogation datée |
+| Avis OSV sur un composant du catalogue ou un jar du verrou | un avis | chaque semaine | propriétaire | montée de catalogue qualifiée, forçage nominatif (points 17 à 23) ou dérogation datée |
 | Version d'un provider | tout changement | à chaque montée | relecteur de la PR | réévaluer le profil et la disposition |
 | Repli par téléchargement automatique (point 11) | non réalisé | non datée | propriétaire | trancher entre dette et abandon |
 
@@ -201,6 +225,7 @@ Relevés le 2026-10-23, preuves relues le 2026-12-22. La décision reste en vigu
 
 - Exécution du jalon M24 : [`M24_EXECUTION.md`](../../project/roadmap/M24_EXECUTION.md) ; progression : [`ROADMAP.md`](../../project/governance/ROADMAP.md) (§ Supply-chain).
 - Providers : [utilisateur](../../user/polyglot-providers.md), [développeur](../../developer/polyglot-providers.md) ; chaîne d'approvisionnement : [`supply-chain.md`](../../developer/supply-chain.md).
-- Origine de chaque point dans les ADR remplacés : [fiche BE-0065](../../project/history/adr/mise-en-oeuvre/BE-0065.md).
-- Décisions liées : [ARCH-0064](ARCH-0064-coeur-agnostique-du-langage-et-de-l-indexeur.md) (cœur agnostique), [BE-0026](BE-0026-discovery-provider-spi-and-explicit-capability-profiles.md) (SPI et profils), [BE-0031](BE-0031-local-learned-semantic-retrieval-with-measurement-gated-ann.md) (couche sémantique), [ARCH-0072](ARCH-0072-graphe-de-programme-honnete-sur-ses-capacites.md) (capacités avancées), [SEC-0061](SEC-0061-deux-niveaux-de-confidentialite-pour-l-ecriture-de-fichiers-prives.md) (E/S privées), [SEC-0070](SEC-0070-code-non-fiable-confinement-et-indexation-distante.md) (confinement, réseau `DENY`), [SEC-0074](SEC-0074-java-non-indexable-depuis-windows-voie-wsl2.md) et [SEC-0079](SEC-0079-indexation-java-depuis-windows-par-wsl2.md) (Java depuis Windows), [SEC-0080](SEC-0080-forcage-nominatif-d-une-dependance-du-verrou-de-scip-java.md) (forçage nominatif, complète le § 12).
-- Remplace : [ADR-0032](../../project/history/adr/0032-evidence-gated-polyglot-scip-providers.md) (dispositions finales du jalon M24), [ADR-0040](../../project/history/adr/0040-distribution-auto-portante-indexeurs-embarques.md) (contexte daté, plan en lots, mise en œuvre détaillée).
+- Changement OpenSpec : `openspec/changes/archive/2026-11-10-forcer-guava-dans-le-classpath-de-scip-java/` ; capacité `installation-des-providers` ; registre des risques : [`register.md`](../risks/register.md) (R-29).
+- Origine de chaque point dans les ADR remplacés : [fiche BE-0065](../../project/history/adr/mise-en-oeuvre/BE-0065.md) ; forçage de guava et preuve d'acceptation : [fiche SEC-0080](../../project/history/adr/mise-en-oeuvre/SEC-0080.md).
+- Décisions liées : [ARCH-0064](ARCH-0064-coeur-agnostique-du-langage-et-de-l-indexeur.md) (cœur agnostique, SPI et profils), [BE-0031](BE-0031-local-learned-semantic-retrieval-with-measurement-gated-ann.md) (couche sémantique), [ARCH-0072](ARCH-0072-graphe-de-programme-honnete-sur-ses-capacites.md) (capacités avancées), [SEC-0061](SEC-0061-deux-niveaux-de-confidentialite-pour-l-ecriture-de-fichiers-prives.md) (E/S privées), [SEC-0070](SEC-0070-code-non-fiable-confinement-et-indexation-distante.md) (confinement, réseau `DENY`), [SEC-0074](SEC-0074-java-non-indexable-depuis-windows-voie-wsl2.md) (Java depuis Windows).
+- Remplace : [ADR-0032](../../project/history/adr/0032-evidence-gated-polyglot-scip-providers.md) (dispositions finales du jalon M24), [ADR-0040](../../project/history/adr/0040-distribution-auto-portante-indexeurs-embarques.md) (contexte daté, plan en lots, mise en œuvre détaillée), [SEC-0080](../../project/history/adr/SEC-0080-forcage-nominatif-d-une-dependance-du-verrou-de-scip-java.md) (points 17 à 23).

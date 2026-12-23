@@ -11,7 +11,7 @@ import java.util.function.Function;
 import java.util.function.Supplier;
 
 /**
- * Provider runtimes of the WSL2 route (ADR SEC-0079, decision 2): scip-java takes its readiness from the WSL
+ * Provider runtimes of the WSL2 route (ADR SEC-0074, point 6): scip-java takes its readiness from the WSL
  * prerequisite probe and its executor from the route; every other provider is the native one, unchanged.
  *
  * <p>The native {@code BLOCKED} status of scip-java is never lifted: {@link #inspect} and {@link #executor} never

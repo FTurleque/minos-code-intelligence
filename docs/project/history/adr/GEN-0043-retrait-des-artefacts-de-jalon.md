@@ -2,11 +2,17 @@
 id: GEN-0043
 title: "Politique de retrait des scripts et workflows de jalon"
 domain: general
-rules: true
+rules: false
 files: ["scripts/**", ".github/workflows/**"]
 ---
 
 # Politique de retrait des scripts et workflows de jalon
+
+> **Archivé le 2026-12-23** : reclassé : règle de maintenance des scripts et des workflows, pas une décision d'architecture. Elle est en vigueur dans [`docs/developer/milestone-artifacts.md`](../../../developer/milestone-artifacts.md). Ce document est conservé pour l'historique ; il n'est plus lu par Archgate.
+
+- **Statut** : Reclassé
+- **Date** : 2026-09-28
+- **Remplacé par** : [`docs/developer/milestone-artifacts.md`](../../../developer/milestone-artifacts.md)
 
 ## Context
 
@@ -121,5 +127,5 @@ Un script archivé se restaure depuis `scripts/history/` ou l'historique Git, sa
 ## References
 
 - Changement OpenSpec : `retirer-les-jalons-des-identifiants` (extension aux identifiants de production).
-- Audit : [`AUDIT-2026-09.md`](../../project/audits/archive/2026-09/AUDIT-2026-09.md) (constat G3) ; inventaire et preuves : [`CI-HYGIENE-SUIVI.md`](../../project/audits/archive/2026-09/CI-HYGIENE-SUIVI.md).
-- Mise en œuvre et liste des artefacts traités : [fiche GEN-0043](../../project/history/adr/mise-en-oeuvre/GEN-0043.md).
+- Audit : [`AUDIT-2026-09.md`](../../audits/archive/2026-09/AUDIT-2026-09.md) (constat G3) ; inventaire et preuves : [`CI-HYGIENE-SUIVI.md`](../../audits/archive/2026-09/CI-HYGIENE-SUIVI.md).
+- Mise en œuvre et liste des artefacts traités : [fiche GEN-0043](mise-en-oeuvre/GEN-0043.md).

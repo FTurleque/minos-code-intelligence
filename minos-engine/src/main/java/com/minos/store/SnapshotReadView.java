@@ -3,7 +3,7 @@ package com.minos.store;
 import java.util.Objects;
 
 /**
- * Neutral read view of one persisted snapshot, built once and reused across requests (ADR 0024, ADR 0056).
+ * Neutral read view of one persisted snapshot, built once and reused across requests (ADR 0056).
  *
  * <p>The persisted {@link CodeKnowledgeSnapshot} remains the source of truth; the {@link CodeKnowledgeReader} serves
  * the queries and carries no write. The incoming-relationship index is derived on first demand, once per view: from

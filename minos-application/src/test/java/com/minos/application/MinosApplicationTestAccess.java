@@ -19,7 +19,7 @@ import java.util.List;
 import java.util.function.UnaryOperator;
 
 /**
- * Test access to the ports of an open {@link MinosApplication} (AUD-ARC-02, ADR 0087 section 2).
+ * Test access to the ports of an open {@link MinosApplication} (AUD-ARC-02, ADR 0042 points 19 to 21).
  *
  * <p>The ports and the composition root of the facade are package-private: the classes of this package read them, the
  * surfaces go through the services and use cases of the facade. A test of another module that prepares or inspects the

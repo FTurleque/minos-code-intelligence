@@ -18,7 +18,7 @@ import java.util.TreeMap;
 
 /**
  * The module boundary policy shared with {@code scripts/architecture/check-module-boundaries.py}, read from its single
- * source {@code scripts/architecture/module-boundaries.json} (AUD-ARC-04, ADR 0058). The read is strict, like the
+ * source {@code scripts/architecture/module-boundaries.json} (AUD-ARC-04, ADR 0068). The read is strict, like the
  * guard's: a missing or unparsable file, an unknown, duplicated or missing key, an unknown family, an unknown module or
  * a debt entry without reason fails, naming the file relatively to the repository. No value has a default.
  */

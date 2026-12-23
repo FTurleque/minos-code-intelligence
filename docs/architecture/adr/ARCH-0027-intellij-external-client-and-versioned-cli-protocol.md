@@ -124,4 +124,4 @@ Un serveur résident peut s'ajouter derrière le même protocole. Revenir à une
 
 - Vue : [`client-intellij.md`](../diagrams/capacites/client-intellij.md).
 - Jalon : [`M18_EXECUTION.md`](../../project/roadmap/M18_EXECUTION.md).
-- Décisions liées : [GEN-0077](GEN-0077-socle-d-execution-java-21-et-maven.md) (Java 21 et plugin), [ARCH-0018](ARCH-0018-versioned-public-java-api.md) (API Java).
+- Décisions liées : [GEN-0077](GEN-0077-socle-d-execution-java-21-et-maven.md) (Java 21 et plugin), [ARCH-0016](ARCH-0016-stable-cli-contract.md) (API Java).

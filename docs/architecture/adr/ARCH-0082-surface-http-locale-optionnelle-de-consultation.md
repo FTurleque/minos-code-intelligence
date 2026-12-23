@@ -20,7 +20,7 @@ D'autres décisions bornent aussi le choix :
 - [ARCH-0068](ARCH-0068-modules-dependances-et-propriete-des-packages.md) : une surface ne dépend d'aucun adaptateur, et un module ne se crée pas pour reproduire un package.
 - [ARCH-0069](ARCH-0069-backends-mcp-natif-et-docker.md) : avec le backend Docker, `MinosApplication` n'est pas ouverte côté hôte.
 - [SEC-0071](SEC-0071-plan-de-controle-d-equipe-embarque.md) : pas de serveur HTTP propre au plan de contrôle, et aucun secret en argument.
-- [BE-0029](BE-0029-optional-rebuildable-semantic-layer-and-hybrid-ranking.md) : aucune construction d'index n'est déclenchée en silence.
+- [BE-0031](BE-0031-local-learned-semantic-retrieval-with-measurement-gated-ann.md) : aucune construction d'index n'est déclenchée en silence.
 
 ### Critères de décision
 
@@ -56,7 +56,7 @@ flowchart LR
 7. **Aucun accès distant ni multi-utilisateur.** Quand le mode équipe est activé (`MINOS_HOSTED_MODE=enabled`), la surface refuse de démarrer. Un accès distant exige une décision séparée, qui définit l'authentification et l'autorisation par projet.
 8. **Un module de surface.** La surface vit dans le module `minos-explorer`, au même rang que `minos-mcp`. Aucun autre module ne porte d'écoute HTTP.
 
-Périmètre : `minos-explorer`, la commande `minos explorer serve` et le service Docker optionnel `minos-explorer`. Hors périmètre : écoute sur une interface non locale, TLS et comptes utilisateurs, exposition du plan de contrôle d'équipe et écriture par HTTP, tous exclus par cette décision ; la langue des constantes de l'API ([ARCH-0086](ARCH-0086-langue-des-constantes-des-contrats-publics.md)).
+Périmètre : `minos-explorer`, la commande `minos explorer serve` et le service Docker optionnel `minos-explorer`. Hors périmètre : écoute sur une interface non locale, TLS et comptes utilisateurs, exposition du plan de contrôle d'équipe et écriture par HTTP, tous exclus par cette décision ; la langue des constantes de l'API ([ARCH-0016](ARCH-0016-stable-cli-contract.md)).
 
 ## Do's and Don'ts
 

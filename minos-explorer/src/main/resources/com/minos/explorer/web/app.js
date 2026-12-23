@@ -36,7 +36,7 @@ const KIND_ORIGIN = {
   CHUNK: "extrait lu à l'indexation",
   FILE: "résumé du fichier"
 };
-// French label of every error code of the v1 API (closed list, ARCH-0086). The English message of an error is a
+// French label of every error code of the v1 API (closed list, ARCH-0016). The English message of an error is a
 // diagnostic for developers and is never shown.
 const ERROR_LABELS = {
   BUSY: "La surface d'exploration est occupée. Réessayez dans un instant.",

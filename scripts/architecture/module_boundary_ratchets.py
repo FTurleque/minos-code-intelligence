@@ -28,7 +28,7 @@ from module_boundary_sources import (
 # removes a use; a `var` or a chained call is not a removal. Names are written relative to the reactor groupId (read
 # from the root POM). Test sources are not concerned.
 
-# A11 / AUD-ARC-01, ADR 0058 § 3 — the minos-engine types each surface uses, with the number of its production files
+# A11 / AUD-ARC-01, ADR 0068 § 6.3 — the minos-engine types each surface uses, with the number of its production files
 # that use each: by import, by fully qualified name, or by calling a MinosApplication accessor that returns the type
 # (minos_application_accessors of module_boundary_facade). Both views of the debt live in module-boundaries.json: this
 # one under engineTypesNamedBySurface, the bytecode view of ModuleArchitectureTest under
@@ -225,7 +225,7 @@ def check_engine_types_named_by_surfaces(root: Path = ROOT, group_id: str | None
                                                 ENGINE_MODULE, listed.get(surface, {}), group, qualified_name,
                                                 accessors)
     if problems:
-        fail("A11 surface -> minos-engine ratchet (ADR 0058 section 3: a new engine type used by a surface needs a "
+        fail("A11 surface -> minos-engine ratchet (ADR 0068 section 6.3: a new engine type used by a surface needs a "
              "justification; go through an application port, or add the type to ENGINE_TYPES_NAMED_BY_SURFACE in "
              "a reviewed change): " + "; ".join(problems))
     return {surface: len(listed.get(surface, {})) for surface in sorted(ENGINE_TYPE_RATCHETED_MODULES)}

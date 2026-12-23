@@ -43,7 +43,7 @@
         <plugins>
             <plugin>
                 <!--
-                  AUD-ARC-02 / ADR 0087 section 2: MinosApplicationTestAccess, the test access to the package-private ports
+                  AUD-ARC-02 / ADR 0042 points 19 to 21: MinosApplicationTestAccess, the test access to the package-private ports
                   of MinosApplication, is published as a test-jar for the tests of the other modules, declared in test scope
                   only (check-module-boundaries.py). The test-jar carries that class alone: no other test class and no
                   service declaration (src/test/platform-access-control stays out of it). The guard requires this single

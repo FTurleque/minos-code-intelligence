@@ -32,7 +32,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** The WSL2 route of the composition root: Windows only, scip-java routed by the probe (ADR SEC-0079). */
+/** The WSL2 route of the composition root: Windows only, scip-java routed by the probe (ADR SEC-0074). */
 class LocalWslIndexingRouteTest {
 
     private static final String LISTING = "  NAME      STATE           VERSION\r\n* Ubuntu    Running         2\r\n";

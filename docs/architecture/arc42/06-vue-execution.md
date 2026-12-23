@@ -1,7 +1,7 @@
 # Section 6 — Vue d'exécution
 
 > Preuves : `MinosCliRunner`, `LocalAutonomousIndexOperations`, `ProjectIndexingUseCase`, `RemoteIndexingUseCase`, `ProviderPlatformService`, `IndexingLifecycleService`, `DoctorCommand`,
-> `McpBackendRouter`, `DockerMcpTransport`, `MinosMcpServer`, ADR-0006, ADR-0014, ADR-0037, ADR-0039.
+> `McpBackendRouter`, `DockerMcpTransport`, `MinosMcpServer`, ADR-0006, ADR-0064, ADR-0037, ADR-0039.
 
 Relu contre le code le 2026-10-07 : les noms exacts des classes sont dans les tableaux sous chaque diagramme, et les mêmes diagrammes sont dans [`diagrams/`](../diagrams/README.md), qui fait foi en cas d'écart.
 
@@ -56,7 +56,7 @@ sequenceDiagram
 
 Points à retenir : l'empreinte est prise **avant** la découverte (MINOS-AUD-D06) ; la promotion du snapshot est
 atomique (ADR-0006) ; la baseline d'empreinte n'est promue que si l'espace de travail n'a pas changé pendant le run
-(ADR-0014).
+(ADR-0064).
 
 ### 2. Interroger un symbole
 

@@ -1,7 +1,7 @@
 # Section 4 — Stratégie de solution
 
 > Preuves : ADR-0001 à ADR-0037, `pom.xml` (reactor), `minos-domain/pom.xml`,
-> `minos-engine/pom.xml`, ADR-0022, ADR-0008, ADR-0029.
+> `minos-engine/pom.xml`, ADR-0022, ADR-0064, ADR-0031.
 
 ---
 
@@ -10,15 +10,15 @@
 | # | Principe | ADR |
 |---|---------|-----|
 | PA-1 | **Agnosticisme du langage et de l'indexeur** : le domaine et le moteur ignorent toute technologie d'indexation spécifique | ADR-0001 |
-| PA-2 | **Négociation par capacités explicites** : un provider déclare ses `IndexerCapability`s ; le moteur sélectionne selon les capacités requises, jamais par nom de langage | ADR-0008 |
+| PA-2 | **Négociation par capacités explicites** : un provider déclare ses `IndexerCapability`s ; le moteur sélectionne selon les capacités requises, jamais par nom de langage | ADR-0064 |
 | PA-3 | **Honnêteté des relations** : toute relation produite porte une `Evidence`, un `ResolutionStatus` et une `ProviderReference` | ADR-0010 |
-| PA-4 | **Local-first** : aucune communication réseau implicite en mode standard | ADR-0001, ADR-0029 |
+| PA-4 | **Local-first** : aucune communication réseau implicite en mode standard | ADR-0001, ADR-0031 |
 | PA-5 | **Surfaces read-only** : MCP ne mute ni projet, ni code | ADR-0017 |
 | PA-6 | **Promotion atomique des index** : un snapshot est promu atomiquement ou pas du tout | ADR-0006 |
 | PA-7 | **Frontières Maven comme garde-fous** : les dépendances interdites ne compilent pas | ADR-0022 |
 | PA-8 | **Fail-closed** : une configuration inconnue ou invalide produit une erreur visible, jamais un fallback silencieux | ADR-0037 |
-| PA-9 | **Couche sémantique optionnelle et reconstruisible** : MINOS reste pleinement utilisable sans embeddings | ADR-0029 |
-| PA-10 | **Analyse d'impact conservative** : toute limitation est déclarée explicitement dans le rapport | ADR-0015 |
+| PA-9 | **Couche sémantique optionnelle et reconstruisible** : MINOS reste pleinement utilisable sans embeddings | ADR-0031 |
+| PA-10 | **Analyse d'impact conservative** : toute limitation est déclarée explicitement dans le rapport | ADR-0010 |
 
 ---
 
@@ -69,11 +69,11 @@ La version d'une bibliothèque se lit dans le `pom.xml` racine ou dans celui du 
 
 | Objectif qualité | Mécanisme | ADR |
 |-----------------|----------|-----|
-| Exactitude | `Evidence`, `ResolutionStatus`, `ProviderCapabilityProfile` sur chaque résultat | ADR-0010, ADR-0015 |
+| Exactitude | `Evidence`, `ResolutionStatus`, `ProviderCapabilityProfile` sur chaque résultat | ADR-0010 |
 | Isolement local | Aucun SDK réseau dans `minos-domain`/`minos-engine` | ADR-0001 |
-| Extensibilité | `IndexerRegistry`, `IndexerProvider` SPI, `ProviderCapabilityProfile` | ADR-0008, ADR-0026 |
-| Stabilité des surfaces | `minos-api` versionné, contrat CLI JSON négocié, MCP read-only | ADR-0016, ADR-0018, ADR-0027 |
-| Performance de requête | `SnapshotReadView` en mémoire, index rebuil déclenchés explicitement | ADR-0024 |
+| Extensibilité | `IndexerRegistry`, `IndexerProvider` SPI, `ProviderCapabilityProfile` | ADR-0064 |
+| Stabilité des surfaces | `minos-api` versionné, contrat CLI JSON négocié, MCP read-only | ADR-0016, ADR-0027 |
+| Performance de requête | `SnapshotReadView` en mémoire, index rebuil déclenchés explicitement | ADR-0056 |
 | Résilience | Promotion atomique des snapshots, intégrité vérifiée, fail-closed | ADR-0006, ADR-0037 |
 | Sécurité tenant | Chiffrement AES-256-GCM, HMAC-SHA-256 audit, clés externes | ADR-0035 |
 
@@ -82,8 +82,8 @@ La version d'une bibliothèque se lit dans le `pom.xml` racine ou dans celui du 
 ## 4.5 Liens vers les ADR principaux
 
 - [ADR-0001](../../project/history/adr/0001-language-and-indexer-agnostic-core.md) — Agnosticisme du langage et de l'indexeur
-- [ADR-0008](../adr/ARCH-0008-negocier-indexeurs-par-capacites-explicites.md) — Négociation par capacités
+- [ADR-0064](../adr/ARCH-0064-coeur-agnostique-du-langage-et-de-l-indexeur.md) — Négociation par capacités
 - [ADR-0017](../adr/ARCH-0017-mcp-stdio-read-only.md) — MCP STDIO read-only
 - [ADR-0022](../../project/history/adr/0022-maven-reactor-and-module-boundaries.md) — Reactor Maven et frontières
-- [ADR-0029](../adr/BE-0029-optional-rebuildable-semantic-layer-and-hybrid-ranking.md) — Couche sémantique optionnelle
+- [ADR-0031](../adr/BE-0031-local-learned-semantic-retrieval-with-measurement-gated-ann.md) — Couche sémantique optionnelle
 - [ADR-0037](../../project/history/adr/0037-first-class-native-and-docker-runtime-backends.md) — Backends natif et Docker

@@ -4,7 +4,7 @@ Date : 2026-10-05. Base d'observation : `develop` à `c9a339088f81b6b31c65c7ad12
 
 La ligne « État » de chaque tâche porte son avancement. P1/P2 indiquent un ordre de travail architectural, pas une nouvelle sévérité de vulnérabilité. Les chemins désignent la base observée ; appliquer la table de migration de SH-01 après déplacement.
 
-[Backlog et démarrage](README.md) · [ADR 0055](../../history/adr/0055-unifier-les-adaptateurs-de-stockage.md) · [ADR 0056](../../../architecture/adr/ARCH-0056-ports-de-lecture-des-snapshots.md) · [ADR 0057](../../../architecture/adr/ARCH-0057-finaliser-les-frontieres-hexagonales.md)
+[Backlog et démarrage](README.md) · [ADR 0055](../../history/adr/0055-unifier-les-adaptateurs-de-stockage.md) · [ADR 0056](../../../architecture/adr/ARCH-0056-ports-de-lecture-des-snapshots.md) · [ADR 0057](../../history/adr/ARCH-0057-finaliser-les-frontieres-hexagonales.md)
 
 ## SH-01 — Établir la baseline et la cartographie de migration
 
@@ -149,7 +149,7 @@ Tests ScipProjectSnapshotLifecycle, import/promotion multi-provider, reprise et 
 
 ## SH-07 — Isoler l'adaptateur Ollama de la configuration applicative
 
-- État : fait (2026-11-19, PR #785, changement OpenSpec archivé `2026-11-19-cabler-les-adaptateurs-embarques-par-la-racine-de-composition`) — `minos-bootstrap` seul construit l'adaptateur ; la classe reste dans `minos-application` par décision ([ARCH-0087](../../../architecture/adr/ARCH-0087-adaptateurs-embarques-et-facade-reduite.md) § 1), et son déplacement s'ouvrira avec un second fournisseur appris
+- État : fait (2026-11-19, PR #785, changement OpenSpec archivé `2026-11-19-cabler-les-adaptateurs-embarques-par-la-racine-de-composition`) — `minos-bootstrap` seul construit l'adaptateur ; la classe reste dans `minos-application` par décision ([ARCH-0087](../../history/adr/ARCH-0087-adaptateurs-embarques-et-facade-reduite.md) § 1), et son déplacement s'ouvrira avec un second fournisseur appris
 - Priorité : P2
 - Dépendances : SH-01
 - Point d'entrée : `minos-application/src/main/java/com/minos/application/semantic/OllamaEmbeddingProvider.java`, `minos-application/src/main/java/com/minos/application/semantic/EmbeddingProvider.java`, `minos-application/src/main/java/com/minos/application/MinosApplicationRuntimeConfiguration.java`, `minos-bootstrap/src/main/java/com/minos/bootstrap`

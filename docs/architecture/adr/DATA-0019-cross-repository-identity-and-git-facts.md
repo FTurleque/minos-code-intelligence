@@ -21,7 +21,7 @@ L'historique Git contient en outre l'adresse e-mail des auteurs. C'est une donn�
 
 1. MINOS ne publie que des liens prouvés et des faits observés. Ce critère prime.
 2. Une donnée personnelle ne sort que sur demande explicite.
-3. Les surfaces publiques restent versionnées et additives ([ARCH-0018](ARCH-0018-versioned-public-java-api.md)).
+3. Les surfaces publiques restent versionnées et additives ([ARCH-0016](ARCH-0016-stable-cli-contract.md)).
 
 ### Alternatives
 

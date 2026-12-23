@@ -22,7 +22,7 @@ import java.util.Set;
  * is created once; the same mapping is accepted again, and a different one is replaced only by {@link #replace},
  * never implicitly. A mount table holds one mount per exposed project: mounts are added and removed by name, and a
  * single root mapping migrates to a table once ({@link #migrate}). The persisted port comes from the composition root
- * (ADR 0042), so its caller names no engine port (ADR 0057, point 6).
+ * (ADR 0042), so its caller names no engine port (ADR 0042, point 13).
  */
 public final class ProjectPathMappingService {
 

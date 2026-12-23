@@ -261,7 +261,7 @@ class SemanticExplorationApiContractTest {
     }
 
     /**
-     * The values the semantic exploration API serializes, field by field, for contract version 1 (ARCH-0086): a value
+     * The values the semantic exploration API serializes, field by field, for contract version 1 (ARCH-0016): a value
      * added, removed or renamed fails here. The eight French values form a closed list of asserted size.
      */
     @Test

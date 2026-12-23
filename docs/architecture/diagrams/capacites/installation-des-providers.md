@@ -123,7 +123,7 @@ Le forçage est lu dans le verrou qui sert ensuite à la vérification : forçag
 de construction (`scripts/release/build-embedded-tools.py`) suit le même déroulé ; avec `--update-classpath-lock`, il
 écrit le verrou au lieu de le comparer, après avoir contrôlé que chaque module forcé est résolu à sa version. Le repli
 du lanceur Windows et le lanceur de l'image Docker résolvent sans forçage. La règle est décrite par
-`docs/architecture/adr/SEC-0080-forcage-nominatif-d-une-dependance-du-verrou-de-scip-java.md`.
+`docs/architecture/adr/BE-0065-providers-scip-polyglottes-livres-dans-le-paquet.md`.
 
 ## Traçabilité
 

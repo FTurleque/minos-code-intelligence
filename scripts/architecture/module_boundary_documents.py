@@ -22,7 +22,7 @@ GENERATED_DEPENDENCY_DOC = ROOT / "docs" / "architecture" / "diagrams" / "module
 # A9 / AUD-ARC-03, AUD-ARC-07 — the module sections of the current architecture document are checked against the
 # POMs and the sources. The structure is the contract: a `### minos-…` heading, and under it bullets labelled
 # "Dépendances" (exactly one), "Sources" (exactly one) and "Interfaces" (at most one). A document that loses that shape
-# fails, it does not pass by default (ADR 0043 section 3). Prose elsewhere is not checked.
+# fails, it does not pass by default (docs/developer/milestone-artifacts.md). Prose elsewhere is not checked.
 ARCHITECTURE_BLOCKS_DOC = ROOT / "docs" / "architecture" / "arc42" / "05-vue-blocs.md"
 MODULE_HEADING = re.compile(r"^###\s+(minos-[a-z0-9-]+)")
 ANY_HEADING = re.compile(r"^#{1,3}\s")
@@ -189,7 +189,7 @@ def check_architecture_documentation(graph: dict[str, frozenset[str]] | dict[str
     return len(modules)
 
 
-# A17 / ADR 0058, AUD-ARC-04 — one policy, one file: ModuleArchitectureTest loads module-boundaries.json through
+# A17 / ADR 0068, AUD-ARC-04 — one policy, one file: ModuleArchitectureTest loads module-boundaries.json through
 # ModuleBoundaryPolicy and declares no policy table of its own (no literal table of modules, dependencies or engine
 # types assigned to a field); otherwise the ArchUnit rules and this guard could judge the same edge differently.
 ARCHITECTURE_TEST_DIRECTORY = ROOT / "minos-app" / "src" / "test" / "java" / "com" / "minos" / "app" / "architecture"
@@ -221,7 +221,7 @@ def check_architecture_test_policy(test: Path = ARCHITECTURE_TEST, reader: Path 
     if MODULE_ENTRY.search(code) and not COPIED_TABLE.search(code):
         problems.append(f"{test.name} declares a literal Map.entry table of modules")
     if problems:
-        fail("A17 ArchUnit policy (ADR 0058: one policy, read from scripts/architecture/module-boundaries.json by the "
+        fail("A17 ArchUnit policy (ADR 0068: one policy, read from scripts/architecture/module-boundaries.json by the "
              "guard and by ModuleArchitectureTest, never copied): " + "; ".join(problems))
     return len(ALLOWED_DEPENDENCIES)
 

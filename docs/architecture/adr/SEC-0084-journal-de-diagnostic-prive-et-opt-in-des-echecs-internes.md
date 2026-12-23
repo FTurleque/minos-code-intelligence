@@ -16,7 +16,7 @@ Une trace doit respecter ces contraintes :
 - le MCP est un serveur STDIO en **lecture seule** ([ARCH-0017](ARCH-0017-mcp-stdio-read-only.md)) : stdout est réservé au protocole, et une surface de lecture n'écrit rien dans les données qu'elle consulte ;
 - un message d'exception peut porter un chemin absolu, une chaîne de connexion ou un jeton (règles 2 et 7) ;
 - aucune primitive d'E/S privée n'ouvre un fichier en ajout. En ajouter une demanderait des appels bruts, interdits hors des quatre primitives du garde `check-private-io.py` ;
-- la règle A11 de `check-module-boundaries.py` interdit à une surface de nommer un type de `minos-engine` hors de deux tables qui ne font que décroître ([ARCH-0058](ARCH-0058-declarer-les-usages-de-modules.md), [ARCH-0068](ARCH-0068-modules-dependances-et-propriete-des-packages.md)) ;
+- la règle A11 de `check-module-boundaries.py` interdit à une surface de nommer un type de `minos-engine` hors de deux tables qui ne font que décroître ([ARCH-0068](ARCH-0068-modules-dependances-et-propriete-des-packages.md) § 6.3) ;
 - les plans de requête Docker montent `MINOS_HOME` en lecture seule ;
 - le jeu de clés de la requête du worker WSL est fermé, et `MINOS_*` est exclu de l'environnement des processus externes.
 
@@ -141,4 +141,4 @@ Retirer le réglage éteint le journal ; les fichiers de `logs/` restent et se s
 - Vue : [`journalisation.md`](../diagrams/capacites/journalisation.md) ; utilisateur : [`diagnostic-d-un-echec-interne.md`](../../user/diagnostic-d-un-echec-interne.md).
 - Règles de sécurité : `.claude/rules/securite.md`, règles 2, 6 et 7.
 - Mise en œuvre et emplacement des branchements : [fiche SEC-0084](../../project/history/adr/mise-en-oeuvre/SEC-0084.md).
-- Décisions liées : [SEC-0061](SEC-0061-deux-niveaux-de-confidentialite-pour-l-ecriture-de-fichiers-prives.md) (E/S privées), [SEC-0079](SEC-0079-indexation-java-depuis-windows-par-wsl2.md) (voie WSL).
+- Décisions liées : [SEC-0061](SEC-0061-deux-niveaux-de-confidentialite-pour-l-ecriture-de-fichiers-prives.md) (E/S privées), [SEC-0074](SEC-0074-java-non-indexable-depuis-windows-voie-wsl2.md) (voie WSL).

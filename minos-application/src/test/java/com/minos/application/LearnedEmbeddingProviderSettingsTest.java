@@ -23,7 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * The application reads and validates the semantic settings, then asks the composition root for the learned
- * provider (ADR 0087): an invalid setting is refused before the root is asked, and a provider the root does not
+ * provider (ADR 0042): an invalid setting is refused before the root is asked, and a provider the root does not
  * supply is refused without any fallback.
  */
 @ResourceLock("java.lang.System.properties")

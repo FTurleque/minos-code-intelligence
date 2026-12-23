@@ -7,11 +7,17 @@ rules: false
 
 # Conserver les tests liés comme dérivations explicables
 
+> **Archivé le 2026-12-23** : Superseded by [DATA-0010](../../../architecture/adr/DATA-0010-normalized-relationship-semantics.md) (point 3), qui consolide la décision sans en changer le sens. Ce document est conservé pour l'historique ; il n'est plus lu par Archgate.
+
+- **Statut** : Superseded
+- **Date** : 2026-07-24
+- **Remplacé par** : [DATA-0010](../../../architecture/adr/DATA-0010-normalized-relationship-semantics.md), point 3
+
 ## Context
 
 MINOS répond à la question « quels tests concernent ce code ? ». Le lien entre un symbole de production et un test vient de signaux de qualité différente : une référence, un appel, une convention de nommage ou une proximité de package.
 
-L'alternative est de rendre une simple liste de tests, sans dire d'où vient chaque lien. Elle est écartée parce qu'une heuristique y deviendrait silencieusement un fait certain (source : [`DECISION_M5.md`](../../project/history/milestones/m5/DECISION_M5.md), 2026-07-23).
+L'alternative est de rendre une simple liste de tests, sans dire d'où vient chaque lien. Elle est écartée parce qu'une heuristique y deviendrait silencieusement un fait certain (source : [`DECISION_M5.md`](../milestones/m5/DECISION_M5.md), 2026-07-23).
 
 ## Decision
 
@@ -68,6 +74,6 @@ Tests de `minos-engine`, par `./mvnw -pl minos-engine -am test` :
 
 ## References
 
-- Décision et preuves du jalon : [`DECISION_M5.md`](../../project/history/milestones/m5/DECISION_M5.md), [`RELATED_TEST_DERIVATION.md`](../../project/history/milestones/m5/RELATED_TEST_DERIVATION.md) (signaux, poids et calcul du score) et les [rapports M5](../../project/history/milestones/m5/).
-- Vue : [`tests-lies-et-impact.md`](../diagrams/capacites/tests-lies-et-impact.md).
-- Décisions liées : [DATA-0010](DATA-0010-normalized-relationship-semantics.md) (relations), [BE-0015](BE-0015-conservative-impact-analysis.md) (impact).
+- Décision et preuves du jalon : [`DECISION_M5.md`](../milestones/m5/DECISION_M5.md), [`RELATED_TEST_DERIVATION.md`](../milestones/m5/RELATED_TEST_DERIVATION.md) (signaux, poids et calcul du score) et les [rapports M5](../milestones/m5).
+- Vue : [`tests-lies-et-impact.md`](../../../architecture/diagrams/capacites/tests-lies-et-impact.md).
+- Décisions liées : [DATA-0010](../../../architecture/adr/DATA-0010-normalized-relationship-semantics.md) (relations), [BE-0015](BE-0015-conservative-impact-analysis.md) (impact).

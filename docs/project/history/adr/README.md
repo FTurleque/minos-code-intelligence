@@ -48,10 +48,28 @@ Un ADR archivé garde le texte de son époque : seuls ses liens et son bandeau d
 | [GEN-0073](GEN-0073-tenir-le-registre-d-adr-au-format-archgate.md) | Tenir le registre d'ADR au format Archgate, à l'emplacement arc42 | remplacé par GEN-0088 |
 | [DATA-0078](DATA-0078-port-de-connaissance-et-persistance-des-snapshots-plafonds-de-taille.md) | Port de connaissance et persistance des snapshots : format V3, plafonds de taille, compatibilité, dédoublonnage | remplacé par DATA-0081 |
 | [DATA-0081](DATA-0081-port-de-connaissance-et-persistance-des-snapshots-budget-memoire-des-vues.md) | Port de connaissance et persistance des snapshots : format V3, plafonds de taille, budget de mémoire des vues, compatibilité, dédoublonnage | remplacé par DATA-0085 |
+| [ARCH-0008](ARCH-0008-negocier-indexeurs-par-capacites-explicites.md) | Négocier les indexeurs par capacités explicites | remplacé par ARCH-0064 (points 9 à 13) |
+| [ARCH-0018](ARCH-0018-versioned-public-java-api.md) | Versionner une API Java publique indépendante des modèles internes | remplacé par ARCH-0016 (points 4 à 6) |
+| [ARCH-0057](ARCH-0057-finaliser-les-frontieres-hexagonales.md) | Tenir les frontières hexagonales du monolithe par des cas d'usage partagés et des ports injectés | remplacé par ARCH-0042 (points 8 à 14) |
+| [ARCH-0058](ARCH-0058-declarer-les-usages-de-modules.md) | Déclarer chaque module utilisé | remplacé par ARCH-0068 (§ 6) |
+| [ARCH-0086](ARCH-0086-langue-des-constantes-des-contrats-publics.md) | Écrire en anglais les constantes nouvelles des contrats publics et figer les valeurs françaises de la v1 | remplacé par ARCH-0016 (points 10 à 13) |
+| [ARCH-0087](ARCH-0087-adaptateurs-embarques-et-facade-reduite.md) | Adaptateurs embarqués par l'application et façade réduite : câblage par la racine de composition | remplacé par ARCH-0042 (points 15 à 21) |
+| [BE-0011](BE-0011-bounded-code-search-context.md) | Borner explicitement la recherche et le contexte de code | remplacé par ARCH-0016 (points 7 à 9) |
+| [BE-0014](BE-0014-safe-incremental-indexing.md) | N’utiliser l’indexation incrémentale que sous preuve explicite de capacité | remplacé par ARCH-0064 (point 16) |
+| [BE-0015](BE-0015-conservative-impact-analysis.md) | Traiter l’analyse d’impact comme une estimation potentielle du graphe observé | remplacé par DATA-0010 (point 4) |
+| [BE-0026](BE-0026-discovery-provider-spi-and-explicit-capability-profiles.md) | Brancher la découverte et les providers par SPI, avec un niveau explicite pour chaque capacité | remplacé par ARCH-0064 (points 3, 4, 9, 14 et 15) |
+| [BE-0029](BE-0029-optional-rebuildable-semantic-layer-and-hybrid-ranking.md) | Garder la couche sémantique optionnelle, reconstruisible et distincte des faits structurés | remplacé par BE-0031 (points 3, 5 et 10 à 18) |
+| [BE-0030](BE-0030-java-ast-reference-provider-with-explicit-capability-limits.md) | Livrer un provider Java de référence fondé sur l'AST du JDK, aux limites de capacité explicites | remplacé par ARCH-0072 (§ 5) |
+| [DATA-0009](DATA-0009-normalized-symbol-identity.md) | Modéliser les identités de symboles sans inventer de canonicité | remplacé par DATA-0010 (point 1) |
+| [DATA-0012](DATA-0012-explainable-related-tests.md) | Conserver les tests liés comme dérivations explicables | remplacé par DATA-0010 (point 3) |
+| [DATA-0024](DATA-0024-active-snapshot-query-view-and-rebuildable-indexes.md) | Mettre en cache une vue du snapshot actif et reconstruire ses index en mémoire | remplacé par ARCH-0056 (points 5 et 8 à 11) |
+| [GEN-0043](GEN-0043-retrait-des-artefacts-de-jalon.md) | Politique de retrait des scripts et workflows de jalon | reclassé : règle de maintenance des scripts, dans [`docs/developer/milestone-artifacts.md`](../../../developer/milestone-artifacts.md) |
+| [SEC-0079](SEC-0079-indexation-java-depuis-windows-par-wsl2.md) | Indexer du Java depuis Windows par WSL2 : provider routé, orchestration unique, artefact vérifié | remplacé par SEC-0074 (points 5 à 13) |
+| [SEC-0080](SEC-0080-forcage-nominatif-d-une-dependance-du-verrou-de-scip-java.md) | Corriger un avis de sécurité transitif de scip-java par un forçage nominatif dans son verrou | remplacé par BE-0065 (points 17 à 23) |
 
 ## Fiches de mise en œuvre
 
-`mise-en-oeuvre/{ID}.md` rassemble ce que l'ADR ne raconte pas : livraisons, mesures datées, preuves de qualification, arbitrages de chantier. Le texte est repris tel quel de l'ADR au 2026-12-22.
+`mise-en-oeuvre/{ID}.md` rassemble ce que l'ADR ne raconte pas : livraisons, mesures datées, preuves de qualification, arbitrages de chantier. Le texte est repris tel quel de l'ADR au 2026-12-22. Une fiche garde le numéro de l'ADR dont elle vient, même quand un autre ADR a absorbé celui-ci : la colonne « Sort » ci-dessus dit lequel.
 
 | Fiche | Décision |
 |---|---|

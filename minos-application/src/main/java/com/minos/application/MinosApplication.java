@@ -65,7 +65,7 @@ import static com.minos.domain.Preconditions.requireText;
 
 /**
  * Facade of one MINOS home and one selected storage backend: it hands out the application services and use
- * cases, and keeps its ports and composition root package-private (ADR 0087).
+ * cases, and keeps its ports and composition root package-private (ADR 0042).
  */
 public final class MinosApplication implements AutoCloseable {
 
@@ -267,7 +267,7 @@ public final class MinosApplication implements AutoCloseable {
 
     /**
      * Composition root that built this application (ADR 0042). Package-private, like the ports below: the classes of
-     * this package read them, the surfaces go through the services and use cases of this facade (ADR 0087), and the
+     * this package read them, the surfaces go through the services and use cases of this facade (ADR 0042), and the
      * tests of the other modules through MinosApplicationTestAccess, published by the test-jar of this module.
      */
     MinosApplicationComposer compositionRoot() { return compositionRoot; }
@@ -352,7 +352,7 @@ public final class MinosApplication implements AutoCloseable {
         return semanticProjectionService;
     }
 
-    // Use cases, built on first request from the collaborators of this application (ADR 0087): nothing is created
+    // Use cases, built on first request from the collaborators of this application (ADR 0042): nothing is created
     // on disk when the application opens.
 
     /** The local indexing of every surface: the native provider runtimes, no executor decoration. */

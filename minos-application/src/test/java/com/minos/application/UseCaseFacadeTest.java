@@ -35,7 +35,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /**
- * The facade exposes the use cases, built on first request from the collaborators of the application (ADR 0087):
+ * The facade exposes the use cases, built on first request from the collaborators of the application (ADR 0042):
  * nothing is asked of the composition root at opening, a failed construction is retried by the next request.
  */
 class UseCaseFacadeTest {

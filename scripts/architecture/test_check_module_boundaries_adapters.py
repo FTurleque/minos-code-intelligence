@@ -366,7 +366,7 @@ class AssemblyClassesRuleTest(RatchetTreeTestCase):
 
 class EmbeddedAdapterRuleTest(RatchetTreeTestCase):
     """A19 — minos-application names a JDK infrastructure API only in listed files, and an embedded adapter class only
-    from its family (AUD-ARC-01, ADR 0087)."""
+    from its family (AUD-ARC-01, ADR 0042)."""
 
     API_USERS = frozenset({"application.semantic.OllamaEmbeddingProvider", "program.analysis.JavaAstParser"})
     ADAPTERS = {"OllamaEmbeddingProvider": "learned embedding client", "JavaAstParser": "Java analyser",

@@ -49,7 +49,7 @@ Les versions Maven sont des propriétés du `pom.xml` parent (`spotbugs.*`, `pit
 
 | Profil | Activé par défaut | Effet |
 |---|---|---|
-| *(aucun)* | — | `clean verify` ne charge ni SpotBugs, ni PIT, ni Dependency-Check. Les règles ArchUnit établies tournent avec les tests de `minos-app` ; depuis l'ADR 0058, la règle `everyModuleOnlyUsesItsAllowedModules` (aucun usage d'un module non déclaré) en fait partie |
+| *(aucun)* | — | `clean verify` ne charge ni SpotBugs, ni PIT, ni Dependency-Check. Les règles ArchUnit établies tournent avec les tests de `minos-app` ; la règle `everyModuleOnlyUsesItsAllowedModules` (aucun usage d'un module non déclaré, ADR 0068 § 6) en fait partie |
 | `audit-spotbugs` | non | lie le but `spotbugs` (rapport, ne fait jamais échouer) à `verify`. Le contrôle bloquant `spotbugs:check` se lance explicitement |
 | `audit-mutation` | non | déclare `pitest-maven`, sans liaison à une phase ; `targetClasses` et `targetTests` valent `com.minos.*` |
 | `audit-dependency-check` | non | déclare `dependency-check-maven` (non hérité) pour le but `aggregate` à la racine ; dépendances livrées seulement ; rapports HTML, JSON, SARIF dans `target/dependency-check/` |
@@ -138,7 +138,7 @@ Les règles établies et leur source :
 | `applicationOnlyKnowsPorts` | ADR 0042 (A2) : `minos-application` ne connaît que des ports |
 | `surfacesDoNotCompileAgainstTheCompositionRootOrAdapters` | ADR 0042 (A2) : les surfaces n'atteignent la racine de composition qu'à l'exécution |
 | `coreModulesStayAtTheBottom` | ADR 0022 : le domaine ne dépend d'aucun module, le moteur du seul domaine |
-| `everyModuleOnlyUsesItsAllowedModules` | ADR 0058 : une classe n'utilise que les modules que son module déclare ; l'usage transitif est interdit (constat MINOS-AUD-H08) |
+| `everyModuleOnlyUsesItsAllowedModules` | ADR 0068 : une classe n'utilise que les modules que son module déclare ; l'usage transitif est interdit (constat MINOS-AUD-H08) |
 
 Le test lit les sorties de compilation depuis le répertoire de travail du dépôt (Surefire `workingDirectory`) : lancez-le après une compilation du réacteur.
 

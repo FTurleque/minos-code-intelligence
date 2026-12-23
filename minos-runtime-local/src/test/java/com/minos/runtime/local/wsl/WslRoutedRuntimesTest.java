@@ -17,7 +17,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /**
- * ADR SEC-0079, decision 2: scip-java is routed (readiness from the probe, executor from the route) and every other
+ * ADR SEC-0074, point 6: scip-java is routed (readiness from the probe, executor from the route) and every other
  * provider stays native; the native status and executor of scip-java are never consulted.
  */
 class WslRoutedRuntimesTest {

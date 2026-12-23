@@ -2,11 +2,17 @@
 id: ARCH-0058
 title: "Déclarer chaque module utilisé"
 domain: architecture
-rules: true
+rules: false
 files: ["scripts/architecture/check-module-boundaries.py", "scripts/architecture/module-boundaries.json", "minos-app/src/test/java/**/ModuleArchitectureTest.java", "minos-app/src/test/java/**/ModuleBoundaryPolicy.java"]
 ---
 
 # Déclarer chaque module utilisé
+
+> **Archivé le 2026-12-23** : Superseded by [ARCH-0068](../../../architecture/adr/ARCH-0068-modules-dependances-et-propriete-des-packages.md) (§ 6), qui consolide la décision sans en changer le sens. Ce document est conservé pour l'historique ; il n'est plus lu par Archgate.
+
+- **Statut** : Superseded
+- **Date** : 2026-10-09
+- **Remplacé par** : [ARCH-0068](../../../architecture/adr/ARCH-0068-modules-dependances-et-propriete-des-packages.md), § 6
 
 ## Context
 
@@ -26,7 +32,7 @@ Déclarer est la seule réponse qui rend chaque dépendance visible et contrôla
 2. **La règle stricte est obligatoire.** `ModuleArchitectureTest.everyModuleOnlyUsesItsAllowedModules` s'exécute dans `clean verify`. Une classe qui utilise un module que son module ne déclare pas fait échouer le build.
 3. **Pour une surface, l'arête vers `minos-engine` est un constat, pas un droit.** L'objectif reste le point 6 d'[ARCH-0057](ARCH-0057-finaliser-les-frontieres-hexagonales.md) : les surfaces consomment des cas d'usage de `minos-application`. Les types du moteur qu'une surface ou un module de contrat utilise encore figurent dans une liste fermée, qui ne peut que rétrécir. En ajouter un demande la même justification qu'une nouvelle arête : une ligne avec sa raison, relue.
 
-Périmètre : tous les modules du reactor, sources de production et classes compilées. Hors périmètre : la direction des dépendances et les familles de modules ([ARCH-0068](ARCH-0068-modules-dependances-et-propriete-des-packages.md) § 2), le plugin `minos-intellij`.
+Périmètre : tous les modules du reactor, sources de production et classes compilées. Hors périmètre : la direction des dépendances et les familles de modules ([ARCH-0068](../../../architecture/adr/ARCH-0068-modules-dependances-et-propriete-des-packages.md) § 2), le plugin `minos-intellij`.
 
 ## Do's and Don'ts
 
@@ -76,7 +82,7 @@ Périmètre : tous les modules du reactor, sources de production et classes comp
 ## References
 
 - Changements OpenSpec : `figer-la-dette-de-frontieres-par-des-cliquets`, `rendre-les-cliquets-d-architecture-etanches`, `donner-une-source-unique-aux-tables-du-garde-de-frontieres`.
-- Constat : [`code-audit-constats.md`](../../developer/quality/code-audit-constats.md), MINOS-AUD-H08.
-- Description des règles : [`quality-gates.md`](../../developer/quality-gates.md) ; vues arc42 : [section 5](../arc42/05-vue-blocs.md).
-- Mise en œuvre et mesures datées : [fiche ARCH-0058](../../project/history/adr/mise-en-oeuvre/ARCH-0058.md).
-- Décisions liées : [ARCH-0042](ARCH-0042-racine-de-composition.md) (racine de composition), [ADR 0022](../../project/history/adr/0022-maven-reactor-and-module-boundaries.md) (politique d'origine, archivée).
+- Constat : [`code-audit-constats.md`](../../../developer/quality/code-audit-constats.md), MINOS-AUD-H08.
+- Description des règles : [`quality-gates.md`](../../../developer/quality-gates.md) ; vues arc42 : [section 5](../../../architecture/arc42/05-vue-blocs.md).
+- Mise en œuvre et mesures datées : [fiche ARCH-0058](mise-en-oeuvre/ARCH-0058.md).
+- Décisions liées : [ARCH-0042](../../../architecture/adr/ARCH-0042-racine-de-composition.md) (racine de composition), [ADR 0022](0022-maven-reactor-and-module-boundaries.md) (politique d'origine, archivée).

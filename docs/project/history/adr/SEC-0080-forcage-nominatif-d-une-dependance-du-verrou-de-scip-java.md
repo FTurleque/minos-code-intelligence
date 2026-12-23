@@ -7,9 +7,15 @@ rules: false
 
 # Corriger un avis de sécurité transitif de scip-java par un forçage nominatif dans son verrou
 
+> **Archivé le 2026-12-23** : Superseded by [BE-0065](../../../architecture/adr/BE-0065-providers-scip-polyglottes-livres-dans-le-paquet.md) (points 17 à 23), qui consolide la décision sans en changer le sens. Ce document est conservé pour l'historique ; il n'est plus lu par Archgate.
+
+- **Statut** : Superseded
+- **Date** : 2026-11-11
+- **Remplacé par** : [BE-0065](../../../architecture/adr/BE-0065-providers-scip-polyglottes-livres-dans-le-paquet.md), points 17 à 23
+
 ## Context
 
-Le projet amont ne livre pas le classpath de scip-java sous forme d'archive. MINOS le résout avec Coursier, un résolveur de dépendances épinglé au catalogue d'outils. Il compare ensuite chaque jar au verrou `scip-java-classpath.lock.json` (nom, taille, SHA-256) avant de garder quoi que ce soit ([BE-0065](BE-0065-providers-scip-polyglottes-livres-dans-le-paquet.md) § 12).
+Le projet amont ne livre pas le classpath de scip-java sous forme d'archive. MINOS le résout avec Coursier, un résolveur de dépendances épinglé au catalogue d'outils. Il compare ensuite chaque jar au verrou `scip-java-classpath.lock.json` (nom, taille, SHA-256) avant de garder quoi que ce soit ([BE-0065](../../../architecture/adr/BE-0065-providers-scip-polyglottes-livres-dans-le-paquet.md) § 12).
 
 Le verrou reflète la résolution amont : un avis de sécurité sur un jar transitif se corrige en montant scip-java. Que faire quand aucune version de scip-java n'embarque la correction ? Le cas d'origine est guava 33.6.0-jre (`GHSA-xxph-c9ww-hj94`), corrigé en 33.7.2-jre, alors que scip-java 0.13.2 est la dernière version publiée. Coursier sait forcer la version d'un module (`--force-version organisation:nom:version`).
 
@@ -30,7 +36,7 @@ Trois autres options sont écartées, étudiées dans le changement `forcer-guav
 5. Un forçage vise un seul module, jamais scip-java lui-même. Les modules voisins suivent la résolution : un module sans avis n'est pas forcé pour garder son ancienne version.
 6. Le forçage se retire à la première version de scip-java qui embarque la correction, par une montée de catalogue qualifiée.
 7. Deux résolutions restent hors du verrou, donc sans forçage :
-   - le repli de `scip-java-windows-runner.ps1` sans classpath installé, puisque scip-java est `BLOCKED` sous Windows natif ([SEC-0074](SEC-0074-java-non-indexable-depuis-windows-voie-wsl2.md)) ;
+   - le repli de `scip-java-windows-runner.ps1` sans classpath installé, puisque scip-java est `BLOCKED` sous Windows natif ([SEC-0074](../../../architecture/adr/SEC-0074-java-non-indexable-depuis-windows-voie-wsl2.md)) ;
    - le lanceur autonome de `docker/Dockerfile.mcp.release`, image qui n'exécute aucun provider.
 
 Périmètre : classpath de scip-java, son verrou, son installation (`minos-provider-scip`) et sa construction (`scripts/release/`). Hors périmètre : les autres outils du catalogue et les deux résolutions du point 7.
@@ -85,6 +91,6 @@ Périmètre : classpath de scip-java, son verrou, son installation (`minos-provi
 ## References
 
 - Changement OpenSpec : `openspec/changes/archive/2026-11-10-forcer-guava-dans-le-classpath-de-scip-java/` ; capacité `installation-des-providers`.
-- Chaîne d'approvisionnement : [`supply-chain.md`](../../developer/supply-chain.md) ; registre des risques : [`register.md`](../risks/register.md) (R-29).
-- Mise en œuvre pour guava et preuve d'acceptation : [fiche SEC-0080](../../project/history/adr/mise-en-oeuvre/SEC-0080.md).
-- Décisions liées : [BE-0065](BE-0065-providers-scip-polyglottes-livres-dans-le-paquet.md) § 12 (comparaison du classpath au verrou, complétée ici), [SEC-0074](SEC-0074-java-non-indexable-depuis-windows-voie-wsl2.md) (Windows natif bloqué).
+- Chaîne d'approvisionnement : [`supply-chain.md`](../../../developer/supply-chain.md) ; registre des risques : [`register.md`](../../../architecture/risks/register.md) (R-29).
+- Mise en œuvre pour guava et preuve d'acceptation : [fiche SEC-0080](mise-en-oeuvre/SEC-0080.md).
+- Décisions liées : [BE-0065](../../../architecture/adr/BE-0065-providers-scip-polyglottes-livres-dans-le-paquet.md) § 12 (comparaison du classpath au verrou, complétée ici), [SEC-0074](../../../architecture/adr/SEC-0074-java-non-indexable-depuis-windows-voie-wsl2.md) (Windows natif bloqué).

@@ -6,7 +6,7 @@ runs `detect-mcp-clients.ps1` alone from a temporary folder (decision D1 of the 
 `garder-les-fonctions-de-scripts-jumelles`). Some functions are therefore copied, among them the ACL functions of the
 secret file. This gate keeps the copies identical.
 
-Scope: the `.ps1` files under PERIMETER. Milestone scripts (`scripts/mNN/`, frozen by ADR 0043), `scripts/history/` and
+Scope: the `.ps1` files under PERIMETER. Milestone scripts (`scripts/mNN/`, frozen), `scripts/history/` and
 the PowerShell resources of the modules are outside it.
 
 Extraction: a definition starts at a `function <Name>` line in column 0 and ends at the first line that is `}` in

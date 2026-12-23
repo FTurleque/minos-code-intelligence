@@ -22,7 +22,7 @@ from module_boundaries_testing import (
 
 
 class EngineTypesNamedBySurfaceRuleTest(RatchetTreeTestCase):
-    """A11 — each surface names only the minos-engine types of its list (AUD-ARC-01, ADR 0058 section 3)."""
+    """A11 — each surface names only the minos-engine types of its list (AUD-ARC-01, ADR 0068 section 6.3)."""
 
     LISTED = {"minos-cli": {"query.SymbolResult": 1}}
 
@@ -234,7 +234,7 @@ class EngineTypesNamedBySurfaceRuleTest(RatchetTreeTestCase):
 
     def test_the_surfaces_read_git_through_the_application_and_keep_only_the_published_read_models(self):
         # AUD-ARC-01, lot 4: Git goes through ProjectGitQuery, the API symbol query is built from the application, and
-        # the only query.* entries are the read models the ProjectSymbolQuery port returns (ADR 0057, point 6).
+        # the only query.* entries are the read models the ProjectSymbolQuery port returns (ADR 0042, point 13).
         published = {"query.RelationshipResult", "query.SymbolResult", "query.UsageResult"}
         for surface, types in RATCHETS.ENGINE_TYPES_NAMED_BY_SURFACE.items():
             self.assertNotIn("git.GitIntelligence", types, surface)

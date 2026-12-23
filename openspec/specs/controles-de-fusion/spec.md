@@ -17,7 +17,7 @@ Le dépôt SHALL déclarer, dans `.github/required-checks.json`, la liste des ch
 - **THEN** la commande se termine avec le code 1 et nomme le contexte et le workflow déclaré
 
 ### Requirement: Un check exigé peut toujours rendre un verdict
-`check-ci-wiring.py` SHALL refuser un contexte exigé dont le workflow est déclenché par `pull_request` avec un filtre `paths:` ou `paths-ignore:`, car un tel check resterait en attente sur toute PR hors filtre. Un `if:` de niveau job SHALL rester admis. Une cible introuvable SHALL être un échec et jamais « rien à vérifier » (ADR 0043 § 3).
+`check-ci-wiring.py` SHALL refuser un contexte exigé dont le workflow est déclenché par `pull_request` avec un filtre `paths:` ou `paths-ignore:`, car un tel check resterait en attente sur toute PR hors filtre. Un `if:` de niveau job SHALL rester admis. Une cible introuvable SHALL être un échec et jamais « rien à vérifier » (`docs/developer/milestone-artifacts.md`).
 
 #### Scenario: Workflow filtré par chemins
 - **WHEN** le workflow d'un contexte exigé déclare `paths:` sous `pull_request`

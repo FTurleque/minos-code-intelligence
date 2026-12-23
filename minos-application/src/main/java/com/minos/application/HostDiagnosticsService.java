@@ -15,7 +15,7 @@ import java.util.Optional;
 /**
  * The host diagnostics a surface reports ({@code minos doctor}): which worker sandboxes the host offers, where the
  * host commands are, and which privacy each location of MINOS_HOME actually has. The answers are application and
- * JDK types; the engine ports behind them stay here (ADR 0058, AUD-ARC-01).
+ * JDK types; the engine ports behind them stay here (ADR 0068, AUD-ARC-01).
  *
  * <p>Nothing here opens the application or writes to MINOS_HOME: the probe and the locator come from the
  * composition root, and the privacy of a location is read, never repaired.</p>

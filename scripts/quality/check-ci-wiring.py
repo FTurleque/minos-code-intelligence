@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Fail when the CI wiring that makes MINOS' controls binding has come undone (AUD-DEP-09, AUD-TST-07, AUD-DEP-03).
 
-Four rules, all anchored on the structure of the workflows and never on a sentence (ADR 0043 section 3):
+Four rules, all anchored on the structure of the workflows and never on a sentence (docs/developer/milestone-artifacts.md):
 
 1. Every status check listed in .github/required-checks.json resolves to exactly one job, in the workflow the list
    names, and that job can report on a pull request: its workflow starts on ``pull_request`` for every branch the

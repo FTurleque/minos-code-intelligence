@@ -8,7 +8,7 @@ paths:
 # Gates et scripts Python
 
 - Python 3, **bibliothèque standard seule** (la CI n'installe rien pour les gates ; `yaml` n'est qu'optionnel pour les aides locales).
-- Un gate **ancre sur la structure, pas sur des phrases** (ADR 0043) ; les gates `remediation` existants affirment des chaînes littérales : ne pas en ajouter de nouveaux de ce type sans raison.
+- Un gate **ancre sur la structure, pas sur des phrases** (docs/developer/milestone-artifacts.md) ; les gates `remediation` existants affirment des chaînes littérales : ne pas en ajouter de nouveaux de ce type sans raison.
 - Tout gate a un **auto-test** : `test_<nom>.py` ou option `--self-test`. `check-ci-wiring.py` exige que chaque `scripts/**/test_*.py` (hors `history`) et chaque script à `--self-test` soit exécuté par le job `invariants` de `pr-ci.yml` ; un auto-test ajouté à `invariants` peut casser `check-single-execution.py` et `check-audit-remediation-v2.py` (vérifier).
 - Un gate sans auto-test fait échouer `check-ci-wiring.py` (règle 7) sauf s'il figure dans `GATES_WITHOUT_SELF_TEST`, liste fermée qui ne fait que diminuer. Un gate qui affirme des chaînes ou des motifs lus dans des fichiers s'appuie sur `scripts/quality/literal_gate.py` : son `--self-test` refuse une mutation en mémoire par fait affirmé, et une règle structurée (`check`) déclare ses mutations dans `STRUCTURED_MUTATIONS`.
 - Squelette commun de `scripts/quality` : `gate_cli.py` (option `--root`, rapport `<LABEL> FAILED: …` sur stderr) ; un nouveau gate de ce dossier l'utilise plutôt que de recopier `main()`. Ce module n'est pas un gate (pas de `check-` dans son nom) ; ses auto-tests sont ceux des gates qui l'importent.

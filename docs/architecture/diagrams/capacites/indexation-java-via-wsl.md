@@ -10,9 +10,8 @@ Relevé au commit `85754ed8` (2026-11-08) ; références `fichier:ligne` relues 
 
 [Exigence] Sous Windows, `minos index <projet> --via-wsl` fait tourner scip-java dans une distribution
 WSL2, sous le bac à sable Linux (bubblewrap et cgroup v2, réseau `DENY`), puis importe un artefact vérifié par la
-promotion atomique existante. Décisions : [SEC-0074](../../adr/SEC-0074-java-non-indexable-depuis-windows-voie-wsl2.md)
-(décision 3) et [SEC-0079](../../adr/SEC-0079-indexation-java-depuis-windows-par-wsl2.md)
-(`Accepted`). Hors périmètre : le peuplement du dépôt Maven (fait par l'utilisateur, SEC-0076), le stockage et le
+promotion atomique existante. Décision : [SEC-0074](../../adr/SEC-0074-java-non-indexable-depuis-windows-voie-wsl2.md),
+points 3 et 5 à 13. Hors périmètre : le peuplement du dépôt Maven (fait par l'utilisateur, SEC-0076), le stockage et le
 MCP dans WSL, tout autre provider que scip-java.
 
 **État au HEAD : qualifiée** sur un poste réel (section « Qualification »). La voie est implémentée de bout en
@@ -274,7 +273,7 @@ sous Linux et le diagnostic Windows qui cite la voie y sont tracés.
 
 - **E1 à E5** : voir le design. E1, E2 et E4 portent sur l'aide provisoire et sont sans objet pour le produit ;
   E3 est mesuré (le JDK des paquets Ubuntu sert au build une fois désigné, voir « Qualification ») ; E5 est tranché
-  par SEC-0079, décision 7.
+  par SEC-0074, point 11.
 - **Journal du provider en cas d'échec.** La ligne d'échec renvoie à `runs/<run>/scip-java/provider.stderr.log` du
   `MINOS_HOME` de la distribution, que le worker supprime à la fin du run (`WslLinuxWorker.java:125-129`) : la cause
   détaillée ne se lit qu'en rejouant l'indexation dans la distribution. Limite déclarée dans

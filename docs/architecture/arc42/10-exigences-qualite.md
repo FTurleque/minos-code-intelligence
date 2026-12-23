@@ -1,6 +1,6 @@
 # Section 10 — Exigences qualité
 
-> Preuves : ADR-0010, ADR-0011, ADR-0015, ADR-0016, ADR-0022, ADR-0024,
+> Preuves : ADR-0010, ADR-0016, ADR-0022, ADR-0056,
 > benchmark M15 (p50=3,88 ms, p95=5,34 ms), ADR-0035.
 
 ---

@@ -214,7 +214,7 @@ class RuntimeServiceEdgeTest(RatchetTreeTestCase):
 
 
 class ArchitectureTestPolicyRuleTest(unittest.TestCase):
-    """A17 — ModuleArchitectureTest reads module-boundaries.json and declares no policy table again (ADR 0058)."""
+    """A17 — ModuleArchitectureTest reads module-boundaries.json and declares no policy table again (ADR 0068)."""
 
     READING = ("class ModuleArchitectureTest {\n"
                "    // The policy: scripts/architecture/module-boundaries.json, read by ModuleBoundaryPolicy.\n"
@@ -463,7 +463,7 @@ def numbered(labels: set[str]) -> list[str]:
 
 class GuardDocumentationTest(unittest.TestCase):
     """AUD-ARC-16: the documentation names every rule label and every file of the guard (structural identifiers, not
-    phrases, ADR 0043); a missing paragraph, list or label set fails.
+    phrases, docs/developer/milestone-artifacts.md); a missing paragraph, list or label set fails.
 
     AUD-ARC-18: the dossier writes no number in digits before a noun of the policy."""
 

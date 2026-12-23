@@ -166,8 +166,6 @@ Périmètre : orchestration de l'indexation (`minos-engine`), répertoires de ru
 
 ### Do
 
-- Écrire un point de contrôle complet par cible terminée, ou n'en écrire aucun.
-- Rouvrir le run interrompu sous le même `runId`, en incrémentant `attempt`.
 - Ajouter toute nouvelle condition de réutilisation à celles du § 3 : elle s'additionne et ne remplace rien.
 - Journaliser la raison de tout refus de reprise et basculer en run complet.
 - Changer ensemble les trois constantes de 24 h.
@@ -175,11 +173,9 @@ Périmètre : orchestration de l'indexation (`minos-engine`), répertoires de ru
 
 ### Don't
 
-- Ne pas présenter un index partiel comme complet.
-- Ne pas exposer de chemin absolu dans un message de reprise.
-- Ne pas laisser un run `INTERRUPTED` bloquer un nouveau run.
-- Ne pas réutiliser pour un run `FULL` un artefact produit en incrémental.
+- Ne pas présenter un index partiel comme complet, ni laisser un run `INTERRUPTED` bloquer un nouveau run.
 - Ne pas déclarer `RESUMABLE_ARTIFACT` pour un indexeur dont l'artefact dépend d'un état que l'empreinte ne couvre pas.
+- Ne pas exposer de chemin absolu dans un message de reprise.
 - Ne pas prendre de bail ni écrire depuis une lecture d'état.
 
 ## Consequences
@@ -187,7 +183,6 @@ Périmètre : orchestration de l'indexation (`minos-engine`), répertoires de ru
 ### Positive
 
 - Avec un provider dont l'artefact est réutilisable, une coupure coûte au pire le provider en cours et la préparation du snapshot.
-- Une machine qui redémarre ou un terminal fermé devient transparent pour l'utilisateur.
 - `INTERRUPTED` distingue « le processus est mort » de « l'indexation a échoué ».
 - Le scope et l'empreinte des artefacts, gardés avec le run, servent aussi au diagnostic et à l'indexation incrémentale.
 
@@ -214,15 +209,13 @@ Périmètre : orchestration de l'indexation (`minos-engine`), répertoires de ru
 
 Les tests se lancent par `./mvnw verify`.
 
-- `IndexingResumePlannerTest`, `IndexingResumeTest`, `InterruptedRunRecoveryTest` et `IndexingInterruptionTest` (`minos-engine`) : conditions de réutilisation, état `INTERRUPTED`, interruption d'un provider.
-- `ResumeAfterHardKillIntegrationTest` (`minos-bootstrap`) : une JVM fille tuée en cours d'indexation, puis reprise dans une nouvelle JVM.
-- `IndexStateStoreContract` (contrat de test de `minos-engine`), exécuté par `FileIndexStateStoreContractTest` et `PostgresIndexStateStoreContractTest` (`minos-storage`) : l'offre de reprise se garantit de la même façon dans les deux backends.
-- `RunDirectoryRetentionTest` (`minos-runtime-local`) et `SnapshotRetentionOrphanTest` (`minos-storage`) : runs marqués et temporaires orphelins.
-- `ScipResumableArtifactCapabilityTest` (`minos-provider-scip`) : providers qui déclarent `RESUMABLE_ARTIFACT`.
-- `NoResumeIndexingTest` et `IndexCommandResumeFlagsTest` (`minos-cli`) : drapeaux de reprise.
-- `ProjectInspectionServiceResumableRunTest` (`minos-application`), `MinosCliRunnerResumeStatusTest` et `DoctorCommandResumableRunsTest` (`minos-cli`) : offre de reprise lue sans écriture ni bail, et rendue par `index-status` et `doctor`.
-- `ProjectStatusReadIsLeaseFreeTest` (`minos-bootstrap`) et `LocalStorageRetentionPreparedSnapshotTest` (`minos-storage`) : lecture d'état sans bail, ordre des verrous.
-- Portée `resume-orchestration` de `scripts/quality/check-jacoco.py` (job `verify`) : au moins 75 % des lignes et 55 % des branches de `IndexingResumePlanner`, `AuthoritativeProjectStateReconciler`, `IndexingRunExecutor` et `IndexingRunResumption`.
+- Reprise (`minos-engine`) : `IndexingResumePlannerTest`, `IndexingResumeTest`, `InterruptedRunRecoveryTest`, `IndexingInterruptionTest`. `ResumeAfterHardKillIntegrationTest` (`minos-bootstrap`) tue une JVM fille en cours d'indexation, puis reprend dans une nouvelle JVM.
+- État : `IndexStateStoreContract`, exécuté par `FileIndexStateStoreContractTest` et `PostgresIndexStateStoreContractTest` (`minos-storage`), garantit la même offre de reprise dans les deux backends.
+- Rétention : `RunDirectoryRetentionTest` (`minos-runtime-local`), `SnapshotRetentionOrphanTest` (`minos-storage`).
+- Capacité déclarée : `ScipResumableArtifactCapabilityTest` (`minos-provider-scip`).
+- Surfaces : `NoResumeIndexingTest`, `IndexCommandResumeFlagsTest`, `MinosCliRunnerResumeStatusTest`, `DoctorCommandResumableRunsTest` (`minos-cli`), `ProjectInspectionServiceResumableRunTest` (`minos-application`).
+- Verrous : `ProjectStatusReadIsLeaseFreeTest` (`minos-bootstrap`), `LocalStorageRetentionPreparedSnapshotTest` (`minos-storage`).
+- Portée `resume-orchestration` de `scripts/quality/check-jacoco.py` (job `verify`) : au moins 75 % des lignes et 55 % des branches des classes de reprise.
 
 ### Manual Enforcement
 
@@ -235,4 +228,4 @@ Les tests se lancent par `./mvnw verify`.
 - Vues : [section 6](../arc42/06-vue-execution.md) ; [persistance des snapshots](../diagrams/capacites/persistance-snapshots.md).
 - Audit : [`AUDIT-2026-09.md`](../../project/audits/archive/2026-09/AUDIT-2026-09.md) (constats R1, R4, R5, R7, Q3, Q4, Q20) ; inventaire des verrous et preuves : [`FIAB-SUIVI.md`](../../project/audits/archive/2026-09/FIAB-SUIVI.md), § 8.
 - Mise en œuvre, plan par lots et écarts arbitrés dans leur texte d'origine : [fiche BE-0039](../../project/history/adr/mise-en-oeuvre/BE-0039.md).
-- Décisions complétées : [DATA-0006](DATA-0006-promouvoir-les-index-de-maniere-atomique.md) (promotion atomique), [BE-0014](BE-0014-safe-incremental-indexing.md) (indexation incrémentale), et, archivées, [ADR 0021](../../project/history/adr/0021-native-runtime-autonomous-indexing.md) et [ADR 0038](../../project/history/adr/0038-aggregate-worker-resource-containment.md) (rétention des répertoires de run).
+- Décisions complétées : [DATA-0006](DATA-0006-promouvoir-les-index-de-maniere-atomique.md) (promotion atomique), [ARCH-0064](ARCH-0064-coeur-agnostique-du-langage-et-de-l-indexeur.md) point 16 (indexation incrémentale), et, archivées, [ADR 0021](../../project/history/adr/0021-native-runtime-autonomous-indexing.md) et [ADR 0038](../../project/history/adr/0038-aggregate-worker-resource-containment.md) (rétention des répertoires de run).
