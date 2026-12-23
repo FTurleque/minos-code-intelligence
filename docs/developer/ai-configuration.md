@@ -77,7 +77,7 @@ Les enveloppes `rtk`, `proxy`, `command`, `nohup`, `setsid` et `winpty` n'ont au
 | refus : `rm -rf /*`, `rm -rf ~*` | non (`Remove-Item -Recurse -Force`) |
 | confirmation : `gh release` | `delete`, `delete-asset`, `edit`, `upload` (refus) ; pas `create` |
 | confirmation : `git tag` | suppression ou déplacement d'un tag `vX.Y.Z` (refus) ; pas la création |
-| confirmation : `openspec archive`, `mvnw … deploy`, `mvnw … release:` | non |
+| confirmation : `mvnw … deploy`, `mvnw … release:` | non |
 
 Les règles `allow` en `Bash(...)` ne valent pas davantage en PowerShell : la demande de permission suit alors le mode de la session.
 

@@ -47,7 +47,6 @@
       "Bash(mvnw.cmd*)"
     ],
     "ask": [
-      "Bash(openspec archive*)",
       "Bash(gh release*)",
       "Bash(git tag*)",
       "Bash(./mvnw*deploy*)",
