@@ -59,7 +59,9 @@ ASK_RULES = (
      "à confirmer par le propriétaire."),
 )
 
-CREATED_FREELY = re.compile(r"^(docs/architecture/adr/|docs/project/audits/[^/]+/versions/)")
+# The matched text is what must not exist yet: the file of an ADR, the whole dated folder of an audit.
+CREATED_FREELY = re.compile(
+    r"^(?:docs/architecture/adr/.+|docs/project/audits/(?!archive/)[^/]+/versions/\d{4}-\d{2}-\d{2}(?=/))")
 
 SECRET_PATTERNS = (
     (re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH |DSA |PGP )?PRIVATE KEY-----"), "clé privée"),
@@ -98,7 +100,8 @@ def main() -> None:
                                "ne jamais versionner de secret (Gitleaks est un check exigé).")
     for pattern, reason in ASK_RULES:
         if pattern.search(relative):
-            if CREATED_FREELY.match(relative) and not (tree / relative).exists():
+            created = CREATED_FREELY.match(relative)
+            if created and not (tree / created.group()).exists():
                 continue  # un nouvel ADR (commande /minos:adr) ou un nouveau dossier daté d'audit se crée librement
             permission("ask", f"{relative} : {reason}")
 

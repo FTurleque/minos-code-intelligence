@@ -39,9 +39,9 @@ Sans changement : la garde reste une défense en profondeur sur les outils d'éd
 
 | Exigence (capacité › titre) | Scénario | Conception | Tâche | Test ou preuve |
 |---|---|---|---|---|
-| garde-fous-d-agent › Un dossier daté d'audit est figé dès qu'il existe | Fichier ajouté à un dossier daté existant | D1 | 1.1, 1.2 | à compléter |
-| idem | Dossier daté nouveau | D1 | 1.1 | à compléter |
-| idem | Dossier d'archive | D2 | 1.1, 1.2 | à compléter |
+| garde-fous-d-agent › Un dossier daté d'audit est figé dès qu'il existe | Fichier ajouté à un dossier daté existant | D1 | 1.1, 1.2 | `scripts/quality/test_claude_hooks_worktree.py#test_a_file_added_to_an_existing_dated_version_asks`, rouge avant la correction |
+| idem | Dossier daté nouveau | D1 | 1.1 | `scripts/quality/test_claude_hooks_worktree.py#test_a_new_dated_version_of_an_audit_is_created_freely_but_an_existing_one_is_frozen` |
+| idem | Dossier d'archive | D2 | 1.1, 1.2 | `scripts/quality/test_claude_hooks_worktree.py#test_a_versions_folder_of_the_archive_is_not_created_freely`, rouge avant la correction |
 
 ## Questions ouvertes
 

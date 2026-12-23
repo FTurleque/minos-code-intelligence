@@ -135,6 +135,18 @@ class GuardPathsTest(HookCase):
         self.expect("ask", dated, self.tree)
         self.assertIn("figé", self.judge(self.tree / dated)[1])
 
+    def test_a_file_added_to_an_existing_dated_version_asks(self) -> None:
+        versions = "docs/project/audits/2026-01-01/versions"
+        write(self.tree, f"{versions}/2026-01-05/etat.md")
+        for relative in (f"{versions}/2026-01-05/nouveau.md", f"{versions}/2026-01-05/sous/nouveau.md"):
+            self.expect("ask", relative, self.tree)
+            self.expect("passe", relative, self.root)  # dossier daté absent de cet arbre : création libre
+        self.expect("passe", f"{versions}/2026-01-09/etat.md", self.tree)
+
+    def test_a_versions_folder_of_the_archive_is_not_created_freely(self) -> None:
+        self.expect("ask", "docs/project/audits/archive/versions/x.md", self.tree)
+        self.expect("ask", "docs/project/audits/archive/versions/2026-01-05/x.md", self.tree)
+
     def test_the_index_of_the_versions_and_the_files_of_the_audit_are_not_frozen(self) -> None:
         for relative in ("docs/project/audits/2026-01-01/versions/README.md",
                          "docs/project/audits/2026-01-01/SUIVI.md"):
