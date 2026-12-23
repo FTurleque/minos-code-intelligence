@@ -15,7 +15,7 @@ import java.util.Objects;
 import java.util.StringJoiner;
 
 import static com.minos.output.json.DeterministicJson.object;
-import static com.minos.output.json.DeterministicJson.quote;
+import static com.minos.output.TerminalText.quote;
 
 /**
  * Rendu compact TEXT/JSON des recherches et sources M4.
@@ -88,7 +88,7 @@ public final class CodeSearchRenderer {
                 field(output, 4, "relationship",
                         relationship.depth() + ":" + relationship.direction().name()
                                 + ":" + relationship.relationship().kind().name()
-                                + ":" + relationship.relationship().id());
+                                + ":" + TerminalText.value(relationship.relationship().id()));
             }
             field(output, 2, "usages", context.usages().size());
             for (UsageResult usage : context.usages()) {

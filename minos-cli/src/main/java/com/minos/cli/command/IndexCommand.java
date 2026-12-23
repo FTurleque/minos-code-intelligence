@@ -8,6 +8,7 @@ import com.minos.cli.support.CliOptions;
 import com.minos.application.ProjectOperations;
 import com.minos.application.indexing.IndexingResumeChoice;
 import com.minos.output.SymbolOutputFormat;
+import com.minos.output.TerminalText;
 
 import java.io.IOException;
 import java.nio.file.Path;
@@ -116,7 +117,7 @@ public final class IndexCommand {
         }
         List<String> lines = new ArrayList<>();
         lines.add("projectId: " + plan.projectId());
-        lines.add("project: " + CliCommandSupport.printableProjectName(plan.projectName()));
+        lines.add("project: " + plan.projectName());
         lines.add("root: " + plan.rootPath());
         lines.add("languages: " + String.join(",", plan.languages()));
         lines.add("buildSystems: " + String.join(",", plan.buildSystems()));
@@ -129,7 +130,7 @@ public final class IndexCommand {
             lines.add("runtime[" + runtime.id() + "]: " + runtime.state()
                     + (diagnostics.isEmpty() ? "" : " — " + String.join("; ", diagnostics)));
         }
-        return String.join("\n", lines);
+        return TerminalText.lines(lines);
     }
 
     private static String renderExecution(
@@ -148,13 +149,13 @@ public final class IndexCommand {
         if (format == SymbolOutputFormat.JSON) {
             return CliJson.render(map);
         }
-        return renderPlan(execution.plan(), SymbolOutputFormat.TEXT) + "\n"
-                + "runId: " + nullable(execution.runId()) + "\n"
-                + "status: " + execution.status() + "\n"
-                + "activeSnapshotId: " + nullable(execution.activeSnapshotId()) + "\n"
-                + "fingerprintPromoted: " + execution.fingerprintPromoted() + "\n"
-                + "diagnostic: " + nullable(diagnostic) + "\n"
-                + "resumed: " + resumedText(execution.resumed());
+        return renderPlan(execution.plan(), SymbolOutputFormat.TEXT) + "\n" + TerminalText.lines(
+                "runId: " + nullable(execution.runId()),
+                "status: " + execution.status(),
+                "activeSnapshotId: " + nullable(execution.activeSnapshotId()),
+                "fingerprintPromoted: " + execution.fingerprintPromoted(),
+                "diagnostic: " + nullable(diagnostic),
+                "resumed: " + resumedText(execution.resumed()));
     }
 
     private static Map<String, Object> resumedMap(AutonomousIndexOperations.ResumeView resumed) {
@@ -212,7 +213,7 @@ public final class IndexCommand {
         if (format == SymbolOutputFormat.JSON) {
             return CliJson.render(map);
         }
-        return String.join("\n",
+        return TerminalText.lines(
                 "projectId: " + result.projectId(),
                 "snapshotId: " + result.snapshotId(),
                 "providerId: " + result.providerId(),

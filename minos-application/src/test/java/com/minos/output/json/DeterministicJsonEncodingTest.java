@@ -51,6 +51,16 @@ class DeterministicJsonEncodingTest {
     }
 
     @Test
+    void moreCharactersCanBeEscapedWithoutChangingTheValue() throws Exception {
+        String original = "x\u009b" + Character.toString(0xE0001) + Character.toString(0x1F600) + "\n\"y";
+        String json = DeterministicJson.quote(original, codePoint -> codePoint == 0x9b || codePoint == 0xE0001);
+
+        assertEquals("\"x\\u009b\\udb40\\udc01" + Character.toString(0x1F600) + "\\n\\\"y\"", json);
+        assertEquals(original, PARSER.readValue(json, String.class));
+        assertEquals(DeterministicJson.quote(original), DeterministicJson.quote(original, codePoint -> false));
+    }
+
+    @Test
     void everyControlCharacterIsEscapedAndRoundTrips() throws Exception {
         for (char control = 0; control < 0x20; control++) {
             String original = "a" + control + "b";

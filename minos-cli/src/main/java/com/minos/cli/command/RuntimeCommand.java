@@ -11,6 +11,7 @@ import com.minos.application.dynamic.RuntimeIntelligenceService.SymbolRuntimeRep
 import com.minos.application.dynamic.RuntimeObservationEnvelopeCodec;
 import com.minos.output.RuntimeIntelligenceRenderer;
 import com.minos.output.SymbolOutputFormat;
+import com.minos.output.TerminalText;
 
 import java.io.IOException;
 import java.nio.file.Path;
@@ -89,7 +90,7 @@ public final class RuntimeCommand {
         var envelope = codec.read(options.file());
         var result = service.get().importSession(options.project(), envelope);
         if (options.format() == SymbolOutputFormat.JSON) return RuntimeIntelligenceRenderer.renderImport(result);
-        return String.join("\n",
+        return TerminalText.lines(
                 "nature: " + result.nature(),
                 "exhaustive: " + result.exhaustive(),
                 "projectId: " + result.projectId(),
@@ -112,9 +113,8 @@ public final class RuntimeCommand {
         lines.add("exhaustive: false");
         lines.add("sessions: " + sessions.size());
         for (SessionView value : sessions) {
-            lines.add("session\t" + value.sessionId() + "\t" + value.snapshotId() + "\t"
-                    + value.startedAt() + "\t" + value.endedAt() + "\t" + value.observationCount()
-                    + "\taligned=" + value.activeSnapshotAligned());
+            lines.add(TerminalText.row("session", value.sessionId(), value.snapshotId(), value.startedAt(),
+                    value.endedAt(), value.observationCount(), "aligned=" + value.activeSnapshotAligned()));
         }
         lines.add("note: absence of a session or observation never proves non-execution");
         return String.join("\n", lines);
@@ -126,7 +126,7 @@ public final class RuntimeCommand {
         List<String> lines = new ArrayList<>();
         lines.add("nature: " + report.nature());
         lines.add("exhaustive: " + report.exhaustive());
-        lines.add("snapshotId: " + report.snapshotId());
+        lines.add(TerminalText.value("snapshotId: " + report.snapshotId()));
         lines.add("sessions: " + report.sessions().size());
         lines.add("staticSymbols: " + report.staticSymbolCount());
         lines.add("observedSymbols: " + report.observedSymbolCount());
@@ -135,7 +135,7 @@ public final class RuntimeCommand {
         lines.add("totalHits: " + report.totalHits());
         lines.add("totalDurationNanos: " + report.totalDurationNanos());
         for (HotPath hot : report.hotPaths()) {
-            lines.add("hot\t" + hot.type() + "\t" + hot.key() + "\t" + hot.hits() + "\t" + hot.totalDurationNanos());
+            lines.add(TerminalText.row("hot", hot.type(), hot.key(), hot.hits(), hot.totalDurationNanos()));
         }
         lines.add("note: observedSymbolRatio is not exhaustive code coverage; absence never proves non-execution");
         return String.join("\n", lines);
@@ -145,7 +145,7 @@ public final class RuntimeCommand {
         SymbolRuntimeReport report = service.get().symbolReport(
                 options.project(), options.symbolId(), options.sessionId(), options.limit());
         if (options.format() == SymbolOutputFormat.JSON) return RuntimeIntelligenceRenderer.renderSymbol(report);
-        return String.join("\n",
+        return TerminalText.lines(
                 "nature: " + report.nature(),
                 "exhaustive: " + report.exhaustive(),
                 "snapshotId: " + report.snapshotId(),

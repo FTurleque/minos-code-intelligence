@@ -11,6 +11,7 @@ import com.minos.cli.support.CliExitCodes;
 import com.minos.cli.support.CliJson;
 import com.minos.cli.support.CliOptions;
 import com.minos.output.SymbolOutputFormat;
+import com.minos.output.TerminalText;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -97,7 +98,7 @@ public final class RemoteIndexCommand {
         if (format == SymbolOutputFormat.JSON) {
             return CliJson.render(map);
         }
-        return String.join("\n",
+        return TerminalText.lines(
                 "host: " + value.host(),
                 "repository: " + value.repository(),
                 "reference: " + value.reference(),
@@ -120,9 +121,8 @@ public final class RemoteIndexCommand {
             return CliJson.render(map);
         }
         List<String> lines = new ArrayList<>();
-        lines.add(renderMaterialization(value.materialization(), SymbolOutputFormat.TEXT));
         lines.add("projectId: " + value.projectId());
-        lines.add("projectName: " + CliCommandSupport.printableProjectName(value.projectName()));
+        lines.add("projectName: " + value.projectName());
         lines.add("status: " + value.execution().status());
         lines.add("activeSnapshotId: " + nullable(value.execution().activeSnapshotId()));
         for (ArtifactEvidenceSummary artifact : value.artifacts()) {
@@ -133,7 +133,8 @@ public final class RemoteIndexCommand {
                     + " scope=" + (artifact.projectRelativeRoot().isEmpty() ? "." : artifact.projectRelativeRoot())
                     + " cacheHit=" + artifact.cacheHit());
         }
-        return String.join("\n", lines);
+        return renderMaterialization(value.materialization(), SymbolOutputFormat.TEXT) + "\n"
+                + TerminalText.lines(lines);
     }
 
     private static Map<String, Object> materializationMap(RemoteMaterializationSummary value) {

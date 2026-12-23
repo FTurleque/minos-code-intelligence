@@ -10,6 +10,7 @@ import com.minos.application.ResumableRunStatus;
 import com.minos.domain.registry.UnreadableRegistryException;
 import com.minos.output.ProjectJson;
 import com.minos.output.SymbolOutputFormat;
+import com.minos.output.TerminalText;
 
 import java.io.IOException;
 import java.nio.file.Path;
@@ -177,8 +178,7 @@ public final class ProjectCommand {
         }
         List<String> lines = new ArrayList<>();
         for (ProjectOperations.ProjectView project : projects) {
-            lines.add(project.id() + "\t" + CliCommandSupport.printableProjectName(project.name()) + "\t"
-                    + project.indexState() + "\t" + project.rootPath());
+            lines.add(TerminalText.row(project.id(), project.name(), project.indexState(), project.rootPath()));
         }
         if (!inventory.degraded().isEmpty()) {
             lines.add("degraded: " + inventory.degraded().size());
@@ -191,9 +191,9 @@ public final class ProjectCommand {
         if (format == SymbolOutputFormat.JSON) {
             return CliJson.render(ProjectJson.project(project));
         }
-        return String.join("\n",
+        return TerminalText.lines(
                 "id: " + project.id(),
-                "name: " + CliCommandSupport.printableProjectName(project.name()),
+                "name: " + project.name(),
                 "root: " + project.rootPath(),
                 "rootAvailable: " + project.rootAvailable(),
                 "languages: " + project.languages(),
@@ -214,9 +214,9 @@ public final class ProjectCommand {
         if (format == SymbolOutputFormat.JSON) {
             return CliJson.render(status);
         }
-        return String.join("\n",
+        return TerminalText.lines(
                 "projectId: " + project.id(),
-                "projectName: " + CliCommandSupport.printableProjectName(project.name()),
+                "projectName: " + project.name(),
                 "state: " + project.indexState(),
                 "activeSnapshotId: " + nullable(project.activeSnapshotId()),
                 "lastSuccessfulIndexAt: " + nullable(project.lastSuccessfulIndexAt()),

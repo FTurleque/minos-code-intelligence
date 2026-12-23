@@ -36,8 +36,8 @@ public final class ImpactResultRenderer {
             return DeterministicJson.render(map);
         }
         StringBuilder builder = new StringBuilder();
-        builder.append("root: ").append(display(report.rootSymbol())).append('\n');
-        builder.append("snapshot: ").append(report.snapshotId()).append('\n');
+        builder.append("root: ").append(TerminalText.value(display(report.rootSymbol()))).append('\n');
+        builder.append("snapshot: ").append(TerminalText.value(report.snapshotId())).append('\n');
         builder.append("impacts: ").append(report.impacts().size()).append('\n');
         builder.append("potentiallyImpactedTests: ").append(report.potentiallyImpactedTests().size()).append('\n');
         builder.append("limitations: ").append(report.limitations()).append('\n');
@@ -46,10 +46,10 @@ public final class ImpactResultRenderer {
                     .append(impact.level()).append(" depth=").append(impact.depth())
                     .append(" confidence=").append(impact.confidence())
                     .append(" test=").append(impact.testImpact())
-                    .append(" ").append(display(impact.symbol()))
-                    .append(" path=").append(impact.path().stream()
+                    .append(" ").append(TerminalText.value(display(impact.symbol())))
+                    .append(" path=").append(TerminalText.value(impact.path().stream()
                             .map(step -> step.relationshipKind() + ":" + step.relationshipId())
-                            .toList())
+                            .toList()))
                     .append('\n');
         }
         if (!builder.isEmpty()) {
