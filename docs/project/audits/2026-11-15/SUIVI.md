@@ -466,18 +466,22 @@ Cinq constats Faibles, sans prérequis d'un sprint antérieur, relus au HEAD `48
 
 **Preuves de la CI (PR #903, comparée à `main` `5147f94f1`).** `Verify` vert sur les deux systèmes ; 5075 tests contre 5072, les trois de plus étant ceux de `requireSupport` ; tests sautés inchangés (173 sous Ubuntu, 382 sous Windows) ; les deux tests PostgreSQL de liens s'exécutent sous Ubuntu. Les échecs du premier passage (`429` de Maven Central) ont été levés par relance.
 
-## Sprint 19 — Reprises des vérifications du 16/12 et du 19/12 (en cours)
+## Sprint 19 — Reprises des vérifications du 16/12 et du 19/12 (fusionné et archivé le 2026-12-23)
 
 Quatre constats Faibles, indépendants, relus au HEAD `ae1ec65a1` et traités par quatre changements dans une seule PR (campagne [`AUDIT-S19-S20`](../../sprints/campaigns/AUDIT-S19-S20.json)). AUD-QUA-28, cinquième constat du sprint, est fermé avec réserve depuis le 23/12 et n'est pas repris.
 
 | Constat | Changement OpenSpec | Statut | Écart constaté à l'analyse |
 |---|---|---|---|
-| AUD-SEC-21 | `geler-les-dossiers-dates-d-audit` | En cours | Aucun. |
-| AUD-QUA-27 | `verifier-une-preuve-par-sa-methode-exacte` | En cours | 22 citations de cinq dossiers à corriger, au-delà des deux dossiers nommés par le constat : 18 homonymes et 4 noms non définis. |
-| AUD-TST-22 | `refuser-un-saut-decide-par-la-presence-du-lien` | En cours | `@EnabledIf` reste une limite déclarée. |
-| AUD-TST-23 | `tenir-par-auto-test-la-version-d-openspec` | En cours | Aucun. |
+| AUD-SEC-21 | `geler-les-dossiers-dates-d-audit` | Fusionné | Aucun. |
+| AUD-QUA-27 | `verifier-une-preuve-par-sa-methode-exacte` | Fusionné | 22 citations de cinq dossiers à corriger, au-delà des deux dossiers nommés par le constat : 18 homonymes et 4 noms non définis. |
+| AUD-TST-22 | `refuser-un-saut-decide-par-la-presence-du-lien` | Fusionné | `@EnabledIf` reste une limite déclarée. |
+| AUD-TST-23 | `tenir-par-auto-test-la-version-d-openspec` | Fusionné | Aucun. |
 
 **ADR.** Aucun nouveau. Deux preuves fausses d'AUD-QUA-29 (sprint 20) sont corrigées ici, dans BE-0031 et ARCH-0082, sans changer leur décision.
+
+**Preuves obtenues sur le poste (Windows).** Chaque règle a son test rouge avant la correction. Les mutants P2, P7, S2 et S4 font échouer l'auto-test. Les six formes de saut sur un lien, injectées dans une copie des sources, sont refusées. La suppression d'un homonyme cité, sur une copie du dépôt, fait échouer le gate des dossiers. `run_gates.py` complet : 97 gates sur 97.
+
+**Limites.** Le gate des dossiers prouve qu'une définition unique existe, non que le test cité s'exécute ni qu'il est pertinent. Aucune source Java ne change : aucun build Maven n'a été lancé sur le poste, `Verify` le fait en CI.
 
 ## Recouvrements entre changements
 
