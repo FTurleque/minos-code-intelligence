@@ -303,7 +303,8 @@ public final class DoctorCommand {
         for (ResumableRunInventory.ProjectRun offered : report.resumableRuns()) {
             ResumableRunStatus run = offered.run();
             output.append("resumableRun[").append(run.runId().toString()).append("]: project ")
-                    .append(offered.projectId()).append(" (").append(offered.projectName()).append("), phase ")
+                    .append(offered.projectId()).append(" (")
+                    .append(CliCommandSupport.printableProjectName(offered.projectName())).append("), phase ")
                     .append(run.phase()).append(", checkpoint age ")
                     .append(Long.toString(run.checkpointAgeSeconds(report.observedAt()))).append(" s, ")
                     .append(Integer.toString(run.resumableTargets())).append('/')

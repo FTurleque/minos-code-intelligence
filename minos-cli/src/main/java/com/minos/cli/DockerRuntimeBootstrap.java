@@ -1,5 +1,6 @@
 package com.minos.cli;
 
+import com.minos.cli.support.CliCommandSupport;
 import com.minos.cli.support.CliExitCodes;
 import com.minos.application.MinosHome;
 import com.minos.application.ProjectPathMappingService;
@@ -139,11 +140,16 @@ public final class DockerRuntimeBootstrap {
             // The registry is only named in the report: the mount is already removed.
             projects = List.of();
         }
+        reportStillRegistered(projects, output);
+        return CliExitCodes.SUCCESS;
+    }
+
+    /** One line per project, by its display name, left without its mount. */
+    static void reportStillRegistered(List<String> projects, Appendable output) throws IOException {
         for (String project : projects) {
             output.append("Project still registered with its index, reported rootAvailable: false: ")
-                    .append(project).append('\n');
+                    .append(CliCommandSupport.printableProjectName(project)).append('\n');
         }
-        return CliExitCodes.SUCCESS;
     }
 
     private static int list(Path home, String[] arguments, Appendable output, Appendable error) throws IOException {

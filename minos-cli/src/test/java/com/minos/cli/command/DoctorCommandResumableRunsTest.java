@@ -48,6 +48,27 @@ class DoctorCommandResumableRunsTest {
     }
 
     @Test
+    void theNameOfAProjectCannotDriveTheTerminalNorForgeAVerdict(@TempDir Path home) throws Exception {
+        String hostile = "demo\u001b[31m\nverdict: READY\u202e";
+
+        Outcome text = doctor(home, () -> offered(hostile, List.of()));
+        Outcome json = doctor(home, () -> offered(hostile, List.of()), "--format", "json");
+
+        assertTrue(text.output().contains(" (demo_[31m_verdict: READY_), phase PROVIDER_EXECUTION"), text.output());
+        assertFalse(text.output().contains("\u001b"), text.output());
+        assertFalse(text.output().contains("\u202e"), text.output());
+        assertEquals(1, text.output().lines().filter(line -> line.startsWith("verdict: ")).count(), text.output());
+        assertTrue(json.output().contains("\"projectName\":\"demo\\u001b[31m\\nverdict: READY"), json.output());
+    }
+
+    @Test
+    void anOrdinaryNameWithAccentsAndSpacesIsShownUnchanged(@TempDir Path home) throws Exception {
+        Outcome text = doctor(home, () -> offered("D\u00e9mo projet 1", List.of()));
+
+        assertTrue(text.output().contains(" (D\u00e9mo projet 1), phase PROVIDER_EXECUTION"), text.output());
+    }
+
+    @Test
     void nothingOfferedLeavesTheReportWithoutTheSection(@TempDir Path home) throws Exception {
         assertNoSection(doctor(home, ResumableRunInventory::none, "--format", "json"), "");
         assertNoSection(doctor(home, ResumableRunInventory::none), "");
@@ -100,7 +121,11 @@ class DoctorCommandResumableRunsTest {
     }
 
     private static ResumableRunInventory offered(List<DegradedEntry> unreadable) {
-        return new ResumableRunInventory(List.of(new ProjectRun(PROJECT, "demo", new ResumableRunStatus(
+        return offered("demo", unreadable);
+    }
+
+    private static ResumableRunInventory offered(String projectName, List<DegradedEntry> unreadable) {
+        return new ResumableRunInventory(List.of(new ProjectRun(PROJECT, projectName, new ResumableRunStatus(
                 RUN, "PROVIDER_EXECUTION", Instant.now().minusSeconds(120), 5, 8))), unreadable);
     }
 
