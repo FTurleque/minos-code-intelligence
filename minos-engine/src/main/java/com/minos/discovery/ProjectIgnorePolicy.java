@@ -1,5 +1,6 @@
 package com.minos.discovery;
 
+import com.minos.domain.registry.DegradedEntry;
 import com.minos.io.FileTreeOperations;
 import com.minos.source.ProjectIgnoreRules;
 import com.minos.source.SourceBudgetPolicy;
@@ -74,7 +75,7 @@ public final class ProjectIgnorePolicy {
         int reported = reportedUnreadable.size();
         if (reported <= MAX_REPORTED_UNREADABLE) {
             LOGGER.log(System.Logger.Level.WARNING,
-                    "MINOS discovery could not read the project file '" + relative
+                    "MINOS discovery could not read the project file '" + DegradedEntry.printable(relative.toString())
                             + "' and treats it as absent: " + failure.getClass().getSimpleName());
         } else if (reported == MAX_REPORTED_UNREADABLE + 1) {
             LOGGER.log(System.Logger.Level.WARNING,

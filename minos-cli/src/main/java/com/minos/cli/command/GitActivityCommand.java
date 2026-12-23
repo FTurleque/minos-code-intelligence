@@ -13,6 +13,7 @@ import com.minos.domain.git.FileActivity;
 import com.minos.domain.git.RepositoryView;
 import com.minos.domain.git.ZoneActivity;
 import com.minos.output.SymbolOutputFormat;
+import com.minos.output.TerminalText;
 
 import java.io.IOException;
 import java.nio.file.Path;
@@ -88,8 +89,8 @@ public final class GitActivityCommand {
             return CliJson.render(reportMap(report));
         }
         List<String> lines = new ArrayList<>();
-        lines.add("branch: " + nullable(report.repository().branch()));
-        lines.add("head: " + nullable(report.repository().headCommit()));
+        lines.add(TerminalText.value("branch: " + nullable(report.repository().branch())));
+        lines.add(TerminalText.value("head: " + nullable(report.repository().headCommit())));
         lines.add("clean: " + report.repository().clean());
         lines.add("scannedCommits: " + report.scannedCommitCount());
         lines.add("files: " + report.files().size());
@@ -97,8 +98,8 @@ public final class GitActivityCommand {
         lines.add("limitations: " + String.join(",", report.limitations()));
         lines.add("note: activity is factual and is not architectural or business importance");
         for (ZoneActivity zone : report.zones()) {
-            lines.add("zone\t" + zone.zone() + "\t" + zone.commitTouches() + "\t" + zone.distinctFileCount()
-                    + "\t" + zone.lastChangedAt());
+            lines.add(TerminalText.row("zone", zone.zone(), zone.commitTouches(), zone.distinctFileCount(),
+                    zone.lastChangedAt()));
         }
         return String.join("\n", lines);
     }

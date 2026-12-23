@@ -31,6 +31,14 @@ class PublicCliDiagnosticTest {
     }
 
     @Test
+    void aFormatCharacterInAFailureIsReplacedByTheLauncherAndTheDockerBootstrap() {
+        IOException failure = new IOException("unreadable entry demo\u202e");
+
+        assertEquals("unreadable entry demo_", MinosLauncher.failureMessage(failure));
+        assertEquals("unreadable entry demo_", DockerRuntimeBootstrap.failureMessage(failure));
+    }
+
+    @Test
     void aProjectRootReplacementRefusalReachesTheOperatorUnchanged(@TempDir Path home) throws Exception {
         ProjectPathMappingStore store = new ProjectPathMappingStore(home);
         store.save(ProjectPathMapping.singleRoot("N:/workspace-dev", "/workspace/projects"));
