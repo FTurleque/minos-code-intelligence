@@ -117,7 +117,7 @@ Ce tableau décrit un poste Windows. Sous Linux, le JDK et le Maven 3.9.x de `sc
 
 ## 2 ter. Indexer un projet Java depuis Windows par WSL2
 
-`minos index <projet> --via-wsl` indexe un projet Java Maven depuis Windows : scip-java tourne dans une distribution WSL2, sous le bac à sable Linux (bubblewrap, cgroup v2 délégué par systemd, réseau coupé), avec le jar de l'installation Windows ; l'installation Windows vérifie l'index reçu puis l'importe. Les autres langages du projet restent indexés sous Windows. `--wsl-distro <nom>` choisit la distribution ; sans l'option, c'est la distribution WSL par défaut. Décision : [ADR SEC-0079](../architecture/adr/SEC-0079-indexation-java-depuis-windows-par-wsl2.md).
+`minos index <projet> --via-wsl` indexe un projet Java Maven depuis Windows : scip-java tourne dans une distribution WSL2, sous le bac à sable Linux (bubblewrap, cgroup v2 délégué par systemd, réseau coupé), avec le jar de l'installation Windows ; l'installation Windows vérifie l'index reçu puis l'importe. Les autres langages du projet restent indexés sous Windows. `--wsl-distro <nom>` choisit la distribution ; sans l'option, c'est la distribution WSL par défaut. Décision : [ADR SEC-0074](../architecture/adr/SEC-0074-java-non-indexable-depuis-windows-voie-wsl2.md).
 
 **Ce que la distribution doit avoir** (jamais installé par MINOS) :
 

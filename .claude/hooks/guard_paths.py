@@ -38,7 +38,7 @@ ASK_RULES = (
     (re.compile(r"^docs/project/audits/[^/]+/versions/\d{4}-\d{2}-\d{2}/"),
      "Version datée d'un audit : état figé à sa date ; une nouvelle vérification ajoute un nouveau dossier daté."),
     (re.compile(r"^docs/project/history/"),
-     "Documentation historique (ADR 0043) : conservée comme état d'époque."),
+     "Documentation historique (docs/developer/milestone-artifacts.md) : conservée comme état d'époque."),
     (re.compile(r"^openspec/specs/"),
      "Les spécifications courantes se modifient par `openspec archive` d'un changement (deltas ADDED/MODIFIED), pas à la main."),
     (re.compile(r"^minos-app/src/test/resources/characterization/"),

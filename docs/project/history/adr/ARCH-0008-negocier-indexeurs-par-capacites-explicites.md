@@ -7,6 +7,12 @@ rules: false
 
 # Négocier les indexeurs par capacités explicites
 
+> **Archivé le 2026-12-23** : Superseded by [ARCH-0064](../../../architecture/adr/ARCH-0064-coeur-agnostique-du-langage-et-de-l-indexeur.md) (points 9 à 13), qui consolide la décision sans en changer le sens. Ce document est conservé pour l'historique ; il n'est plus lu par Archgate.
+
+- **Statut** : Superseded
+- **Date** : 2026-07-22
+- **Remplacé par** : [ARCH-0064](../../../architecture/adr/ARCH-0064-coeur-agnostique-du-langage-et-de-l-indexeur.md), points 9 à 13
+
 ## Context
 
 MINOS s'appuie sur des indexeurs, un ou plusieurs par langage, pour relever les symboles et les références d'un projet. Un indexeur SCIP produit un index dans le format d'échange SCIP. Partager ce format ne suffit pas à rendre deux indexeurs équivalents.
@@ -42,9 +48,9 @@ MINOS doit donc savoir, avant de lancer un indexeur, ce que celui-ci sait réell
 7. Les rejets restent observables : build non qualifié, capacité absente, fournisseur expérimental ou priorité inférieure.
 8. L'ordre de sélection est déterministe : priorité décroissante, puis identifiant.
 9. La négociation ne lance aucun processus fournisseur. L'exécution et son cycle de vie relèvent de l'indexation, qui n'exécute qu'un plan déjà négocié et observable.
-10. Les connaissances propres à SCIP (format, lecture de l'artefact, normalisation, catalogue des indexeurs) restent dans `adapter.scip` et sont adaptées vers les contrats du package `orchestration`. Seul le port du cas d'usage `import-scip` y nomme le format qu'il importe : `ScipArtifactImporter`, avec sa requête `ScipSymbolSnapshotRequest` et son rapport `ScipSymbolSnapshotReport`. Ces deux types sont des données pures, sans type Protobuf ni détail du format ([ARCH-0064](ARCH-0064-coeur-agnostique-du-langage-et-de-l-indexeur.md), [ARCH-0068](ARCH-0068-modules-dependances-et-propriete-des-packages.md)).
+10. Les connaissances propres à SCIP (format, lecture de l'artefact, normalisation, catalogue des indexeurs) restent dans `adapter.scip` et sont adaptées vers les contrats du package `orchestration`. Seul le port du cas d'usage `import-scip` y nomme le format qu'il importe : `ScipArtifactImporter`, avec sa requête `ScipSymbolSnapshotRequest` et son rapport `ScipSymbolSnapshotReport`. Ces deux types sont des données pures, sans type Protobuf ni détail du format ([ARCH-0064](../../../architecture/adr/ARCH-0064-coeur-agnostique-du-langage-et-de-l-indexeur.md), [ARCH-0068](../../../architecture/adr/ARCH-0068-modules-dependances-et-propriete-des-packages.md)).
 
-Périmètre : package `orchestration` de `minos-engine` et catalogue SCIP de `minos-provider-scip`. Hors périmètre : l'exécution des indexeurs et la liste des indexeurs livrés ([BE-0065](BE-0065-providers-scip-polyglottes-livres-dans-le-paquet.md)).
+Périmètre : package `orchestration` de `minos-engine` et catalogue SCIP de `minos-provider-scip`. Hors périmètre : l'exécution des indexeurs et la liste des indexeurs livrés ([BE-0065](../../../architecture/adr/BE-0065-providers-scip-polyglottes-livres-dans-le-paquet.md)).
 
 ## Do's and Don'ts
 
@@ -97,7 +103,7 @@ Le registre et les descripteurs ne sont pas une donnée persistée. Revenir à u
 
 ## References
 
-- Vues : [section 4 d'arc42](../arc42/04-strategie-solution.md) ; capacité [`decouverte-et-negociation`](../diagrams/capacites/decouverte-et-negociation.md).
-- Contrats du jalon : [`INDEXER_NEGOTIATION.md`](../../project/history/milestones/m1/INDEXER_NEGOTIATION.md) ; preuves des indexeurs : [`INDEXEURS_CAPACITES.md`](../../project/history/milestones/m0/INDEXEURS_CAPACITES.md).
-- Catalogue d'origine et validation du jalon : [fiche ARCH-0008](../../project/history/adr/mise-en-oeuvre/ARCH-0008.md).
-- Décisions liées : [ARCH-0064](ARCH-0064-coeur-agnostique-du-langage-et-de-l-indexeur.md) (cœur agnostique de l'indexeur), [BE-0026](BE-0026-discovery-provider-spi-and-explicit-capability-profiles.md) (profils de capacités).
+- Vues : [section 4 d'arc42](../../../architecture/arc42/04-strategie-solution.md) ; capacité [`decouverte-et-negociation`](../../../architecture/diagrams/capacites/decouverte-et-negociation.md).
+- Contrats du jalon : [`INDEXER_NEGOTIATION.md`](../milestones/m1/INDEXER_NEGOTIATION.md) ; preuves des indexeurs : [`INDEXEURS_CAPACITES.md`](../milestones/m0/INDEXEURS_CAPACITES.md).
+- Catalogue d'origine et validation du jalon : [fiche ARCH-0008](mise-en-oeuvre/ARCH-0008.md).
+- Décisions liées : [ARCH-0064](../../../architecture/adr/ARCH-0064-coeur-agnostique-du-langage-et-de-l-indexeur.md) (cœur agnostique de l'indexeur), [BE-0026](BE-0026-discovery-provider-spi-and-explicit-capability-profiles.md) (profils de capacités).

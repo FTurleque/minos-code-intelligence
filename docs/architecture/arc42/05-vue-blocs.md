@@ -35,7 +35,7 @@ flowchart TB
     application --> engine
     adapters --> engine
     adapters -->|"entre adaptateurs"| adapters
-    surfaces -.->|"dette déclarée (ADR-0058) : types du moteur"| engine
+    surfaces -.->|"dette déclarée (ADR-0068) : types du moteur"| engine
     engine --> domain
 ```
 
@@ -94,7 +94,7 @@ La version d'une dépendance tierce se lit dans le `pom.xml` du module qui la d�
 - **Sources** : `minos-integration-git/src/main/java/com/minos/integration/git/`.
 
 ### minos-application
-- **Responsabilité** : services applicatifs partagés — architecture (`ArchitectureIntelligenceService`), impact (`ImpactAnalysisService`), recherche de code (`CodeSearchService`), output, workspace, sémantique, runtime dynamique ; ports vers les adaptateurs (ADR 0042). Elle embarque trois familles d'adaptateurs — client d'embeddings appris, analyseur de sources Java, lecteur de sidecar du graphe de programme — que seul `minos-bootstrap` instancie, par les fabriques de `MinosApplicationComposer` ; la règle A19 du garde de frontières en tient la liste fermée ([ARCH-0087](../adr/ARCH-0087-adaptateurs-embarques-et-facade-reduite.md)).
+- **Responsabilité** : services applicatifs partagés — architecture (`ArchitectureIntelligenceService`), impact (`ImpactAnalysisService`), recherche de code (`CodeSearchService`), output, workspace, sémantique, runtime dynamique ; ports vers les adaptateurs (ADR 0042). Elle embarque trois familles d'adaptateurs — client d'embeddings appris, analyseur de sources Java, lecteur de sidecar du graphe de programme — que seul `minos-bootstrap` instancie, par les fabriques de `MinosApplicationComposer` ; la règle A19 du garde de frontières en tient la liste fermée ([ARCH-0042](../adr/ARCH-0042-racine-de-composition.md)).
 - **Types clés** : `ArchitectureIntelligenceService`, `ImpactAnalysisService`, `CodeSearchService`, `HybridContextBuilder`, `EmbeddingProvider`.
 - **Interfaces** : `EmbeddingProvider`, `ProgramGraphProvider`.
 - **Dépendances** : `minos-domain`, `minos-engine`.

@@ -347,7 +347,7 @@ Pour les détails d’architecture, voir [../developer/public-surfaces.md](../de
 
 ## Ruptures
 
-### Accesseurs de `MinosApplication` retirés : façade sans port du moteur ([ARCH-0087](../architecture/adr/ARCH-0087-adaptateurs-embarques-et-facade-reduite.md)), prochaine version
+### Accesseurs de `MinosApplication` retirés : façade sans port du moteur ([ARCH-0042](../architecture/adr/ARCH-0042-racine-de-composition.md)), prochaine version
 
 Aucune signature de `com.minos.api` ne change, ni aucune sortie de la CLI, du serveur MCP, du plugin IntelliJ ou de l'export NEXUS. La classe interne `com.minos.application.MinosApplication` ne rend plus publiquement sa racine de composition ni aucun port de `minos-engine` : seize méthodes publiques cessent de l'être, sans période de dépréciation. Un code qui les appelait doit passer par le remplaçant indiqué et être recompilé (rupture de source et binaire) :
 
@@ -362,7 +362,7 @@ Aucune signature de `com.minos.api` ne change, ni aucune sortie de la CLI, du se
 
 Un hôte qui gérait lui-même les magasins ouvre le stockage par `StorageBackends.open(configuration)`, garde la référence au `StorageBackend` et le donne à `MinosApplication.builder(home).storageBackend(backend)`. `MinosApplication` reste nommée par les contrats publics comme type opaque (`MinosApplication.open`, `MinosApplication.builder`, constructeurs `Local*Api(MinosApplication)`) ; ses accesseurs sont internes.
 
-### Cas d'usage obtenus par la façade ([ARCH-0087](../architecture/adr/ARCH-0087-adaptateurs-embarques-et-facade-reduite.md)), prochaine version
+### Cas d'usage obtenus par la façade ([ARCH-0042](../architecture/adr/ARCH-0042-racine-de-composition.md)), prochaine version
 
 Aucune signature de `com.minos.api` ne change. Les cas d'usage reçoivent leurs collaborateurs et `com.minos.application.MinosApplication` les expose, construits à la première demande ; leurs fabriques statiques sont retirées (rupture de source et binaire de classes internes) :
 
@@ -377,7 +377,7 @@ Aucune signature de `com.minos.api` ne change. Les cas d'usage reçoivent leurs 
 
 `ProjectIndexStateReconciler`, `PublishedSnapshotRetention` et `ProviderRuntimeSummary` passent de `com.minos.application` à `com.minos.application.indexing` : un code qui les importait doit changer son import et être recompilé.
 
-### Fournisseurs embarqués câblés par la racine de composition ([ARCH-0087](../architecture/adr/ARCH-0087-adaptateurs-embarques-et-facade-reduite.md)), prochaine version
+### Fournisseurs embarqués câblés par la racine de composition ([ARCH-0042](../architecture/adr/ARCH-0042-racine-de-composition.md)), prochaine version
 
 Aucune signature de `com.minos.api` ne change. Le port interne `com.minos.application.MinosApplicationComposer` gagne trois méthodes abstraites, qu'une implémentation tierce du port doit ajouter (rupture de source) :
 
@@ -499,7 +499,7 @@ Deux classes publiques internes n'ont plus qu'un constructeur, privé, et un poi
 
 Un collaborateur de `MinosCli` que l'on ne fournit pas laisse sa commande « not configured in this CLI bootstrap », comme l'ancien `null` ; les mutateurs du `Builder` refusent `null`. Le contrat de la ligne de commande (`MinosCli.run`) ne change pas.
 
-### Identifiants internes sans numéro de jalon ([ADR 0043](../architecture/adr/GEN-0043-retrait-des-artefacts-de-jalon.md)), version 1.3.0
+### Identifiants internes sans numéro de jalon ([règle des scripts de jalon](../developer/milestone-artifacts.md)), version 1.3.0
 
 Aucune signature de `com.minos.api` ni de `com.minos.application.MinosApplication` ne change, et aucune sortie de la CLI, du serveur MCP ni du plugin IntelliJ (les identifiants d'action `Minos.*` sont conservés). Des méthodes et constantes publiques de classes internes perdent leur numéro de jalon, sans alias déprécié : un code qui les appelait directement doit être modifié et recompilé (rupture de source et binaire). Les listes et ensembles rendus sont identiques, dans le même ordre.
 

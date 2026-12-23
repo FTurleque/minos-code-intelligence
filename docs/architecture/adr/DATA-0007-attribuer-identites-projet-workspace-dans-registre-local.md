@@ -41,7 +41,7 @@ Un registre local, tenu dans des fichiers, attribue et conserve les identités :
 6. Chaque fichier du registre est écrit dans un fichier temporaire, puis promu de façon atomique lorsque le système de fichiers le permet, avec repli par remplacement.
 7. Le registre reste indépendant de SCIP, de Glean et de tout fournisseur d'indexation.
 
-Périmètre : registre local des projets et des workspaces (`minos-storage`). Hors périmètre : la réconciliation d'un projet déplacé et l'identité des symboles ([DATA-0009](DATA-0009-normalized-symbol-identity.md)).
+Périmètre : registre local des projets et des workspaces (`minos-storage`). Hors périmètre : la réconciliation d'un projet déplacé et l'identité des symboles ([DATA-0010](DATA-0010-normalized-relationship-semantics.md)).
 
 ## Do's and Don'ts
 

@@ -165,5 +165,5 @@ Changer de version de Java coûte une PR et une requalification sous Linux, Wind
 - Politique : [`TOOLCHAIN_POLICY.md`](../../developer/TOOLCHAIN_POLICY.md) ; support de Temurin : [Adoptium](https://adoptium.net/support/), lu le 2026-11-06.
 - Audit : [`findings.md`](../../project/audits/archive/2026-10-10/findings.md) (AUD-DEP-01) ; étude initiale : [`VALIDATION_C0.md`](../../project/history/c0/VALIDATION_C0.md).
 - Mesures datées et détail des règles du gate : [fiche GEN-0077](../../project/history/adr/mise-en-oeuvre/GEN-0077.md).
-- Décisions liées : [ARCH-0057](ARCH-0057-finaliser-les-frontieres-hexagonales.md) (aucun framework serveur dans les frontières hexagonales), [ADR 0004](../../project/history/adr/0004-stack-java-maven-core-sans-framework.md) et [ADR 0059](../../project/history/adr/0059-migrer-le-socle-vers-java-25-lts.md) (Maven, cœur sans framework et gate de baseline, archivées).
+- Décisions liées : [ARCH-0042](ARCH-0042-racine-de-composition.md) (aucun framework serveur dans les frontières hexagonales), [ADR 0004](../../project/history/adr/0004-stack-java-maven-core-sans-framework.md) et [ADR 0059](../../project/history/adr/0059-migrer-le-socle-vers-java-25-lts.md) (Maven, cœur sans framework et gate de baseline, archivées).
 - Remplace : [GEN-0067](../../project/history/adr/GEN-0067-socle-d-execution-java-25-et-maven.md) (Java 25).

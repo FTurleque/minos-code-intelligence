@@ -45,6 +45,11 @@ n'est pas un ADR.
 - **La décision change en partie** : pas d'« amendement » qui cohabite avec l'original. Écrire un **ADR
   consolidé** qui réunit toute la décision en vigueur et remplace les deux. À tout moment, une décision se lit en
   **un seul** ADR actif.
+- **Plusieurs ADR se lisent toujours ensemble** : les regrouper dans l'un d'eux, qui garde son numéro. Reprendre
+  chaque règle sans en changer le sens, écrire dans `References` quels points viennent de quel ADR, archiver les
+  autres, et corriger les points cités dans le code, les gates et la documentation.
+  Faire comparer ancien et nouveau texte, règle par règle, par un relecteur qui ne les a pas écrits : portées,
+  exceptions et critère qui prime se perdent sans bruit.
 
 ## Cycle de vie
 

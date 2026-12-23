@@ -2,16 +2,22 @@
 id: ARCH-0057
 title: "Tenir les frontières hexagonales du monolithe par des cas d'usage partagés et des ports injectés"
 domain: architecture
-rules: true
+rules: false
 ---
 
 # Tenir les frontières hexagonales du monolithe par des cas d'usage partagés et des ports injectés
+
+> **Archivé le 2026-12-23** : Superseded by [ARCH-0042](../../../architecture/adr/ARCH-0042-racine-de-composition.md) (points 8 à 14), qui consolide la décision sans en changer le sens. Ce document est conservé pour l'historique ; il n'est plus lu par Archgate.
+
+- **Statut** : Superseded
+- **Date** : 2026-10-05
+- **Remplacé par** : [ARCH-0042](../../../architecture/adr/ARCH-0042-racine-de-composition.md), points 8 à 14
 
 ## Context
 
 MINOS est un monolithe modulaire qui tourne sur le poste de l'utilisateur, avec un plugin IntelliJ externe. Son architecture est hexagonale : les règles du produit sont au centre, et les techniques (fichiers, réseau, formats) sont des adaptateurs branchés sur des ports.
 
-Les dépendances Maven tiennent déjà une partie de ces frontières ([ARCH-0042](ARCH-0042-racine-de-composition.md), [ARCH-0068](ARCH-0068-modules-dependances-et-propriete-des-packages.md)). Elles n'empêchent pas un mélange de responsabilités **à l'intérieur** d'un module. Quatre mélanges sont visés :
+Les dépendances Maven tiennent déjà une partie de ces frontières ([ARCH-0042](../../../architecture/adr/ARCH-0042-racine-de-composition.md), [ARCH-0068](../../../architecture/adr/ARCH-0068-modules-dependances-et-propriete-des-packages.md)). Elles n'empêchent pas un mélange de responsabilités **à l'intérieur** d'un module. Quatre mélanges sont visés :
 
 - une surface qui coordonne elle-même l'indexation ;
 - un calcul sémantique lié au client HTTP d'un fournisseur ;
@@ -49,9 +55,9 @@ Chaque capacité est un cas d'usage de `minos-application`, appelé par toutes l
    - Scinder `minos-api` en deux artefacts reste une option à évaluer, que cette décision ne ratifie pas.
 7. **Frontières gardées.** Les gardes existants protègent ces frontières et se complètent au niveau des packages et des classes si nécessaire. Aucun cycle de packages n'est admis, plugin IntelliJ compris. ArchUnit est un moyen possible, jamais une dépendance de production.
 
-Chaque étape conserve le comportement, reste réversible et se valide avant la suivante. Restent invariants : le refus de `remote index` sur du code non fiable sans confinement ([SEC-0070](SEC-0070-code-non-fiable-confinement-et-indexation-distante.md)), le MCP en lecture seule, les limites de ressources, les contrôles d'entrées-sorties privées, les résultats partiels et l'isolation des secrets.
+Chaque étape conserve le comportement, reste réversible et se valide avant la suivante. Restent invariants : le refus de `remote index` sur du code non fiable sans confinement ([SEC-0070](../../../architecture/adr/SEC-0070-code-non-fiable-confinement-et-indexation-distante.md)), le MCP en lecture seule, les limites de ressources, les contrôles d'entrées-sorties privées, les résultats partiels et l'isolation des secrets.
 
-Périmètre : les modules du reactor et, pour les cycles de packages, `minos-intellij`. Hors périmètre : la réunion des adaptateurs de stockage ([ARCH-0068](ARCH-0068-modules-dependances-et-propriete-des-packages.md) § 4), le port de lecture des snapshots ([ARCH-0056](ARCH-0056-ports-de-lecture-des-snapshots.md)).
+Périmètre : les modules du reactor et, pour les cycles de packages, `minos-intellij`. Hors périmètre : la réunion des adaptateurs de stockage ([ARCH-0068](../../../architecture/adr/ARCH-0068-modules-dependances-et-propriete-des-packages.md) § 4), le port de lecture des snapshots ([ARCH-0056](../../../architecture/adr/ARCH-0056-ports-de-lecture-des-snapshots.md)).
 
 ## Do's and Don'ts
 
@@ -114,7 +120,7 @@ Relevés au 2026-12-22 ; la décision reste celle ci-dessus.
 ## References
 
 - Changements OpenSpec : `unifier-l-orchestration-d-indexation` (point 2), `injecter-le-staging-du-cycle-scip` (point 3), `faire-consommer-l-indexation-aux-surfaces` et `faire-consommer-git-et-les-resultats-de-requete` (point 6), `casser-les-cycles-de-packages` (point 7).
-- Vues arc42 : [section 5](../arc42/05-vue-blocs.md).
-- Plan : [tâches SH-05 à SH-12](../../project/roadmap/storage-hexagonal-2026-10/README.md).
-- Mise en œuvre et mesures datées : [fiche ARCH-0057](../../project/history/adr/mise-en-oeuvre/ARCH-0057.md).
+- Vues arc42 : [section 5](../../../architecture/arc42/05-vue-blocs.md).
+- Plan : [tâches SH-05 à SH-12](../../roadmap/storage-hexagonal-2026-10/README.md).
+- Mise en œuvre et mesures datées : [fiche ARCH-0057](mise-en-oeuvre/ARCH-0057.md).
 - Lectures : [Cockburn, Ports and Adapters](https://alistair.cockburn.us/hexagonal-architecture) ; [ArchUnit](https://www.archunit.org/userguide/html/000_Index.html) ; JetBrains, [services](https://plugins.jetbrains.com/docs/intellij/plugin-services.html) et [threading](https://plugins.jetbrains.com/docs/intellij/threading-model.html) ; [MCP, transports](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports).

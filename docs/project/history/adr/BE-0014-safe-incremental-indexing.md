@@ -7,6 +7,12 @@ rules: false
 
 # N’utiliser l’indexation incrémentale que sous preuve explicite de capacité
 
+> **Archivé le 2026-12-23** : Superseded by [ARCH-0064](../../../architecture/adr/ARCH-0064-coeur-agnostique-du-langage-et-de-l-indexeur.md) (point 16), qui consolide la décision sans en changer le sens. Ce document est conservé pour l'historique ; il n'est plus lu par Archgate.
+
+- **Statut** : Superseded
+- **Date** : 2026-07-24
+- **Remplacé par** : [ARCH-0064](../../../architecture/adr/ARCH-0064-coeur-agnostique-du-langage-et-de-l-indexeur.md), point 16
+
 ## Context
 
 Quand peu de fichiers ont changé, réindexer seulement ces fichiers est tentant. Mais détecter un changement borné dans un projet ne prouve pas que l'indexeur sait produire correctement un index partiel, un « delta ».
@@ -25,7 +31,7 @@ MINOS planifie l'indexation selon trois modes, `NONE`, `INCREMENTAL` ou `FULL`, 
 - l'absence de changement pertinent autorise `NONE` ;
 - le repli vers une indexation complète est une propriété de sûreté, pas un échec.
 
-Périmètre : planification de l'indexation dans `minos-engine` et capacités déclarées par les fournisseurs. Hors périmètre : la reprise d'une indexation interrompue ([BE-0039](BE-0039-reprise-indexation-apres-interruption.md)).
+Périmètre : planification de l'indexation dans `minos-engine` et capacités déclarées par les fournisseurs. Hors périmètre : la reprise d'une indexation interrompue ([BE-0039](../../../architecture/adr/BE-0039-reprise-indexation-apres-interruption.md)).
 
 ## Do's and Don'ts
 
@@ -66,6 +72,6 @@ Périmètre : planification de l'indexation dans `minos-engine` et capacités d�
 
 ## References
 
-- Décision et preuves du jalon : [`DECISION_M7.md`](../../project/history/milestones/m7/DECISION_M7.md), [`CONSERVATIVE_INVALIDATION.md`](../../project/history/milestones/m7/CONSERVATIVE_INVALIDATION.md), [`FINGERPRINTS_AND_CHANGESET.md`](../../project/history/milestones/m7/FINGERPRINTS_AND_CHANGESET.md), [`FINGERPRINT_SNAPSHOTS.md`](../../project/history/milestones/m7/FINGERPRINT_SNAPSHOTS.md), [`INCREMENTAL_EXECUTION.md`](../../project/history/milestones/m7/INCREMENTAL_EXECUTION.md).
-- Vues : [section 6](../arc42/06-vue-execution.md) ; [indexation nominale](../diagrams/seq-indexation-nominale.md).
-- Décisions liées : [ARCH-0008](ARCH-0008-negocier-indexeurs-par-capacites-explicites.md) (négociation par capacités), [DATA-0006](DATA-0006-promouvoir-les-index-de-maniere-atomique.md) (promotion atomique).
+- Décision et preuves du jalon : [`DECISION_M7.md`](../milestones/m7/DECISION_M7.md), [`CONSERVATIVE_INVALIDATION.md`](../milestones/m7/CONSERVATIVE_INVALIDATION.md), [`FINGERPRINTS_AND_CHANGESET.md`](../milestones/m7/FINGERPRINTS_AND_CHANGESET.md), [`FINGERPRINT_SNAPSHOTS.md`](../milestones/m7/FINGERPRINT_SNAPSHOTS.md), [`INCREMENTAL_EXECUTION.md`](../milestones/m7/INCREMENTAL_EXECUTION.md).
+- Vues : [section 6](../../../architecture/arc42/06-vue-execution.md) ; [indexation nominale](../../../architecture/diagrams/seq-indexation-nominale.md).
+- Décisions liées : [ARCH-0008](ARCH-0008-negocier-indexeurs-par-capacites-explicites.md) (négociation par capacités), [DATA-0006](../../../architecture/adr/DATA-0006-promouvoir-les-index-de-maniere-atomique.md) (promotion atomique).

@@ -74,7 +74,7 @@ MINOS n'implémente aucune récupération best-effort. Un tel mode exigerait une
 - une origine et des preuves distinctes ;
 - l'interdiction d'être promu automatiquement comme snapshot sain.
 
-Périmètre : cycle de vie de l'indexation et promotion des snapshots, pour tous les fournisseurs. Hors périmètre : format et persistance des snapshots ([DATA-0085](DATA-0085-port-de-connaissance-et-persistance-des-snapshots-vues-comptees.md)), choix des indexeurs ([ARCH-0008](ARCH-0008-negocier-indexeurs-par-capacites-explicites.md)).
+Périmètre : cycle de vie de l'indexation et promotion des snapshots, pour tous les fournisseurs. Hors périmètre : format et persistance des snapshots ([DATA-0085](DATA-0085-port-de-connaissance-et-persistance-des-snapshots-vues-comptees.md)), choix des indexeurs ([ARCH-0064](ARCH-0064-coeur-agnostique-du-langage-et-de-l-indexeur.md)).
 
 ## Do's and Don'ts
 

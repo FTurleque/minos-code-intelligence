@@ -106,6 +106,6 @@ Sortir `hosted` vers un module dédié, déplacer le service de route MCP dans u
 
 ## References
 
-- ADR liés : [0022](0022-maven-reactor-and-module-boundaries.md), [0042](../../../architecture/adr/ARCH-0042-racine-de-composition.md), [0044](0044-un-package-un-module.md), [0055](0055-unifier-les-adaptateurs-de-stockage.md), [0057](../../../architecture/adr/ARCH-0057-finaliser-les-frontieres-hexagonales.md), [0058](../../../architecture/adr/ARCH-0058-declarer-les-usages-de-modules.md)
+- ADR liés : [0022](0022-maven-reactor-and-module-boundaries.md), [0042](../../../architecture/adr/ARCH-0042-racine-de-composition.md), [0044](0044-un-package-un-module.md), [0055](0055-unifier-les-adaptateurs-de-stockage.md), [0057](ARCH-0057-finaliser-les-frontieres-hexagonales.md), [0058](ARCH-0058-declarer-les-usages-de-modules.md)
 - Garde : `scripts/architecture/check-module-boundaries.py` ; description dans `docs/developer/quality-gates.md`
 - Plan : [chantier stockage et frontières hexagonales](../../roadmap/storage-hexagonal-2026-10/README.md)

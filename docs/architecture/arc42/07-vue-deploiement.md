@@ -104,7 +104,7 @@ graph TB
 
 ## 7.3 bis Diagramme de déploiement — Indexation Java depuis Windows par WSL2
 
-`minos index <projet> --via-wsl` (ADR SEC-0079) : l'installation Windows lance scip-java dans une distribution WSL2,
+`minos index <projet> --via-wsl` (ADR SEC-0074) : l'installation Windows lance scip-java dans une distribution WSL2,
 avec son propre jar, et importe l'artefact vérifié. La distribution n'exécute que le provider, sans promotion ni
 rétention ; ses réglages (JDK du projet, dépôt Maven désigné, scip-java installé) sont ceux de son `~/.minos`.
 

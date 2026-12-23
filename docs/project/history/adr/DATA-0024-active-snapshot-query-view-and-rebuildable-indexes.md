@@ -7,6 +7,12 @@ rules: false
 
 # Mettre en cache une vue du snapshot actif et reconstruire ses index en mémoire
 
+> **Archivé le 2026-12-23** : Superseded by [ARCH-0056](../../../architecture/adr/ARCH-0056-ports-de-lecture-des-snapshots.md) (points 5 et 8 à 11), qui consolide la décision sans en changer le sens. Ce document est conservé pour l'historique ; il n'est plus lu par Archgate.
+
+- **Statut** : Superseded
+- **Date** : 2026-07-26
+- **Remplacé par** : [ARCH-0056](../../../architecture/adr/ARCH-0056-ports-de-lecture-des-snapshots.md), points 5 et 8 à 11
+
 ## Context
 
 Les requêtes de MINOS lisent le **snapshot actif** d'un projet, un fichier qui contient ses symboles, leurs occurrences et leurs relations. Le relire et reconstruire ses index à chaque requête coûte cher, et ce coût croît avec la taille du projet. La mesure de référence du jalon M15 relève un chargement complet du snapshot par requête.
@@ -37,7 +43,7 @@ Une promotion peut venir d'une autre instance du magasin, par exemple dans un au
 
 **Statut : acceptée (2026-07-26).** Origine : jalon M15 (étapes S7 et S8).
 
-MINOS construit une vue de requête immuable du snapshot actif, `SnapshotReadView`. L'ancien contrat `SnapshotQueryView` est servi depuis cette vue ([ARCH-0056](ARCH-0056-ports-de-lecture-des-snapshots.md)). Une vue contient :
+MINOS construit une vue de requête immuable du snapshot actif, `SnapshotReadView`. L'ancien contrat `SnapshotQueryView` est servi depuis cette vue ([ARCH-0056](../../../architecture/adr/ARCH-0056-ports-de-lecture-des-snapshots.md)). Une vue contient :
 
 - le descripteur du snapshot (`SnapshotDescriptor`) ;
 - le snapshot lui-même (`CodeKnowledgeSnapshot`) ;
@@ -87,7 +93,7 @@ Les entités normalisées restent la référence. Les index se reconstruisent en
 - Une vue servie depuis le cache ne masque jamais une promotion.
 - Les résultats, tris, filtres et limites des contrats existants ne changent pas.
 
-Périmètre : vue de requête et index du cœur (`minos-engine`), cache de `FileSymbolSnapshotStore` (`minos-storage`). Hors périmètre : le port de lecture ([ARCH-0056](ARCH-0056-ports-de-lecture-des-snapshots.md)), le format persisté, les plafonds en octets et le budget de mémoire des vues ([DATA-0085](DATA-0085-port-de-connaissance-et-persistance-des-snapshots-vues-comptees.md)), la rétention des anciens snapshots.
+Périmètre : vue de requête et index du cœur (`minos-engine`), cache de `FileSymbolSnapshotStore` (`minos-storage`). Hors périmètre : le port de lecture ([ARCH-0056](../../../architecture/adr/ARCH-0056-ports-de-lecture-des-snapshots.md)), le format persisté, les plafonds en octets et le budget de mémoire des vues ([DATA-0085](../../../architecture/adr/DATA-0085-port-de-connaissance-et-persistance-des-snapshots-vues-comptees.md)), la rétention des anciens snapshots.
 
 ## Do's and Don'ts
 
@@ -141,7 +147,7 @@ Le cache se retire sans migration : le snapshot persisté contient tout, et les 
 
 ## References
 
-- Jalon : [`M15_EXECUTION.md`](../../project/roadmap/M15_EXECUTION.md) (S7 et S8), [`M15_S1_BASELINE.md`](../../project/history/milestones/m15/M15_S1_BASELINE.md) (mesure de référence).
-- Vues : [`persistance-snapshots.md`](../diagrams/capacites/persistance-snapshots.md) ; arc42, [section 8](../arc42/08-concepts-transverses.md).
-- Décision archivée liée : [ADR 0047](../../project/history/adr/0047-snapshot-pagine-ou-mappe-et-table-de-chaines.md) (snapshot en mémoire et table de chaînes).
-- Mise en œuvre : [fiche DATA-0024](../../project/history/adr/mise-en-oeuvre/DATA-0024.md).
+- Jalon : [`M15_EXECUTION.md`](../../roadmap/M15_EXECUTION.md) (S7 et S8), [`M15_S1_BASELINE.md`](../milestones/m15/M15_S1_BASELINE.md) (mesure de référence).
+- Vues : [`persistance-snapshots.md`](../../../architecture/diagrams/capacites/persistance-snapshots.md) ; arc42, [section 8](../../../architecture/arc42/08-concepts-transverses.md).
+- Décision archivée liée : [ADR 0047](0047-snapshot-pagine-ou-mappe-et-table-de-chaines.md) (snapshot en mémoire et table de chaînes).
+- Mise en œuvre : [fiche DATA-0024](mise-en-oeuvre/DATA-0024.md).

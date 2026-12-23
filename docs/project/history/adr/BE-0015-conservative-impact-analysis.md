@@ -7,6 +7,12 @@ rules: false
 
 # Traiter l’analyse d’impact comme une estimation potentielle du graphe observé
 
+> **Archivé le 2026-12-23** : Superseded by [DATA-0010](../../../architecture/adr/DATA-0010-normalized-relationship-semantics.md) (point 4), qui consolide la décision sans en changer le sens. Ce document est conservé pour l'historique ; il n'est plus lu par Archgate.
+
+- **Statut** : Superseded
+- **Date** : 2026-07-24
+- **Remplacé par** : [DATA-0010](../../../architecture/adr/DATA-0010-normalized-relationship-semantics.md), point 4
+
 ## Context
 
 L'analyse d'impact répond à la question « que risque de toucher cette modification ? » en remontant les relations du snapshot analysé. Or ce graphe statique ne prouve pas tous les comportements à l'exécution : le dispatch dynamique, la réflexion, la configuration et les chargements externes peuvent échapper aux fournisseurs d'indexation.
@@ -26,7 +32,7 @@ L'analyse d'impact est déterministe, bornée et explicable, et se présente tou
 - les limites liées à l'exécution accompagnent le résultat ;
 - aucun résultat n'est présenté comme une preuve d'exhaustivité à l'exécution.
 
-Périmètre : analyse d'impact de `minos-application` et surfaces qui la publient. Hors périmètre : observations d'exécution ([DATA-0034](DATA-0034-partial-runtime-observations-with-explicit-static-correlation.md)).
+Périmètre : analyse d'impact de `minos-application` et surfaces qui la publient. Hors périmètre : observations d'exécution ([DATA-0034](../../../architecture/adr/DATA-0034-partial-runtime-observations-with-explicit-static-correlation.md)).
 
 ## Do's and Don'ts
 
@@ -68,5 +74,5 @@ Périmètre : analyse d'impact de `minos-application` et surfaces qui la publien
 
 ## References
 
-- Décision et preuves du jalon : [`DECISION_M8.md`](../../project/history/milestones/m8/DECISION_M8.md), [`IMPACT_ANALYSIS.md`](../../project/history/milestones/m8/IMPACT_ANALYSIS.md).
-- Décisions liées : [DATA-0010](DATA-0010-normalized-relationship-semantics.md) (relations), [DATA-0012](DATA-0012-explainable-related-tests.md) (tests liés).
+- Décision et preuves du jalon : [`DECISION_M8.md`](../milestones/m8/DECISION_M8.md), [`IMPACT_ANALYSIS.md`](../milestones/m8/IMPACT_ANALYSIS.md).
+- Décisions liées : [DATA-0010](../../../architecture/adr/DATA-0010-normalized-relationship-semantics.md) (relations), [DATA-0012](DATA-0012-explainable-related-tests.md) (tests liés).

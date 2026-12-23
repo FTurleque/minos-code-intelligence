@@ -7,19 +7,25 @@ rules: false
 
 # Indexer du Java depuis Windows par WSL2 : provider routé, orchestration unique, artefact vérifié
 
+> **Archivé le 2026-12-23** : Superseded by [SEC-0074](../../../architecture/adr/SEC-0074-java-non-indexable-depuis-windows-voie-wsl2.md) (points 5 à 13), qui consolide la décision sans en changer le sens. Ce document est conservé pour l'historique ; il n'est plus lu par Archgate.
+
+- **Statut** : Superseded
+- **Date** : 2026-11-08
+- **Remplacé par** : [SEC-0074](../../../architecture/adr/SEC-0074-java-non-indexable-depuis-windows-voie-wsl2.md), points 5 à 13
+
 ## Context
 
-Sous Windows natif, scip-java, le provider qui indexe les projets Java, est `BLOCKED` : sa chaîne ne fonctionne pas dans le conteneur AppContainer. [SEC-0074](SEC-0074-java-non-indexable-depuis-windows-voie-wsl2.md) retient comme voie de remplacement un MINOS Linux dans WSL2, sous le bac à sable Linux, et ne permet de l'annoncer qu'après sa qualification. [SEC-0076](SEC-0076-depot-maven-designe-en-lecture-seule-et-maven-hors-ligne.md) fixe le dépôt Maven désigné, Maven hors ligne et le réseau `DENY` du build analysé.
+Sous Windows natif, scip-java, le provider qui indexe les projets Java, est `BLOCKED` : sa chaîne ne fonctionne pas dans le conteneur AppContainer. [SEC-0074](../../../architecture/adr/SEC-0074-java-non-indexable-depuis-windows-voie-wsl2.md) retient comme voie de remplacement un MINOS Linux dans WSL2, sous le bac à sable Linux, et ne permet de l'annoncer qu'après sa qualification. [SEC-0076](../../../architecture/adr/SEC-0076-depot-maven-designe-en-lecture-seule-et-maven-hors-ligne.md) fixe le dépôt Maven désigné, Maven hors ligne et le réseau `DENY` du build analysé.
 
 Il reste à décider comment un poste Windows lance le provider dans la distribution et récupère son résultat. La voie se présente comme une option du CLI Windows, `minos index <projet> --via-wsl`. Elle exécute dans la distribution le jar de l'installation Windows (`lib/minos.jar`, indépendant de la plateforme). L'index SCIP produit revient dans l'installation Windows, seule source de vérité de l'index.
 
 Le code existant impose cinq contraintes :
 
 - Le produit n'a qu'une orchestration d'indexation, `ProjectIndexingUseCase`. Elle demande la disponibilité et l'exécuteur d'un provider à un `ProviderRuntimeManager`. Un provider `BLOCKED` n'atteint donc jamais un exécuteur.
-- Le bac à sable d'un provider local géré (`strongestAvailableForManagedLocalProvider`) et celui du code non fiable distant (`selectForUntrustedCode`) se choisissent séparément. Le second est fermé par décision ([SEC-0070](SEC-0070-code-non-fiable-confinement-et-indexation-distante.md), décision 6).
+- Le bac à sable d'un provider local géré (`strongestAvailableForManagedLocalProvider`) et celui du code non fiable distant (`selectForUntrustedCode`) se choisissent séparément. Le second est fermé par décision ([SEC-0070](../../../architecture/adr/SEC-0070-code-non-fiable-confinement-et-indexation-distante.md), décision 6).
 - Les formats de transport `minos-distributed-artifact-v1` et `-v2` exigent un commit Git SHA-1 de 40 caractères. Un projet local s'identifie par une empreinte SHA-256 de 64 caractères.
 - Un artefact retenu par `DistributedArtifactBundleStore` hors du répertoire du run reste en bail, c'est-à-dire réservé, jusqu'à la fermeture de son exécuteur. Or `IndexerExecutor` n'est pas fermable.
-- Une surface ne nomme aucun type `com.minos.remote` ni aucune classe d'adaptateur ([ARCH-0042](ARCH-0042-racine-de-composition.md)).
+- Une surface ne nomme aucun type `com.minos.remote` ni aucune classe d'adaptateur ([ARCH-0042](../../../architecture/adr/ARCH-0042-racine-de-composition.md)).
 
 ### Critères de décision
 
@@ -64,7 +70,7 @@ sequenceDiagram
 1. **Indexation locale.** Le provider tourne dans la distribution sous `strongestAvailableForManagedLocalProvider`, jamais par `selectForUntrustedCode`, `LocalRemoteIndexingRuntime` ni `remote index`. La décision 6 de SEC-0070 reste fermée.
 2. **Provider routé, orchestration unique.** `ProjectIndexingUseCase` reste la seule orchestration.
    - Le port `WslIndexingRoute`, câblé dans `minos-bootstrap` sous Windows, lui fournit un `ProviderRuntimeManager`. Pour scip-java seul, celui-ci rend la disponibilité, tirée de la sonde des prérequis WSL, et l'exécuteur `WslIndexerExecutor`. Les autres providers, même dans un projet polyglotte, restent natifs. Le `BLOCKED` natif de scip-java reste intact.
-   - `ProjectIndexingUseCase` garde la préparation, le verrou de mutation, l'exécution, l'import par le port d'import, le staging, la promotion atomique ([DATA-0006](DATA-0006-promouvoir-les-index-de-maniere-atomique.md)) et la rétention.
+   - `ProjectIndexingUseCase` garde la préparation, le verrou de mutation, l'exécution, l'import par le port d'import, le staging, la promotion atomique ([DATA-0006](../../../architecture/adr/DATA-0006-promouvoir-les-index-de-maniere-atomique.md)) et la rétention.
    - `WslIndexerExecutor` délègue à un `DistributedIndexing.Worker`. La distribution n'exécute que le provider : ni promotion ni rétention.
    - `DistributedArtifactBundleStore` est réutilisé. `DistributedIndexerExecutor`, lié à une matérialisation distante, ne l'est pas.
 3. **Transport `minos-distributed-artifact-v3`.** Ce format décrit une source locale ; v1 et v2 ne changent pas.
@@ -155,8 +161,8 @@ L'option est additive et le format v3 est éphémère : retirer la voie ne laiss
 ## References
 
 - Changement OpenSpec : `openspec/changes/archive/2026-11-08-indexer-java-depuis-windows-par-wsl2/` (design D1 à D8, écart E5) ; spécification `openspec/specs/indexation-java-via-wsl/spec.md`.
-- Dossier de capacité et preuves de qualification : [`indexation-java-via-wsl.md`](../diagrams/capacites/indexation-java-via-wsl.md) ; développeur : [`java-indexing-via-wsl.md`](../../developer/java-indexing-via-wsl.md).
+- Dossier de capacité et preuves de qualification : [`indexation-java-via-wsl.md`](../../../architecture/diagrams/capacites/indexation-java-via-wsl.md) ; développeur : [`java-indexing-via-wsl.md`](../../../developer/java-indexing-via-wsl.md).
 - Règle de sécurité : `.claude/rules/securite.md`, points 1, 3, 7 et 9.
-- Vues arc42 : [section 9](../arc42/09-decisions.md).
-- Mise en œuvre et état du code à l'origine : [fiche SEC-0079](../../project/history/adr/mise-en-oeuvre/SEC-0079.md).
-- Décisions liées : [SEC-0074](SEC-0074-java-non-indexable-depuis-windows-voie-wsl2.md) (décision 3, mise en œuvre ici), [SEC-0076](SEC-0076-depot-maven-designe-en-lecture-seule-et-maven-hors-ligne.md) (dépôt Maven désigné), [SEC-0070](SEC-0070-code-non-fiable-confinement-et-indexation-distante.md) (artefacts de worker vérifiés, indexation distante fermée), [DATA-0006](DATA-0006-promouvoir-les-index-de-maniere-atomique.md) (promotion atomique), [ARCH-0042](ARCH-0042-racine-de-composition.md) (racine de composition), [ARCH-0068](ARCH-0068-modules-dependances-et-propriete-des-packages.md) (direction des dépendances).
+- Vues arc42 : [section 9](../../../architecture/arc42/09-decisions.md).
+- Mise en œuvre et état du code à l'origine : [fiche SEC-0079](mise-en-oeuvre/SEC-0079.md).
+- Décisions liées : [SEC-0074](../../../architecture/adr/SEC-0074-java-non-indexable-depuis-windows-voie-wsl2.md) (décision 3, mise en œuvre ici), [SEC-0076](../../../architecture/adr/SEC-0076-depot-maven-designe-en-lecture-seule-et-maven-hors-ligne.md) (dépôt Maven désigné), [SEC-0070](../../../architecture/adr/SEC-0070-code-non-fiable-confinement-et-indexation-distante.md) (artefacts de worker vérifiés, indexation distante fermée), [DATA-0006](../../../architecture/adr/DATA-0006-promouvoir-les-index-de-maniere-atomique.md) (promotion atomique), [ARCH-0042](../../../architecture/adr/ARCH-0042-racine-de-composition.md) (racine de composition), [ARCH-0068](../../../architecture/adr/ARCH-0068-modules-dependances-et-propriete-des-packages.md) (direction des dépendances).

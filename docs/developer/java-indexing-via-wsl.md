@@ -2,8 +2,7 @@
 
 Cette page décrit comment la voie `minos index <projet> --via-wsl` est construite, pour qui la modifie ou la
 teste. Mise en place côté utilisateur : [installation, §2 ter](../user/production-installation.md#2-ter-indexer-un-projet-java-depuis-windows-par-wsl2).
-Décisions : [SEC-0074](../architecture/adr/SEC-0074-java-non-indexable-depuis-windows-voie-wsl2.md) (décision 3) et
-[SEC-0079](../architecture/adr/SEC-0079-indexation-java-depuis-windows-par-wsl2.md).
+Décision : [SEC-0074](../architecture/adr/SEC-0074-java-non-indexable-depuis-windows-voie-wsl2.md), points 3 et 5 à 13.
 
 ## Principe
 

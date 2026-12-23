@@ -1,7 +1,7 @@
 # Section 8 — Concepts transverses
 
-> Preuves : ADR-0001, ADR-0006, ADR-0008, ADR-0010, ADR-0014, ADR-0015, ADR-0017,
-> ADR-0023, ADR-0024, ADR-0029, ADR-0035, ADR-0037,
+> Preuves : ADR-0001, ADR-0006, ADR-0064, ADR-0010, ADR-0017,
+> ADR-0023, ADR-0056, ADR-0031, ADR-0035, ADR-0037,
 > `minos-domain/src/main/java/com/minos/domain/Evidence.java`,
 > `minos-storage/src/main/java/com/minos/storage/codec/SnapshotIntegrityService.java`,
 > `minos-application/src/main/java/com/minos/application/semantic/EmbeddingProvider.java`.
@@ -34,7 +34,7 @@
 - **Snapshots** : sérialisés en binaire (codec v2), promus atomiquement, intégrité vérifiée par `SnapshotIntegrityService`.
 - **Relations** : portent obligatoirement `Evidence`, `ResolutionStatus`, `RelationshipDirection`, `RelationshipKind` (ADR-0010).
 - **Observations runtime** : conservées séparées des facts statiques, corrélées au snapshot exact de référence (ADR-0034).
-- **Vecteurs sémantiques** : stockés avec provider/modèle/dimensions, alignés sur le snapshot actif (ADR-0029).
+- **Vecteurs sémantiques** : stockés avec provider/modèle/dimensions, alignés sur le snapshot actif (ADR-0031).
 
 ---
 
@@ -44,7 +44,7 @@
 |---------|---------|--------------|
 | CLI | `MinosCli.run(String[], Appendable, Appendable)` | Stable depuis M9, breaking changes interdits (ADR-0016) |
 | MCP | SDK Java MCP (version dans le `pom.xml` racine), outils nommés `minos_*` | Tools stables, schémas bornés (ADR-0017) |
-| API Java | `minos-api` artefact Maven | Versionné indépendamment des modèles internes (ADR-0018) |
+| API Java | `minos-api` artefact Maven | Versionné indépendamment des modèles internes (ADR-0016) |
 | CLI JSON (IDE) | Protocole JSON versionné négocié par `minos ide handshake` | `formatVersion` explicite (ADR-0027) |
 | NEXUS | Contrat JSON local versionné | `schemaVersion` dans chaque export (ADR-0020) |
 | Backend MCP | `backend.properties` format 1 | `formatVersion=1`, fail-closed sur inconnu (ADR-0037) |
@@ -64,8 +64,8 @@
 ## 8.6 Résilience
 
 - **Promotion atomique** des snapshots : un snapshot est visible seulement après promotion complète (ADR-0006).
-- **Snapshot actif en mémoire** (`SnapshotReadView`) : requêtes rapides sans I/O pour chaque appel, par le port de lecture `CodeKnowledgeReader` (ADR-0024, ADR-0056).
-- **Indexation incrémentale** : planifiée uniquement sous preuve explicite de capacité provider (ADR-0014).
+- **Snapshot actif en mémoire** (`SnapshotReadView`) : requêtes rapides sans I/O pour chaque appel, par le port de lecture `CodeKnowledgeReader` (ADR-0056).
+- **Indexation incrémentale** : planifiée uniquement sous preuve explicite de capacité provider (ADR-0064).
 - **Compaction et rétention** : `SnapshotCompactionService`, `SnapshotRetentionService` maintiennent la taille sous contrôle.
 - **Fail-closed** sur les configurations inconnues (ADR-0037).
 

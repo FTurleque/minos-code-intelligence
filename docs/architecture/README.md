@@ -62,4 +62,4 @@ Ces vues sont une cible proposée, distincte de l'architecture actuellement livr
 
 ## Évolution acceptée — stockage et frontières
 
-[ARCH-0068](adr/ARCH-0068-modules-dependances-et-propriete-des-packages.md) (qui remplace l'ADR 0055), [ARCH-0056](adr/ARCH-0056-ports-de-lecture-des-snapshots.md), [ARCH-0057](adr/ARCH-0057-finaliser-les-frontieres-hexagonales.md) et leur [backlog](../project/roadmap/storage-hexagonal-2026-10/README.md). La cible est séparée des diagrammes générés décrivant les POMs actuels.
+[ARCH-0068](adr/ARCH-0068-modules-dependances-et-propriete-des-packages.md) (qui remplace l'ADR 0055), [ARCH-0056](adr/ARCH-0056-ports-de-lecture-des-snapshots.md), [ARCH-0042](adr/ARCH-0042-racine-de-composition.md) et leur [backlog](../project/roadmap/storage-hexagonal-2026-10/README.md). La cible est séparée des diagrammes générés décrivant les POMs actuels.

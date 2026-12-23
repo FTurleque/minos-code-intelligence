@@ -100,7 +100,7 @@ commande reçoit le seul nom de la classe de l'exception).
 
 Le contrat évolue de façon additive sous ce préfixe ; une rupture publie `/api/v2/` à côté.
 
-**Langue des constantes (ARCH-0086).** Toute constante nouvelle du contrat (valeur sérialisée, code d'erreur)
+**Langue des constantes (ARCH-0016).** Toute constante nouvelle du contrat (valeur sérialisée, code d'erreur)
 s'écrit en anglais. Les huit valeurs françaises de la version 1 (état de projection `ABSENTE`, `PRETE`, `PERIMEE`,
 `ECHOUEE` ; divergence `IDENTIQUE`, `DIFFERENTE`, `SOURCE_INTROUVABLE`, `NON_COMPARABLE`) forment une liste close :
 aucune n'est ajoutée, renommée ni retirée sous `/api/v1/`. `ExplorerContractValuesTest` (`minos-explorer`),

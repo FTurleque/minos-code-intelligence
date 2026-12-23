@@ -7,9 +7,15 @@ rules: false
 
 # Adaptateurs embarqués par l'application et façade réduite : câblage par la racine de composition
 
+> **Archivé le 2026-12-23** : Superseded by [ARCH-0042](../../../architecture/adr/ARCH-0042-racine-de-composition.md) (points 15 à 21), qui consolide la décision sans en changer le sens. Ce document est conservé pour l'historique ; il n'est plus lu par Archgate.
+
+- **Statut** : Superseded
+- **Date** : 2026-11-24
+- **Remplacé par** : [ARCH-0042](../../../architecture/adr/ARCH-0042-racine-de-composition.md), points 15 à 21
+
 ## Context
 
-La racine de composition, `minos-bootstrap`, est le seul module non adaptateur qui connaît une classe concrète d'adaptateur ([ARCH-0042](ARCH-0042-racine-de-composition.md)). Deux points de `minos-application` échappent à cette règle si rien d'autre n'est décidé.
+La racine de composition, `minos-bootstrap`, est le seul module non adaptateur qui connaît une classe concrète d'adaptateur ([ARCH-0042](../../../architecture/adr/ARCH-0042-racine-de-composition.md)). Deux points de `minos-application` échappent à cette règle si rien d'autre n'est décidé.
 
 D'abord, `minos-application` contient elle-même trois familles d'adaptateurs :
 
@@ -57,7 +63,7 @@ Les adaptateurs restent où ils sont, mais seule la racine les construit, et la 
    - `infrastructureApiUsers` (table `INFRASTRUCTURE_API_USERS`) liste les fichiers de `minos-application` qui nomment `java.net.HttpURLConnection` ou un type de `java.net.http`, `javax.tools` ou `com.sun.source`.
    - `embeddedAdapterClasses` (table `EMBEDDED_ADAPTER_CLASSES`) liste les classes d'adaptateur embarquées avec leur justification. Aucune autre source de production de `minos-application` ne les nomme.
    - La première liste est incluse dans la seconde, par le nom simple des classes. Une entrée d'adaptateur ne quitte la seconde qu'après que sa classe a cessé de nommer l'API ou a quitté `minos-application`.
-4. **Cible conditionnelle.** Le déplacement dans un ou deux modules adaptateurs s'ouvre par un changement dédié quand arrive un second langage de graphe de programme ou un second fournisseur appris ([ARCH-0064](ARCH-0064-coeur-agnostique-du-langage-et-de-l-indexeur.md) § 5).
+4. **Cible conditionnelle.** Le déplacement dans un ou deux modules adaptateurs s'ouvre par un changement dédié quand arrive un second langage de graphe de programme ou un second fournisseur appris ([ARCH-0064](../../../architecture/adr/ARCH-0064-coeur-agnostique-du-langage-et-de-l-indexeur.md) § 5).
 
 ### 2. Façade réduite
 
@@ -135,6 +141,6 @@ Autres contrôles :
 ## References
 
 - Changements OpenSpec : `cabler-les-adaptateurs-embarques-par-la-racine-de-composition` (§ 1), `injecter-les-collaborateurs-des-cas-d-usage` et `injecter-les-ports-des-operations-locales` (§ 2.1), `retirer-la-racine-de-composition-de-la-facade` et `tenir-le-contrat-de-la-facade-par-le-garde` (§ 2.2 et § 2.3).
-- Vues arc42 : [section 5](../arc42/05-vue-blocs.md), [section 9](../arc42/09-decisions.md).
-- Mise en œuvre et détail de la lecture des sources par le garde : [fiche ARCH-0087](../../project/history/adr/mise-en-oeuvre/ARCH-0087.md).
-- Décisions liées : [ARCH-0042](ARCH-0042-racine-de-composition.md) (racine de composition), [ARCH-0057](ARCH-0057-finaliser-les-frontieres-hexagonales.md) (façade applicative), [ARCH-0068](ARCH-0068-modules-dependances-et-propriete-des-packages.md) (modules et packages).
+- Vues arc42 : [section 5](../../../architecture/arc42/05-vue-blocs.md), [section 9](../../../architecture/arc42/09-decisions.md).
+- Mise en œuvre et détail de la lecture des sources par le garde : [fiche ARCH-0087](mise-en-oeuvre/ARCH-0087.md).
+- Décisions liées : [ARCH-0042](../../../architecture/adr/ARCH-0042-racine-de-composition.md) (racine de composition), [ARCH-0057](ARCH-0057-finaliser-les-frontieres-hexagonales.md) (façade applicative), [ARCH-0068](../../../architecture/adr/ARCH-0068-modules-dependances-et-propriete-des-packages.md) (modules et packages).

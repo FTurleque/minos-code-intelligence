@@ -85,7 +85,7 @@ comme **écart** ; on ne réécrit pas une exigence pour rendre le code conforme
 Le contrôle refuse une exigence absente ou inconnue du tableau, une preuve citée qui n'existe pas, une ligne
 `couverte` ou `partielle` sans preuve existante, une preuve dont le chemin contient `..`, une méthode citée (`chemin#méthode`) absente de son fichier, une vue sans type ou
 sans bloc Mermaid, un lien relatif cassé, l'absence de l'index `capacites/README.md` (une cible introuvable fait
-échouer le contrôle, GEN-0043). Il ne prouve pas qu'un test vérifie réellement l'exigence : c'est la revue sémantique.
+échouer le contrôle, [règle des gates](milestone-artifacts.md)). Il ne prouve pas qu'un test vérifie réellement l'exigence : c'est la revue sémantique.
 
 ### Lien depuis la spec de référence
 

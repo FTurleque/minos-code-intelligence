@@ -7,6 +7,12 @@ rules: false
 
 # Borner explicitement la recherche et le contexte de code
 
+> **Archivé le 2026-12-23** : Superseded by [ARCH-0016](../../../architecture/adr/ARCH-0016-stable-cli-contract.md) (points 7 à 9), qui consolide la décision sans en changer le sens. Ce document est conservé pour l'historique ; il n'est plus lu par Archgate.
+
+- **Statut** : Superseded
+- **Date** : 2026-07-24
+- **Remplacé par** : [ARCH-0016](../../../architecture/adr/ARCH-0016-stable-cli-contract.md), points 7 à 9
+
 ## Context
 
 Des humains et des agents interrogent MINOS pour obtenir le code utile à une tâche. Leur contexte a une taille limitée : une réponse doit rester déterministe, compacte et contrôlable par celui qui la demande.
@@ -69,5 +75,5 @@ Périmètre : recherche et contexte de code de `minos-application`, surfaces CLI
 
 ## References
 
-- Décision et preuves du jalon : [`DECISION_M4.md`](../../project/history/milestones/m4/DECISION_M4.md), [`CODE_SEARCH.md`](../../project/history/milestones/m4/CODE_SEARCH.md), [`SOURCE_CONTEXT.md`](../../project/history/milestones/m4/SOURCE_CONTEXT.md), [`TOKEN_POLICY_AND_BENCHMARK.md`](../../project/history/milestones/m4/TOKEN_POLICY_AND_BENCHMARK.md).
-- Décisions liées : [ARCH-0016](ARCH-0016-stable-cli-contract.md) (contrat CLI), [ARCH-0017](ARCH-0017-mcp-stdio-read-only.md) (MCP en lecture seule).
+- Décision et preuves du jalon : [`DECISION_M4.md`](../milestones/m4/DECISION_M4.md), [`CODE_SEARCH.md`](../milestones/m4/CODE_SEARCH.md), [`SOURCE_CONTEXT.md`](../milestones/m4/SOURCE_CONTEXT.md), [`TOKEN_POLICY_AND_BENCHMARK.md`](../milestones/m4/TOKEN_POLICY_AND_BENCHMARK.md).
+- Décisions liées : [ARCH-0016](../../../architecture/adr/ARCH-0016-stable-cli-contract.md) (contrat CLI), [ARCH-0017](../../../architecture/adr/ARCH-0017-mcp-stdio-read-only.md) (MCP en lecture seule).

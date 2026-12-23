@@ -7,11 +7,17 @@ rules: false
 
 # Modéliser les identités de symboles sans inventer de canonicité
 
+> **Archivé le 2026-12-23** : Superseded by [DATA-0010](../../../architecture/adr/DATA-0010-normalized-relationship-semantics.md) (point 1), qui consolide la décision sans en changer le sens. Ce document est conservé pour l'historique ; il n'est plus lu par Archgate.
+
+- **Statut** : Superseded
+- **Date** : 2026-07-24
+- **Remplacé par** : [DATA-0010](../../../architecture/adr/DATA-0010-normalized-relationship-semantics.md), point 1
+
 ## Context
 
 Pour retrouver une classe ou une méthode d'un snapshot à l'autre, MINOS lui donne une identité. Il part de celle que publie l'indexeur, dont la précision varie selon le langage et le fournisseur. Une telle identité peut être utilisable sans être assez stable ou complète pour être **canonique**, c'est-à-dire valable pour tous les fournisseurs.
 
-L'alternative est de compléter ce que le fournisseur ne dit pas : déduire un nom qualifié, un type de symbole ou une surcharge. Elle est écartée parce que l'information produite ressemblerait à un fait sans en être un. Le jalon M2 en donne un cas : `scip-typescript 0.4.0` publie deux déclarations surchargées et leur implémentation sous un seul identifiant, et MINOS garde ce fait fusionné (source : [`DECISION_M2.md`](../../project/history/milestones/m2/DECISION_M2.md), 2026-07-23).
+L'alternative est de compléter ce que le fournisseur ne dit pas : déduire un nom qualifié, un type de symbole ou une surcharge. Elle est écartée parce que l'information produite ressemblerait à un fait sans en être un. Le jalon M2 en donne un cas : `scip-typescript 0.4.0` publie deux déclarations surchargées et leur implémentation sous un seul identifiant, et MINOS garde ce fait fusionné (source : [`DECISION_M2.md`](../milestones/m2/DECISION_M2.md), 2026-07-23).
 
 ## Decision
 
@@ -25,7 +31,7 @@ MINOS conserve une identité normalisée, indépendante du fournisseur, et quali
 - aucun `qualifiedName`, type de symbole (`kind`), surcharge ou symbole externe n'est inventé pour compenser une lacune du fournisseur ;
 - les non-résolutions restent explicites et persistables.
 
-Périmètre : modèle des symboles de `minos-domain`, normalisation par les fournisseurs et snapshots. Hors périmètre : identité des projets ([DATA-0007](DATA-0007-attribuer-identites-projet-workspace-dans-registre-local.md)) et relations entre symboles ([DATA-0010](DATA-0010-normalized-relationship-semantics.md)).
+Périmètre : modèle des symboles de `minos-domain`, normalisation par les fournisseurs et snapshots. Hors périmètre : identité des projets ([DATA-0007](../../../architecture/adr/DATA-0007-attribuer-identites-projet-workspace-dans-registre-local.md)) et relations entre symboles ([DATA-0010](../../../architecture/adr/DATA-0010-normalized-relationship-semantics.md)).
 
 ## Do's and Don'ts
 
@@ -67,5 +73,5 @@ Périmètre : modèle des symboles de `minos-domain`, normalisation par les four
 
 ## References
 
-- Décision et preuves du jalon : [`DECISION_M2.md`](../../project/history/milestones/m2/DECISION_M2.md) et les [rapports M2](../../project/history/milestones/m2/).
-- Modèle d'origine : [`MODELE_DOMAINE.md`](../../project/history/milestones/m0/MODELE_DOMAINE.md) (section `identityQuality`).
+- Décision et preuves du jalon : [`DECISION_M2.md`](../milestones/m2/DECISION_M2.md) et les [rapports M2](../milestones/m2).
+- Modèle d'origine : [`MODELE_DOMAINE.md`](../milestones/m0/MODELE_DOMAINE.md) (section `identityQuality`).

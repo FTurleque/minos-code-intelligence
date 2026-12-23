@@ -28,7 +28,7 @@
 |-----|-----------|--------|
 | CM-1 | **Local-first** : aucune donnée de code ne quitte le poste en mode standard | Imposée |
 | CM-2 | Agnosticisme du langage et de l'indexeur : aucune décision par `if(java)…if(python)` dans le cœur | Imposée — ADR-0001 |
-| CM-3 | Une relation retournée sans preuve (`Evidence`) est interdite dans les contrats publics | Imposée — ADR-0010, ADR-0015 |
+| CM-3 | Une relation retournée sans preuve (`Evidence`) est interdite dans les contrats publics | Imposée — ADR-0010 |
 | CM-4 | Aucune suppression d'un ADR accepté ; remplacements uniquement par nouvel ADR | Imposée — politique ADR |
 | CM-5 | Le mode équipe est **opt-in** et n'affecte pas le mode local | Imposée — ADR-0035 |
 
@@ -58,5 +58,5 @@
 ## 2.5 Préférences (non imposées)
 
 - Utilisation de PostgreSQL/pgvector comme backend de stockage avancé (mesures requises avant promotion — ADR-0025).
-- Recherche sémantique par vecteurs locale (optionnelle, reconstruisible — ADR-0029, ADR-0031).
+- Recherche sémantique par vecteurs locale (optionnelle, reconstruisible — ADR-0031).
 - Mode Docker pour `minos mcp` (parité non encore acquise — ADR-0037).

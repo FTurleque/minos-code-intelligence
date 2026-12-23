@@ -19,7 +19,7 @@ Les scripts `scripts/remediation/check-*.py`, `scripts/quality/check-*.py`, `scr
 ## Après la modification
 
 1. Rejouer **ces** gates, puis `python .claude/scripts/run_gates.py --fast`.
-2. Si l'échec est une chaîne devenue fausse parce que le changement est voulu : mettre à jour l'attente **dans le même commit**, en gardant l'invariant (ancrer sur la structure plutôt que sur une phrase, ADR 0043), et prouver que le gate échoue encore sur une version fautive (copie temporaire).
+2. Si l'échec est une chaîne devenue fausse parce que le changement est voulu : mettre à jour l'attente **dans le même commit**, en gardant l'invariant (ancrer sur la structure plutôt que sur une phrase, docs/developer/milestone-artifacts.md), et prouver que le gate échoue encore sur une version fautive (copie temporaire).
 3. Si le gate protège un invariant que le changement viole réellement : corriger le code, pas le gate.
 
 ## Familles à connaître

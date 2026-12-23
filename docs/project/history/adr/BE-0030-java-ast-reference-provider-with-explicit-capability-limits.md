@@ -7,9 +7,15 @@ rules: false
 
 # Livrer un provider Java de référence fondé sur l'AST du JDK, aux limites de capacité explicites
 
+> **Archivé le 2026-12-23** : Superseded by [ARCH-0072](../../../architecture/adr/ARCH-0072-graphe-de-programme-honnete-sur-ses-capacites.md) (§ 5), qui consolide la décision sans en changer le sens. Ce document est conservé pour l'historique ; il n'est plus lu par Archgate.
+
+- **Statut** : Superseded
+- **Date** : 2026-07-28
+- **Remplacé par** : [ARCH-0072](../../../architecture/adr/ARCH-0072-graphe-de-programme-honnete-sur-ses-capacites.md), § 5
+
 ## Context
 
-Le graphe de programme de MINOS décrit ce que fait le code au-delà de ses symboles : ordre d'exécution (CFG, graphe de flot de contrôle), circulation des valeurs entre une définition et ses usages (def-use), passage d'arguments entre méthodes, chemins d'une donnée non sûre (taint). Le moteur sépare ce qu'il sait analyser des faits qu'un provider lui fournit réellement ([ARCH-0072](ARCH-0072-graphe-de-programme-honnete-sur-ses-capacites.md)).
+Le graphe de programme de MINOS décrit ce que fait le code au-delà de ses symboles : ordre d'exécution (CFG, graphe de flot de contrôle), circulation des valeurs entre une définition et ses usages (def-use), passage d'arguments entre méthodes, chemins d'une donnée non sûre (taint). Le moteur sépare ce qu'il sait analyser des faits qu'un provider lui fournit réellement ([ARCH-0072](../../../architecture/adr/ARCH-0072-graphe-de-programme-honnete-sur-ses-capacites.md)).
 
 Un analyseur externe peut fournir ces faits par un fichier local, le sidecar du jalon M21, sans modifier le snapshot structuré. Mais sans ce sidecar, une installation par défaut ne produit aucun fait Java avancé : elle n'a que les relations normalisées.
 
@@ -117,6 +123,6 @@ Les sorties avancées sont reconstructibles et ne modifient pas le snapshot : re
 
 ## References
 
-- Preuves et qualification du jalon : [`M22_EXECUTION.md`](../../project/roadmap/M22_EXECUTION.md).
-- Fonctionnement du provider : [`java-advanced-provider.md`](../../developer/java-advanced-provider.md).
-- Décision liée : [ARCH-0072](ARCH-0072-graphe-de-programme-honnete-sur-ses-capacites.md) (graphe de programme honnête sur ses capacités).
+- Preuves et qualification du jalon : [`M22_EXECUTION.md`](../../roadmap/M22_EXECUTION.md).
+- Fonctionnement du provider : [`java-advanced-provider.md`](../../../developer/java-advanced-provider.md).
+- Décision liée : [ARCH-0072](../../../architecture/adr/ARCH-0072-graphe-de-programme-honnete-sur-ses-capacites.md) (graphe de programme honnête sur ses capacités).
