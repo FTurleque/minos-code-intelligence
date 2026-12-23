@@ -78,14 +78,29 @@ comme **écart** ; on ne réécrit pas une exigence pour rendre le code conforme
    `Type :` (type exact, portée existant ou cible, exigences illustrées), un seul bloc Mermaid, puis son
    explication ;
 3. `## Traçabilité` : une ligne par exigence de la spec (titre exact), avec scénarios, vue, preuves entre
-   backticks (`chemin`, `chemin:ligne` ou `chemin#méthode`) et un statut `couverte`, `partielle`, `manquante`
+   backticks (`chemin`, `chemin:ligne`, `chemin#méthode` ou `chemin#Classe.méthode`) et un statut `couverte`, `partielle`, `manquante`
    ou `non vérifiée` ;
 4. les écarts et questions ouvertes.
 
 Le contrôle refuse une exigence absente ou inconnue du tableau, une preuve citée qui n'existe pas, une ligne
-`couverte` ou `partielle` sans preuve existante, une preuve dont le chemin contient `..`, une méthode citée (`chemin#méthode`) absente de son fichier, une vue sans type ou
+`couverte` ou `partielle` sans preuve existante, une preuve dont le chemin contient `..`, une méthode citée que son fichier ne définit pas ou
+définit dans plusieurs classes, une vue sans type ou
 sans bloc Mermaid, un lien relatif cassé, l'absence de l'index `capacites/README.md` (une cible introuvable fait
 échouer le contrôle, [règle des gates](milestone-artifacts.md)). Il ne prouve pas qu'un test vérifie réellement l'exigence : c'est la revue sémantique.
+
+Le membre d'une preuve (`chemin#membre`) est le nom exact d'une définition du fichier : type, méthode, champ ou
+constante. Un nom tronqué, un appel, un commentaire ou un littéral ne valent pas définition.
+
+- Un nom défini par plusieurs classes s'écrit `chemin#Classe.membre` (`Externe.Interne.membre` si besoin) ; le
+  refus liste les classes. Un membre hérité se cite par la classe qui le définit. Si plusieurs classes prouvent
+  la ligne, par exemple en Bash et en PowerShell, citer chacune.
+- Les surcharges d'une même classe comptent pour une définition, un constructeur pour celle de sa classe.
+- Un test JavaScript se cite par son titre entier.
+- Limites : Python est lu par `ast`, Java, Kotlin et JavaScript par une lecture lexicale et non un compilateur. Ce
+  qu'un corps de méthode ou un initialiseur déclare n'est pas lu, ni l'accesseur implicite d'un record : un tel
+  nom est refusé. Un nom de niveau fichier défini aussi par une classe ne peut pas être qualifié : renommer l'un
+  des deux. Pour une autre extension, le nom est seulement cherché comme mot entier. Le contrôle ne dit pas si
+  le test cité est exécuté ni s'il passe.
 
 ### Lien depuis la spec de référence
 

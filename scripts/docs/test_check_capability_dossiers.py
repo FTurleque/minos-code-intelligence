@@ -202,5 +202,188 @@ class CheckCapabilityDossiersTest(unittest.TestCase):
             self.assertIn("| `demo` | 2 | 2 | 2 | non |", gate.report(root))
 
 
+JAVA = '''package demo;
+
+import java.util.Map;
+import static demo.Other.imported;
+
+/** Says that commented() is covered. */
+@Tag("literal")
+class LeaseTest {
+    private static final Map<String, Integer> LIMITS = Map.of("a", 1);
+    private final Runnable task = new Runnable() {
+        @Override public void anonymous() { }
+    };
+    // void lineComment() { }
+    String text = """
+        void inTextBlock() { }
+        """;
+
+    LeaseTest() { }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"void inLiteral() { }", "}"})
+    void sameOwnerRenews(String owner) throws Exception {
+        called(owner);
+        char brace = '}';
+    }
+
+    static <T extends Comparable<T>> Map<String, T> generic(T value) { return null; }
+    void overloaded() { }
+    void overloaded(int count) { }
+    void shared() { }
+
+    @Nested
+    class Expired {
+        @Test void shared() { }
+        @Test void onlyHere() { }
+    }
+
+    record Point(int x, int y) {
+        Point { check(x); }
+        int norm() { return x; }
+    }
+
+    enum State { OPEN, @Deprecated CLOSED("}") { void constantBody() { } }; State(String... s) { } boolean done() { return true; } }
+
+    interface Port { void send(String message); }
+
+    @interface Marker { String[] value() default {}; }
+}
+'''
+
+PYTHON = '''"""Mentions test_in_docstring."""
+LIMIT, OTHER = 1, 2
+# def test_in_comment(): pass
+TEXT = "def test_in_literal(): pass"
+
+
+def helper():
+    def inner():
+        pass
+
+
+class BaseTest:
+    def test_shared(self):
+        helper()
+
+
+class OtherTest(BaseTest):
+    CASES: tuple = ()
+
+    def test_shared(self):
+        pass
+
+    async def test_only_here(self):
+        pass
+'''
+
+KOTLIN = '''package demo
+// fun commented() {}
+class PanelTest(val title: String) {
+    val raw = """fun inRawString() {}"""
+    fun shared() { val local = 1; fun nested() {} }
+    fun `refuses an empty title`() = check(title)
+    companion object { const val LIMIT = 1 }
+}
+data class Bare(val x: Int)
+object Registry { fun shared() {} }
+fun String.extension(): Int = 1
+'''
+
+JAVASCRIPT = r'''import test from "node:test";
+// test("commented title", () => {});
+const text = 'test("quoted title")';
+const quotes = /["'`]/g;
+function helper() { const local = 1; }
+test("a title, with a comma", () => { helper(); });
+test('it\'s escaped', () => {});
+test("twice", () => {});
+test("twice", () => {});
+'''
+
+
+class ProofMemberTest(unittest.TestCase):
+    """Rule 9: a cited member is one definition of its file, never an occurrence of its name."""
+
+    def cite(self, name: str, content: str, member: str) -> list[str]:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "scripts").mkdir()
+            (root / "scripts" / name).write_text(content, encoding="utf-8")
+            return gate.check_members(root, "Alpha", [f"`scripts/{name}#{member}`"], "demo.md")
+
+    def assert_accepted(self, name: str, content: str, *members: str) -> None:
+        for member in members:
+            with self.subTest(member=member):
+                self.assertEqual([], self.cite(name, content, member))
+
+    def assert_undefined(self, name: str, content: str, *members: str) -> None:
+        for member in members:
+            with self.subTest(member=member):
+                failures = self.cite(name, content, member)
+                self.assertEqual(1, len(failures), failures)
+                self.assertIn(f"demo.md: requirement `Alpha` cites `{member}`, absent from `scripts/{name}`", failures[0])
+
+    def assert_ambiguous(self, name: str, content: str, member: str, *owners: str) -> None:
+        failures = self.cite(name, content, member)
+        self.assertEqual(1, len(failures), failures)
+        for expected in (f"`Alpha` cites `{member}`", "defined 2 times", *owners):
+            self.assertIn(expected, failures[0])
+
+    def test_a_truncated_name_is_refused(self) -> None:
+        self.assert_undefined("LeaseTest.java", JAVA, "same", "sameOwner", "OwnerRenews", "Expired.only")
+        self.assert_undefined("test_demo.py", PYTHON, "test_only", "only_here", "Base", "OtherTest.test_only")
+
+    def test_a_name_in_a_comment_or_a_literal_is_refused(self) -> None:
+        self.assert_undefined("LeaseTest.java", JAVA, "commented", "lineComment", "inLiteral", "inTextBlock", "literal")
+        self.assert_undefined("test_demo.py", PYTHON, "test_in_docstring", "test_in_comment", "test_in_literal")
+
+    def test_a_call_an_import_or_a_local_definition_is_refused(self) -> None:
+        self.assert_undefined("LeaseTest.java", JAVA, "called", "check", "imported", "Test", "brace", "owner",
+                              "anonymous", "constantBody", "of")
+        self.assert_undefined("test_demo.py", PYTHON, "inner")
+
+    def test_a_homonym_without_its_class_is_refused_by_naming_the_classes(self) -> None:
+        self.assert_ambiguous("LeaseTest.java", JAVA, "shared", "`LeaseTest.shared`", "`LeaseTest.Expired.shared`")
+        self.assert_ambiguous("test_demo.py", PYTHON, "test_shared", "`BaseTest.test_shared`", "`OtherTest.test_shared`")
+
+    def test_a_homonym_with_its_class_is_accepted(self) -> None:
+        self.assert_accepted("LeaseTest.java", JAVA, "LeaseTest.shared", "Expired.shared", "LeaseTest.Expired.shared")
+        self.assert_accepted("test_demo.py", PYTHON, "BaseTest.test_shared", "OtherTest.test_shared")
+
+    def test_a_qualified_name_is_refused_once_its_class_loses_the_method(self) -> None:
+        self.assert_undefined("LeaseTest.java", JAVA.replace("@Test void shared() { }", ""), "Expired.shared")
+        inherited = PYTHON.replace("    def test_shared(self):\n        pass\n", "")
+        self.assert_undefined("test_demo.py", inherited, "OtherTest.test_shared")
+        self.assert_accepted("test_demo.py", inherited, "test_shared")
+
+    def test_every_java_declaration_form_is_read(self) -> None:
+        self.assert_accepted("LeaseTest.java", JAVA, "LeaseTest", "LIMITS", "task", "text", "sameOwnerRenews", "generic",
+                             "overloaded", "Expired", "onlyHere", "Point", "norm", "State", "OPEN", "CLOSED", "done",
+                             "Port", "send", "Marker", "value")
+
+    def test_every_python_declaration_form_is_read(self) -> None:
+        self.assert_accepted("test_demo.py", PYTHON, "LIMIT", "OTHER", "helper", "BaseTest", "CASES", "test_only_here")
+
+    def test_a_python_file_that_does_not_parse_defines_nothing(self) -> None:
+        self.assert_undefined("test_demo.py", "def test_empty(:\n", "test_empty")
+
+    def test_kotlin_declarations_are_read_outside_comments_literals_and_bodies(self) -> None:
+        self.assert_accepted("PanelTest.kt", KOTLIN, "PanelTest", "raw", "refuses an empty title", "LIMIT", "Bare",
+                             "Registry.shared", "PanelTest.shared", "extension")
+        self.assert_undefined("PanelTest.kt", KOTLIN, "commented", "inRawString", "nested", "local", "check")
+        self.assert_ambiguous("PanelTest.kt", KOTLIN, "shared", "`PanelTest.shared`", "`Registry.shared`")
+
+    def test_a_javascript_member_is_a_whole_title_or_a_top_level_name(self) -> None:
+        self.assert_accepted("demo.test.mjs", JAVASCRIPT, "a title, with a comma", "it's escaped", "helper", "text")
+        self.assert_undefined("demo.test.mjs", JAVASCRIPT, "a title", "commented title", "quoted title", "local")
+        self.assert_ambiguous("demo.test.mjs", JAVASCRIPT, "twice")
+
+    def test_another_extension_keeps_a_search_bounded_to_the_whole_word(self) -> None:
+        self.assert_accepted("demo.ps1", "function Test-Lease { }\n", "Test-Lease")
+        self.assert_undefined("demo.ps1", "function Test-Lease { }\n", "Test-Lea")
+
+
 if __name__ == "__main__":
     unittest.main()
