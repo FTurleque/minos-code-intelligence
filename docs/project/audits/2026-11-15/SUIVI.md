@@ -505,7 +505,7 @@ Six constats Faibles, relus au HEAD `ae1ec65a1` et traités par cinq changements
 **Limites et suites possibles.**
 
 - AUD-SEC-22 : les autres valeurs lues dans un dépôt (chemins, branches, modules, symboles, messages d'échec) sont couvertes par le changement `neutraliser-les-valeurs-du-depot-affichees` ([PR 926](https://github.com/FTurleque/minos-code-intelligence/pull/926), fusionnée et archivée le 2026-12-23). Les valeurs de l'hôte (`doctor`, `tools`) restent hors périmètre, et aucun gate n'impose `TerminalText` à une nouvelle commande.
-- `remove-project-mount` ne nomme jamais les projets encore inscrits quand le runtime a une table de montages (défaut antérieur).
+- `remove-project-mount` nomme les projets encore inscrits sous le montage retiré : changement `nommer-les-projets-dont-le-montage-est-retire` ([PR 928](https://github.com/FTurleque/minos-code-intelligence/pull/928), fusionnée et archivée le 2026-12-23). Avec PostgreSQL ou une inscription illisible, la commande dit seulement que la liste n'a pas pu être établie.
 - L'installateur Docker démarre PostgreSQL sans passer par `Start` : l'avertissement n'apparaît qu'au `Status` ou au `Start` suivant.
 - La qualification Docker A → B n'utilise que le stockage local.
 - `archgate check --adr GEN-0088` répond « réussi » sans exécuter de règle quand aucun ADR ne diffère de la base ; `--base <commit>` les exécute.
