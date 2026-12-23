@@ -6,8 +6,10 @@
       "id": "scip-java",
       "version": "0.13.2",
       "license": "Apache-2.0",
+      "classpathSha256": "542d074ead1c11c9e7470d39fa61256d95f3212a95d86edd11bb70a57166d172",
       "dockerArgs": {
-        "version": "SCIP_JAVA_VERSION"
+        "version": "SCIP_JAVA_VERSION",
+        "classpathSha256": "SCIP_JAVA_CLASSPATH_SHA256"
       },
       "components": [
         "coursier",
