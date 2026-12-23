@@ -48,7 +48,7 @@ EXCLUDED_PREFIXES = ("scripts/lib/",)  # the shared list and its own tests are n
 KNOWN_GAPS = {
     "scripts/m24/run-provider-e2e.py": (
         "already fails before its first command: it looks for target/minos-code-intelligence-0.2.0-SNAPSHOT-all.jar, "
-        "which the build does not produce, and is frozen by assertion (ADR 0043); see Q25-Q26-SUIVI.md section 2.2"
+        "which the build does not produce, and is frozen by assertion; see Q25-Q26-SUIVI.md section 2.2"
     ),
 }
 

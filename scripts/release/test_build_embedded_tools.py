@@ -140,7 +140,7 @@ class BuildEmbeddedToolsTest(unittest.TestCase):
             with self.assertRaisesRegex(builder.BuildError, "c-3.jar.*--update-classpath-lock"):
                 builder.verify_classpath_lock(tree, lock)
 
-    # ------------------------------------------------------------------ forced versions (ADR SEC-0080)
+    # ------------------------------------------------------------------ forced versions (ADR BE-0065)
 
     FORCED = {"module": "com.example:guava", "version": "33.7.2-jre", "advisory": "GHSA-xxph-c9ww-hj94",
               "reason": "R-29: guava 33.6.0-jre is affected; fixed in 33.7.2."}

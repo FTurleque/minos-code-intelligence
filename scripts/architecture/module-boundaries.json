@@ -151,29 +151,29 @@
     "minos-api": {
       "query.RelationshipResult": {
         "files": 1,
-        "reason": "published read model returned by the application port ProjectSymbolQuery (ADR 0057, point 6, decision D4 = a of AUD-ARC-01); the surface converts it into its public DTOs"
+        "reason": "published read model returned by the application port ProjectSymbolQuery (ADR 0042, point 13, decision D4 = a of AUD-ARC-01); the surface converts it into its public DTOs"
       },
       "query.SymbolResult": {
         "files": 1,
-        "reason": "published read model returned by the application port ProjectSymbolQuery (ADR 0057, point 6, decision D4 = a of AUD-ARC-01); the surface converts it into its public DTOs"
+        "reason": "published read model returned by the application port ProjectSymbolQuery (ADR 0042, point 13, decision D4 = a of AUD-ARC-01); the surface converts it into its public DTOs"
       },
       "query.UsageResult": {
         "files": 1,
-        "reason": "published read model returned by the application port ProjectSymbolQuery (ADR 0057, point 6, decision D4 = a of AUD-ARC-01); the surface converts it into its public DTOs"
+        "reason": "published read model returned by the application port ProjectSymbolQuery (ADR 0042, point 13, decision D4 = a of AUD-ARC-01); the surface converts it into its public DTOs"
       }
     },
     "minos-cli": {
       "query.RelationshipResult": {
         "files": 1,
-        "reason": "published read model returned by the application port ProjectSymbolQuery (ADR 0057, point 6, decision D4 = a of AUD-ARC-01); the surface converts it into its public DTOs"
+        "reason": "published read model returned by the application port ProjectSymbolQuery (ADR 0042, point 13, decision D4 = a of AUD-ARC-01); the surface converts it into its public DTOs"
       },
       "query.SymbolResult": {
         "files": 1,
-        "reason": "published read model returned by the application port ProjectSymbolQuery (ADR 0057, point 6, decision D4 = a of AUD-ARC-01); the surface converts it into its public DTOs"
+        "reason": "published read model returned by the application port ProjectSymbolQuery (ADR 0042, point 13, decision D4 = a of AUD-ARC-01); the surface converts it into its public DTOs"
       },
       "query.UsageResult": {
         "files": 1,
-        "reason": "published read model returned by the application port ProjectSymbolQuery (ADR 0057, point 6, decision D4 = a of AUD-ARC-01); the surface converts it into its public DTOs"
+        "reason": "published read model returned by the application port ProjectSymbolQuery (ADR 0042, point 13, decision D4 = a of AUD-ARC-01); the surface converts it into its public DTOs"
       },
       "runtime.MinosVersion": {
         "files": 1,
@@ -193,15 +193,15 @@
     "minos-api": {
       "query.RelationshipResult": {
         "classes": 1,
-        "reason": "published read model returned by the application port ProjectSymbolQuery (ADR 0057, point 6, decision D4 = a of AUD-ARC-01); the surface converts it into its public DTOs"
+        "reason": "published read model returned by the application port ProjectSymbolQuery (ADR 0042, point 13, decision D4 = a of AUD-ARC-01); the surface converts it into its public DTOs"
       },
       "query.SymbolResult": {
         "classes": 1,
-        "reason": "published read model returned by the application port ProjectSymbolQuery (ADR 0057, point 6, decision D4 = a of AUD-ARC-01); the surface converts it into its public DTOs"
+        "reason": "published read model returned by the application port ProjectSymbolQuery (ADR 0042, point 13, decision D4 = a of AUD-ARC-01); the surface converts it into its public DTOs"
       },
       "query.UsageResult": {
         "classes": 1,
-        "reason": "published read model returned by the application port ProjectSymbolQuery (ADR 0057, point 6, decision D4 = a of AUD-ARC-01); the surface converts it into its public DTOs"
+        "reason": "published read model returned by the application port ProjectSymbolQuery (ADR 0042, point 13, decision D4 = a of AUD-ARC-01); the surface converts it into its public DTOs"
       }
     },
     "minos-cli": {
@@ -224,19 +224,19 @@
     "FileProgramGraphProvider": "program sidecar reader, added by MinosApplicationComposer.completeProgramGraphProviders",
     "FingerprintConstrainedJavaProgramGraphProvider": "production Java analyser bound to the source fingerprints, supplied by MinosApplicationComposer.programGraphProviders",
     "SourceStateKeyMemo": "source state memo of the fingerprint-constrained analyser (names JavaProgramGraphEngine.SourceStateKey)",
-    "JavaAstParser": "Java source program graph analyser, instantiated by minos-bootstrap (ADR 0087)",
-    "JavaAstSupport": "Java source program graph analyser, instantiated by minos-bootstrap (ADR 0087)",
-    "JavaControlFlowAnalyzer": "Java source program graph analyser, instantiated by minos-bootstrap (ADR 0087)",
-    "JavaDefUseAnalyzer": "Java source program graph analyser, instantiated by minos-bootstrap (ADR 0087)",
-    "JavaInterproceduralFlowResolver": "Java source program graph analyser, instantiated by minos-bootstrap (ADR 0087)",
-    "JavaProgramGraphAssembler": "Java source program graph analyser, instantiated by minos-bootstrap (ADR 0087)",
-    "JavaProgramGraphContext": "Java source program graph analyser, instantiated by minos-bootstrap (ADR 0087)",
-    "JavaProgramGraphEngine": "Java source program graph analyser, instantiated by minos-bootstrap (ADR 0087)",
-    "JavaProgramModel": "Java source program graph analyser, instantiated by minos-bootstrap (ADR 0087)",
-    "JavaSecurityRules": "Java source program graph analyser, instantiated by minos-bootstrap (ADR 0087)",
-    "JavaSourceProgramGraphProvider": "Java source program graph analyser, instantiated by minos-bootstrap (ADR 0087)",
-    "JavaSourceWorkspace": "Java source program graph analyser, instantiated by minos-bootstrap (ADR 0087)",
-    "JavaTaintAnalyzer": "Java source program graph analyser, instantiated by minos-bootstrap (ADR 0087)"
+    "JavaAstParser": "Java source program graph analyser, instantiated by minos-bootstrap (ADR 0042)",
+    "JavaAstSupport": "Java source program graph analyser, instantiated by minos-bootstrap (ADR 0042)",
+    "JavaControlFlowAnalyzer": "Java source program graph analyser, instantiated by minos-bootstrap (ADR 0042)",
+    "JavaDefUseAnalyzer": "Java source program graph analyser, instantiated by minos-bootstrap (ADR 0042)",
+    "JavaInterproceduralFlowResolver": "Java source program graph analyser, instantiated by minos-bootstrap (ADR 0042)",
+    "JavaProgramGraphAssembler": "Java source program graph analyser, instantiated by minos-bootstrap (ADR 0042)",
+    "JavaProgramGraphContext": "Java source program graph analyser, instantiated by minos-bootstrap (ADR 0042)",
+    "JavaProgramGraphEngine": "Java source program graph analyser, instantiated by minos-bootstrap (ADR 0042)",
+    "JavaProgramModel": "Java source program graph analyser, instantiated by minos-bootstrap (ADR 0042)",
+    "JavaSecurityRules": "Java source program graph analyser, instantiated by minos-bootstrap (ADR 0042)",
+    "JavaSourceProgramGraphProvider": "Java source program graph analyser, instantiated by minos-bootstrap (ADR 0042)",
+    "JavaSourceWorkspace": "Java source program graph analyser, instantiated by minos-bootstrap (ADR 0042)",
+    "JavaTaintAnalyzer": "Java source program graph analyser, instantiated by minos-bootstrap (ADR 0042)"
   },
   "infrastructureApiUsers": [
     "application.semantic.OllamaEmbeddingProvider",

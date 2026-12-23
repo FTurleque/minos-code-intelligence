@@ -157,7 +157,7 @@ test("empty search messages and the storage note of the state banner", () => {
   assert.ok(c.stateBanner().startsWith("Ce navigateur refuse le stockage de l'onglet (SecurityError)"));
 });
 
-// The closed list of the error codes of the v1 API (ExplorerErrorCode in minos-explorer, ARCH-0086). A code added to
+// The closed list of the error codes of the v1 API (ExplorerErrorCode in minos-explorer, ARCH-0016). A code added to
 // the list needs a label in ERROR_LABELS, and every label names a code of the list.
 const ERROR_CODES = [
   "BUSY", "DOCUMENT_NOT_FOUND", "INDEX_CHANGED", "INTERNAL_ERROR", "INVALID_PROJECT_REFERENCE", "INVALID_REQUEST",

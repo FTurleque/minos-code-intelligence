@@ -47,7 +47,7 @@ public final class LocalProjectOperations implements ProjectOperations, AutoClos
 
     /**
      * The collaborators of the local operations. MinosApplication assembles them from its ports
-     * (localProjectOperationsDependencies): no other class reads those ports (ADR 0087).
+     * (localProjectOperationsDependencies): no other class reads those ports (ADR 0042).
      */
     record Dependencies(
             ProjectRegistry registry,

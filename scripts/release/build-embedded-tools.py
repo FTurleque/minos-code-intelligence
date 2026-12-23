@@ -211,7 +211,7 @@ def load_classpath_lock(component: dict, lock_dir: Path | None = None) -> dict:
 
 
 def forced_versions(lock: dict) -> list[tuple[str, str]]:
-    """The (module, version) pairs the lock forces (ADR SEC-0080), in the lock's order; a malformed entry fails."""
+    """The (module, version) pairs the lock forces (ADR BE-0065), in the lock's order; a malformed entry fails."""
     forced = lock.get("forcedVersions", [])
     if not isinstance(forced, list):
         raise BuildError("the forcedVersions of the classpath lock must be a list")

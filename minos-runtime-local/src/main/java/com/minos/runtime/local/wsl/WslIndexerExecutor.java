@@ -28,7 +28,7 @@ import java.util.UUID;
 import static com.minos.domain.Preconditions.requireText;
 
 /**
- * Executor of the WSL2 route (ADR SEC-0079), returned for scip-java by the routed provider runtimes of the single
+ * Executor of the WSL2 route (ADR SEC-0074), returned for scip-java by the routed provider runtimes of the single
  * orchestration: it runs the provider through a {@link Worker} in the distribution and returns the artifact only
  * once the bundle is accepted by the verified store and its v3 provenance matches the request.
  *

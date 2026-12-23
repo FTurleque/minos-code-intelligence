@@ -14,13 +14,13 @@
     <description>Native MCP server and tool catalogue.</description>
 
     <dependencies>
-        <!-- ADR 0058: used directly, so declared (was reached transitively). -->
+        <!-- ADR 0068: used directly, so declared (was reached transitively). -->
         <dependency>
             <groupId>com.minos</groupId>
             <artifactId>minos-domain</artifactId>
             <version>${project.version}</version>
         </dependency>
-        <!-- ADR 0058: used directly, so declared (was reached transitively). -->
+        <!-- ADR 0068: used directly, so declared (was reached transitively). -->
         <dependency>
             <groupId>com.minos</groupId>
             <artifactId>minos-engine</artifactId>

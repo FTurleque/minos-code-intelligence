@@ -14,7 +14,7 @@
     <description>Local, optional, read-only HTTP surface that explores the semantic index (ADR 0082).</description>
 
     <dependencies>
-        <!-- ADR 0058: used directly (SemanticDocumentKind, PublicErrorMessages), so declared. -->
+        <!-- ADR 0068: used directly (SemanticDocumentKind, PublicErrorMessages), so declared. -->
         <dependency>
             <groupId>com.minos</groupId>
             <artifactId>minos-domain</artifactId>

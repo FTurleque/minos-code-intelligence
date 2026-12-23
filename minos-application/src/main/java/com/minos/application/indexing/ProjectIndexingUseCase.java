@@ -47,7 +47,7 @@ import java.util.function.Function;
 import java.util.function.UnaryOperator;
 
 /**
- * The single indexing orchestration of the product (AUD-ARC-02, ADR 0057 sec. 2): preparation (reference
+ * The single indexing orchestration of the product (AUD-ARC-02, ADR 0042 point 9): preparation (reference
  * fingerprint, discovery, aligned state, invalidation, negotiation, plan), execution under the project lease, recovery
  * of a promoted run, fingerprint promotion, semantic synchronization and retention on every terminal path. Surfaces
  * delegate to it and only project its result; it names ports of the engine and application services, never an
@@ -440,7 +440,7 @@ public final class ProjectIndexingUseCase {
             throws IOException {
         RegisteredProject project = projectResolver.resolve(projectIdentifier);
         // MINOS-AUD-D06: the reference fingerprint is captured BEFORE the discovery, so a structure created between the
-        // two is in the post-run fingerprint without being in this one and the baseline is not promoted (ADR 0014).
+        // two is in the post-run fingerprint without being in this one and the baseline is not promoted (ADR 0064).
         ProjectFingerprint current = fingerprintService.capture(project.rootPath());
         ProjectDiscovery discovery = discoveryService.discover(project.rootPath());
         ProjectIndexState indexState = alignedIndexState(project.id(), persist);

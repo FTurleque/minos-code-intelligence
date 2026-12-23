@@ -3,7 +3,7 @@ package com.minos.explorer;
 import com.minos.application.resolution.ProjectResolver;
 
 /**
- * The closed list of the error codes of the API, contract version 1 (ARCH-0086). Every error answer carries one of
+ * The closed list of the error codes of the API, contract version 1 (ARCH-0016). Every error answer carries one of
  * them in {@code error.code}; the page translates the code and never shows the English {@code error.message}. A code
  * is never renamed nor removed within version 1; a new code is added here, and the contract test and the page's
  * label table follow it.

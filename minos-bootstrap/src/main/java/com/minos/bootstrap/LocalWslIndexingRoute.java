@@ -31,7 +31,7 @@ import java.util.Optional;
 import java.util.zip.ZipFile;
 
 /**
- * The WSL2 route of a Windows installation (ADR SEC-0079): scip-java runs in a distribution through the jar of this
+ * The WSL2 route of a Windows installation (ADR SEC-0074): scip-java runs in a distribution through the jar of this
  * installation, and its verified artifact comes back to the single orchestration through routed provider runtimes.
  *
  * <p>The readiness of scip-java is the WSL prerequisite probe: a missing check refuses with its {@code doctor}

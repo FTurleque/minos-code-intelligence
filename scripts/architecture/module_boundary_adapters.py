@@ -273,10 +273,10 @@ INFRASTRUCTURE_API = re.compile(
 # java.net also holds URI: its wildcard names the API only in a source that names the HTTP connection.
 JAVA_NET_WILDCARD = re.compile(r"\bimport\s+java\.net\.\*")
 HTTP_CONNECTION = "HttpURLConnection"
-# A19 (ADR 0087) — the minos-application files that name a JDK infrastructure API, by name below com.minos. The ratchet
+# A19 (ADR 0042) — the minos-application files that name a JDK infrastructure API, by name below com.minos. The ratchet
 # only shrinks: a new HTTP client, compiler or source tree reader belongs to an adapter wired by minos-bootstrap.
 INFRASTRUCTURE_API_USERS: frozenset[str] = POLICY.infrastructure_api_users
-# A19 (ADR 0087) — the adapter classes minos-application embeds, each with its justification. No other production
+# A19 (ADR 0042) — the adapter classes minos-application embeds, each with its justification. No other production
 # source of minos-application names them: the composition root instantiates them. The list only shrinks, and it holds
 # the simple name of every INFRASTRUCTURE_API_USERS entry: an adapter entry leaves only once its class names no API.
 EMBEDDED_ADAPTER_CLASSES: dict[str, str] = POLICY.embedded_adapter_classes
@@ -331,7 +331,7 @@ def check_embedded_adapters(root: Path = ROOT, group_id: str | None = None,
             problems.append(f"{path} names the embedded adapter class(es) {', '.join(named)}; ask the composition "
                             f"root (MinosApplicationComposer) for them")
     if problems:
-        fail("A19 embedded adapters of minos-application (ADR 0087: minos-bootstrap instantiates them; the "
+        fail("A19 embedded adapters of minos-application (ADR 0042: minos-bootstrap instantiates them; the "
              "application names no infrastructure API outside the closed list): " + "; ".join(problems))
     return len(api_users), len(adapters)
 

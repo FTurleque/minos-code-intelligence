@@ -39,7 +39,7 @@ final class ScipJavaClasspathInstallation {
 
     /**
      * Resolution only: scip-java is never launched, so nothing from the network runs before it is verified. Every
-     * version the lock forces (ADR SEC-0080) is passed as {@code --force-version module:version}, in the lock's order,
+     * version the lock forces (ADR BE-0065) is passed as {@code --force-version module:version}, in the lock's order,
      * so the jars resolved are the ones the same lock verifies.
      */
     static List<String> scipJavaFetchCommand(Path coursier, ClasspathLock lock) {

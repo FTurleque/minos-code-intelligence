@@ -90,7 +90,7 @@ public interface MinosApplicationComposer {
     IndexImportHistoryStore indexImportHistoryStore(Path home);
 
     /**
-     * Learned embedding provider for already validated semantic settings (ADR 0087), empty when this composition root
+     * Learned embedding provider for already validated semantic settings (ADR 0042), empty when this composition root
      * does not supply the requested provider; the application then refuses the setting, without any fallback.
      */
     Optional<EmbeddingProvider> embeddingProvider(EmbeddingProviderSettings settings);

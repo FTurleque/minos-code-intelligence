@@ -17,7 +17,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 
-# AUD-ARC-04, ADR 0058 — the boundary policy shared with ModuleArchitectureTest (modules in reactor order and their
+# AUD-ARC-04, ADR 0068 — the boundary policy shared with ModuleArchitectureTest (modules in reactor order and their
 # family, allowed internal dependencies, couples allowed in test scope only, both views of the A11 debt) and the A19 and
 # A20 tables have one source, read strictly: no table of the guard repeats it.
 POLICY_FILE = ROOT / "scripts" / "architecture" / "module-boundaries.json"

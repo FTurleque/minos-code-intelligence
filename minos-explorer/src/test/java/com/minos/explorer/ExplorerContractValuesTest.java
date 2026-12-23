@@ -15,7 +15,7 @@ import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
- * The values contract version 1 of the API serializes, field by field (ARCH-0086): a value added, removed or renamed
+ * The values contract version 1 of the API serializes, field by field (ARCH-0016): a value added, removed or renamed
  * fails here, naming the field. The eight French values form a closed list of asserted size; the {@code limitations}
  * field is an open list of strings and is not frozen.
  */

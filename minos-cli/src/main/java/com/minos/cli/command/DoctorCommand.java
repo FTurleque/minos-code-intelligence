@@ -62,7 +62,7 @@ public final class DoctorCommand {
 
     /**
      * Production wiring: the sandbox probe and the command lookup are the real host ones, through the host
-     * diagnostics service of the application (ADR 0042, ADR 0058) — there is no production path that injects
+     * diagnostics service of the application (ADR 0042, ADR 0068) — there is no production path that injects
      * another probe.
      */
     public DoctorCommand(Path home, AutonomousIndexOperations operations, ResumableRunsSource resumableRuns) {

@@ -25,7 +25,7 @@ import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
 
 /**
- * The remote indexing of the product (AUD-ARC-01, ADR 0057 sec. 6): immutable materialization of a remote revision,
+ * The remote indexing of the product (AUD-ARC-01, ADR 0042 point 13): immutable materialization of a remote revision,
  * cross-JVM lease, registration, pin, distributed execution through the local indexing use case, verified artifact
  * evidence and rollback. Invocable without any class of a surface; a surface converts its options and projects the
  * summaries.

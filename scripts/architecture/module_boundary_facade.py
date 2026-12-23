@@ -21,7 +21,7 @@ from module_boundary_sources import (
     literals_as_tokens, production_types, qualified_name_pattern, read_java, resolve_adapter_class)
 
 
-# A11 / AUD-ARC-01, AUD-ARC-02, ADR 0057 point 6, ADR 0087 section 2 — the public instance accessors of MinosApplication
+# A11 / AUD-ARC-01, AUD-ARC-02, ADR 0042 points 13 and 19 to 21 — the public instance accessors of MinosApplication
 # whose return type names a minos-engine type, with that type (as minos_application_accessors reads them). Empty, and a
 # ratchet at zero: the ports and the composition root are package-private, read by the classes of com.minos.application;
 # the surfaces go through the services and use cases of the facade, and the tests of the other modules through
@@ -642,5 +642,5 @@ def check_minos_application_accessors(root: Path = ROOT, group_id: str | None = 
                 problems.append(f"{source.relative_to(root).as_posix()} reaches the composition root "
                                 "(compositionRoot() or MinosApplicationComposer); go through an application facade")
     if problems:
-        fail("A11 MinosApplication engine accessors ratchet (ADR 0057 point 6): " + "; ".join(problems))
+        fail("A11 MinosApplication engine accessors ratchet (ADR 0042, point 13): " + "; ".join(problems))
     return len(accessors)

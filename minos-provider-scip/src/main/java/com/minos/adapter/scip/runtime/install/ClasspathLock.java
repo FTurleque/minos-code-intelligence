@@ -31,7 +31,7 @@ import java.util.regex.Pattern;
  * got with this lock before it keeps anything: a jar substituted upstream or by a mirror, a jar added to the
  * dependency graph, a jar missing, all fail. Messages name the jar file only, never a directory.</p>
  *
- * <p>The lock may also force the version of a transitive dependency to correct an advisory (ADR SEC-0080): each
+ * <p>The lock may also force the version of a transitive dependency to correct an advisory (ADR BE-0065): each
  * entry of {@code forcedVersions} names one {@code organisation:name} module, its version, the advisory and a
  * reason, and the jar of that version is pinned like any other. The resolution passes these versions to Coursier,
  * so the forcing and the verification read the same file. A malformed entry fails before anything is launched.</p>
@@ -50,7 +50,7 @@ final class ClasspathLock implements ScipJavaClasspath.Verifier {
     private record Entry(long size, String sha256) {
     }
 
-    /** A module version forced in the Coursier resolution to correct an advisory (ADR SEC-0080). */
+    /** A module version forced in the Coursier resolution to correct an advisory (ADR BE-0065). */
     record ForcedVersion(String module, String version) {
 
         /** The value of Coursier's {@code --force-version} option. */
