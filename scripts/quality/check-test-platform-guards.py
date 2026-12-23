@@ -27,16 +27,21 @@ site. A "link call" is a call of a method whose name holds ``link`` in any case 
   valueless ``return``;
 * an ``assume*`` inside such a ``try``, calling a link method, or reading a variable whose value comes from a link
   call or is set by such a ``try`` or one of its catches;
-* ``if (...) return;`` whose condition negates a link call or such a variable;
-* in a test method, ``if (...) return;`` whose condition reads ``isSymbolicLink`` or ``NOFOLLOW_LINKS``.
+* an ``if`` whose branch holds one of these skips or passes, when its condition negates a link call or such a variable
+  (``!``, ``== false``, ``!= true``), or in its ``else`` when the condition affirms it;
+* in a test method, an ``assume*`` that reads ``isSymbolicLink`` or ``NOFOLLOW_LINKS``, or an ``if`` whose condition
+  reads them and one branch of which skips or passes.
 
 Tests use ``com.minos.testsupport.TestSymbolicLinks``: ``createOrSkip``, or ``requireSupport`` before the code under
 test creates the link (skipped on Windows, failed elsewhere).
 
-What it does not prove: a helper whose name lacks ``link``, a value passed through several assignments or kept in a
-field, a failure swallowed with neither skip nor return, and a creation with no guard at all are not seen; other
-capability guards are not looked for; other ``assume*`` skips are counted by JUnit and not inspected; the parsing is
-lexical (comments and literals are masked, braces are counted), not a Java compiler.
+What it does not prove: a condition method named by ``@EnabledIf`` or ``@DisabledIf`` (a string the gate does not
+resolve), a helper whose name lacks ``link``, a value passed through several assignments (an alias) or kept in a field,
+the presence of the link kept in a variable or read by a helper, a negation written otherwise
+(``Boolean.FALSE.equals``, a whole condition negated, a ternary, a ``switch`` or a loop), a failure swallowed with
+neither skip nor return, and a creation with no guard at all are not seen; other capability guards are not looked for;
+other ``assume*`` skips are counted by JUnit and not inspected; the parsing is lexical (comments and literals are
+masked, braces are counted), not a Java compiler.
 
 Self-test: ``--self-test`` (temporary trees, one refused and one accepted case per rule).
 """
@@ -187,8 +192,9 @@ def platform_guards(text: str) -> list[tuple[int, bool, str]]:
     return found
 
 
-NEGATED_LINK_CALL = re.compile(
-    r"!\s*\(*\s*(?:[\w.]+\.)?(?!(?:isSymbolicLink|readSymbolicLink)\b)\w*link\w*\s*\(", re.IGNORECASE)
+# What precedes or follows a boolean term to negate it, parentheses between the two included.
+NEGATION_BEFORE = re.compile(r"(?:!|\bfalse\s*==|\btrue\s*!=)\s*\(*\s*(?:[\w.]+\.)?$")
+NEGATION_AFTER = re.compile(r"[\s)]*(?:==\s*false|!=\s*true)\b")
 # A call of a method whose name holds "link" (a constructor such as `new LinkedList()` is none).
 LINK_NAMED_CALL = re.compile(r"(?<!\bnew )\b(\w*link\w*)\s*\(", re.IGNORECASE)
 LINK_QUERIES = {"isSymbolicLink", "readSymbolicLink"}
@@ -198,6 +204,10 @@ ASSUMPTION = re.compile(r"\b(?:assume\w*|assumingThat)\s*\(")
 SKIP_OR_PASS = re.compile(r"\b(?:assume\w*|assumingThat|abort)\s*\(|\bTestAbortedException\b|\breturn\s*;")
 ASSIGNMENT = re.compile(r"\b([A-Za-z_]\w*)\s*=(?!=)")
 LINK_PRESENCE = re.compile(r"\bisSymbolicLink\b|\bNOFOLLOW_LINKS\b")
+IF_BRANCH = re.compile(r"\s*if\s*\(")
+ELSE_BRANCH = re.compile(r"\s*else\b")
+# After a closing brace, what shows that the statement continues (an expression, or a try with its clauses).
+STATEMENT_GOES_ON = re.compile(r"\s*(?:[;.,)\]]|catch\b|finally\b)")
 
 
 def closing_brace(masked: str, opening: int) -> int:
@@ -255,34 +265,73 @@ def link_names(masked: str, start: int, end: int, tries: list[tuple[int, int, in
     return names
 
 
-def method_start(masked: str, position: int) -> int:
-    method = enclosing_method(masked, position)
-    return method[0] if method else 0
+def in_test_method(method: tuple[int, str] | None) -> bool:
+    return method is not None and bool(TEST_ANNOTATIONS.search(method[1]))
 
 
-def guarded_returns(masked: str, tries: list[tuple[int, int, int, list[tuple[int, int]]]]) -> list[int]:
-    """Each ``if (...) return;`` decided by a link: a negated link call or value, or, in a test method, the presence
-    of the link looked up afterwards."""
+def statement_end(masked: str, start: int) -> int:
+    """End (exclusive) of the statement at ``start``: a block, an ``if`` with its ``else``, or up to its semicolon."""
+    conditional = IF_BRANCH.match(masked, start)
+    if conditional:
+        closing = closing_parenthesis(masked, conditional.end() - 1)
+        if closing < 0:
+            return len(masked)
+        end = statement_end(masked, closing + 1)
+        alternative = ELSE_BRANCH.match(masked, end)
+        return statement_end(masked, alternative.end()) if alternative else end
+    depth = 0
+    for k in range(start, len(masked)):
+        if masked[k] in "({[":
+            depth += 1
+        elif masked[k] in ")}]":
+            depth -= 1
+            if masked[k] == "}" and depth == 0 and not STATEMENT_GOES_ON.match(masked, k + 1):
+                return k + 1
+        elif masked[k] == ";" and depth == 0:
+            return k + 1
+    return len(masked)
+
+
+def link_term_signs(condition: str, names: set[str]) -> set[bool]:
+    """Whether each link call and each variable of ``names`` read by ``condition`` is negated."""
+    terms = [(call.start(), closing_parenthesis(condition, call.end() - 1) + 1)
+             for call in LINK_NAMED_CALL.finditer(condition) if call.group(1) not in LINK_QUERIES]
+    terms += [match.span() for name in names
+              for match in re.finditer(rf"(?<![\w.]){name}\b(?!\s*\()", condition)]
+    return {bool(NEGATION_BEFORE.search(condition[:start]) or NEGATION_AFTER.match(condition, end))
+            for start, end in terms}
+
+
+def guarded_branches(masked: str, tries: list[tuple[int, int, int, list[tuple[int, int]]]]) -> list[int]:
+    """Each ``if`` with a branch that skips or passes because of a link: the branch taken when a link call or value is
+    negated, the ``else`` of a condition that affirms it, or, in a test method, either branch of a condition that
+    looks up the presence of the link."""
     found: list[int] = []
     for match in IF_KEYWORD.finditer(masked):
         opening = match.end() - 1
         closing = closing_parenthesis(masked, opening)
-        if closing < 0 or not BARE_RETURN.match(masked, closing + 1):
+        if closing < 0:
+            continue
+        end = statement_end(masked, closing + 1)
+        alternative = ELSE_BRANCH.match(masked, end)
+        skips = bool(SKIP_OR_PASS.search(masked, closing + 1, end))
+        skips_otherwise = bool(alternative and SKIP_OR_PASS.search(
+            masked, alternative.end(), statement_end(masked, alternative.end())))
+        if not skips and not skips_otherwise:
             continue
         method = enclosing_method(masked, match.start())
         names = link_names(masked, method[0] if method else 0, match.start(), tries)
-        in_test = method is not None and bool(TEST_ANNOTATIONS.search(method[1]))
-        if (NEGATED_LINK_CALL.search(masked, opening + 1, closing)
-                or any(re.compile(rf"!\s*\(*\s*{name}\b(?!\s*\()").search(masked, opening + 1, closing)
-                       for name in names)
-                or in_test and LINK_PRESENCE.search(masked, opening + 1, closing)):
+        negated = link_term_signs(masked[opening + 1:closing], names)
+        if (skips and True in negated or skips_otherwise and False in negated
+                or in_test_method(method) and LINK_PRESENCE.search(masked, opening + 1, closing)):
             found.append(match.start())
     return found
 
 
 def decided_skips(masked: str, tries: list[tuple[int, int, int, list[tuple[int, int]]]]) -> list[int]:
     """Each skip or pass decided by the success of a link creation: anything that skips or returns in a catch of a
-    link-creating ``try``, and each assumption inside such a ``try``, calling a link method or reading its outcome."""
+    link-creating ``try``, and each assumption inside such a ``try``, calling a link method or reading its outcome, or
+    looking up the presence of the link in a test method."""
     found = [skip.start() for _, _, _, catches in tries for body, end in catches
              for skip in SKIP_OR_PASS.finditer(masked, body, end)]
     for match in ASSUMPTION.finditer(masked):
@@ -290,9 +339,11 @@ def decided_skips(masked: str, tries: list[tuple[int, int, int, list[tuple[int, 
         closing = closing_parenthesis(masked, opening)
         if closing < 0:
             continue
-        names = link_names(masked, method_start(masked, match.start()), match.start(), tries)
+        method = enclosing_method(masked, match.start())
+        names = link_names(masked, method[0] if method else 0, match.start(), tries)
         if (any(body < match.start() < end for _, body, end, _ in tries)
                 or calls_link(masked, opening, closing)
+                or in_test_method(method) and LINK_PRESENCE.search(masked, opening, closing)
                 or any(re.compile(rf"(?<![\w.]){name}\b(?!\s*\()").search(masked, opening, closing)
                        for name in names)):
             found.append(match.start())
@@ -303,7 +354,7 @@ def link_guards(text: str) -> list[tuple[int, str]]:
     """Each silent skip or pass behind a link that could not be created: (line, excerpt)."""
     masked = mask(text)
     tries = link_tries(masked)
-    positions = guarded_returns(masked, tries) + decided_skips(masked, tries)
+    positions = guarded_branches(masked, tries) + decided_skips(masked, tries)
     lines = text.split("\n")
     return [(line, " ".join(lines[line - 1].split()))
             for line in sorted({text.count("\n", 0, position) + 1 for position in positions})]
@@ -400,6 +451,11 @@ def self_test_cases() -> list[tuple[str, dict[str, str], dict[str, tuple[int, st
     def created_then(handler: str) -> str:
         return in_method("try {", "    Files.createSymbolicLink(a, b);", "} catch (IOException e) {", f"    {handler}", "}")
 
+    def flag_then(*statements: str) -> str:
+        """A test method where ``linked`` tells whether the creation succeeded, then ``statements`` from line 9."""
+        return in_method("boolean linked = false;", "try { Files.createSymbolicLink(a, b);", "    linked = true;",
+                         "} catch (IOException e) {", "}", *statements)
+
     # name -> (source of K.java, line refused): each is a skip or a pass decided by the success of a link creation.
     refused_links = {
         "probe in an assumption": (in_method('assumeTrue(canCreateSymbolicLinks(dir), "no link");'), 4),
@@ -421,8 +477,28 @@ def self_test_cases() -> list[tuple[str, dict[str, str], dict[str, tuple[int, st
             "        } catch (IOException e) {\n            return;\n        }\n    }\n}\n", 6),
         "link presence tested afterwards": (in_method("if (!Files.isSymbolicLink(link)) return;"), 4),
         "link absence tested afterwards": (in_method("if (Files.notExists(link, LinkOption.NOFOLLOW_LINKS)) return;"), 4),
+        "link presence assumed": (in_method("assumeTrue(Files.isSymbolicLink(a));"), 4),
+        "link presence assumed after a swallowed failure": (in_method(
+            "try {", "    Files.createSymbolicLink(a, b);", "} catch (IOException e) {", "}",
+            "assumeTrue(Files.exists(a, LinkOption.NOFOLLOW_LINKS));"), 8),
+        "abort outside the catch": (flag_then('if (!linked) Assumptions.abort("x");'), 9),
+        "TestAbortedException outside the catch": (flag_then('if (!linked) throw new TestAbortedException("x");'), 9),
+        "flag compared with false": (flag_then("if (linked == false) return;"), 9),
+        "false compared with the flag": (flag_then("if (false == linked) return;"), 9),
+        "flag different from true": (flag_then("if (linked != true) return;"), 9),
+        "helper compared with false": (in_method("if (tryLink(a, b) == false) return;"), 4),
+        "return in the else branch": (flag_then("if (linked) { } else { return; }"), 9),
+        "abort in the else branch without braces": (flag_then('if (linked) run(); else Assumptions.abort("x");'), 9),
+        "return in an else-if branch": (flag_then("if (linked) { run(); } else if (ready) { run(); } else { return; }"), 9),
+        "return after another statement of the block": (flag_then("if (!linked) {", "    log();", "    return;", "}"), 9),
+        "abort on the link presence": (in_method('if (!Files.isSymbolicLink(a)) Assumptions.abort("x");'), 4),
     }
     accepted_links = {
+        "link presence asserted": in_method("assertTrue(Files.isSymbolicLink(link));"),
+        "shared helper alone": in_method("TestSymbolicLinks.createOrSkip(link, target);"),
+        "unrelated flag compared with false in a helper": (
+            "class K {\n    void visit(boolean ready) {\n        if (ready == false) return;\n        run();\n    }\n}\n"),
+        "missing link that fails": flag_then('if (linked) { run(); } else { fail("no link"); }', "if (ready) { return; }"),
         "direct creation on one system": (
             "class K {\n    @Test\n    @EnabledOnOs(OS.LINUX)\n    void t() throws Exception {\n"
             "        Files.createSymbolicLink(a, b);\n        assertTrue(Files.isSymbolicLink(a));\n    }\n}\n"),
