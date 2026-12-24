@@ -16,6 +16,9 @@ import static com.minos.domain.Preconditions.requireText;
 /** Reconstructible semantic vector index abstraction. Snapshots remain authoritative. */
 public interface SemanticVectorStore {
 
+    /** Document version of an index that recorded none. */
+    int UNRECORDED_DOCUMENT_VERSION = 1;
+
     /**
      * Reads the currently-active structural snapshot ID for the project, evaluated inside a
      * commit boundary. Implementations must be safe to invoke while holding a cross-process lock.
@@ -238,12 +241,17 @@ public interface SemanticVectorStore {
         return bytes;
     }
 
+    /**
+     * Identity and size of one index. {@code documentVersion} is the version of the content and splitting of its
+     * documents: two indexes of the same snapshot and model built with different versions hold different documents.
+     */
     record IndexMetadata(
             String projectId,
             String snapshotId,
             String providerId,
             String modelId,
             int dimensions,
+            int documentVersion,
             long builtAtEpochMilli,
             int documentCount
     ) {
@@ -253,14 +261,23 @@ public interface SemanticVectorStore {
             requireText(providerId, "providerId");
             requireText(modelId, "modelId");
             if (dimensions < 1) throw new IllegalArgumentException("dimensions must be greater than zero");
+            if (documentVersion < 1) throw new IllegalArgumentException("documentVersion must be greater than zero");
             if (builtAtEpochMilli < 0L) throw new IllegalArgumentException("builtAtEpochMilli must not be negative");
             if (documentCount < 0) throw new IllegalArgumentException("documentCount must not be negative");
+        }
+
+        /** Metadata of an index that recorded no document version. */
+        public IndexMetadata(String projectId, String snapshotId, String providerId, String modelId, int dimensions,
+                             long builtAtEpochMilli, int documentCount) {
+            this(projectId, snapshotId, providerId, modelId, dimensions, UNRECORDED_DOCUMENT_VERSION,
+                    builtAtEpochMilli, documentCount);
         }
 
         static IndexMetadata from(IndexSnapshot snapshot) {
             return new IndexMetadata(
                     snapshot.projectId(), snapshot.snapshotId(), snapshot.providerId(), snapshot.modelId(),
-                    snapshot.dimensions(), snapshot.builtAtEpochMilli(), snapshot.documents().size());
+                    snapshot.dimensions(), snapshot.documentVersion(), snapshot.builtAtEpochMilli(),
+                    snapshot.documents().size());
         }
     }
 
@@ -387,12 +404,15 @@ public interface SemanticVectorStore {
         }
     }
 
+    /** One whole index; {@code documentVersion} as in {@link IndexMetadata}. */
     record IndexSnapshot(String projectId, String snapshotId, String providerId, String modelId,
-                         int dimensions, long builtAtEpochMilli, List<IndexedDocument> documents) {
+                         int dimensions, int documentVersion, long builtAtEpochMilli,
+                         List<IndexedDocument> documents) {
         public IndexSnapshot {
             requireText(projectId, "projectId"); requireText(snapshotId, "snapshotId");
             requireText(providerId, "providerId"); requireText(modelId, "modelId");
             if (dimensions < 1) throw new IllegalArgumentException("dimensions must be greater than zero");
+            if (documentVersion < 1) throw new IllegalArgumentException("documentVersion must be greater than zero");
             if (builtAtEpochMilli < 0) throw new IllegalArgumentException("builtAtEpochMilli must not be negative");
             documents = List.copyOf(Objects.requireNonNull(documents, "documents"));
             for (IndexedDocument value : documents) {
@@ -402,6 +422,13 @@ public interface SemanticVectorStore {
                     throw new IllegalArgumentException("semantic vector dimensions mismatch");
                 }
             }
+        }
+
+        /** An index that recorded no document version. */
+        public IndexSnapshot(String projectId, String snapshotId, String providerId, String modelId,
+                             int dimensions, long builtAtEpochMilli, List<IndexedDocument> documents) {
+            this(projectId, snapshotId, providerId, modelId, dimensions, UNRECORDED_DOCUMENT_VERSION,
+                    builtAtEpochMilli, documents);
         }
 
         /** Whether at least one document keeps the vector the store holds for it. */
@@ -441,7 +468,8 @@ public interface SemanticVectorStore {
                 }
                 resolved.add(new IndexedDocument(value.document(), kept.vector()));
             }
-            return new IndexSnapshot(projectId, snapshotId, providerId, modelId, dimensions, builtAtEpochMilli, resolved);
+            return new IndexSnapshot(projectId, snapshotId, providerId, modelId, dimensions, documentVersion,
+                    builtAtEpochMilli, resolved);
         }
     }
 }

@@ -93,6 +93,17 @@ Quand l'index sémantique en place est prêt et que son snapshot, son provider, 
 - **WHEN** la synchronisation est exécutée
 - **THEN** elle suit le chemin complet et l'index final porte le nouveau modèle
 
+#### Scenario: Version des documents changée
+- **GIVEN** un index prêt pour le même snapshot et le même modèle, écrit avec une version de documents antérieure
+- **WHEN** la synchronisation est exécutée
+- **THEN** les documents sont reconstruits et l'index final porte la version courante
+- **AND** un embedding n'est demandé que pour les documents dont le contenu a changé
+
+#### Scenario: Index écrit avant l'enregistrement de la version
+- **GIVEN** un index local ou PostgreSQL sans version de documents
+- **WHEN** son état est lu
+- **THEN** il est lu en version 1, et reste prêt tant que la version courante est 1
+
 ### Requirement: L'écriture PostgreSQL est proportionnelle aux documents modifiés
 La synchronisation sous PostgreSQL SHALL n'écrire d'embedding que pour les documents nouveaux ou dont le contenu a changé, et SHALL décider de la réutilisation sans lire les vecteurs en place. Un document réutilisé SHALL recevoir son rattachement au nouveau snapshot et ses positions à jour.
 

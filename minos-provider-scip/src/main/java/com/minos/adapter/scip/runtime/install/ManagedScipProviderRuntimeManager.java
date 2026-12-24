@@ -339,14 +339,15 @@ public final class ManagedScipProviderRuntimeManager implements ProviderRuntimeM
         return status;
     }
 
+    /**
+     * Refused on native Windows before anything is downloaded, written or launched (ADR SEC-0074): the installed chain
+     * could not run there. The tools shipped with the distribution are seeded on inspection, not here.
+     */
     private ProviderRuntimeStatus installJava() throws Exception {
+        if (CommandLocator.isWindows()) throw new IllegalStateException(SANDBOXED_EXECUTION_NOT_QUALIFIED);
         PrivateLocalStorage.ensurePrivateDirectory(toolsRoot);
         seedFromPayload(SCIP_JAVA_ID).requireAccepted();
         Path coursier = ensureCoursier(true);
-        if (CommandLocator.isWindows()) {
-            installJavaWindowsRuntime();
-            ensureMaven(true);
-        }
         ClasspathLock lock = ClasspathLock.packaged();
         if (!installedClasspathVerifies(lock)) {
             run(List.of(coursier.toString(), "--help"), home, toolsRoot.resolve("coursier-verify.log"), Duration.ofMinutes(1));
@@ -420,7 +421,8 @@ public final class ManagedScipProviderRuntimeManager implements ProviderRuntimeM
                 .resolve(CommandLocator.isWindows() ? "mvn.cmd" : "mvn");
     }
 
-    private Path ensureMaven(boolean allowNetwork) throws Exception {
+    /** Installs the Maven shipped with the distribution; only seeding needs it, so it is never downloaded. */
+    private Path ensureMaven() throws IOException, InterruptedException {
         Path existing = mavenExecutable();
         if (Files.isRegularFile(existing)) return existing;
         Path root = mavenRoot();
@@ -431,7 +433,7 @@ public final class ManagedScipProviderRuntimeManager implements ProviderRuntimeM
         Files.deleteIfExists(archivePartial);
 
         PinnedArtifactSource.Origin origin = source().acquire(
-                mavenArtifact(), archivePartial, MAX_MAVEN_ARCHIVE_BYTES, MINOS_USER_AGENT, allowNetwork);
+                mavenArtifact(), archivePartial, MAX_MAVEN_ARCHIVE_BYTES, MINOS_USER_AGENT, false);
         moveFile(archivePartial, archive);
 
         extractDistribution(archive, root, "apache-maven-" + mavenArtifact().version(),
@@ -563,7 +565,7 @@ public final class ManagedScipProviderRuntimeManager implements ProviderRuntimeM
             if (!shippedAndMissing(component)) continue;
             switch (component) {
                 case COURSIER_ID -> ensureCoursier(false);
-                case MAVEN_ID -> ensureMaven(false);
+                case MAVEN_ID -> ensureMaven();
                 case NODE_ID -> ensureNode(false);
                 case TYPESCRIPT_MODULES_ID -> seedAssembledTree(
                         CATALOG.findAssembled(component, EmbeddedToolsCatalog.PLATFORM_WINDOWS_X64).orElseThrow(),

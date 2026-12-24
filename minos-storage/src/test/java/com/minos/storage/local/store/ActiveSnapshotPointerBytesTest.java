@@ -62,7 +62,7 @@ class ActiveSnapshotPointerBytesTest {
 
         IOException refusal = assertThrows(IOException.class, () -> reader.read(project));
 
-        assertEquals("unexpected trailing data in active snapshot pointer", refusal.getMessage());
+        assertEquals("unexpected trailing data in active snapshot pointer (active.pointer)", refusal.getMessage());
     }
 
     private static ActiveSnapshotRepository repository(Path root) throws IOException {

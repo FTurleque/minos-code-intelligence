@@ -220,6 +220,28 @@ class EmbeddedToolsSeedingTest {
         assertFalse(Files.exists(modulesRoot()));
     }
 
+    /** Maven is only ever seeded: an altered archive is refused, and nothing is downloaded or extracted in its place. */
+    @Test
+    void anAlteredMavenOfThePayloadIsRefusedAndNothingIsExtracted() throws Exception {
+        EmbeddedToolsCatalog.Artifact maven = EmbeddedToolsCatalog.load().artifact("maven", EmbeddedToolsCatalog.PLATFORM_ANY);
+        Path archive = payload.resolve(maven.payload());
+        Files.createDirectories(archive.getParent());
+        Files.writeString(archive, "not the pinned archive");
+        Files.writeString(payload.resolve(EmbeddedToolsPayload.MANIFEST_FILE), "{\"formatVersion\":1,"
+                + "\"platform\":\"windows-x64\",\"files\":[{\"id\":\"maven\",\"kind\":\"artifact\",\"version\":\""
+                + maven.version() + "\",\"path\":\"" + maven.payload() + "\",\"sha256\":\"" + maven.sha256()
+                + "\",\"sizeBytes\":" + maven.sizeBytes() + "}]}");
+        ManagedScipProviderRuntimeManager manager = new ManagedScipProviderRuntimeManager(home,
+                ScipJavaMavenOfflineFixtures.unconfigured(home), ScipJavaProjectJdk.fromEnvironment());
+
+        ProviderRuntimeStatus status = manager.inspect("scip-java");
+
+        assertEquals(ProviderRuntimeStatus.State.INVALID, status.state(), String.valueOf(status.diagnostics()));
+        assertTrue(status.diagnostics().stream().anyMatch(line -> line.contains("refused") && line.contains("maven")),
+                String.valueOf(status.diagnostics()));
+        assertFalse(Files.exists(manager.mavenExecutable()), "nothing from an altered archive may be extracted");
+    }
+
     @Test
     void anArchiveReplacedByALinkIsRefusedWithARepairInstruction() throws Exception {
         byte[] archive = modulesZip();

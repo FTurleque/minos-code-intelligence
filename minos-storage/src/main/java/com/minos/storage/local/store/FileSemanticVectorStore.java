@@ -53,9 +53,11 @@ public final class FileSemanticVectorStore implements SemanticVectorStore {
 
     private static final int MAGIC = 0x4D53454D; // MSEM
     private static final int LEGACY_FORMAT_VERSION = 1;
-    private static final int FORMAT_VERSION = 2;
+    /** The first format that records the document version of the index. */
+    private static final int FORMAT_VERSION = 3;
     private static final String LEGACY_FILE = "index-v1.bin";
-    private static final String CURRENT_FILE = "index-v2.bin";
+    private static final String PREVIOUS_FILE = "index-v2.bin";
+    private static final String CURRENT_FILE = "index-v3.bin";
     private static final int MAX_DOCUMENTS = 2_000_000;
     private static final int MAX_DIMENSIONS = 16_384;
     private static final int MAX_STRING_BYTES = 16 * 1024 * 1024;
@@ -141,15 +143,13 @@ public final class FileSemanticVectorStore implements SemanticVectorStore {
         try (DataInputStream input = new DataInputStream(new BufferedInputStream(
                 ConfinedFileOpener.openRegularFileNoFollow(file)))) {
             if (input.readInt() != MAGIC) throw new IOException("invalid semantic index magic: " + leafName(file));
-            int version = input.readInt();
-            if (version != LEGACY_FORMAT_VERSION && version != FORMAT_VERSION) {
-                throw new IOException("unsupported semantic index version: " + version);
-            }
+            int version = supported(input.readInt());
             String storedProject = readString(input, budget);
             String snapshotId = readString(input, budget);
             String providerId = readString(input, budget);
             String modelId = readString(input, budget);
             int dimensions = input.readInt();
+            int documentVersion = readDocumentVersion(input, version);
             long builtAt = input.readLong();
             int count = input.readInt();
             if (!projectId.equals(storedProject)) throw new IOException("semantic index project mismatch");
@@ -161,7 +161,7 @@ public final class FileSemanticVectorStore implements SemanticVectorStore {
             }
             if (input.read() != -1) throw new IOException("unexpected trailing semantic index data");
             IndexSnapshot snapshot = new IndexSnapshot(storedProject, snapshotId, providerId, modelId,
-                    dimensions, builtAt, documents);
+                    dimensions, documentVersion, builtAt, documents);
             CacheEntry entry = CacheEntry.capture(file, snapshot);
             boolean held = putCached(projectId, entry);
             rememberCacheRefusal(projectId,
@@ -170,6 +170,20 @@ public final class FileSemanticVectorStore implements SemanticVectorStore {
         } catch (EOFException exception) {
             throw new IOException("truncated semantic index: " + leafName(file), exception);
         }
+    }
+
+    private static int supported(int version) throws IOException {
+        if (version < LEGACY_FORMAT_VERSION || version > FORMAT_VERSION) {
+            throw new IOException("unsupported semantic index version: " + version);
+        }
+        return version;
+    }
+
+    private static int readDocumentVersion(DataInputStream input, int version) throws IOException {
+        if (version < FORMAT_VERSION) return UNRECORDED_DOCUMENT_VERSION;
+        int documentVersion = input.readInt();
+        if (documentVersion < 1) throw new IOException("invalid semantic document version");
+        return documentVersion;
     }
 
     private static IndexedDocument readIndexedDocument(DataInputStream input, DecodeBudget budget, int version,
@@ -200,22 +214,21 @@ public final class FileSemanticVectorStore implements SemanticVectorStore {
         try (DataInputStream input = new DataInputStream(new BufferedInputStream(
                 ConfinedFileOpener.openRegularFileNoFollow(file)))) {
             if (input.readInt() != MAGIC) throw new IOException("invalid semantic index magic: " + leafName(file));
-            int version = input.readInt();
-            if (version != LEGACY_FORMAT_VERSION && version != FORMAT_VERSION) {
-                throw new IOException("unsupported semantic index version: " + version);
-            }
+            int version = supported(input.readInt());
             String storedProject = readString(input, budget);
             String snapshotId = readString(input, budget);
             String providerId = readString(input, budget);
             String modelId = readString(input, budget);
             int dimensions = input.readInt();
+            int documentVersion = readDocumentVersion(input, version);
             long builtAt = input.readLong();
             int count = input.readInt();
             if (!projectId.equals(storedProject)) throw new IOException("semantic index project mismatch");
             if (dimensions < 1 || dimensions > MAX_DIMENSIONS || count < 0 || count > MAX_DOCUMENTS) {
                 throw new IOException("invalid semantic index metadata");
             }
-            return Optional.of(new IndexMetadata(storedProject, snapshotId, providerId, modelId, dimensions, builtAt, count));
+            return Optional.of(new IndexMetadata(storedProject, snapshotId, providerId, modelId, dimensions,
+                    documentVersion, builtAt, count));
         } catch (EOFException exception) {
             throw new IOException("truncated semantic index metadata: " + leafName(file), exception);
         }
@@ -357,7 +370,8 @@ public final class FileSemanticVectorStore implements SemanticVectorStore {
             }
         }
         return new StoredDocument(new IndexMetadata(index.projectId(), index.snapshotId(), index.providerId(),
-                index.modelId(), index.dimensions(), index.builtAtEpochMilli(), index.documents().size()), found);
+                index.modelId(), index.dimensions(), index.documentVersion(), index.builtAtEpochMilli(),
+                index.documents().size()), found);
     }
 
     /**
@@ -648,7 +662,7 @@ public final class FileSemanticVectorStore implements SemanticVectorStore {
         if (snapshot.dimensions() > MAX_DIMENSIONS) throw new IOException("semantic index exceeds dimension limit");
         Path directory = ensureProjectDirectory(snapshot.projectId());
         Path target = directory.resolve(CURRENT_FILE);
-        Path temporary = PrivateLocalStorage.createPrivateTempFile(directory, "index-v2-", ".tmp");
+        Path temporary = PrivateLocalStorage.createPrivateTempFile(directory, "index-v3-", ".tmp");
         List<IndexedDocument> ordered = snapshot.documents().stream()
                 .sorted(Comparator.comparing(value -> value.document().stableKey()))
                 .toList();
@@ -661,6 +675,7 @@ public final class FileSemanticVectorStore implements SemanticVectorStore {
                 writeString(output, snapshot.providerId());
                 writeString(output, snapshot.modelId());
                 output.writeInt(snapshot.dimensions());
+                output.writeInt(snapshot.documentVersion());
                 output.writeLong(snapshot.builtAtEpochMilli());
                 output.writeInt(ordered.size());
                 for (IndexedDocument indexed : ordered) {
@@ -685,6 +700,7 @@ public final class FileSemanticVectorStore implements SemanticVectorStore {
             requireIndexFileSize(temporary);
             DurableAtomicFile.replace(temporary, target, "semantic index replacement");
             Files.deleteIfExists(directory.resolve(LEGACY_FILE));
+            Files.deleteIfExists(directory.resolve(PREVIOUS_FILE));
             // Do not construct a second normalized vector graph while the caller still owns `snapshot`.
             // The next load reconstructs the canonical float32 representation from disk under decode budgets.
             removeCached(snapshot.projectId(), false);
@@ -729,8 +745,10 @@ public final class FileSemanticVectorStore implements SemanticVectorStore {
         removeCached(projectId, false);
         Path directory = existingProjectDirectory(projectId);
         if (directory == null) return;
-        Files.deleteIfExists(directory.resolve(CURRENT_FILE));
+        // Oldest first: an interrupted deletion never makes an index of a former format the one that is read.
         Files.deleteIfExists(directory.resolve(LEGACY_FILE));
+        Files.deleteIfExists(directory.resolve(PREVIOUS_FILE));
+        Files.deleteIfExists(directory.resolve(CURRENT_FILE));
     }
 
     public long sizeBytes(String projectId) throws IOException {
@@ -788,10 +806,11 @@ public final class FileSemanticVectorStore implements SemanticVectorStore {
     private Path readableIndexFile(String projectId) throws IOException {
         Path directory = existingProjectDirectory(projectId);
         if (directory == null) return null;
-        Path current = directory.resolve(CURRENT_FILE);
-        if (regularIndexFileExists(current)) return current;
-        Path legacy = directory.resolve(LEGACY_FILE);
-        return regularIndexFileExists(legacy) ? legacy : null;
+        for (String name : List.of(CURRENT_FILE, PREVIOUS_FILE, LEGACY_FILE)) {
+            Path file = directory.resolve(name);
+            if (regularIndexFileExists(file)) return file;
+        }
+        return null;
     }
 
     private Path ensureProjectDirectory(String projectId) throws IOException {
@@ -934,15 +953,14 @@ public final class FileSemanticVectorStore implements SemanticVectorStore {
 
         IndexHeader header(String projectId) throws IOException {
             if (integer() != MAGIC) throw new IOException("invalid semantic index magic");
-            int version = integer();
-            if (version != LEGACY_FORMAT_VERSION && version != FORMAT_VERSION) {
-                throw new IOException("unsupported semantic index version: " + version);
-            }
+            int version = supported(integer());
             String storedProject = string();
             String snapshotId = string();
             String providerId = string();
             String modelId = string();
             int dimensions = integer();
+            int documentVersion = readDocumentVersion(input, version);
+            if (version >= FORMAT_VERSION) position += Integer.BYTES;
             long builtAt = input.readLong();
             position += Long.BYTES;
             int count = integer();
@@ -951,7 +969,8 @@ public final class FileSemanticVectorStore implements SemanticVectorStore {
                 throw new IOException("invalid semantic index metadata");
             }
             return new IndexHeader(version,
-                    new IndexMetadata(storedProject, snapshotId, providerId, modelId, dimensions, builtAt, count));
+                    new IndexMetadata(storedProject, snapshotId, providerId, modelId, dimensions,
+                            documentVersion, builtAt, count));
         }
 
         int integer() throws IOException {

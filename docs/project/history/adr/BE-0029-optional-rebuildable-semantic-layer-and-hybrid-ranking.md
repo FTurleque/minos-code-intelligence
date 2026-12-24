@@ -7,11 +7,11 @@ rules: false
 
 # Garder la couche sémantique optionnelle, reconstruisible et distincte des faits structurés
 
-> **Archivé le 2026-12-23** : Superseded by [BE-0031](../../../architecture/adr/BE-0031-local-learned-semantic-retrieval-with-measurement-gated-ann.md) (points 3, 5 et 10 à 18), qui consolide la décision sans en changer le sens. Ce document est conservé pour l'historique ; il n'est plus lu par Archgate.
+> **Archivé le 2026-12-23** : Superseded by [BE-0031](BE-0031-local-learned-semantic-retrieval-with-measurement-gated-ann.md) (points 3, 5 et 10 à 18), qui consolide la décision sans en changer le sens. Ce document est conservé pour l'historique ; il n'est plus lu par Archgate.
 
 - **Statut** : Superseded
 - **Date** : 2026-07-27
-- **Remplacé par** : [BE-0031](../../../architecture/adr/BE-0031-local-learned-semantic-retrieval-with-measurement-gated-ann.md), points 3, 5 et 10 à 18
+- **Remplacé par** : [BE-0031](BE-0031-local-learned-semantic-retrieval-with-measurement-gated-ann.md), points 3, 5 et 10 à 18
 
 ## Context
 
@@ -31,7 +31,7 @@ MINOS est par ailleurs local-first : il fonctionne sur le poste, sans envoyer le
 Étudiées au jalon M20 (2026-07-27) :
 
 - **Intégrer directement un service cloud d'embeddings** — écarté : la capacité deviendrait obligatoire, introduirait des coûts et déplacerait une partie de la confidentialité hors du modèle local-first.
-- **Commencer par un index vectoriel approché (ANN, *approximate nearest neighbours*)** — écarté : c'est une structure plus complexe, qui ne se justifie que par des mesures d'échelle. Le backend initial parcourt tous les vecteurs. La suite est réglée par [BE-0031](../../../architecture/adr/BE-0031-local-learned-semantic-retrieval-with-measurement-gated-ann.md).
+- **Commencer par un index vectoriel approché (ANN, *approximate nearest neighbours*)** — écarté : c'est une structure plus complexe, qui ne se justifie que par des mesures d'échelle. Le backend initial parcourt tous les vecteurs. La suite est réglée par [BE-0031](BE-0031-local-learned-semantic-retrieval-with-measurement-gated-ann.md).
 
 ## Decision
 
@@ -49,7 +49,7 @@ MINOS est par ailleurs local-first : il fonctionne sur le poste, sans envoyer le
 
 `LocalHashEmbeddingProvider` est l'implémentation locale de référence. Il est déterministe et sans réseau, et sert à prouver le contrat, le stockage, l'invalidation et les surfaces. Il n'est pas activé par défaut et **n'est pas présenté comme un modèle de langage**. Un véritable modèle local peut le remplacer sans modifier les services de recherche.
 
-Périmètre : services sémantiques et hybrides de `minos-application`, index vectoriels de `minos-storage`, surfaces API et MCP. Hors périmètre : le choix d'un modèle appris et du format de l'index ([BE-0031](../../../architecture/adr/BE-0031-local-learned-semantic-retrieval-with-measurement-gated-ann.md)).
+Périmètre : services sémantiques et hybrides de `minos-application`, index vectoriels de `minos-storage`, surfaces API et MCP. Hors périmètre : le choix d'un modèle appris et du format de l'index ([BE-0031](BE-0031-local-learned-semantic-retrieval-with-measurement-gated-ann.md)).
 
 ## Do's and Don'ts
 
@@ -106,4 +106,4 @@ Retirer la couche sémantique consiste à supprimer les index vectoriels et la c
 - Jalon : [`M20_EXECUTION.md`](../../roadmap/M20_EXECUTION.md). Le harnais `scripts/history/m20/run-final.ps1` est archivé ; aucun workflow ne le lance.
 - Vues arc42 : [section 4](../../../architecture/arc42/04-strategie-solution.md), [section 8](../../../architecture/arc42/08-concepts-transverses.md) ; [recherche sémantique](../../../architecture/diagrams/capacites/recherche-semantique.md).
 - Développeur : [`semantic-hybrid-intelligence.md`](../../../developer/semantic-hybrid-intelligence.md).
-- Décisions liées : [ARCH-0017](../../../architecture/adr/ARCH-0017-mcp-stdio-read-only.md) (MCP en lecture seule), [ARCH-0020](../../../architecture/adr/ARCH-0020-minos-nexus-json-boundary.md) (frontière avec NEXUS), [BE-0031](../../../architecture/adr/BE-0031-local-learned-semantic-retrieval-with-measurement-gated-ann.md) (modèle appris local).
+- Décisions liées : [ARCH-0017](../../../architecture/adr/ARCH-0017-mcp-stdio-read-only.md) (MCP en lecture seule), [ARCH-0020](../../../architecture/adr/ARCH-0020-minos-nexus-json-boundary.md) (frontière avec NEXUS), [BE-0031](BE-0031-local-learned-semantic-retrieval-with-measurement-gated-ann.md) (modèle appris local).

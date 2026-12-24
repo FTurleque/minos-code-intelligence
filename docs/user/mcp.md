@@ -593,10 +593,11 @@ minos_hybrid_search
 Baseline structurée :
 
 ```powershell
-minos.cmd tools install scip-java
 minos.cmd project add N:\workspace-dev\my-project --name my-project
 minos.cmd index my-project
 ```
+
+Un projet Java s'indexe depuis Windows par WSL2 : `minos.cmd index my-project --via-wsl` ([prérequis](production-installation.md#2-ter-indexer-un-projet-java-depuis-windows-par-wsl2)).
 
 Avec la couche sémantique activée :
 

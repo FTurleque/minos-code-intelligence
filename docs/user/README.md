@@ -87,7 +87,7 @@ CLI / IntelliJ / API Java / MCP / NEXUS
 
 Le `setup.exe` est le **canal recommandé** pour un poste Windows. Le ZIP reste disponible comme distribution **portable / automatisation / diagnostic**. Le plugin IntelliJ est, lui, distribué sous forme de ZIP installable depuis l'IDE.
 
-L'étape `minos tools install <provider>` reste nécessaire aujourd'hui : la distribution n'embarque aucun indexeur et cette commande télécharge le provider et ses dépendances (accès réseau requis). L'auto-portance est décidée par l'[ADR 0040](../project/history/adr/0040-distribution-auto-portante-indexeurs-embarques.md), non encore implémentée.
+L'étape `minos tools install <provider>` ne sert qu'aux indexeurs que l'installation n'embarque pas (accès réseau requis) : la distribution Windows complète livre scip-java et scip-typescript et les amorce sans réseau ([§2 bis](production-installation.md)). Sous Windows natif, elle est refusée pour scip-java.
 
 L'utilisateur normal ne prépare plus `index.scip` manuellement. `minos index <project>` découvre le projet, sélectionne le provider qualifié, calcule la portée d'indexation, exécute le provider puis promeut le nouveau snapshot de manière atomique. Le plugin IntelliJ réutilise exactement ce lifecycle lorsqu'il déclenche une indexation ou un reindex.
 
@@ -135,13 +135,7 @@ minos.cmd tools list
 minos.cmd ide handshake --format json
 ```
 
-Pour un projet Java :
-
-```powershell
-$env:JAVA_HOME = 'C:\path\to\project-jdk'
-$env:Path = "$env:JAVA_HOME\bin;$env:Path"
-minos.cmd tools install scip-java
-```
+Un projet Java s'indexe depuis Windows par WSL2 : préparer la distribution ([§2 ter](production-installation.md#2-ter-indexer-un-projet-java-depuis-windows-par-wsl2)), puis ajouter `--via-wsl` à `minos.cmd index`. `tools install scip-java` est refusé sous Windows natif.
 
 Puis :
 
@@ -202,7 +196,7 @@ Règles importantes :
 - une similarité vectorielle ne devient jamais une relation de code ;
 - le backend reste un scan cosine exact tant qu'une mesure ne justifie pas un ANN.
 
-Le store M23 écrit `index-v2.bin` en float32 et peut lire/migrer l'ancien `index-v1.bin` M20. Les snapshots structurés ne sont pas modifiés par cette migration.
+Le store écrit `index-v3.bin` en float32 et lit encore les anciens `index-v1.bin` et `index-v2.bin`, remplacés à la prochaine écriture de l'index. Les snapshots structurés ne sont pas modifiés par cette migration.
 
 Pour le contrat détaillé et la qualification Recall@3/MRR/nDCG@3 : [Semantic Retrieval 2.0](../developer/semantic-retrieval-2.md).
 

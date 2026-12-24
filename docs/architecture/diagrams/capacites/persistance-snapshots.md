@@ -22,7 +22,7 @@ production des faits par les providers.
 |---|---|
 | Composants | V10 |
 | Séquence nominale et refus | V1, V4, V5, V6, V8, V9 |
-| Activité ou décision | V3 |
+| Activité ou décision | V3, V12 |
 | Domaine | V11 |
 | États | V7 |
 | Persistance | V2 |
@@ -91,6 +91,7 @@ erDiagram
   projects ||--o{ fingerprint_snapshots : "empreintes"
   projects ||--o| fingerprint_active : "empreinte active"
   projects ||--o{ runtime_sessions : "observations"
+  projects ||--o| semantic_index_meta : "index sémantique"
   projects {
     uuid id PK
     uuid workspace_id FK
@@ -127,13 +128,19 @@ erDiagram
     text session_id PK
     jsonb payload
   }
+  semantic_index_meta {
+    uuid project_id PK
+    text snapshot_id
+    integer document_count
+    integer document_version "schéma 7, sans défaut"
+  }
 ```
 
 Seul `projects.workspace_id` porte une clé étrangère SQL ; les autres liens sont logiques, par `project_id`. Deux
-colonnes marquées PK dans une table forment une clé composée. Les tables sémantiques sont dans le dossier
-[recherche-semantique](recherche-semantique.md).
+colonnes marquées PK dans une table forment une clé composée. `semantic_index_meta` est abrégée ici : les tables
+sémantiques sont décrites dans le dossier [recherche-semantique](recherche-semantique.md).
 
-Tables créées par `PostgresSchemaMigrator` (version de schéma courante 6 ; `resumable_run_id` ajoutée en v5, `semantic_index_meta.document_count` en v6 : le nombre de documents de chaque index sémantique est tenu à l'écriture, dans la transaction qui écrit les documents, et repris par la migration pour un index existant). Le
+Tables créées par `PostgresSchemaMigrator` (version de schéma courante 7 ; `resumable_run_id` ajoutée en v5, `semantic_index_meta.document_count` en v6 : le nombre de documents de chaque index sémantique est tenu à l'écriture, dans la transaction qui écrit les documents, et repris par la migration pour un index existant ; `semantic_index_meta.document_version` en v7, 1 pour un index existant et sans valeur par défaut : un binaire de schéma 6 encore démarré échoue à écrire un index sémantique). Le
 backend local porte les mêmes informations en fichiers sous `MINOS_HOME` : `symbol-snapshots/<projet>/`
 (`active.pointer`, snapshots versionnés), `index-state/projects/` et `index-state/runs/`.
 
@@ -458,13 +465,42 @@ méthodes par défaut de `minos-engine/src/main/java/com/minos/store/CodeKnowled
 l'ancien contrat reste valide, et les deux backends les redéfinissent pour partager une vue ou ne lire que
 l'identifiant. `InMemoryCodeKnowledgeStore` implémente `CodeKnowledgeReader` par `CodeKnowledgeStore`.
 
+### Quel objet un refus à l'ouverture nomme-t-il ?
+
+Type : flowchart (activité) · Portée : existant vérifié · Exigences : « Un pointeur actif illisible fait échouer
+l'ouverture de façon explicite », « Une base PostgreSQL peuplée migre jusqu'à la version courante sans perte », et
+« Une chaîne d'audit stockée altérée est refusée à la lecture » de
+[controle-tenant-heberge](controle-tenant-heberge.md)
+
+```mermaid
+flowchart TD
+  A["Ouverture ou lecture"] --> B{"Quel objet ?"}
+  B -->|pointeur actif| C{"Fichier régulier, en-tête, version et longueur valides ?"}
+  C -->|non| C1["IOException : nomme active.pointer"]
+  C -->|oui| OK["Lecture poursuivie"]
+  B -->|schéma PostgreSQL| D{"Étape vers la version n appliquée ?"}
+  D -->|non| D1["Transaction annulée, IOException : nomme la version n"]
+  D -->|oui, étape suivante| D
+  D -->|toutes appliquées| OK
+  B -->|tenant hébergé| E{"Chaîne d'audit cohérente ?"}
+  E -->|non| E1["IOException : altered hosted audit chain"]
+  E -->|oui| F{"Reste du contenu valide ?"}
+  F -->|non| F1["IOException : invalid hosted tenant payload"]
+  F -->|oui| OK
+```
+
+Le message porte le nom de l'objet, jamais un chemin, un identifiant de tenant ni un texte SQL : le détail reste dans la
+cause. L'objet refusé n'est ni réparé ni remplacé. Un serveur PostgreSQL injoignable, qui n'atteint aucune étape, garde le
+message `unable to initialize MINOS PostgreSQL backend`
+(`minos-storage/src/main/java/com/minos/storage/postgresql/support/PostgresSchemaMigrator.java#migrate`).
+
 ## Traçabilité
 
 | Exigence | Scénarios couverts | Vue | Preuves | Statut |
 |---|---|---|---|---|
 | Un arrêt brutal pendant une publication laisse le snapshot actif précédent intact | arrêt entre les deux renommages : probabiliste, pas déterministe | V1 | `minos-storage/src/test/java/com/minos/storage/local/store/SnapshotPublicationCrashTest.java#aPublicationKilledAtAnyPointLeavesAValidActiveSnapshot` | partielle |
-| Un pointeur actif illisible fait échouer l'ouverture de façon explicite | tous, mais le message ne nomme pas le fichier (E2) | V1 | `minos-storage/src/test/java/com/minos/storage/local/store/ActivePointerCorruptionTest.java#aPointerCutInTheMiddleIsRefused`, `minos-storage/src/test/java/com/minos/storage/local/store/ActivePointerCorruptionTest.java#aPointerOfAnUnknownVersionIsRefused` | partielle |
-| Une base PostgreSQL peuplée migre jusqu'à la version courante sans perte | message nommant l'étape non vérifié (E3) ; serveur PostgreSQL de test requis | V2 | `minos-storage/src/test/java/com/minos/storage/postgresql/support/PostgresSchemaUpgradeFromV1Test.java#aPopulatedV1DatabaseMigratesToTheCurrentVersionWithItsData`, `minos-storage/src/test/java/com/minos/storage/postgresql/support/PostgresSchemaUpgradeFromV1Test.java#aFailingStepRollsBackTheWholeMigration` | partielle |
+| Un pointeur actif illisible fait échouer l'ouverture de façon explicite | tous | V1 | `minos-storage/src/test/java/com/minos/storage/local/store/ActivePointerCorruptionTest.java#anEmptyPointerIsRefused`, `minos-storage/src/test/java/com/minos/storage/local/store/ActivePointerCorruptionTest.java#aPointerCutInTheMiddleIsRefused`, `minos-storage/src/test/java/com/minos/storage/local/store/ActivePointerCorruptionTest.java#aPointerOfAnUnknownVersionIsRefused`, `minos-storage/src/test/java/com/minos/storage/local/store/ActivePointerCorruptionTest.java#aPointerThatIsNotARegularFileIsRefused` | couverte |
+| Une base PostgreSQL peuplée migre jusqu'à la version courante sans perte | tous (serveur PostgreSQL de test requis) | V2 | `minos-storage/src/test/java/com/minos/storage/postgresql/support/PostgresSchemaUpgradeFromV1Test.java#aPopulatedV1DatabaseMigratesToTheCurrentVersionWithItsData`, `minos-storage/src/test/java/com/minos/storage/postgresql/support/PostgresSchemaUpgradeFromV1Test.java#aFailingStepRollsBackTheWholeMigration`, `minos-storage/src/test/java/com/minos/storage/postgresql/support/PostgresSchemaUpgradeFromV1Test.java#aStepRefusedByTheServerNamesItsVersionAndLeavesTheDatabaseUsable` | couverte |
 | Les pointeurs temporaires orphelins sont récupérés sans toucher une écriture en cours | tous | V1 | `minos-storage/src/test/java/com/minos/storage/local/store/SnapshotRetentionOrphanTest.java#deletesOnlyPreparedSnapshotAndPointerTemporariesOlderThanTheMaxAge`, `minos-storage/src/test/java/com/minos/storage/local/store/SnapshotRetentionOrphanTest.java#policyApplicationSweepsOrphanPreparedSnapshotsUnderTheSameLease` | couverte |
 | La validation réseau des connexions du pool PostgreSQL est bornée | tous | — | `minos-storage/src/test/java/com/minos/storage/postgresql/support/PostgresConnectionFactoryValidationTest.java#anImmediateBorrowAndReturnPaysNoValidationRoundTrip`, `minos-storage/src/test/java/com/minos/storage/postgresql/support/PostgresConnectionFactoryValidationTest.java#aConnectionFoundInvalidAfterTheThresholdIsClosedAndReplaced` | couverte |
 | Une connexion rendue dans un état incertain n'est pas réutilisée | message de l'erreur rejouée non vérifié | — | `minos-storage/src/test/java/com/minos/storage/postgresql/support/PostgresConnectionFactoryValidationTest.java#aConnectionReturnedAfterAnyFailureOfItsCallIsClosedAndNeverReused`, `minos-storage/src/test/java/com/minos/storage/postgresql/support/PostgresConnectionFactoryValidationTest.java#aWriteThatAlreadyRanIsNeverReplayed` | partielle |
@@ -531,9 +567,7 @@ Les tests PostgreSQL se connectent à un serveur fourni de l'extérieur (`minos.
 
 | Id | Écart | Preuve | Suite proposée |
 |---|---|---|---|
-| E2 | La spec demande un message qui nomme le fichier du pointeur ; les messages sont génériques et le test les fige ainsi | `minos-storage/src/main/java/com/minos/storage/local/store/ActiveSnapshotRepository.java#readPointer`, `minos-storage/src/test/java/com/minos/storage/local/store/ActivePointerCorruptionTest.java#anEmptyPointerIsRefused` | [Décision] Code à corriger par le changement `nommer-les-refus-et-versionner-les-documents-semantiques` |
-| E3 | La spec demande qu'un échec de migration nomme l'étape ; le message est générique, le test ne vérifie que la cause | `minos-storage/src/main/java/com/minos/storage/postgresql/support/PostgresSchemaMigrator.java#migrate` | [Décision] Code à corriger par le changement `nommer-les-refus-et-versionner-les-documents-semantiques` |
-| E5 | Le test de migration écrit en dur la liste des versions 1 à 6 ; le scénario « Base plus récente que le runtime » cite 6, qui est la version courante, le test 999 | `minos-storage/src/test/java/com/minos/storage/postgresql/support/PostgresSchemaUpgradeFromV1Test.java#aPopulatedV1DatabaseMigratesToTheCurrentVersionWithItsData`, `minos-storage/src/main/java/com/minos/storage/postgresql/support/PostgresSchemaMigrator.java#CURRENT_VERSION` | Clos : spec corrigée par le changement `completer-les-vues-des-capacites` |
+| E5 | Le test de migration écrit en dur la liste des versions 1 à 7 ; le scénario « Base plus récente que le runtime » cite une version supérieure à la courante, le test 999 | `minos-storage/src/test/java/com/minos/storage/postgresql/support/PostgresSchemaUpgradeFromV1Test.java#aPopulatedV1DatabaseMigratesToTheCurrentVersionWithItsData`, `minos-storage/src/main/java/com/minos/storage/postgresql/support/PostgresSchemaMigrator.java#CURRENT_VERSION` | Clos : spec corrigée par le changement `completer-les-vues-des-capacites` |
 | E6 | Un échec de suppression de l'arbre de staging après promotion est ignoré ; rien ne prouve sa récupération ultérieure | `minos-provider-scip/src/main/java/com/minos/adapter/scip/runtime/ScipProjectSnapshotLifecycle.java#promote` | [Question] Récupération par la rétention, à vérifier |
 
 ## Questions ouvertes

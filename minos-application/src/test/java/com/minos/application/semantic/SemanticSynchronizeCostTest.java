@@ -14,6 +14,7 @@ import com.minos.domain.SymbolOccurrence;
 import com.minos.registry.ProjectRegistry;
 import com.minos.registry.RegisteredProject;
 import com.minos.registry.RegisteredWorkspace;
+import com.minos.semantic.SemanticDocument;
 import com.minos.semantic.SemanticVector;
 import com.minos.semantic.SemanticVectorStore;
 import com.minos.store.CodeKnowledgeSnapshot;
@@ -29,6 +30,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
@@ -128,6 +130,49 @@ class SemanticSynchronizeCostTest {
         }
     }
 
+    @Test
+    void anIndexOfAnotherDocumentVersionIsStaleAndOnlyItsChangedDocumentsAreEmbedded() throws Exception {
+        CountingProvider provider = new CountingProvider("model-a");
+        SemanticIndexService index = service(provider);
+        index.synchronize(registered.id());
+        assertEquals(SemanticDocumentFactory.DOCUMENT_VERSION, vectors.stored.documentVersion());
+        int documents = vectors.stored.documents().size();
+        vectors.stored = asBuiltByAnotherVersion(vectors.stored);
+        provider.embeddings = 0;
+        vectors.writes = 0;
+
+        SemanticIndexService.Status before = index.status(registered.id());
+
+        assertEquals(SemanticIndexService.State.STALE, before.state());
+        assertEquals(List.of("SEMANTIC_INDEX_DOCUMENTS_STALE"), before.limitations());
+
+        SemanticIndexService.UpdateReport report = index.synchronize(registered.id());
+
+        assertEquals(1, provider.embeddings, "embeddings requested");
+        assertEquals(1, report.embeddedChanged());
+        assertEquals(documents - 1, report.reused());
+        assertEquals(1, vectors.writes, "store writes");
+        assertEquals(SemanticDocumentFactory.DOCUMENT_VERSION, vectors.stored.documentVersion());
+        assertEquals(documents, vectors.stored.documents().size());
+        SemanticIndexService.Status after = index.status(registered.id());
+        assertEquals(SemanticIndexService.State.READY, after.state());
+        assertEquals(List.of(), after.limitations());
+    }
+
+    /** The same index under another document version, whose first document had another content. */
+    private static SemanticVectorStore.IndexSnapshot asBuiltByAnotherVersion(SemanticVectorStore.IndexSnapshot index) {
+        List<SemanticVectorStore.IndexedDocument> documents = new ArrayList<>(index.documents());
+        SemanticVectorStore.IndexedDocument first = documents.getFirst();
+        SemanticDocument document = first.document();
+        documents.set(0, new SemanticVectorStore.IndexedDocument(new SemanticDocument(document.id(),
+                document.stableKey(), document.projectId(), document.snapshotId(), document.kind(),
+                document.sourceId(), document.fileId(), document.startLine(), document.endLine(),
+                "former content", "former-checksum"), first.vector()));
+        return new SemanticVectorStore.IndexSnapshot(index.projectId(), index.snapshotId(), index.providerId(),
+                index.modelId(), index.dimensions(), SemanticDocumentFactory.DOCUMENT_VERSION + 1,
+                index.builtAtEpochMilli(), documents);
+    }
+
     private SemanticIndexService service(CountingProvider provider) {
         return new SemanticIndexService(resolver, snapshots, vectors, Optional.of(provider));
     }
@@ -206,8 +251,8 @@ class SemanticSynchronizeCostTest {
         @Override
         public Optional<IndexMetadata> metadata(String projectId) {
             return Optional.ofNullable(stored).map(index -> new IndexMetadata(index.projectId(), index.snapshotId(),
-                    index.providerId(), index.modelId(), index.dimensions(), index.builtAtEpochMilli(),
-                    index.documents().size()));
+                    index.providerId(), index.modelId(), index.dimensions(), index.documentVersion(),
+                    index.builtAtEpochMilli(), index.documents().size()));
         }
 
         @Override

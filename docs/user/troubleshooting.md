@@ -8,7 +8,7 @@ La ligne `error: index failed: …` (code de sortie 1) nomme le run, sa phase et
 
 ## Windows : « scip-java execution under the Windows AppContainer sandbox is not qualified; index Java projects from Windows through WSL2 »
 
-scip-java est `BLOCKED` sous Windows natif (`minos doctor`, `minos tools verify`, `minos providers scip-java`), `minos tools install scip-java` échoue et l'indexation native d'un projet Java est refusée avant tout lancement : la chaîne scip-java Windows n'a pas été exécutée de bout en bout sous le bac à sable AppContainer, et MINOS ne déclare pas prêt ce qui n'est pas qualifié ([ADR 0074](../architecture/adr/SEC-0074-java-non-indexable-depuis-windows-voie-wsl2.md)). Les autres providers (TypeScript) ne sont pas touchés. **Un projet Java s'indexe depuis Windows par WSL2** : `minos index <projet> --via-wsl`, qui exécute scip-java dans une distribution WSL2 sous le bac à sable Linux ; prérequis et mise en place : [installation, §2 ter](production-installation.md#2-ter-indexer-un-projet-java-depuis-windows-par-wsl2). Le [runtime Docker](docker-runtime.md) ne lance aucun provider (`minos-admin index` y est refusé, `provider runtime is not ready`). Sous Windows, le runner scip-java n'utilise que le Windows PowerShell 5.1 du répertoire système (`System32\WindowsPowerShell\v1.0`), jamais un PowerShell du `PATH`.
+scip-java est `BLOCKED` sous Windows natif (`minos doctor`, `minos tools verify`, `minos providers scip-java`), `minos tools install scip-java` est refusé avant tout téléchargement, et l'indexation native d'un projet Java est refusée avant tout lancement : la chaîne scip-java Windows n'a pas été exécutée de bout en bout sous le bac à sable AppContainer, et MINOS ne déclare pas prêt ce qui n'est pas qualifié ([ADR 0074](../architecture/adr/SEC-0074-java-non-indexable-depuis-windows-voie-wsl2.md)). Les autres providers (TypeScript) ne sont pas touchés. **Un projet Java s'indexe depuis Windows par WSL2** : `minos index <projet> --via-wsl`, qui exécute scip-java dans une distribution WSL2 sous le bac à sable Linux ; prérequis et mise en place : [installation, §2 ter](production-installation.md#2-ter-indexer-un-projet-java-depuis-windows-par-wsl2). Le [runtime Docker](docker-runtime.md) ne lance aucun provider (`minos-admin index` y est refusé, `provider runtime is not ready`). Sous Windows, le runner scip-java n'utilise que le Windows PowerShell 5.1 du répertoire système (`System32\WindowsPowerShell\v1.0`), jamais un PowerShell du `PATH`.
 
 ## Commencer par `doctor`
 
@@ -85,14 +85,14 @@ Causes typiques :
 Installer un provider :
 
 ```powershell
-minos.cmd tools install scip-java
-# ou
 minos.cmd tools install scip-typescript
 ```
 
+Sous Windows natif, `scip-java` ne s'installe pas : un projet Java s'indexe par `minos.cmd index <project> --via-wsl` ([mise en place](production-installation.md#2-ter-indexer-un-projet-java-depuis-windows-par-wsl2)).
+
 ## `scip-java` est `BLOCKED`
 
-`scip-java` utilise le JDK du projet, pas le runtime Java embarqué de MINOS. Sur Windows, le poste doit fournir, en plus des outils livrés par MINOS (Coursier, Maven, classpath de scip-java) : un **JDK complet** (`JAVA_HOME` avec `javac.exe` et `jar.exe`), **Git for Windows** (`Git\bin\bash.exe`), **Windows PowerShell 5.1** et `csc.exe` (livrés par Windows). Chaque manque est nommé par `minos.cmd doctor` avec le préfixe `machine prerequisite (not shipped by MINOS)`.
+`scip-java` utilise le JDK du projet, pas le runtime Java embarqué de MINOS. Sur Windows, le poste doit fournir, en plus des outils livrés par MINOS (Coursier, Maven, classpath de scip-java) : un **JDK complet** (`JAVA_HOME` avec `javac.exe` et `jar.exe`), **Git for Windows** (`Git\bin\bash.exe`), **Windows PowerShell 5.1** et `csc.exe` (livrés par Windows). Chaque manque est nommé par `minos.cmd doctor` avec le préfixe `machine prerequisite (not shipped by MINOS)`. **Sous Windows natif, réunir ces prérequis ne lève pas le blocage** : un projet Java s'indexe par WSL2 ([mise en place](production-installation.md#2-ter-indexer-un-projet-java-depuis-windows-par-wsl2)).
 
 Vérifier :
 

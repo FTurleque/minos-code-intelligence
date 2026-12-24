@@ -89,7 +89,7 @@ MINOS fournit un modèle `ProgramGraph` et une SPI `ProgramGraphProvider` indép
 
 ### 4. Une évolution du backend soumise à la mesure
 
-Le cache `ProgramGraph` en mémoire reste le backend candidat tant que des profils de performance ne prouvent pas un goulot qui exige une autre conception. Ni ANN ni cache `ProgramGraph` en base ne sont introduits sans un tel profil. [BE-0031](BE-0031-local-learned-semantic-retrieval-with-measurement-gated-ann.md) applique la même discipline à l'ANN de la recherche sémantique.
+Le cache `ProgramGraph` en mémoire reste le backend candidat tant que des profils de performance ne prouvent pas un goulot qui exige une autre conception. Ni ANN ni cache `ProgramGraph` en base ne sont introduits sans un tel profil. [BE-0089](BE-0089-recherche-semantique-optionnelle-locale-et-heuristique.md) applique la même discipline à l'ANN de la recherche sémantique.
 
 ### 5. Le provider Java de référence et ses limites
 

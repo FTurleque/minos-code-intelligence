@@ -36,7 +36,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class StorageEntryRefusalMessagePathTest {
 
     private static final int SEMANTIC_MAGIC = 0x4D53454D;
-    private static final int SEMANTIC_FORMAT_VERSION = 2;
+    private static final int SEMANTIC_FORMAT_VERSION = 3;
 
     @TempDir
     Path temp;
@@ -157,13 +157,13 @@ class StorageEntryRefusalMessagePathTest {
             output.writeInt(SEMANTIC_MAGIC);
             output.writeInt(SEMANTIC_FORMAT_VERSION);
         }
-        Files.write(project.resolve("index-v2.bin"), bytes.toByteArray());
+        Files.write(project.resolve("index-v3.bin"), bytes.toByteArray());
 
         IOException load = assertThrows(IOException.class, () -> store.load("project-1"));
         IOException metadata = assertThrows(IOException.class, () -> store.metadata("project-1"));
 
-        assertEquals("truncated semantic index: index-v2.bin", load.getMessage());
-        assertEquals("truncated semantic index metadata: index-v2.bin", metadata.getMessage());
+        assertEquals("truncated semantic index: index-v3.bin", load.getMessage());
+        assertEquals("truncated semantic index metadata: index-v3.bin", metadata.getMessage());
         assertNoAbsolutePath(load);
         assertNoAbsolutePath(metadata);
     }

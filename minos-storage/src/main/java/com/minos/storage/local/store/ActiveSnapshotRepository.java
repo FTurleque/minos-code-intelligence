@@ -48,7 +48,7 @@ public final class ActiveSnapshotRepository {
         }
         if (Files.isSymbolicLink(pointerFile)
                 || !Files.isRegularFile(pointerFile, LinkOption.NOFOLLOW_LINKS)) {
-            throw new IOException("active snapshot pointer must be a regular file");
+            throw refusal("active snapshot pointer must be a regular file", null);
         }
         return Optional.of(readPointer(pointerFile));
     }
@@ -86,33 +86,47 @@ public final class ActiveSnapshotRepository {
         }
     }
 
+    /** Every refusal of the content of the pointer, whatever primitive raises it, names the pointer file. */
     private static SnapshotDescriptor readPointer(Path file) throws IOException {
         try (DataInputStream input = new DataInputStream(new BufferedInputStream(
                 ConfinedFileOpener.openRegularFileNoFollow(file)
         ))) {
-            int version = SnapshotBinaryPrimitives.readHeaderVersion(input, POINTER_MAGIC, "active snapshot pointer");
-            if (version != FORMAT_VERSION_V1 && version != FORMAT_VERSION_V2 && version != FORMAT_VERSION_V3) {
-                throw new IOException("unsupported active snapshot pointer version: " + version);
+            try {
+                return decode(input);
+            } catch (EOFException exception) {
+                throw refusal("truncated active snapshot pointer", exception);
+            } catch (IOException exception) {
+                throw refusal(exception.getMessage(), exception);
             }
-            SnapshotDescriptor pointer = new SnapshotDescriptor(
-                    version,
-                    SnapshotBinaryPrimitives.readRequiredString(input, "snapshotId"),
-                    SnapshotBinaryPrimitives.readRequiredString(input, "fileName"),
-                    SnapshotBinaryPrimitives.readRequiredString(input, "sha256"),
-                    SnapshotBinaryPrimitives.readCount(input, MAX_SYMBOLS, "symbol count"),
-                    version >= FORMAT_VERSION_V2
-                            ? SnapshotBinaryPrimitives.readCount(input, MAX_OCCURRENCES, "occurrence count")
-                            : 0,
-                    version >= FORMAT_VERSION_V2
-                            ? SnapshotBinaryPrimitives.readCount(input, MAX_RELATIONSHIPS, "relationship count")
-                            : 0
-            );
-            if (input.read() != -1) {
-                throw new IOException("unexpected trailing data in active snapshot pointer");
-            }
-            return pointer;
-        } catch (EOFException exception) {
-            throw new IOException("truncated active snapshot pointer", exception);
         }
+    }
+
+    private static SnapshotDescriptor decode(DataInputStream input) throws IOException {
+        int version = SnapshotBinaryPrimitives.readHeaderVersion(input, POINTER_MAGIC, "active snapshot pointer");
+        if (version != FORMAT_VERSION_V1 && version != FORMAT_VERSION_V2 && version != FORMAT_VERSION_V3) {
+            throw new IOException("unsupported active snapshot pointer version: " + version);
+        }
+        SnapshotDescriptor pointer = new SnapshotDescriptor(
+                version,
+                SnapshotBinaryPrimitives.readRequiredString(input, "snapshotId"),
+                SnapshotBinaryPrimitives.readRequiredString(input, "fileName"),
+                SnapshotBinaryPrimitives.readRequiredString(input, "sha256"),
+                SnapshotBinaryPrimitives.readCount(input, MAX_SYMBOLS, "symbol count"),
+                version >= FORMAT_VERSION_V2
+                        ? SnapshotBinaryPrimitives.readCount(input, MAX_OCCURRENCES, "occurrence count")
+                        : 0,
+                version >= FORMAT_VERSION_V2
+                        ? SnapshotBinaryPrimitives.readCount(input, MAX_RELATIONSHIPS, "relationship count")
+                        : 0
+        );
+        if (input.read() != -1) {
+            throw new IOException("unexpected trailing data in active snapshot pointer");
+        }
+        return pointer;
+    }
+
+    /** A refusal that tells the operator which file is at fault: its name alone, never its path. */
+    private static IOException refusal(String reason, IOException cause) {
+        return new IOException(reason + " (" + ACTIVE_FILE + ")", cause);
     }
 }

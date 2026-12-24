@@ -2,6 +2,29 @@
 
 Statut : **EN PRÉPARATION** — ces notes rejoignent le fichier `<version>.md` de la prochaine release.
 
+## Schéma PostgreSQL 7 et format local 3 de l'index sémantique
+
+- **Sauvegarder la base avant la mise à jour.** À la première ouverture, MINOS migre une base de schéma 1 à 6 vers le
+  schéma 7, en une transaction. Une version antérieure de MINOS refuse ensuite cette base
+  (`PostgreSQL schema is newer than this MINOS runtime`) : revenir en arrière demande la sauvegarde.
+- Le schéma 7 ajoute `semantic_index_meta.document_version` : la version du contenu et du découpage des documents de
+  chaque index sémantique. Un index existant prend la version 1, la version courante : il reste `READY`.
+- Un MINOS plus ancien encore démarré sur la base migrée échoue à écrire un index sémantique jusqu'à son remplacement ;
+  l'index existant reste inchangé. Arrêter les anciens processus avant la mise à jour.
+- Avec le stockage local, l'index sémantique s'écrit dans `index-v3.bin`. Un `index-v1.bin` ou `index-v2.bin` reste lu, et
+  il est supprimé à la prochaine écriture de l'index. Une version antérieure de MINOS ne voit pas `index-v3.bin` : elle
+  annonce un index `MISSING`, à reconstruire par une synchronisation.
+- L'état de l'index sémantique peut porter la limitation `SEMANTIC_INDEX_DOCUMENTS_STALE` (état `STALE`) : ses documents
+  sont d'une autre version. Une synchronisation le reconstruit et ne recalcule que les vecteurs des contenus modifiés.
+
+## Refus nommés à l'ouverture
+
+- Un pointeur de snapshot actif illisible est refusé par un message qui finit par `(active.pointer)`.
+- Une étape de migration PostgreSQL en échec donne `PostgreSQL schema migration to version <n> failed` ; la base reste
+  inchangée.
+- Un tenant dont la chaîne d'audit est altérée est refusé par `altered hosted audit chain`, au lieu de
+  `invalid hosted tenant payload`.
+
 ## Diagnostic des échecs internes
 
 - Un échec interne du serveur MCP répond `error: MINOS tool execution failed (ref <référence>)` : la référence figure

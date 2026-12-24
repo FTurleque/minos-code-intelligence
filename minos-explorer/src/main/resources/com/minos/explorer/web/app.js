@@ -29,7 +29,8 @@ const STATE_BADGE = {
 };
 const STALE_CAUSES = {
   SEMANTIC_INDEX_SNAPSHOT_STALE: "le snapshot actif a changé depuis l'indexation sémantique",
-  SEMANTIC_INDEX_MODEL_STALE: "le modèle configuré n'est plus celui de l'index"
+  SEMANTIC_INDEX_MODEL_STALE: "le modèle configuré n'est plus celui de l'index",
+  SEMANTIC_INDEX_DOCUMENTS_STALE: "le format des documents de l'index n'est plus le format courant"
 };
 const KIND_ORIGIN = {
   SYMBOL: "texte de synthèse du symbole",

@@ -54,14 +54,16 @@ java -jar $minos doctor
 
 ## Parcours autonome
 
-Depuis le checkout, `tools install` télécharge le provider et ses dépendances (Coursier/Maven, Node.js/npm…) et nécessite un accès réseau. La **distribution Windows complète**, elle, embarque les indexeurs scip-java et scip-typescript et les amorce sans réseau (voir [l'installation de production](production-installation.md), §2 bis, et l'[ADR 0040](../project/history/adr/0040-distribution-auto-portante-indexeurs-embarques.md)) : la commande ci-dessous n'est alors qu'une mise à jour explicite.
+Depuis le checkout, `tools install` télécharge le provider et ses dépendances (Coursier/Maven, Node.js/npm…) et nécessite un accès réseau. La **distribution Windows complète**, elle, embarque les indexeurs scip-java et scip-typescript et les amorce sans réseau (voir [l'installation de production](production-installation.md), §2 bis, et l'[ADR 0040](../project/history/adr/0040-distribution-auto-portante-indexeurs-embarques.md)) : la première commande ci-dessous y est inutile.
 
 ```powershell
-java -jar $minos tools install scip-java
+java -jar $minos tools install scip-typescript
 java -jar $minos project add C:\workspace\my-project --name my-project
 java -jar $minos index my-project --dry-run
 java -jar $minos index my-project
 ```
+
+Un projet Java s'indexe depuis Windows par WSL2 (`index my-project --via-wsl`, voir [§2 ter](production-installation.md#2-ter-indexer-un-projet-java-depuis-windows-par-wsl2)) : `tools install scip-java` y est refusé et se lance dans la distribution.
 
 Pour un provider qui invoque la toolchain du projet, les outils correspondants doivent être installés sur le poste.
 

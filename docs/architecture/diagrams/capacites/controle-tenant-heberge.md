@@ -19,7 +19,7 @@ Hors périmètre : le transport réseau du plan de contrôle. Seul magasin impl�
 |---|---|
 | Composants | V3 |
 | Séquence nominale et refus | V1 |
-| Activité ou décision | V4 |
+| Activité ou décision | V4 ; objet nommé par un refus à la lecture : V12 de [persistance-snapshots](persistance-snapshots.md) |
 | Domaine | V2 |
 | États | Non applicable : seul un espace de travail change d'état (`ACTIVE` vers `ARCHIVED`, sans retour), hors des exigences |
 | Persistance | V6 |
@@ -311,6 +311,11 @@ Un tenant est un seul fichier `<tenantId>.mht`, réécrit en entier et remplacé
 d'entités sont ceux du diagramme, les attributs ceux du code, abrégés. Chaque événement garde l'identifiant de sa clé :
 une clé retirée sert encore à vérifier les événements qu'elle a signés.
 
+Une chaîne dont la structure est altérée est refusée à la lecture par `altered hosted audit chain`, tout autre champ
+invalide par `invalid hosted tenant payload`. Le domaine distingue les deux par son exception
+(`minos-engine/src/main/java/com/minos/hosted/HostedAuditChainException.java#HostedAuditChainException`) ; le fichier
+du tenant reste inchangé.
+
 ## Traçabilité
 
 | Exigence | Scénarios couverts | Vue | Preuves | Statut |
@@ -322,7 +327,7 @@ une clé retirée sert encore à vérifier les événements qu'elle a signés.
 | Tout refus laisse une trace et reste un refus d'autorisation | code d'erreur API d'un refus dû à un échec de persistance non testé | V1, V4 | `minos-engine/src/test/java/com/minos/hosted/HostedRefusalTraceTest.java#anIoFailureWhileSavingTheRefusalStillRefusesAndLeavesAnUnchainedTrace`, `minos-engine/src/test/java/com/minos/hosted/HostedRefusalTraceTest.java#aRealConcurrentWriterBetweenLoadAndSaveStillYieldsATracedRefusal`, `minos-api/src/test/java/com/minos/api/LocalMinosTeamApiTest.java#aRefusalIsReportedAsAccessDeniedWhateverTheCallerSuppliedAndTheTenantStaysReadable` | partielle |
 | Un identifiant invalide d'un appelant autorisé reste une requête invalide | tous | V1 | `minos-engine/src/test/java/com/minos/hosted/HostedAuthorizedInvalidIdentifierTest.java#anOwnerWithAnInvalidIdentifierIsRejectedAsAnInvalidRequestWithoutARefusalEvent`, `minos-engine/src/test/java/com/minos/hosted/HostedAuthorizedInvalidIdentifierTest.java#aCallerWithoutRightsPresentingTheSameInvalidIdentifierIsRefusedAndTraced` | couverte |
 | Un jeton à clé retirée est un échec d'authentification | tous | V1 | `minos-engine/src/test/java/com/minos/hosted/HostedKeyRotationRefusalTest.java#aMutationWithATokenOfARetiredKeyIsAnAuthenticationFailureWithoutAnyChainedEvent`, `minos-engine/src/test/java/com/minos/hosted/HostedKeyRotationRefusalTest.java#theJournalOfRetiredKeyTokensIsBoundedAndNamesNeitherTheTokenNorAPrincipal`, `minos-engine/src/test/java/com/minos/hosted/HostedKeyRotationRefusalTest.java#eventsAuthenticatedBeforeTheRotationStayVerifiableWithTheRetiredKey` | couverte |
-| Une chaîne d'audit stockée altérée est refusée à la lecture | au niveau du domaine ; lecture réelle par le magasin et message attendu non conformes (E2) | V2, V6 | `minos-engine/src/test/java/com/minos/hosted/HostedAuditChainTamperingTest.java#permutedEventsAreRefused`, `minos-engine/src/test/java/com/minos/hosted/HostedAuditChainTamperingTest.java#anEventOfAnotherTenantIsRefused`, `minos-storage/src/test/java/com/minos/storage/local/store/FileHostedControlPlaneStoreRefusalTest.java#refusesAPayloadTheDomainRejects` | partielle |
+| Une chaîne d'audit stockée altérée est refusée à la lecture | tous | V2, V6 | `minos-engine/src/test/java/com/minos/hosted/HostedAuditChainTamperingTest.java#permutedEventsAreRefused`, `minos-engine/src/test/java/com/minos/hosted/HostedAuditChainTamperingTest.java#anEventOfAnotherTenantIsRefused`, `minos-storage/src/test/java/com/minos/storage/local/store/FileHostedControlPlaneStoreRefusalTest.java#refusesAStoredAuditChainWhoseMiddleEventWasRemoved`, `minos-storage/src/test/java/com/minos/storage/local/store/FileHostedControlPlaneStoreRefusalTest.java#refusesAStoredAuditChainWhoseEventsWerePermuted`, `minos-storage/src/test/java/com/minos/storage/local/store/FileHostedControlPlaneStoreRefusalTest.java#refusesAPayloadTheDomainRejects` | couverte |
 | La lecture de l'audit et du plan de rétention exige la permission du rôle | tous (absence d'événement vérifiée pour VIEWER seulement) | V2, V5 | `minos-engine/src/test/java/com/minos/hosted/HostedReadPermissionTest.java#aViewerCannotReadTheAuditTrail`, `minos-engine/src/test/java/com/minos/hosted/HostedReadPermissionTest.java#anAuditorReadsTheAuditTrailButNotTheRetentionPlan` | couverte |
 | L'identifiant de requête est validé après l'autorisation | tous | V1 | `minos-engine/src/test/java/com/minos/hosted/HostedRequestIdAndSinkFailureTest.java#aCallerWithoutRightsAndAnInvalidRequestIdIsRefusedAndTraced`, `minos-engine/src/test/java/com/minos/hosted/HostedRequestIdAndSinkFailureTest.java#anAuthorizedCallerWithAnInvalidRequestIdStillGetsAnInvalidRequestWithoutEvent` | couverte |
 | Une panne d'un puits d'audit externe ne change pas le résultat d'un appel | tous | V1, V3 | `minos-engine/src/test/java/com/minos/hosted/HostedRequestIdAndSinkFailureTest.java#aSinkRuntimeFailureNeverTurnsACommittedMutationIntoAFailure`, `minos-engine/src/test/java/com/minos/hosted/HostedRequestIdAndSinkFailureTest.java#aSinkRuntimeFailureNeverTurnsARefusalIntoAnotherError` | couverte |
@@ -335,7 +340,6 @@ Aucun test n'est sauté sans Docker : les magasins sont en mémoire ou sur `@Tem
 | Id | Écart | Preuve | Suite proposée |
 |---|---|---|---|
 | E1 | La spec borne les refus chaînés par « la taille encodée du tenant après ajout » avec une réserve ; le code compare la somme des octets estimés des refus chaînés et du candidat au quart de la limite, sans calculer la taille du tenant | `minos-engine/src/main/java/com/minos/hosted/HostedAuthorizationService.java#admitsChainedDenial` | Clos : spec précisée par le changement `completer-les-vues-des-capacites` |
-| E2 | Une chaîne altérée lue depuis le magasin est rejetée par le constructeur du domaine puis enveloppée en `invalid hosted tenant payload` (erreur d'E/S côté API, pas un refus d'accès) ; le message ne nomme pas une chaîne d'audit altérée comme le demande la spec | `minos-storage/src/main/java/com/minos/storage/local/store/FileHostedControlPlaneStore.java#read`, `minos-api/src/main/java/com/minos/api/MinosApiSupport.java#MinosApiSupport.execute` | [Décision] Code à corriger par le changement `nommer-les-refus-et-versionner-les-documents-semantiques` |
 | E3 | L'exigence sur la lecture cite l'ADR 0035, remplacé par SEC-0071 | `docs/project/history/adr/0035-opt-in-tenant-control-plane-with-external-keys.md` | Clos : spec corrigée par le changement `completer-les-vues-des-capacites` |
 | E4 | Le Purpose ne parle que des refus ; plusieurs exigences (lecture, identifiant de requête, puits, façade) dépassent ce périmètre | `openspec/specs/controle-tenant-heberge/spec.md` | [Proposition] Élargir le Purpose (édition directe permise) |
 | E5 | Le code limite aussi les refus chaînés à 10 par minute, par tenant et par membre ; la spec ne décrit que les budgets en octets et en nombre | `minos-engine/src/main/java/com/minos/hosted/HostedDenialThrottle.java#tryAcquire` | Clos : spec précisée par le changement `completer-les-vues-des-capacites` |
