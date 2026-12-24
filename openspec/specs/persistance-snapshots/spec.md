@@ -410,10 +410,10 @@ Tout `IndexStateStore` SHALL relire `resumableRunId` tel qu'il a été enregistr
 #### Scenario: Base v4 existante
 - **GIVEN** une base au schéma v4 dont `project_index_state` contient un projet
 - **WHEN** le stockage s'ouvre
-- **THEN** `schema_version` contient 1 à 5, le projet se relit sans offre, et une nouvelle offre est ensuite conservée
+- **THEN** `schema_version` contient chaque version de 1 à la version courante, le projet se relit sans offre, et une nouvelle offre est ensuite conservée
 
 #### Scenario: Base plus récente que le runtime
-- **GIVEN** une base dont `schema_version` contient 6
+- **GIVEN** une base dont `schema_version` contient une version supérieure à la version courante
 - **WHEN** le stockage s'ouvre
 - **THEN** l'ouverture échoue, avec un message qui dit que le schéma est plus récent que le runtime, sans rien modifier
 

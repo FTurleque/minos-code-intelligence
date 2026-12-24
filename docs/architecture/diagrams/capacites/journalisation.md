@@ -219,7 +219,7 @@ et un nom de variable qui contient `relative` est tenu pour relatif. La liste
 | E1 | Les scénarios de récupération exigent « aucun enregistrement n'a de cause » ; l'outil de capture des tests ne lit que le message, jamais la cause | `minos-engine/src/test/java/com/minos/testsupport/LogCapture.java#warnings` | [Proposition] Faire exposer la cause par `LogCapture` et l'asserter vide |
 | E3 | Le scénario « Le protocole MCP reste propre » vise le jar ombré ; la seule vérification ligne à ligne de stdout passe par l'image Docker de requête | `scripts/ci/qualify-docker-release.sh:385` | [Proposition] Test sur le jar ombré nu |
 | E4 | Le marqueur du scénario (`marqueur-d-essai`) diffère de celui du test (`erreur-de-bibliotheque-visible`) | `minos-app/src/test/java/com/minos/packaging/ShadedJarLoggingIT.java:26` | Aucun : écart cosmétique |
-| E5 | Le journal abandonne les entrées au-delà de 60 par minute et le signale une fois ; la spec demande une entrée pour chaque échec interne et ne mentionne pas ce débit | `minos-engine/src/main/java/com/minos/io/InternalFailureJournal.java#withinRate` | [Décision] Spec corrigée par le changement `completer-les-vues-des-capacites`, en vigueur à son archivage |
+| E5 | Le journal abandonne les entrées au-delà de 60 par minute et le signale une fois ; la spec demande une entrée pour chaque échec interne et ne mentionne pas ce débit | `minos-engine/src/main/java/com/minos/io/InternalFailureJournal.java#withinRate` | Clos : spec corrigée par le changement `completer-les-vues-des-capacites` |
 
 ## Questions ouvertes
 

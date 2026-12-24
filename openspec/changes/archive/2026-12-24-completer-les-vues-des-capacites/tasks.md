@@ -15,9 +15,9 @@
 
 ## 3. Clôture
 
-- [ ] 3.1 **(manuelle)** Relecture par le propriétaire de la configuration, des dossiers et des deltas
+- [x] 3.1 **(manuelle)** Relecture par le propriétaire de la configuration, des dossiers et des deltas
 - [x] 3.2 Rejouer `openspec validate --all --strict`, `check-capability-dossiers.py`, `check-current-docs.py`, `product-facts.py --check` et `run_gates.py --fast`
-- [ ] 3.3 À l'archivage, ajouter au dossier `decouverte-et-negociation` la ligne de traçabilité de l'exigence nouvelle et clore les écarts corrigés, puis rejouer `check-capability-dossiers.py`
+- [x] 3.3 À l'archivage, ajouter au dossier `decouverte-et-negociation` la ligne de traçabilité de l'exigence nouvelle et clore les écarts corrigés, puis rejouer `check-capability-dossiers.py`
 
 ## Workflow follow-up
 

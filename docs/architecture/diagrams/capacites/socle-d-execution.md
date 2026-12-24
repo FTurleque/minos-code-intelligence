@@ -226,7 +226,7 @@ Rust et Node de l'inventaire sont lues sur les binaires copiés, dans la même c
 
 | Id | Écart | Preuve | Suite proposée |
 |---|---|---|---|
-| E1 | Le scénario « Providers Node qualifiés dans l'image » attend que la qualification indexe des fixtures TypeScript et Python avec scip-typescript et scip-python ; elle importe un artefact SCIP versionné sans exécuter de provider, et il n'existe pas de fixture Python | `scripts/ci/qualify-docker-release.sh:303` | [Décision] Spec précisée par le changement `completer-les-vues-des-capacites`, en vigueur à son archivage |
+| E1 | Le scénario « Providers Node qualifiés dans l'image » attend que la qualification indexe des fixtures TypeScript et Python avec scip-typescript et scip-python ; elle importe un artefact SCIP versionné sans exécuter de provider, et il n'existe pas de fixture Python | `scripts/ci/qualify-docker-release.sh:303` | Clos : spec précisée par le changement `completer-les-vues-des-capacites` |
 | E2 | Le scénario « Politique sans date de fin de support » exige que le gate nomme la section ; il nomme seulement le fichier | `scripts/quality/test_check_toolchain_baseline.py#test_a_policy_without_an_end_of_support_date_is_refused` | [Proposition] Aligner le message ou le scénario |
 | E3 | « Ligne LTS maintenue » : le gate ne compare que les majeurs | `scripts/quality/check-tools-manifest.py#check_node_runtime` | [Question] Comment prouver qu'une ligne est maintenue (date de fin de support au catalogue ?) |
 | E4 | Le registre des risques pour une baseline proche de sa fin de support n'est contrôlé par aucun gate | `scripts/quality/check-toolchain-baseline.py` | [Proposition] Contrôle à ajouter ou exigence à préciser |

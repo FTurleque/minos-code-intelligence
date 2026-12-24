@@ -364,7 +364,7 @@ Le garde de frontières SHALL tenir, pour chaque surface (`minos-cli`, `minos-ap
 - **THEN** le garde échoue en nommant la surface, le fichier et le type
 
 #### Scenario: Nouveau fichier qui nomme un type déjà listé
-- **GIVEN** une copie du dépôt où un nouveau fichier de `minos-cli` importe `io.PrivateLocalStorage`, déjà listé pour un fichier
+- **GIVEN** une copie du dépôt où un nouveau fichier de `minos-cli` importe `query.SymbolResult`, déjà listé pour un fichier
 - **WHEN** le garde est exécuté sur cette copie
 - **THEN** il échoue en nommant le type, le compteur listé, le compteur observé et les fichiers qui l'utilisent
 
@@ -517,7 +517,7 @@ Le garde `check-module-boundaries.py` SHALL refuser toute classe de production d
 - **THEN** il sort en code 1 en nommant la classe et le port
 
 ### Requirement: Les familles de l'indexation ne sont plus nommées par les surfaces
-Les sources de production de `minos-cli`, `minos-api` et `minos-mcp` SHALL NOT nommer de type de `com.minos.orchestration` ni de `com.minos.remote`, ni appeler `indexStateStore()`, `providerRuntimeManager()`, `indexerDescriptors()` ou `compositionRoot()` de `MinosApplication`. La table `ENGINE_TYPES_NAMED_BY_SURFACE` SHALL compter 15 entrées pour la CLI, 14 pour l'API, 4 pour le MCP et 6 pour NEXUS.
+Les sources de production de `minos-cli`, `minos-api` et `minos-mcp` SHALL NOT nommer de type de `com.minos.orchestration` ni de `com.minos.remote`, ni appeler `indexStateStore()`, `providerRuntimeManager()`, `indexerDescriptors()` ou `compositionRoot()` de `MinosApplication`. La table `ENGINE_TYPES_NAMED_BY_SURFACE` SHALL compter 4 entrées pour la CLI, 3 pour l'API, 1 pour le MCP et aucune pour NEXUS.
 
 #### Scenario: Aucun nom ni accesseur retiré dans les surfaces
 - **GIVEN** le dépôt après le changement
@@ -527,7 +527,7 @@ Les sources de production de `minos-cli`, `minos-api` et `minos-mcp` SHALL NOT n
 #### Scenario: Décomptes du cliquet
 - **GIVEN** le dépôt après le changement
 - **WHEN** `python scripts/architecture/check-module-boundaries.py` est exécuté
-- **THEN** il réussit et affiche `minos-api=14, minos-cli=15, minos-mcp=4, minos-nexus=6`
+- **THEN** il réussit et affiche `minos-api=3`, `minos-cli=4`, `minos-mcp=1` et `minos-nexus=0`
 
 #### Scenario: Retour d'un type retiré refusé
 - **GIVEN** un arbre temporaire de l'auto-test du garde, muni de la liste réelle de `minos-cli`, où une classe de production de la CLI importe `com.minos.remote.RemoteIndexingRuntime`
@@ -710,7 +710,7 @@ Le package `com.minos.runtime.local.acl` SHALL être un package gardé du runtim
 - **THEN** il échoue en A11 en nommant `minos-api`, le fichier et le type, absent de `ENGINE_TYPES_NAMED_BY_SURFACE`
 
 #### Scenario: Un accesseur du moteur chaîné par la CLI
-- **GIVEN** une copie du dépôt où `MinosCliRunner` appelle de nouveau `opened.hostedControlPlaneService()`
+- **GIVEN** une copie du dépôt où `MinosApplication` expose un accesseur public `hostedControlPlaneService()` et où `MinosCliRunner` l'appelle
 - **WHEN** le garde est exécuté sur cette copie
 - **THEN** il échoue en A11 sur `hosted.HostedControlPlaneService` pour `minos-cli`
 
@@ -733,7 +733,7 @@ La CLI et l'API Java SHALL obtenir l'inspection et l'activité Git d'un projet p
 - **THEN** il échoue en nommant `minos-cli`, le fichier et le type, absent de `ENGINE_TYPES_NAMED_BY_SURFACE`
 
 #### Scenario: L'accesseur appelé par l'API
-- **GIVEN** une copie du dépôt où `LocalMinosMultiRepositoryApi` appelle `app.gitIntelligence()` sans import
+- **GIVEN** une copie du dépôt où `MinosApplication` expose un accesseur public `gitIntelligence()` et où `LocalMinosMultiRepositoryApi` l'appelle sans import
 - **WHEN** le garde est exécuté sur cette copie
 - **THEN** il échoue en nommant `minos-api` et `com.minos.git.GitIntelligence`
 

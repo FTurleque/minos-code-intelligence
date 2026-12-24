@@ -272,10 +272,10 @@ de la distribution et par `windows-in-place-upgrade.yml` (filtré par chemins), 
 | Id | Écart | Preuve | Suite proposée |
 |---|---|---|---|
 | E1 | Le scénario « Ordre dans le désinstalleur » attend un `compose down` avec profils ; le test lit `mcp-lifecycle.ps1`, alors que le désinstalleur appelle `remove-docker-instance.ps1`, qui retire par filtre de label sans `compose down` | `minos-app/src/test/java/com/minos/packaging/UninstallCleanupContractTest.java#lifecycleUninstallStopsTheProfileServicesAndKeepsTheExternalVolumes`, `docker/scripts/remove-docker-instance.ps1:123` | [Proposition] Aligner le scénario sur le script réellement appelé, par un changement |
-| E2 | Un code 3 (Docker absent) n'est pas annoncé quand le backend enregistré n'est pas Docker ; la spec demande d'annoncer tout échec hors mode silencieux | `packaging/windows/minos-installer.iss.template:1634` | [Décision] Spec précisée par le changement `completer-les-vues-des-capacites`, en vigueur à son archivage |
+| E2 | Un code 3 (Docker absent) n'est pas annoncé quand le backend enregistré n'est pas Docker ; la spec demande d'annoncer tout échec hors mode silencieux | `packaging/windows/minos-installer.iss.template:1634` | Clos : spec précisée par le changement `completer-les-vues-des-capacites` |
 | E3 | Le scénario « Fonctions d'émission sans texte libre » cite `M29InstallerBackendLifecycleContractTest`, qui ne contrôle que l'ASCII ; la signature est vérifiée par un autre test | `minos-app/src/test/java/com/minos/packaging/M29InstallerBackendLifecycleContractTest.java` | [Proposition] Corriger la référence du scénario |
 | E4 | La rangée `runtime` est pilotée par l'installeur, sans émetteur du protocole ; la spec ne le dit pas | `minos-app/src/test/java/com/minos/packaging/InstallerSetupProgressContractTest.java:188` | Aucun : cohérent avec la spec, à préciser au prochain changement |
-| E5 | L'exigence sur le bloc Codex demande son retrait sans condition ; le script garde un bloc géré modifié depuis l'installation et émet un avertissement | `scripts/install/configure-codex-mcp.ps1:253-256` | [Décision] Spec précisée par le changement `completer-les-vues-des-capacites`, en vigueur à son archivage |
+| E5 | L'exigence sur le bloc Codex demande son retrait sans condition ; le script garde un bloc géré modifié depuis l'installation et émet un avertissement | `scripts/install/configure-codex-mcp.ps1:253-256` | Clos : spec précisée par le changement `completer-les-vues-des-capacites` |
 
 ## Questions ouvertes
 
