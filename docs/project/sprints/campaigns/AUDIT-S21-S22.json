@@ -1,0 +1,36 @@
+{
+  "campaign": "AUDIT-S21-S22",
+  "approved": true,
+  "delivery": "merge",
+  "parallel": 3,
+  "parallel_sprints": 3,
+  "follow_ups": true,
+  "decisions": [
+    "2026-12-24 - Accord du proprietaire sur le plan : developper, committer, pousser, une PR par sprint, auto-correction et fusion automatique dans main sur CI verte, corriger la CI, archiver, traiter un sprint de suites, supprimer les branches et worktrees de FURY, mettre a jour main dans le dossier principal. Ni tag, ni release, ni suppression Docker, sauf le conteneur de test minos-test-postgres.",
+    "2026-12-24 - Fusion automatique : exception a la memoire d'agent du depot, pour les PR de cette campagne seulement, suites comprises ; methode merge.",
+    "2026-12-24 - Demarrage apres la fusion de la PR 934, suivie par une autre session. Si elle echoue ou est fermee, la campagne s'arrete.",
+    "2026-12-24 - Le commit d'audit 1a8223318 (verification du 2026-12-23 au soir) est repris dans la PR du sprint 21.",
+    "2026-12-24 - Le change nommer-les-refus-et-versionner-les-documents-semantiques, hors audit, forme le sprint 22.",
+    "2026-12-24 - AUD-QUA-32 : interdire les citations de ligne dans les dossiers de capacite et convertir les 91 existantes.",
+    "2026-12-24 - AUD-QUA-31 : garder les tableaux de sprint versionnes et les expliquer dans docs/project/sprints/README.md.",
+    "2026-12-24 - AUD-DEP-22 : release-windows.yml reste une exception nommee ; aucun workflow n'est modifie.",
+    "2026-12-24 - Sprint 22 : le conteneur minos-test-postgres (127.0.0.1:55432) peut etre demarre et supprime par scripts/dev/start-test-postgres.sh ; aucun autre conteneur n'est touche."
+  ],
+  "sprints": [
+    {
+      "id": "SPR-21",
+      "changes": [
+        {"id": "tenir-la-regle-d-ecriture-du-cache-maven", "after": [], "locks": ["controles-de-fusion"]},
+        {"id": "fixer-le-perimetre-des-liens-courants", "after": [], "locks": ["controles-de-fusion"]},
+        {"id": "dire-ce-que-valent-les-tableaux-de-sprint", "after": [], "locks": ["controles-de-fusion"]},
+        {"id": "citer-les-preuves-de-dossier-par-membre", "after": ["tenir-la-regle-d-ecriture-du-cache-maven", "fixer-le-perimetre-des-liens-courants", "dire-ce-que-valent-les-tableaux-de-sprint"], "locks": ["controles-de-fusion", "dossiers-de-capacite"]}
+      ]
+    },
+    {
+      "id": "SPR-22",
+      "changes": [
+        {"id": "nommer-les-refus-et-versionner-les-documents-semantiques", "after": [], "locks": ["dossiers-de-capacite", "maven", "postgres-de-test"]}
+      ]
+    }
+  ]
+}
