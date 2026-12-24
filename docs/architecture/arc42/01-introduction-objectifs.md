@@ -25,7 +25,7 @@ C'est un composant local embarqué, distribué sous la forme d'un shaded JAR et 
 
 | # | Objectif | Origine |
 |---|----------|---------|
-| OB-1 | Fournir aux développeurs et agents IA un contexte de code précis, borné et traçable, sans envoyer le code source hors du poste local | ADR-0001, ADR-0031 |
+| OB-1 | Fournir aux développeurs et agents IA un contexte de code précis, borné et traçable, sans envoyer le code source hors du poste local | ADR-0001, BE-0089 |
 | OB-2 | Supporter tout langage et tout indexeur sans modifier le cœur métier | ADR-0001 |
 | OB-3 | Permettre la navigation de symboles (définitions, références, implémentations, callers/callees, impact) sur des dépôts privés | `MinosCli.java` USAGE |
 | OB-4 | Exposer MINOS comme source de Code Intelligence dans les agents IA (Claude Code, Copilot, Codex…) via MCP | ADR-0017 |
