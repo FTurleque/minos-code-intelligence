@@ -1,10 +1,10 @@
 """PreToolUse (Bash, PowerShell) : garde-fous de gouvernance Git et GitHub de MINOS.
 
-Refuse : push forcé, push qui met à jour `main` (destination `main`, motif de destination qui peut la désigner,
-destination illisible, ou push sans destination nommée ou vers `HEAD` depuis `main`), contournement des hooks
-(`--no-verify`), signature des commits désactivée (`--no-gpg-sign`, `commit.gpgsign` fixé à une valeur fausse par
-`-c` ou écrit par `git config`), `gh pr merge --admin`, suppression ou déplacement d'un tag de release (les
-tags `vX.Y.Z` sont immuables, jamais retaguées), suppression d'une release.
+Refuse : push forcé (`--force`, `-f`, refspec préfixée par `+`), push qui met à jour `main` (destination `main`,
+motif de destination qui peut la désigner, destination illisible, ou push sans destination nommée ou vers `HEAD`
+depuis `main`), contournement des hooks (`--no-verify`), signature des commits désactivée (`--no-gpg-sign`,
+`commit.gpgsign` fixé à une valeur fausse par `-c` ou écrit par `git config`), `gh pr merge --admin`, suppression ou
+déplacement d'un tag de release (les tags `vX.Y.Z` sont immuables, jamais retaguées), suppression d'une release.
 Demande confirmation : `git reset --hard`, `git clean`, `git push --force-with-lease`,
 `git checkout -- .` / `git restore .` (travail local perdu), sous-commande de git illisible, configuration de
 ligne de commande (`-c`, `--config-env`) qui définit un alias, une inclusion, un dossier de hooks ou un réglage de
@@ -277,7 +277,11 @@ def check_destinations_are_read(remote: list[str], refspecs: list[str]) -> None:
 
 def check_git_push(args: list[str], push: Place, shell: Place) -> None:
     args = without_redirections(args)
-    if any(a == "--force" or a.startswith("--force=") or (re.fullmatch(r"-[a-zA-Z]+", a) and "f" in a) for a in args):
+    positional = positional_arguments(args)
+    # A `+` before a refspec forces it alone; a Bash `$'…'` string keeps its `$` here.
+    forced = any(spec.startswith(("+", "$+")) for spec in positional[1:])
+    if forced or any(a == "--force" or a.startswith("--force=") or (re.fullmatch(r"-[a-zA-Z]+", a) and "f" in a)
+                     for a in args):
         permission("deny", "Push forcé refusé : les branches partagées ne se réécrivent pas. "
                            "Corriger par un nouveau commit, ou demander explicitement à l'utilisateur.")
     if any(a.startswith("--force-with-lease") for a in args):
@@ -289,8 +293,7 @@ def check_git_push(args: list[str], push: Place, shell: Place) -> None:
             target = a.lstrip(":")
             if RELEASE_TAG.match(target):
                 permission("deny", "Suppression d'un tag de release refusée : les tags vX.Y.Z sont immuables.")
-    positional = positional_arguments(args)
-    refspecs = [collapsed_expansions(spec.lstrip("+")) for spec in positional[1:]]
+    refspecs = [collapsed_expansions(spec) for spec in positional[1:]]
     check_destinations_are_read(positional[:1], refspecs)
     if any(a in ("--all", "--mirror", "--branches") for a in args) or ":" in refspecs:
         permission("deny", "Push de toutes les branches refusé : il inclut main. Nommer la branche thématique.")
