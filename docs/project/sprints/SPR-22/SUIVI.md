@@ -5,4 +5,4 @@ Suivi local déclaré par le pilote. CI et fusion non vérifiées.
 
 | Change | Vague | Tâches | État |
 |---|---:|---:|---|
-| nommer-les-refus-et-versionner-les-documents-semantiques | 1 | 18/19 | Prêt |
+| nommer-les-refus-et-versionner-les-documents-semantiques | 1 | 19/19 | Intégré localement |
