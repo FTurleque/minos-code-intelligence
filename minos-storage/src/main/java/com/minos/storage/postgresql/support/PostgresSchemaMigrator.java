@@ -174,11 +174,14 @@ public final class PostgresSchemaMigrator {
 
     /**
      * The version of the documents of each semantic index. An index that recorded none takes version 1, the one an
-     * index without a version is read as: it is not made stale by the migration.
+     * index without a version is read as: it is not made stale by the migration. The default serves those rows only and
+     * is dropped: a runtime that does not know the column fails to write, instead of leaving on its documents the
+     * version recorded by another runtime.
      */
     private static void applyV7(Statement s) throws SQLException {
         s.execute("ALTER TABLE semantic_index_meta ADD COLUMN IF NOT EXISTS document_version integer NOT NULL DEFAULT 1 "
                 + "CHECK (document_version >= 1)");
+        s.execute("ALTER TABLE semantic_index_meta ALTER COLUMN document_version DROP DEFAULT");
         s.execute("INSERT INTO schema_version(version) VALUES (7) ON CONFLICT(version) DO NOTHING");
     }
 }

@@ -9,6 +9,8 @@ Statut : **EN PRÉPARATION** — ces notes rejoignent le fichier `<version>.md` 
   (`PostgreSQL schema is newer than this MINOS runtime`) : revenir en arrière demande la sauvegarde.
 - Le schéma 7 ajoute `semantic_index_meta.document_version` : la version du contenu et du découpage des documents de
   chaque index sémantique. Un index existant prend la version 1, la version courante : il reste `READY`.
+- Un MINOS plus ancien encore démarré sur la base migrée échoue à écrire un index sémantique jusqu'à son remplacement ;
+  l'index existant reste inchangé. Arrêter les anciens processus avant la mise à jour.
 - Avec le stockage local, l'index sémantique s'écrit dans `index-v3.bin`. Un `index-v1.bin` ou `index-v2.bin` reste lu, et
   il est supprimé à la prochaine écriture de l'index. Une version antérieure de MINOS ne voit pas `index-v3.bin` : elle
   annonce un index `MISSING`, à reconstruire par une synchronisation.

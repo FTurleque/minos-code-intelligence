@@ -6,6 +6,7 @@ import com.minos.semantic.SemanticVector;
 import com.minos.semantic.SemanticVectorStore;
 import com.minos.store.cache.HeapShare;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.function.Executable;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.BufferedOutputStream;
@@ -15,6 +16,7 @@ import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Stream;
@@ -157,15 +159,32 @@ class FileSemanticVectorStoreTest {
 
         Files.write(file, ByteBuffer.wrap(bytes.clone()).putInt(at, 0).array());
         assertRefused(store, "invalid semantic document version");
+        Files.write(file, ByteBuffer.wrap(bytes.clone()).putInt(at, -1).array());
+        assertRefused(store, "invalid semantic document version");
         Files.write(file, ByteBuffer.wrap(bytes.clone()).putInt(Integer.BYTES, 4).array());
         assertRefused(store, "unsupported semantic index version: 4");
+        // Cut in the middle of the document version.
+        Files.write(file, Arrays.copyOf(bytes, at + 2));
+        assertRefused(store, "truncated semantic index: index-v3.bin",
+                "truncated semantic index metadata: index-v3.bin");
     }
 
     private static void assertRefused(FileSemanticVectorStore store, String message) {
-        assertEquals(message, assertThrows(IOException.class, () -> store.load("project-1")).getMessage());
-        assertEquals(message, assertThrows(IOException.class, () -> store.metadata("project-1")).getMessage());
-        assertEquals(message, assertThrows(IOException.class,
-                () -> store.vectorPage("project-1", null, 10)).getMessage());
+        assertRefused(store, message, message);
+    }
+
+    /** Every reading refuses the index with {@code message}, the reading of the header alone with {@code header}. */
+    private static void assertRefused(FileSemanticVectorStore store, String message, String header) {
+        assertEquals(header, assertThrows(IOException.class, () -> store.metadata("project-1")).getMessage());
+        List<Executable> readings = List.of(
+                () -> store.load("project-1"),
+                () -> store.checksums("project-1"),
+                () -> store.vectorPage("project-1", null, 10),
+                () -> store.documentPage("project-1", null, 10),
+                () -> store.storedDocument("project-1", "symbol:alpha"));
+        for (Executable reading : readings) {
+            assertEquals(message, assertThrows(IOException.class, reading).getMessage());
+        }
     }
 
     private static void assertReadAsVersionOne(FileSemanticVectorStore store, SemanticVectorStore.IndexSnapshot loaded)

@@ -132,7 +132,7 @@ erDiagram
     uuid project_id PK
     text snapshot_id
     integer document_count
-    integer document_version "schéma 7, 1 par défaut"
+    integer document_version "schéma 7, sans défaut"
   }
 ```
 
@@ -140,7 +140,7 @@ Seul `projects.workspace_id` porte une clé étrangère SQL ; les autres liens s
 colonnes marquées PK dans une table forment une clé composée. `semantic_index_meta` est abrégée ici : les tables
 sémantiques sont décrites dans le dossier [recherche-semantique](recherche-semantique.md).
 
-Tables créées par `PostgresSchemaMigrator` (version de schéma courante 7 ; `resumable_run_id` ajoutée en v5, `semantic_index_meta.document_count` en v6 : le nombre de documents de chaque index sémantique est tenu à l'écriture, dans la transaction qui écrit les documents, et repris par la migration pour un index existant ; `semantic_index_meta.document_version` en v7, 1 pour un index existant). Le
+Tables créées par `PostgresSchemaMigrator` (version de schéma courante 7 ; `resumable_run_id` ajoutée en v5, `semantic_index_meta.document_count` en v6 : le nombre de documents de chaque index sémantique est tenu à l'écriture, dans la transaction qui écrit les documents, et repris par la migration pour un index existant ; `semantic_index_meta.document_version` en v7, 1 pour un index existant et sans valeur par défaut : un binaire de schéma 6 encore démarré échoue à écrire un index sémantique). Le
 backend local porte les mêmes informations en fichiers sous `MINOS_HOME` : `symbol-snapshots/<projet>/`
 (`active.pointer`, snapshots versionnés), `index-state/projects/` et `index-state/runs/`.
 
