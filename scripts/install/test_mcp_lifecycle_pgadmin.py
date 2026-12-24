@@ -203,6 +203,15 @@ class ComposeShapeTests(unittest.TestCase):
         self.assertTrue(config["services"][SERVICE]["read_only"])
         self.assertEqual(["ALL"], config["services"][SERVICE]["cap_drop"])
 
+    @unittest.skipUnless(lifecycle.compose_available(), "docker compose is not installed")
+    def test_compose_resolves_one_loopback_port_per_optional_service(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            config = self.compose_config(Path(tmp), ("postgresql", "pgadmin", "explorer"),
+                                         "MINOS_PGADMIN_PORT=5051\nMINOS_EXPLORER_PORT=8766\n")
+        published = {name: [(port["host_ip"], str(port["published"])) for port in service["ports"]]
+                     for name, service in config["services"].items() if service.get("ports")}
+        self.assertEqual({SERVICE: [("127.0.0.1", "5051")], "minos-explorer": [("127.0.0.1", "8766")]}, published)
+
 
 SECRET_FUNCTIONS = ("Read-EnvironmentValue", "Assert-PgAdminSecretsConfigured")
 

@@ -48,7 +48,7 @@ L'action se rejoue sans effet de bord : ni les mots de passe ni le serveur enreg
 | `MINOS_PGADMIN_PORT` | `5050` | port local, entre 1024 et 65535 |
 | `MINOS_PGADMIN_EMAIL` | `inspect@minos.example` | nom du compte pgAdmin (aucun courriel n'est envoyé) ; fixé à la première activation : pour le changer, `RemovePgAdmin`, modifier la valeur, puis `EnablePgAdmin` |
 
-PostgreSQL n'est jamais publié sur l'hôte : le seul port ouvert est celui de pgAdmin, sur `127.0.0.1`.
+PostgreSQL n'est jamais publié sur l'hôte. pgAdmin publie un seul port, sur `127.0.0.1` ; l'[explorateur sémantique](semantic-explorer.md), s'il est activé, publie le sien, sur `127.0.0.1` aussi.
 
 ## Arrêter, retirer
 

@@ -1,0 +1,19 @@
+{
+  "campaign": "AUDIT-S21-S22-suites",
+  "follow_up_of": "AUDIT-S21-S22",
+  "approved": true,
+  "delivery": "merge",
+  "parallel": 3,
+  "parallel_sprints": 3,
+  "decisions": [
+    "2026-12-24 - Suites couvertes par l'accord de la campagne AUDIT-S21-S22. Preuves : le commentaire du service minos-pgadmin dit publier le seul port alors que minos-explorer en publie un aussi (docker/compose-mcp.connected.yaml) ; openspec/config.yaml garde la citation par ligne en second choix ; deux defauts de benchmarks/scalability/prepare-corpus.ps1 reproduits sur un faux depot."
+  ],
+  "sprints": [
+    {
+      "id": "AUDIT-S21-S22-SUITES",
+      "changes": [
+        {"id": "corriger-les-ports-annonces-et-le-corpus-du-banc", "after": [], "locks": ["distribution-docker"]}
+      ]
+    }
+  ]
+}

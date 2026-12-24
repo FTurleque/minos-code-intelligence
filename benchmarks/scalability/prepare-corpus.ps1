@@ -19,7 +19,8 @@ Set-StrictMode -Version Latest
 
 $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
 $Corpus = [System.IO.Path]::GetFullPath($CorpusDirectory)
-if ($Corpus.StartsWith($RepoRoot, [System.StringComparison]::OrdinalIgnoreCase)) {
+# The trailing separator keeps a sibling such as <repository>-corpus out of the comparison.
+if (($Corpus.TrimEnd('\') + '\').StartsWith($RepoRoot.TrimEnd('\') + '\', [System.StringComparison]::OrdinalIgnoreCase)) {
     throw "The corpus directory must be outside the repository: $Corpus"
 }
 $Source = Join-Path $Corpus "minos-src"
@@ -57,10 +58,13 @@ if (-not $Pom.Contains($Original)) { throw "minos-app/pom.xml no longer declares
 
 # 4. MINOS-managed scip-java Windows runner, called directly: `minos index` runs it inside the
 #    non-elevated AppContainer sandbox, which refuses a PowerShell installed under Program Files.
-$Runner = Get-ChildItem -LiteralPath (Join-Path $ToolsDirectory "scip-java") -Recurse -Filter "scip-java-windows-runner.ps1" |
-    Select-Object -First 1
-$Maven = Get-ChildItem -LiteralPath (Join-Path $ToolsDirectory "maven") -Recurse -Filter "mvn.cmd" | Select-Object -First 1
-$Coursier = Get-ChildItem -LiteralPath (Join-Path $ToolsDirectory "coursier") -Recurse -Filter "cs.exe" | Select-Object -First 1
+#    A missing tool directory is reported by the check below, with the way to seed it.
+$Runner = Get-ChildItem -LiteralPath (Join-Path $ToolsDirectory "scip-java") -Recurse -Filter "scip-java-windows-runner.ps1" `
+    -ErrorAction SilentlyContinue | Select-Object -First 1
+$Maven = Get-ChildItem -LiteralPath (Join-Path $ToolsDirectory "maven") -Recurse -Filter "mvn.cmd" `
+    -ErrorAction SilentlyContinue | Select-Object -First 1
+$Coursier = Get-ChildItem -LiteralPath (Join-Path $ToolsDirectory "coursier") -Recurse -Filter "cs.exe" `
+    -ErrorAction SilentlyContinue | Select-Object -First 1
 if ($null -eq $Runner -or $null -eq $Maven -or $null -eq $Coursier) {
     $Hint = "run minos tools verify with the complete Windows distribution, then pass its MINOS_HOME\tools " +
         "as -ToolsDirectory; see benchmarks/scalability/README.md"
