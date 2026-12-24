@@ -390,7 +390,7 @@ exit /b %ERRORLEVEL%
 $ResolvedRuntimeModules | Set-Content -LiteralPath (Join-Path $Distribution 'RUNTIME-MODULES.txt') -Encoding ascii
 
 $FullToolsSection = @'
-Quick start (the indexers for TypeScript and Java are shipped in this package, nothing to install for them):
+Quick start (the TypeScript indexer is shipped in this package, nothing to install for it):
   minos.cmd --version
   minos.cmd doctor
   minos.cmd project add C:\path\to\my-project --name my-project
@@ -406,9 +406,9 @@ or replaced by a link is refused (minos.cmd doctor says so): reinstall this pack
 NOT shipped, and never installed by MINOS: the toolchain of the project you analyse.
 "minos.cmd doctor" names what is missing on your machine:
   TypeScript projects  nothing more is required
-  Java projects        a full JDK (JAVA_HOME with javac and jar), Git for Windows (Git Bash),
-                       Windows PowerShell 5.1 and csc.exe (both part of Windows); the build of
-                       your project resolves its own Maven dependencies
+  Java projects        not indexed natively on Windows: prepare a WSL2 distribution, then
+                       minos.cmd index <project> --via-wsl
+                       ("minos.cmd doctor" lists the state of its prerequisites under wslJava)
 
 Other languages: their indexers are NOT in this package. Install the toolchain, then the indexer on demand
 (this needs the network):
@@ -420,7 +420,8 @@ Other languages: their indexers are NOT in this package. Install the toolchain, 
                        MINOS installs none of them
   C and C++ projects   scip-clang publishes no Windows binary (Linux x86-64 only): not available here
 
-For a shipped tool, "minos.cmd tools install" downloads nothing new: it reuses the files of this package.
+For a shipped tool, "minos.cmd tools install" downloads nothing new: it reuses the files of this package
+(except scip-java, whose installation is refused on native Windows).
 Newer versions of the shipped tools come with a newer MINOS package.
 Set MINOS_TOOLS_OFFLINE=1 to forbid any download.
 '@
@@ -432,14 +433,15 @@ This is the LITE package: it does not contain the indexers (no tools\ directory)
 Quick start:
   minos.cmd --version
   minos.cmd doctor
-  minos.cmd tools install scip-typescript     (or scip-java: downloads pinned, SHA-256 verified tools)
+  minos.cmd tools install scip-typescript     (downloads pinned, SHA-256 verified tools)
   minos.cmd project add C:\path\to\my-project --name my-project
   minos.cmd index my-project
 
 The toolchain of the project you analyse is never installed by MINOS ("minos.cmd doctor" names what is
-missing): a full JDK (JAVA_HOME with javac and jar), Git for Windows (Git Bash), Windows PowerShell 5.1
-and csc.exe for Java projects; Python 3.10+ with Node.js 16+, Go, the .NET SDK 10, or cargo, rustc and
-rust-analyzer for the other languages. C and C++: scip-clang has no Windows binary.
+missing): Python 3.10+ with Node.js 16+, Go, the .NET SDK 10, or cargo, rustc and rust-analyzer.
+C and C++: scip-clang has no Windows binary.
+Java projects are not indexed natively on Windows: prepare a WSL2 distribution, then run
+minos.cmd index <project> --via-wsl.
 '@
 
 $ReadmeToolsSection = if ($Variant -eq 'lite') { $LiteToolsSection } else { $FullToolsSection }

@@ -116,12 +116,11 @@ Depuis la maintenance 1.0.1, le runtime Windows packagé est également contrôl
 ```powershell
 minos.cmd tools list
 minos.cmd tools verify
-minos.cmd tools install scip-java
 minos.cmd tools install scip-typescript
 minos.cmd tools install scip-python
 ```
 
-Dans la distribution Windows complète, `scip-java` et `scip-typescript` sont embarqués : `tools list`, `tools verify`, `doctor` et `index` les amorcent sous `MINOS_HOME\tools` sans réseau, après vérification de leur SHA-256, et `tools install` d'un outil livré ne télécharge rien de nouveau (il réutilise la charge embarquée si elle est saine ; des versions plus récentes viennent avec un MINOS plus récent). Pour les autres providers, ou avec le ZIP lite, `tools install` télécharge le provider et ses dépendances (artefacts épinglés, SHA-256 vérifié) et nécessite un accès réseau ; `MINOS_TOOLS_OFFLINE=1` interdit tout téléchargement. Un diagnostic `tools origin: <composant>=embedded|downloaded` dit d'où vient chaque outil, et un diagnostic `machine prerequisite (not shipped by MINOS): …` nomme une dépendance externe manquante (JDK du projet, Git Bash, Go…) : MINOS embarque ses indexeurs, jamais la toolchain du projet analysé. Voir [l'installation de production](production-installation.md), §2 bis.
+Dans la distribution Windows complète, `scip-java` et `scip-typescript` sont embarqués : `tools list`, `tools verify`, `doctor` et `index` les amorcent sous `MINOS_HOME\tools` sans réseau, après vérification de leur SHA-256, et `tools install` d'un outil livré ne télécharge rien de nouveau (il réutilise la charge embarquée si elle est saine ; des versions plus récentes viennent avec un MINOS plus récent). Pour les autres providers, ou avec le ZIP lite, `tools install` télécharge le provider et ses dépendances (artefacts épinglés, SHA-256 vérifié) et nécessite un accès réseau ; `MINOS_TOOLS_OFFLINE=1` interdit tout téléchargement. Sous Windows natif, `tools install scip-java` est refusé (code 1) avant tout téléchargement : un projet Java s'indexe par `minos index <projet> --via-wsl` ([§2 ter](production-installation.md#2-ter-indexer-un-projet-java-depuis-windows-par-wsl2)). Un diagnostic `tools origin: <composant>=embedded|downloaded` dit d'où vient chaque outil, et un diagnostic `machine prerequisite (not shipped by MINOS): …` nomme une dépendance externe manquante (JDK du projet, Git Bash, Go…) : MINOS embarque ses indexeurs, jamais la toolchain du projet analysé. Voir [l'installation de production](production-installation.md), §2 bis.
 
 Les providers installables restent sous `MINOS_HOME\tools` lorsque le contrat du provider le prévoit.
 

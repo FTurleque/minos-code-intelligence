@@ -55,9 +55,15 @@ sequenceDiagram
 
     Dev->>CLI: minos tools install scip-java
     CLI->>Ops: installProvider(scip-java)
-    Ops->>Prov: installe le provider géré
-    Prov-->>CLI: READY, ou diagnostics restants
-    CLI-->>Dev: état du provider
+    alt Windows natif
+        Ops->>Prov: demande l'installation
+        Prov-->>CLI: refus avant tout téléchargement, nomme --via-wsl
+        CLI-->>Dev: erreur, code 1
+    else Linux
+        Ops->>Prov: installe le provider géré
+        Prov-->>CLI: READY, ou diagnostics restants
+        CLI-->>Dev: état du provider
+    end
 ```
 
 | Participant | Classes (module) |

@@ -6,7 +6,8 @@ param(
 
     [string] $Revision = "HEAD",
 
-    # MINOS-managed tools (coursier, Maven, scip-java runner), as installed by `minos tools install scip-java`.
+    # MINOS-managed tools (coursier, Maven, scip-java runner), as seeded by `minos tools verify`
+    # from the complete Windows distribution (`minos tools install scip-java` is refused on native Windows).
     [string] $ToolsDirectory = (Join-Path $HOME ".minos\tools")
 )
 
@@ -61,7 +62,9 @@ $Runner = Get-ChildItem -LiteralPath (Join-Path $ToolsDirectory "scip-java") -Re
 $Maven = Get-ChildItem -LiteralPath (Join-Path $ToolsDirectory "maven") -Recurse -Filter "mvn.cmd" | Select-Object -First 1
 $Coursier = Get-ChildItem -LiteralPath (Join-Path $ToolsDirectory "coursier") -Recurse -Filter "cs.exe" | Select-Object -First 1
 if ($null -eq $Runner -or $null -eq $Maven -or $null -eq $Coursier) {
-    throw "MINOS-managed scip-java tools are missing under $ToolsDirectory (run: minos tools install scip-java)."
+    $Hint = "run minos tools verify with the complete Windows distribution, then pass its MINOS_HOME\tools " +
+        "as -ToolsDirectory; see benchmarks/scalability/README.md"
+    throw "MINOS-managed scip-java tools are missing under $ToolsDirectory ($Hint)."
 }
 $Version = Split-Path -Leaf (Split-Path -Parent (Split-Path -Parent $Runner.FullName))
 $Output = Join-Path $Corpus "scip-out"
