@@ -14,9 +14,7 @@
     "2026-12-24 - AUD-QUA-32 : interdire les citations de ligne dans les dossiers de capacite et convertir les 91 existantes.",
     "2026-12-24 - AUD-QUA-31 : garder les tableaux de sprint versionnes et les expliquer dans docs/project/sprints/README.md.",
     "2026-12-24 - AUD-DEP-22 : release-windows.yml reste une exception nommee ; aucun workflow n'est modifie.",
-    "2026-12-24 - Sprint 22 : le conteneur minos-test-postgres (127.0.0.1:55432) peut etre demarre et supprime par scripts/dev/start-test-postgres.sh ; aucun autre conteneur n'est touche.",
-    "2026-12-24 - Sprint 22 : le proprietaire accepte l'ADR consolide BE-0089, qui remplace BE-0031 ; seul le point 6 change (ecriture de l'index en fichiers au format v3, lecture des formats 1 et 2).",
-    "2026-12-24 - Sprint 22 : le schema PostgreSQL 7 refuse l'ecriture d'un index semantique par un MINOS de schema 6 encore demarre ; la colonne document_version n'a pas de valeur par defaut."
+    "2026-12-24 - Sprint 22 : le conteneur minos-test-postgres (127.0.0.1:55432) peut etre demarre et supprime par scripts/dev/start-test-postgres.sh ; aucun autre conteneur n'est touche."
   ],
   "sprints": [
     {
