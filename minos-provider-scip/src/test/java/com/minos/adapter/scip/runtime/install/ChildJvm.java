@@ -1,5 +1,6 @@
 package com.minos.adapter.scip.runtime.install;
 
+import java.io.File;
 import java.io.IOException;
 import java.lang.management.ManagementFactory;
 import java.nio.charset.StandardCharsets;
@@ -33,6 +34,19 @@ final class ChildJvm {
 
     static Outcome run(Path toolsDirectory, Path scratch, Map<String, String> extraEnvironment, String... arguments)
             throws IOException, InterruptedException {
+        return runWithClasspath(System.getProperty("java.class.path"), toolsDirectory, scratch, extraEnvironment, arguments);
+    }
+
+    /** As {@link #run}, the resources of {@code overlay} hiding the packaged ones of the same name. */
+    static Outcome runWithResources(Path overlay, Path toolsDirectory, Path scratch, Map<String, String> extraEnvironment,
+                                    String... arguments) throws IOException, InterruptedException {
+        return runWithClasspath(overlay + File.pathSeparator + System.getProperty("java.class.path"),
+                toolsDirectory, scratch, extraEnvironment, arguments);
+    }
+
+    private static Outcome runWithClasspath(String classpath, Path toolsDirectory, Path scratch,
+                                            Map<String, String> extraEnvironment, String... arguments)
+            throws IOException, InterruptedException {
         boolean windows = FakeTools.windows();
         List<String> command = new ArrayList<>();
         command.add(Path.of(System.getProperty("java.home"), "bin", windows ? "java.exe" : "java").toString());
@@ -41,7 +55,7 @@ final class ChildJvm {
             if (argument.startsWith("-javaagent:")) command.add(argument);
         }
         command.add("-cp");
-        command.add(System.getProperty("java.class.path"));
+        command.add(classpath);
         command.add(ManagedRuntimeScenarios.class.getName());
         command.addAll(List.of(arguments));
 

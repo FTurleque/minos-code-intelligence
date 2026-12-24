@@ -31,8 +31,16 @@ du dépôt (les scripts le vérifient).
 .\benchmarks\scalability\prepare-corpus.ps1 -CorpusDirectory <hors-dépôt>\corpus [-Revision <sha>]
 ```
 
-Le script indexe **ce dépôt** avec le runtime scip-java géré par MINOS (`minos tools install
-scip-java` au préalable) :
+Le script indexe **ce dépôt** avec le runtime scip-java géré par MINOS (au préalable,
+`minos tools verify` avec la distribution Windows complète, qui amorce ces outils ; `minos tools install
+scip-java` est refusé sous Windows natif) :
+
+- `tools verify` sort en code 1, car scip-java reste `BLOCKED` sous Windows natif ; les outils sont tout de même posés ;
+- le lanceur `minos.cmd` de la distribution range ses données sous `%LOCALAPPDATA%\MINOS\data` : passer
+  `-ToolsDirectory "$env:LOCALAPPDATA\MINOS\data\tools"` au script, dont le défaut est `$HOME\.minos\tools` ;
+- un `scip-java\<version>\runtime` supprimé n'est pas reposé seul : supprimer `tools\scip-java`, puis relancer `tools verify`.
+
+Le script procède ainsi :
 
 1. copie des fichiers suivis de la révision (`git archive`) ;
 2. corpus Java/Maven seulement : `fixtures/` (polyglotte) et `minos-intellij/` (Gradle) retirés, ainsi

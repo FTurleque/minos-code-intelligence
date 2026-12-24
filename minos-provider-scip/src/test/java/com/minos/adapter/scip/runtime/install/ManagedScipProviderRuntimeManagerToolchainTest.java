@@ -2,17 +2,24 @@ package com.minos.adapter.scip.runtime.install;
 
 import com.minos.adapter.scip.runtime.plan.ScipJavaProjectJdk;
 import com.minos.adapter.scip.runtime.plan.ScipJavaMavenOfflineFixtures;
+import com.minos.io.Sha256;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledOnOs;
 import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
+import java.util.stream.Stream;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -244,6 +251,7 @@ class ManagedScipProviderRuntimeManagerToolchainTest {
 
         assertNotNull(outcome.get("install.failure"), outcome.values().toString());
         assertTrue(outcome.get("install.failure").startsWith("IllegalStateException: "), outcome.get("install.failure"));
+        assertFalse(outcome.get("install.failure").contains("Windows"), outcome.get("install.failure"));
         assertFalse(Files.exists(manager().scipJavaClasspathFile()),
                 "the classpath file is written last: its absence proves the verification refused the jars");
     }
@@ -282,6 +290,104 @@ class ManagedScipProviderRuntimeManagerToolchainTest {
         // Native indexing is refused before any provider is launched, and the refusal names the route.
         assertTrue(outcome.get("executor.failure").contains("provider runtime is not ready"), outcome.get("executor.failure"));
         assertTrue(outcome.get("executor.failure").contains("--via-wsl"), outcome.get("executor.failure"));
+    }
+
+    /** Maven is only ever seeded: its shipped archive is verified and extracted, with every download forbidden. */
+    @Test
+    void theMavenShippedWithTheDistributionIsSeededWithoutTheNetwork() throws Exception {
+        EmbeddedToolsCatalog.Artifact maven = EmbeddedToolsCatalog.load().artifact("maven", EmbeddedToolsCatalog.PLATFORM_ANY);
+        Path payload = scratch.resolve("payload");
+        Path archive = payload.resolve(maven.payload());
+        Files.createDirectories(archive.getParent());
+        try (ZipOutputStream zip = new ZipOutputStream(Files.newOutputStream(archive))) {
+            for (String launcher : List.of("mvn", "mvn.cmd")) {
+                zip.putNextEntry(new ZipEntry("apache-maven-" + maven.version() + "/bin/" + launcher));
+                zip.write("launcher".getBytes(StandardCharsets.UTF_8));
+                zip.closeEntry();
+            }
+        }
+        String sha256 = Sha256.hex(Files.readAllBytes(archive));
+        Files.writeString(payload.resolve(EmbeddedToolsPayload.MANIFEST_FILE), "{\"formatVersion\":1,"
+                + "\"platform\":\"windows-x64\",\"files\":[{\"id\":\"maven\",\"kind\":\"artifact\",\"version\":\""
+                + maven.version() + "\",\"path\":\"" + maven.payload() + "\",\"sha256\":\"" + sha256
+                + "\",\"sizeBytes\":" + Files.size(archive) + "}]}");
+
+        ChildJvm.Outcome outcome = ChildJvm.runWithResources(catalogPinningMaven(maven, sha256, Files.size(archive)), tools, scratch,
+                Map.of("MINOS_TOOLS_OFFLINE", "1", "MINOS_EMBEDDED_TOOLS_DIR", payload.toString(),
+                        "JAVA_TOOL_OPTIONS", "-Dminos.tools.platform=" + EmbeddedToolsCatalog.PLATFORM_WINDOWS_X64),
+                "provider", JAVA, home.toString(), "inspect");
+
+        assertEquals("NOT_INSTALLED", outcome.get("inspect.state"), outcome.values() + outcome.stderr());
+        assertTrue(outcome.get("inspect.diagnostics").contains("tools origin: maven=embedded"), outcome.get("inspect.diagnostics"));
+        assertEquals("launcher", Files.readString(manager().mavenExecutable()));
+    }
+
+    /** The packaged catalogue with the pinned digest and size of {@code maven} replaced by those of the test archive. */
+    private Path catalogPinningMaven(EmbeddedToolsCatalog.Artifact maven, String sha256, long size) throws IOException {
+        String packaged;
+        try (InputStream input = EmbeddedToolsCatalog.class.getResourceAsStream(EmbeddedToolsCatalog.RESOURCE)) {
+            packaged = new String(input.readAllBytes(), StandardCharsets.UTF_8);
+        }
+        Path overlay = scratch.resolve("overlay");
+        Path catalog = overlay.resolve(EmbeddedToolsCatalog.RESOURCE.substring(1));
+        Files.createDirectories(catalog.getParent());
+        Files.writeString(catalog, packaged.replace(maven.sha256(), sha256)
+                .replace("\"sizeBytes\": " + maven.sizeBytes(), "\"sizeBytes\": " + size));
+        return overlay;
+    }
+
+    /** A Coursier on the PATH that leaves a file behind when it is launched. */
+    private Path coursierLeavingATrace() throws IOException {
+        Path trace = tools.resolve("cs-was-launched.txt");
+        FakeTools.write(tools, "cs", List.of("echo launched> \"" + trace + "\"", "exit /b 0"),
+                List.of("echo launched > '" + trace + "'", "exit 0"));
+        return trace;
+    }
+
+    private static void assertNativeInstallationRefused(ChildJvm.Outcome outcome) {
+        // The text names the WSL2 route; it is the whole reason, so nothing is called incomplete.
+        assertEquals("IllegalStateException: " + ManagedScipProviderRuntimeManager.SANDBOXED_EXECUTION_NOT_QUALIFIED,
+                outcome.get("install.failure"), outcome.values().toString());
+        assertTrue(outcome.get("install.failure").contains("minos index <project> --via-wsl"), outcome.get("install.failure"));
+    }
+
+    @Test
+    @EnabledOnOs(OS.WINDOWS)
+    void onWindowsInstallingScipJavaIsRefusedBeforeAnythingIsAcquired() throws Exception {
+        Path trace = coursierLeavingATrace();
+
+        // Offline, so that an installation that went on would fail on its download instead of using the network.
+        ChildJvm.Outcome outcome = child(JAVA, "install", Map.of("MINOS_TOOLS_OFFLINE", "1"));
+
+        assertNativeInstallationRefused(outcome);
+        assertFalse(Files.exists(home.resolve("tools")), "the refusal precedes any write under MINOS_HOME/tools");
+        assertFalse(Files.exists(trace), "the refusal precedes any process");
+    }
+
+    @Test
+    @EnabledOnOs(OS.WINDOWS)
+    void onWindowsInstallingACompleteScipJavaIsRefusedAndChangesNothing() throws Exception {
+        installedScipJavaOnWindows();
+        Path trace = coursierLeavingATrace();
+        Map<String, String> before = filesUnderTools();
+
+        ChildJvm.Outcome refused = child(JAVA, "install", Map.of("MINOS_TOOLS_OFFLINE", "1"));
+
+        assertNativeInstallationRefused(refused);
+        assertEquals(before, filesUnderTools());
+        assertFalse(Files.exists(trace), "the refusal precedes any process");
+        assertEquals("BLOCKED", child(JAVA, "inspect").get("inspect.state"));
+    }
+
+    private Map<String, String> filesUnderTools() throws IOException {
+        Path root = home.resolve("tools");
+        Map<String, String> files = new TreeMap<>();
+        try (Stream<Path> tree = Files.walk(root)) {
+            for (Path file : tree.filter(Files::isRegularFile).toList()) {
+                files.put(root.relativize(file).toString(), Files.readString(file));
+            }
+        }
+        return files;
     }
 
     @Test
