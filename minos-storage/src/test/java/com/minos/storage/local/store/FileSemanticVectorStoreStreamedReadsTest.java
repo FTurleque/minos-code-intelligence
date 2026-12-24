@@ -91,29 +91,29 @@ class FileSemanticVectorStoreStreamedReadsTest {
     @Test
     void aTruncatedIndexIsRefusedByBothReadingsWithoutNamingItsLocation() throws Exception {
         FileSemanticVectorStore store = storeOf(20);
-        Path file = store.root().resolve(PROJECT).resolve("index-v2.bin");
+        Path file = store.root().resolve(PROJECT).resolve("index-v3.bin");
         byte[] bytes = Files.readAllBytes(file);
         Files.write(file, Arrays.copyOf(bytes, bytes.length - 7));
 
         IOException page = assertThrows(IOException.class, () -> store.vectorPage(PROJECT, null, 50));
         IOException checksums = assertThrows(IOException.class, () -> store.checksums(PROJECT));
 
-        assertEquals("truncated semantic index: index-v2.bin", page.getMessage());
-        assertEquals("truncated semantic index: index-v2.bin", checksums.getMessage());
+        assertEquals("truncated semantic index: index-v3.bin", page.getMessage());
+        assertEquals("truncated semantic index: index-v3.bin", checksums.getMessage());
         assertFalse(page.getMessage().contains(temp.toString()));
     }
 
     @Test
     void trailingDataAndAForeignProjectAreRefusedByTheChecksumReading() throws Exception {
         FileSemanticVectorStore store = storeOf(3);
-        Path file = store.root().resolve(PROJECT).resolve("index-v2.bin");
+        Path file = store.root().resolve(PROJECT).resolve("index-v3.bin");
         byte[] bytes = Files.readAllBytes(file);
         byte[] longer = Arrays.copyOf(bytes, bytes.length + 1);
         Files.write(file, longer);
         IOException trailing = assertThrows(IOException.class, () -> store.checksums(PROJECT));
 
         Files.createDirectories(store.root().resolve("project-2"));
-        Files.write(store.root().resolve("project-2").resolve("index-v2.bin"), bytes);
+        Files.write(store.root().resolve("project-2").resolve("index-v3.bin"), bytes);
         IOException foreign = assertThrows(IOException.class, () -> store.vectorPage("project-2", null, 10));
 
         assertEquals("unexpected trailing semantic index data", trailing.getMessage());
@@ -123,7 +123,7 @@ class FileSemanticVectorStoreStreamedReadsTest {
     @Test
     void aWalkResumedAfterAKeyThatIsNotValidUtf8ReadsTheNextEntryWhereItStarts() throws Exception {
         FileSemanticVectorStore store = storeOf(60);
-        Path file = store.root().resolve(PROJECT).resolve("index-v2.bin");
+        Path file = store.root().resolve(PROJECT).resolve("index-v3.bin");
         byte[] bytes = Files.readAllBytes(file);
         byte[] key = {0, 0, 0, 7, 'd', 'o', 'c', '-', '0', '1', '9'};
         int at = indexOf(bytes, key);

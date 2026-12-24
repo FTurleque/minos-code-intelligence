@@ -207,7 +207,7 @@ try {
         throw 'M29-S5 semantic index contains no persisted documents.'
     }
     if ([string] $SemanticStatus.activeSnapshotId -ne $FirstSnapshot) { throw 'M29-S5 semantic index is not aligned with the structured snapshot.' }
-    $VectorFile = Join-Path $DataRoot ("semantic-index\$ProjectId\index-v2.bin")
+    $VectorFile = Join-Path $DataRoot ("semantic-index\$ProjectId\index-v3.bin")
     if (-not (Test-Path -LiteralPath $VectorFile -PathType Leaf) -or (Get-Item -LiteralPath $VectorFile).Length -le 0) {
         throw "M29-S5 persisted float32 vector store is missing: $VectorFile"
     }
@@ -282,7 +282,7 @@ finally {
         hybridState = if ($null -eq $HybridStatus) { $null } else { [string] $HybridStatus.state }
         querySemanticState = if ($null -eq $QuerySemanticStatus) { $null } else { [string] $QuerySemanticStatus.state }
         queryHybridState = if ($null -eq $QueryHybridStatus) { $null } else { [string] $QueryHybridStatus.state }
-        vectorStore = 'semantic-index/<projectId>/index-v2.bin'
+        vectorStore = 'semantic-index/<projectId>/index-v3.bin'
         vectorRepresentation = 'float32 exact scan; HEURISTIC signal'
         scopedFailureRecoveryProof = 'IndexingLifecycleScopedExecutionTest'
     } | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $ReportPath -Encoding utf8

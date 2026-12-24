@@ -58,5 +58,5 @@
 ## 2.5 Préférences (non imposées)
 
 - Utilisation de PostgreSQL/pgvector comme backend de stockage avancé (mesures requises avant promotion — ADR-0025).
-- Recherche sémantique par vecteurs locale (optionnelle, reconstruisible — ADR-0031).
+- Recherche sémantique par vecteurs locale (optionnelle, reconstruisible — BE-0089).
 - Mode Docker pour `minos mcp` (parité non encore acquise — ADR-0037).

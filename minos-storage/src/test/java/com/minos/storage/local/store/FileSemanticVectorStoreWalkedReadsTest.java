@@ -117,7 +117,7 @@ class FileSemanticVectorStoreWalkedReadsTest {
     void anIndexWhoseDocumentsAreNotInStableKeyOrderIsRefusedWithoutNamingItsLocation() throws Exception {
         Path root = temp.resolve("semantic");
         indexOf(root, 3);
-        Path file = root.resolve(PROJECT).resolve("index-v2.bin");
+        Path file = root.resolve(PROJECT).resolve("index-v3.bin");
         byte[] bytes = Files.readAllBytes(file);
         byte[] key = {0, 0, 0, 7, 'd', 'o', 'c', '-', '0', '0', '2'};
         bytes[indexOf(bytes, key) + key.length - 1] = '0';
@@ -136,7 +136,7 @@ class FileSemanticVectorStoreWalkedReadsTest {
     void aTruncatedIndexIsRefusedByThePageAndTheDocumentReadingsWithoutNamingItsLocation() throws Exception {
         Path root = temp.resolve("semantic");
         indexOf(root, 20);
-        Path file = root.resolve(PROJECT).resolve("index-v2.bin");
+        Path file = root.resolve(PROJECT).resolve("index-v3.bin");
         byte[] bytes = Files.readAllBytes(file);
         Files.write(file, Arrays.copyOf(bytes, bytes.length - 7));
         FileSemanticVectorStore store = new FileSemanticVectorStore(root, NARROW);
@@ -144,15 +144,15 @@ class FileSemanticVectorStoreWalkedReadsTest {
         IOException page = assertThrows(IOException.class, () -> store.documentPage(PROJECT, null, 50));
         IOException detail = assertThrows(IOException.class, () -> store.storedDocument(PROJECT, "doc-019"));
 
-        assertEquals("truncated semantic index: index-v2.bin", page.getMessage());
-        assertEquals("truncated semantic index: index-v2.bin", detail.getMessage());
+        assertEquals("truncated semantic index: index-v3.bin", page.getMessage());
+        assertEquals("truncated semantic index: index-v3.bin", detail.getMessage());
     }
 
     @Test
     void aFileWithBytesAfterItsLastDocumentIsRefusedByTheReadingsThatReachItsEnd() throws Exception {
         Path root = temp.resolve("semantic");
         rankedIndexOf(root);
-        Path file = root.resolve(PROJECT).resolve("index-v2.bin");
+        Path file = root.resolve(PROJECT).resolve("index-v3.bin");
         byte[] bytes = Files.readAllBytes(file);
         Files.write(file, Arrays.copyOf(bytes, bytes.length + 1));
         FileSemanticVectorStore narrow = new FileSemanticVectorStore(root, NARROW);
@@ -318,7 +318,7 @@ class FileSemanticVectorStoreWalkedReadsTest {
     void concurrentLoadsOfATruncatedIndexAllFailAndLeaveNothingInTheCache() throws Exception {
         Path root = temp.resolve("semantic");
         indexOf(root, 20);
-        Path file = root.resolve(PROJECT).resolve("index-v2.bin");
+        Path file = root.resolve(PROJECT).resolve("index-v3.bin");
         byte[] bytes = Files.readAllBytes(file);
         Files.write(file, Arrays.copyOf(bytes, bytes.length - 7));
         FileSemanticVectorStore store = new FileSemanticVectorStore(root);
@@ -326,7 +326,7 @@ class FileSemanticVectorStoreWalkedReadsTest {
         AtomicReferenceArray<Object> results = concurrently(2, () -> store.load(PROJECT));
 
         for (int index = 0; index < 2; index++) {
-            assertEquals("truncated semantic index: index-v2.bin", ((IOException) results.get(index)).getMessage());
+            assertEquals("truncated semantic index: index-v3.bin", ((IOException) results.get(index)).getMessage());
         }
         assertEquals(0, store.cacheStats().entries());
     }

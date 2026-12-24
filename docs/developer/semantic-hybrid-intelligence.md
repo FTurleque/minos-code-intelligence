@@ -67,7 +67,7 @@ MINOS_SEMANTIC_DIMENSIONS=<dimensions>
 MINOS_SEMANTIC_ENDPOINT=http://127.0.0.1:11434/api/embed   # optionnel
 ```
 
-`OllamaEmbeddingProvider` accepte uniquement un endpoint loopback (ou, depuis le runtime Docker seulement, le service géré `minos-ollama` ; hors Docker, `embed` le refuse avant toute résolution de nom, ADR 0031), ne suit pas les redirects, borne timeout/réponse et vérifie les dimensions retournées. MINOS ne télécharge aucun modèle. La qualité du modèle est validée séparément par Recall@3/MRR/nDCG@3 ; un endpoint fonctionnel ne suffit pas à qualifier un modèle.
+`OllamaEmbeddingProvider` accepte uniquement un endpoint loopback (ou, depuis le runtime Docker seulement, le service géré `minos-ollama` ; hors Docker, `embed` le refuse avant toute résolution de nom, BE-0089), ne suit pas les redirects, borne timeout/réponse et vérifie les dimensions retournées. MINOS ne télécharge aucun modèle. La qualité du modèle est validée séparément par Recall@3/MRR/nDCG@3 ; un endpoint fonctionnel ne suffit pas à qualifier un modèle.
 
 Un provider inconnu doit échouer explicitement ; il ne peut pas provoquer un fallback silencieux vers un service distant.
 
@@ -87,9 +87,9 @@ builtAtEpochMilli
 documents + vectors
 ```
 
-M20 a introduit `index-v1.bin` avec composantes float64. M23 conserve sa lecture et écrit `index-v2.bin` en float32. Le remplacement reste atomique et le cache mémoire utilise exactement la même quantification float32 que le disque, afin qu'un redémarrage ne change pas le ranking à cause d'une divergence cache/persistance.
+M20 a introduit `index-v1.bin` avec composantes float64. M23 a introduit le float32 (`index-v2.bin`). Le magasin écrit `index-v3.bin`, en float32 avec la version des documents, et lit encore les deux formats précédents. Le remplacement reste atomique et le cache mémoire utilise exactement la même quantification float32 que le disque, afin qu'un redémarrage ne change pas le ranking à cause d'une divergence cache/persistance.
 
-Le store peut être supprimé puis reconstruit depuis le snapshot actif. Un changement de provider, modèle ou dimensions invalide la réutilisation des anciens vecteurs.
+Le store peut être supprimé puis reconstruit depuis le snapshot actif. Un changement de provider, modèle ou dimensions invalide la réutilisation des anciens vecteurs. Un changement de la version des documents (`SemanticDocumentFactory.DOCUMENT_VERSION`, à augmenter quand leur contenu ou leur découpage change) rend l'index `STALE` avec `SEMANTIC_INDEX_DOCUMENTS_STALE` ; la synchronisation garde les vecteurs des documents dont le contenu est identique.
 
 ## Synchronisation incrémentale
 

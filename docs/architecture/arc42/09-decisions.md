@@ -17,7 +17,6 @@
 | [DATA-0019](../adr/DATA-0019-cross-repository-identity-and-git-facts.md) | Résoudre les relations entre dépôts uniquement par identité exacte et séparer les faits Git | acceptée | 2026-07-24 | — |
 | [ARCH-0020](../adr/ARCH-0020-minos-nexus-json-boundary.md) | Intégrer NEXUS par un contrat JSON local versionné | acceptée | 2026-07-24 | — |
 | [ARCH-0027](../adr/ARCH-0027-intellij-external-client-and-versioned-cli-protocol.md) | Traiter le plugin IntelliJ comme un client externe du protocole CLI versionné | acceptée | 2026-07-27 | — |
-| [BE-0031](../adr/BE-0031-local-learned-semantic-retrieval-with-measurement-gated-ann.md) | Garder la recherche sémantique optionnelle, locale et heuristique, et n'ajouter un index approché que sur mesure | acceptée | 2026-07-28 | Remplace BE-0029 |
 | [DATA-0034](../adr/DATA-0034-partial-runtime-observations-with-explicit-static-correlation.md) | Conserver les observations runtime partielles séparées des faits statiques et corrélées à un snapshot exact | acceptée | 2026-07-29 | — |
 | [BE-0039](../adr/BE-0039-reprise-indexation-apres-interruption.md) | Reprendre une indexation interrompue au lieu de tout réindexer | acceptée | 2026-09-26 | — |
 | [ARCH-0042](../adr/ARCH-0042-racine-de-composition.md) | Composer l'application dans `minos-bootstrap` et n'exposer aux surfaces que des cas d'usage | acceptée | 2026-09-27 | Remplace ARCH-0057, ARCH-0087 |
@@ -39,6 +38,7 @@
 | [SEC-0084](../adr/SEC-0084-journal-de-diagnostic-prive-et-opt-in-des-echecs-internes.md) | Tracer un échec interne par une référence et par un journal privé désactivé par défaut | acceptée | 2026-11-15 | — |
 | [DATA-0085](../adr/DATA-0085-port-de-connaissance-et-persistance-des-snapshots-vues-comptees.md) | Garder lisible tout snapshot publié, derrière le port de connaissance, et borner sa taille et sa mémoire | acceptée | 2026-12-22 | Remplace DATA-0081 |
 | [GEN-0088](../adr/GEN-0088-tenir-le-registre-d-adr-selon-trois-gabarits.md) | Tenir le registre d'ADR au format Archgate, selon trois gabarits | acceptée | 2026-12-22 | Remplace GEN-0073 |
+| [BE-0089](../adr/BE-0089-recherche-semantique-optionnelle-locale-et-heuristique.md) | Garder la recherche sémantique optionnelle, locale et heuristique, et n'ajouter un index approché que sur mesure | acceptée | 2026-12-24 | Remplace BE-0031 |
 
 ## ADR archivés
 

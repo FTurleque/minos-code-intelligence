@@ -46,7 +46,7 @@ class HostedAuditChainTamperingTest {
         List<HostedAuditEvent> events = threeEvents().auditEvents();
 
         List<HostedAuditEvent> chainEvents = List.of(events.get(0), events.get(2));
-        IllegalArgumentException failure = assertThrows(IllegalArgumentException.class,
+        HostedAuditChainException failure = assertThrows(HostedAuditChainException.class,
                 () -> stateWith(chainEvents, 3, HostedAuditEvent.GENESIS_HASH));
         assertEquals("broken audit hash chain", failure.getMessage());
     }
@@ -67,7 +67,7 @@ class HostedAuditChainTamperingTest {
         List<HostedAuditEvent> events = threeEvents().auditEvents();
 
         List<HostedAuditEvent> chainEvents = List.of(events.get(0), events.get(2), events.get(1));
-        IllegalArgumentException failure = assertThrows(IllegalArgumentException.class,
+        HostedAuditChainException failure = assertThrows(HostedAuditChainException.class,
                 () -> stateWith(chainEvents, 2, HostedAuditEvent.GENESIS_HASH));
         assertEquals("broken audit hash chain", failure.getMessage());
     }
@@ -79,7 +79,7 @@ class HostedAuditChainTamperingTest {
         HostedAuditEvent backwards = signed(withLink(events.get(1), 1, TENANT, first.hash()));
 
         List<HostedAuditEvent> chainEvents = List.of(first, backwards);
-        IllegalArgumentException failure = assertThrows(IllegalArgumentException.class,
+        HostedAuditChainException failure = assertThrows(HostedAuditChainException.class,
                 () -> stateWith(chainEvents, 1, HostedAuditEvent.GENESIS_HASH));
         assertEquals("audit sequence is not strictly increasing", failure.getMessage());
     }
@@ -90,7 +90,7 @@ class HostedAuditChainTamperingTest {
         HostedAuditEvent foreign = signed(withLink(events.get(0), 1, OTHER_TENANT, HostedAuditEvent.GENESIS_HASH));
 
         List<HostedAuditEvent> chainEvents = List.of(foreign);
-        IllegalArgumentException failure = assertThrows(IllegalArgumentException.class,
+        HostedAuditChainException failure = assertThrows(HostedAuditChainException.class,
                 () -> stateWith(chainEvents, 1, HostedAuditEvent.GENESIS_HASH));
         assertEquals("cross-tenant audit event", failure.getMessage());
     }
@@ -101,7 +101,7 @@ class HostedAuditChainTamperingTest {
                 emptyTenant(), "owner", "WORKSPACE_CREATE", "WORKSPACE", "new", "req-9", "primary");
 
         List<HostedAuditEvent> chainEvents = List.of(unchained);
-        IllegalArgumentException failure = assertThrows(IllegalArgumentException.class,
+        HostedAuditChainException failure = assertThrows(HostedAuditChainException.class,
                 () -> stateWith(chainEvents, 0, HostedAuditEvent.GENESIS_HASH));
         assertEquals("unchained audit event cannot be part of the audit chain", failure.getMessage());
     }
@@ -110,7 +110,7 @@ class HostedAuditChainTamperingTest {
     void aSequenceAnchorThatDoesNotMatchTheLastEventIsRefused() {
         List<HostedAuditEvent> events = threeEvents().auditEvents();
 
-        IllegalArgumentException failure = assertThrows(IllegalArgumentException.class,
+        HostedAuditChainException failure = assertThrows(HostedAuditChainException.class,
                 () -> stateWith(events, 4, HostedAuditEvent.GENESIS_HASH));
         assertEquals("auditSequence does not match last event", failure.getMessage());
     }
@@ -119,10 +119,22 @@ class HostedAuditChainTamperingTest {
     void anEmptyInitialChainRequiresTheGenesisAnchor() {
         String notGenesis = "1".repeat(64);
 
-        IllegalArgumentException failure = assertThrows(IllegalArgumentException.class,
+        HostedAuditChainException failure = assertThrows(HostedAuditChainException.class,
                 () -> stateWith(List.of(), 0, notGenesis));
         assertEquals("empty initial audit chain requires genesis anchor", failure.getMessage());
         assertDoesNotThrow(() -> chain.verify(stateWith(List.of(), 0, HostedAuditEvent.GENESIS_HASH)));
+    }
+
+    @Test
+    void aNegativeSequenceOrAMalformedAnchorIsRefusedAsAnAlteredChain() {
+        List<HostedAuditEvent> none = List.of();
+
+        HostedAuditChainException sequence = assertThrows(HostedAuditChainException.class,
+                () -> stateWith(none, -1, HostedAuditEvent.GENESIS_HASH));
+        assertEquals("auditSequence must not be negative", sequence.getMessage());
+        HostedAuditChainException anchor = assertThrows(HostedAuditChainException.class,
+                () -> stateWith(none, 0, "not-a-hash"));
+        assertEquals("auditAnchorHash must be lowercase SHA-256", anchor.getMessage());
     }
 
     @Test

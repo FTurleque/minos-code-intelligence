@@ -20,7 +20,7 @@ D'autres décisions bornent aussi le choix :
 - [ARCH-0068](ARCH-0068-modules-dependances-et-propriete-des-packages.md) : une surface ne dépend d'aucun adaptateur, et un module ne se crée pas pour reproduire un package.
 - [ARCH-0069](ARCH-0069-backends-mcp-natif-et-docker.md) : avec le backend Docker, `MinosApplication` n'est pas ouverte côté hôte.
 - [SEC-0071](SEC-0071-plan-de-controle-d-equipe-embarque.md) : pas de serveur HTTP propre au plan de contrôle, et aucun secret en argument.
-- [BE-0031](BE-0031-local-learned-semantic-retrieval-with-measurement-gated-ann.md) : aucune construction d'index n'est déclenchée en silence.
+- [BE-0089](BE-0089-recherche-semantique-optionnelle-locale-et-heuristique.md) : aucune construction d'index n'est déclenchée en silence.
 
 ### Critères de décision
 
@@ -138,4 +138,4 @@ La surface se retire en supprimant le module `minos-explorer`, sa commande et so
 - Étude : [explorateur vectoriel](../../project/research/explorateur-vectoriel-2026-11/README.md).
 - Guides : [utilisateur](../../user/semantic-explorer.md), avec la matrice de support, et [développeur](../../developer/semantic-explorer.md) ; vue : [`exploration-semantique.md`](../diagrams/capacites/exploration-semantique.md).
 - Mise en œuvre : [fiche ARCH-0082](../../project/history/adr/mise-en-oeuvre/ARCH-0082.md).
-- Décision liée : [BE-0031](BE-0031-local-learned-semantic-retrieval-with-measurement-gated-ann.md) (recherche sémantique apprise).
+- Décision liée : [BE-0089](BE-0089-recherche-semantique-optionnelle-locale-et-heuristique.md) (recherche sémantique apprise).

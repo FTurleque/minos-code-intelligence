@@ -59,6 +59,7 @@ Un ADR archivé garde le texte de son époque : seuls ses liens et son bandeau d
 | [BE-0015](BE-0015-conservative-impact-analysis.md) | Traiter l’analyse d’impact comme une estimation potentielle du graphe observé | remplacé par DATA-0010 (point 4) |
 | [BE-0026](BE-0026-discovery-provider-spi-and-explicit-capability-profiles.md) | Brancher la découverte et les providers par SPI, avec un niveau explicite pour chaque capacité | remplacé par ARCH-0064 (points 3, 4, 9, 14 et 15) |
 | [BE-0029](BE-0029-optional-rebuildable-semantic-layer-and-hybrid-ranking.md) | Garder la couche sémantique optionnelle, reconstruisible et distincte des faits structurés | remplacé par BE-0031 (points 3, 5 et 10 à 18) |
+| [BE-0031](BE-0031-local-learned-semantic-retrieval-with-measurement-gated-ann.md) | Garder la recherche sémantique optionnelle, locale et heuristique, et n'ajouter un index approché que sur mesure | remplacé par BE-0089 |
 | [BE-0030](BE-0030-java-ast-reference-provider-with-explicit-capability-limits.md) | Livrer un provider Java de référence fondé sur l'AST du JDK, aux limites de capacité explicites | remplacé par ARCH-0072 (§ 5) |
 | [DATA-0009](DATA-0009-normalized-symbol-identity.md) | Modéliser les identités de symboles sans inventer de canonicité | remplacé par DATA-0010 (point 1) |
 | [DATA-0012](DATA-0012-explainable-related-tests.md) | Conserver les tests liés comme dérivations explicables | remplacé par DATA-0010 (point 3) |

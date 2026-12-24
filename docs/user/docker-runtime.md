@@ -301,8 +301,8 @@ Un conteneur lancé hors des fichiers compose fournis doit exporter `MINOS_RUNTI
 Le store existant est conservé :
 
 ```text
-/var/lib/minos/semantic-index/<projectId>/index-v2.bin
-format v2
+/var/lib/minos/semantic-index/<projectId>/index-v3.bin
+format v3
 float32
 exact scan
 ```

@@ -5,6 +5,7 @@ import com.minos.io.BoundedInputStream;
 import com.minos.io.ConfinedFileOpener;
 import com.minos.io.PrivateLocalStorage;
 import com.minos.io.DurableAtomicFile;
+import com.minos.hosted.HostedAuditChainException;
 import com.minos.hosted.HostedAuditEvent;
 import com.minos.hosted.HostedControlPlaneStore;
 import com.minos.hosted.HostedPrincipal;
@@ -186,6 +187,8 @@ public final class FileHostedControlPlaneStore implements HostedControlPlaneStor
             } finally {
                 java.util.Arrays.fill(plaintext, (byte) 0);
             }
+        } catch (HostedAuditChainException exception) {
+            throw new IOException("altered hosted audit chain", exception);
         } catch (IllegalArgumentException exception) {
             throw new IOException("invalid hosted tenant payload", exception);
         }

@@ -31,7 +31,7 @@ class FileSymbolSnapshotStoreSymlinkTest {
 
         IOException failure = assertThrows(IOException.class, () -> store.loadActive(projectId));
 
-        assertTrue(failure.getMessage().contains("active snapshot pointer must be a regular file"));
+        assertTrue(failure.getMessage().contains("active snapshot pointer must be a regular file (active.pointer)"));
     }
 
     @Test

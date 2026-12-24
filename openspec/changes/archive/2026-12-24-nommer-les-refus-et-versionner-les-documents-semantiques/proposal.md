@@ -45,7 +45,7 @@ Les exigences de `persistance-snapshots` et de `controle-tenant-heberge` ne chan
 
 - **Modules du reactor** : `minos-domain`, `minos-engine`, `minos-storage`, `minos-application`
 - **Surfaces publiques** (CLI, API Java, MCP, IntelliJ, NEXUS) : additif, une limitation `SEMANTIC_INDEX_DOCUMENTS_STALE` dans l'état de l'index
-- **ADR** : aucun ; formats persistés étendus selon les règles en place
+- **ADR** : BE-0089, accepté le 2026-12-24, remplace BE-0031 pour le format de l'index en fichiers (point 6)
 - **Gates à rejouer** : `check-semantic-retrieval-consistency.py` (chaînes `FORMAT_VERSION = 2` et `index-v2.bin` à mettre à jour), `check-private-io.py`, `check-module-boundaries.py`, scopes JaCoCo de `minos-storage` et `minos-application`
 - **Plateformes** : Windows et Linux, sans comportement propre à l'une
 - **Documentation durable et diagrammes** : dossiers `persistance-snapshots`, `controle-tenant-heberge`, `recherche-semantique`

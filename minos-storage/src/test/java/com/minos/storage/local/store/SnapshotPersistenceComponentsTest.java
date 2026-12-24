@@ -45,7 +45,7 @@ class SnapshotPersistenceComponentsTest {
                 java.io.IOException.class,
                 () -> active.read(projectId)
         );
-        assertEquals("unsupported active snapshot pointer version: 99", unsupported.getMessage());
+        assertEquals("unsupported active snapshot pointer version: 99 (active.pointer)", unsupported.getMessage());
     }
 
     @Test

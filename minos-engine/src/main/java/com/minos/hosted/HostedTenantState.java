@@ -53,31 +53,31 @@ public record HostedTenantState(
             if (!tenantId.equals(workspace.tenantId())) throw new IllegalArgumentException("cross-tenant workspace");
             if (!workspaceIds.add(workspace.workspaceId())) throw new IllegalArgumentException("duplicate workspace identity");
         }
-        if (auditSequence < 0) throw new IllegalArgumentException("auditSequence must not be negative");
+        if (auditSequence < 0) throw new HostedAuditChainException("auditSequence must not be negative");
         auditAnchorHash = requireHash(auditAnchorHash);
         String previous = auditAnchorHash;
         long sequence = 0;
         for (HostedAuditEvent event : auditEvents) {
             if (event.chaining() != HostedAuditEvent.Chaining.CHAINED) {
-                throw new IllegalArgumentException("unchained audit event cannot be part of the audit chain");
+                throw new HostedAuditChainException("unchained audit event cannot be part of the audit chain");
             }
-            if (!tenantId.equals(event.tenantId())) throw new IllegalArgumentException("cross-tenant audit event");
-            if (!previous.equals(event.previousHash())) throw new IllegalArgumentException("broken audit hash chain");
-            if (event.sequence() <= sequence) throw new IllegalArgumentException("audit sequence is not strictly increasing");
+            if (!tenantId.equals(event.tenantId())) throw new HostedAuditChainException("cross-tenant audit event");
+            if (!previous.equals(event.previousHash())) throw new HostedAuditChainException("broken audit hash chain");
+            if (event.sequence() <= sequence) throw new HostedAuditChainException("audit sequence is not strictly increasing");
             previous = event.hash();
             sequence = event.sequence();
         }
         if (!auditEvents.isEmpty() && auditEvents.getLast().sequence() != auditSequence) {
-            throw new IllegalArgumentException("auditSequence does not match last event");
+            throw new HostedAuditChainException("auditSequence does not match last event");
         }
         if (auditEvents.isEmpty() && auditSequence == 0 && !HostedAuditEvent.GENESIS_HASH.equals(auditAnchorHash)) {
-            throw new IllegalArgumentException("empty initial audit chain requires genesis anchor");
+            throw new HostedAuditChainException("empty initial audit chain requires genesis anchor");
         }
     }
 
     private static String requireHash(String value) {
         String normalized = Objects.requireNonNull(value, "auditAnchorHash").trim();
-        if (!normalized.matches("[0-9a-f]{64}")) throw new IllegalArgumentException("auditAnchorHash must be lowercase SHA-256");
+        if (!normalized.matches("[0-9a-f]{64}")) throw new HostedAuditChainException("auditAnchorHash must be lowercase SHA-256");
         return normalized;
     }
 }

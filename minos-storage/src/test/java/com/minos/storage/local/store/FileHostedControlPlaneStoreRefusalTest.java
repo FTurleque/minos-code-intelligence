@@ -1,5 +1,6 @@
 package com.minos.storage.local.store;
 
+import com.minos.hosted.HostedAuditChainException;
 import com.minos.hosted.HostedAuditEvent;
 import com.minos.hosted.HostedPrincipal;
 import com.minos.hosted.HostedProjectBinding;
@@ -14,6 +15,8 @@ import org.junit.jupiter.api.condition.EnabledOnOs;
 import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.io.ByteArrayOutputStream;
+import java.io.DataOutputStream;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
@@ -28,6 +31,7 @@ import java.util.OptionalLong;
 import java.util.UUID;
 import java.util.stream.Stream;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
@@ -386,6 +390,51 @@ class FileHostedControlPlaneStoreRefusalTest {
         assertInstanceOf(IllegalArgumentException.class, failure.getCause());
     }
 
+    // ---- stored audit chain ----
+
+    @Test
+    void refusesAStoredAuditChainWhoseMiddleEventWasRemoved(@TempDir Path root) throws Exception {
+        Fixture fixture = Fixture.withThreeAuditEvents(root);
+        List<HostedAuditEvent> events = threeLinkedEvents(fixture.tenant);
+
+        fixture.resealWithEvents(List.of(events.get(0), events.get(2)));
+        byte[] altered = Files.readAllBytes(tenantFile(root, fixture.tenant));
+
+        assertAlteredChainRefused(fixture);
+        assertArrayEquals(altered, Files.readAllBytes(tenantFile(root, fixture.tenant)),
+                "a refused chain is never repaired");
+    }
+
+    @Test
+    void refusesAStoredAuditChainWhoseEventsWerePermuted(@TempDir Path root) throws Exception {
+        Fixture fixture = Fixture.withThreeAuditEvents(root);
+        List<HostedAuditEvent> events = threeLinkedEvents(fixture.tenant);
+
+        fixture.resealWithEvents(List.of(events.get(0), events.get(2), events.get(1)));
+
+        assertAlteredChainRefused(fixture);
+    }
+
+    @Test
+    void refusesAStoredAuditChainWhoseSequenceAnchorIsNotTheLastEvent(@TempDir Path root) throws Exception {
+        Fixture fixture = Fixture.withThreeAuditEvents(root);
+        List<HostedAuditEvent> events = threeLinkedEvents(fixture.tenant);
+
+        fixture.resealWithEvents(events.subList(0, 2));
+
+        assertAlteredChainRefused(fixture);
+    }
+
+    @Test
+    void theForgedPlaintextOfAnIntactChainIsAccepted(@TempDir Path root) throws Exception {
+        Fixture fixture = Fixture.withThreeAuditEvents(root);
+        List<HostedAuditEvent> events = threeLinkedEvents(fixture.tenant);
+
+        fixture.resealWithEvents(events);
+
+        assertEquals(events, fixture.store.find(fixture.tenant).orElseThrow().auditEvents());
+    }
+
     // ---- helpers ----
 
     /** One tenant created through the store, with its original bytes and parsed envelope. */
@@ -405,10 +454,20 @@ class FileHostedControlPlaneStoreRefusalTest {
         }
 
         static Fixture created(Path root) throws IOException {
-            FileHostedControlPlaneStore store = new FileHostedControlPlaneStore(root, KEYS);
+            return created(root, state(UUID.randomUUID(), NAME, 0));
+        }
+
+        static Fixture withThreeAuditEvents(Path root) throws IOException {
             UUID tenant = UUID.randomUUID();
-            store.create(state(tenant, NAME, 0));
-            return new Fixture(root, store, tenant);
+            return created(root, new HostedTenantState(tenant, NAME, KEY_ID, 0, NOW, NOW,
+                    HostedRetentionPolicy.defaults(), List.of(owner()), List.of(), 3,
+                    HostedAuditEvent.GENESIS_HASH, threeLinkedEvents(tenant)));
+        }
+
+        private static Fixture created(Path root, HostedTenantState state) throws IOException {
+            FileHostedControlPlaneStore store = new FileHostedControlPlaneStore(root, KEYS);
+            store.create(state);
+            return new Fixture(root, store, state.tenantId());
         }
 
         byte[] plaintext() throws Exception {
@@ -422,6 +481,61 @@ class FileHostedControlPlaneStoreRefusalTest {
         void reseal(byte[] plaintext) throws Exception {
             overwrite(HostedTenantEnvelope.seal(KEYS, tenant, KEY_ID, plaintext).encode());
         }
+
+        /** Replaces the audit events of the authenticated payload, its last field, and leaves the rest as stored. */
+        void resealWithEvents(List<HostedAuditEvent> events) throws Exception {
+            byte[] plaintext = plaintext();
+            int eventsOffset = plaintext.length - encoded(threeLinkedEvents(tenant)).length;
+            ByteArrayOutputStream forged = new ByteArrayOutputStream();
+            forged.write(plaintext, 0, eventsOffset);
+            forged.write(encoded(events));
+            reseal(forged.toByteArray());
+        }
+    }
+
+    /** Three events whose links are intact; the store checks the structure of the chain, not the HMAC of an event. */
+    private static List<HostedAuditEvent> threeLinkedEvents(UUID tenant) {
+        List<HostedAuditEvent> events = new ArrayList<>();
+        String previous = HostedAuditEvent.GENESIS_HASH;
+        for (int sequence = 1; sequence <= 3; sequence++) {
+            String hash = Integer.toString(sequence).repeat(64);
+            events.add(new HostedAuditEvent(sequence, tenant, NOW, "owner", "AUDIT_FILL", "TENANT",
+                    "fill-" + sequence, HostedAuditEvent.Outcome.ALLOWED, "req-" + sequence, KEY_ID, previous, hash));
+            previous = hash;
+        }
+        return events;
+    }
+
+    /** The number of events and the events, in the layout of the stored payload. */
+    private static byte[] encoded(List<HostedAuditEvent> events) throws IOException {
+        ByteArrayOutputStream buffer = new ByteArrayOutputStream();
+        try (DataOutputStream output = new DataOutputStream(buffer)) {
+            output.writeInt(events.size());
+            for (HostedAuditEvent event : events) {
+                output.writeLong(event.sequence());
+                output.writeLong(event.tenantId().getMostSignificantBits());
+                output.writeLong(event.tenantId().getLeastSignificantBits());
+                output.writeLong(event.occurredAt().getEpochSecond());
+                output.writeInt(event.occurredAt().getNano());
+                for (String text : List.of(event.principalId(), event.action(), event.resourceType(),
+                        event.resourceId(), event.outcome().name(), event.requestId(), event.keyId(),
+                        event.previousHash(), event.hash())) {
+                    byte[] bytes = text.getBytes(StandardCharsets.UTF_8);
+                    output.writeInt(bytes.length);
+                    output.write(bytes);
+                }
+            }
+        }
+        return buffer.toByteArray();
+    }
+
+    /** The refusal names the altered chain, on a read and on the read a save makes, without naming the tenant. */
+    private static void assertAlteredChainRefused(Fixture fixture) {
+        IOException failure = assertFindRefused(fixture.store, fixture.tenant, "altered hosted audit chain");
+        assertInstanceOf(HostedAuditChainException.class, failure.getCause());
+        HostedTenantState next = state(fixture.tenant, NAME, 1);
+        IOException refusedSave = assertThrows(IOException.class, () -> fixture.store.save(next, 0L));
+        assertEquals("altered hosted audit chain", refusedSave.getMessage());
     }
 
     private static IOException assertFindRefused(FileHostedControlPlaneStore store, UUID tenant, String message) {

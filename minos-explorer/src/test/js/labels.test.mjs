@@ -10,7 +10,7 @@ const CONTRACT = {
   indexStates: ["DISABLED", "MISSING", "NO_ACTIVE_SNAPSHOT", "STALE"],
   projectionStates: ["ABSENTE", "ECHOUEE", "PERIMEE"],
   divergences: ["IDENTIQUE", "DIFFERENTE", "SOURCE_INTROUVABLE", "NON_COMPARABLE"],
-  staleCauses: ["SEMANTIC_INDEX_SNAPSHOT_STALE", "SEMANTIC_INDEX_MODEL_STALE"]
+  staleCauses: ["SEMANTIC_INDEX_SNAPSHOT_STALE", "SEMANTIC_INDEX_MODEL_STALE", "SEMANTIC_INDEX_DOCUMENTS_STALE"]
 };
 // States with nothing to explain: the page shows no message for them.
 const SILENT = { indexStates: ["READY"], projectionStates: ["PRETE"] };

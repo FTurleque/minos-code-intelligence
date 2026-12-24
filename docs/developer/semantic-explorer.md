@@ -177,7 +177,7 @@ SHA-256 de tout ce qui précède. Un fichier tronqué, altéré, d'une autre ver
 (`DurableAtomicFile.replace`), sous un bail de fichier par projet (`prepare.lock`) ; le fichier temporaire est
 supprimé dans tous les cas. E/S par les primitives privées uniquement (`check-private-io.py`).
 
-**Lots de vecteurs.** `FileSemanticVectorStore.vectorPage` parcourt `index-v2.bin` sans décoder les contenus et
+**Lots de vecteurs.** `FileSemanticVectorStore.vectorPage` parcourt l'index (`index-v3.bin`, ou un ancien `index-v2.bin`) sans décoder les contenus et
 reprend à l'octet où la page précédente s'est arrêtée, tant que le fichier n'a pas été remplacé ; un index au
 format hérité `index-v1.bin` passe par le chargement complet. `PostgresSemanticReadQueries.vectorPage` lit en une
 requête les métadonnées de l'index, son effectif et une page `stable_key`, `kind`, `embedding`.

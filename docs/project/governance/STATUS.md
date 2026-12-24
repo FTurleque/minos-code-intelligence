@@ -182,6 +182,14 @@ Les trois changements Java du sprint 4 de l'audit du 15 novembre 2026 (AUD-PERF-
 
 Restes manuels : référence complète du banc sur la machine de référence (PostgreSQL et 100 000 documents compris), mesure d'un index construit par la synchronisation. Détail et preuves : [`docs/project/audits/2026-11-15/SUIVI.md`](../audits/2026-11-15/SUIVI.md).
 
+## Refus nommés et version des documents sémantiques (2026-12-24)
+
+Le changement `nommer-les-refus-et-versionner-les-documents-semantiques` est implémenté et archivé. Le schéma PostgreSQL courant est la version 7 et l'index sémantique local s'écrit au format 3 (ADR BE-0089).
+
+- **Refus à l'ouverture** : un pointeur actif illisible nomme `active.pointer`, une étape de migration PostgreSQL en échec nomme sa version, un tenant à la chaîne d'audit altérée est refusé par `altered hosted audit chain`. Aucun message ne porte de chemin, de tenant ni de texte SQL.
+- **Version des documents** : chaque index sémantique enregistre la version du contenu et du découpage de ses documents. Une autre version rend l'index `STALE` avec `SEMANTIC_INDEX_DOCUMENTS_STALE` ; la synchronisation ne recalcule que les vecteurs des contenus modifiés. Un index existant se lit en version 1, la version courante.
+- **Compatibilité** : une version antérieure de MINOS refuse une base au schéma 7 ; déjà démarrée sur cette base, elle échoue à écrire un index sémantique jusqu'à son remplacement. Avec le stockage local, elle ne voit pas `index-v3.bin` et annonce un index manquant, à reconstruire.
+
 ## État produit
 
 - **C0 → M30** : terminés et intégrés.

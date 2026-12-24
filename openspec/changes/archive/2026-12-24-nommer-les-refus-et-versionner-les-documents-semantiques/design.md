@@ -37,7 +37,7 @@ quatrième ajoute une donnée persistée à l'index sémantique, dans les deux b
 | `persistance-snapshots` › Un pointeur actif illisible fait échouer l'ouverture de façon explicite | D1 |
 | `persistance-snapshots` › Une base PostgreSQL peuplée migre jusqu'à la version courante sans perte | D2 |
 | `controle-tenant-heberge` › Une chaîne d'audit stockée altérée est refusée à la lecture | D3 |
-| `recherche-semantique` › Une synchronisation sans changement n'écrit rien | D4, D5, D6 |
+| `recherche-semantique` › Une synchronisation sans changement n'écrit rien | D4, D5, D6, D7 |
 
 ## Objectifs et non-objectifs
 
@@ -74,7 +74,8 @@ Voir la vue d'états de l'index. Aucun état n'est ajouté : une version différ
 ## Persistance et intégrité
 
 - Local : `index-v3.bin` ajoute `documentVersion` à l'en-tête. Les formats 1 et 2 restent lus.
-- PostgreSQL : le schéma 7 ajoute `semantic_index_meta.document_version integer NOT NULL DEFAULT 1`.
+- PostgreSQL : le schéma 7 ajoute `semantic_index_meta.document_version integer NOT NULL`, supérieur ou égal à 1. Une
+  ligne existante prend la version 1 ; la colonne ne garde aucune valeur par défaut (D7).
 
 ## Transactions, concurrence et idempotence
 
@@ -263,7 +264,7 @@ erDiagram
     text snapshot_id
     text model_id
     integer document_count
-    integer document_version "ajoutée, 1 par défaut"
+    integer document_version "ajoutée, 1 pour une ligne existante, sans défaut"
   }
   SEMANTIC_DOCUMENTS {
     uuid project_id PK
@@ -280,6 +281,7 @@ erDiagram
 - **D4.** [Proposition] La version est une constante entière de `SemanticDocumentFactory`, à augmenter quand le contenu ou le découpage des documents change. Alternative écartée : une empreinte du code, instable d'une compilation à l'autre.
 - **D5.** [Proposition] Un test compare les documents d'une fixture à leurs sommes attendues : une modification du contenu sans changement de version échoue.
 - **D6.** [Proposition] Une version différente donne `STALE` avec `SEMANTIC_INDEX_DOCUMENTS_STALE`. Alternative écartée : garder `READY`, qui annoncerait à jour un index qui ne l'est pas.
+- **D7.** [Décision, 2026-12-24] La colonne `document_version` n'a pas de valeur par défaut : un MINOS de schéma 6 encore démarré échoue à écrire un index sémantique jusqu'à son remplacement, et l'index existant reste inchangé. Alternative écartée : `DEFAULT 1`, qui laisse passer cette écriture et garde sur ses documents la version enregistrée par un autre binaire.
 
 ## Qualification des capacités
 
@@ -307,10 +309,10 @@ Dossiers `persistance-snapshots` (E2, E3, vue entité-relation), `controle-tenan
 
 | Exigence | Scénario | Conception | Tâche | Preuve |
 |---|---|---|---|---|
-| `persistance-snapshots` › Un pointeur actif illisible fait échouer l'ouverture de façon explicite | Pointeur vide, Pointeur tronqué | D1 | 1.1, 1.2 | manquante, `ActivePointerCorruptionTest` à compléter |
-| `persistance-snapshots` › Une base PostgreSQL peuplée migre jusqu'à la version courante sans perte | Échec pendant la migration | D2 | 2.1, 2.2 | manquante |
-| `controle-tenant-heberge` › Une chaîne d'audit stockée altérée est refusée à la lecture | Événement retiré au milieu de la chaîne | D3 | 3.1, 3.2 | manquante |
-| `recherche-semantique` › Une synchronisation sans changement n'écrit rien | Version des documents changée, Index écrit avant l'enregistrement de la version | D4, D5, D6 | 4.1 à 4.5 | manquante |
+| `persistance-snapshots` › Un pointeur actif illisible fait échouer l'ouverture de façon explicite | Pointeur vide, Pointeur tronqué | D1 | 1.1, 1.2 | `ActivePointerCorruptionTest` (`anEmptyPointerIsRefused`, `aPointerCutInTheMiddleIsRefused` et les autres refus), `ActiveSnapshotPointerBytesTest` |
+| `persistance-snapshots` › Une base PostgreSQL peuplée migre jusqu'à la version courante sans perte | Échec pendant la migration | D2 | 2.1, 2.2 | `PostgresSchemaUpgradeFromV1Test` (`aFailingStepRollsBackTheWholeMigration`, `aStepRefusedByTheServerNamesItsVersionAndLeavesTheDatabaseUsable`) |
+| `controle-tenant-heberge` › Une chaîne d'audit stockée altérée est refusée à la lecture | Événement retiré au milieu de la chaîne | D3 | 3.1, 3.2 | `FileHostedControlPlaneStoreRefusalTest` (`refusesAStoredAuditChainWhoseMiddleEventWasRemoved`, `refusesAStoredAuditChainWhoseEventsWerePermuted`, `refusesAStoredAuditChainWhoseSequenceAnchorIsNotTheLastEvent`), `HostedAuditChainTamperingTest` |
+| `recherche-semantique` › Une synchronisation sans changement n'écrit rien | Version des documents changée, Index écrit avant l'enregistrement de la version | D4, D5, D6, D7 | 4.1 à 4.5 | `SemanticSynchronizeCostTest` (`anIndexOfAnotherDocumentVersionIsStaleAndOnlyItsChangedDocumentsAreEmbedded`), `FileSemanticVectorStoreTest` (`readsLegacyV1AndMigratesOnNextReplace`, `readsFormatV2AsVersionOneAndMigratesOnNextReplace`), `PostgresSchemaUpgradeFromV4Test` (`aV6DatabaseReadsItsSemanticIndexAsVersionOneAndTheReplayedStepKeepsALaterVersion`, `aWriterOfSchemaV6IsRefusedOnAMigratedDatabaseAndTheExistingIndexIsUnchanged`, `aWriterOfSchemaV6IsRefusedOnANewDatabaseAndTheExistingIndexIsUnchanged`), `SemanticDocumentVersionGuardTest`, `SemanticDocumentVersionTest` |
 
 ## Questions ouvertes
 

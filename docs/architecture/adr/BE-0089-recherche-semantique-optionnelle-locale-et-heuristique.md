@@ -1,5 +1,5 @@
 ---
-id: BE-0031
+id: BE-0089
 title: "Garder la recherche sémantique optionnelle, locale et heuristique, et n'ajouter un index approché que sur mesure"
 domain: backend
 rules: false
@@ -37,9 +37,13 @@ Pour un endpoint `minos-ollama` hors de Docker, décision du propriétaire du 20
 - **Refuser à l'ouverture de l'application** — un lanceur natif ne pourrait plus ouvrir un `MINOS_HOME` configuré pour Docker, même sans recherche sémantique.
 - **Désactiver le provider en silence** — une capacité configurée disparaîtrait sans le dire.
 
+Pour la version des documents dans l'index en fichiers, décision du propriétaire du 2026-12-24 (changement `nommer-les-refus-et-versionner-les-documents-semantiques`, D4 et D6) :
+
+- **Garder le format v2, sans version des documents** — un index construit avec un autre contenu ou un autre découpage des documents resterait annoncé à jour.
+
 ## Decision
 
-**Statut : acceptée (2026-07-28).** Origine : jalon M23, dont la qualification finale, condition de la promotion, a réussi à la même date. Réunit aussi BE-0029 (jalon M20, 2026-07-27).
+**Statut : acceptée (2026-12-24).** Origine : décision du propriétaire, qui reprend BE-0031 (jalon M23, 2026-07-28) et BE-0029 (jalon M20, 2026-07-27) et fixe le format de l'index en fichiers (point 6).
 
 La couche sémantique s'ajoute aux faits structurés sans jamais les remplacer. Son modèle appris est local et choisi par l'opérateur.
 
@@ -55,7 +59,7 @@ La couche sémantique s'ajoute aux faits structurés sans jamais les remplacer. 
 3. **Identité de l'index.** L'opérateur configure explicitement le modèle et les dimensions. Leur absence est une erreur de configuration, jamais une valeur par défaut implicite. Le provider, le modèle et les dimensions font partie de l'identité de l'index sémantique : en changer un seul interdit la réutilisation et force une reconstruction sûre.
 4. **Promotion sur mesure.** La promotion d'un modèle appris ne se déduit pas d'appels HTTP réussis. Un corpus contrôlé et des seuils bloquants de Recall@K, MRR et nDCG s'exécutent sur le modèle réellement configuré sur la machine de qualification. Le contrôle échoue quand le modèle local est indisponible.
 5. **`local-hash`.** `LocalHashEmbeddingProvider` reste disponible comme provider de référence, déterministe et sans réseau, sur activation explicite. Il prouve le contrat, le stockage, l'invalidation et les surfaces, et n'est jamais présenté comme appris ni comme un modèle de langage.
-6. **Format de l'index.** Le magasin de vecteurs en fichiers écrit le **format v2, à composantes float32**, et garde la lecture des index v1 en float64. La synchronisation réussie suivante réécrit l'index en v2. Les snapshots structurés ne sont pas touchés.
+6. **Format de l'index.** Le magasin de vecteurs en fichiers écrit le **format v3 : composantes float32 et version des documents** dans l'en-tête. Cette version identifie le contenu et le découpage des documents indexés. Le magasin garde la lecture des index v1, en float64, et v2, en float32 : tous deux se lisent en version de documents 1. La première synchronisation qui écrit un index le publie en v3, puis supprime l'ancien. Les snapshots structurés ne sont pas touchés.
 7. **Cache de requêtes.** Les embeddings de requête sont gardés seulement dans un cache LRU borné en mémoire, de 256 entrées. Son contenu est jetable et ne fait jamais autorité.
 8. **Recherche exacte.** Le parcours linéaire par cosinus exact reste le backend de référence. MINOS n'ajoute **pas** HNSW, Lucene, une base vectorielle ni un autre backend approché, parce que la mesure a donné `KEEP_CURRENT_M20_BACKEND`. Un changement demande un nouveau goulot mesuré et une décision séparée.
 9. **Contrats publics.** Les contrats de l'API Java, du MCP et d'IntelliJ restent additifs et compatibles. Les réponses de statut et de recherche exposent l'identité du provider et du modèle, et marquent les résultats `HEURISTIC`.
@@ -81,7 +85,7 @@ Périmètre : services sémantiques et hybrides de `minos-application`, provider
 - Faire installer et choisir le modèle par l'opérateur, puis exiger son nom et ses dimensions.
 - Ajouter un modèle en implémentant `EmbeddingProvider`, et rejouer le contrôle de qualité avant de le dire qualifié.
 - Tester l'ouverture de l'application et la recherche hybride sans aucun provider configuré.
-- Écrire en v2 et tester la lecture d'un index v1.
+- Écrire en v3 et tester la lecture d'un index v1 et d'un index v2.
 - Faire échouer chaque `embed` vers `minos-ollama` hors du runtime Docker avant toute résolution de nom, par une erreur qui nomme `minos.semantic.endpoint`.
 - Borner documents, tokens globaux et tokens par document avant de rendre un contexte hybride.
 
@@ -119,7 +123,7 @@ Périmètre : services sémantiques et hybrides de `minos-application`, provider
 
 ### Réversibilité
 
-Retirer la couche consiste à supprimer les index vectoriels et la configuration du provider : la recherche lexicale et par graphe demeure, et aucun fait structuré n'est perdu. Les surfaces publiques sémantiques, elles, sont versionnées et ne se retirent pas sans rupture. Une version de MINOS antérieure au format v2 ne lit pas un index v2 : il se supprime et se reconstruit. Accepter un autre hôte ou un index approché demande une nouvelle décision.
+Retirer la couche consiste à supprimer les index vectoriels et la configuration du provider : la recherche lexicale et par graphe demeure, et aucun fait structuré n'est perdu. Les surfaces publiques sémantiques, elles, sont versionnées et ne se retirent pas sans rupture. Une version de MINOS antérieure au format v3 ne voit pas un index v3 : elle annonce un index manquant, que la synchronisation reconstruit. Accepter un autre hôte ou un index approché demande une nouvelle décision.
 
 ## Compliance and Enforcement
 
@@ -128,7 +132,7 @@ Retirer la couche consiste à supprimer les index vectoriels et la configuration
 - `scripts/quality/check-semantic-retrieval-consistency.py` : contrat sémantique, guide et textes exigés de cet ADR. Il est lancé seulement par `scripts/m23/run-final.ps1` et `scripts/m24/run-final.ps1` ; aucun workflow ne l'exécute.
 - Tests lancés par `./mvnw verify` :
   - `OllamaEmbeddingProviderTest` et `OllamaEmbeddingProviderRuntimeLocationTest` (`minos-application`) : bouclage et `minos-ollama` acceptés, hôtes distants refusés, `minos-ollama` hors de Docker refusé à l'usage avant toute résolution de nom ;
-  - `FileSemanticVectorStoreTest` (`minos-storage`) : écriture v2 en float32, lecture v1 et migration au remplacement suivant ;
+  - `FileSemanticVectorStoreTest` (`minos-storage`) : écriture v3 en float32 avec la version des documents, lecture v1 et v2, migration au remplacement suivant ;
   - `SemanticCodeIntelligenceApiContractTest` (`minos-api`) : capacité sémantique désactivée par défaut, contexte hybride borné.
 
 ### Manual Enforcement
@@ -144,9 +148,9 @@ Retirer la couche consiste à supprimer les index vectoriels et la configuration
 ## References
 
 - Jalons : [`M20_EXECUTION.md`](../../project/roadmap/M20_EXECUTION.md), [`M23_EXECUTION.md`](../../project/roadmap/M23_EXECUTION.md) ; mesure d'échelle : [`semantic-scale-qualification.md`](../../developer/semantic-scale-qualification.md).
-- Changement OpenSpec : `reserver-minos-ollama-au-runtime-docker` (point 2, constat AUD-SEC-07).
+- Changements OpenSpec : `reserver-minos-ollama-au-runtime-docker` (point 2, constat AUD-SEC-07) et `nommer-les-refus-et-versionner-les-documents-semantiques` (point 6).
 - Vues arc42 : [section 4](../arc42/04-strategie-solution.md), [section 8](../arc42/08-concepts-transverses.md), [section 11](../arc42/11-risques-dette.md) ; [recherche sémantique](../diagrams/capacites/recherche-semantique.md).
 - Développeur : [`semantic-retrieval-2.md`](../../developer/semantic-retrieval-2.md), [`semantic-hybrid-intelligence.md`](../../developer/semantic-hybrid-intelligence.md).
 - Mise en œuvre et qualification sur une installation Docker : [fiche BE-0031](../../project/history/adr/mise-en-oeuvre/BE-0031.md).
 - Décisions liées : [ARCH-0017](ARCH-0017-mcp-stdio-read-only.md) (MCP en lecture seule), [ARCH-0020](ARCH-0020-minos-nexus-json-boundary.md) (frontière avec NEXUS).
-- Remplace : [BE-0029](../../project/history/adr/BE-0029-optional-rebuildable-semantic-layer-and-hybrid-ranking.md) (points 3, 5 et 10 à 18).
+- Remplace : [BE-0031](../../project/history/adr/BE-0031-local-learned-semantic-retrieval-with-measurement-gated-ann.md) (tous les points, aux mêmes numéros ; seul le point 6 change de sens), qui a remplacé [BE-0029](../../project/history/adr/BE-0029-optional-rebuildable-semantic-layer-and-hybrid-ranking.md) (points 3, 5 et 10 à 18).

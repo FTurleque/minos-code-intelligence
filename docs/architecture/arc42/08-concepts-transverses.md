@@ -1,7 +1,7 @@
 # Section 8 — Concepts transverses
 
 > Preuves : ADR-0001, ADR-0006, ADR-0064, ADR-0010, ADR-0017,
-> ADR-0023, ADR-0056, ADR-0031, ADR-0035, ADR-0037,
+> ADR-0023, ADR-0056, BE-0089, ADR-0035, ADR-0037,
 > `minos-domain/src/main/java/com/minos/domain/Evidence.java`,
 > `minos-storage/src/main/java/com/minos/storage/codec/SnapshotIntegrityService.java`,
 > `minos-application/src/main/java/com/minos/application/semantic/EmbeddingProvider.java`.
@@ -34,7 +34,7 @@
 - **Snapshots** : sérialisés en binaire (codec v2), promus atomiquement, intégrité vérifiée par `SnapshotIntegrityService`.
 - **Relations** : portent obligatoirement `Evidence`, `ResolutionStatus`, `RelationshipDirection`, `RelationshipKind` (ADR-0010).
 - **Observations runtime** : conservées séparées des facts statiques, corrélées au snapshot exact de référence (ADR-0034).
-- **Vecteurs sémantiques** : stockés avec provider/modèle/dimensions, alignés sur le snapshot actif (ADR-0031).
+- **Vecteurs sémantiques** : stockés avec provider/modèle/dimensions et version des documents, alignés sur le snapshot actif (BE-0089).
 
 ---
 
@@ -114,7 +114,7 @@
 - La `SnapshotReadView` du snapshot actif est construite au premier besoin, mise en cache par le store et partagée en lecture seule : les cas d'usage n'y voient que les lectures de `CodeKnowledgeReader`, jamais l'index mémoire ni ses écritures (ADR-0056). L'ancienne `SnapshotQueryView`, dépréciée, partage la même vue et le même index.
 - Les index en mémoire (symboles, relations) sont reconstruits depuis les facts persistés.
 - **Baseline M15** (repeated query, in-memory) : first = 22,6 ms, p50 = 3,88 ms, p95 = 5,34 ms.
-- La recherche sémantique linéaire est volontaire ; une structure ANN n'est introduite que sous mesures (ADR-0031).
+- La recherche sémantique linéaire est volontaire ; une structure ANN n'est introduite que sous mesures (BE-0089).
 - L'indexation des providers est un processus externe non bloquant pour la requête.
 
 ---
