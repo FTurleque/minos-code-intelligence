@@ -2,12 +2,15 @@ package com.minos.adapter.scip.runtime.install;
 
 import com.minos.adapter.scip.runtime.plan.ScipJavaProjectJdk;
 import com.minos.adapter.scip.runtime.plan.ScipJavaMavenOfflineFixtures;
+import com.minos.io.Sha256;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledOnOs;
 import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -15,6 +18,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.stream.Stream;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -285,6 +290,50 @@ class ManagedScipProviderRuntimeManagerToolchainTest {
         // Native indexing is refused before any provider is launched, and the refusal names the route.
         assertTrue(outcome.get("executor.failure").contains("provider runtime is not ready"), outcome.get("executor.failure"));
         assertTrue(outcome.get("executor.failure").contains("--via-wsl"), outcome.get("executor.failure"));
+    }
+
+    /** Maven is only ever seeded: its shipped archive is verified and extracted, with every download forbidden. */
+    @Test
+    void theMavenShippedWithTheDistributionIsSeededWithoutTheNetwork() throws Exception {
+        EmbeddedToolsCatalog.Artifact maven = EmbeddedToolsCatalog.load().artifact("maven", EmbeddedToolsCatalog.PLATFORM_ANY);
+        Path payload = scratch.resolve("payload");
+        Path archive = payload.resolve(maven.payload());
+        Files.createDirectories(archive.getParent());
+        try (ZipOutputStream zip = new ZipOutputStream(Files.newOutputStream(archive))) {
+            for (String launcher : List.of("mvn", "mvn.cmd")) {
+                zip.putNextEntry(new ZipEntry("apache-maven-" + maven.version() + "/bin/" + launcher));
+                zip.write("launcher".getBytes(StandardCharsets.UTF_8));
+                zip.closeEntry();
+            }
+        }
+        String sha256 = Sha256.hex(Files.readAllBytes(archive));
+        Files.writeString(payload.resolve(EmbeddedToolsPayload.MANIFEST_FILE), "{\"formatVersion\":1,"
+                + "\"platform\":\"windows-x64\",\"files\":[{\"id\":\"maven\",\"kind\":\"artifact\",\"version\":\""
+                + maven.version() + "\",\"path\":\"" + maven.payload() + "\",\"sha256\":\"" + sha256
+                + "\",\"sizeBytes\":" + Files.size(archive) + "}]}");
+
+        ChildJvm.Outcome outcome = ChildJvm.runWithResources(catalogPinningMaven(maven, sha256, Files.size(archive)), tools, scratch,
+                Map.of("MINOS_TOOLS_OFFLINE", "1", "MINOS_EMBEDDED_TOOLS_DIR", payload.toString(),
+                        "JAVA_TOOL_OPTIONS", "-Dminos.tools.platform=" + EmbeddedToolsCatalog.PLATFORM_WINDOWS_X64),
+                "provider", JAVA, home.toString(), "inspect");
+
+        assertEquals("NOT_INSTALLED", outcome.get("inspect.state"), outcome.values() + outcome.stderr());
+        assertTrue(outcome.get("inspect.diagnostics").contains("tools origin: maven=embedded"), outcome.get("inspect.diagnostics"));
+        assertEquals("launcher", Files.readString(manager().mavenExecutable()));
+    }
+
+    /** The packaged catalogue with the pinned digest and size of {@code maven} replaced by those of the test archive. */
+    private Path catalogPinningMaven(EmbeddedToolsCatalog.Artifact maven, String sha256, long size) throws IOException {
+        String packaged;
+        try (InputStream input = EmbeddedToolsCatalog.class.getResourceAsStream(EmbeddedToolsCatalog.RESOURCE)) {
+            packaged = new String(input.readAllBytes(), StandardCharsets.UTF_8);
+        }
+        Path overlay = scratch.resolve("overlay");
+        Path catalog = overlay.resolve(EmbeddedToolsCatalog.RESOURCE.substring(1));
+        Files.createDirectories(catalog.getParent());
+        Files.writeString(catalog, packaged.replace(maven.sha256(), sha256)
+                .replace("\"sizeBytes\": " + maven.sizeBytes(), "\"sizeBytes\": " + size));
+        return overlay;
     }
 
     /** A Coursier on the PATH that leaves a file behind when it is launched. */
