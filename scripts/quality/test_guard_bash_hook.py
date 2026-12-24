@@ -247,6 +247,24 @@ WRAPPER_OPTIONS_ACCEPTED = (
     "time -o out make test", "env -S 'ls -l' git push origin main",
 )
 
+# Pushes that rewrite the remote branch without `--force`: a `+` before a refspec forces it.
+FORCED_REFSPECS = (
+    "git push origin +fix/theme", "git push origin '+fix/theme'", 'git push origin "+fix/theme"',
+    "git push origin +refs/heads/fix/theme", "git push origin +HEAD", "git push -u origin +fix/theme",
+    "git push origin $'+fix/local:fix/theme'", "git push origin +fix/local:fix/theme",
+    "git push origin '+HEAD:refs/heads/fix/theme'", "git push origin +:fix/theme",
+    "git push origin fix/autre +fix/theme", "git push origin -- +fix/theme", "git push -o ci.skip origin +fix/theme",
+    "git push --force-with-lease origin +fix/theme", "git push origin +fix/theme --dry-run",
+    "git push origin '+refs/heads/fix/*:refs/heads/fix/*'", "git push origin +main", "git push origin +v1.3.0",
+    "git -C . push origin +fix/theme", "git status; git push origin +fix/theme",
+)
+# A `+` that forces nothing: inside a name, in the value of an option, in another command.
+UNFORCED_REFSPECS = (
+    "git push origin fix/theme", "git push origin fix/local:fix/theme", "git push origin HEAD:refs/heads/fix/theme",
+    "git push origin fix/a+b", "git push origin fix/local:fix/a+b", "git push -o +x origin fix/theme",
+    "git push --push-option +x origin fix/theme", "git fetch origin +fix/theme:fix/theme",
+)
+
 
 # The tests of both shells that carry the cases of the requirements on program spelling, wrappers, destinations,
 # variables and configuration: replayed with CRLF line endings.
@@ -263,6 +281,7 @@ NEW_CASE_TESTS = (
     "test_a_configuration_write_that_redirects_git_asks_for_confirmation",
     "test_a_configuration_passed_by_the_environment_asks_for_confirmation",
     "test_a_configuration_that_turns_commit_signing_off_is_refused",
+    "test_a_refspec_that_forces_the_push_is_refused_as_a_forced_push",
 )
 
 
@@ -331,6 +350,10 @@ class GuardCase(unittest.TestCase):
 
     def decision(self, command: str, cwd: Path | None) -> str:
         """`deny`, `ask`, ou `passe` quand le garde ne dit rien."""
+        return self.judgement(command, cwd)[0]
+
+    def judgement(self, command: str, cwd: Path | None) -> tuple[str, str]:
+        """La décision (`passe` quand le garde ne dit rien) et son message."""
         if self.crlf:
             command = "# envoi\r\n" + command.replace("; ", "\r\n") + "\r\n"
         event = {"tool_name": self.tool, "tool_input": {"command": command}}
@@ -341,8 +364,9 @@ class GuardCase(unittest.TestCase):
             env=environment(CLAUDE_PROJECT_DIR=str(self.layout.root)), cwd=self.layout.root, check=False)
         self.assertEqual(0, done.returncode, done.stderr)
         if not done.stdout.strip():
-            return "passe"
-        return json.loads(done.stdout)["hookSpecificOutput"]["permissionDecision"]
+            return "passe", ""
+        output = json.loads(done.stdout)["hookSpecificOutput"]
+        return output["permissionDecision"], output["permissionDecisionReason"]
 
     def refused(self, command: str, cwd: Path | None) -> None:
         with self.subTest(command=command):
@@ -400,6 +424,16 @@ class OptionCases:
         for command in SIGNING_UNREADABLE:
             self.asked(command, tree)
         for command in SIGNING_KEPT:
+            self.accepted(command, tree)
+
+    def test_a_refspec_that_forces_the_push_is_refused_as_a_forced_push(self) -> None:
+        tree = self.layout.tree
+        forced = self.judgement("git push --force origin fix/theme", tree)
+        self.assertEqual("deny", forced[0])
+        for command in FORCED_REFSPECS:
+            with self.subTest(command=command):
+                self.assertEqual(forced, self.judgement(command, tree))
+        for command in UNFORCED_REFSPECS:
             self.accepted(command, tree)
 
 
