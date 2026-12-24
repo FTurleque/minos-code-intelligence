@@ -26,6 +26,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -697,7 +698,7 @@ CONTAINER_POSTGRESQL = DENIED_HOST + "$script:ContainerText = \"minos.storage.ba
 
 def run_storage_functions(executable: str, directory: Path, prelude: str) -> dict:
     call = f"$DataRoot = '{directory / 'data'}'; {BOOTSTRAP_STUB}{prelude}{STORAGE_CALL}"
-    return run_named_functions(executable, directory, STORAGE_FUNCTIONS, call)
+    return run_named_functions(executable, directory, ("Test-HostReadDenied", *STORAGE_FUNCTIONS), call)
 
 
 def bootstrap_calls(result: dict) -> list[str]:
@@ -757,6 +758,106 @@ class PostgresqlStorageDetectionTests(PowerShellCase):
 
     def test_a_failed_container_read_stops_the_migration(self):
         self.each_runtime(self.assert_failed_container_read_throws)
+
+
+SINGLE_ROOT_MAPPING = "formatVersion=1\nhostRoot=N\\:/workspace-dev\ncontainerRoot=/workspace/projects\n"
+SINGLE_ROOT_TABLE = '{"formatVersion":1,"containerRoot":"/workspace/projects","mounts":[]}'
+MIGRATION_FUNCTIONS = ("Test-HostReadDenied", *STORAGE_FUNCTIONS, "Get-PostgresqlMigrationRefusal",
+                       "Assert-ProjectMountMigrationSupported", "Invoke-ProjectMountMigration")
+LOCK_ENTRIES = tuple(f"com/minos/adapter/scip/runtime/scip-{name}-package-lock.json" for name in ("typescript", "python"))
+
+
+def tree_content(*roots: Path) -> dict[str, bytes | None]:
+    """Every file (its bytes) and directory (None) below the roots."""
+    return {str(path): path.read_bytes() if path.is_file() else None for root in roots for path in root.rglob("*")}
+
+
+class PostgresqlMigrationRefusalTests(PowerShellCase):
+    """Install run directly on a single-root runtime stored in PostgreSQL: refused before any modification."""
+
+    INSTALLED_COMPOSE = "services: {}  # installed by the previous release\n"
+
+    def install(self, executable: str, settings: str, mapping: str, table: str,
+                compose_name: str = "compose-mcp.prod.yaml") -> dict:
+        """Runs the whole script with a recording docker; reports what the runtime and the data root became."""
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            runtime = directory / "install" / "runtime"
+            data_root = directory / "data"
+            for folder in (runtime, data_root / "config", data_root / "runtime"):
+                folder.mkdir(parents=True)
+            (runtime / compose_name).write_text(self.INSTALLED_COMPOSE, encoding="ascii")
+            (runtime / ".env").write_text(BASE_ENVIRONMENT, encoding="ascii")
+            (runtime / "installation.json").write_text('{"formatVersion":5}', encoding="ascii")
+            (data_root / "config" / "minos.properties").write_text(settings, encoding="ascii")
+            (data_root / "runtime" / "project-paths.properties").write_text(mapping, encoding="ascii")
+            jar = directory / "minos.jar"
+            with zipfile.ZipFile(jar, "w") as archive:
+                for entry in LOCK_ENTRIES:
+                    archive.writestr(entry, "{}")
+            (directory / "inspect.json").write_text('[{"Config": {"Labels": {}}}]', encoding="ascii")
+            (directory / "table.json").write_text(table, encoding="ascii")
+            log = directory / "docker-calls.log"
+            fake = fake_docker(directory / "bin")
+            environment = dict(os.environ, FAKE_DOCKER_LOG=str(log), PATH=str(fake.parent) + os.pathsep + os.environ.get("PATH", ""),
+                               FAKE_DOCKER_INSPECT=str(directory / "inspect.json"),
+                               FAKE_DOCKER_TABLE=str(directory / "table.json"))
+            environment.pop("MINOS_QUERY_IMAGE", None)
+            before = tree_content(directory / "install", data_root)
+            completed = subprocess.run(
+                [executable, "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(LIFECYCLE), "-Action", "Install",
+                 "-Jar", str(jar), "-Version", "1.3.0", "-Commit", "test",
+                 "-InstallRoot", str(directory / "install"), "-DataRoot", str(data_root)],
+                capture_output=True, timeout=180, check=False, env=environment, stdin=subprocess.DEVNULL, **DECODING)
+            after = tree_content(directory / "install", data_root)
+            changed = sorted(Path(name).relative_to(directory).as_posix() for name in before.keys() | after.keys()
+                             if name not in before or name not in after or before[name] != after[name])
+            return {"code": completed.returncode, "flat": flatten(completed.stdout + completed.stderr),
+                    "changed": changed, "directory": str(directory),
+                    "calls": log.read_text(encoding="utf-8", errors="replace").splitlines() if log.is_file() else []}
+
+    def test_the_refusal_comes_before_any_modification(self):
+        # The second name is the one the runtime copy had before the compose files were renamed: it is not moved either.
+        for compose_name in ("compose-mcp.prod.yaml", "compose.mcp.prod.yaml"):
+            for label, executable in self.runtimes:
+                with self.subTest(runtime=label, compose=compose_name):
+                    result = self.install(executable, POSTGRESQL_SETTINGS, SINGLE_ROOT_MAPPING, SINGLE_ROOT_TABLE, compose_name)
+                    self.assertNotEqual(0, result["code"], result["flat"])
+                    self.assertIn("stores its projects in PostgreSQL", result["flat"])
+                    self.assertEqual([], result["changed"], "the refusal says that nothing was changed")
+                    self.assertEqual([], result["calls"], "the refusal needs no container")
+
+    def test_a_runtime_that_is_not_concerned_is_installed(self):
+        # Positive controls: the same harness does replace the runtime files when the installation proceeds.
+        cases = (("mount table in PostgreSQL", POSTGRESQL_SETTINGS, "formatVersion=2\ncontainerRoot=/workspace/projects\n",
+                  EMPTY_TABLE),
+                 ("single root stored locally", "minos.storage.backend=local\n", SINGLE_ROOT_MAPPING, SINGLE_ROOT_TABLE))
+        for case, settings, mapping, table in cases:
+            for label, executable in self.runtimes:
+                with self.subTest(runtime=label, case=case):
+                    result = self.install(executable, settings, mapping, table)
+                    self.assertNotIn("stores its projects in PostgreSQL", result["flat"])
+                    self.assertIn("install/runtime/compose-mcp.prod.yaml", result["changed"], result["flat"])
+                    self.assertIn("install/runtime/.env", result["changed"], result["flat"])
+
+    def call(self, executable: str, call: str) -> dict:
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            return run_named_functions(executable, directory, MIGRATION_FUNCTIONS,
+                                       f"$DataRoot = '{directory / 'data'}'; {BOOTSTRAP_STUB}{call}")
+
+    def test_a_data_root_the_host_may_not_read_is_refused_by_the_migration_itself(self):
+        # The early guard reads the host only; the migration asks the container and does not claim that nothing changed.
+        for label, executable in self.runtimes:
+            with self.subTest(runtime=label):
+                early = self.call(executable, DENIED_HOST + "Assert-ProjectMountMigrationSupported")
+                self.assertEqual("RETURNED", early["outcome"], early)
+                late = self.call(executable, CONTAINER_POSTGRESQL + "Invoke-ProjectMountMigration")
+                self.assertEqual("THREW", late["outcome"], late)
+                self.assertIn("stores its projects in PostgreSQL", late["message"])
+                self.assertIn("Remedy:", late["message"])
+                self.assertNotIn("Nothing was changed", late["message"])
+
 
 
 if __name__ == "__main__":
