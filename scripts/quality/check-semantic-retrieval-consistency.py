@@ -118,14 +118,16 @@ def evaluate() -> str:
         store_path,
         store,
         "LEGACY_FORMAT_VERSION = 1",
-        "FORMAT_VERSION = 2",
+        "FORMAT_VERSION = 3",
         'LEGACY_FILE = "index-v1.bin"',
-        'CURRENT_FILE = "index-v2.bin"',
+        'PREVIOUS_FILE = "index-v2.bin"',
+        'CURRENT_FILE = "index-v3.bin"',
         "input.readDouble() : input.readFloat()",
         "float compact = (float) indexed.vector().valueAt(d)",
         "Float.isFinite(compact)",
         "output.writeFloat",
         "Files.deleteIfExists(directory.resolve(LEGACY_FILE))",
+        "Files.deleteIfExists(directory.resolve(PREVIOUS_FILE))",
         "removeCached(snapshot.projectId(), false)",
     )
     forbid(store_path, store, "output.writeDouble(indexed.vector()")
@@ -251,7 +253,7 @@ def evaluate() -> str:
         guide,
         "MINOS_SEMANTIC_PROVIDER='ollama'",
         "MINOS_SEMANTIC_MODEL",
-        "index-v2.bin",
+        "index-v3.bin",
         "Recall@3 >= 0.75",
         "VECTOR_SEARCH_LINEAR_SCAN",
     )

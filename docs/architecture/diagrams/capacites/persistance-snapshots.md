@@ -91,6 +91,7 @@ erDiagram
   projects ||--o{ fingerprint_snapshots : "empreintes"
   projects ||--o| fingerprint_active : "empreinte active"
   projects ||--o{ runtime_sessions : "observations"
+  projects ||--o| semantic_index_meta : "index sémantique"
   projects {
     uuid id PK
     uuid workspace_id FK
@@ -127,13 +128,19 @@ erDiagram
     text session_id PK
     jsonb payload
   }
+  semantic_index_meta {
+    uuid project_id PK
+    text snapshot_id
+    integer document_count
+    integer document_version "schéma 7, 1 par défaut"
+  }
 ```
 
 Seul `projects.workspace_id` porte une clé étrangère SQL ; les autres liens sont logiques, par `project_id`. Deux
-colonnes marquées PK dans une table forment une clé composée. Les tables sémantiques sont dans le dossier
-[recherche-semantique](recherche-semantique.md).
+colonnes marquées PK dans une table forment une clé composée. `semantic_index_meta` est abrégée ici : les tables
+sémantiques sont décrites dans le dossier [recherche-semantique](recherche-semantique.md).
 
-Tables créées par `PostgresSchemaMigrator` (version de schéma courante 6 ; `resumable_run_id` ajoutée en v5, `semantic_index_meta.document_count` en v6 : le nombre de documents de chaque index sémantique est tenu à l'écriture, dans la transaction qui écrit les documents, et repris par la migration pour un index existant). Le
+Tables créées par `PostgresSchemaMigrator` (version de schéma courante 7 ; `resumable_run_id` ajoutée en v5, `semantic_index_meta.document_count` en v6 : le nombre de documents de chaque index sémantique est tenu à l'écriture, dans la transaction qui écrit les documents, et repris par la migration pour un index existant ; `semantic_index_meta.document_version` en v7, 1 pour un index existant). Le
 backend local porte les mêmes informations en fichiers sous `MINOS_HOME` : `symbol-snapshots/<projet>/`
 (`active.pointer`, snapshots versionnés), `index-state/projects/` et `index-state/runs/`.
 
@@ -560,7 +567,7 @@ Les tests PostgreSQL se connectent à un serveur fourni de l'extérieur (`minos.
 
 | Id | Écart | Preuve | Suite proposée |
 |---|---|---|---|
-| E5 | Le test de migration écrit en dur la liste des versions 1 à 6 ; le scénario « Base plus récente que le runtime » cite 6, qui est la version courante, le test 999 | `minos-storage/src/test/java/com/minos/storage/postgresql/support/PostgresSchemaUpgradeFromV1Test.java#aPopulatedV1DatabaseMigratesToTheCurrentVersionWithItsData`, `minos-storage/src/main/java/com/minos/storage/postgresql/support/PostgresSchemaMigrator.java#CURRENT_VERSION` | [Décision] Spec corrigée par le changement `completer-les-vues-des-capacites`, en vigueur à son archivage |
+| E5 | Le test de migration écrit en dur la liste des versions 1 à 7 ; le scénario « Base plus récente que le runtime » cite 6, inférieure à la version courante 7, le test 999 | `minos-storage/src/test/java/com/minos/storage/postgresql/support/PostgresSchemaUpgradeFromV1Test.java#aPopulatedV1DatabaseMigratesToTheCurrentVersionWithItsData`, `minos-storage/src/main/java/com/minos/storage/postgresql/support/PostgresSchemaMigrator.java#CURRENT_VERSION` | [Décision] Spec corrigée par le changement `completer-les-vues-des-capacites`, en vigueur à son archivage |
 | E6 | Un échec de suppression de l'arbre de staging après promotion est ignoré ; rien ne prouve sa récupération ultérieure | `minos-provider-scip/src/main/java/com/minos/adapter/scip/runtime/ScipProjectSnapshotLifecycle.java#promote` | [Question] Récupération par la rétention, à vérifier |
 
 ## Questions ouvertes

@@ -24,7 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 /**
  * ADR 0039 §2: a database at schema v4, whose project states have no resume column, migrates to v5; the existing
  * state is read back without a resume offer, and a new offer is then kept. The same migration reaches v6, which
- * records the document count of each semantic index.
+ * records the document count of each semantic index, and v7, which records the version of its documents.
  */
 class PostgresSchemaUpgradeFromV4Test extends PostgresTestSupport {
 
@@ -40,7 +40,7 @@ class PostgresSchemaUpgradeFromV4Test extends PostgresTestSupport {
 
         new PostgresSchemaMigrator(connections).migrate();
 
-        assertEquals(List.of(1, 2, 3, 4, 5, 6), versions());
+        assertEquals(List.of(1, 2, 3, 4, 5, 6, 7), versions());
         ProjectIndexState migrated = store.findProjectState(projectId).orElseThrow();
         assertEquals(Optional.of(latestRunId), migrated.latestRunId());
         assertEquals(Optional.empty(), migrated.resumableRunId());
@@ -72,7 +72,7 @@ class PostgresSchemaUpgradeFromV4Test extends PostgresTestSupport {
         assertEquals(250, documentCountColumn(id));
         assertEquals(250, store.documentPage(projectId, null, 10).orElseThrow().metadata().documentCount());
         assertEquals(keysBefore, firstPageKeys(store, projectId));
-        assertEquals(List.of(1, 2, 3, 4, 5, 6), versions());
+        assertEquals(List.of(1, 2, 3, 4, 5, 6, 7), versions());
     }
 
     @Test
@@ -91,19 +91,55 @@ class PostgresSchemaUpgradeFromV4Test extends PostgresTestSupport {
         new PostgresSchemaMigrator(connections).migrate();
         new PostgresSchemaMigrator(connections).migrate();
         assertEquals(250, documentCountColumn(id));
-        assertEquals(List.of(1, 2, 3, 4, 5, 6), versions());
+        assertEquals(List.of(1, 2, 3, 4, 5, 6, 7), versions());
 
         // The step itself replayed on a column already in place: only the version row is missing.
         connections.inTransaction(connection -> {
             try (Statement statement = connection.createStatement()) {
-                statement.execute("DELETE FROM schema_version WHERE version = 6");
+                statement.execute("DELETE FROM schema_version WHERE version IN (6, 7)");
             }
             return null;
         });
         new PostgresSchemaMigrator(connections).migrate();
 
         assertEquals(250, documentCountColumn(id));
-        assertEquals(List.of(1, 2, 3, 4, 5, 6), versions());
+        assertEquals(List.of(1, 2, 3, 4, 5, 6, 7), versions());
+    }
+
+    @Test
+    void aV6DatabaseReadsItsSemanticIndexAsVersionOneAndTheReplayedStepKeepsALaterVersion() throws Exception {
+        String projectId = UUID.randomUUID().toString();
+        PostgresSemanticVectorStore store = new PostgresSemanticVectorStore(connections);
+        List<SemanticVectorStore.IndexedDocument> documents =
+                List.of(SemanticDocumentReadsContract.indexed(projectId, "snap-1", "doc-a", 1.0, 0.5, -1.0));
+        SemanticVectorStore.IndexSnapshot former =
+                SemanticDocumentReadsContract.snapshot(projectId, "snap-1", 5L, documents);
+        store.replace(former);
+        execute("ALTER TABLE semantic_index_meta DROP COLUMN document_version");
+        execute("DELETE FROM schema_version WHERE version = 7");
+
+        new PostgresSchemaMigrator(connections).migrate();
+
+        assertEquals(List.of(1, 2, 3, 4, 5, 6, 7), versions());
+        assertEquals(1, store.metadata(projectId).orElseThrow().documentVersion());
+        assertEquals(former, store.load(projectId).orElseThrow());
+
+        store.replace(new SemanticVectorStore.IndexSnapshot(projectId, "snap-1", "test-provider", "test-model",
+                SemanticDocumentReadsContract.DIMENSIONS, 9, 6L, documents));
+        execute("DELETE FROM schema_version WHERE version = 7");
+        new PostgresSchemaMigrator(connections).migrate();
+
+        assertEquals(List.of(1, 2, 3, 4, 5, 6, 7), versions());
+        assertEquals(9, store.metadata(projectId).orElseThrow().documentVersion());
+    }
+
+    private void execute(String sql) throws Exception {
+        connections.inTransaction(connection -> {
+            try (Statement statement = connection.createStatement()) {
+                statement.execute(sql);
+            }
+            return null;
+        });
     }
 
     private static List<String> firstPageKeys(PostgresSemanticVectorStore store, String projectId) throws Exception {
@@ -129,7 +165,8 @@ class PostgresSchemaUpgradeFromV4Test extends PostgresTestSupport {
             try (Statement statement = connection.createStatement()) {
                 statement.execute("ALTER TABLE project_index_state DROP COLUMN resumable_run_id");
                 statement.execute("ALTER TABLE semantic_index_meta DROP COLUMN document_count");
-                statement.execute("DELETE FROM schema_version WHERE version IN (5, 6)");
+                statement.execute("ALTER TABLE semantic_index_meta DROP COLUMN document_version");
+                statement.execute("DELETE FROM schema_version WHERE version IN (5, 6, 7)");
             }
             return null;
         });

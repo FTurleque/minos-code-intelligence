@@ -264,6 +264,34 @@ public interface SemanticDocumentReadsContract {
         assertEquals(Optional.empty(), store.checksums(newProjectId()));
     }
 
+    @Test
+    default void theDocumentVersionIsKeptAndRenderedByEveryReading() throws Exception {
+        SemanticVectorStore store = store();
+        String projectId = newProjectId();
+        List<SemanticVectorStore.IndexedDocument> documents =
+                List.of(indexed(projectId, "snap-1", "doc-a", 1.0, 0.0, 0.0));
+        store.replace(snapshot(projectId, "snap-1", 5L, documents));
+        assertEquals(1, store.metadata(projectId).orElseThrow().documentVersion());
+
+        store.replace(new SemanticVectorStore.IndexSnapshot(
+                projectId, "snap-1", "test-provider", "test-model", DIMENSIONS, 7, 6L, documents));
+
+        SemanticVectorStore.IndexMetadata expected = new SemanticVectorStore.IndexMetadata(
+                projectId, "snap-1", "test-provider", "test-model", DIMENSIONS, 7, 6L, 1);
+        assertEquals(expected, store.metadata(projectId).orElseThrow());
+        assertEquals(expected, store.documents(projectId).orElseThrow().metadata());
+        assertEquals(expected, store.checksums(projectId).orElseThrow().metadata());
+        assertEquals(expected, store.documentPage(projectId, null, 10).orElseThrow().metadata());
+        assertEquals(expected, store.vectorPage(projectId, null, 10).orElseThrow().metadata());
+        assertEquals(expected, store.storedDocument(projectId, "doc-a").orElseThrow().metadata());
+        SemanticVectorStore.IndexSnapshot loaded = store.load(projectId).orElseThrow();
+        assertEquals(7, loaded.documentVersion());
+        assertEquals(6L, loaded.builtAtEpochMilli());
+        assertEquals(documents.getFirst().document(), loaded.documents().getFirst().document());
+        assertEquals(expected, store.storedDocument(projectId, "doc-a").orElseThrow().metadata(),
+                "read from the loaded index");
+    }
+
     static SemanticVectorStore.IndexSnapshot snapshot(String projectId, String snapshotId, long builtAt,
                                                       List<SemanticVectorStore.IndexedDocument> documents) {
         return new SemanticVectorStore.IndexSnapshot(

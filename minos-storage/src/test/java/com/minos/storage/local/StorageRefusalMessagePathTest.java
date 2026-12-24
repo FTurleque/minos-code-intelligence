@@ -28,12 +28,12 @@ class StorageRefusalMessagePathTest {
         Path root = temp.resolve("semantic");
         FileSemanticVectorStore store = new FileSemanticVectorStore(root);
         Path project = Files.createDirectories(root.resolve("project-1"));
-        Files.write(project.resolve("index-v2.bin"), new byte[64]);
+        Files.write(project.resolve("index-v3.bin"), new byte[64]);
 
         for (Executable read : new Executable[] {
                 () -> store.load("project-1"), () -> store.metadata("project-1"), () -> store.formatVersion("project-1")}) {
             IOException refusal = assertThrows(IOException.class, read::run);
-            assertEquals("invalid semantic index magic: index-v2.bin", refusal.getMessage());
+            assertEquals("invalid semantic index magic: index-v3.bin", refusal.getMessage());
             assertNoAbsolutePath(refusal);
         }
     }
@@ -42,11 +42,11 @@ class StorageRefusalMessagePathTest {
     void aSemanticIndexEntryThatIsADirectoryIsRefusedByItsName() throws Exception {
         Path root = temp.resolve("semantic");
         FileSemanticVectorStore store = new FileSemanticVectorStore(root);
-        Files.createDirectories(root.resolve("project-1").resolve("index-v2.bin"));
+        Files.createDirectories(root.resolve("project-1").resolve("index-v3.bin"));
 
         IOException refusal = assertThrows(IOException.class, () -> store.load("project-1"));
 
-        assertEquals("semantic index entry must be a regular file: index-v2.bin", refusal.getMessage());
+        assertEquals("semantic index entry must be a regular file: index-v3.bin", refusal.getMessage());
         assertNoAbsolutePath(refusal);
     }
 

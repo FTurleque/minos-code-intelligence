@@ -202,7 +202,7 @@ Règles importantes :
 - une similarité vectorielle ne devient jamais une relation de code ;
 - le backend reste un scan cosine exact tant qu'une mesure ne justifie pas un ANN.
 
-Le store M23 écrit `index-v2.bin` en float32 et peut lire/migrer l'ancien `index-v1.bin` M20. Les snapshots structurés ne sont pas modifiés par cette migration.
+Le store écrit `index-v3.bin` en float32 et lit encore les anciens `index-v1.bin` et `index-v2.bin`, remplacés à la prochaine écriture de l'index. Les snapshots structurés ne sont pas modifiés par cette migration.
 
 Pour le contrat détaillé et la qualification Recall@3/MRR/nDCG@3 : [Semantic Retrieval 2.0](../developer/semantic-retrieval-2.md).
 

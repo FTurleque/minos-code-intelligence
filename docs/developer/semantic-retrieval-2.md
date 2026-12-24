@@ -68,16 +68,17 @@ target/m23-quality/learned-semantic-quality.json
 
 L'endpoint inaccessible, le modèle absent, une dimension incorrecte ou un seuil manqué produisent `M23 LEARNED SEMANTIC QUALITY FAILED`.
 
-## Vector store v2
+## Vector store
 
-M20 stockait les composantes en float64 dans `index-v1.bin`. M23 écrit :
+M20 stockait les composantes en float64 dans `index-v1.bin`. Le magasin écrit :
 
 ```text
-index-v2.bin
+index-v3.bin
 float32 vector components
+documentVersion
 ```
 
-Le reader conserve la compatibilité v1. Lors d'une synchronisation sémantique réussie, un ancien index v1 est remplacé atomiquement par v2 puis supprimé. Le snapshot structuré n'est jamais modifié par cette migration.
+M23 a introduit les composantes float32 (`index-v2.bin`) ; le format 3 ajoute à l'en-tête la version des documents. Le reader lit encore les formats 1 et 2, en version de documents 1. Lors d'une synchronisation sémantique réussie qui écrit, l'ancien index est remplacé par le format 3 puis supprimé. Le snapshot structuré n'est jamais modifié par cette migration.
 
 Le gain brut sur les composantes vectorielles est de 8 octets → 4 octets par dimension. Les textes et métadonnées documentaires restent inchangés.
 

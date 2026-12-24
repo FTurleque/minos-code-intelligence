@@ -46,7 +46,7 @@ class FileSemanticVectorStoreSymlinkTest {
         store.replace(index());
         store.load("project-1").orElseThrow();
 
-        Path index = root.resolve("project-1/index-v2.bin");
+        Path index = root.resolve("project-1/index-v3.bin");
         Path outside = temp.resolve("outside-index.bin");
         Files.move(index, outside, StandardCopyOption.REPLACE_EXISTING);
         TestSymbolicLinks.createOrSkip(index, outside);

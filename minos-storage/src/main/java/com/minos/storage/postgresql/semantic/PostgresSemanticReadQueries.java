@@ -31,10 +31,10 @@ final class PostgresSemanticReadQueries {
 
     /** The metadata columns of every read: the document count is the one the writes keep in the metadata row. */
     private static final String METADATA_COLUMNS =
-            "m.snapshot_id,m.provider_id,m.model_id,m.dimensions,m.built_at,m.document_count,";
+            "m.snapshot_id,m.provider_id,m.model_id,m.dimensions,m.document_version,m.built_at,m.document_count,";
     private static final String SELECT_METADATA = "SELECT " + METADATA_COLUMNS;
 
-    static final String METADATA_SQL = "SELECT m.snapshot_id,m.provider_id,m.model_id,m.dimensions,m.built_at,"
+    static final String METADATA_SQL = "SELECT m.snapshot_id,m.provider_id,m.model_id,m.dimensions,m.document_version,m.built_at,"
             + "m.document_count FROM semantic_index_meta m WHERE m.project_id=?";
 
     private static final String DOCUMENT_PAGE_HEAD = SELECT_METADATA
@@ -94,10 +94,10 @@ final class PostgresSemanticReadQueries {
         }
     }
 
-    /** The metadata of the index from the first six columns of the current row. */
+    /** The metadata of the index from the first seven columns of the current row. */
     private static IndexMetadata metadataOf(String projectId, ResultSet result) throws SQLException {
         return new IndexMetadata(projectId, result.getString(1), result.getString(2), result.getString(3),
-                result.getInt(4), result.getLong(5), result.getInt(6));
+                result.getInt(4), result.getInt(5), result.getLong(6), result.getInt(7));
     }
 
     /**
@@ -105,7 +105,7 @@ final class PostgresSemanticReadQueries {
      * neither transferred nor parsed.
      */
     static Optional<IndexDocuments> documents(Connection connection, String projectId, UUID id) throws SQLException {
-        String sql = "SELECT m.snapshot_id,m.provider_id,m.model_id,m.dimensions,m.built_at,"
+        String sql = "SELECT m.snapshot_id,m.provider_id,m.model_id,m.dimensions,m.document_version,m.built_at,"
                 + "d.document_id,d.stable_key,d.snapshot_id,d.kind,d.source_id,d.file_id,d.start_line,d.end_line,"
                 + "d.content,d.checksum FROM semantic_index_meta m "
                 + "LEFT JOIN semantic_documents d ON d.project_id=m.project_id AND d.snapshot_id=m.snapshot_id "
@@ -118,14 +118,15 @@ final class PostgresSemanticReadQueries {
                 String providerId = result.getString(2);
                 String modelId = result.getString(3);
                 int dimensions = result.getInt(4);
-                long builtAt = result.getLong(5);
+                int documentVersion = result.getInt(5);
+                long builtAt = result.getLong(6);
                 List<SemanticDocument> documents = new ArrayList<>();
                 do {
-                    if (result.getString(6) == null) continue;
-                    documents.add(document(projectId, result, 6));
+                    if (result.getString(7) == null) continue;
+                    documents.add(document(projectId, result, 7));
                 } while (result.next());
                 return Optional.of(new IndexDocuments(
-                        new IndexMetadata(projectId, snapshotId, providerId, modelId, dimensions, builtAt,
+                        new IndexMetadata(projectId, snapshotId, providerId, modelId, dimensions, documentVersion, builtAt,
                                 documents.size()),
                         documents));
             }
@@ -137,8 +138,8 @@ final class PostgresSemanticReadQueries {
      * reads neither the contents nor the embedding column.
      */
     static Optional<IndexChecksums> checksums(Connection connection, String projectId, UUID id) throws SQLException {
-        String sql = "SELECT m.snapshot_id,m.provider_id,m.model_id,m.dimensions,m.built_at,d.stable_key,d.checksum "
-                + "FROM semantic_index_meta m LEFT JOIN semantic_documents d "
+        String sql = "SELECT m.snapshot_id,m.provider_id,m.model_id,m.dimensions,m.document_version,m.built_at,"
+                + "d.stable_key,d.checksum FROM semantic_index_meta m LEFT JOIN semantic_documents d "
                 + "ON d.project_id=m.project_id AND d.snapshot_id=m.snapshot_id WHERE m.project_id=?";
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setObject(1, id);
@@ -148,13 +149,14 @@ final class PostgresSemanticReadQueries {
                 String providerId = result.getString(2);
                 String modelId = result.getString(3);
                 int dimensions = result.getInt(4);
-                long builtAt = result.getLong(5);
+                int documentVersion = result.getInt(5);
+                long builtAt = result.getLong(6);
                 Map<String, String> checksums = new HashMap<>();
                 do {
-                    if (result.getString(6) != null) checksums.put(result.getString(6), result.getString(7));
+                    if (result.getString(7) != null) checksums.put(result.getString(7), result.getString(8));
                 } while (result.next());
                 return Optional.of(new IndexChecksums(
-                        new IndexMetadata(projectId, snapshotId, providerId, modelId, dimensions, builtAt,
+                        new IndexMetadata(projectId, snapshotId, providerId, modelId, dimensions, documentVersion, builtAt,
                                 checksums.size()),
                         checksums));
             }
@@ -183,12 +185,12 @@ final class PostgresSemanticReadQueries {
                 List<SemanticDocument> documents = new ArrayList<>();
                 boolean hasMore = false;
                 do {
-                    if (result.getString(7) == null) continue;
+                    if (result.getString(8) == null) continue;
                     if (documents.size() == limit) {
                         hasMore = true;
                         break;
                     }
-                    documents.add(document(projectId, result, 7));
+                    documents.add(document(projectId, result, 8));
                 } while (result.next());
                 return Optional.of(new DocumentPage(metadata, documents, hasMore));
             }
@@ -207,10 +209,10 @@ final class PostgresSemanticReadQueries {
             try (ResultSet result = statement.executeQuery()) {
                 if (!result.next()) return Optional.empty();
                 IndexMetadata metadata = metadataOf(projectId, result);
-                if (result.getString(7) == null) return Optional.of(new StoredDocument(metadata, Optional.empty()));
-                SemanticDocument document = document(projectId, result, 7);
+                if (result.getString(8) == null) return Optional.of(new StoredDocument(metadata, Optional.empty()));
+                SemanticDocument document = document(projectId, result, 8);
                 SemanticVector vector = SemanticVector.fromArray(stableKey,
-                        parseVector(result.getString(17), metadata.dimensions()));
+                        parseVector(result.getString(18), metadata.dimensions()));
                 return Optional.of(new StoredDocument(metadata, Optional.of(new IndexedDocument(document, vector))));
             }
         }
@@ -236,15 +238,15 @@ final class PostgresSemanticReadQueries {
                 List<StoredVector> vectors = new ArrayList<>();
                 boolean hasMore = false;
                 do {
-                    String stableKey = result.getString(7);
+                    String stableKey = result.getString(8);
                     if (stableKey == null) continue;
                     if (vectors.size() == limit) {
                         hasMore = true;
                         break;
                     }
-                    vectors.add(new StoredVector(SemanticDocumentKind.valueOf(result.getString(8)),
+                    vectors.add(new StoredVector(SemanticDocumentKind.valueOf(result.getString(9)),
                             SemanticVector.fromArray(stableKey,
-                                    parseVector(result.getString(9), metadata.dimensions()))));
+                                    parseVector(result.getString(10), metadata.dimensions()))));
                 } while (result.next());
                 return Optional.of(new VectorPage(metadata, vectors, hasMore));
             }
@@ -253,7 +255,7 @@ final class PostgresSemanticReadQueries {
 
     static Optional<IndexSnapshot> load(Connection connection, String projectId, UUID id)
             throws SQLException, IOException {
-        String sql = "SELECT m.snapshot_id,m.provider_id,m.model_id,m.dimensions,m.built_at,"
+        String sql = "SELECT m.snapshot_id,m.provider_id,m.model_id,m.dimensions,m.document_version,m.built_at,"
                 + "d.document_id,d.stable_key,d.snapshot_id,d.kind,d.source_id,d.file_id,d.start_line,d.end_line,"
                 + "d.content,d.checksum,d.embedding::text FROM semantic_index_meta m "
                 + "LEFT JOIN semantic_documents d ON d.project_id=m.project_id AND d.snapshot_id=m.snapshot_id "
@@ -266,16 +268,17 @@ final class PostgresSemanticReadQueries {
                 String providerId = result.getString(2);
                 String modelId = result.getString(3);
                 int dimensions = result.getInt(4);
-                long builtAt = result.getLong(5);
+                int documentVersion = result.getInt(5);
+                long builtAt = result.getLong(6);
                 List<IndexedDocument> documents = new ArrayList<>();
                 do {
-                    if (result.getString(6) == null) continue;
-                    SemanticDocument document = document(projectId, result, 6);
+                    if (result.getString(7) == null) continue;
+                    SemanticDocument document = document(projectId, result, 7);
                     documents.add(new IndexedDocument(document,
-                            SemanticVector.fromArray(document.stableKey(), parseVector(result.getString(16), dimensions))));
+                            SemanticVector.fromArray(document.stableKey(), parseVector(result.getString(17), dimensions))));
                 } while (result.next());
                 return Optional.of(new IndexSnapshot(
-                        projectId, snapshotId, providerId, modelId, dimensions, builtAt, documents));
+                        projectId, snapshotId, providerId, modelId, dimensions, documentVersion, builtAt, documents));
             }
         }
     }

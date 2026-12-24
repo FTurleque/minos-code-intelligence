@@ -81,19 +81,20 @@ stateDiagram-v2
   [*] --> DISABLED: aucun provider d'embedding
   [*] --> NO_ACTIVE_SNAPSHOT: provider présent, aucun snapshot actif
   [*] --> MISSING: snapshot actif, aucune métadonnée d'index
-  [*] --> STALE: snapshot ou modèle différent de l'index
-  [*] --> READY: snapshot et modèle identiques
+  [*] --> STALE: snapshot, modèle ou version des documents différent de l'index
+  [*] --> READY: snapshot, modèle et version des documents identiques
   MISSING --> READY: synchronize (documents, embeddings, replaceConditionally)
   STALE --> READY: synchronize (vecteurs réutilisés par empreinte)
   READY --> READY: synchronize sans changement, aucune écriture
-  READY --> STALE: nouveau snapshot promu ou modèle changé
+  READY --> STALE: nouveau snapshot promu, modèle ou version des documents changé
   MISSING --> MISSING: synchronize devancée par un nouveau snapshot, rien écrit
   STALE --> STALE: synchronize devancée par un nouveau snapshot, rien écrit
 ```
 
 Les états sont ceux de `SemanticIndexService.State`
 (`minos-application/src/main/java/com/minos/application/semantic/SemanticIndexService.java#State`), calculés à
-chaque lecture (ils ne sont pas persistés). Une synchronisation écrit par `replaceConditionally` : si un nouveau
+chaque lecture (ils ne sont pas persistés). La limitation dit ce qui diffère : `SEMANTIC_INDEX_SNAPSHOT_STALE`,
+`SEMANTIC_INDEX_MODEL_STALE` ou `SEMANTIC_INDEX_DOCUMENTS_STALE`. Une synchronisation écrit par `replaceConditionally` : si un nouveau
 snapshot est promu entre-temps, elle est refusée et l'index précédent reste en place. L'indexation déclenche la
 synchronisation après promotion, sans la rendre fatale.
 
@@ -118,8 +119,8 @@ flowchart LR
   subgraph APP["minos-application"]
     HS["HybridSearchService, HybridContextBuilder"]
     SS["SemanticSearchService"]
-    IX["SemanticIndexService"]
-    DF["SemanticDocumentFactory"]
+    IX["SemanticIndexService : compare la version des documents"]
+    DF["SemanticDocumentFactory : porte la version courante"]
     EP["EmbeddingProvider : LocalHashEmbeddingProvider, OllamaEmbeddingProvider"]
     IDX["ProjectIndexingUseCase"]
   end
@@ -173,9 +174,9 @@ sequenceDiagram
   alt aucun fournisseur
     IX-->>C: DISABLED, rien n'est écrit
   end
-  IX->>VS: metadata
+  IX->>VS: metadata (snapshot, modèle, version des documents)
   IX->>KS: activeSnapshotId, si un index existe
-  alt même snapshot et même modèle
+  alt même snapshot, même modèle et même version des documents
     IX-->>C: READY, aucun document construit ni écrit
   end
   IX->>KS: loadActiveKnowledge
@@ -190,7 +191,7 @@ sequenceDiagram
   loop chaque document nouveau ou changé
     IX->>EP: embed
   end
-  IX->>VS: replaceConditionally(index, snapshot attendu)
+  IX->>VS: replaceConditionally(index en version courante, snapshot attendu)
   alt un autre snapshot est devenu actif
     VS-->>IX: StaleSemanticSyncException, index précédent intact
     IX-->>C: échec
@@ -227,12 +228,14 @@ classDiagram
     providerId
     modelId
     dimensions
+    documentVersion
   }
   class IndexMetadata {
     snapshotId
     providerId
     modelId
     dimensions
+    documentVersion
     documentCount
   }
   class IndexedDocument {
@@ -276,7 +279,10 @@ classDiagram
 ```
 
 `metadata`, `documents` et `checksums` séparent ce qu'une requête lit de l'index complet : la recherche hybride n'a pas
-besoin des vecteurs. L'identité d'un index est le triplet snapshot, modèle (fournisseur, nom, dimensions) et projet
+besoin des vecteurs. `documentVersion` est la version du contenu et du découpage des documents : la version courante est
+une constante de la fabrique
+(`minos-application/src/main/java/com/minos/application/semantic/SemanticDocumentFactory.java#DOCUMENT_VERSION`), et un
+index qui n'en a enregistré aucune se lit en version 1. L'identité d'un index est le triplet snapshot, modèle (fournisseur, nom, dimensions) et projet
 (`minos-domain/src/main/java/com/minos/semantic/SemanticVectorStore.java`). Les lectures paginées du même port sont
 décrites dans [exploration-semantique](exploration-semantique.md).
 
@@ -295,6 +301,7 @@ erDiagram
     text provider_id
     text model_id
     integer dimensions
+    integer document_version
     bigint built_at
     integer document_count
   }
@@ -314,8 +321,9 @@ erDiagram
 
 Aucune clé étrangère SQL ne relie ces tables : le lien est `project_id`, et la clé de `semantic_documents` est composée
 (`minos-storage/src/main/java/com/minos/storage/postgresql/support/PostgresSchemaMigrator.java`). `embedding` est du type
-`vector` de pgvector. En stockage local, les mêmes informations tiennent dans un fichier `index-v2.bin` par projet
-(`minos-storage/src/main/java/com/minos/storage/local/store/FileSemanticVectorStore.java`).
+`vector` de pgvector. En stockage local, les mêmes informations tiennent dans un fichier `index-v3.bin` par projet
+(`minos-storage/src/main/java/com/minos/storage/local/store/FileSemanticVectorStore.java`). Un fichier `index-v1.bin` ou
+`index-v2.bin` reste lu, en version de documents 1 ; il est supprimé après la publication de l'index suivant.
 
 ### Quand le service Ollama est-il joint, et que rend-il en cas d'échec ?
 
@@ -366,7 +374,7 @@ La limitation est `OLLAMA_MANAGED_SERVICE_UNREACHABLE_OUTSIDE_DOCKER` : l'applic
 | Un index modifié pendant une requête reste détecté | 2/2 sur le résultat final (nombre de tentatives non compté) | V1 | `minos-application/src/test/java/com/minos/application/semantic/HybridQueryCostTest.java#hitsOfAnotherIndexAreNeverReturned`, `minos-application/src/test/java/com/minos/application/semantic/SemanticQueryPathStatesTest.java#aReplacedIndexIsReadAgainAndItsDocumentsReplaceTheCachedOnes` | partielle |
 | La construction des documents sémantiques ouvre chaque fichier source une fois | 4/4 | V4 | `minos-application/src/test/java/com/minos/application/semantic/SemanticDocumentFactorySourceReadsTest.java#aFileWithTwentySymbolsIsReadOnce`, `minos-application/src/test/java/com/minos/application/semantic/SemanticDocumentFactorySourceReadsTest.java#theDocumentsAreThoseOfTheReadingPerSymbol`, `minos-application/src/test/java/com/minos/application/semantic/SemanticDocumentFactorySourceReadsTest.java#theSymbolsOfAFileMissingFromTheDiskFallBackToTheirOwnText` | couverte |
 | Aucun contenu de source n'est conservé après la construction | 1/1 par reconstruction (pas par une demande d'extrait) | — | `minos-application/src/test/java/com/minos/application/semantic/SemanticDocumentFactorySourceReadsTest.java#aFileChangedAfterABuildIsReadAgainByTheNextOne` | partielle |
-| Une synchronisation sans changement n'écrit rien | 2/2 au niveau du service (pas par `minos index`) ; « version de documents » absente du code (E1) | V2, V3, V4 | `minos-application/src/test/java/com/minos/application/semantic/SemanticSynchronizeCostTest.java#anUnchangedReadyIndexIsNeitherRebuiltNorRewritten`, `minos-application/src/test/java/com/minos/application/semantic/SemanticSynchronizeCostTest.java#anotherModelTakesTheFullPath` | partielle |
+| Une synchronisation sans changement n'écrit rien | tous au niveau du service (pas par `minos index`) | V2, V3, V4, V5, V6 | `minos-application/src/test/java/com/minos/application/semantic/SemanticSynchronizeCostTest.java#anUnchangedReadyIndexIsNeitherRebuiltNorRewritten`, `minos-application/src/test/java/com/minos/application/semantic/SemanticSynchronizeCostTest.java#anotherModelTakesTheFullPath`, `minos-application/src/test/java/com/minos/application/semantic/SemanticSynchronizeCostTest.java#anIndexOfAnotherDocumentVersionIsStaleAndOnlyItsChangedDocumentsAreEmbedded`, `minos-application/src/test/java/com/minos/application/semantic/SemanticDocumentVersionGuardTest.java#theDocumentsOfTheFixtureAreThoseOfTheirVersion`, `minos-storage/src/test/java/com/minos/storage/local/store/FileSemanticVectorStoreTest.java#readsFormatV2AsVersionOneAndMigratesOnNextReplace`, `minos-storage/src/test/java/com/minos/storage/postgresql/support/PostgresSchemaUpgradeFromV4Test.java#aV6DatabaseReadsItsSemanticIndexAsVersionOneAndTheReplayedStepKeepsALaterVersion` | partielle |
 | L'écriture PostgreSQL est proportionnelle aux documents modifiés | 3/3 (serveur PostgreSQL de test requis ; sauté sans lui) | V4, V6 | `minos-storage/src/test/java/com/minos/storage/postgresql/semantic/PostgresSemanticDifferentialSyncTest.java#oneChangedDocumentOutOfNIsTheOnlyVectorSent`, `minos-storage/src/test/java/com/minos/storage/postgresql/semantic/PostgresSemanticDifferentialSyncTest.java#aMovedDocumentLeavesTheRowsOfAFullReplacement`, `minos-domain/src/test/java/com/minos/semantic/SemanticVectorReuseTest.java#aDocumentWithoutAVectorMustBeMarkedAsReusingItsStoredVector` | couverte |
 | Le différentiel est équivalent à un remplacement complet | 2/2 (serveur PostgreSQL de test requis) | V2, V4, V5, V6 | `minos-storage/src/test/java/com/minos/storage/postgresql/semantic/PostgresSemanticDifferentialSyncTest.java#anEntirelyReusedTargetLeavesTheRowsOfAFullReplacement`, `minos-storage/src/test/java/com/minos/storage/postgresql/semantic/PostgresSemanticDifferentialSyncTest.java#aFailureAfterTheRemovalOfDocumentsLeavesThePreviousIndex` | couverte |
 | Le service géré minos-ollama n'est joint que depuis le runtime Docker | 3/3 | V7 | `minos-application/src/test/java/com/minos/application/semantic/OllamaEmbeddingProviderRuntimeLocationTest.java#theManagedServiceFromTheDockerLocationIsAcceptedAndNotDeclaredUnusable`, `minos-application/src/test/java/com/minos/application/semantic/OllamaEmbeddingProviderRuntimeLocationTest.java#theManagedServiceFromTheDefaultNativeLocationFailsAtUseBeforeAnyNameResolution`, `minos-bootstrap/src/test/java/com/minos/bootstrap/semantic/M23SemanticProviderConfigurationTest.java#openRefusesAnUnknownRuntimeLocationByName` | couverte |
@@ -382,7 +390,6 @@ Les tests PostgreSQL se sautent sans serveur de test (`minos-storage/src/test/ja
 
 | Id | Écart | Preuve | Suite proposée |
 |---|---|---|---|
-| E1 | L'exigence « Une synchronisation sans changement n'écrit rien » cite la « version de documents » parmi les conditions ; le code ne compare que le snapshot et le modèle : un changement du format des documents pour un même snapshot et un même modèle ne reconstruit pas l'index | `minos-application/src/main/java/com/minos/application/semantic/SemanticIndexService.java#isCurrent` | [Décision] Code à corriger par le changement `nommer-les-refus-et-versionner-les-documents-semantiques` |
 | E2 | La recherche hybride ignore les limitations de la recherche sémantique : un index changé pendant la requête donne des scores sémantiques nuls tout en restant annoncé `semanticAvailable=true`, contraire au principe capability-honest | `minos-application/src/main/java/com/minos/application/semantic/HybridSearchService.java#semanticScores` | [Proposition] Défaut à corriger par un changement (reprendre la limitation dans la réponse hybride), avec test rouge |
 | E3 | Aucun test ne compte les tentatives (trois au plus) | `minos-application/src/main/java/com/minos/application/semantic/SemanticSearchService.java#MAX_SNAPSHOT_READ_ATTEMPTS` | [Proposition] Test complémentaire |
 | E4 | Un index supprimé entre la lecture du statut et celle des métadonnées donne une `NoSuchElementException`, pas une limitation | `minos-application/src/main/java/com/minos/application/semantic/HybridSearchService.java#search` | [Question] Cas non spécifié ; à trancher avec E2 |

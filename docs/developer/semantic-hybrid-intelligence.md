@@ -87,9 +87,9 @@ builtAtEpochMilli
 documents + vectors
 ```
 
-M20 a introduit `index-v1.bin` avec composantes float64. M23 conserve sa lecture et écrit `index-v2.bin` en float32. Le remplacement reste atomique et le cache mémoire utilise exactement la même quantification float32 que le disque, afin qu'un redémarrage ne change pas le ranking à cause d'une divergence cache/persistance.
+M20 a introduit `index-v1.bin` avec composantes float64. M23 a introduit le float32 (`index-v2.bin`). Le magasin écrit `index-v3.bin`, en float32 avec la version des documents, et lit encore les deux formats précédents. Le remplacement reste atomique et le cache mémoire utilise exactement la même quantification float32 que le disque, afin qu'un redémarrage ne change pas le ranking à cause d'une divergence cache/persistance.
 
-Le store peut être supprimé puis reconstruit depuis le snapshot actif. Un changement de provider, modèle ou dimensions invalide la réutilisation des anciens vecteurs.
+Le store peut être supprimé puis reconstruit depuis le snapshot actif. Un changement de provider, modèle ou dimensions invalide la réutilisation des anciens vecteurs. Un changement de la version des documents (`SemanticDocumentFactory.DOCUMENT_VERSION`, à augmenter quand leur contenu ou leur découpage change) rend l'index `STALE` avec `SEMANTIC_INDEX_DOCUMENTS_STALE` ; la synchronisation garde les vecteurs des documents dont le contenu est identique.
 
 ## Synchronisation incrémentale
 

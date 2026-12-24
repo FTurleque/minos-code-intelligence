@@ -20,12 +20,12 @@
 
 ## 4. Version des documents sémantiques
 
-- [ ] 4.1 Rouge : dans `SemanticSynchronizeCostTest`, une version différente reconstruit les documents et ne demande d'embedding que pour les contenus changés ; l'état lu avant est `STALE` avec `SEMANTIC_INDEX_DOCUMENTS_STALE` (`recherche-semantique` › Une synchronisation sans changement n'écrit rien)
-- [ ] 4.2 Rouge : un index local de format 1 ou 2 et une ligne PostgreSQL de schéma 6 se lisent en version 1
-- [ ] 4.3 Correction : `documentVersion` dans `IndexSnapshot` et `IndexMetadata`, constante de `SemanticDocumentFactory`, comparaison dans `SemanticIndexService`
-- [ ] 4.4 Correction : format local 3, schéma PostgreSQL 7 ; mettre à jour `check-semantic-retrieval-consistency.py` et son auto-test, et les tests qui écrivent les versions 1 à 6
-- [ ] 4.5 Garde : test des sommes attendues d'une fixture, en échec si le contenu change sans la version
-- [ ] 4.6 Preuve : `./mvnw -B -ntp -pl minos-storage,minos-application -am test` ; reporter les vues du design dans le dossier `recherche-semantique` et l'entité-relation dans `persistance-snapshots` ; clore E1
+- [x] 4.1 Rouge : dans `SemanticSynchronizeCostTest`, une version différente reconstruit les documents et ne demande d'embedding que pour les contenus changés ; l'état lu avant est `STALE` avec `SEMANTIC_INDEX_DOCUMENTS_STALE` (`recherche-semantique` › Une synchronisation sans changement n'écrit rien)
+- [x] 4.2 Rouge : un index local de format 1 ou 2 et une ligne PostgreSQL de schéma 6 se lisent en version 1
+- [x] 4.3 Correction : `documentVersion` dans `IndexSnapshot` et `IndexMetadata`, constante de `SemanticDocumentFactory`, comparaison dans `SemanticIndexService`
+- [x] 4.4 Correction : format local 3, schéma PostgreSQL 7 ; mettre à jour `check-semantic-retrieval-consistency.py` et son auto-test, et les tests qui écrivent les versions 1 à 6
+- [x] 4.5 Garde : test des sommes attendues d'une fixture, en échec si le contenu change sans la version
+- [x] 4.6 Preuve : `./mvnw -B -ntp -pl minos-storage,minos-application -am test` ; reporter les vues du design dans le dossier `recherche-semantique` et l'entité-relation dans `persistance-snapshots` ; clore E1
 
 ## 5. Clôture
 

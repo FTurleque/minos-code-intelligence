@@ -103,10 +103,12 @@ public final class SemanticIndexService {
         SemanticVectorStore.IndexMetadata index = stored.orElseThrow();
         boolean modelAligned = sameModel(index, provider);
         boolean snapshotAligned = active.orElseThrow().equals(index.snapshotId());
-        State state = modelAligned && snapshotAligned ? State.READY : State.STALE;
+        boolean documentsAligned = index.documentVersion() == SemanticDocumentFactory.DOCUMENT_VERSION;
+        State state = modelAligned && snapshotAligned && documentsAligned ? State.READY : State.STALE;
         List<String> limitations = new ArrayList<>();
         if (!snapshotAligned) limitations.add("SEMANTIC_INDEX_SNAPSHOT_STALE");
         if (!modelAligned) limitations.add("SEMANTIC_INDEX_MODEL_STALE");
+        if (!documentsAligned) limitations.add("SEMANTIC_INDEX_DOCUMENTS_STALE");
         limitations.addAll(providerLimitations(provider));
         return new Status(projectId, project.displayName(), state,
                 active.orElseThrow(), index.snapshotId(), provider.id(), provider.modelId(),
@@ -126,7 +128,8 @@ public final class SemanticIndexService {
             SemanticVectorStore.IndexMetadata index = previousMetadata.orElseThrow();
             Optional<String> activeSnapshotId = snapshots.activeSnapshotId(project.id());
             if (activeSnapshotId.isPresent() && isCurrent(index, activeSnapshotId.orElseThrow(), provider)) {
-                // The index already describes the active snapshot with this model: nothing is rebuilt or written.
+                // The index already describes the active snapshot with this model and this version of the documents:
+                // nothing is rebuilt or written.
                 return new UpdateReport(projectId, index.snapshotId(), State.READY,
                         index.documentCount(), 0, 0, 0, index.documentCount(),
                         (System.nanoTime() - started) / 1_000_000L, sizeBytes(projectId), providerLimitations(provider));
@@ -184,7 +187,7 @@ public final class SemanticIndexService {
         indexed.sort(Comparator.comparing(value -> value.document().stableKey()));
         SemanticVectorStore.IndexSnapshot next = new SemanticVectorStore.IndexSnapshot(
                 projectId, active.snapshotId(), provider.id(), provider.modelId(), provider.dimensions(),
-                System.currentTimeMillis(), indexed);
+                SemanticDocumentFactory.DOCUMENT_VERSION, System.currentTimeMillis(), indexed);
         final String capturedSnapshotId = active.snapshotId();
         store.replaceConditionally(next, capturedSnapshotId,
                 () -> snapshots.activeSnapshotId(project.id()));
@@ -206,7 +209,8 @@ public final class SemanticIndexService {
 
     private static boolean isCurrent(SemanticVectorStore.IndexMetadata index, String activeSnapshotId,
                                      EmbeddingProvider provider) {
-        return activeSnapshotId.equals(index.snapshotId()) && sameModel(index, provider);
+        return activeSnapshotId.equals(index.snapshotId()) && sameModel(index, provider)
+                && index.documentVersion() == SemanticDocumentFactory.DOCUMENT_VERSION;
     }
 
     private long sizeBytes(String projectId) throws IOException { return store.sizeBytes(projectId); }

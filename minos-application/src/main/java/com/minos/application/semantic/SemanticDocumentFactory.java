@@ -24,6 +24,13 @@ import java.util.Optional;
 /** Builds deterministic SYMBOL/FILE/CHUNK semantic units from one active MINOS snapshot. */
 public final class SemanticDocumentFactory {
 
+    /**
+     * Version of the documents this factory builds, recorded with every index. Increase it whenever the content, the
+     * keys or the splitting of the documents changes: an index of another version is then stale and is rebuilt,
+     * keeping the vectors of the documents whose content is the same.
+     */
+    public static final int DOCUMENT_VERSION = 1;
+
     private static final int SYMBOL_MAX_TOKENS = 768;
     private static final int CHUNK_MAX_TOKENS = 768;
     private static final int FILE_MAX_TOKENS = 2_048;

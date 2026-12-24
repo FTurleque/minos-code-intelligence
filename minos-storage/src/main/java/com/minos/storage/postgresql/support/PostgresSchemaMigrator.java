@@ -11,7 +11,8 @@ public final class PostgresSchemaMigrator {
     /** The migration steps in order: the step at index {@code n} brings the schema to version {@code n + 1}. */
     private static final List<MigrationStep> STEPS = List.of(
             PostgresSchemaMigrator::applyV1, PostgresSchemaMigrator::applyV2, PostgresSchemaMigrator::applyV3,
-            PostgresSchemaMigrator::applyV4, PostgresSchemaMigrator::applyV5, PostgresSchemaMigrator::applyV6);
+            PostgresSchemaMigrator::applyV4, PostgresSchemaMigrator::applyV5, PostgresSchemaMigrator::applyV6,
+            PostgresSchemaMigrator::applyV7);
     static final int CURRENT_VERSION = STEPS.size();
 
     private final PostgresConnectionFactory connections;
@@ -169,5 +170,15 @@ public final class PostgresSchemaMigrator {
                 + "WHERE d.project_id=m.project_id AND d.snapshot_id=m.snapshot_id) WHERE m.document_count IS NULL");
         s.execute("ALTER TABLE semantic_index_meta ALTER COLUMN document_count SET NOT NULL");
         s.execute("INSERT INTO schema_version(version) VALUES (6) ON CONFLICT(version) DO NOTHING");
+    }
+
+    /**
+     * The version of the documents of each semantic index. An index that recorded none takes version 1, the one an
+     * index without a version is read as: it is not made stale by the migration.
+     */
+    private static void applyV7(Statement s) throws SQLException {
+        s.execute("ALTER TABLE semantic_index_meta ADD COLUMN IF NOT EXISTS document_version integer NOT NULL DEFAULT 1 "
+                + "CHECK (document_version >= 1)");
+        s.execute("INSERT INTO schema_version(version) VALUES (7) ON CONFLICT(version) DO NOTHING");
     }
 }
