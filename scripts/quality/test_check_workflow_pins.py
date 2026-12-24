@@ -654,6 +654,117 @@ class MavenCacheTest(TreeTest):
         self.assertEqual(2, len(failures), failures)
         self.assertIn("job 'other' is listed in MAVEN_CACHE_WRITERS", failures[1])
 
+    def test_an_input_written_below_its_key_is_refused(self):
+        for inputs in ("          cache:\n            maven\n", "          {cache: maven}\n",
+                       "          <<: *inputs\n", "          cache: gradle\n            maven\n"):
+            with self.subTest(inputs=inputs):
+                failures = self.workflow(self.setup_java(inputs))
+                self.assertEqual(1, len(failures), failures)
+                self.assertIn("a cache this gate cannot read", failures[0])
+        self.assertEqual([], self.workflow(self.setup_java(
+            "          java-version: |\n            21\n            17\n          cache: maven\n"
+            "          cache-read-only: true\n")), "another input may span several lines")
+
+
+class WorkflowStructureTest(TreeTest):
+    """The keys of a workflow, of its jobs and of its steps are plain: any other form would hide a step from the rules."""
+
+    LABEL = f"{gate.WORKFLOWS}/x.yml"
+    HEAD = "name: x\non:\n  push:\n"
+    JOB = "  build:\n    runs-on: ubuntu-24.04\n    timeout-minutes: 10\n"
+    JAVA = f"actions/setup-java@{SHA}"
+
+    def refusals(self, text: str) -> list[str]:
+        self.write(self.LABEL, text)
+        return [failure for failure in self.failures() if "cannot read" in failure]
+
+    def steps(self, steps: str) -> str:
+        return f"{self.HEAD}jobs:\n{self.JOB}{steps}"
+
+    def assert_unreadable(self, text: str, line: int) -> None:
+        failures = self.refusals(text)
+        self.assertEqual(1, len(failures), failures)
+        self.assertTrue(failures[0].startswith(f"{self.LABEL}:{line}: "), failures[0])
+
+    def test_plain_steps_are_accepted_in_every_layout(self):
+        for steps in (f"    steps:\n      - name: a\n        uses: {self.JAVA} # v6\n      - run: echo ok\n",
+                      f"    steps:\n    - uses: {self.JAVA}\n    -\n      uses: '{self.JAVA}'\n",
+                      "    steps:\n      - uses: ./.github/actions/x\n      - uses: './.github/actions/y'\n",
+                      "    steps:\n      - run: |\n          *) echo \"uses\": x ;;\n          &1\n"):
+            with self.subTest(steps=steps):
+                self.assertEqual([], self.refusals(self.steps(steps)))
+
+    def test_a_step_that_is_not_a_block_of_plain_keys_is_refused(self):
+        for step in (f"{{uses: {self.JAVA}, with: {{cache: maven}}}}", "*java", f"&java\n        uses: {self.JAVA}",
+                     f'"uses": {self.JAVA}', f"'uses': {self.JAVA}", f"name: a\n        \"uses\": {self.JAVA}",
+                     f"? uses\n        : {self.JAVA}", f"uses : {self.JAVA}", f"<<: *java\n        name: a",
+                     f"\n        {{uses: {self.JAVA}}}", ""):
+            with self.subTest(step=step):
+                self.assert_unreadable(self.steps(f"    steps:\n      - {step}\n"), 9)
+
+    def test_an_action_the_gate_cannot_read_is_refused(self):
+        for value in (f"\n          {self.JAVA}", f">-\n          {self.JAVA}", "*action", f"&action {self.JAVA}",
+                      "actions/setup-java", "docker://alpine:3"):
+            with self.subTest(value=value):
+                self.assert_unreadable(self.steps(f"    steps:\n      - name: a\n        uses: {value}\n"), 9)
+
+    def test_a_list_of_steps_that_is_not_a_block_sequence_is_refused(self):
+        for steps in ("    steps: *steps\n", "    steps: &steps\n      - run: echo ok\n",
+                      f"    steps: [{{uses: {self.JAVA}}}]\n", f"    steps:\n      [{{uses: {self.JAVA}}}]\n"):
+            with self.subTest(steps=steps):
+                self.assert_unreadable(self.steps(steps), 8)
+
+    def test_a_job_or_a_workflow_that_hides_its_steps_is_refused(self):
+        hidden = f"{{runs-on: ubuntu-24.04, steps: [{{uses: {self.JAVA}}}]}}"
+        for body, line in ((f"jobs: {{build: {hidden}}}\n", 4), (f"jobs:\n  {{build: {hidden}}}\n", 5),
+                           (f"jobs:\n  build: {hidden}\n", 5), (f"jobs:\n  build:\n    {hidden}\n", 6),
+                           (f"jobs:\n{self.JOB}  other: *build\n", 8), (f"jobs:\n{self.JOB}  \"other\":\n    x: y\n", 8),
+                           (f"jobs:\n{self.JOB}    \"steps\":\n      - uses: {self.JAVA}\n", 8),
+                           (f"\"jobs\":\n{self.JOB}", 4), (f"jobs:\n{self.JOB}    env: *env\n", 8)):
+            with self.subTest(body=body):
+                self.assert_unreadable(self.HEAD + body, line)
+
+    def test_the_mutations_of_a_real_workflow_are_refused(self):
+        with mock.patch.object(gate, "MAVEN_CACHE_WRITERS", {}):
+            text = (REPOSITORY / PR_WORKFLOW).read_text(encoding="utf-8")
+            self.assertEqual([], gate.find_unreadable_structure_violations(PR_WORKFLOW, text))
+            mutated = text.replace("        uses: actions/setup-java@", '        "uses": actions/setup-java@', 1)
+            self.assertNotEqual(text, mutated)
+            self.assertEqual(1, len(gate.find_unreadable_structure_violations(PR_WORKFLOW, mutated)))
+
+
+class PullRequestTriggerTest(unittest.TestCase):
+    """The forms of `on:` that start a workflow on a pull request, which the secret and cache rules depend on."""
+
+    STARTED = ("on:\n  pull_request:\n", "on:\n  pull_request: {}\n", "on:\n  pull_request: {branches: [main]}\n",
+               "on:\n- pull_request\n", "on:\n- push\n- pull_request\n", "on:\n  - pull_request\n",
+               "on: pull_request\n", "on: [push, pull_request]\n", "on: [push,\n  pull_request]\n",
+               "on:\n  [push, pull_request]\n", "on: {pull_request: {}}\n", "on:\n  'pull_request':\n",
+               "\"on\":\n  pull_request: null\n", "on:\n  pull_request_target: {}\n", "on:\n- pull_request_target\n")
+    NOT_STARTED = ("on:\n  push:\n", "on:\n  pull_request_review: {}\n", "on:\n- pull_request_review\n",
+                   "on: [push, pull_request_review]\n", "on:\n  pull_request_review_comment:\n",
+                   "on:\n  push:\n    paths: ['docs/pull_request.md']\n", "on:\n- push\npermissions:\n  pull_request: x\n",
+                   "on:\n  workflow_dispatch:\n    inputs:\n      n:\n        description: number of the pull_request\n")
+
+    def test_each_form_of_the_trigger_is_recognized(self):
+        for on in self.STARTED:
+            with self.subTest(on=on):
+                self.assertTrue(gate.triggers_on_pull_request(f"name: x\n{on}jobs:\n"))
+
+    def test_another_trigger_or_a_text_is_not_confused_with_it(self):
+        for on in self.NOT_STARTED:
+            with self.subTest(on=on):
+                self.assertFalse(gate.triggers_on_pull_request(f"name: x\n{on}jobs:\n"))
+
+    def test_the_secret_and_cache_rules_follow_each_form(self):
+        text = ("jobs:\n  a:\n    steps:\n      - name: s\n        env:\n          T: ${{ secrets.T }}\n        run: ./mvnw\n"
+                f"      - uses: actions/cache@{SHA}\n")
+        for forms, expected in ((self.STARTED, 1), (self.NOT_STARTED, 0)):
+            for on in forms:
+                with self.subTest(on=on):
+                    self.assertEqual(expected, len(gate.find_secret_violations("x.yml", on + text)))
+                    self.assertEqual(expected, len(gate.find_maven_cache_violations("x.yml", on + text)[0]))
+
 
 CHECKOUT_STEP = f"      - name: Checkout\n        uses: actions/checkout@{SHA} # v7\n"
 CHECKOUT_STEP_WITHOUT_CREDENTIALS = CHECKOUT_STEP + "        with:\n          persist-credentials: false\n"

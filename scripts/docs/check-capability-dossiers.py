@@ -25,12 +25,15 @@ the traceability table and the gaps of the capability `openspec/specs/<capabilit
    cited as `path#Class.member` (`Outer.Inner.member` when needed), and an inherited member by the class that
    defines it. Overloads of one class are one definition, and a constructor is that of its class. A JavaScript
    test is cited by its whole title.
-10. No code span of the dossier cites a line of a file (`path:12`, `path:12-14`, `Name.java:12`): an insertion
-   in the file would shift it unseen. A file is a path of REPO_PATH, or a name whose extension starts with a letter.
+10. No code span of the dossier cites a line of a file (`path:12`, `path:12-14`, `path:L12`, `Name.java:12`): an
+   insertion in the file would shift it unseen. A file is a path of REPO_PATH, a name whose extension starts with a
+   letter, `Dockerfile` or `mvnw`.
 
-Rules 9 and 10 read the code spans of the dossier outside its fenced code blocks, diagrams included. They do not
-read a line cited without backticks, in words (`line 12`) or without its file (`:12`), nor a member cited without
-its path (`#member`). An address `host.name:5432` without a scheme reads as a file and its line: rule 10 refuses it.
+Rules 9 and 10 read the code spans of the dossier outside its fenced code blocks, diagrams included. A code span may
+wrap inside a paragraph, a list item or a quote, never from one to the next. Rules 9 and 10 do not read a citation
+written `path: 12` or `path(12)`, what follows a code block that is never closed, a line cited without backticks, in
+words (`line 12`) or without its file (`:12`), nor a member cited without its path (`#member`). An address
+`host.name:5432` without a scheme reads as a file and its line: rule 10 refuses it.
 
 Rule 9 reads Python with `ast`, and Java, Kotlin and JavaScript with a lexical reader, not a compiler: what a
 method body or an initializer declares is not read, nor are the accessors a Java record derives from its
@@ -77,10 +80,13 @@ REPO_PATH = re.compile(r"^(?:(?:minos-[\w-]+|scripts|docs|openspec|packaging|doc
                        r"|[\w.-]+\.(?:xml|kts|json|ya?ml|md|toml|properties)$)")
 
 
-# A name, a colon and a line or a range of lines; a version (`1.2`) or a tag (`12-alpine`) is not a line.
-LINE_CITATION = re.compile(r"([\w./\\$@+-]+):\d+(?:-\d+)?(?![\w]|[.-]\w)")
-FILE_NAME = re.compile(r"\.[A-Za-z][\w-]*$")
+# A name, a colon and a line or a range of lines (`12`, `L12`); a version (`1.2`) or a tag (`12-alpine`) is not a line.
+LINE_CITATION = re.compile(r"([\w./\\$@+-]+):L?\d+(?:-L?\d+)?(?![\w]|[.-]\w)")
+FILE_NAME = re.compile(r"\.[A-Za-z][\w-]*$|(?:^|[/\\])(?:Dockerfile|mvnw)$")
 FENCE = re.compile(r"\s*(`{3,}|~{3,})(.*)")
+QUOTE = re.compile(r"(?:\s{0,3}>)*")
+LIST_ITEM = re.compile(r"\s*(?:[-*+]|\d{1,9}[.)])\s+")
+HEADING = re.compile(r"\s{0,3}#{1,6}(?:\s|$)")
 
 
 @dataclass
@@ -142,32 +148,65 @@ def proof_paths(cell: str) -> list[str]:
     return paths
 
 
-def prose_blocks(text: str) -> list[tuple[int, str]]:
-    """The paragraphs and table rows outside fenced code blocks, as (number of the first line, text)."""
-    blocks: list[tuple[int, str]] = []
-    fence = ""
-    joins = False  # the previous line belongs to a paragraph that this one may continue
+def opened_fence(content: str) -> str:
+    """The marker of the code block a line opens, in a list item too, or an empty string."""
+    marker = FENCE.fullmatch(LIST_ITEM.sub("", content, count=1))
+    return marker[1] if marker and not (marker[1][0] == "`" and "`" in marker[2]) else ""
+
+
+def closes_fence(content: str, fence: str) -> bool:
+    marker = FENCE.fullmatch(content)
+    return bool(marker and marker[1].startswith(fence) and not marker[2].strip())
+
+
+def prose_lines(text: str) -> list[tuple[int, int, str]]:
+    """The lines outside fenced code blocks, as (line number, depth of quote, text without its quote markers). A line that
+    opens or closes a code block is kept as an empty one; a code block opened in a quote ends with the quote."""
+    lines: list[tuple[int, int, str]] = []
+    fence, fence_depth = "", 0
     for number, line in enumerate(text.splitlines(), start=1):
-        marker = FENCE.fullmatch(line)
-        if fence:
-            closes = marker and marker[1].startswith(fence) and not marker[2].strip()
-            fence = "" if closes else fence
-        elif marker and not (marker[1][0] == "`" and "`" in marker[2]):
-            fence, joins = marker[1], False
-        elif not line.strip():
-            joins = False
-        elif joins and not line.lstrip().startswith("|"):
-            blocks[-1] = (blocks[-1][0], f"{blocks[-1][1]}\n{line}")
+        prefix = QUOTE.match(line).group()
+        depth, content = prefix.count(">"), line[len(prefix):]
+        if fence and depth >= fence_depth:
+            if closes_fence(content if fence_depth else line, fence):
+                fence = ""
+            continue
+        fence, fence_depth = opened_fence(content), depth
+        lines.append((number, depth, "" if fence else content))
+    return lines
+
+
+def prose_blocks(text: str) -> list[tuple[int, str]]:
+    """The paragraphs, headings, list items, quotes and table rows outside fenced code blocks, as (number of the first
+    line, text)."""
+    blocks: list[tuple[int, str]] = []
+    previous = (-1, 0)  # number and depth of quote of the line that this one may continue
+    for number, depth, content in prose_lines(text):
+        alone = HEADING.match(content) or content.lstrip().startswith("|")
+        if not content.strip():
+            continue
+        if previous == (number - 1, depth) and not alone and not LIST_ITEM.match(content):
+            blocks[-1] = (blocks[-1][0], f"{blocks[-1][1]}\n{content}")
         else:
-            blocks.append((number, line))
-            joins = not line.lstrip().startswith("|")
+            blocks.append((number, content))
+        previous = (-1, 0) if alone else (number, depth)
     return blocks
 
 
+def block_spans(first: int, block: str) -> list[tuple[int, str]]:
+    return [(first + block.count("\n", 0, match.start()), match.group(1)) for match in CODE.finditer(block)]
+
+
 def code_spans(text: str) -> list[tuple[int, str]]:
-    """The code spans outside fenced code blocks, as (line number, content); a span may wrap inside a paragraph."""
-    return [(first + block.count("\n", 0, match.start()), match.group(1))
-            for first, block in prose_blocks(text) for match in CODE.finditer(block)]
+    """The code spans outside fenced code blocks, as (line number, content); a span may wrap inside a block. A block with a
+    lone backtick is also read line by line: its spans cannot be paired for sure."""
+    spans: list[tuple[int, str]] = []
+    for first, block in prose_blocks(text):
+        spans += block_spans(first, block)
+        if block.count("`") % 2:
+            for offset, line in enumerate(block.split("\n")):
+                spans += block_spans(first + offset, line)
+    return list(dict.fromkeys(spans))
 
 
 def proof_members(cell: str) -> list[tuple[str, str]]:

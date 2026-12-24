@@ -113,10 +113,11 @@ définit dans plusieurs classes, une vue sans type ou
 sans bloc Mermaid, une ligne de fichier citée, un lien relatif cassé, l'absence de l'index `capacites/README.md` (une cible introuvable fait
 échouer le contrôle, [règle des gates](milestone-artifacts.md)). Il ne prouve pas qu'un test vérifie réellement l'exigence : c'est la revue sémantique.
 
-Un dossier ne cite jamais une ligne de fichier (`x.py:12`, `x.py:12-14`) : une insertion la décale sans que rien ne le
+Un dossier ne cite jamais une ligne de fichier (`x.py:12`, `x.py:12-14`, `x.py:L12`, `Dockerfile:7`, `mvnw:40`) : une insertion la décale sans que rien ne le
 signale. Citer un membre (`chemin#membre`) ; il est contrôlé dans tout le dossier, pas seulement dans la traçabilité, hors
-blocs de code. Une ligne écrite sans accents graves, en toutes lettres ou sans son fichier (`:12`) et un membre écrit sans
-son chemin (`#membre`) ne sont pas lus. `chemin:ligne` reste la forme des relevés datés : designs, propositions, audits.
+blocs de code. Un code en ligne peut passer à la ligne dans un paragraphe, un élément de liste ou une citation, pas de l'un à
+l'autre. Ne sont pas lus : une ligne écrite sans accents graves, en toutes lettres, sans son fichier (`:12`) ou sous la forme
+`x.py: 12` ou `x.py(12)`, un membre écrit sans son chemin (`#membre`), et ce qui suit un bloc de code jamais refermé. `chemin:ligne` reste la forme des relevés datés : designs, propositions, audits.
 
 Le membre d'une preuve (`chemin#membre`) est le nom exact d'une définition du fichier : type, méthode, champ ou
 constante. Un nom tronqué, un appel, un commentaire ou un littéral ne valent pas définition.

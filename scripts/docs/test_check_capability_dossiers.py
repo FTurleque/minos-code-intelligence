@@ -220,6 +220,48 @@ class CheckCapabilityDossiersTest(unittest.TestCase):
         self.assert_only_refusal(self.in_view("Voir `lire x.py:12, puis 14`."), "line 16 ", "`x.py:12`")
         self.assert_only_refusal(self.in_view("Voir `une commande\ncoupée` puis `x.py:12`."), "line 17 ", "`x.py:12`")
 
+    def test_rule10_refuses_the_l_form_and_the_files_without_extension(self) -> None:
+        for citation in ("scripts/x.py:L12", "scripts/x.py:12-L14", "scripts/x.py:L12-L14", "X.java:L12", "Dockerfile:7",
+                         "mvnw:40", "./mvnw:40-42", "Dockerfile:L7"):
+            with self.subTest(citation=citation):
+                self.assert_only_refusal(self.gap(f"`{citation}`"), "line 27 ", f"`{citation}`")
+
+    def test_rule10_accepts_an_image_or_a_version_next_to_the_files_without_extension(self) -> None:
+        for citation in ("nom:12", "nom:L12", "Dockerfile:1.2", "mon-Dockerfile:12", "mvnw:3.9", "127.0.0.1:55432"):
+            with self.subTest(citation=citation):
+                self.assertEqual([], self.run_gate(dossier=self.gap(f"`{citation}`")))
+
+    def test_a_lone_backtick_does_not_hide_the_citations_of_the_next_block(self) -> None:
+        for lines in ("- un accent ` isolé\n- voir `x.py:12`", "* un accent ` isolé\n* voir `x.py:12`",
+                      "1. un accent ` isolé\n2. voir `x.py:12`", "- a\n  - un accent ` isolé\n  - voir `x.py:12`",
+                      "un accent ` isolé\n- voir `x.py:12`", "#### Titre ` isolé\nvoir `x.py:12`",
+                      "un accent ` isolé\n#### Titre `x.py:12`", "un accent ` isolé\n> voir `x.py:12`",
+                      "> un accent ` isolé\n> voir `x.py:12`", "> un accent ` isolé\nvoir `x.py:12`",
+                      "un accent ` isolé\nvoir `x.py:12`"):
+            with self.subTest(lines=lines):
+                self.assert_only_refusal(self.in_view(lines), f"line {16 + lines.count(chr(10))} ", "`x.py:12`")
+
+    def test_two_lone_backticks_of_two_blocks_are_never_paired(self) -> None:
+        for lines in ("- un accent ` isolé\n- voir `x.py:12` et ` isolé", "1. un accent ` isolé\n2. voir `x.py:12` et ` isolé",
+                      "#### Titre ` isolé\nvoir `x.py:12` et ` isolé", "un accent ` isolé\n#### Voir `x.py:12` et ` isolé",
+                      "un accent ` isolé\n> voir `x.py:12` et ` isolé"):
+            with self.subTest(lines=lines):
+                self.assert_only_refusal(self.in_view(lines), "line 17 ", "`x.py:12`")
+
+    def test_a_code_span_wrapped_in_a_block_keeps_its_pairing(self) -> None:
+        for lines in ("- une `commande\n  coupée` puis `x.py:12`", "> une `commande\n> coupée` puis `x.py:12`"):
+            with self.subTest(lines=lines):
+                self.assert_only_refusal(self.in_view(lines), "line 17 ", "`x.py:12`")
+                self.assertEqual([], self.run_gate(dossier=self.in_view(lines.replace("`x.py:12`", "x.py:12 `y`"))))
+
+    def test_a_code_block_inside_a_quote_or_a_list_item_is_ignored_and_ends_there(self) -> None:
+        for block in ("> ```text\n> `x.py:12`\n> ```", "> ```text\n> `x.py:12`", "- ```text\n  `x.py:12`\n  ```",
+                      "- a\n\n  ```text\n  `x.py:12`\n  ```", "```text\n> ```\n- ```\n`x.py:12`\n```"):
+            with self.subTest(block=block):
+                self.assertEqual([], self.run_gate(dossier=self.in_view(block)))
+                after = f"{block}\n\nvoir `y.py:3`"
+                self.assert_only_refusal(self.in_view(after), f"line {16 + after.count(chr(10))} ", "`y.py:3`")
+
     def test_rules9_and_10_accept_the_other_citations(self) -> None:
         for citation in ("scripts/demo/test_demo.py", "scripts/demo/test_demo.py#test_empty", "127.0.0.1:55432",
                          "nom:1.2", "nom:12", "registre.io/equipe/nom:12", "postgresql://db.example:5432/minos",

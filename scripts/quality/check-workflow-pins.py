@@ -8,6 +8,11 @@ the workflow without a commit: the job then runs on a system no pull request qua
 `runs-on` names a versioned image (`ubuntu-24.04`, `windows-2022`); a GitHub-hosted floating label
 is refused anywhere in a workflow, so a matrix cannot reintroduce it through `${{ matrix.os }}`.
 
+Readable structure: the other rules read a workflow line by line, so a form of YAML they would not see is refused. The
+keys of the workflow, of its jobs and of their steps are plain keys (`"on":` excepted); `jobs:`, a job and `steps:` hold a
+block; no such key takes an anchor, an alias or a tag; a step is a block mapping, never an alias or a flow mapping; and
+`uses:` holds, on its line, `action@ref` or a local path. Below these keys, an anchor or an alias is not looked for.
+
 Job hardening (AUD-DEP-12, AUD-DEP-13): every `actions/checkout` says `persist-credentials: false` (this repository
 is public: its `git fetch` calls are anonymous; a private repository would authenticate them explicitly); every job
 that runs on a runner declares `timeout-minutes`; a job that logs in to Docker Hub logs out in its first `run:` step
@@ -42,8 +47,8 @@ Writing the Maven cache (AUD-DEP-22): an entry is immutable, so the first job th
 pr-ci.yml, which carries exactly `${{ github.ref != 'refs/heads/main' }}`, and the jobs MAVEN_CACHE_WRITERS names with a
 reason; a stale entry of that list is refused. A workflow started by a pull request uses neither `actions/cache` nor
 `actions/cache/save`, only `actions/cache/restore`. Read: `cache` and `cache-read-only` as literal entries of the
-step's `with:` block, quoted or not. A `cache` that is an expression or a block scalar, and a `with:` that is not a
-block, cannot be read and are refused. Not read: the content of a local action, a reusable workflow that a pull request
+step's `with:` block, quoted or not. A `cache` that is an expression or goes on below its line, and a `with:` that is not
+a block of such entries, cannot be read and are refused. Not read: the content of a local action, a reusable workflow that a pull request
 reaches only through a call, and a cache saved by another action.
 
 `--root` points the gate at another tree (default: this repository).
@@ -53,6 +58,7 @@ from __future__ import annotations
 
 import re
 import sys
+from itertools import takewhile
 from pathlib import Path
 from typing import NamedTuple
 
@@ -165,7 +171,7 @@ JOB_ENV_SECRET_ALLOWED = frozenset({"DOCKERHUB_USERNAME"})
 SECRET_REFERENCE = re.compile(r"\bsecrets\.[A-Za-z0-9_]+")
 ENV_ENTRY = re.compile(r"^\s*(?P<name>[A-Za-z0-9_-]+):\s*(?P<value>.*)$")
 STEP_NAME = re.compile(r"^\s*(?:-\s+)?name:\s*(?P<name>.+?)\s*$")
-PULL_REQUEST_KEY = re.compile(r"^\s*(?:-\s+)?pull_request(?:_target)?\s*:?\s*$")
+PULL_REQUEST_KEY = re.compile(r"^\s*(?:-\s+)?[\"']?pull_request(?:_target)?[\"']?\s*(?::.*)?$")
 PULL_REQUEST_INLINE = re.compile(r"\bpull_request(?:_target)?\b")
 # A step that calls an action of the repository itself (`uses: ./...`): its code comes from the pull request.
 LOCAL_ACTION = re.compile(r"^\s*(?:-\s+)?uses:\s*[\"']?\./")
@@ -253,6 +259,64 @@ def _step_uses(step: list[str], action: str) -> bool:
 
 def _step_runs(step: list[str]) -> bool:
     return any(RUN_KEY.match(line) for line in step)
+
+
+# A key the line-by-line rules can read, with its value: unquoted, its colon attached, without anchor, alias nor tag.
+PLAIN_KEY = re.compile(r"^[ \t]*(?P<key>[A-Za-z0-9_-]+):(?:[ \t]+(?P<value>[^\s&*!].*?))?[ \t]*$")
+QUOTED_ON = re.compile(r"^([\"'])on\1:")
+
+
+def _unreadable_line(lines: list[tuple[int, str]], indent: int, blocks: frozenset[str] | None) -> int | None:
+    """The first line at `indent`, or above, that is not a plain key, or gives an inline value to a key of `blocks` (to any
+    key when None); list items are left aside."""
+    for number, line in lines:
+        if _content_indent(line) > indent or STEP_ITEM.match(line):
+            continue
+        entry = PLAIN_KEY.match(line)
+        if entry is None or entry.group("value") and (blocks is None or entry.group("key") in blocks):
+            return number
+    return None
+
+
+def _is_readable_step(step: list[str]) -> bool:
+    lines = _step_lines(step)
+    if not lines or _unreadable_line([(0, line) for line in lines], _content_indent(lines[0]), frozenset()) is not None:
+        return False
+    keys = [PLAIN_KEY.match(line) for line in lines if _content_indent(line) == _content_indent(lines[0])]
+    actions = [key.group("value") or "" for key in keys if key and key.group("key") == "uses"]
+    return all(USES.search(f"uses: {action}") or action.lstrip("'\"").startswith("./") for action in actions)
+
+
+def _unreadable_job_lines(body: list[tuple[int, str]]) -> list[int]:
+    """The lines of a job body that hide its steps, or a step, from the other rules."""
+    if not body:
+        return []
+    steps = _steps(body)
+    unreadable = _unreadable_line(body, _content_indent(body[0][1]), frozenset())
+    if unreadable is None and not steps:
+        unreadable = _child_keys(body).get("steps")
+    if unreadable is not None:
+        return [unreadable]
+    return [line for line, step in steps if not _is_readable_step(step)]
+
+
+def find_unreadable_structure_violations(label: str, text: str) -> list[str]:
+    """The lines of a workflow whose YAML form would hide a job, a step or an action from the other rules."""
+    lines = [(number, QUOTED_ON.sub("on:", _without_comment(line)))
+             for number, line in enumerate(text.splitlines(), start=1)]
+    lines = [(number, line) for number, line in lines if line.strip() and line.rstrip() != "---"]
+    found = [_unreadable_line(lines, 0, frozenset({"jobs"}))]
+    start = next((index + 1 for index, (_number, line) in enumerate(lines) if TOP_LEVEL_JOBS.match(line)), len(lines))
+    jobs = list(takewhile(lambda entry: _content_indent(entry[1]) > 0, lines[start:]))
+    if jobs:
+        found.append(_unreadable_line(jobs, _content_indent(jobs[0][1]), None))
+    if lines and _content_indent(lines[0][1]) > 0:
+        found.append(lines[0][0])
+    for _job, _job_line, body in _jobs(text):
+        found.extend(_unreadable_job_lines(body))
+    return [f"{label}:{number}: YAML form this gate cannot read -- write a plain key, a block of keys or steps, and "
+            f"'uses: action@commit' on one line, without quotes around the key, flow mapping, anchor nor alias."
+            for number in sorted({number for number in found if number is not None})]
 
 
 DOCKER_LOGOUT = re.compile(r"\bdocker\s+logout\b")
@@ -472,21 +536,28 @@ def find_stale_docker_login_entries(kept: set[tuple[str, str]]) -> list[str]:
     ]
 
 
-def triggers_on_pull_request(text: str) -> bool:
-    """Whether the `on:` of a workflow lists `pull_request` (or `pull_request_target`), inline or as a key."""
+def _trigger_lines(text: str) -> list[str]:
+    """The lines of the value of `on:`: what follows the key, then the lines below it, a list without indentation
+    included."""
+    found: list[str] = []
     inside = False
-    for line in text.splitlines():
-        content = _without_comment(line)
-        if not content.strip():
-            continue
-        if _content_indent(content) == 0:
-            key = re.match(r"^[\"']?on[\"']?:\s*(?P<inline>.*)$", content)
+    for line in map(_without_comment, text.splitlines()):
+        if _content_indent(line) == 0 and not STEP_ITEM.match(line) and line.strip():
+            key = re.match(r"^[\"']?on[\"']?:\s*(?P<inline>.*)$", line)
             inside = key is not None
-            if key and PULL_REQUEST_INLINE.search(key.group("inline")):
-                return True
-        elif inside and PULL_REQUEST_KEY.match(content):
-            return True
-    return False
+            line = key.group("inline") if key else ""
+        if inside and line.strip():
+            found.append(line)
+    return found
+
+
+def triggers_on_pull_request(text: str) -> bool:
+    """Whether the `on:` of a workflow lists `pull_request` (or `pull_request_target`): as its value, as a key whatever
+    its own value, as an item of a list, or anywhere in a flow collection. `pull_request_review` is another event."""
+    lines = _trigger_lines(text)
+    if lines and lines[0].lstrip().startswith(("{", "[")):
+        return any(PULL_REQUEST_INLINE.search(line) for line in lines)
+    return any(PULL_REQUEST_KEY.match(line) for line in lines)
 
 
 def _env_secrets(lines: list[tuple[int, str]], key_indent: int, mapping: str = "env") -> list[tuple[int, str, str]]:
@@ -641,72 +712,96 @@ SETUP_JAVA = "actions/setup-java"
 CACHE_SAVING_ACTIONS = ("actions/cache", "actions/cache/save")
 MAVEN_CACHE_VERIFY_JOB = ("pr-ci.yml", "verify")
 READ_ONLY_OUTSIDE_MAIN = "${{ github.ref != 'refs/heads/main' }}"
+CACHE_INPUTS = ("cache", "cache-read-only")
 # Values of `cache` that leave the Maven cache alone.
 OTHER_JAVA_CACHES = frozenset({"", "gradle", "sbt"})
 STEP_INPUT = re.compile(r"^\s*[\"']?(?P<name>[A-Za-z0-9_-]+)[\"']?\s*:(?:\s+(?P<value>.*?))?\s*$")
 
 
-def _step_inputs(step: list[str]) -> dict[str, str] | None:
-    """{input name in lower case, as GitHub compares it: value without its quotes} of the `with:` block of a step; None
-    when `with:` holds anything else than a block mapping."""
-    lines = [line for line in (step[0].replace("-", " ", 1), *step[1:]) if line.strip()]
+def _step_lines(step: list[str]) -> list[str]:
+    """The lines of a step, its dash replaced by a space so that its first key is aligned with the others."""
+    return [line for line in (step[0].replace("-", " ", 1), *step[1:]) if line.strip()]
+
+
+def _read_inputs(block: list[str]) -> dict[str, str] | None:
+    """{input name in lower case, as GitHub compares it: value without its quotes}; None when a line is not an entry, or
+    when the value of a cache input goes on below its line."""
     inputs: dict[str, str] = {}
-    inside = False
-    entry_indent: int | None = None
-    for line in lines:
-        indent = _content_indent(line)
-        entry = STEP_INPUT.match(line)
-        value = (entry.group("value") or "") if entry else ""
-        if indent <= _content_indent(lines[0]):
-            inside = entry is not None and entry.group("name") == "with"
-            if inside and value:
+    name = ""
+    for line in block:
+        if _content_indent(line) > _content_indent(block[0]):
+            if name in CACHE_INPUTS:
                 return None
-        elif inside and entry:
-            entry_indent = indent if entry_indent is None else entry_indent
-            if indent == entry_indent:
-                quoted = len(value) > 1 and value[0] == value[-1] and value[0] in "'\""
-                inputs[entry.group("name").lower()] = value[1:-1] if quoted else value
+            continue
+        entry = STEP_INPUT.match(line)
+        if entry is None:
+            return None
+        name, value = entry.group("name").lower(), entry.group("value") or ""
+        quoted = len(value) > 1 and value[0] == value[-1] and value[0] in "'\""
+        inputs[name] = value[1:-1] if quoted else value
     return inputs
+
+
+def _step_inputs(step: list[str]) -> dict[str, str] | None:
+    """The inputs of the `with:` block of a step; None when they cannot be read."""
+    lines = _step_lines(step)
+    for index, line in enumerate(lines):
+        entry = STEP_INPUT.match(line)
+        if entry and entry.group("name") == "with" and _content_indent(line) == _content_indent(lines[0]):
+            below = takewhile(lambda other: _content_indent(other) > _content_indent(lines[0]), lines[index + 1:])
+            return None if entry.group("value") else _read_inputs(list(below))
+    return {}
+
+
+def _java_cache_problem(inputs: dict[str, str] | None, writes_on_main: bool, writer: bool) -> str | None:
+    """What a setup-java step must change about its Maven cache, or None: `writes_on_main` for the job Verify,
+    `writer` for a job of MAVEN_CACHE_WRITERS."""
+    cache = None if inputs is None else inputs.get("cache", "")
+    if cache in OTHER_JAVA_CACHES:
+        return None
+    if inputs is None or cache != "maven":
+        return ("has a cache this gate cannot read -- write 'cache: maven' and 'cache-read-only: true' as literal entries "
+                "of a with: block.")
+    read_only = inputs.get("cache-read-only", "")
+    if writes_on_main:
+        return None if read_only == READ_ONLY_OUTSIDE_MAIN else (
+            f"must write the Maven cache on main only -- write 'cache-read-only: {READ_ONLY_OUTSIDE_MAIN}'.")
+    return None if writer or read_only == "true" else (
+        "may write the Maven cache, whose entries are immutable -- write 'cache-read-only: true': only Verify of "
+        "pr-ci.yml writes it, on main.")
+
+
+def _writes_maven_cache(inputs: dict[str, str] | None) -> bool:
+    return inputs is not None and inputs.get("cache") == "maven" and inputs.get("cache-read-only") != "true"
+
+
+def _step_actions(step: list[str]) -> set[str]:
+    """The external actions a step names, in lower case, as GitHub compares them."""
+    return {match.group("target").lower() for line in step if (match := USES.search(line))}
 
 
 def find_maven_cache_violations(label: str, text: str) -> tuple[list[str], set[str]]:
     """(failures, ids of the jobs of MAVEN_CACHE_WRITERS that write the Maven cache) for the jobs of one workflow."""
     workflow = label.rsplit("/", 1)[-1]
-    on_pull_request = triggers_on_pull_request(text)
+    refused = CACHE_SAVING_ACTIONS if triggers_on_pull_request(text) else ()
     failures: list[str] = []
     writers: set[str] = set()
     for job, _job_line, body in _jobs(text):
+        writer = (workflow, job) in MAVEN_CACHE_WRITERS
         for step_line, step in _steps(body):
-            actions = {match.group("target").lower() for line in step if (match := USES.search(line))}
-            if on_pull_request:
-                failures.extend(
-                    f"{label}:{step_line}: {action} in job '{job}' saves a cache entry in a workflow started by a pull "
-                    f"request -- use actions/cache/restore, which only reads."
-                    for action in CACHE_SAVING_ACTIONS if action in actions)
+            actions = _step_actions(step)
+            failures.extend(
+                f"{label}:{step_line}: {action} in job '{job}' saves a cache entry in a workflow started by a pull "
+                f"request -- use actions/cache/restore, which only reads."
+                for action in refused if action in actions)
             if SETUP_JAVA not in actions:
                 continue
             inputs = _step_inputs(step)
-            cache = None if inputs is None else inputs.get("cache", "")
-            if cache in OTHER_JAVA_CACHES:
-                continue
-            if inputs is None or cache != "maven":
-                failures.append(
-                    f"{label}:{step_line}: {SETUP_JAVA} in job '{job}' has a cache this gate cannot read -- write "
-                    f"'cache: maven' and 'cache-read-only: true' as literal entries of a with: block.")
-                continue
-            read_only = inputs.get("cache-read-only", "")
-            if (workflow, job) == MAVEN_CACHE_VERIFY_JOB:
-                if read_only != READ_ONLY_OUTSIDE_MAIN:
-                    failures.append(
-                        f"{label}:{step_line}: {SETUP_JAVA} in job '{job}' must write the Maven cache on main only -- "
-                        f"write 'cache-read-only: {READ_ONLY_OUTSIDE_MAIN}'.")
-            elif read_only != "true":
-                if (workflow, job) in MAVEN_CACHE_WRITERS:
-                    writers.add(job)
-                    continue
-                failures.append(
-                    f"{label}:{step_line}: {SETUP_JAVA} in job '{job}' may write the Maven cache, whose entries are "
-                    f"immutable -- write 'cache-read-only: true': only Verify of pr-ci.yml writes it, on main.")
+            problem = _java_cache_problem(inputs, (workflow, job) == MAVEN_CACHE_VERIFY_JOB, writer)
+            if problem:
+                failures.append(f"{label}:{step_line}: {SETUP_JAVA} in job '{job}' {problem}")
+            if writer and _writes_maven_cache(inputs):
+                writers.add(job)
     return failures, writers
 
 
@@ -1133,6 +1228,7 @@ def check(root: Path) -> tuple[list[str], int, int]:
     for workflow in sorted(workflows.glob("*.y*ml")) if workflows.is_dir() else []:
         label = relative(root, workflow)
         text = workflow.read_text(encoding="utf-8")
+        failures.extend(find_unreadable_structure_violations(label, text))
         pin_failures, pin_checked = find_pin_violations(label, text)
         failures.extend(pin_failures)
         checked += pin_checked
