@@ -11,9 +11,8 @@ façon actionnable sur les autres, capture l'empreinte de référence avant la d
 orchestration d'indexation. Acteurs : l'utilisateur qui indexe ou inspecte un projet (CLI, MCP, API). Hors
 périmètre : l'exécution des providers eux-mêmes.
 
-[Existant vérifié] La négociation d'un indexeur par capacités (`IndexerRegistry.negotiate`) existe et est
-testée, mais la spec n'a aucune exigence à son sujet (écart E2) : les vues V1, V4 et V6 la montrent comme existant,
-sans qu'elle soit contractuelle.
+[Exigence] La négociation (`IndexerRegistry.negotiate`) retient un provider qualifié par langage découvert, ou fait
+refuser l'indexation avant tout run (vues V1, V4 et V6).
 
 ## Vues
 
@@ -149,8 +148,8 @@ la découverte, l'empreinte et la copie de travail d'un provider : un même `.mi
 
 ### Comment un indexeur est-il retenu pour chaque langage ?
 
-Type : flowchart (activité, adaptation UML) · Portée : existant vérifié, non contractuel (écart E2) · Exigences : aucune ;
-comportement utilisé par « Le produit n'a qu'une orchestration d'indexation »
+Type : flowchart (activité, adaptation UML) · Portée : existant vérifié · Exigences : « La négociation retient un
+provider qualifié pour chaque langage ou refuse l'indexation »
 
 ```mermaid
 flowchart TD
@@ -203,8 +202,8 @@ passent par `ProjectIgnorePolicy.onUnreadable` ; la copie de travail applique le
 
 ### Quels concepts la découverte et la négociation échangent-elles ?
 
-Type : classDiagram (UML, classes) · Portée : existant vérifié ; la négociation n'est pas contractuelle (écart E2) ·
-Exigences : « Le produit n'a qu'une orchestration d'indexation »
+Type : classDiagram (UML, classes) · Portée : existant vérifié · Exigences : « Le produit n'a qu'une
+orchestration d'indexation », « La négociation retient un provider qualifié pour chaque langage ou refuse l'indexation »
 
 ```mermaid
 classDiagram
@@ -287,13 +286,14 @@ croise ces faits avec les descripteurs enregistrés, sans connaître de provider
 | Une baseline d'empreinte illisible est déclarée | 2/2 | V1 | `minos-application/src/test/java/com/minos/application/indexing/IndexingBaselineAndLeaseTest.java#anUnreadableBaselineRequiresAFullIndexingAndIsDeclaredWithoutItsPath` | couverte |
 | Une indexation à cible racine hache l'arbre source au plus deux fois | 2/3 (réutilisation prouvée par la valeur, aucun compte de captures) | — | `minos-application/src/test/java/com/minos/application/indexing/RootScopeFingerprintReuseTest.java#theRootScopeReusesTheReferenceFingerprintInsteadOfHashingTheTreeAgain`, `minos-engine/src/test/java/com/minos/orchestration/ReferenceFingerprintTest.java#anyOtherInstanceForcesANewCaptureOfTheRootScope`, `minos-engine/src/test/java/com/minos/orchestration/IndexingRunExecutorCheckpointTest.java#scopeFingerprintIsCapturedOncePerScopeBeforeItsFirstProvider` | partielle |
 | La réutilisation ne change ni l'empreinte persistée ni la preuve de stabilité | 2/3 (reprise d'un run antérieur non rejouée) | — | `minos-application/src/test/java/com/minos/application/indexing/RootScopeFingerprintReuseTest.java#theReusedValueIsExactlyTheCaptureOfTheRootScopeSoAResumeAcceptsIt`, `minos-application/src/test/java/com/minos/application/indexing/RootScopeFingerprintReuseTest.java#aContentChangeThatKeepsSizeAndDateIsStillAChangeOfTheWorkspace` | partielle |
+| La négociation retient un provider qualifié pour chaque langage ou refuse l'indexation | 4/4 | V1, V4, V6 | `minos-engine/src/test/java/com/minos/orchestration/IndexerRegistryTest.java#selectsHighestPriorityCompatibleIndexerDeterministically`, `minos-engine/src/test/java/com/minos/orchestration/IndexerRegistryTest.java#explainsBuildAndCapabilityRejections`, `minos-engine/src/test/java/com/minos/orchestration/IndexerRegistryTest.java#excludesExperimentalIndexersUnlessExplicitlyAllowed`, `minos-application/src/test/java/com/minos/application/indexing/ProjectIndexingUseCaseTest.java#anIncompleteNegotiationIsRefusedBeforeAnyRun` | couverte |
 
 ## Écarts
 
 | Id | Écart | Preuve | Suite proposée |
 |---|---|---|---|
 | E1 | Le scénario « Coordinateur sans appelant retiré » exige qu'aucune source de test ne nomme `IncrementalIndexingCoordinator` ; une Javadoc de test le nomme encore (aucune occurrence en production) | `minos-application/src/test/java/com/minos/application/indexing/IndexingBaselineAndLeaseTest.java#IndexingBaselineAndLeaseTest` | [Proposition] Retirer le nom de la Javadoc, ou restreindre le scénario au code exécutable |
-| E2 | La capacité s'appelle « découverte et négociation » mais aucune exigence ne porte sur la négociation par capacités, pourtant implémentée et testée (`ProjectIndexingUseCaseTest#anIncompleteNegotiationIsRefusedBeforeAnyRun`) | `minos-engine/src/main/java/com/minos/orchestration/IndexerRegistry.java#negotiate` | [Décision] Spec corrigée par le changement `completer-les-vues-des-capacites`, en vigueur à son archivage |
+| E2 | La capacité s'appelle « découverte et négociation » mais aucune exigence ne porte sur la négociation par capacités, pourtant implémentée et testée (`ProjectIndexingUseCaseTest#anIncompleteNegotiationIsRefusedBeforeAnyRun`) | `minos-engine/src/main/java/com/minos/orchestration/IndexerRegistry.java#negotiate` | Clos : spec corrigée par le changement `completer-les-vues-des-capacites` |
 | E3 | La trace de découverte dit « project file » même pour un répertoire, et y écrit le chemin relatif avec le séparateur de l'OS, alors que la copie provider le normalise en `/` | `minos-engine/src/main/java/com/minos/discovery/ProjectIgnorePolicy.java#reportUnreadable`, `minos-runtime-local/src/main/java/com/minos/runtime/local/workspace/ProviderWorkspaceFiles.java#skipUnreadable` | [Proposition] Aligner le libellé et la normalisation des séparateurs |
 | E4 | Le scénario parle d'un module créé « après » la découverte ; le test le crée pendant | `minos-application/src/test/java/com/minos/application/indexing/IndexingBaselineAndLeaseTest.java#aStructureCreatedDuringDiscoveryPreventsThePromotionOfTheBaseline` | [Question] Préciser le scénario |
 | E5 | Un test de contrat exige la chaîne `target/scip-targetroot` dans la fabrique du plan scip-java ; elle n'y figure plus qu'en commentaire, le `--targetroot` réel étant `scip-java-targetroot` dans le run : un gate littéral protège un commentaire | `minos-app/src/test/java/com/minos/packaging/M29DockerAdministrationContractTest.java#packagedWorkflowBootstrapsAndProbesEveryAdvertisedProviderOffline`, `minos-provider-scip/src/main/java/com/minos/adapter/scip/runtime/plan/ScipJavaProcessPlanFactory.java#targetRoot` | [Proposition] Faire porter l'assertion sur le comportement (racine cible hors de l'espace de travail) plutôt que sur un littéral ([règle des gates](../../../developer/milestone-artifacts.md)) |

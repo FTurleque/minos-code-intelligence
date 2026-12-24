@@ -159,7 +159,7 @@ Avant chaque démarrage de `minos-mcp`, chaque `minos-admin` et chaque validatio
 - **THEN** l'action échoue et `minos-mcp` n'est pas recréé
 
 ### Requirement: Une racine unique migre vers un montage par projet inscrit
-À l'installation sur des données Docker au format 1, chaque projet inscrit SHALL recevoir un montage sur son chemin conteneur actuel, sans réécrire le registre local ou PostgreSQL. Un projet inscrit à la racine elle-même, isolé ou refusé par la règle des racines dangereuses SHALL NOT être monté et SHALL être signalé. Une inscription illisible SHALL arrêter la migration avant toute écriture.
+À l'installation sur des données Docker au format 1, chaque projet inscrit SHALL recevoir un montage sur son chemin conteneur actuel, sans réécrire le registre local. Un projet inscrit à la racine elle-même, isolé ou refusé par la règle des racines dangereuses SHALL NOT être monté et SHALL être signalé. Une inscription illisible SHALL arrêter la migration avant toute écriture.
 
 #### Scenario: Projets sous l'ancienne racine
 - **GIVEN** des données Docker au format 1 de racine `R` et deux projets inscrits sous `a` et `team/b`
