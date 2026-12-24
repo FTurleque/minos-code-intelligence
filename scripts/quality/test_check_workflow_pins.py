@@ -1147,6 +1147,17 @@ class SecretWithRepositoryCodeTest(TreeTest):
         self.assertEqual(1, len(failures), failures)
         self.assertIn("DOCKERHUB_TOKEN", failures[0])
 
+    def test_a_quoted_name_after_the_docker_hub_identifier_is_refused(self):
+        for name in ('"SONAR_TOKEN"', "'SONAR_TOKEN'", "SONAR_TOKEN "):
+            with self.subTest(name=name):
+                job_env = ("    env:\n      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}\n"
+                           f"      {name}: ${{{{ secrets.SONAR_TOKEN }}}}\n")
+                failures = self.violations(pull_request_workflow(job_env=job_env))
+                self.assertEqual(1, len(failures), failures)
+                self.assertIn("SONAR_TOKEN", failures[0])
+        self.assertEqual([], self.violations(pull_request_workflow(
+            job_env="    env:\n      \"DOCKERHUB_USERNAME\": ${{ secrets.DOCKERHUB_USERNAME }}\n")))
+
     def test_a_workflow_that_no_pull_request_starts_is_not_concerned(self):
         for on in ("workflow_dispatch", "schedule"):
             with self.subTest(on=on):

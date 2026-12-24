@@ -169,7 +169,7 @@ DOCKER_LOGIN_KEPT = {
 # The only secret an `env:` of a job or of a workflow may reference: an identifier, not a token.
 JOB_ENV_SECRET_ALLOWED = frozenset({"DOCKERHUB_USERNAME"})
 SECRET_REFERENCE = re.compile(r"\bsecrets\.[A-Za-z0-9_]+")
-ENV_ENTRY = re.compile(r"^\s*(?P<name>[A-Za-z0-9_-]+):\s*(?P<value>.*)$")
+ENV_ENTRY = re.compile(r"^\s*[\"']?(?P<name>[A-Za-z0-9_-]+)[\"']?\s*:\s*(?P<value>.*)$")
 STEP_NAME = re.compile(r"^\s*(?:-\s+)?name:\s*(?P<name>.+?)\s*$")
 PULL_REQUEST_KEY = re.compile(r"^\s*(?:-\s+)?[\"']?pull_request(?:_target)?[\"']?\s*(?::.*)?$")
 PULL_REQUEST_INLINE = re.compile(r"\bpull_request(?:_target)?\b")
