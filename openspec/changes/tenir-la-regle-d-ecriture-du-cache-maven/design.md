@@ -14,7 +14,7 @@ Constat AUD-DEP-22 de l'audit `docs/project/audits/2026-11-15/`. Motivation : vo
 |---|---|
 | L'expression de `Verify` est `${{ github.ref != 'refs/heads/main' }}` | `.github/workflows/pr-ci.yml:480` |
 | L'étape Maven de la release n'a pas de `cache-read-only` | `.github/workflows/release-windows.yml:130-134` |
-| La release exige avant la CI réussie de son commit exact | `.github/workflows/release-windows.yml:84-94` |
+| La release exige avant les runs réussis de `windows-installer.yml` et `windows-in-place-upgrade.yml` sur son commit exact, pas celui de `Verify` | `.github/workflows/release-windows.yml:84-94` |
 | Le garde découpe déjà jobs et étapes et reconnaît `pull_request` | `scripts/quality/check-workflow-pins.py:180`, `:218`, `:466` |
 | Les listes d'exception existantes refusent une entrée périmée | `DOCKER_LOGIN_KEPT` de `scripts/quality/check-workflow-pins.py` |
 
@@ -23,7 +23,6 @@ Constat AUD-DEP-22 de l'audit `docs/project/audits/2026-11-15/`. Motivation : vo
 | Écart | Source A | Source B | Suite proposée |
 |---|---|---|---|
 | Exception de la release | `supply-chain.md` : `Verify` est le seul à écrire | `.claude/rules/workflows-ci.md` : hors `release-windows.yml` | groupe 2 |
-| Raison de l'exception, relue le 2026-12-24 | D2 : la release exige la CI réussie du même commit, donc l'entrée de `Verify` existe | `.github/workflows/release-windows.yml:84` : seuls `windows-installer.yml` et `windows-in-place-upgrade.yml` sont exigés, en lecture seule du cache ; le run de `Verify` n'est pas contrôlé | Exception inchangée ; raison exacte écrite dans `MAVEN_CACHE_WRITERS` et `supply-chain.md` |
 
 ## Exigences couvertes
 
@@ -109,7 +108,7 @@ Une exception qui ne correspond plus à aucune étape est refusée à part, apr�
 ## Décisions
 
 - **D1.** [Décision] La règle entre dans `check-workflow-pins.py`, qui lit déjà les étapes. Écarté : un gate de plus à câbler.
-- **D2.** [Décision] `release-windows.yml` reste une exception nommée avec sa raison : la release exige la CI réussie du même commit, donc l'entrée complète de `Verify` existe déjà, sauf si GitHub l'a évincée. Écarté : modifier le workflow de release, qui ne se prouve qu'en publiant.
+- **D2.** [Décision] `release-windows.yml` reste une exception nommée avec sa raison : elle part d'un commit de `main`, où `Verify` enregistre l'entrée sous la même clé immuable, et n'écrit que si cette entrée manque (`Verify` pas terminé ou en échec, entrée évincée). Le workflow ne contrôle pas le run de `Verify`. Écarté : modifier le workflow de release, qui ne se prouve qu'en publiant.
 - **D3.** [Décision] Formes lues : `cache: maven` et `cache-read-only` écrits en clair dans le `with:` de l'étape, guillemets admis. Une valeur de `cache` tenue par une expression est refusée. Le contenu d'une action locale n'est pas lu, limite à écrire dans la docstring.
 
 ## Qualification des capacités
