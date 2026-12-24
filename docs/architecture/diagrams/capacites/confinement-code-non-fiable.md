@@ -1,7 +1,8 @@
 # Capacité `confinement-code-non-fiable` — dossier durable
 
 Spec de référence : [openspec/specs/confinement-code-non-fiable/spec.md](../../../../openspec/specs/confinement-code-non-fiable/spec.md)
-· Relevé au commit `64d131e4` (2026-11-04) ; vues complétées et relues au commit `1a8223318` (2026-12-23).
+· Relevé au commit `64d131e4` (2026-11-04) ; vues complétées et relues au commit `1a8223318` (2026-12-23) ;
+citations de ligne relues et converties en membres au commit `f46b6014f` (2026-12-24).
 
 ## Objet et périmètre
 
@@ -109,7 +110,7 @@ sequenceDiagram
 ```
 
 La preuve de mort d'un propriétaire est un verrou de fichier tenu ouvert par le lanceur et libéré par le système à
-sa mort (`minos-runtime-local/src/main/resources/com/minos/runtime/local/windows-fragments/appcontainer-recovery-ownership.ps1frag:29-42`),
+sa mort (`minos-runtime-local/src/main/resources/com/minos/runtime/local/windows-fragments/appcontainer-recovery-ownership.ps1frag#Get-DeadOwnerLock`),
 pas une horloge ni un PID. Chaque octroi est journalisé avant d'être appliqué, pour qu'un lanceur suivant puisse le
 retirer. Un retrait se prouve par le code de sortie d'`icacls` ; le journal et son verrou ne sont supprimés qu'après
 le retrait prouvé de chaque droit et la suppression prouvée du profil, sinon un lanceur suivant les rejoue.
@@ -373,9 +374,9 @@ racine est qualifiée ; `RECLAIM`, `REMOVE_EMPTY` et `LEAVE` sont les valeurs de
 | Les autorisations accordées à un conteneur sont retirées même après un arrêt brutal | tous | V2, V6, V7 | `minos-runtime-local/src/test/java/com/minos/runtime/local/sandbox/WindowsAppContainerRecoveryOwnershipTest.java#aSandboxWhoseOwnerWasKilledIsRecoveredByTheNextLauncher`, `minos-runtime-local/src/test/java/com/minos/runtime/local/sandbox/WindowsAppContainerRecoveryOwnershipTest.java#aJournaledPathWhoseGrantWasNeverAppliedIsRecoveredAsANoOp`, `minos-runtime-local/src/test/java/com/minos/runtime/local/sandbox/WindowsAppContainerRecoveryOwnershipTest.java#aLiveSandboxIsNotAlteredWhenAnotherLauncherStartsAndRunsToCompletion`, `minos-runtime-local/src/test/java/com/minos/runtime/local/sandbox/WindowsAppContainerRecoveryOwnershipTest.java#aJournalWithoutAnOwnerLockIsLeftInPlaceAndReported`, `minos-runtime-local/src/test/java/com/minos/runtime/local/sandbox/WindowsAppContainerRecoveryOwnershipTest.java#aGrantThatCannotBeRemovedAtTheEndOfARunKeepsItsJournalForTheNextLauncher`, `minos-runtime-local/src/test/java/com/minos/runtime/local/sandbox/WindowsAppContainerRecoveryOwnershipTest.java#aRecoveryWhoseGrantRemovalFailsKeepsTheJournalForTheNextLauncher` | couverte |
 | Les autorisations orphelines existantes sont recensées | tous | — | `minos-runtime-local/src/test/java/com/minos/runtime/local/sandbox/OrphanAppContainerGrantDiagnosticTest.java#orphanGrantsAreReportedWithoutChangeAndRemovedOnlyOnRequest`, `scripts/windows/Find-MinosAppContainerGrants.ps1` | couverte |
 | Un confinement indisponible fait échouer sa qualification quand elle est exigée | racine cgroup absente non forcée par un test | V1 | `minos-runtime-local/src/test/java/com/minos/runtime/local/sandbox/SandboxTestSupportTest.java#requiredAndUnavailableFailsWithTheReason`, `minos-runtime-local/src/test/java/com/minos/runtime/local/sandbox/SandboxTestSupportTest.java#anAbsentBackendFailsOrSkipsAccordingToTheProperty` | partielle |
-| La CI exige la qualification du confinement sur chacun de ses deux systèmes | aucun gate ne compte les tests sautés | — | `scripts/docs/check-current-docs.py:171`, `minos-runtime-local/src/test/java/com/minos/runtime/local/sandbox/SandboxTestSupportTest.java#requiredModeIsActiveOnThePullRequestVerificationJob` | partielle |
+| La CI exige la qualification du confinement sur chacun de ses deux systèmes | aucun gate ne compte les tests sautés | — | `scripts/docs/check-current-docs.py#require_sandbox_qualification_on_every_verify`, `minos-runtime-local/src/test/java/com/minos/runtime/local/sandbox/SandboxTestSupportTest.java#requiredModeIsActiveOnThePullRequestVerificationJob` | partielle |
 | Un test propre à une plateforme est compté comme sauté sur l'autre | aucun gate ; compte de tests Linux différent de la spec (E3) | — | `minos-runtime-local/src/test/java/com/minos/runtime/local/sandbox/LinuxBubblewrapWorkerSandboxBackendTest.java` | partielle |
-| Les sauts d'hypothèse d'environnement des classes de confinement sont nommés | aucun gate ; cas « élevé sans CI » non testé | — | `minos-runtime-local/src/test/java/com/minos/runtime/local/WindowsNonElevatedIndexingTest.java:71` | partielle |
+| Les sauts d'hypothèse d'environnement des classes de confinement sont nommés | aucun gate ; cas « élevé sans CI » non testé | — | `minos-runtime-local/src/test/java/com/minos/runtime/local/WindowsNonElevatedIndexingTest.java#currentProcessIsNotElevated` | partielle |
 | L'exécuteur de processus refuse de lancer un provider sans frontière | tous | V1, V3, V4, V8 | `minos-runtime-local/src/test/java/com/minos/runtime/local/process/ProcessIndexerExecutorBoundaryRefusalTest.java#executeRefusesWithoutStartingAProcessOrCreatingARunDirectory`, `minos-runtime-local/src/test/java/com/minos/runtime/local/process/ProcessIndexerExecutorBoundaryRefusalTest.java#theNativeBackendCannotRunABareProcessExecutor` | couverte |
 | Aucune entrée publique ne construit un exécuteur sans politique réseau | sauts Surefire non contrôlés | V3 | `minos-runtime-local/src/test/java/com/minos/runtime/local/process/ProcessIndexerExecutorBoundaryRefusalTest.java#everyPublicConstructorOfTheOwnershipExecutorTakesANetworkPolicy` | partielle |
 | Le suivi de propriété par sondage est espacé sans rien céder au nettoyage | tous | V1, V3 | `minos-runtime-local/src/test/java/com/minos/runtime/local/process/ProcessOwnershipTrackerCadenceTest.java#aLiveProcessIsEnumeratedRarelyOnceTheInitialPhaseIsOver`, `minos-runtime-local/src/test/java/com/minos/runtime/local/process/ProcessOwnershipTrackerCleanupFailureTest.java#aTreeThatSurvivesForcedTerminationIsReportedAndTheInterruptionIsPreserved` | couverte |
@@ -401,10 +402,10 @@ tournent que sur un système (`@EnabledOnOs`).
 
 | Id | Écart | Preuve | Suite proposée |
 |---|---|---|---|
-| E2 | Le message de la sonde Windows annonce un repli « vers un niveau de bac à sable plus faible », alors que l'exécution est ensuite refusée : le comportement est fail-closed, l'annonce est inexacte | `minos-runtime-local/src/main/java/com/minos/runtime/local/sandbox/WindowsAppContainerWorkerSandboxBackend.java:128-131` | [Proposition] Corriger le message |
+| E2 | Le message de la sonde Windows annonce un repli « vers un niveau de bac à sable plus faible », alors que l'exécution est ensuite refusée : le comportement est fail-closed, l'annonce est inexacte | `minos-runtime-local/src/main/java/com/minos/runtime/local/sandbox/WindowsAppContainerWorkerSandboxBackend.java#discover` | [Proposition] Corriger le message |
 | E3 | La spec annonce quatre tests pour la classe du backend bubblewrap ; elle en compte cinq | `minos-runtime-local/src/test/java/com/minos/runtime/local/sandbox/LinuxBubblewrapWorkerSandboxBackendTest.java` | [Décision] Spec corrigée par le changement `completer-les-vues-des-capacites`, en vigueur à son archivage |
-| E4 | La spec exige « aucun test sauté » pour la classe de reprise AppContainer ; un `assumeTrue` peut en sauter un, et aucun gate ne lit les rapports Surefire | `minos-runtime-local/src/test/java/com/minos/runtime/local/sandbox/WindowsAppContainerRecoveryOwnershipTest.java:145` | [Proposition] Gate qui compte les tests sautés des classes de confinement |
-| E5 | Les résidus `.entry-*.tmp` et `.accept-*` d'un « processus mort » sont balayés sur leur âge seul (24 heures), sans preuve de mort | `minos-engine/src/main/java/com/minos/io/StaleScratchReclamation.java:33-37` | [Question] Borne d'âge suffisante, à écrire dans l'exigence ? |
+| E4 | La spec exige « aucun test sauté » pour la classe de reprise AppContainer ; un `assumeTrue` peut en sauter un, et aucun gate ne lit les rapports Surefire | `minos-runtime-local/src/test/java/com/minos/runtime/local/sandbox/WindowsAppContainerRecoveryOwnershipTest.java#anUnreadableOwnerLockIsNeverTreatedAsProofOfDeath` | [Proposition] Gate qui compte les tests sautés des classes de confinement |
+| E5 | Les résidus `.entry-*.tmp` et `.accept-*` d'un « processus mort » sont balayés sur leur âge seul (24 heures), sans preuve de mort | `minos-engine/src/main/java/com/minos/io/StaleScratchReclamation.java#DEFAULT_LIFETIME` | [Question] Borne d'âge suffisante, à écrire dans l'exigence ? |
 | E6 | Le scénario « Propriétaire illisible » attend les diagnostics de la découverte dans le refus ; le test passe une raison fixe | `minos-runtime-local/src/test/java/com/minos/runtime/local/sandbox/WindowsAppContainerRecoveryOwnershipTest.java#fixture` | [Proposition] Aligner le test ou le scénario |
 
 ## Questions ouvertes

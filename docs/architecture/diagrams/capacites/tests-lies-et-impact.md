@@ -1,7 +1,8 @@
 # Capacité `tests-lies-et-impact` — dossier durable
 
 Spec de référence : [openspec/specs/tests-lies-et-impact/spec.md](../../../../openspec/specs/tests-lies-et-impact/spec.md)
-· Relevé au commit `3b516b1e` (2026-11-03) ; vues complétées et relues au commit `1a8223318` (2026-12-23).
+· Relevé au commit `3b516b1e` (2026-11-03) ; vues complétées et relues au commit `1a8223318` (2026-12-23) ;
+citations de ligne relues et converties en membres au commit `f46b6014f` (2026-12-24).
 
 ## Objet et périmètre
 
@@ -271,7 +272,7 @@ Aucun gate `scripts/**/check-*.py` ne garde cette capacité.
 | Id | Écart | Preuve | Suite proposée |
 |---|---|---|---|
 | E1 | Le scénario parle d'une occurrence « visant ce symbole » ; le code déclare la limitation dès qu'une occurrence résolue existe dans le snapshot (conforme au texte de l'exigence, plus large que le scénario) | `minos-engine/src/main/java/com/minos/query/SnapshotCoverageLimitations.java#hasResolvedReferenceOccurrences` | [Question] Préciser le scénario ou l'exigence |
-| E2 | Le scénario Go demande une relation « par convention de nommage » ; le test l'obtient par une occurrence de référence | `minos-engine/src/test/java/com/minos/query/RelatedTestDerivationServiceTest.java:161` | [Proposition] Test complémentaire sans occurrence |
+| E2 | Le scénario Go demande une relation « par convention de nommage » ; le test l'obtient par une occurrence de référence | `minos-engine/src/test/java/com/minos/query/RelatedTestDerivationServiceTest.java#recognisesAGoTestFileByItsSuffixConvention` | [Proposition] Test complémentaire sans occurrence |
 | E4 | Une requête de tests liés ne déclare jamais `OCCURRENCE_REFERENCES_NOT_PROJECTED` : un résultat vide n'annonce aucune limite, en tension avec le Purpose de la spec | `minos-engine/src/main/java/com/minos/query/SnapshotCoverageLimitations.java#relationshipLimitations` | [Question] Décision métier : faut-il une limite déclarée pour les tests liés ? |
 
 ## Questions ouvertes

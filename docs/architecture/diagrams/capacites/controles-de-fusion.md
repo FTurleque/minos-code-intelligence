@@ -2,7 +2,8 @@
 
 Spec de référence : [openspec/specs/controles-de-fusion/spec.md](../../../../openspec/specs/controles-de-fusion/spec.md)
 · Relevé au commit `64d131e4` (2026-11-04) ; vues complétées et relues au commit `1a8223318`
-(2026-12-23).
+(2026-12-23) ;
+citations de ligne relues et converties en membres au commit `f46b6014f` (2026-12-24).
 
 ## Objet et périmètre
 
@@ -17,9 +18,9 @@ capacité qu'il protège.
 
 | Vue | Où, ou pourquoi non applicable |
 |---|---|
-| Composants | V2 |
-| Séquence nominale et refus | Non applicable : la capacité est faite de gates et de workflows ; l'activité de chaque famille (V3 à V10) remplace la séquence, refus compris |
-| Activité ou décision | V1, V3, V4, V5, V6, V7, V8, V9, V10 |
+| Composants | V2, V11, V14 |
+| Séquence nominale et refus | Non applicable : la capacité est faite de gates et de workflows ; l'activité de chaque famille (V3 à V10, V12, V13, V15) remplace la séquence, refus compris |
+| Activité ou décision | V1, V3, V4, V5, V6, V7, V8, V9, V10, V12, V13, V15 |
 | Domaine | Non applicable : les gates échangent des listes de messages d'échec ; le seul type partagé, `Fact` de `scripts/quality/literal_gate.py`, est décrit sous V7 |
 | États | Non applicable : un gate rend un verdict en une exécution et ne garde aucun état d'une pull request à l'autre |
 | Persistance | Non applicable : aucun schéma ; les fichiers écrits (`jacoco-gate.json`, preuve de mise à niveau) sont des artefacts d'un run |
@@ -401,6 +402,132 @@ compare la casse, pour qu'un lien valide sous Windows le soit aussi sous Linux. 
 `Classe.membre` (`scripts/docs/check-capability-dossiers.py#member_problem`). Aucun gate ne contrôle les décomptes
 d'auto-test des documents d'état ni les versions écrites dans les vues arc42.
 
+### Qui lit et qui écrit le cache Maven de la CI ?
+
+Type : flowchart (adaptation d'un diagramme de composants UML) · Portée : existant vérifié · Règle : seul le contrôle
+Verify de main écrit le cache Maven
+
+```mermaid
+flowchart LR
+  subgraph QG["Qualité et gouvernance"]
+    PR["pr-ci.yml, job verify"]
+    GATE["check-workflow-pins.py"]
+    AUTRES["Autres workflows Maven"]
+  end
+  subgraph DIST["Distribution"]
+    REL["release-windows.yml, job build"]
+  end
+  CACHE[("Cache Maven de main")]
+  PR -->|"écrit, sur main seulement"| CACHE
+  REL -->|"écrit, exception nommée"| CACHE
+  CACHE -->|"lecture seule"| AUTRES
+  GATE -.->|"contrôle"| PR
+  GATE -.->|"contrôle"| REL
+  GATE -.->|"contrôle"| AUTRES
+```
+
+Une entrée du cache est immuable : le premier job qui l'enregistre en fixe le contenu. L'exception et sa raison sont dans
+`scripts/quality/check-workflow-pins.py#MAVEN_CACHE_WRITERS` ; la règle est décrite dans
+[la page supply-chain](../../../developer/supply-chain.md#cache-maven-des-workflows).
+
+### Quand une étape qui touche au cache est-elle refusée ?
+
+Type : flowchart (adaptation d'un diagramme d'activité UML) · Portée : existant vérifié · Règle : seul le contrôle
+Verify de main écrit le cache Maven
+
+```mermaid
+flowchart TD
+  E(["Étape d'un workflow"]) --> S{"setup-java avec cache maven, ou cache illisible ?"}
+  S -->|"illisible"| KO(["Refusée, fichier et ligne"])
+  S -->|"maven"| V{"Job verify de pr-ci.yml ?"}
+  V -->|"oui"| X{"Expression exacte sur main ?"}
+  X -->|"oui"| OK(["Acceptée"])
+  X -->|"non"| KO
+  V -->|"non"| R{"cache-read-only vaut true ?"}
+  R -->|"oui"| OK
+  R -->|"non"| N{"Exception nommée ?"}
+  N -->|"oui"| OK
+  N -->|"non"| KO
+  S -->|"non"| C{"actions/cache ou cache/save, workflow de pull request ?"}
+  C -->|"oui"| KO
+  C -->|"non"| OK
+```
+
+La décision est celle de `scripts/quality/check-workflow-pins.py#find_maven_cache_violations`. Une exception qui ne
+correspond plus à aucune étape est refusée à part, après la lecture de tous les workflows
+(`#find_stale_maven_cache_writers`). Le contenu d'une action locale n'est pas lu.
+
+### Quels fichiers la règle des documents courants lit-elle ?
+
+Type : flowchart (adaptation d'un diagramme d'activité UML) · Portée : existant vérifié · Exigences : « Les liens et
+ancres des documents courants mènent à leur cible »
+
+```mermaid
+flowchart TD
+  F(["Fichier Markdown suivi par Git"]) --> D{"Sous docs/ ou .claude/ ?"}
+  D -->|"non"| N(["Non lu par cette règle"])
+  D -->|"oui"| H{"Sous docs/project/history/ ou docs/project/audits/ ?"}
+  H -->|"oui"| N
+  H -->|"non"| L{"Cible et ancre existantes ?"}
+  L -->|"oui"| OK(["Accepté"])
+  L -->|"non"| KO(["Refusé : fichier, ligne, cible"])
+```
+
+Le périmètre est celui de `scripts/docs/check-archived-change-links.py#current_documents`. L'auto-test écrit le même lien
+cassé dans des zones courantes de `docs/` et de `.claude/`, qui le refusent, et dans le `SUIVI.md` d'un audit daté, qui
+n'est pas lu. Une zone créée plus tard n'a pas de cas tant qu'il n'est pas ajouté.
+
+### Que lit le contrôle des dossiers dans un dossier ?
+
+Type : flowchart (vue de composants, adaptation UML) · Portée : existant vérifié · Exigences : « Un dossier de capacité
+ne cite aucune ligne de fichier » (ajoutée par le changement `citer-les-preuves-de-dossier-par-membre`)
+
+```mermaid
+flowchart LR
+  subgraph QG["Qualité et gouvernance"]
+    G["check-capability-dossiers.py"]
+    subgraph DOS["Dossier de capacité"]
+      TR["Traçabilité"]
+      VU["Vues"]
+      EC["Écarts et autres sections"]
+    end
+  end
+  SRC["Fichiers cités du dépôt"]
+  G -->|"statuts, chemins, lignes interdites, membres"| TR
+  G -->|"types, blocs Mermaid, lignes interdites, membres"| VU
+  G -->|"lignes interdites, membres"| EC
+  G -->|"existence, définitions"| SRC
+```
+
+Les deux règles qui lisent tout le dossier sont `scripts/docs/check-capability-dossiers.py#check_members` et
+`scripts/docs/check-capability-dossiers.py#check_line_citations`. L'existence d'un chemin cité sans membre n'est
+contrôlée que dans la traçabilité.
+
+### Quand une citation de dossier est-elle refusée ?
+
+Type : flowchart (adaptation d'un diagramme d'activité UML) · Portée : existant vérifié · Exigences : « Un dossier de
+capacité ne cite aucune ligne de fichier » (même changement)
+
+```mermaid
+flowchart TD
+  C(["Texte entre accents graves, hors bloc de code"]) --> F{"Nom de fichier suivi de deux-points et d'un nombre ?"}
+  F -->|"oui"| KO(["Refusée : dossier, ligne et citation"])
+  F -->|"non"| M{"Forme chemin#35;membre ?"}
+  M -->|"non"| OK(["Acceptée"])
+  M -->|"oui"| E{"Fichier existant ?"}
+  E -->|"non"| KO
+  E -->|"oui"| L{"Java, Kotlin, Python ou JavaScript ?"}
+  L -->|"oui"| D{"Une seule définition ?"}
+  L -->|"non"| W{"Présent comme mot entier ?"}
+  D -->|"oui"| OK
+  D -->|"non"| KO
+  W -->|"oui"| OK
+  W -->|"non"| KO
+```
+
+Une version, une étiquette d'image ou une adresse IP avec port n'est pas un nom de fichier. Une ligne citée sans accents
+graves, en toutes lettres ou sans son fichier (`:12`) et un membre cité sans son chemin ne sont pas lus : la revue les relève.
+
 ## Traçabilité
 
 | Exigence | Scénarios couverts | Vue | Preuves | Statut |
@@ -409,7 +536,7 @@ d'auto-test des documents d'état ni les versions écrites dans les vues arc42.
 | Un check exigé peut toujours rendre un verdict | tous | V1, V3 | `scripts/quality/test_check_ci_wiring.py#test_a_workflow_filtered_by_paths_is_refused`, `scripts/quality/test_check_ci_wiring.py#test_a_missing_workflow_file_is_refused_not_ignored`, `scripts/quality/test_check_ci_wiring.py#test_a_workflow_that_does_not_start_on_pull_request_is_refused` | couverte |
 | L'écart entre le ruleset réel et la liste déclarée se mesure à la demande | comparaison testée ; exécution réelle manuelle | V1, V3 | `scripts/quality/test_verify_ruleset.py#test_a_missing_check_is_named`, `scripts/quality/test_verify_ruleset.py#test_an_unreadable_payload_exits_two_never_zero`, `scripts/quality/test_check_ci_wiring.py#test_reading_the_ruleset_in_a_workflow_without_a_recorded_payload_is_refused` | couverte |
 | Chaque auto-test de gate est exécuté par le job des invariants | une étape conditionnée compte quand même (E2) | V1, V3 | `scripts/quality/test_check_ci_wiring.py#test_a_test_script_that_no_invariants_step_runs_is_refused`, `scripts/quality/test_check_ci_wiring.py#test_a_script_with_a_self_test_option_must_be_called_with_it`, `scripts/quality/test_check_ci_wiring.py#test_a_test_run_by_another_job_does_not_count` | couverte |
-| Un auto-test n'est pas compté comme une seconde exécution d'un gate | refus « gate JaCoCo lancé dans les invariants » sans auto-test (E4) | V1 | `scripts/quality/test_check_single_execution.py#test_a_self_test_line_is_not_a_second_execution`, `scripts/quality/test_check_single_execution.py#test_a_real_second_execution_is_still_refused_next_to_a_self_test`, `scripts/remediation/check-audit-remediation-v2.py:111` | partielle |
+| Un auto-test n'est pas compté comme une seconde exécution d'un gate | refus « gate JaCoCo lancé dans les invariants » sans auto-test (E4) | V1 | `scripts/quality/test_check_single_execution.py#test_a_self_test_line_is_not_a_second_execution`, `scripts/quality/test_check_single_execution.py#test_a_real_second_execution_is_still_refused_next_to_a_self_test`, `scripts/remediation/check-audit-remediation-v2.py#main` | partielle |
 | Le plugin IntelliJ rend un verdict sur toute pull request | `if: always()` du job gate non gardé | V1, V5 | `scripts/ci/test_plugin_gate.py#test_a_skipped_job_although_the_plugin_is_in_scope_fails`, `scripts/ci/test_plugin_gate.py#test_a_failed_scope_computation_fails_even_when_every_job_was_skipped`, `scripts/ci/test_plugin_gate.py#test_when_in_doubt_the_plugin_is_in_scope` | partielle |
 | La CI du plugin se déclenche quand change le code qui produit le JSON qu'il consomme | tous | V5 | `scripts/ci/test_plugin_gate.py#test_the_renderers_that_produce_the_json_the_plugin_reads_are_in_scope`, `scripts/ci/test_plugin_gate.py#test_every_scope_path_exists_in_the_repository` | couverte |
 | Le rapport de couverture d'un scope est celui du module qui produit ses classes | tous (scope réel prouvé par l'exécution CI) | V4 | `scripts/quality/check-jacoco.py#module_report` (couvert par `--self-test`) | couverte |
@@ -455,7 +582,10 @@ d'auto-test des documents d'état ni les versions écrites dans les vues arc42.
 | Un saut décidé par la présence d'un lien est refusé hors d'un catch | tous ; `@EnabledIf` et les autres formes non lues sont nommées dans la documentation du gate | V9 | `scripts/quality/check-test-platform-guards.py#self_test_cases`, `scripts/quality/check-test-platform-guards.py` | couverte |
 | Une preuve de dossier désigne une définition unique | tous ; le gate ne dit ni que le test cité s'exécute, ni qu'il est pertinent | V10 | `scripts/docs/test_check_capability_dossiers.py#ProofMemberTest.test_a_truncated_name_is_refused`, `scripts/docs/test_check_capability_dossiers.py#ProofMemberTest.test_a_name_in_a_comment_or_a_literal_is_refused`, `scripts/docs/test_check_capability_dossiers.py#ProofMemberTest.test_a_homonym_without_its_class_is_refused_by_naming_the_classes`, `scripts/docs/test_check_capability_dossiers.py#ProofMemberTest.test_a_homonym_with_its_class_is_accepted`, `scripts/docs/test_check_capability_dossiers.py#ProofMemberTest.test_a_qualified_name_is_refused_once_its_class_loses_the_method`, `scripts/docs/check-capability-dossiers.py` | couverte |
 | La relecture écrite porte sur l'action qui reçoit le jeton d'analyse | tous ; le gate prouve l'accord des deux textes, non la qualité de la relecture | V6 | `scripts/quality/test_check_workflow_pins.py#SonarReviewTest.test_another_commit_in_the_workflow_is_refused_and_names_both_commits`, `scripts/quality/test_check_workflow_pins.py#SonarReviewTest.test_another_version_beside_the_right_commit_is_refused`, `scripts/quality/test_check_workflow_pins.py#SonarReviewTest.test_a_page_without_the_section_is_refused`, `scripts/quality/test_check_workflow_pins.py#RepositoryTest.test_the_repository_passes_the_gate` | couverte |
-| Les liens et ancres des documents courants mènent à leur cible | tous ; un chemin ou un numéro d'ADR cité sans lien n'est pas lu | V10 | `scripts/docs/test_check_archived_change_links.py#CheckArchivedChangeLinksTest.test_an_anchor_without_heading_is_refused`, `scripts/docs/test_check_archived_change_links.py#CheckArchivedChangeLinksTest.test_a_moved_document_is_refused`, `scripts/docs/test_check_archived_change_links.py#CheckArchivedChangeLinksTest.test_valid_anchors_are_accepted`, `scripts/docs/test_check_archived_change_links.py#CheckArchivedChangeLinksTest.test_history_audits_and_nested_checkouts_are_not_read`, `scripts/docs/test_check_archived_change_links.py#CheckArchivedChangeLinksTest.test_the_archives_of_the_repository_hold_no_broken_link` | couverte |
+| Les liens et ancres des documents courants mènent à leur cible | tous ; un chemin ou un numéro d'ADR cité sans lien n'est pas lu | V10, V13 | `scripts/docs/test_check_archived_change_links.py#CheckArchivedChangeLinksTest.test_an_anchor_without_heading_is_refused`, `scripts/docs/test_check_archived_change_links.py#CheckArchivedChangeLinksTest.test_a_moved_document_is_refused`, `scripts/docs/test_check_archived_change_links.py#CheckArchivedChangeLinksTest.test_valid_anchors_are_accepted`, `scripts/docs/test_check_archived_change_links.py#CheckArchivedChangeLinksTest.test_history_audits_and_nested_checkouts_are_not_read`, `scripts/docs/test_check_archived_change_links.py#CheckArchivedChangeLinksTest.test_every_current_zone_is_read_beside_a_dated_audit_that_is_not`, `scripts/docs/test_check_archived_change_links.py#CheckArchivedChangeLinksTest.test_the_archives_of_the_repository_hold_no_broken_link` | couverte |
+| Seul le contrôle Verify de main écrit le cache Maven | tous ; le contenu d'une action locale et un cache enregistré par une autre action ne sont pas lus | V11, V12 | `scripts/quality/test_check_workflow_pins.py#RepositoryTest.test_a_maven_cache_of_the_repository_that_is_no_longer_read_only_is_named`, `scripts/quality/test_check_workflow_pins.py#RepositoryTest.test_verify_writing_the_maven_cache_outside_main_is_named`, `scripts/quality/test_check_workflow_pins.py#RepositoryTest.test_a_fallback_of_the_repository_that_saves_a_cache_is_named`, `scripts/quality/test_check_workflow_pins.py#RepositoryTest.test_a_release_that_no_longer_writes_the_maven_cache_is_a_stale_exception`, `scripts/quality/test_check_workflow_pins.py#RepositoryTest.test_the_repository_passes_the_gate` | couverte |
+| La page des sprints dit ce que vaut un tableau généré | tous ; la présence des trois termes se relit par commande (`git grep`), seul le renvoi est gardé par un gate | V10 | `docs/project/sprints/README.md`, `scripts/docs/check-archived-change-links.py` | partielle |
+| Un dossier de capacité ne cite aucune ligne de fichier | tous ; une ligne écrite sans accents graves, en toutes lettres ou sans son fichier n'est pas lue | V14, V15 | `scripts/docs/test_check_capability_dossiers.py#test_rule10_refuses_a_line_cited_in_the_gaps_table`, `scripts/docs/test_check_capability_dossiers.py#test_rule9_refuses_a_member_absent_outside_the_traceability`, `scripts/docs/test_check_capability_dossiers.py#test_rules9_and_10_accept_the_other_citations`, `scripts/docs/check-capability-dossiers.py` | couverte |
 
 `check-jacoco.py` porte son auto-test en option (`--self-test`), exécuté par le job `invariants` ; ses cas sont
 des étiquettes de la fonction `run_self_test` de `scripts/quality/jacoco_gate_self_test.py`, d'où leur nom entre
@@ -482,9 +612,9 @@ script. La remise à niveau d'un clone existant et l'exécution sous WSL2 resten
 | E1 | La spec énumère les checks exigés au minimum ; aucun gate n'impose cette liste : retirer un contexte de `required-checks.json` passe | `scripts/quality/check-ci-wiring.py#check_required_checks` | [Proposition] Faire porter la liste minimale par le gate |
 | E2 | Le câblage des auto-tests accepte toute ligne du job `invariants` qui contient le chemin, y compris une étape conditionnée ; le contrôle commun de `gate_cli` refuse, lui, les étapes à `if:` | `scripts/quality/check-ci-wiring.py#check_self_tests_are_wired` | [Proposition] Réutiliser `gate_cli.find_ci_wiring_violations` |
 | E3 | `check-single-execution.py` déduit le système de la présence de `--skip-scope`, pas de `runner.os` : un gate JaCoCo Windows sans cette option compterait comme Linux | `scripts/quality/check-single-execution.py#controls_of` | [Proposition] Ancrer sur la condition de l'étape ([règle des gates](../../../developer/milestone-artifacts.md)) |
-| E4 | Le refus « gate JaCoCo lancé dans les invariants » n'a aucun auto-test, contrairement à la règle des gates | `scripts/remediation/check-audit-remediation-v2.py:111` | [Proposition] Auto-test ou reprise par un gate testé |
+| E4 | Le refus « gate JaCoCo lancé dans les invariants » n'a aucun auto-test, contrairement à la règle des gates | `scripts/remediation/check-audit-remediation-v2.py#main` | [Proposition] Auto-test ou reprise par un gate testé |
 | E5 | Le contexte SonarCloud (`source: application`) est compté parmi les contextes « résolus » sans vérification | `scripts/quality/check-ci-wiring.py#check_required_checks` | [Proposition] Compter à part les contextes d'application |
-| E6 | « Branche à jour » n'apparaît ni dans la spec, ni dans la liste déclarée, ni dans `verify-ruleset.py` | `scripts/quality/verify-ruleset.py:39` | [Question] À spécifier et à mesurer ? |
+| E6 | « Branche à jour » n'apparaît ni dans la spec, ni dans la liste déclarée, ni dans `verify-ruleset.py` | `scripts/quality/verify-ruleset.py#required_contexts` | [Question] À spécifier et à mesurer ? |
 | E8 | Deux preuves des fins de ligne ne sont pas des commandes de la CI : la remise à niveau d'un clone existant et l'exécution de `mvnw` sous WSL2 sont manuelles | `scripts/quality/check-posix-script-eol.py` | [Proposition] Preuves manuelles consignées dans le suivi d'audit |
 
 ## Questions ouvertes

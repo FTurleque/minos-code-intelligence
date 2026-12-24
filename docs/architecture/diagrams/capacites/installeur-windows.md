@@ -2,7 +2,8 @@
 
 Spec de référence : [openspec/specs/installeur-windows/spec.md](../../../../openspec/specs/installeur-windows/spec.md)
 · Relevé au commit `3b516b1e` (2026-11-03) ; vues complétées et relues au commit `1a8223318`
-(2026-12-23).
+(2026-12-23) ;
+citations de ligne relues et converties en membres au commit `f46b6014f` (2026-12-24).
 
 ## Objet et périmètre
 
@@ -93,9 +94,9 @@ sequenceDiagram
 ```
 
 Le désinstalleur appelle `docker/scripts/remove-docker-instance.ps1`
-(`packaging/windows/minos-installer.iss.template:1613-1628`) avec Windows PowerShell 5.1, recopie son journal dans
+(`packaging/windows/minos-installer.iss.template#RemoveManagedDockerInstance`) avec Windows PowerShell 5.1, recopie son journal dans
 celui de la désinstallation, puis n'annonce l'échec que hors code 0 et hors mode silencieux. Le code 3 (Docker absent) reste silencieux
-quand le poste n'a jamais utilisé le backend Docker (`packaging/windows/minos-installer.iss.template:1634`) : voir
+quand le poste n'a jamais utilisé le backend Docker (`packaging/windows/minos-installer.iss.template#RemoveManagedDockerInstance`) : voir
 l'écart E2.
 
 ### Quelles parties l'installeur met-il en jeu, et qui parle à qui ?
@@ -250,10 +251,10 @@ de désinstallation.
 | Exigence | Scénarios couverts | Vue | Preuves | Statut |
 |---|---|---|---|---|
 | La désinstallation retire le projet Compose de l'instance Docker | 1/2 (le « compose down » testé est celui d'un script que le désinstalleur n'appelle pas) | V2, V3 | `scripts/install/verify-docker-instance-removal.ps1`, `minos-app/src/test/java/com/minos/packaging/UninstallCleanupContractTest.java#removalScriptAndCodexCleanupPassTheirVerifiersUnderWindowsPowerShell`, `minos-app/src/test/java/com/minos/packaging/UninstallCleanupContractTest.java#uninstallerRemovesTheComposeProjectBeforeTheProgramFilesAndTheData` | partielle |
-| Sans purge, aucune donnée Docker n'est supprimée | 1/1 | V2 | `scripts/install/verify-docker-instance-removal.ps1:229-239`, `minos-app/src/test/java/com/minos/packaging/UninstallCleanupContractTest.java#removalScriptAndCodexCleanupPassTheirVerifiersUnderWindowsPowerShell` | couverte |
-| Un échec de retrait Docker est journalisé et annoncé | 3/3 ; l'annonce n'est vérifiée que sur le texte du gabarit | V2 | `scripts/install/verify-docker-instance-removal.ps1:241-256`, `minos-app/src/test/java/com/minos/packaging/UninstallCleanupContractTest.java`, `scripts/install/verify-installer-template.ps1` | partielle |
-| La désinstallation retire le bloc Codex borné par les marqueurs MINOS | 2/2 | V3, V6 | `scripts/install/verify-codex-mcp-integration.ps1:155`, `minos-app/src/test/java/com/minos/packaging/UninstallCleanupContractTest.java#removalScriptAndCodexCleanupPassTheirVerifiersUnderWindowsPowerShell` | couverte |
-| La purge retire les images MINOS inutilisées | 2/2 | V2 | `scripts/install/verify-docker-instance-removal.ps1:258-269`, `minos-app/src/test/java/com/minos/packaging/UninstallCleanupContractTest.java` | couverte |
+| Sans purge, aucune donnée Docker n'est supprimée | 1/1 | V2 | `scripts/install/verify-docker-instance-removal.ps1#Removal without purge removed a volume`, `minos-app/src/test/java/com/minos/packaging/UninstallCleanupContractTest.java#removalScriptAndCodexCleanupPassTheirVerifiersUnderWindowsPowerShell` | couverte |
+| Un échec de retrait Docker est journalisé et annoncé | 3/3 ; l'annonce n'est vérifiée que sur le texte du gabarit | V2 | `scripts/install/verify-docker-instance-removal.ps1#A refused volume removal did not log the failure verdict`, `scripts/install/verify-docker-instance-removal.ps1#An unavailable Docker daemon was not logged`, `minos-app/src/test/java/com/minos/packaging/UninstallCleanupContractTest.java`, `scripts/install/verify-installer-template.ps1` | partielle |
+| La désinstallation retire le bloc Codex borné par les marqueurs MINOS | 2/2 | V3, V6 | `scripts/install/verify-codex-mcp-integration.ps1#Codex block bounded by the MINOS markers remained after an uninstall without state file`, `minos-app/src/test/java/com/minos/packaging/UninstallCleanupContractTest.java#removalScriptAndCodexCleanupPassTheirVerifiersUnderWindowsPowerShell` | couverte |
+| La purge retire les images MINOS inutilisées | 2/2 | V2 | `scripts/install/verify-docker-instance-removal.ps1#Image removal removed an image another instance still uses`, `minos-app/src/test/java/com/minos/packaging/UninstallCleanupContractTest.java` | couverte |
 | Le dossier vide du menu Démarrer est retiré | 1/1 (contrôle du texte du gabarit, pas du retrait réel) | — | `minos-app/src/test/java/com/minos/packaging/UninstallCleanupContractTest.java#uninstallerRemovesTheComposeProjectBeforeTheProgramFilesAndTheData` | couverte |
 | Une rangée de progression par étape de configuration sélectionnée | 2/3 (« Installeur construit » : manuel uniquement) | V1, V4 | `minos-app/src/test/java/com/minos/packaging/InstallerSetupProgressContractTest.java#stepLabelNamesTheStepAndLeavesTheStateToTheBar`, `minos-app/src/test/java/com/minos/packaging/InstallerSetupProgressContractTest.java#rowsAreCreatedOnlyForSelectedStepsAndNeverInSmokeMode` | partielle |
 | Les scripts signalent leurs étapes par un protocole fermé | 3/3 | V3, V5 | `scripts/install/test_setup_progress.py#test_emitter_writes_only_the_closed_vocabulary`, `scripts/install/test_setup_progress.py#test_emitter_without_progress_path_writes_nothing`, `minos-app/src/test/java/com/minos/packaging/InstallerSetupProgressContractTest.java#scriptsEmitOnlyStepsTheInstallerDisplays` | couverte |
@@ -271,11 +272,11 @@ de la distribution et par `windows-in-place-upgrade.yml` (filtré par chemins), 
 
 | Id | Écart | Preuve | Suite proposée |
 |---|---|---|---|
-| E1 | Le scénario « Ordre dans le désinstalleur » attend un `compose down` avec profils ; le test lit `mcp-lifecycle.ps1`, alors que le désinstalleur appelle `remove-docker-instance.ps1`, qui retire par filtre de label sans `compose down` | `minos-app/src/test/java/com/minos/packaging/UninstallCleanupContractTest.java#lifecycleUninstallStopsTheProfileServicesAndKeepsTheExternalVolumes`, `docker/scripts/remove-docker-instance.ps1:123` | [Proposition] Aligner le scénario sur le script réellement appelé, par un changement |
-| E2 | Un code 3 (Docker absent) n'est pas annoncé quand le backend enregistré n'est pas Docker ; la spec demande d'annoncer tout échec hors mode silencieux | `packaging/windows/minos-installer.iss.template:1634` | [Décision] Spec précisée par le changement `completer-les-vues-des-capacites`, en vigueur à son archivage |
+| E1 | Le scénario « Ordre dans le désinstalleur » attend un `compose down` avec profils ; le test lit `mcp-lifecycle.ps1`, alors que le désinstalleur appelle `remove-docker-instance.ps1`, qui retire par filtre de label sans `compose down` | `minos-app/src/test/java/com/minos/packaging/UninstallCleanupContractTest.java#lifecycleUninstallStopsTheProfileServicesAndKeepsTheExternalVolumes`, `docker/scripts/remove-docker-instance.ps1#com.docker.compose.project` | [Proposition] Aligner le scénario sur le script réellement appelé, par un changement |
+| E2 | Un code 3 (Docker absent) n'est pas annoncé quand le backend enregistré n'est pas Docker ; la spec demande d'annoncer tout échec hors mode silencieux | `packaging/windows/minos-installer.iss.template#RemoveManagedDockerInstance` | [Décision] Spec précisée par le changement `completer-les-vues-des-capacites`, en vigueur à son archivage |
 | E3 | Le scénario « Fonctions d'émission sans texte libre » cite `M29InstallerBackendLifecycleContractTest`, qui ne contrôle que l'ASCII ; la signature est vérifiée par un autre test | `minos-app/src/test/java/com/minos/packaging/M29InstallerBackendLifecycleContractTest.java` | [Proposition] Corriger la référence du scénario |
-| E4 | La rangée `runtime` est pilotée par l'installeur, sans émetteur du protocole ; la spec ne le dit pas | `minos-app/src/test/java/com/minos/packaging/InstallerSetupProgressContractTest.java:188` | Aucun : cohérent avec la spec, à préciser au prochain changement |
-| E5 | L'exigence sur le bloc Codex demande son retrait sans condition ; le script garde un bloc géré modifié depuis l'installation et émet un avertissement | `scripts/install/configure-codex-mcp.ps1:253-256` | [Décision] Spec précisée par le changement `completer-les-vues-des-capacites`, en vigueur à son archivage |
+| E4 | La rangée `runtime` est pilotée par l'installeur, sans émetteur du protocole ; la spec ne le dit pas | `minos-app/src/test/java/com/minos/packaging/InstallerSetupProgressContractTest.java#scriptsEmitOnlyStepsTheInstallerDisplays` | Aucun : cohérent avec la spec, à préciser au prochain changement |
+| E5 | L'exigence sur le bloc Codex demande son retrait sans condition ; le script garde un bloc géré modifié depuis l'installation et émet un avertissement | `scripts/install/configure-codex-mcp.ps1#Uninstall-Toml` | [Décision] Spec précisée par le changement `completer-les-vues-des-capacites`, en vigueur à son archivage |
 
 ## Questions ouvertes
 

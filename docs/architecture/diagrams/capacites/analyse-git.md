@@ -1,7 +1,8 @@
 # Capacité `analyse-git` — dossier durable
 
 Spec de référence : [openspec/specs/analyse-git/spec.md](../../../../openspec/specs/analyse-git/spec.md)
-· Relevé au commit `3b516b1e` (2026-11-03) ; vues complétées et relues au commit `1a8223318` (2026-12-23).
+· Relevé au commit `3b516b1e` (2026-11-03) ; vues complétées et relues au commit `1a8223318` (2026-12-23) ;
+citations de ligne relues et converties en membres au commit `f46b6014f` (2026-12-24).
 
 ## Objet et périmètre
 
@@ -73,9 +74,11 @@ sequenceDiagram
 ```
 
 L'ouverture se fait dans `TrustedRepositoryOpening.openContaining`
-(`minos-integration-git/src/main/java/com/minos/integration/git/TrustedRepositoryOpening.java:65`), qui rend le
-dépôt après `adopt` (`:98`). Le contrôle du propriétaire porte sur le répertoire Git **et** sur le répertoire
-commun d'un worktree lié (`TrustedRepositoryOpening.java:110-111`). Les pilotes `filter.<nom>.clean|smudge`
+(`minos-integration-git/src/main/java/com/minos/integration/git/TrustedRepositoryOpening.java#openContaining`), qui rend le
+dépôt après `adopt`
+(`minos-integration-git/src/main/java/com/minos/integration/git/TrustedRepositoryOpening.java#adopt`). Le contrôle du propriétaire porte sur le répertoire Git **et** sur le répertoire
+commun d'un worktree lié : `adopt` appelle deux fois
+`minos-integration-git/src/main/java/com/minos/integration/git/TrustedRepositoryOpening.java#requireExpectedOwner`. Les pilotes `filter.<nom>.clean|smudge`
 déclarés par la configuration du dépôt sont redirigés en mémoire vers le filtre neutre avant tout `status()`, avec
 `useJGitBuiltin` forcé à faux ; la limitation `REPOSITORY_FILTERS_NOT_APPLIED` le déclare. L'appel `build()`
 précède le contrôle du propriétaire : voir l'écart E1.
@@ -322,7 +325,7 @@ calculé.
 | Le remote rendu ne contient ni identifiant ni chemin local | 5/5 sur `inspect` (sorties `git-activity` CLI et API non testées) | V4 | `minos-integration-git/src/test/java/com/minos/integration/git/GitRemoteDisclosureTest.java#aNetworkRemoteIsDisclosedWithoutCredentials`, `minos-integration-git/src/test/java/com/minos/integration/git/GitRemoteDisclosureTest.java#aLocalOrUnparsableRemoteIsWithheldAndDeclared`, `minos-integration-git/src/test/java/com/minos/integration/git/GitRemoteDisclosureTest.java#theIdentityOfARepositoryWithALocalRemoteDoesNotChange` | partielle |
 | La matérialisation d'un dépôt distant n'exécute aucun pilote de filtre | tous | V2, V3, V6 | `minos-integration-git/src/test/java/com/minos/integration/git/RemoteMaterializationFilterTest.java#aUserSmudgeFilterIsNotRunWhenARemoteRepositoryIsCloned`, `minos-integration-git/src/test/java/com/minos/integration/git/RemoteMaterializationFilterTest.java#aDriverThatAsksForABuiltInFilterIsNotRunEither`, `minos-integration-git/src/test/java/com/minos/integration/git/JGitRemoteRepositoryMaterializerTest.java#clonesOnceReusesAValidatedCacheAndNeverPersistsCredentialMaterial` (dépôt sans filtre) | couverte |
 | La revalidation d'une extraction distante passe par l'ouverture de confiance | 2/3 (HEAD différent du commit attendu : aucun test ne fabrique une extraction dont le HEAD diverge ; seul un commit inexistant est refusé) | V2, V6 | `minos-integration-git/src/test/java/com/minos/integration/git/RemoteMaterializationFilterTest.java#aCachedEntryIsRevalidatedWithoutRunningAUserFilter`, `minos-integration-git/src/test/java/com/minos/integration/git/RemoteMaterializationFilterTest.java#anEntryOfAnotherAccountIsRefusedAtRevalidation`, `minos-integration-git/src/test/java/com/minos/integration/git/JGitRemoteRepositoryMaterializerTest.java#evictsLeastRecentEntryAndRejectsUnexpectedCommitOrMissingSecret` | partielle |
-| Aucun dépôt analysé n'est ouvert hors de l'ouverture de confiance | tous | V1, V3 | `scripts/quality/check-remote-distributed-consistency.py:106` (fait `forbid` muté par `--self-test`, qui rejoue d'abord le gate sur le dépôt réel où le type d'ouverture est exempté), `.github/workflows/pr-ci.yml:366` | couverte |
+| Aucun dépôt analysé n'est ouvert hors de l'ouverture de confiance | tous | V1, V3 | `scripts/quality/check-remote-distributed-consistency.py#check_single_repository_opening` (fait `forbid` muté par `--self-test`, qui rejoue d'abord le gate sur le dépôt réel où le type d'ouverture est exempté), `.github/workflows/pr-ci.yml#check-remote-distributed-consistency.py --self-test` | couverte |
 | La mesure du budget d'un clone distant échoue quand sa racine disparaît | tous | V5 | `minos-integration-git/src/test/java/com/minos/integration/git/RemoteCloneBudgetTest.java#aMeasuredRootThatIsMissingWhenItIsWalkedFailsTheMeasure`, `minos-integration-git/src/test/java/com/minos/integration/git/RemoteCloneBudgetTest.java#aMeasuredRootThatVanishesBeforeItsListingEndsFailsTheMeasure`, `minos-integration-git/src/test/java/com/minos/integration/git/RemoteCloneBudgetTest.java#aDirectoryThatVanishesDuringARealWalkIsCountedAsAnEntryOnly`, `minos-integration-git/src/test/java/com/minos/integration/git/RemoteCloneBudgetTest.java#aFileThatCannotBeReadFailsTheWalk`, `minos-integration-git/src/test/java/com/minos/integration/git/RemoteCloneBudgetTest.java#aStableTreeIsMeasured`, `minos-integration-git/src/test/java/com/minos/integration/git/RemoteCloneBudgetTest.java#aMeasuredRootRemovedWhileItIsListedFailsTheMeasure`, `minos-integration-git/src/test/java/com/minos/integration/git/RemoteCloneBudgetTest.java#aMeasuredRootWhoseExistenceCannotBeDecidedFailsTheMeasure`, `minos-integration-git/src/test/java/com/minos/integration/git/RemoteCloneBudgetTest.java#aMeasuredRootThatDoesNotExistYetHasAnEmptyMeasure` | couverte |
 
 Le gate `scripts/quality/check-remote-distributed-consistency.py` garde l'ouverture unique du clone distant ; les
@@ -332,9 +335,9 @@ autres preuves sont des tests Java, exécutés par les jobs `Verify` de `pr-ci.y
 
 | Id | Écart | Preuve | Suite proposée |
 |---|---|---|---|
-| E1 | Le titre de l'exigence dit « avant toute lecture de son contenu » ; `builder.build()` ouvre le `Repository` avant `requireExpectedOwner`. Aucun index ni statut n'est lu avant le contrôle, et rien n'est exécuté | `minos-integration-git/src/main/java/com/minos/integration/git/TrustedRepositoryOpening.java:101` | [Décision] Spec précisée par le changement `completer-les-vues-des-capacites`, en vigueur à son archivage |
-| E2 | Le contrôle du propriétaire porte aussi sur le répertoire commun d'un worktree lié ; aucun test ne prouve le refus d'un worktree lié dont le répertoire commun appartient à un autre compte | `minos-integration-git/src/main/java/com/minos/integration/git/TrustedRepositoryOpening.java:110` | [Proposition] Test de refus, puis scénario par un changement |
-| E3 | Le scénario « Propriétaire illisible » décrit une `IOException` du système de fichiers ; le test l'injecte par le fournisseur de propriétaire attendu | `minos-integration-git/src/test/java/com/minos/integration/git/GitIntelligenceTrustTest.java:202` | [Proposition] Test complémentaire sur `Files.getOwner` en échec |
+| E1 | Le titre de l'exigence dit « avant toute lecture de son contenu » ; `builder.build()` ouvre le `Repository` avant `requireExpectedOwner`. Aucun index ni statut n'est lu avant le contrôle, et rien n'est exécuté | `minos-integration-git/src/main/java/com/minos/integration/git/TrustedRepositoryOpening.java#adopt` | [Décision] Spec précisée par le changement `completer-les-vues-des-capacites`, en vigueur à son archivage |
+| E2 | Le contrôle du propriétaire porte aussi sur le répertoire commun d'un worktree lié ; aucun test ne prouve le refus d'un worktree lié dont le répertoire commun appartient à un autre compte | `minos-integration-git/src/main/java/com/minos/integration/git/TrustedRepositoryOpening.java#adopt` | [Proposition] Test de refus, puis scénario par un changement |
+| E3 | Le scénario « Propriétaire illisible » décrit une `IOException` du système de fichiers ; le test l'injecte par le fournisseur de propriétaire attendu | `minos-integration-git/src/test/java/com/minos/integration/git/GitIntelligenceTrustTest.java#anUnreadableOwnerFailsClosedWithADistinctMessage` | [Proposition] Test complémentaire sur `Files.getOwner` en échec |
 | E4 | Une configuration de dépôt invalide est refusée (`IOException`), cas fail-closed non spécifié | `minos-integration-git/src/main/java/com/minos/integration/git/TrustedRepositoryOpening.java#adopt` | [Proposition] Scénario de refus à ajouter par un changement |
 | E5 | Un pilote déclaré par le dépôt est neutralisé même si l'utilisateur définit un pilote du même nom | `minos-integration-git/src/main/java/com/minos/integration/git/TrustedRepositoryOpening.java#declaredByTheRepository` | [Question] Comportement voulu ? Non spécifié et non testé |
 | E6 | L'exigence sur la mesure du budget exclut un chemin absolu du message d'échec ; une erreur d'accès rencontrée par le parcours est relancée telle quelle, avec le chemin du système. Les sorties publiques passent par `PublicErrorMessages.sanitize` | `minos-integration-git/src/main/java/com/minos/integration/git/RemoteCloneBudget.java` (`tolerateVanishedEntry`) | [Question] Donner un message fixe à ces erreurs, ou limiter l'exigence aux refus portant sur la racine |

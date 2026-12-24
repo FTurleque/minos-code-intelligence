@@ -103,15 +103,21 @@ comme **écart** ; on ne réécrit pas une exigence pour rendre le code conforme
    `Type :` (type exact, portée existant ou cible, exigences illustrées), un seul bloc Mermaid, puis son
    explication ;
 3. `## Traçabilité` : une ligne par exigence de la spec (titre exact), avec scénarios, vue, preuves entre
-   backticks (`chemin`, `chemin:ligne`, `chemin#méthode` ou `chemin#Classe.méthode`) et un statut `couverte`, `partielle`, `manquante`
+   backticks (`chemin`, `chemin#méthode` ou `chemin#Classe.méthode`) et un statut `couverte`, `partielle`, `manquante`
    ou `non vérifiée` ;
 4. les écarts et questions ouvertes.
 
 Le contrôle refuse une exigence absente ou inconnue du tableau, une preuve citée qui n'existe pas, une ligne
 `couverte` ou `partielle` sans preuve existante, une preuve dont le chemin contient `..`, une méthode citée que son fichier ne définit pas ou
 définit dans plusieurs classes, une vue sans type ou
-sans bloc Mermaid, un lien relatif cassé, l'absence de l'index `capacites/README.md` (une cible introuvable fait
+sans bloc Mermaid, une ligne de fichier citée, un lien relatif cassé, l'absence de l'index `capacites/README.md` (une cible introuvable fait
 échouer le contrôle, [règle des gates](milestone-artifacts.md)). Il ne prouve pas qu'un test vérifie réellement l'exigence : c'est la revue sémantique.
+
+Un dossier ne cite jamais une ligne de fichier (`x.py:12`, `x.py:12-14`, `x.py:L12`, `Dockerfile:7`, `mvnw:40`) : une insertion la décale sans que rien ne le
+signale. Citer un membre (`chemin#membre`) ; il est contrôlé dans tout le dossier, pas seulement dans la traçabilité, hors
+blocs de code. Un code en ligne peut passer à la ligne dans un paragraphe, un élément de liste ou une citation, pas de l'un à
+l'autre. Ne sont pas lus : une ligne écrite sans accents graves, en toutes lettres, sans son fichier (`:12`) ou sous la forme
+`x.py: 12` ou `x.py(12)`, un membre écrit sans son chemin (`#membre`), et ce qui suit un bloc de code jamais refermé. `chemin:ligne` reste la forme des relevés datés : designs, propositions, audits.
 
 Le membre d'une preuve (`chemin#membre`) est le nom exact d'une définition du fichier : type, méthode, champ ou
 constante. Un nom tronqué, un appel, un commentaire ou un littéral ne valent pas définition.
@@ -124,7 +130,8 @@ constante. Un nom tronqué, un appel, un commentaire ou un littéral ne valent p
 - Limites : Python est lu par `ast`, Java, Kotlin et JavaScript par une lecture lexicale et non un compilateur. Ce
   qu'un corps de méthode ou un initialiseur déclare n'est pas lu, ni l'accesseur implicite d'un record : un tel
   nom est refusé. Un nom de niveau fichier défini aussi par une classe ne peut pas être qualifié : renommer l'un
-  des deux. Pour une autre extension, le nom est seulement cherché comme mot entier. Le contrôle ne dit pas si
+  des deux. Pour une autre extension (YAML, POM, PowerShell, Dockerfile, Markdown), le nom est seulement cherché comme
+  mot entier : prendre un identifiant distinctif (fonction, nom d'étape, clé, titre, message). Le contrôle ne dit pas si
   le test cité est exécuté ni s'il passe.
 
 ### Lien depuis la spec de référence

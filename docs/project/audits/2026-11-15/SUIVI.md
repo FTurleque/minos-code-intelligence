@@ -2,6 +2,10 @@
 
 Suivi de la correction des constats de [`findings.md`](findings.md), dans l'ordre de [`sprints.md`](sprints.md). Une ligne par constat ; la preuve d'une fermeture est une commande ou une assertion de test, pas « la CI est verte ».
 
+## État au 2026-12-24
+
+Les sprints 1 à 21 sont implémentés et leurs changements archivés. Les quatre constats de la seconde vérification du 23/12 ([`versions/2026-12-23-soir/`](versions/2026-12-23-soir/etat.md)) sont traités par le sprint 21. Leur clôture dans `findings.json` reste à l'auditeur (section « Sprint 21 »).
+
 ## État au 2026-12-16
 
 Les quatre changements du sprint 18 sont fusionnés (PR #903) et archivés. La clôture des cinq constats dans `findings.json` reste à l'auditeur (section « Sprint 18 »).
@@ -510,6 +514,29 @@ Six constats Faibles, relus au HEAD `ae1ec65a1` et traités par cinq changements
 - La qualification Docker A → B n'utilise que le stockage local.
 - `archgate check --adr GEN-0088` répond « réussi » sans exécuter de règle quand aucun ADR ne diffère de la base ; `--base <commit>` les exécute.
 - Une montée de l'action SonarCloud échoue au gate tant que sa relecture n'est pas écrite.
+
+## Sprint 21 — Reprises de la seconde vérification du 23/12 (archivé le 2026-12-24)
+
+Quatre constats Faibles, traités par quatre changements dans une seule PR (campagne [`AUDIT-S21-S22`](../../sprints/campaigns/AUDIT-S21-S22.json)). Leurs sources sont [`sprints.md`](sprints.md), [`findings.json`](findings.json) et la vérification figée [`versions/2026-12-23-soir/`](versions/2026-12-23-soir/etat.md).
+
+| Constat | Changement OpenSpec | Statut | Écart constaté à l'analyse |
+|---|---|---|---|
+| AUD-DEP-22 | `tenir-la-regle-d-ecriture-du-cache-maven` | Implémenté et archivé | La release n'exige que les runs de `windows-installer.yml` et de `windows-in-place-upgrade.yml` sur son commit, pas celui de `Verify` : elle écrit l'entrée du cache si `Verify` ne l'a pas enregistrée. |
+| AUD-TST-25 | `fixer-le-perimetre-des-liens-courants` | Implémenté et archivé | Aucun : les quatre mutants survivaient à l'ancien auto-test. |
+| AUD-QUA-31 | `dire-ce-que-valent-les-tableaux-de-sprint` | Implémenté et archivé | Aucun. |
+| AUD-QUA-32 | `citer-les-preuves-de-dossier-par-membre` | Implémenté et archivé | 99 citations de ligne dans 17 dossiers ; sept désignaient un autre code que celui de la phrase, et cinq affirmations étaient fausses. Leur liste est dans le design archivé. |
+
+**ADR.** Aucun.
+
+**Décisions du propriétaire** (2026-12-24). AUD-DEP-22 : `release-windows.yml` reste une exception nommée, aucun workflow modifié. AUD-QUA-31 : les tableaux restent versionnés et sont expliqués par [`sprints/README.md`](../../sprints/README.md). AUD-QUA-32 : les citations de ligne sont interdites dans les dossiers de capacité.
+
+**Preuves obtenues sur le poste (Windows).** Chaque règle a son test rouge avant la correction ; pour AUD-TST-25, le rouge est le mutant. Le retrait de l'appel de chaque règle nouvelle fait échouer son auto-test. `run_gates.py --fast` : 33 gates sur 33.
+
+**Limites.**
+
+- Le contrôle du cache ne lit pas le contenu d'une action locale, ni un cache enregistré par une autre action.
+- Une zone de `docs/` créée plus tard n'a pas son cas dans l'auto-test des liens tant qu'il n'est pas ajouté.
+- Hors Java, Kotlin, Python et JavaScript, le membre cité par un dossier est cherché comme mot entier. Aucun gate ne dit qu'une preuve prouve sa phrase.
 
 ## Recouvrements entre changements
 

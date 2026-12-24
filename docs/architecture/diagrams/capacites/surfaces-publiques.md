@@ -1,7 +1,8 @@
 # Capacité `surfaces-publiques` — dossier durable
 
 Spec de référence : [openspec/specs/surfaces-publiques/spec.md](../../../../openspec/specs/surfaces-publiques/spec.md)
-· Relevé au commit `64d131e4` (2026-11-03) ; vues complétées et relues au commit `1a8223318` (2026-12-23).
+· Relevé au commit `64d131e4` (2026-11-03) ; vues complétées et relues au commit `1a8223318` (2026-12-23) ;
+citations de ligne relues et converties en membres au commit `f46b6014f` (2026-12-24).
 
 ## Objet et périmètre
 
@@ -52,8 +53,8 @@ flowchart LR
   MCP -->|"stdout : JSON-RPC seul ; isError ; journaux sur stderr"| U3["Client MCP"]
 ```
 
-La règle de message d'une référence de projet est unique : `ProjectResolver.publicMessage()`
-(`minos-application/src/main/java/com/minos/application/resolution/ProjectResolver.java:49-56`). Toute autre
+La règle de message d'une référence de projet est unique : `ProjectResolver.ResolutionException.publicMessage()`
+(`minos-application/src/main/java/com/minos/application/resolution/ProjectResolver.java#publicMessage`). Toute autre
 erreur publique passe par `PublicErrorMessages`
 (`minos-domain/src/main/java/com/minos/diagnostics/PublicErrorMessages.java`). Codes de sortie de la CLI : 0
 succès, 1 erreur d'exécution, 2 erreur d'usage, 3 résultat partiel
@@ -462,7 +463,7 @@ la valeur exacte, échappée ; seul le texte nu perd les caractères remplacés.
 
 | Id | Écart | Preuve | Suite proposée |
 |---|---|---|---|
-| E1 | L'exigence demande un message qui nomme la cause et l'action corrective ; une référence vide donne « project identifier must not be blank », sans action corrective (le scénario n'exige qu'« identifiant invalide ») | `minos-application/src/main/java/com/minos/application/resolution/ProjectResolver.java:137` | [Proposition] Ajouter l'action corrective au message |
+| E1 | L'exigence demande un message qui nomme la cause et l'action corrective ; une référence vide donne « project identifier must not be blank », sans action corrective (le scénario n'exige qu'« identifiant invalide ») | `minos-application/src/main/java/com/minos/application/resolution/ProjectResolver.java#requireReference` | [Proposition] Ajouter l'action corrective au message |
 | E2 | Le golden de caractérisation masque `runtimeState` et `runtimeDiagnostics` en `<host>` alors que leur valeur est désormais fixe (`NOT_INSPECTED`) : il ne prouve plus rien sur ce point | `minos-app/src/test/java/com/minos/characterization/CharacterizationNormalizer.java#normalizeProviderRuntimeHostFacts` | [Proposition] Ne plus masquer ces champs pour le MCP, avec justification de la mise à jour du golden |
 | E3 | Aucun test ne prouve qu'un échec d'ouverture de l'API ne garde aucune ressource ; la fermeture est déléguée à l'ouverture de l'application | `minos-api/src/main/java/com/minos/api/MinosApiSupport.java#openApplication` | [Proposition] Test de l'échec d'ouverture avec contrôle des ressources |
 | E4 | Une quatrième classe d'erreur (`EXECUTION_FAILURE`) existe et est testée, absente de l'énumération de l'exigence | `minos-api/src/main/java/com/minos/api/MinosApiSupport.java#MinosApiSupport.execute` | [Décision] Spec corrigée par le changement `completer-les-vues-des-capacites`, en vigueur à son archivage |

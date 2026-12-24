@@ -55,12 +55,16 @@ class TreeTest(unittest.TestCase):
 
     # The closed list of Docker Hub logins seen by the test: none in a temporary tree, the real one for the repository.
     docker_login_kept: dict | None = {}
+    # The named writers of the Maven cache, on the same principle.
+    maven_cache_writers: dict | None = {}
 
     def setUp(self):
-        if self.docker_login_kept is not None:
-            patcher = mock.patch.object(gate, "DOCKER_LOGIN_KEPT", self.docker_login_kept)
-            patcher.start()
-            self.addCleanup(patcher.stop)
+        for name, entries in (("DOCKER_LOGIN_KEPT", self.docker_login_kept),
+                              ("MAVEN_CACHE_WRITERS", self.maven_cache_writers)):
+            if entries is not None:
+                patcher = mock.patch.object(gate, name, entries)
+                patcher.start()
+                self.addCleanup(patcher.stop)
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
         self.root = Path(directory.name)
@@ -341,6 +345,7 @@ class WholeGateTest(TreeTest):
 class RepositoryTest(TreeTest):
 
     docker_login_kept = None
+    maven_cache_writers = None
 
     def copy_repository(self) -> None:
         shutil.rmtree(self.root / gate.WORKFLOWS)
@@ -513,6 +518,252 @@ class RepositoryTest(TreeTest):
                 self.assertEqual(1, len(failures), failures)
                 for expected in (PR_WORKFLOW, gate.SUPPLY_CHAIN_DOC, *moved.split(" # "), commit, version):
                     self.assertIn(expected, failures[0])
+
+    def assert_only_failure(self, *expected: str) -> None:
+        failures = self.failures()
+        self.assertEqual(1, len(failures), failures)
+        for part in expected:
+            self.assertIn(part, failures[0])
+
+    def step_line(self, workflow: str, name: str) -> int:
+        lines = (self.root / gate.WORKFLOWS / workflow).read_text(encoding="utf-8").splitlines()
+        return lines.index(f"      - name: {name}") + 1
+
+    def test_a_maven_cache_of_the_repository_that_is_no_longer_read_only_is_named(self):
+        # Scenario "Lecture seule retirée", on the real workflows.
+        for mutated in ("", "          cache-read-only: false\n"):
+            with self.subTest(mutated=mutated):
+                self.copy_repository()
+                self.assertEqual([], self.failures())
+                self.mutate("m0-java-ci.yml", "          cache-read-only: true\n", mutated)
+                text = (self.root / gate.WORKFLOWS / "m0-java-ci.yml").read_text(encoding="utf-8")
+                line = next(number for number, step in gate._steps(gate._jobs(text)[0][2])
+                            if any("actions/setup-java@" in content for content in step))
+                self.assert_only_failure(f"{gate.WORKFLOWS}/m0-java-ci.yml:{line}: ", "cache-read-only: true")
+
+    def test_verify_writing_the_maven_cache_outside_main_is_named(self):
+        # Scenario "Verify écrit depuis une pull request", on the real workflow.
+        expression = "${{ github.ref != 'refs/heads/main' }}"
+        for mutated in ("false", "true", "${{ github.ref == 'refs/heads/main' }}",
+                        "${{ github.ref != 'refs/heads/main' && false }}", "${{ github.event_name != 'pull_request' }}"):
+            with self.subTest(mutated=mutated):
+                self.copy_repository()
+                self.assertEqual([], self.failures())
+                self.mutate("pr-ci.yml", f"cache-read-only: {expression}", f"cache-read-only: {mutated}")
+                self.assert_only_failure(f"{PR_WORKFLOW}:", "job 'verify'", expression)
+
+    def test_a_fallback_of_the_repository_that_saves_a_cache_is_named(self):
+        # Scenario "Cache enregistré par une pull request", on the real workflow.
+        for action in ("actions/cache", "actions/cache/save"):
+            with self.subTest(action=action):
+                self.copy_repository()
+                self.assertEqual([], self.failures())
+                line = self.step_line("windows-installer.yml", "Fall back to the latest Maven cache of main (pull request)")
+                self.mutate("windows-installer.yml", "uses: actions/cache/restore@", f"uses: {action}@")
+                self.assert_only_failure(f"{gate.WORKFLOWS}/windows-installer.yml:{line}: ", f"{action} ",
+                                         "actions/cache/restore")
+
+    def test_a_release_that_no_longer_writes_the_maven_cache_is_a_stale_exception(self):
+        # Scenario "Exception périmée", on the real workflow.
+        for mutated in ("", "          cache: maven\n          cache-read-only: true\n"):
+            with self.subTest(mutated=mutated):
+                self.copy_repository()
+                self.assertEqual([], self.failures())
+                self.mutate("release-windows.yml", "          cache: maven\n", mutated)
+                self.assert_only_failure(f"{gate.WORKFLOWS}/release-windows.yml", "job 'build'", "MAVEN_CACHE_WRITERS")
+
+    def test_a_named_writer_whose_workflow_is_gone_is_a_stale_exception(self):
+        self.copy_repository()
+        (self.root / gate.WORKFLOWS / "release-windows.yml").unlink()
+        self.assertTrue(any("MAVEN_CACHE_WRITERS" in failure for failure in self.failures()))
+
+    def test_each_named_writer_of_the_maven_cache_has_a_reason(self):
+        self.assertEqual({("release-windows.yml", "build")}, set(gate.MAVEN_CACHE_WRITERS))
+        self.assertTrue(all(reason.strip() for reason in gate.MAVEN_CACHE_WRITERS.values()))
+
+
+class MavenCacheTest(TreeTest):
+    """AUD-DEP-22: the forms of a step the Maven cache rule reads, on small workflows."""
+
+    LABEL = f"{gate.WORKFLOWS}/x.yml"
+
+    def workflow(self, steps: str, on: str = "push") -> list[str]:
+        self.write(self.LABEL, f"name: x\non:\n  {on}:\njobs:\n  build:\n    runs-on: ubuntu-24.04\n"
+                               f"    timeout-minutes: 10\n    steps:\n{steps}")
+        return self.failures()
+
+    def setup_java(self, inputs: str, action: str = "actions/setup-java") -> str:
+        return f"      - name: Java\n        # a comment\n        uses: {action}@{SHA}\n        with:\n{inputs}"
+
+    def test_a_read_only_maven_cache_is_accepted_quoted_or_not(self):
+        for cache, read_only in (("maven", "true"), ("'maven'", '"true"'), ("maven # why", "true # why")):
+            with self.subTest(cache=cache):
+                self.assertEqual([], self.workflow(self.setup_java(
+                    f"          cache: {cache}\n          # why\n          cache-read-only: {read_only}\n")))
+
+    def test_a_maven_cache_that_may_be_written_is_refused_at_the_line_of_its_step(self):
+        for inputs in ("          cache: maven\n", "          cache: 'maven'\n          cache-read-only: 'false'\n",
+                       "          Cache: maven\n", '          "cache": maven\n',
+                       "          cache: maven\n          # cache-read-only: true\n",
+                       "          cache: maven\n          cache-read-only: ${{ github.ref != 'refs/heads/main' }}\n"):
+            with self.subTest(inputs=inputs):
+                failures = self.workflow(self.setup_java(inputs))
+                self.assertEqual(1, len(failures), failures)
+                self.assertTrue(failures[0].startswith(f"{self.LABEL}:9: "), failures[0])
+
+    def test_the_option_of_another_step_or_mapping_does_not_make_a_cache_read_only(self):
+        steps = (self.setup_java("          cache: maven\n") + "        env:\n          cache-read-only: true\n"
+                 + f"      - uses: example/other@{SHA}\n        with:\n          cache-read-only: true\n")
+        self.assertEqual(1, len(self.workflow(steps)))
+
+    def test_a_step_written_without_a_name_or_with_its_inputs_first_is_read(self):
+        for step in (f"      - uses: actions/setup-java@{SHA}\n        with:\n          cache: maven\n",
+                     f"      - with:\n          cache: maven\n        uses: Actions/Setup-Java@{SHA}\n"):
+            with self.subTest(step=step):
+                self.assertEqual(1, len(self.workflow(step)))
+
+    def test_a_cache_the_gate_cannot_read_is_refused(self):
+        flow = f"      - uses: actions/setup-java@{SHA}\n        with: {{cache: maven, cache-read-only: true}}\n"
+        for step in (self.setup_java("          cache: ${{ matrix.cache }}\n          cache-read-only: true\n"),
+                     self.setup_java("          cache: >-\n            maven\n"), flow):
+            with self.subTest(step=step):
+                failures = self.workflow(step)
+                self.assertEqual(1, len(failures), failures)
+                self.assertIn(f"{self.LABEL}:9: ", failures[0])
+
+    def test_a_java_setup_without_a_maven_cache_is_not_concerned(self):
+        for inputs in ("          java-version: '21'\n", "          cache: gradle\n", "          cache: ''\n"):
+            with self.subTest(inputs=inputs):
+                self.assertEqual([], self.workflow(self.setup_java(inputs)))
+        self.assertEqual([], self.workflow(self.setup_java("          cache: maven\n", action="example/other")))
+
+    def test_saving_a_cache_is_refused_only_when_a_pull_request_starts_the_workflow(self):
+        for action, expected in (("actions/cache", 1), ("actions/cache/save", 1), ("actions/cache/restore", 0)):
+            with self.subTest(action=action):
+                step = f"      - uses: {action}@{SHA}\n        with:\n          path: x\n          key: y\n"
+                failures = self.workflow(step, on="pull_request")
+                self.assertEqual(expected, len(failures), failures)
+                self.assertTrue(all(failure.startswith(f"{self.LABEL}:9: {action} ") for failure in failures), failures)
+                self.assertEqual([], self.workflow(step, on="push"))
+
+    def test_a_named_writer_is_accepted_for_its_job_only(self):
+        with mock.patch.object(gate, "MAVEN_CACHE_WRITERS", {("x.yml", "build"): "reason"}):
+            self.assertEqual([], self.workflow(self.setup_java("          cache: maven\n")))
+        with mock.patch.object(gate, "MAVEN_CACHE_WRITERS", {("x.yml", "other"): "reason"}):
+            failures = self.workflow(self.setup_java("          cache: maven\n"))
+        self.assertEqual(2, len(failures), failures)
+        self.assertIn("job 'other' is listed in MAVEN_CACHE_WRITERS", failures[1])
+
+    def test_an_input_written_below_its_key_is_refused(self):
+        for inputs in ("          cache:\n            maven\n", "          {cache: maven}\n",
+                       "          <<: *inputs\n", "          cache: gradle\n            maven\n"):
+            with self.subTest(inputs=inputs):
+                failures = self.workflow(self.setup_java(inputs))
+                self.assertEqual(1, len(failures), failures)
+                self.assertIn("a cache this gate cannot read", failures[0])
+        self.assertEqual([], self.workflow(self.setup_java(
+            "          java-version: |\n            21\n            17\n          cache: maven\n"
+            "          cache-read-only: true\n")), "another input may span several lines")
+
+
+class WorkflowStructureTest(TreeTest):
+    """The keys of a workflow, of its jobs and of its steps are plain: any other form would hide a step from the rules."""
+
+    LABEL = f"{gate.WORKFLOWS}/x.yml"
+    HEAD = "name: x\non:\n  push:\n"
+    JOB = "  build:\n    runs-on: ubuntu-24.04\n    timeout-minutes: 10\n"
+    JAVA = f"actions/setup-java@{SHA}"
+
+    def refusals(self, text: str) -> list[str]:
+        self.write(self.LABEL, text)
+        return [failure for failure in self.failures() if "cannot read" in failure]
+
+    def steps(self, steps: str) -> str:
+        return f"{self.HEAD}jobs:\n{self.JOB}{steps}"
+
+    def assert_unreadable(self, text: str, line: int) -> None:
+        failures = self.refusals(text)
+        self.assertEqual(1, len(failures), failures)
+        self.assertTrue(failures[0].startswith(f"{self.LABEL}:{line}: "), failures[0])
+
+    def test_plain_steps_are_accepted_in_every_layout(self):
+        for steps in (f"    steps:\n      - name: a\n        uses: {self.JAVA} # v6\n      - run: echo ok\n",
+                      f"    steps:\n    - uses: {self.JAVA}\n    -\n      uses: '{self.JAVA}'\n",
+                      "    steps:\n      - uses: ./.github/actions/x\n      - uses: './.github/actions/y'\n",
+                      "    steps:\n      - run: |\n          *) echo \"uses\": x ;;\n          &1\n"):
+            with self.subTest(steps=steps):
+                self.assertEqual([], self.refusals(self.steps(steps)))
+
+    def test_a_step_that_is_not_a_block_of_plain_keys_is_refused(self):
+        for step in (f"{{uses: {self.JAVA}, with: {{cache: maven}}}}", "*java", f"&java\n        uses: {self.JAVA}",
+                     f'"uses": {self.JAVA}', f"'uses': {self.JAVA}", f"name: a\n        \"uses\": {self.JAVA}",
+                     f"? uses\n        : {self.JAVA}", f"uses : {self.JAVA}", f"<<: *java\n        name: a",
+                     f"\n        {{uses: {self.JAVA}}}", ""):
+            with self.subTest(step=step):
+                self.assert_unreadable(self.steps(f"    steps:\n      - {step}\n"), 9)
+
+    def test_an_action_the_gate_cannot_read_is_refused(self):
+        for value in (f"\n          {self.JAVA}", f">-\n          {self.JAVA}", "*action", f"&action {self.JAVA}",
+                      "actions/setup-java", "docker://alpine:3"):
+            with self.subTest(value=value):
+                self.assert_unreadable(self.steps(f"    steps:\n      - name: a\n        uses: {value}\n"), 9)
+
+    def test_a_list_of_steps_that_is_not_a_block_sequence_is_refused(self):
+        for steps in ("    steps: *steps\n", "    steps: &steps\n      - run: echo ok\n",
+                      f"    steps: [{{uses: {self.JAVA}}}]\n", f"    steps:\n      [{{uses: {self.JAVA}}}]\n"):
+            with self.subTest(steps=steps):
+                self.assert_unreadable(self.steps(steps), 8)
+
+    def test_a_job_or_a_workflow_that_hides_its_steps_is_refused(self):
+        hidden = f"{{runs-on: ubuntu-24.04, steps: [{{uses: {self.JAVA}}}]}}"
+        for body, line in ((f"jobs: {{build: {hidden}}}\n", 4), (f"jobs:\n  {{build: {hidden}}}\n", 5),
+                           (f"jobs:\n  build: {hidden}\n", 5), (f"jobs:\n  build:\n    {hidden}\n", 6),
+                           (f"jobs:\n{self.JOB}  other: *build\n", 8), (f"jobs:\n{self.JOB}  \"other\":\n    x: y\n", 8),
+                           (f"jobs:\n{self.JOB}    \"steps\":\n      - uses: {self.JAVA}\n", 8),
+                           (f"\"jobs\":\n{self.JOB}", 4), (f"jobs:\n{self.JOB}    env: *env\n", 8)):
+            with self.subTest(body=body):
+                self.assert_unreadable(self.HEAD + body, line)
+
+    def test_the_mutations_of_a_real_workflow_are_refused(self):
+        with mock.patch.object(gate, "MAVEN_CACHE_WRITERS", {}):
+            text = (REPOSITORY / PR_WORKFLOW).read_text(encoding="utf-8")
+            self.assertEqual([], gate.find_unreadable_structure_violations(PR_WORKFLOW, text))
+            mutated = text.replace("        uses: actions/setup-java@", '        "uses": actions/setup-java@', 1)
+            self.assertNotEqual(text, mutated)
+            self.assertEqual(1, len(gate.find_unreadable_structure_violations(PR_WORKFLOW, mutated)))
+
+
+class PullRequestTriggerTest(unittest.TestCase):
+    """The forms of `on:` that start a workflow on a pull request, which the secret and cache rules depend on."""
+
+    STARTED = ("on:\n  pull_request:\n", "on:\n  pull_request: {}\n", "on:\n  pull_request: {branches: [main]}\n",
+               "on:\n- pull_request\n", "on:\n- push\n- pull_request\n", "on:\n  - pull_request\n",
+               "on: pull_request\n", "on: [push, pull_request]\n", "on: [push,\n  pull_request]\n",
+               "on:\n  [push, pull_request]\n", "on: {pull_request: {}}\n", "on:\n  'pull_request':\n",
+               "\"on\":\n  pull_request: null\n", "on:\n  pull_request_target: {}\n", "on:\n- pull_request_target\n")
+    NOT_STARTED = ("on:\n  push:\n", "on:\n  pull_request_review: {}\n", "on:\n- pull_request_review\n",
+                   "on: [push, pull_request_review]\n", "on:\n  pull_request_review_comment:\n",
+                   "on:\n  push:\n    paths: ['docs/pull_request.md']\n", "on:\n- push\npermissions:\n  pull_request: x\n",
+                   "on:\n  workflow_dispatch:\n    inputs:\n      n:\n        description: number of the pull_request\n")
+
+    def test_each_form_of_the_trigger_is_recognized(self):
+        for on in self.STARTED:
+            with self.subTest(on=on):
+                self.assertTrue(gate.triggers_on_pull_request(f"name: x\n{on}jobs:\n"))
+
+    def test_another_trigger_or_a_text_is_not_confused_with_it(self):
+        for on in self.NOT_STARTED:
+            with self.subTest(on=on):
+                self.assertFalse(gate.triggers_on_pull_request(f"name: x\n{on}jobs:\n"))
+
+    def test_the_secret_and_cache_rules_follow_each_form(self):
+        text = ("jobs:\n  a:\n    steps:\n      - name: s\n        env:\n          T: ${{ secrets.T }}\n        run: ./mvnw\n"
+                f"      - uses: actions/cache@{SHA}\n")
+        for forms, expected in ((self.STARTED, 1), (self.NOT_STARTED, 0)):
+            for on in forms:
+                with self.subTest(on=on):
+                    self.assertEqual(expected, len(gate.find_secret_violations("x.yml", on + text)))
+                    self.assertEqual(expected, len(gate.find_maven_cache_violations("x.yml", on + text)[0]))
 
 
 CHECKOUT_STEP = f"      - name: Checkout\n        uses: actions/checkout@{SHA} # v7\n"
@@ -895,6 +1146,17 @@ class SecretWithRepositoryCodeTest(TreeTest):
         failures = self.violations(pull_request_workflow(job_env=job_env))
         self.assertEqual(1, len(failures), failures)
         self.assertIn("DOCKERHUB_TOKEN", failures[0])
+
+    def test_a_quoted_name_after_the_docker_hub_identifier_is_refused(self):
+        for name in ('"SONAR_TOKEN"', "'SONAR_TOKEN'", "SONAR_TOKEN "):
+            with self.subTest(name=name):
+                job_env = ("    env:\n      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}\n"
+                           f"      {name}: ${{{{ secrets.SONAR_TOKEN }}}}\n")
+                failures = self.violations(pull_request_workflow(job_env=job_env))
+                self.assertEqual(1, len(failures), failures)
+                self.assertIn("SONAR_TOKEN", failures[0])
+        self.assertEqual([], self.violations(pull_request_workflow(
+            job_env="    env:\n      \"DOCKERHUB_USERNAME\": ${{ secrets.DOCKERHUB_USERNAME }}\n")))
 
     def test_a_workflow_that_no_pull_request_starts_is_not_concerned(self):
         for on in ("workflow_dispatch", "schedule"):
