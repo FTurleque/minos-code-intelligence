@@ -2,9 +2,9 @@
 
 ## 1. Pointeur actif
 
-- [ ] 1.1 Rouge : dans `ActivePointerCorruptionTest`, exiger `active.pointer` et l'absence de chemin dans chaque refus (vide, tronqué, version inconnue, octets en trop, fichier non régulier) (`persistance-snapshots` › Un pointeur actif illisible fait échouer l'ouverture de façon explicite)
-- [ ] 1.2 Correction dans `ActiveSnapshotRepository` ; aligner `ActiveSnapshotPointerBytesTest`, `SnapshotPersistenceComponentsTest` et `FileSymbolSnapshotStoreSymlinkTest` ; chercher les anciens messages dans `scripts/`
-- [ ] 1.3 Preuve : `./mvnw -B -ntp -pl minos-storage -am test` ; clore E2 du dossier `persistance-snapshots`
+- [x] 1.1 Rouge : dans `ActivePointerCorruptionTest`, exiger `active.pointer` et l'absence de chemin dans chaque refus (vide, tronqué, version inconnue, octets en trop, fichier non régulier) (`persistance-snapshots` › Un pointeur actif illisible fait échouer l'ouverture de façon explicite)
+- [x] 1.2 Correction dans `ActiveSnapshotRepository` ; aligner `ActiveSnapshotPointerBytesTest`, `SnapshotPersistenceComponentsTest` et `FileSymbolSnapshotStoreSymlinkTest` ; chercher les anciens messages dans `scripts/`
+- [x] 1.3 Preuve : `./mvnw -B -ntp -pl minos-storage -am test` ; clore E2 du dossier `persistance-snapshots`
 
 ## 2. Migration PostgreSQL
 
