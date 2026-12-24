@@ -12,7 +12,7 @@ Prépare le sprint `$ARGUMENTS` de l'audit en cours, le dossier daté le plus r�
 3. **Relever les écarts avec l'action proposée** : action qui casse un usage, inversée, inapplicable sur une plateforme, ou plus étroite que le défaut réel (sites oubliés). Les écrire dans le design avec la preuve.
 4. **Vérifier les recouvrements** : capacités (`openspec/specs/`), changements actifs (`openspec list`), ADR, gates littéraux qui lisent les fichiers à modifier, scopes JaCoCo, listes de fichiers livrés.
 5. **Découper** en changements fusionnables seuls (un thème, un module ou une plateforme par changement) et justifier le découpage.
-6. **Rédiger** (`openspec new change <nom-à-l'infinitif>`) : proposal, design (« État vérifié au HEAD », écarts, décisions D1…Dn avec recommandation, Windows et Linux, qualification), specs, tasks (rouge → correction → preuve, `AUD-…` par tâche, tâches **(manuelles)**, gates à rejouer, « Clôture »).
+6. **Rédiger** (`openspec new change <nom-à-l'infinitif>`) : proposal, design (« État vérifié au HEAD », vues UML exigées par `openspec/config.yaml`, écarts, décisions D1…Dn avec recommandation, Windows et Linux, qualification), specs, tasks (rouge → correction → preuve, `AUD-…` par tâche, tâches **(manuelles)**, gates à rejouer, « Clôture »).
 7. `openspec validate --all --strict`, puis ajouter la section du sprint à `SUIVI.md` (statut, écarts, décisions en attente, ordre d'implémentation).
 8. **Rapport final court** : statut par constat, découpage, décisions en attente, tâches manuelles, commande du premier changement (skill `openspec-apply-change` sur `<nom>`).
 

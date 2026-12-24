@@ -22,7 +22,7 @@ description: Mettre à jour la documentation courante de MINOS après un changem
 3. Mettre à jour la page `docs/user/` ou `docs/developer/` de la fonctionnalité si une sortie, une option, un diagnostic ou une règle change.
 4. Index des ADR si un ADR change de statut ou apparaît.
 5. Cocher les tâches OpenSpec avec leur **preuve** (commande/run), pas seulement « fait ».
-6. Rejouer : `python scripts/docs/check-current-docs.py`, `python scripts/docs/product-facts.py --check`, `python scripts/quality/check-milestone-artifact-references.py`, et vérifier les liens relatifs des fichiers modifiés.
+6. Rejouer : `python scripts/docs/check-current-docs.py`, `python scripts/docs/product-facts.py --check`, `python scripts/quality/check-milestone-artifact-references.py`, puis `python .claude/scripts/run_gates.py` en entier avant un push, et vérifier les liens relatifs des fichiers modifiés.
 7. Commit `docs(status): …` ou `docs(<portée>): …` ; PR séparée si le code n'est pas encore fusionné.
 
 ## Style

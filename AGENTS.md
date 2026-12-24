@@ -2,65 +2,79 @@
 
 Moteur de code intelligence **local-first**, multi-langages, indépendant des fournisseurs d'IA et **capability-honest** : une capacité absente ou non qualifiée n'est jamais présentée comme acquise. Logiciel propriétaire source-available (`LICENSE`, `CONTRIBUTING.md`).
 
-Ce fichier est la source commune pour tout agent (Claude Code, Codex, etc.). `CLAUDE.md` l'importe et ajoute ce qui est propre à Claude Code. Détail par sujet : `.claude/rules/`, `.claude/skills/`, `docs/developer/ai-configuration.md`.
+Source commune à tout agent (Claude Code, Codex…) ; `CLAUDE.md` l'importe. Avant de modifier un fichier, lire la règle de son type dans `.claude/rules/` : `java-production`, `tests-java`, `gates-python`, `scripts-windows`, `workflows-ci`, `plugin-intellij`, `documentation`, `adr`, `openspec`. `securite` vaut pour tout changement. Une règle précise l'emporte sur ce résumé.
 
 ## Langue
 
-Artefacts du dépôt (docs, ADR, OpenSpec, messages de commit, PR, commentaires de gouvernance) **en français**. Identifiants, noms de classes et messages de code suivent la convention du module touché. **Commentaires et Javadoc du code** (tous les modules `minos-*`, plugin compris) **en anglais**, sans numéro de jalon : règle de tout commentaire nouveau ou modifié, aucun fichier ne mêle deux langues (`CONTRIBUTING.md`, gate `scripts/quality/check-comment-language.py`, langue déclarée dans `scripts/quality/comment-language.json`).
+- **Français** : documentation, ADR, OpenSpec, commits, PR.
+- **Anglais** : commentaires et Javadoc de tous les modules `minos-*`, plugin compris, sans numéro de jalon ; un fichier ne mêle pas deux langues (`CONTRIBUTING.md`, gate `check-comment-language.py`).
+- Identifiants et messages du code : convention du module touché.
 
 ## Toolchain (`docs/developer/TOOLCHAIN_POLICY.md`)
 
 | Partie | Baseline |
 |---|---|
-| Noyau, CLI, MCP, stockage, providers | Java **21**, Maven **3.9+** par le **wrapper** `mvnw` / `mvnw.cmd` (il fait foi, pas un Maven local) |
+| Noyau, CLI, MCP, stockage, providers | Java **21**, Maven **3.9+** par le **wrapper** `mvnw` / `mvnw.cmd`, jamais un Maven local |
 | Plugin `minos-intellij` | Java **21**, Gradle **9.9.4** (`minos-intellij/gradlew`), IntelliJ Platform 2026.1, **hors du reactor Maven** |
 | Qualification CI | Ubuntu 24.04 **et** Windows Server 2022 : tout changement tient sur les deux |
 
-Ne pas élargir une plage de versions « parce qu'une version plus récente existe ». Un changement de baseline est une décision (voir la politique).
+Changer une baseline ou élargir une plage de versions est une décision du propriétaire, jamais un effet de bord.
 
 ## Commandes de référence
 
 ```bash
 ./mvnw -B -ntp -pl <module> -am test          # un module et ses amonts (-am est nécessaire)
 ./mvnw -B -ntp verify                         # tout le reactor (long)
-python .claude/scripts/run_gates.py --fast    # gates statiques du job `invariants` (~10 s)
-python .claude/scripts/run_gates.py           # + auto-tests des gates
-openspec validate --all --strict              # spécifications
+python .claude/scripts/run_gates.py --fast    # gates du job `invariants`, sans leurs auto-tests : en cours de travail
+python .claude/scripts/run_gates.py           # gates et auto-tests : obligatoire avant tout push
+openspec validate --all --strict              # si openspec/ est touché
+archgate check                                # règles des ADR touchés ; hors CI, à lancer soi-même
 ```
 
-- Windows : `mvnw.cmd` lancé depuis PowerShell 7 exige `powershell.exe` 5.1 (`C:\Windows\System32\WindowsPowerShell\v1.0`) dans le `PATH` et un `PSModulePath` de Windows PowerShell ; **citer** les arguments `-Dx.y=z`.
-- `clean` à la racine supprime `target/` racine (JAR ombré utilisé par d'autres consommateurs) : le dire avant de le lancer.
-- Sur poste Windows, le scope JaCoCo `m24-polyglot-provider-platform` est rouge hors régression : comparer à `main` avant d'investiguer.
+- `--fast` ne suffit pas avant un push, **même pour de la documentation** : des auto-tests lisent les vrais documents, et la CI les exécute.
+- Jamais deux builds Maven simultanés sous Windows : ils se disputent les droits AppContainer du JDK partagé.
+- `clean` à la racine supprime le `target/` racine, dont le JAR ombré lu par `minos.cmd` et des scripts : prévenir avant.
+- Pièges du poste Windows (`PATH`, `PSModulePath`, arguments `-D`, JaCoCo) : skill `minos-verify-local`.
 
 ## Architecture (ne pas contourner)
 
-- Reactor de 14 modules, direction `domain → engine → runtime/storage → adapters → application → surfaces` (ADR 0068). **Ne jamais créer un module pour reproduire un package** ; un package appartient à un seul module (ADR 0068).
-- Racine de composition : `minos-bootstrap`, découverte par `ServiceLoader` (ADR 0042) ; `minos-app` est l'assemblage final distribué. `application ↛ adaptateurs`, `surfaces ↛ adaptateurs`.
-- Aucun cycle de packages (règle A8 de `check-module-boundaries.py`, table `KNOWN_PACKAGE_CYCLES` vide, plugin compris).
-- MCP en STDIO **lecture seule** (ADR 0017) : stdout est réservé au protocole, les journaux vont sur stderr. Surfaces publiques (CLI, API Java, MCP) **versionnées et additives**.
-- **Fail-closed** : le code non fiable est refusé par le bac à sable OS, jamais exécuté en mode dégradé. Une décision d'architecture structurante donne un ADR numéroté (`docs/architecture/adr/`, prochain numéro : lire l'index).
-- Le plugin IntelliJ est un client externe du protocole CLI : aucune dépendance `com.minos:*`.
+- Direction `domain → engine → runtime/storage → adapters → application → surfaces`, reactor de 14 modules (ARCH-0068). Un package appartient à un seul module ; ne jamais créer un module pour reproduire un package ; aucun cycle de packages, plugin compris. Contrôle : `python scripts/architecture/check-module-boundaries.py`.
+- `minos-bootstrap` est la racine de composition, par `ServiceLoader` (ARCH-0042) ; `minos-app` est l'assemblage distribué. Ni `application` ni une surface ne dépend d'un adaptateur.
+- MCP en STDIO **lecture seule** : stdout réservé au protocole, journaux sur stderr (ARCH-0017). CLI, API Java et MCP **versionnés et additifs** (ARCH-0016).
+- **Fail-closed** : le code non fiable s'exécute sous le bac à sable de l'OS ou est refusé, jamais en mode dégradé (SEC-0070).
+- Le plugin IntelliJ est un client externe du protocole CLI : aucune dépendance `com.minos:*` (ARCH-0027).
+- Un ADR se cite par son identifiant (`ARCH-0068`) ; registre et critères pour en écrire un : `docs/architecture/adr/README.md`. Une proposition contraire à un ADR accepté est refusée, sauf si elle propose l'ADR qui le remplace.
 
 ## Gouvernance Git et CI
 
-- Branches thématiques (`docs/`, `ci/`, `fix/`, `feat/`, `refactor/`, `build/`, `sec/`, `chore/`) → PR vers `main`, seule branche d'intégration (la branche `develop` n'est plus utilisée depuis le 2026-11-13). **Jamais de push direct** sur `main`, jamais de push forcé. Releases immuables (tags `vX.Y.Z`, jamais retaguées).
-- Commits : Conventional Commits en français (`type(portée): sujet`), un sujet par commit.
-- Ruleset « Protect main » : `Verify (ubuntu-24.04)`, `Verify (windows-2022)`, `Dependency vulnerability gate / osv-scan`, `Static invariants (single run)`, `Gitleaks`, `IntelliJ plugin (gate)`, `SonarCloud Code Analysis` (liste déclarée dans `.github/required-checks.json`). Branche **à jour** exigée : une PR « BEHIND » passe par `gh pr update-branch` puis un nouveau CI.
-- SonarCloud juge la couverture du **nouveau code module par module** (seuil 80 %) : une classe déplacée compte comme code neuf, ses tests doivent vivre dans son module.
-- Aucune CI, aucun push, aucune PR sans que l'utilisateur l'ait demandé.
+- **Aucun commit, push, PR, fusion, tag ni publication sans demande de l'utilisateur.**
+- Branche thématique (`docs/`, `ci/`, `fix/`, `feat/`, `refactor/`, `build/`, `sec/`, `chore/`) → PR vers `main`, seule branche d'intégration. Jamais de push direct sur `main`, jamais de push forcé. Tags `vX.Y.Z` immuables.
+- Commits : Conventional Commits en français (`type(portée): sujet`), un sujet par commit, chemins ajoutés un par un (jamais `git add -A`).
+- Checks exigés : `.github/required-checks.json` fait foi.
+- Branche **à jour** exigée. Si `main` a avancé, `Verify (ubuntu-24.04)` échoue en quelques secondes, **sans lancer de test** (« main is not an ancestor of the candidate HEAD ») : relancer le job n'y change rien. Mettre la branche à jour (`gh pr update-branch <n>`, ou fusionner `origin/main`), ce qui relance toute la CI.
+- SonarCloud juge la couverture du **nouveau code module par module** (80 %) : une classe déplacée compte comme neuve, ses tests vivent dans son module.
 
 ## Gates littéraux
 
-Les scripts `scripts/**/check-*.py` affirment des **chaînes exactes** lues dans les sources (noms de méthodes, de classes, expressions d'appel). Avant de renommer, déplacer ou restructurer : chercher l'ancien nom dans `scripts/` et rejouer le gate concerné (skill `minos-literal-gates`). Tout `test_*.py` et tout script à `--self-test` doit être exécuté par le job `invariants` (`check-ci-wiring.py`).
+Les scripts `scripts/**/check-*.py` affirment des **chaînes exactes** lues dans le code, les scripts et les documents. Avant de renommer, déplacer ou reformuler : chercher l'ancien texte dans `scripts/`, puis rejouer les gates trouvés (skill `minos-literal-gates`).
 
 ## OpenSpec
 
-`openspec/config.yaml` fait contrat. Flux : proposition → design (« État vérifié au HEAD ») → spécifications (`## ADDED/MODIFIED Requirements`, chaque exigence ≤ 500 caractères avec au moins un `#### Scenario:` GIVEN/WHEN/THEN) → tâches (rouge → correction → preuve, tests dans la même tâche que le code, tâche finale « Clôture »). Valider par `openspec validate --all --strict`. Les spécifications courantes (`openspec/specs/`) ne se modifient qu'en archivant un changement ; les archives sont de l'historique.
+- Sources : `openspec/config.yaml` (contrat), schéma `detailed-uml`, règle `.claude/rules/openspec.md`, guide `docs/developer/openspec-detailed-uml.md`.
+- Ordre : `proposal` → `specs` → `design` → `tasks`. Une tâche va du rouge à la correction, puis à la preuve, tests compris.
+- **Vues UML** : les diagrammes Mermaid s'écrivent dans `design.md`, jamais dans une spec, et chacun répond à une question. Ils rejoignent ensuite le dossier durable `docs/architecture/diagrams/capacites/<capacité>.md`, contrôlé par `python scripts/docs/check-capability-dossiers.py`.
+- Les exigences de `openspec/specs/` ne changent que par l'archivage d'un changement ; les archives ne se réécrivent pas.
 
-## Sécurité (liste courte ; détail dans `.claude/rules/securite.md`)
+## Sécurité (détail : `.claude/rules/securite.md`)
 
-Aucun secret versionné (Gitleaks) ; environnement des processus externes issu d'une liste d'autorisation, jamais hérité ; aucune écriture ni lecture de fichier privé hors des primitives d'E/S (`check-private-io.py`) ; aucun chemin absolu dans un message public ni un journal WARNING ; `Locale.ROOT` pour toute comparaison de casse.
+- Aucun secret versionné. Aucun chemin absolu ni secret dans une sortie publique ou un journal.
+- Un dépôt analysé est une donnée hostile.
+- Un processus externe reçoit un environnement issu d'une liste d'autorisation, jamais hérité.
+- Fichiers privés : primitives d'E/S seulement (`check-private-io.py`). `Locale.ROOT` pour toute comparaison de casse.
 
 ## Documentation
 
-État produit : `docs/project/governance/STATUS.md`, `docs/project/governance/ROADMAP.md` (gardés par `check-current-docs.py` et `product-facts.py --check`). Historique figé : `docs/project/history/`, `docs/project/audits/archive/`, `openspec/changes/archive/`. Audit en cours : le dossier daté le plus récent de `docs/project/audits/` (suivi dans `SUIVI.md`, index dans `docs/project/audits/README.md`).
+- État livré : `docs/project/governance/STATUS.md` ; progression : `docs/project/governance/ROADMAP.md`. Un fait chiffré s'écrit une fois, puis se référence.
+- Audit en cours : dossier daté le plus récent de `docs/project/audits/` (`SUIVI.md`).
+- Figés : `docs/project/history/`, `docs/project/audits/archive/`, `openspec/changes/archive/`.
+- Où ranger un nouveau fichier : `.claude/rules/documentation.md`.
