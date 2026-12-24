@@ -307,10 +307,10 @@ Dossiers `persistance-snapshots` (E2, E3, vue entité-relation), `controle-tenan
 
 | Exigence | Scénario | Conception | Tâche | Preuve |
 |---|---|---|---|---|
-| `persistance-snapshots` › Un pointeur actif illisible fait échouer l'ouverture de façon explicite | Pointeur vide, Pointeur tronqué | D1 | 1.1, 1.2 | manquante, `ActivePointerCorruptionTest` à compléter |
-| `persistance-snapshots` › Une base PostgreSQL peuplée migre jusqu'à la version courante sans perte | Échec pendant la migration | D2 | 2.1, 2.2 | manquante |
-| `controle-tenant-heberge` › Une chaîne d'audit stockée altérée est refusée à la lecture | Événement retiré au milieu de la chaîne | D3 | 3.1, 3.2 | manquante |
-| `recherche-semantique` › Une synchronisation sans changement n'écrit rien | Version des documents changée, Index écrit avant l'enregistrement de la version | D4, D5, D6 | 4.1 à 4.5 | manquante |
+| `persistance-snapshots` › Un pointeur actif illisible fait échouer l'ouverture de façon explicite | Pointeur vide, Pointeur tronqué | D1 | 1.1, 1.2 | `ActivePointerCorruptionTest` (`anEmptyPointerIsRefused`, `aPointerCutInTheMiddleIsRefused` et les autres refus), `ActiveSnapshotPointerBytesTest` |
+| `persistance-snapshots` › Une base PostgreSQL peuplée migre jusqu'à la version courante sans perte | Échec pendant la migration | D2 | 2.1, 2.2 | `PostgresSchemaUpgradeFromV1Test` (`aFailingStepRollsBackTheWholeMigration`, `aStepRefusedByTheServerNamesItsVersionAndLeavesTheDatabaseUsable`) |
+| `controle-tenant-heberge` › Une chaîne d'audit stockée altérée est refusée à la lecture | Événement retiré au milieu de la chaîne | D3 | 3.1, 3.2 | `FileHostedControlPlaneStoreRefusalTest` (`refusesAStoredAuditChainWhoseMiddleEventWasRemoved`, `refusesAStoredAuditChainWhoseEventsWerePermuted`, `refusesAStoredAuditChainWhoseSequenceAnchorIsNotTheLastEvent`), `HostedAuditChainTamperingTest` |
+| `recherche-semantique` › Une synchronisation sans changement n'écrit rien | Version des documents changée, Index écrit avant l'enregistrement de la version | D4, D5, D6 | 4.1 à 4.5 | `SemanticSynchronizeCostTest` (`anIndexOfAnotherDocumentVersionIsStaleAndOnlyItsChangedDocumentsAreEmbedded`), `FileSemanticVectorStoreTest` (`readsLegacyV1AndMigratesOnNextReplace`, `readsFormatV2AsVersionOneAndMigratesOnNextReplace`), `PostgresSchemaUpgradeFromV4Test` (`aV6DatabaseReadsItsSemanticIndexAsVersionOneAndTheReplayedStepKeepsALaterVersion`), `SemanticDocumentVersionGuardTest`, `SemanticDocumentVersionTest` |
 
 ## Questions ouvertes
 

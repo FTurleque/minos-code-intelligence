@@ -29,10 +29,10 @@
 
 ## 5. Clôture
 
-- [ ] 5.1 Mettre à jour la matrice de traçabilité du design avec les tests écrits
-- [ ] 5.2 Dossiers durables ; vérifier par `python scripts/docs/check-capability-dossiers.py`
-- [ ] 5.3 `openspec validate --all --strict`, `python .claude/scripts/run_gates.py --fast`, `archgate check`
-- [ ] 5.4 Lister les documents à mettre à jour avant archivage : notes de version (schéma 7), STATUS si nécessaire
+- [x] 5.1 Mettre à jour la matrice de traçabilité du design avec les tests écrits
+- [x] 5.2 Dossiers durables ; vérifier par `python scripts/docs/check-capability-dossiers.py`
+- [x] 5.3 `openspec validate --all --strict`, `python .claude/scripts/run_gates.py --fast`, `archgate check`
+- [x] 5.4 Lister les documents à mettre à jour avant archivage : notes de version (schéma 7), STATUS si nécessaire. Faits : `docs/user/release-notes/unreleased.md`, `docs/user/production-installation.md`, `docs/user/README.md`, `docs/user/docker-runtime.md` et les guides sémantiques de `docs/developer/`. À la fusion : une entrée de STATUS
 
 ## Workflow follow-up
 
