@@ -18,8 +18,8 @@ capacité qu'il protège.
 | Vue | Où, ou pourquoi non applicable |
 |---|---|
 | Composants | V2, V11 |
-| Séquence nominale et refus | Non applicable : la capacité est faite de gates et de workflows ; l'activité de chaque famille (V3 à V10, V12) remplace la séquence, refus compris |
-| Activité ou décision | V1, V3, V4, V5, V6, V7, V8, V9, V10, V12 |
+| Séquence nominale et refus | Non applicable : la capacité est faite de gates et de workflows ; l'activité de chaque famille (V3 à V10, V12, V13) remplace la séquence, refus compris |
+| Activité ou décision | V1, V3, V4, V5, V6, V7, V8, V9, V10, V12, V13 |
 | Domaine | Non applicable : les gates échangent des listes de messages d'échec ; le seul type partagé, `Fact` de `scripts/quality/literal_gate.py`, est décrit sous V7 |
 | États | Non applicable : un gate rend un verdict en une exécution et ne garde aucun état d'une pull request à l'autre |
 | Persistance | Non applicable : aucun schéma ; les fichiers écrits (`jacoco-gate.json`, preuve de mise à niveau) sont des artefacts d'un run |
@@ -456,6 +456,26 @@ La décision est celle de `scripts/quality/check-workflow-pins.py#find_maven_cac
 correspond plus à aucune étape est refusée à part, après la lecture de tous les workflows
 (`#find_stale_maven_cache_writers`). Le contenu d'une action locale n'est pas lu.
 
+### Quels fichiers la règle des documents courants lit-elle ?
+
+Type : flowchart (adaptation d'un diagramme d'activité UML) · Portée : existant vérifié · Exigences : « Les liens et
+ancres des documents courants mènent à leur cible »
+
+```mermaid
+flowchart TD
+  F(["Fichier Markdown suivi par Git"]) --> D{"Sous docs/ ou .claude/ ?"}
+  D -->|"non"| N(["Non lu par cette règle"])
+  D -->|"oui"| H{"Sous docs/project/history/ ou docs/project/audits/ ?"}
+  H -->|"oui"| N
+  H -->|"non"| L{"Cible et ancre existantes ?"}
+  L -->|"oui"| OK(["Accepté"])
+  L -->|"non"| KO(["Refusé : fichier, ligne, cible"])
+```
+
+Le périmètre est celui de `scripts/docs/check-archived-change-links.py#current_documents`. L'auto-test écrit le même lien
+cassé dans des zones courantes de `docs/` et de `.claude/`, qui le refusent, et dans le `SUIVI.md` d'un audit daté, qui
+n'est pas lu. Une zone créée plus tard n'a pas de cas tant qu'il n'est pas ajouté.
+
 ## Traçabilité
 
 | Exigence | Scénarios couverts | Vue | Preuves | Statut |
@@ -510,7 +530,7 @@ correspond plus à aucune étape est refusée à part, après la lecture de tous
 | Un saut décidé par la présence d'un lien est refusé hors d'un catch | tous ; `@EnabledIf` et les autres formes non lues sont nommées dans la documentation du gate | V9 | `scripts/quality/check-test-platform-guards.py#self_test_cases`, `scripts/quality/check-test-platform-guards.py` | couverte |
 | Une preuve de dossier désigne une définition unique | tous ; le gate ne dit ni que le test cité s'exécute, ni qu'il est pertinent | V10 | `scripts/docs/test_check_capability_dossiers.py#ProofMemberTest.test_a_truncated_name_is_refused`, `scripts/docs/test_check_capability_dossiers.py#ProofMemberTest.test_a_name_in_a_comment_or_a_literal_is_refused`, `scripts/docs/test_check_capability_dossiers.py#ProofMemberTest.test_a_homonym_without_its_class_is_refused_by_naming_the_classes`, `scripts/docs/test_check_capability_dossiers.py#ProofMemberTest.test_a_homonym_with_its_class_is_accepted`, `scripts/docs/test_check_capability_dossiers.py#ProofMemberTest.test_a_qualified_name_is_refused_once_its_class_loses_the_method`, `scripts/docs/check-capability-dossiers.py` | couverte |
 | La relecture écrite porte sur l'action qui reçoit le jeton d'analyse | tous ; le gate prouve l'accord des deux textes, non la qualité de la relecture | V6 | `scripts/quality/test_check_workflow_pins.py#SonarReviewTest.test_another_commit_in_the_workflow_is_refused_and_names_both_commits`, `scripts/quality/test_check_workflow_pins.py#SonarReviewTest.test_another_version_beside_the_right_commit_is_refused`, `scripts/quality/test_check_workflow_pins.py#SonarReviewTest.test_a_page_without_the_section_is_refused`, `scripts/quality/test_check_workflow_pins.py#RepositoryTest.test_the_repository_passes_the_gate` | couverte |
-| Les liens et ancres des documents courants mènent à leur cible | tous ; un chemin ou un numéro d'ADR cité sans lien n'est pas lu | V10 | `scripts/docs/test_check_archived_change_links.py#CheckArchivedChangeLinksTest.test_an_anchor_without_heading_is_refused`, `scripts/docs/test_check_archived_change_links.py#CheckArchivedChangeLinksTest.test_a_moved_document_is_refused`, `scripts/docs/test_check_archived_change_links.py#CheckArchivedChangeLinksTest.test_valid_anchors_are_accepted`, `scripts/docs/test_check_archived_change_links.py#CheckArchivedChangeLinksTest.test_history_audits_and_nested_checkouts_are_not_read`, `scripts/docs/test_check_archived_change_links.py#CheckArchivedChangeLinksTest.test_the_archives_of_the_repository_hold_no_broken_link` | couverte |
+| Les liens et ancres des documents courants mènent à leur cible | tous ; un chemin ou un numéro d'ADR cité sans lien n'est pas lu | V10, V13 | `scripts/docs/test_check_archived_change_links.py#CheckArchivedChangeLinksTest.test_an_anchor_without_heading_is_refused`, `scripts/docs/test_check_archived_change_links.py#CheckArchivedChangeLinksTest.test_a_moved_document_is_refused`, `scripts/docs/test_check_archived_change_links.py#CheckArchivedChangeLinksTest.test_valid_anchors_are_accepted`, `scripts/docs/test_check_archived_change_links.py#CheckArchivedChangeLinksTest.test_history_audits_and_nested_checkouts_are_not_read`, `scripts/docs/test_check_archived_change_links.py#CheckArchivedChangeLinksTest.test_every_current_zone_is_read_beside_a_dated_audit_that_is_not`, `scripts/docs/test_check_archived_change_links.py#CheckArchivedChangeLinksTest.test_the_archives_of_the_repository_hold_no_broken_link` | couverte |
 
 `check-jacoco.py` porte son auto-test en option (`--self-test`), exécuté par le job `invariants` ; ses cas sont
 des étiquettes de la fonction `run_self_test` de `scripts/quality/jacoco_gate_self_test.py`, d'où leur nom entre

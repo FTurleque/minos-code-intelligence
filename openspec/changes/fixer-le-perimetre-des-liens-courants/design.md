@@ -55,7 +55,7 @@ flowchart TD
   L -->|"non"| KO(["Refusé : fichier, ligne, cible"])
 ```
 
-L'auto-test couvre aujourd'hui la sortie « non lu » ; le changement couvre l'autre branche dans chaque zone.
+Avant le changement, l'auto-test couvrait la sortie « non lu » ; le changement couvre l'autre branche dans chaque zone.
 
 ## Décisions
 
@@ -82,7 +82,26 @@ Dossier `controles-de-fusion` : preuve de l'exigence et vue.
 
 | Exigence (capacité › titre) | Scénario | Conception ou diagramme | Tâche | Test ou preuve |
 |---|---|---|---|---|
-| `controles-de-fusion` › Les liens et ancres des documents courants mènent à leur cible | Frontière du périmètre | D1 | 1.1, 1.2 | à écrire |
+| `controles-de-fusion` › Les liens et ancres des documents courants mènent à leur cible | Frontière du périmètre | D1 | 1.1, 1.2 | `scripts/docs/test_check_archived_change_links.py#CheckArchivedChangeLinksTest.test_every_current_zone_is_read_beside_a_dated_audit_that_is_not` |
+
+### Preuves obtenues le 2026-12-24, sous Windows
+
+Les mutants sont joués un par un sur une copie temporaire du commit `8f940a64f`, hors du dépôt.
+
+| Contrôle | Résultat |
+|---|---|
+| Auto-test d'avant le changement, sur l'original et sur chaque mutant | vert cinq fois : les quatre mutants survivent |
+| Auto-test complété, sur l'original | 45 tests verts |
+| `HISTORY = ("docs/project/",)` | auto-test en échec : `roadmap/`, `governance/` et `sprints/` |
+| Ajout de `docs/architecture/` | auto-test en échec : `docs/architecture/adr/` |
+| Ajout de `docs/user/` | auto-test en échec : `docs/user/` |
+| Ajout de `.claude/agents/` | auto-test en échec : `.claude/agents/` |
+| `python scripts/docs/check-archived-change-links.py` | code 0 |
+| `python scripts/docs/check-capability-dossiers.py` | 23 dossiers conformes |
+| `python .claude/scripts/run_gates.py --fast` | 33 gates sur 33 |
+| `openspec validate --all --strict` | 29 éléments valides, 0 en échec |
+
+L'exécution sous Linux reste à prouver par la CI.
 
 ## Questions ouvertes
 
