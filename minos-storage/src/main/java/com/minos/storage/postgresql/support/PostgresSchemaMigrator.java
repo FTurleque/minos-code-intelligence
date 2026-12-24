@@ -5,9 +5,14 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.util.List;
 
 public final class PostgresSchemaMigrator {
-    static final int CURRENT_VERSION = 6;
+    /** The migration steps in order: the step at index {@code n} brings the schema to version {@code n + 1}. */
+    private static final List<MigrationStep> STEPS = List.of(
+            PostgresSchemaMigrator::applyV1, PostgresSchemaMigrator::applyV2, PostgresSchemaMigrator::applyV3,
+            PostgresSchemaMigrator::applyV4, PostgresSchemaMigrator::applyV5, PostgresSchemaMigrator::applyV6);
+    static final int CURRENT_VERSION = STEPS.size();
 
     private final PostgresConnectionFactory connections;
 
@@ -64,14 +69,24 @@ public final class PostgresSchemaMigrator {
         }
     }
 
-    /** Applies, in order, every migration above {@code version}, inside the caller's transaction. */
-    private static void applyMigrationsAfter(int version, Statement statement) throws SQLException {
-        if (version < 1) applyV1(statement);
-        if (version < 2) applyV2(statement);
-        if (version < 3) applyV3(statement);
-        if (version < 4) applyV4(statement);
-        if (version < 5) applyV5(statement);
-        if (version < 6) applyV6(statement);
+    /**
+     * Applies, in order, every migration above {@code version}, inside the caller's transaction. A failure names the
+     * version of its step and nothing of the server's message, which may carry SQL or data and stays in the cause;
+     * the caller's transaction is rolled back by the exception, so no earlier step is kept.
+     */
+    private static void applyMigrationsAfter(int version, Statement statement) throws IOException {
+        for (int target = version + 1; target <= CURRENT_VERSION; target++) {
+            try {
+                STEPS.get(target - 1).apply(statement);
+            } catch (SQLException exception) {
+                throw new IOException("PostgreSQL schema migration to version " + target + " failed", exception);
+            }
+        }
+    }
+
+    @FunctionalInterface
+    private interface MigrationStep {
+        void apply(Statement statement) throws SQLException;
     }
 
     private static int currentVersion(Statement statement) throws SQLException {

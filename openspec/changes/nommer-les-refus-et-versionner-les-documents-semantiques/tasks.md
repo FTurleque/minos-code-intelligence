@@ -8,9 +8,9 @@
 
 ## 2. Migration PostgreSQL
 
-- [ ] 2.1 Rouge : test d'une étape en échec qui exige la version dans le message, `schema_version` inchangé et aucun texte SQL (`persistance-snapshots` › Une base PostgreSQL peuplée migre jusqu'à la version courante sans perte)
-- [ ] 2.2 Correction : boucle d'étapes dans `PostgresSchemaMigrator` ; vérifier l'annulation de la transaction quand l'étape lève une `IOException` ; garder le message générique d'un serveur injoignable
-- [ ] 2.3 Preuve : tests PostgreSQL du module `minos-storage` ; clore E3 du dossier
+- [x] 2.1 Rouge : test d'une étape en échec qui exige la version dans le message, `schema_version` inchangé et aucun texte SQL (`persistance-snapshots` › Une base PostgreSQL peuplée migre jusqu'à la version courante sans perte)
+- [x] 2.2 Correction : boucle d'étapes dans `PostgresSchemaMigrator` ; vérifier l'annulation de la transaction quand l'étape lève une `IOException` ; garder le message générique d'un serveur injoignable
+- [x] 2.3 Preuve : tests PostgreSQL du module `minos-storage` ; clore E3 du dossier
 
 ## 3. Chaîne d'audit
 

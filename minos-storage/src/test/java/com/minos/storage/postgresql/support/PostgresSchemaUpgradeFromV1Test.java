@@ -7,17 +7,19 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * MINOS-AUD-H12 : une base créée au schéma v1 et peuplée migre jusqu'à la version courante sans perte, et une étape
- * qui échoue annule toute la migration au lieu de laisser un schéma à mi-chemin.
+ * A populated database created at schema v1 migrates to the current version without loss, and a failing step rolls the
+ * whole migration back, with a message that names the version of that step and neither its SQL nor the data.
  */
 class PostgresSchemaUpgradeFromV1Test extends PostgresTestSupport {
     private static final String WORKSPACE = "11111111-0000-0000-0000-000000000001";
@@ -52,6 +54,7 @@ class PostgresSchemaUpgradeFromV1Test extends PostgresTestSupport {
 
             IOException failure = assertThrows(IOException.class, () -> new PostgresSchemaMigrator(factory).migrate());
 
+            assertEquals("PostgreSQL schema migration to version 4 failed", failure.getMessage());
             assertTrue(String.valueOf(failure.getCause()).contains("duplicate workspace names"), failure.toString());
             assertEquals(List.of(1), versions(factory), "no step is recorded when a later one fails");
             assertEquals("0", single(factory, "SELECT count(*) FROM pg_indexes WHERE schemaname=current_schema()"
@@ -63,6 +66,37 @@ class PostgresSchemaUpgradeFromV1Test extends PostgresTestSupport {
         } finally {
             factory.close();
         }
+    }
+
+    @Test
+    void aStepRefusedByTheServerNamesItsVersionAndLeavesTheDatabaseUsable() throws Exception {
+        PostgresConnectionFactory factory = v1Database("minos_upgrade_v1_refused");
+        try {
+            populate(factory, false);
+            execute(factory, "ALTER TABLE fingerprint_snapshots RENAME TO fingerprint_snapshots_away");
+
+            IOException failure = assertThrows(IOException.class, () -> new PostgresSchemaMigrator(factory).migrate());
+
+            assertEquals("PostgreSQL schema migration to version 3 failed", failure.getMessage());
+            assertInstanceOf(SQLException.class, failure.getCause());
+            assertEquals(List.of(1), versions(factory), "no step is recorded when a later one fails");
+
+            execute(factory, "ALTER TABLE fingerprint_snapshots_away RENAME TO fingerprint_snapshots");
+            new PostgresSchemaMigrator(factory).migrate();
+            assertEquals(PostgresSchemaMigrator.CURRENT_VERSION, versions(factory).getLast(),
+                    "the migration runs again once its obstacle is gone");
+        } finally {
+            factory.close();
+        }
+    }
+
+    private static void execute(PostgresConnectionFactory factory, String sql) throws Exception {
+        factory.withConnection(c -> {
+            try (Statement s = c.createStatement()) {
+                s.execute(sql);
+            }
+            return null;
+        });
     }
 
     private PostgresConnectionFactory v1Database(String schema) throws Exception {
