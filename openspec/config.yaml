@@ -250,8 +250,8 @@ rules:
       cases, une par preuve.
     - >-
       Reporter chaque ligne du tableau « Vues du changement » à sa destination durable par une tâche
-      du groupe qui livre le comportement. Dans un dossier, citer une preuve par chemin#membre plutôt
-      que par chemin:ligne, et mettre à jour l'en-tête « Relevé au commit ».
+      du groupe qui livre le comportement. Dans un dossier, citer une preuve par chemin#membre, jamais
+      par chemin:ligne, et mettre à jour l'en-tête « Relevé au commit ».
     - >-
       Au-delà d'une quarantaine de fichiers touchés, proposer de scinder le changement ; la revue
       devient un échantillonnage. Un contrôle mécanique reste avec le travail qu'il gouverne ; c'est

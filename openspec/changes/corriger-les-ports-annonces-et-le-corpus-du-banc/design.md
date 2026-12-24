@@ -30,6 +30,19 @@ d'une copie exécutée dans un faux dépôt, avant et après correction.
 |---|---|---|---|---|
 | `distribution-docker` › pgAdmin est un service optionnel publié sur la seule boucle locale | pgAdmin activé, pgAdmin et explorateur activés | D1 | 1.1, 1.2 | `scripts/install/test_mcp_lifecycle_pgadmin.py` (`test_compose_resolves_one_loopback_port_with_the_profile`, `test_compose_resolves_one_loopback_port_per_optional_service`) |
 
+### Preuves obtenues le 2026-12-24, sous Windows
+
+| Contrôle | Résultat |
+|---|---|
+| `python scripts/install/test_mcp_lifecycle_pgadmin.py` | 42 tests, 0 échec, 1 sauté (refus d'un hôte autre que Windows) |
+| `prepare-corpus.ps1` du commit `85a989325`, copie dans un faux dépôt, PowerShell 7 | dossier voisin de même préfixe refusé ; dossier d'outil absent : erreur de `Get-ChildItem`, sans l'aide |
+| Le même script corrigé, PowerShell 7 et Windows PowerShell 5.1 | dépôt, sous-dossier et sous-dossier d'une autre casse refusés ; dossier voisin accepté ; aide affichée, dossier d'outil vide ou absent |
+| `python .claude/scripts/run_gates.py` | 97 gates sur 97 |
+| `openspec validate --all --strict` | 24 éléments valides, 0 en échec |
+| `archgate check --base origin/main` | 10 règles sur 10 |
+
+La préparation complète d'un corpus n'a pas été exécutée. L'exécution sous Linux reste à prouver par la CI.
+
 ## Questions ouvertes
 
 Aucune.

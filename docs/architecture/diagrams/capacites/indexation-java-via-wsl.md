@@ -4,7 +4,7 @@ Spec de référence : [openspec/specs/indexation-java-via-wsl/spec.md](../../../
 · Conception : [design du changement archivé](../../../../openspec/changes/archive/2026-11-08-indexer-java-depuis-windows-par-wsl2/design.md)
 · Fonctionnement pour les contributeurs : [java-indexing-via-wsl.md](../../../developer/java-indexing-via-wsl.md)
 · Mise en place : [installation, §2 ter](../../../user/production-installation.md#2-ter-indexer-un-projet-java-depuis-windows-par-wsl2) ·
-Relevé au commit `85754ed8` (2026-11-08) ; références `fichier:ligne` relues au commit `b635b9bd` ; vues complétées et
+Relevé au commit `85754ed8` (2026-11-08) ; références relues au commit `b635b9bd` ; vues complétées et
 relues au commit `1a8223318` (2026-12-23).
 
 ## Objet et périmètre

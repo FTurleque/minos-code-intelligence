@@ -528,7 +528,7 @@ services:
         read_only: true
         bind:
           create_host_path: false
-    # The single published port of the runtime, on the loopback interface of the host only.
+    # Published on the loopback interface of the host only. minos-explorer is the only other service that publishes a port.
     ports:
       - "127.0.0.1:${MINOS_PGADMIN_PORT:-5050}:8080"
     networks: [minos-runtime, minos-inspect-ingress]
