@@ -339,10 +339,10 @@ Aucun test n'est sauté sans Docker : les magasins sont en mémoire ou sur `@Tem
 
 | Id | Écart | Preuve | Suite proposée |
 |---|---|---|---|
-| E1 | La spec borne les refus chaînés par « la taille encodée du tenant après ajout » avec une réserve ; le code compare la somme des octets estimés des refus chaînés et du candidat au quart de la limite, sans calculer la taille du tenant | `minos-engine/src/main/java/com/minos/hosted/HostedAuthorizationService.java#admitsChainedDenial` | [Décision] Spec précisée par le changement `completer-les-vues-des-capacites`, en vigueur à son archivage |
-| E3 | L'exigence sur la lecture cite l'ADR 0035, remplacé par SEC-0071 | `docs/project/history/adr/0035-opt-in-tenant-control-plane-with-external-keys.md` | [Décision] Spec corrigée par le changement `completer-les-vues-des-capacites`, en vigueur à son archivage |
+| E1 | La spec borne les refus chaînés par « la taille encodée du tenant après ajout » avec une réserve ; le code compare la somme des octets estimés des refus chaînés et du candidat au quart de la limite, sans calculer la taille du tenant | `minos-engine/src/main/java/com/minos/hosted/HostedAuthorizationService.java#admitsChainedDenial` | Clos : spec précisée par le changement `completer-les-vues-des-capacites` |
+| E3 | L'exigence sur la lecture cite l'ADR 0035, remplacé par SEC-0071 | `docs/project/history/adr/0035-opt-in-tenant-control-plane-with-external-keys.md` | Clos : spec corrigée par le changement `completer-les-vues-des-capacites` |
 | E4 | Le Purpose ne parle que des refus ; plusieurs exigences (lecture, identifiant de requête, puits, façade) dépassent ce périmètre | `openspec/specs/controle-tenant-heberge/spec.md` | [Proposition] Élargir le Purpose (édition directe permise) |
-| E5 | Le code limite aussi les refus chaînés à 10 par minute, par tenant et par membre ; la spec ne décrit que les budgets en octets et en nombre | `minos-engine/src/main/java/com/minos/hosted/HostedDenialThrottle.java#tryAcquire` | [Décision] Spec précisée par le changement `completer-les-vues-des-capacites`, en vigueur à son archivage |
+| E5 | Le code limite aussi les refus chaînés à 10 par minute, par tenant et par membre ; la spec ne décrit que les budgets en octets et en nombre | `minos-engine/src/main/java/com/minos/hosted/HostedDenialThrottle.java#tryAcquire` | Clos : spec précisée par le changement `completer-les-vues-des-capacites` |
 
 ## Questions ouvertes
 

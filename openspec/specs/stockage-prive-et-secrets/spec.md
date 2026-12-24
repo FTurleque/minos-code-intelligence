@@ -238,9 +238,9 @@ Chaque occurrence existante d'une API refusée SHALL être inscrite par une entr
 - **THEN** il échoue sans examiner les sources comme si la liste était vide
 
 #### Scenario: Dépôt réel
-- **GIVEN** le dépôt après ce changement, sans aucun fichier Java modifié
+- **GIVEN** le dépôt, dont chaque occurrence existante est inscrite
 - **WHEN** `python scripts/architecture/check-private-io.py` est exécuté
-- **THEN** il réussit et son décompte de règles a augmenté de dix
+- **THEN** il réussit
 
 ### Requirement: L'ouverture confinée ne dépend d'aucun état statique modifiable
 La primitive d'ouverture confinée (`ConfinedFileOpener`) SHALL NOT déclarer de champ statique non `final`. Un traitement inséré entre la dernière validation et l'ouverture SHALL n'être fourni que par l'appelant, pour son seul appel, par une entrée non publique ; les entrées publiques SHALL n'en exécuter aucun. Un fichier remplacé par un lien entre la validation et l'ouverture SHALL rester refusé.
@@ -329,12 +329,12 @@ Le moteur SHALL offrir une lecture par canal d'un fichier régulier qui refuse l
 
 #### Scenario: Canal sur un lien
 - **GIVEN** un lien symbolique à la place du fichier à lire
-- **WHEN** `ConfinedFileOpenerTest` ouvre le canal
+- **WHEN** `ConfinedFileOpenerChannelTest` ouvre le canal
 - **THEN** une `ConfinementException` sans chemin est levée
 
 #### Scenario: Répertoire vers une cible existante
 - **GIVEN** un répertoire source et une cible qui existe déjà
-- **WHEN** `DurableAtomicFileTest` publie le répertoire
+- **WHEN** `DurableAtomicFileMoveDirectoryTest` publie le répertoire
 - **THEN** la publication échoue et la source est intacte
 
 #### Scenario: Rename atomique non supporté
@@ -564,7 +564,7 @@ Une lecture du registre local (recherche, liste ou inventaire de projets et d'es
 
 #### Scenario: Lectures sur un registre protégé en écriture
 - **GIVEN** un registre contenant un projet rattaché à un espace, puis protégé en écriture
-- **WHEN** les six lectures sont appelées (`./mvnw -B -ntp -pl minos-storage-local -am test "-Dtest=InterProcessLocalProjectRegistryWriteProtectedStorageTest"`)
+- **WHEN** les six lectures sont appelées (`./mvnw -B -ntp -pl minos-storage -am test "-Dtest=InterProcessLocalProjectRegistryWriteProtectedStorageTest"`)
 - **THEN** chacune rend le projet ou l'espace, et l'état du répertoire est identique avant et après
 
 #### Scenario: Registre rouvert sur un support protégé

@@ -81,7 +81,7 @@ Le POM racine SHALL déclarer une version pour chaque plugin Maven utilisé par 
 - **THEN** la règle réussit pour les quatorze modules
 
 ### Requirement: Chaque artefact publié d'une release a une provenance attestée
-Le workflow de release SHALL émettre une attestation de provenance pour chaque artefact qu'il publie. Les permissions nécessaires SHALL être limitées au job de publication. La documentation SHALL donner la commande qui vérifie un artefact téléchargé.
+Le workflow de release SHALL émettre une attestation de provenance pour chaque artefact qu'il publie, hors fichiers de somme `.sha256`, vérifiables contre l'artefact attesté. Les permissions nécessaires SHALL être limitées au job de publication. La documentation SHALL donner la commande qui vérifie un artefact téléchargé.
 
 #### Scenario: Workflow de release sans attestation
 - **GIVEN** une copie du dépôt où le job de publication ne contient pas l'étape d'attestation
