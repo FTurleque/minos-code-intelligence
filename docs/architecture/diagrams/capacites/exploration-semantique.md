@@ -2,7 +2,7 @@
 
 Spec de référence : [openspec/specs/exploration-semantique/spec.md](../../../../openspec/specs/exploration-semantique/spec.md)
 · Relevé au 2026-11-14, changements `explorer-l-index-semantique-dans-un-navigateur` et
-`projeter-l-index-semantique-en-2d`.
+`projeter-l-index-semantique-en-2d` ; vues complétées et relues au commit `1a8223318` (2026-12-23).
 
 ## Objet et périmètre
 
@@ -13,6 +13,19 @@ jamais par la surface (vues V5 et V6). Hors périmètre : accès distant, toute 
 WebGL, vue 3D. Décision : ARCH-0082.
 
 ## Vues
+
+| Vue | Où, ou pourquoi non applicable |
+|---|---|
+| Composants | V3 |
+| Séquence nominale et refus | V1, V5, V7 |
+| Activité ou décision | V2, V10 |
+| Domaine | V9 |
+| États | V6, V8 |
+| Persistance | V9 pour la projection, un fichier par projet ; l'index lu est décrit dans [recherche-semantique](recherche-semantique.md) |
+| Packages | Non applicable : `minos-explorer` n'a qu'un package Java, `com.minos.explorer` |
+| Cas d'utilisation | Non applicable : un seul acteur, l'utilisateur du poste ; ses lectures sont les sept routes de V10 et sa seule écriture est la commande de V5 |
+| Déploiement | V4 |
+| Contexte externe | Non applicable : la surface ne joint aucun système tiers ; navigateur en V1, PostgreSQL et Ollama du runtime en V4 |
 
 ### Par où passe une requête du navigateur, et où est-elle refusée ?
 
@@ -86,36 +99,45 @@ flowchart LR
   end
   subgraph SURF["surfaces"]
     CLI["minos-cli : ExplorerCommandLine, ExplorerLaunchRoute"]
+    PCL["minos-cli : SemanticProjectionCommand"]
     HTTP["minos-explorer : ExplorerSession, ExplorerServer, ExplorerApi"]
     API["minos-api : SemanticExplorationApi"]
   end
   subgraph APP["minos-application"]
     CQ["SemanticCorpusQueryService"]
-    SS["SemanticSearchService"]
-    HS["HybridSearchService"]
+    PS["SemanticProjectionService"]
+    SS["SemanticSearchService, HybridSearchService"]
     SR["LocalSourceReader"]
   end
   subgraph DOM["minos-domain"]
     VS["SemanticVectorStore : documentPage, storedDocument"]
+    PJ["SemanticProjectionStore"]
   end
   subgraph STO["minos-storage"]
-    L["magasin local"]
-    P["magasin PostgreSQL"]
+    L["FileSemanticVectorStore"]
+    P["PostgresSemanticVectorStore"]
+    FP["FileSemanticProjectionStore"]
   end
   CLI -. "ServiceLoader" .-> RP
   RP --> HTTP
   HTTP --> CQ
+  HTTP --> PS
   API --> CQ
+  API --> PS
+  PCL --> PS
+  PS --> CQ
+  PS --> VS
+  PS --> PJ
   CQ --> SS
-  CQ --> HS
   CQ --> SR
   CQ --> VS
   L -. implémente .-> VS
   P -. implémente .-> VS
+  FP -. implémente .-> PJ
 ```
 
 `minos-cli` ne dépend pas de `minos-explorer` : il déclare une interface que l'assemblage fournit. Les surfaces ne
-voient que le service applicatif ; aucune ne nomme un adaptateur de stockage (`ModuleArchitectureTest`).
+voient que les services applicatifs ; aucune ne nomme un adaptateur de stockage (`ModuleArchitectureTest`).
 
 ### Comment le service optionnel du runtime Docker est-il exposé ?
 
@@ -145,9 +167,8 @@ réseau d'entrée donne au conteneur une route sortante, acceptée en l'état (�
 
 ### Comment une projection est-elle préparée sans toucher au chemin de recherche ?
 
-Type : sequenceDiagram · Portée : livré, changement `projeter-l-index-semantique-en-2d` · Vue V5 · Exigences : La
-préparation d'une projection est une commande explicite et bornée ; Une projection est publiée atomiquement et
-liée à l'identité de son index
+Type : sequenceDiagram (UML, séquence) · Portée : existant vérifié · Exigences : « La préparation d'une projection est
+une commande explicite et bornée », « Une projection est publiée atomiquement et liée à l'identité de son index »
 
 ```mermaid
 sequenceDiagram
@@ -159,7 +180,11 @@ sequenceDiagram
     alt index non READY
         P-->>C: refus INDEX_NOT_READY, rien n'est publié
     else index READY
-        P->>J: bail exclusif du projet
+        P->>J: prepare(projet) : bail exclusif du projet
+        alt autre préparation en cours
+            J-->>P: PreparationInProgressException
+            P-->>C: refus PREPARATION_IN_PROGRESS
+        end
         P->>V: métadonnées et empreintes des documents (identité)
         P->>V: sélection de l'échantillon : vectorPage par lots bornés (un parcours)
         alt les vecteurs de l'échantillon tiennent dans le budget
@@ -189,8 +214,9 @@ Le provider d'embeddings et la recherche ne sont jamais appelés ; `load()` non 
 
 ### Quel état une lecture de projection rend-elle ?
 
-Type : stateDiagram-v2 · Portée : livré · Vue V6 · Exigences : Les points d'une projection annoncent méthode,
-sélection et échantillonnage ; La lecture d'une projection ne calcule rien
+Type : stateDiagram-v2 (UML, états) · Portée : existant vérifié · Exigences : « Les points d'une projection annoncent
+méthode, sélection et échantillonnage », « La lecture d'une projection ne calcule rien », « Une projection plus lourde
+que sa part du tas est refusée avant décodage »
 
 ```mermaid
 stateDiagram-v2
@@ -199,8 +225,8 @@ stateDiagram-v2
     PRETE --> PERIMEE: identité de l'index changée
     PERIMEE --> PRETE: prepare publie
     PRETE --> PRETE: prepare publie
-    PRETE --> ECHOUEE: fichier altéré ou tronqué
-    PERIMEE --> ECHOUEE: fichier altéré ou tronqué
+    PRETE --> ECHOUEE: fichier altéré, tronqué ou trop lourd
+    PERIMEE --> ECHOUEE: fichier altéré, tronqué ou trop lourd
     ECHOUEE --> PRETE: prepare publie
     PRETE --> ABSENTE: cache supprimé
     PERIMEE --> ABSENTE: cache supprimé
@@ -211,9 +237,8 @@ lu : une lecture n'écrit rien et ne sonde aucun verrou (écart E6).
 
 ### Que devient une requête d'API qui dépasse le délai ?
 
-Type : sequenceDiagram · Portée : existant vérifié par tests (`ExplorerAbandonedReadsTest`, 50 exécutions) · Exigences :
-changement `fiabiliser-la-surface-de-l-explorateur` › « Une requête de l'explorateur abandonnée au délai libère son
-créneau », « Les lectures abandonnées encore en cours sont bornées et dites »
+Type : sequenceDiagram (UML, séquence) · Portée : existant vérifié · Exigences : « Une requête de l'explorateur
+abandonnée au délai libère son créneau », « Les lectures abandonnées encore en cours sont bornées et dites »
 
 ```mermaid
 sequenceDiagram
@@ -244,23 +269,125 @@ lectures abandonnées.
 
 ### Par quels états passe une lecture ?
 
-Type : stateDiagram-v2 · Portée : existant vérifié par tests (`ExplorerAbandonedReadsTest`) · Exigences : idem
+Type : stateDiagram-v2 (UML, états) · Portée : existant vérifié · Exigences : « Une requête de l'explorateur abandonnée
+au délai libère son créneau », « Les lectures abandonnées encore en cours sont bornées et dites »
 
 ```mermaid
 stateDiagram-v2
-    [*] --> ACTIVE: créneau pris
-    ACTIVE --> TERMINEE: réponse dans le délai
-    ACTIVE --> ABANDONNEE: délai dépassé
-    ABANDONNEE --> TERMINEE: la tâche rend la main
-    TERMINEE --> [*]
+    [*] --> QUEUED: tâche soumise, créneau pris
+    QUEUED --> RUNNING: la tâche démarre
+    QUEUED --> CANCELLED: délai dépassé avant le départ, créneau rendu
+    RUNNING --> DONE: réponse dans le délai, créneau rendu
+    RUNNING --> ABANDONED: délai dépassé, créneau rendu, lecture comptée
+    ABANDONED --> DONE: la tâche rend la main, place abandonnée rendue
+    DONE --> [*]
+    CANCELLED --> [*]
 ```
 
-`ABANDONNEE` est borné (8 lectures) et visible dans le journal de la surface.
+Les états sont ceux de la classe interne `Read` de
+`minos-explorer/src/main/java/com/minos/explorer/ExplorerServer.java`. `ABANDONED` est borné (8 lectures) et visible
+dans le journal de la surface.
 
 L'explorateur lit les symboles d'une page par les lectures de la vue du snapshot et ne garde aucune table hors
 d'elle : une vue évincée part avec ses symboles. Une
 projection dont le poids décodé estimé dépasse 1 % du tas est refusée avant décodage : état `ECHOUEE`, raison
 `PROJECTION_TOO_LARGE` (ADR DATA-0085, point 19).
+
+### Quels types décrivent une projection et les lectures paginées de l'index ?
+
+Type : classDiagram (UML, classes) · Portée : existant vérifié · Exigences : « Une projection est publiée atomiquement et
+liée à l'identité de son index », « Les points d'une projection annoncent méthode, sélection et échantillonnage », « La
+liste des documents est paginée et lue sur un seul index », « Une projection plus lourde que sa part du tas est refusée
+avant décodage »
+
+```mermaid
+classDiagram
+  class SemanticProjectionStore {
+    <<interface>>
+    +read(projectId) SemanticProjection
+    +prepare(projectId) Preparation
+  }
+  class Preparation {
+    <<interface>>
+    +publish(SemanticProjection)
+    +close()
+  }
+  class SemanticProjection {
+    documentCount
+    candidateCount
+    explainedVariance
+    +sampled()
+  }
+  class IndexIdentity {
+    snapshotId
+    providerId
+    modelId
+    dimensions
+    documentsFingerprint
+  }
+  class Method {
+    name
+    version
+    parameters
+    seed
+  }
+  class Selection {
+    kinds
+    maxPoints
+  }
+  class SemanticVectorStore {
+    <<interface>>
+    +documentPage(projectId, afterStableKey, limit) DocumentPage
+    +storedDocument(projectId, stableKey) StoredDocument
+    +vectorPage(projectId, afterStableKey, limit) VectorPage
+  }
+  SemanticProjectionStore <|.. FileSemanticProjectionStore
+  SemanticProjectionStore ..> Preparation : bail exclusif
+  SemanticProjectionStore ..> UnreadableProjectionException : fichier illisible
+  SemanticProjectionStore ..> ProjectionTooLargeException : part du tas dépassée
+  Preparation ..> SemanticProjection : publie
+  SemanticProjection *-- IndexIdentity
+  SemanticProjection *-- Method
+  SemanticProjection *-- Selection
+  SemanticProjection *-- "0..*" Point
+```
+
+`FileSemanticProjectionStore` écrit un fichier `projection-v1.bin` par projet sous `semantic-projections`, quel que soit le
+backend de l'index (`minos-storage/src/main/java/com/minos/storage/local/store/FileSemanticProjectionStore.java`).
+`IndexIdentity` est comparée à l'index courant à chaque lecture : c'est elle qui donne `PERIMEE` (V6). Chaque page de
+`SemanticVectorStore` porte les métadonnées de l'index dont elle vient.
+
+### Quel code porte une erreur de l'API, et à quelle étape est-il décidé ?
+
+Type : flowchart (organigramme de décision, non UML) · Portée : existant vérifié · Exigences : « Toute erreur de l'API de
+l'explorateur porte un code d'une liste fermée », « L'explorateur ne rend 400 que pour une erreur d'usage explicite »,
+« Un échec interne de l'explorateur laisse une ligne de diagnostic avec sa cause racine », « Un segment de chemin point ou
+point-point est refusé »
+
+```mermaid
+flowchart TD
+  G["requête acceptée par RequestGuard"] --> P{"préfixe /api/v1/ ?"}
+  P -- "non" --> NF["404 NOT_FOUND"]
+  P -- "oui" --> A{"adresse valide ? (segment point, vide ou mal échappé)"}
+  A -- "non" --> IR["400 INVALID_REQUEST"]
+  A -- "oui" --> M{"POST sans application/json ?"}
+  M -- "oui" --> UM["415 UNSUPPORTED_MEDIA_TYPE"]
+  M -- "non" --> C{"créneau libre et lectures abandonnées sous la borne ?"}
+  C -- "non" --> BU["503 BUSY"]
+  C -- "oui" --> R{"ExplorerApi : route et méthode"}
+  R -- "route inconnue" --> NF
+  R -- "autre méthode" --> MA["405 METHOD_NOT_ALLOWED"]
+  R -- "route servie" --> S{"issue de la lecture"}
+  S -- "UsageException" --> IR
+  S -- "projet, document ou index" --> D["400 INVALID_PROJECT_REFERENCE ; 404 PROJECT_NOT_FOUND, PROJECT_REFERENCE_AMBIGUOUS, DOCUMENT_NOT_FOUND ; 409 INDEX_CHANGED"]
+  S -- "délai dépassé" --> TO["503 TIMEOUT"]
+  S -- "autre exception" --> IE["500 INTERNAL_ERROR avec référence du journal"]
+```
+
+Les douze codes sont ceux de `minos-explorer/src/main/java/com/minos/explorer/ExplorerErrorCode.java`. Les refus du garde
+(V1) n'ont pas de corps, donc pas de code. Les routes sont `PROJECTS`, `DOCUMENTS`, `DOCUMENT`, `NEIGHBORS`, `PROJECTION`,
+`PROJECTION_POINTS` en `GET` et `SEARCH` en `POST`
+(`minos-explorer/src/main/java/com/minos/explorer/ExplorerApi.java#answer`).
 
 ## Traçabilité
 
@@ -268,16 +395,16 @@ projection dont le poids décodé estimé dépasse 1 % du tas est refusée avant
 |---|---|---|---|---|
 | La surface d'exploration est optionnelle et n'écoute que sur la boucle locale | 3/3, le premier par preuve structurelle | V2, V4 | `minos-explorer/src/test/java/com/minos/explorer/ExplorerServerTest.java#theSurfaceIsBoundToLoopbackAddressesOnlyAndItsUrlNamesTheIpv4Loopback`, `minos-explorer/src/test/java/com/minos/explorer/ExplorerSessionTest.java#theSurfaceRefusesToStartWhenTheTeamModeIsEnabledAndOpensNoPort`, `minos-app/src/test/java/com/minos/app/architecture/ModuleArchitectureTest.java#onlyTheExplorerRouteOfTheAssemblyStartsTheExplorationSurface` | partielle |
 | Toute requête d'API exige le jeton de session et une origine locale | 3/3 | V1 | `minos-explorer/src/test/java/com/minos/explorer/ExplorerServerTest.java#anApiRequestWithoutTheTokenIsRefusedWithoutDetailAndReachesNoService`, `minos-explorer/src/test/java/com/minos/explorer/ExplorerServerTest.java#aRequestWhoseHostIsNotALoopbackNameOfThisPortIsRefusedEvenWithTheToken`, `minos-explorer/src/test/java/com/minos/explorer/ExplorerServerTest.java#aRequestFromAnotherOriginIsRefusedAndNoCorsHeaderIsEverSent` | couverte |
-| La surface d'exploration ne modifie aucun état | 1/1, statut et points de projection compris | V1, V6 | `minos-explorer/src/test/java/com/minos/explorer/ExplorerRoutesTest.java#consultingEveryRouteLeavesTheHomeAndTheIndexByteForByteUnchanged`, `minos-explorer/src/test/java/com/minos/explorer/ExplorerProjectionRoutesTest.java#anyMethodButGetOnAProjectionRouteIsRefusedAndNoProjectionIsCreatedOrChanged` | couverte |
-| La liste des documents est paginée et lue sur un seul index | 3/3 | V1 | `minos-engine/src/test/java/com/minos/testsupport/SemanticDocumentReadsContract.java#aFullWalkReturnsEveryDocumentOnceInStableKeyOrder`, `minos-application/src/test/java/com/minos/application/semantic/SemanticCorpusQueryServiceTest.java#aPageSizeOutOfBoundsIsAUsageErrorThatNamesTheBound`, `minos-application/src/test/java/com/minos/application/semantic/SemanticCorpusQueryServiceTest.java#aCursorIssuedForAnIndexIsRefusedOnceThatIndexIsReplaced` | couverte |
+| La surface d'exploration ne modifie aucun état | 1/1, statut et points de projection compris | V1, V3, V6 | `minos-explorer/src/test/java/com/minos/explorer/ExplorerRoutesTest.java#consultingEveryRouteLeavesTheHomeAndTheIndexByteForByteUnchanged`, `minos-explorer/src/test/java/com/minos/explorer/ExplorerProjectionRoutesTest.java#anyMethodButGetOnAProjectionRouteIsRefusedAndNoProjectionIsCreatedOrChanged` | couverte |
+| La liste des documents est paginée et lue sur un seul index | 3/3 | V1, V9 | `minos-engine/src/test/java/com/minos/testsupport/SemanticDocumentReadsContract.java#aFullWalkReturnsEveryDocumentOnceInStableKeyOrder`, `minos-application/src/test/java/com/minos/application/semantic/SemanticCorpusQueryServiceTest.java#aPageSizeOutOfBoundsIsAUsageErrorThatNamesTheBound`, `minos-application/src/test/java/com/minos/application/semantic/SemanticCorpusQueryServiceTest.java#aCursorIssuedForAnIndexIsRefusedOnceThatIndexIsReplaced` | couverte |
 | Le détail distingue le contenu indexé de la source actuelle | 2/2 | V1 | `minos-application/src/test/java/com/minos/application/semantic/SemanticCorpusQueryServiceTest.java#theDetailOfAChunkWhoseSourceChangedShowsBothContentsAndTheDivergence`, `minos-application/src/test/java/com/minos/application/semantic/SemanticCorpusQueryServiceTest.java#theDetailOfADocumentWhoseFileWasDeletedSaysTheSourceIsMissingAndShowsNoAbsolutePath` | couverte |
 | La recherche de l'explorateur rend le classement des services existants et nomme chaque score | 2/2, égalité avec le service et non avec la sortie de la commande | V1 | `minos-application/src/test/java/com/minos/application/semantic/SemanticCorpusQueryServiceTest.java#aSemanticSearchKeepsTheRanksAndScoresOfTheSearchServiceAndNamesTheScore`, `minos-application/src/test/java/com/minos/application/semantic/SemanticCorpusQueryServiceTest.java#aSearchOnAnIndexThatIsNotReadyIsEmptyAndSaysWhy` | partielle |
-| Les voisins d'un document sont classés depuis son vecteur stocké | 2/2 | V1 | `minos-application/src/test/java/com/minos/application/semantic/SemanticCorpusQueryServiceTest.java#neighboursAreRankedFromTheStoredVectorWithoutAnyCallToTheProvider`, `minos-application/src/test/java/com/minos/application/semantic/SemanticCorpusQueryServiceTest.java#anUnknownStableKeyIsNotFoundForNeighboursAndForTheDetail` | couverte |
+| Les voisins d'un document sont classés depuis son vecteur stocké | 2/2 | V1, V3 | `minos-application/src/test/java/com/minos/application/semantic/SemanticCorpusQueryServiceTest.java#neighboursAreRankedFromTheStoredVectorWithoutAnyCallToTheProvider`, `minos-application/src/test/java/com/minos/application/semantic/SemanticCorpusQueryServiceTest.java#anUnknownStableKeyIsNotFoundForNeighboursAndForTheDetail` | couverte |
 | Aucune réponse de l'explorateur n'expose de chemin absolu ni de secret | 2/2 | V1 | `minos-explorer/src/test/java/com/minos/explorer/ExplorerRoutesTest.java#noAnswerErrorOrLogLineNamesAnAbsoluteRootOrAProviderAddress`, `minos-explorer/src/test/java/com/minos/explorer/ExplorerServerTest.java#everyAnswerCarriesTheSecurityHeadersAndNoCookie`, `minos-explorer/src/test/java/com/minos/explorer/WebResourcesContentTest.java#indexedContentCanOnlyBeInsertedAsText` | couverte |
 | Le provider local-hash est signalé comme référence déterministe | 1/1 | V1 | `minos-explorer/src/test/java/com/minos/explorer/ExplorerRoutesTest.java#theProjectListDescribesTheIndexAndNeverTheRootOfAProject`, `minos-api/src/test/java/com/minos/api/SemanticExplorationApiContractTest.java#theFiveReadingsDescribeOneIndexAndNeverItsRoot` | couverte |
 | La préparation d'une projection est une commande explicite et bornée | 2/2 | V5 | `minos-application/src/test/java/com/minos/application/semantic/SemanticProjectionServiceTest.java#twoPreparationsOfTheSameIndexWithTheSameSeedGiveTheSameCoordinates`, `minos-cli/src/test/java/com/minos/cli/SemanticProjectionCommandLineTest.java#thePreparationPublishesTheSameFileTwiceAndTheStatusReadsItBack`, `minos-application/src/test/java/com/minos/application/semantic/SemanticProjectionServiceTest.java#aPreparationThatExceedsItsMemoryBudgetFailsAndLeavesThePublishedProjectionIntact`, `minos-application/src/test/java/com/minos/application/semantic/SemanticProjectionServiceTest.java#aPreparationReadsTheVectorsByBoundedPagesAndNeverLoadsTheWholeIndex` | couverte |
-| Une projection est publiée atomiquement et liée à l'identité de son index | 2/2 | V5, V6 | `minos-application/src/test/java/com/minos/application/semantic/SemanticProjectionServiceTest.java#aProjectionWhoseIndexChangedIsStale`, `minos-storage/src/test/java/com/minos/storage/local/store/FileSemanticProjectionStoreTest.java#aPreparationThatEndsWithoutPublishingLeavesThePublishedProjectionAndNoPartialFile`, `minos-storage/src/test/java/com/minos/storage/local/store/FileSemanticProjectionStoreTest.java#anAlteredCutOrForeignFileIsRefusedWithoutNamingItsLocation` | partielle |
-| Les points d'une projection annoncent méthode, sélection et échantillonnage | 1/1 | V6 | `minos-application/src/test/java/com/minos/application/semantic/SemanticProjectionServiceTest.java#aSampleOfTwoHundredPointsOutOfAThousandDocumentsIsAnnouncedWithItsSeed`, `minos-explorer/src/test/java/com/minos/explorer/ExplorerProjectionRoutesTest.java#aSampledProjectionAnnouncesItsMethodItsSeedAndItsCountsWithItsPoints` | couverte |
+| Une projection est publiée atomiquement et liée à l'identité de son index | 2/2 | V5, V6, V9 | `minos-application/src/test/java/com/minos/application/semantic/SemanticProjectionServiceTest.java#aProjectionWhoseIndexChangedIsStale`, `minos-storage/src/test/java/com/minos/storage/local/store/FileSemanticProjectionStoreTest.java#aPreparationThatEndsWithoutPublishingLeavesThePublishedProjectionAndNoPartialFile`, `minos-storage/src/test/java/com/minos/storage/local/store/FileSemanticProjectionStoreTest.java#anAlteredCutOrForeignFileIsRefusedWithoutNamingItsLocation` | partielle |
+| Les points d'une projection annoncent méthode, sélection et échantillonnage | 1/1 | V6, V9 | `minos-application/src/test/java/com/minos/application/semantic/SemanticProjectionServiceTest.java#aSampleOfTwoHundredPointsOutOfAThousandDocumentsIsAnnouncedWithItsSeed`, `minos-explorer/src/test/java/com/minos/explorer/ExplorerProjectionRoutesTest.java#aSampledProjectionAnnouncesItsMethodItsSeedAndItsCountsWithItsPoints` | couverte |
 | La lecture d'une projection ne calcule rien | 2/2 | V6 | `minos-application/src/test/java/com/minos/application/semantic/SemanticProjectionServiceTest.java#aProjectWithoutProjectionIsAbsentNamesTheCommandAndReadsNoVector`, `minos-explorer/src/test/java/com/minos/explorer/ExplorerProjectionRoutesTest.java#aProjectWithoutProjectionIsAbsentAndTheAnswerNamesTheCommandThatPreparesIt`, `minos-explorer/src/test/java/com/minos/explorer/ExplorerProjectionRoutesTest.java#anyMethodButGetOnAProjectionRouteIsRefusedAndNoProjectionIsCreatedOrChanged` | couverte |
 | Le banc de scalabilité produit une référence pour la projection et les routes de l'explorateur | 1/4 par test ; mesure sur le stockage local et deux exécutions comparables : forme des mesures et reproductibilité prouvées sur un index minuscule, référence complète et seconde exécution manuelles, sur la machine de référence ; sortie dans le dépôt refusée : contrôle du script rejoué à la main sous PowerShell 7 et 5.1 ; banc absent du build : aucun motif d'inclusion de Surefire ne le désigne | — | `minos-explorer/src/test/java/com/minos/explorer/SemanticExplorerBenchmarkSmokeTest.java#twoRunsWithTheSameSeedGiveTheSameDocumentsPassesAndVectorsRead`, `benchmarks/scalability/run-semantic-benchmark.ps1`, `minos-explorer/src/test/java/com/minos/explorer/SemanticExplorerBenchmark.java` | partielle |
 | Une mesure impossible est nommée dans le résultat | 4/4 par simulation (refus attendu des routes qui décodent l'index entier simulé par une réponse `500` de la surface) ; aucun refus réel du magasin local n'est déclaré : il ne décode plus l'index entier pour la liste, le détail, les voisins ni la recherche (E11) | — | `minos-explorer/src/test/java/com/minos/explorer/SemanticExplorerBenchmarkSmokeTest.java` | partielle |
@@ -297,21 +424,21 @@ projection dont le poids décodé estimé dépasse 1 % du tas est refusée avant
 | Un échantillon plus lourd que le budget garde le parcours en flux et l'annonce | 2/2 | V5 | `minos-application/src/test/java/com/minos/application/semantic/SemanticProjectionServiceTest.java#aSampleThatDoesNotFitTheBudgetKeepsTheStreamAndSaysWhichStrategyRan`, `minos-application/src/test/java/com/minos/application/semantic/SemanticProjectionServiceTest.java#aBudgetBelowTheSmallestWorkableOneIsRefusedAndPublishesNothing`, `minos-cli/src/test/java/com/minos/cli/SemanticProjectionCommandLineTest.java#aStreamedPreparationNamesTheOptionThatLiftsItsLimit`, `minos-application/src/test/java/com/minos/application/semantic/ProjectionPreparationTest.java#askingWhetherBytesFitChangesNeitherTheMemoryHeldNorThePeak` | couverte |
 | Les deux stratégies de préparation rendent les mêmes coordonnées | 1/1 | V5, V6 | `minos-application/src/test/java/com/minos/application/semantic/SemanticProjectionServiceTest.java#theTwoStrategiesPublishTheSamePointsCoordinatesAndVariance` | couverte |
 | La table de symboles de l'explorateur ne survit pas à sa vue | 4/4 | — | `minos-application/src/test/java/com/minos/application/semantic/SemanticCorpusQueryServiceTest.java#twoPagesReadTheViewOfTheStoreAndKeepTheSameSymbols`, `minos-application/src/test/java/com/minos/application/semantic/SemanticCorpusQueryServiceTest.java#anEvictedViewIsNoLongerReachableFromTheService`, `minos-application/src/test/java/com/minos/application/semantic/SemanticCorpusQueryServiceTest.java#anIndexOfAnotherSnapshotLeavesTheSymbolsUnresolvedWithoutAskingForTheView`, `minos-application/src/test/java/com/minos/application/semantic/SemanticCorpusQueryServiceTest.java#aFileIsDescribedByItsSymbolOfSmallestKeyWhateverItsPosition`, `minos-application/src/test/java/com/minos/application/semantic/SemanticCorpusQueryServiceTest.java#aSymbolWithoutLocationDescribesTheFileOfItsFileId` | couverte |
-| Une projection plus lourde que sa part du tas est refusée avant décodage | 3/3 | — | `minos-storage/src/test/java/com/minos/storage/local/store/FileSemanticProjectionStoreTest.java#aProjectionWithinItsShareIsDecodedOnceAndWeighedByItsEstimate`, `minos-storage/src/test/java/com/minos/storage/local/store/FileSemanticProjectionStoreTest.java#aProjectionHeavierThanItsShareIsRefusedBeforeDecodingWithoutAPath`, `minos-storage/src/test/java/com/minos/storage/local/store/FileSemanticProjectionStoreTest.java#aHeaderThatAnnouncesTooManyPointsIsUnreadableBeforeAnyEstimate` | couverte |
+| Une projection plus lourde que sa part du tas est refusée avant décodage | 3/3 | V6, V9 | `minos-storage/src/test/java/com/minos/storage/local/store/FileSemanticProjectionStoreTest.java#aProjectionWithinItsShareIsDecodedOnceAndWeighedByItsEstimate`, `minos-storage/src/test/java/com/minos/storage/local/store/FileSemanticProjectionStoreTest.java#aProjectionHeavierThanItsShareIsRefusedBeforeDecodingWithoutAPath`, `minos-storage/src/test/java/com/minos/storage/local/store/FileSemanticProjectionStoreTest.java#aHeaderThatAnnouncesTooManyPointsIsUnreadableBeforeAnyEstimate` | couverte |
 | Les valeurs d'énumération du contrat v1 de l'explorateur sont figées | tous | — | `minos-explorer/src/test/java/com/minos/explorer/ExplorerContractValuesTest.java#everySerializedFieldKeepsItsVersionOneValues`, `minos-explorer/src/test/java/com/minos/explorer/ExplorerContractValuesTest.java#theFrenchValuesFormAClosedListOfEight`, `minos-api/src/test/java/com/minos/api/SemanticExplorationApiContractTest.java#theSerializedValuesOfVersionOneAreFrozenFieldByField`, `minos-cli/src/test/java/com/minos/cli/SemanticProjectionCommandLineTest.java#theSerializedProjectionStatesOfVersionOneAreFrozen` | couverte |
-| Toute erreur de l'API de l'explorateur porte un code d'une liste fermée | « Code de résolution de projet non repris » : aucune mutation exécutée | — | `minos-explorer/src/test/java/com/minos/explorer/ExplorerContractValuesTest.java#theErrorCodesAreTheClosedListOfVersionOne`, `minos-explorer/src/test/java/com/minos/explorer/ExplorerContractValuesTest.java#everyProjectResolutionCodeHasTheErrorCodeOfTheSameName`, `minos-explorer/src/test/java/com/minos/explorer/ExplorerRoutesTest.java#anUnknownProjectOrRouteIsNotFoundAndNoMethodButGetAndTheSearchPostIsAccepted` | couverte |
+| Toute erreur de l'API de l'explorateur porte un code d'une liste fermée | « Code de résolution de projet non repris » : aucune mutation exécutée | V10 | `minos-explorer/src/test/java/com/minos/explorer/ExplorerContractValuesTest.java#theErrorCodesAreTheClosedListOfVersionOne`, `minos-explorer/src/test/java/com/minos/explorer/ExplorerContractValuesTest.java#everyProjectResolutionCodeHasTheErrorCodeOfTheSameName`, `minos-explorer/src/test/java/com/minos/explorer/ExplorerRoutesTest.java#anUnknownProjectOrRouteIsNotFoundAndNoMethodButGetAndTheSearchPostIsAccepted` | couverte |
 | La page de l'explorateur traduit le code d'erreur | tous | — | `minos-explorer/src/test/js/labels.test.mjs#every error code of the closed list has a label in the page, and every label an error code`, `minos-explorer/src/test/js/labels.test.mjs#a busy server is shown by the French label of its code, and its English message appears nowhere`, `minos-explorer/src/test/js/labels.test.mjs#a code the page does not translate, or no code, gives the generic French message inserted as text` | couverte |
-| Un échec interne de l'explorateur laisse une ligne de diagnostic avec sa cause racine | 4/5 (« Journal privé actif » : l'index d'un `MINOS_HOME` factice n'est comparé que par la liste de ses chemins, pas octet pour octet) | — | `minos-explorer/src/test/java/com/minos/explorer/ExplorerDiagnosticsTest.java#anInternalFailureAnswersA500WithAReferenceThatTheLineShares`, `minos-explorer/src/test/java/com/minos/explorer/ExplorerDiagnosticsTest.java#aFailureOutsideAnApiRouteWritesTheSameShapeOfLine`, `minos-explorer/src/test/java/com/minos/explorer/ExplorerDiagnosticsTest.java#withoutTheJournalSettingAnInternalFailureLeavesTheHomeAsItWas`, `minos-explorer/src/test/java/com/minos/explorer/ExplorerDiagnosticsTest.java#withTheJournalActiveOnlyAFailureAddsTheJournalDirectory` | partielle |
-| L'explorateur ne rend 400 que pour une erreur d'usage explicite | tous | — | `minos-explorer/src/test/java/com/minos/explorer/ExplorerRoutesTest.java#everyInvalidInputOfTheContractIsA400AndNeverAnInternalFailure`, `minos-explorer/src/test/java/com/minos/explorer/ExplorerRoutesTest.java#theDocumentsAreWalkedByCursorOnOneIndexAndAPageSizeOutOfBoundsNamesTheBound`, `minos-explorer/src/test/java/com/minos/explorer/ExplorerDiagnosticsTest.java#anArgumentErrorThatIsNotAUsageErrorIsAnInternalFailureOfTheApi`, `minos-explorer/src/test/java/com/minos/explorer/ExplorerUnitsTest.java#aBrokenEscapeIsAUsageErrorNotTheRawExceptionOfTheJdk` | couverte |
+| Un échec interne de l'explorateur laisse une ligne de diagnostic avec sa cause racine | 4/5 (« Journal privé actif » : l'index d'un `MINOS_HOME` factice n'est comparé que par la liste de ses chemins, pas octet pour octet) | V10 | `minos-explorer/src/test/java/com/minos/explorer/ExplorerDiagnosticsTest.java#anInternalFailureAnswersA500WithAReferenceThatTheLineShares`, `minos-explorer/src/test/java/com/minos/explorer/ExplorerDiagnosticsTest.java#aFailureOutsideAnApiRouteWritesTheSameShapeOfLine`, `minos-explorer/src/test/java/com/minos/explorer/ExplorerDiagnosticsTest.java#withoutTheJournalSettingAnInternalFailureLeavesTheHomeAsItWas`, `minos-explorer/src/test/java/com/minos/explorer/ExplorerDiagnosticsTest.java#withTheJournalActiveOnlyAFailureAddsTheJournalDirectory` | partielle |
+| L'explorateur ne rend 400 que pour une erreur d'usage explicite | tous | V10 | `minos-explorer/src/test/java/com/minos/explorer/ExplorerRoutesTest.java#everyInvalidInputOfTheContractIsA400AndNeverAnInternalFailure`, `minos-explorer/src/test/java/com/minos/explorer/ExplorerRoutesTest.java#theDocumentsAreWalkedByCursorOnOneIndexAndAPageSizeOutOfBoundsNamesTheBound`, `minos-explorer/src/test/java/com/minos/explorer/ExplorerDiagnosticsTest.java#anArgumentErrorThatIsNotAUsageErrorIsAnInternalFailureOfTheApi`, `minos-explorer/src/test/java/com/minos/explorer/ExplorerUnitsTest.java#aBrokenEscapeIsAUsageErrorNotTheRawExceptionOfTheJdk` | couverte |
 | Les refus de l'explorateur sont journalisés avec limitation | tous | — | `minos-explorer/src/test/java/com/minos/explorer/ExplorerDiagnosticsTest.java#aThousandRequestsWithoutTheTokenAreAllRefusedWithA401AndWriteOneLine`, `minos-explorer/src/test/java/com/minos/explorer/ExplorerDiagnosticsTest.java#aBurstOfRefusalsOfOneReasonIsOneLineThenOneSummaryPerWindowAndOtherReasonsAreWrittenAtOnce`, `minos-explorer/src/test/java/com/minos/explorer/ExplorerDiagnosticsTest.java#aSingleRefusalAfterTheWindowIsWrittenInItsFirstForm` | couverte |
-| Une requête de l'explorateur abandonnée au délai libère son créneau | tous | — | `minos-explorer/src/test/java/com/minos/explorer/ExplorerAbandonedReadsTest.java#readsThatIgnoreTheirInterruptionGiveTheirSlotsBackAtTheDeadline` (traitement simulé ; lecture PostgreSQL réellement bloquée non mesurée) | couverte |
-| Les lectures abandonnées encore en cours sont bornées et dites | tous | — | `minos-explorer/src/test/java/com/minos/explorer/ExplorerAbandonedReadsTest.java#atTheBoundANewRequestIsRefusedAsBusyWithoutACallAndAReturnedReadFreesAPlace`, `minos-explorer/src/test/java/com/minos/explorer/ExplorerAbandonedReadsTest.java#stoppingTheSurfaceDoesNotWaitForTheAbandonedReads`, `minos-explorer/src/test/java/com/minos/explorer/ExplorerDiagnosticsTest.java#abandonedReadsAreSaidWithTheirNumberAndTheSameLimitation` (traitement simulé ; lecture PostgreSQL réellement bloquée non mesurée) | couverte |
-| Un segment de chemin point ou point-point est refusé | tous | — | `minos-explorer/src/test/java/com/minos/explorer/ExplorerServerTest.java#aDotSegmentIsRefusedBeforeAnyServiceCallWhateverItsEncoding`, `minos-explorer/src/test/java/com/minos/explorer/ExplorerUnitsTest.java#dotSegmentsAreRefusedUnderEveryEncodingAndOtherDotsAreKept` | couverte |
+| Une requête de l'explorateur abandonnée au délai libère son créneau | tous | V7, V8 | `minos-explorer/src/test/java/com/minos/explorer/ExplorerAbandonedReadsTest.java#readsThatIgnoreTheirInterruptionGiveTheirSlotsBackAtTheDeadline` (traitement simulé ; lecture PostgreSQL réellement bloquée non mesurée) | couverte |
+| Les lectures abandonnées encore en cours sont bornées et dites | tous | V7, V8 | `minos-explorer/src/test/java/com/minos/explorer/ExplorerAbandonedReadsTest.java#atTheBoundANewRequestIsRefusedAsBusyWithoutACallAndAReturnedReadFreesAPlace`, `minos-explorer/src/test/java/com/minos/explorer/ExplorerAbandonedReadsTest.java#stoppingTheSurfaceDoesNotWaitForTheAbandonedReads`, `minos-explorer/src/test/java/com/minos/explorer/ExplorerDiagnosticsTest.java#abandonedReadsAreSaidWithTheirNumberAndTheSameLimitation` (traitement simulé ; lecture PostgreSQL réellement bloquée non mesurée) | couverte |
+| Un segment de chemin point ou point-point est refusé | tous | V10 | `minos-explorer/src/test/java/com/minos/explorer/ExplorerServerTest.java#aDotSegmentIsRefusedBeforeAnyServiceCallWhateverItsEncoding`, `minos-explorer/src/test/java/com/minos/explorer/ExplorerUnitsTest.java#dotSegmentsAreRefusedUnderEveryEncodingAndOtherDotsAreKept` | couverte |
 | Le point sous le pointeur est cherché parmi les points voisins seulement | tous | — | `minos-explorer/src/test/js/map-grid.test.mjs#the grid lookup returns the point of the full scan on 100 000 points, at every zoom and offset`, `minos-explorer/src/test/js/map-grid.test.mjs#at 800 x 600 and zoom 1 a lookup examines less than a hundredth of the displayed points`, `minos-explorer/src/test/js/map-grid.test.mjs#a position with no point in the radius selects nothing and a click there requests no detail` | couverte |
 | La liste des points d'une nature n'est calculée qu'à son changement | tous | — | `minos-explorer/src/test/js/map-grid.test.mjs#the displayed list is computed once per filter and per set of points, and serves lookups and drawings`, `minos-explorer/src/test/js/map-grid.test.mjs#after a change of filter only points of the new kind are examined or selected`, `minos-explorer/src/test/js/map-grid.test.mjs#a map read again replaces the points and the lookup follows` | couverte |
 | Le survol de la carte est traité au plus une fois par image | tous | — | `minos-explorer/src/test/js/map-grid.test.mjs#twenty pointer moves before the next frame are looked up once, at the last position`, `minos-explorer/src/test/js/map-grid.test.mjs#a click before the next frame requests the detail of the clicked point at once`, `minos-explorer/src/test/js/map.test.mjs#a burst of pointer moves without a frame is looked up once, by the frame, which draws once` | couverte |
-| Le mode équipe est interprété par une seule règle au lancement de l'explorateur | tous | — | `minos-app/src/test/java/com/minos/app/ExplorerLaunchRouteProviderTest.java#aHomeInTeamModeIsRefusedBeforeAnythingIsOpened`, `minos-app/src/test/java/com/minos/app/ExplorerLaunchRouteProviderTest.java#aHomeWhoseTeamModeIsDisabledIsServed`, `minos-app/src/test/java/com/minos/app/ExplorerLaunchRouteProviderTest.java#aNativeHomeIsOpenedForAsLongAsTheSurfaceServesAndClosedAfterwards`, `minos-app/src/test/java/com/minos/app/ExplorerLaunchRouteProviderTest.java#anUnsupportedTeamModeIsAUsageErrorBeforeAnythingIsOpened`, `minos-application/src/test/java/com/minos/application/HostedModeTest.java#everyValueIsClassifiedByTheSingleRule`, `minos-application/src/test/java/com/minos/application/HostedModeTest.java#openingTheApplicationClassifiesEveryValueTheSameWay`, `minos-explorer/src/test/java/com/minos/explorer/ExplorerLaunchPolicyTest.java#anUnsupportedTeamModeIsRefusedWithItsOwnMessage` | couverte |
-| Chaque refus de lancement de l'explorateur a un seul texte | 2/3 (« Une seule définition » : recherche manuelle, aucun test ni gate) | — | `minos-explorer/src/main/java/com/minos/explorer/ExplorerLaunchPolicy.java:22`, `minos-app/src/test/java/com/minos/app/ExplorerLaunchRouteProviderTest.java#aHomeInTeamModeIsRefusedBeforeAnythingIsOpened`, `minos-explorer/src/test/java/com/minos/explorer/ExplorerSessionTest.java#theSurfaceRefusesToStartWhenTheTeamModeIsEnabledAndOpensNoPort`, `minos-app/src/test/java/com/minos/app/ExplorerLaunchRouteProviderTest.java#theDockerBackendIsRefusedFirstWithoutReadingTheTeamMode`, `minos-explorer/src/test/java/com/minos/explorer/ExplorerLaunchPolicyTest.java#theDockerBackendIsDecidedFirstWithoutReadingTheTeamMode` | partielle |
+| Le mode équipe est interprété par une seule règle au lancement de l'explorateur | tous | V2 | `minos-app/src/test/java/com/minos/app/ExplorerLaunchRouteProviderTest.java#aHomeInTeamModeIsRefusedBeforeAnythingIsOpened`, `minos-app/src/test/java/com/minos/app/ExplorerLaunchRouteProviderTest.java#aHomeWhoseTeamModeIsDisabledIsServed`, `minos-app/src/test/java/com/minos/app/ExplorerLaunchRouteProviderTest.java#aNativeHomeIsOpenedForAsLongAsTheSurfaceServesAndClosedAfterwards`, `minos-app/src/test/java/com/minos/app/ExplorerLaunchRouteProviderTest.java#anUnsupportedTeamModeIsAUsageErrorBeforeAnythingIsOpened`, `minos-application/src/test/java/com/minos/application/HostedModeTest.java#everyValueIsClassifiedByTheSingleRule`, `minos-application/src/test/java/com/minos/application/HostedModeTest.java#openingTheApplicationClassifiesEveryValueTheSameWay`, `minos-explorer/src/test/java/com/minos/explorer/ExplorerLaunchPolicyTest.java#anUnsupportedTeamModeIsRefusedWithItsOwnMessage` | couverte |
+| Chaque refus de lancement de l'explorateur a un seul texte | 2/3 (« Une seule définition » : recherche manuelle, aucun test ni gate) | V2 | `minos-explorer/src/main/java/com/minos/explorer/ExplorerLaunchPolicy.java#TEAM_MODE_REFUSED`, `minos-app/src/test/java/com/minos/app/ExplorerLaunchRouteProviderTest.java#aHomeInTeamModeIsRefusedBeforeAnythingIsOpened`, `minos-explorer/src/test/java/com/minos/explorer/ExplorerSessionTest.java#theSurfaceRefusesToStartWhenTheTeamModeIsEnabledAndOpensNoPort`, `minos-app/src/test/java/com/minos/app/ExplorerLaunchRouteProviderTest.java#theDockerBackendIsRefusedFirstWithoutReadingTheTeamMode`, `minos-explorer/src/test/java/com/minos/explorer/ExplorerLaunchPolicyTest.java#theDockerBackendIsDecidedFirstWithoutReadingTheTeamMode` | partielle |
 | Un document n'est décrit par les symboles de son fichier qu'une fois par requête et sans table gardée | 3/3 | — | `minos-application/src/test/java/com/minos/application/semantic/SemanticCorpusQueryServiceTest.java#aPageReadsTheSymbolsOfAFileOncePerFileDocumentAndNeverForAResolvedSymbolOrChunk`, `minos-application/src/test/java/com/minos/application/semantic/SemanticCorpusQueryServiceTest.java#aChunkWhoseSymbolIsMissingIsDescribedByTheSymbolOfSmallestKeyOfItsFile`, `minos-application/src/test/java/com/minos/application/semantic/SemanticCorpusQueryServiceTest.java#anEvictedViewIsNoLongerReachableFromTheService` | couverte |
 | Le temps d'une page de documents est mesurable sur des fichiers à nombreux symboles | 2/2 | — | `minos-application/src/test/java/com/minos/application/semantic/SemanticCorpusPageMeasurementTest.java#measureTheSlowestFilteredPageAndAFullWalk` (à la demande, `-Dminos.explorer.page.measure=true` ; sauté sinon) | couverte |
 

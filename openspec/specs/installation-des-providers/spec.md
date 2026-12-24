@@ -1,7 +1,7 @@
 # installation-des-providers Specification
 
 ## Purpose
-Définit ce que MINOS garantit quand il installe ou sonde un outil de provider hors bac à sable : un environnement en liste d'autorisation où un motif de secret l'emporte toujours, y compris sur les variables déclarées par un plan d'indexation, et un classpath de scip-java vérifié jar par jar contre un verrou SHA-256 tenu par le catalogue, sans exécuter scip-java à l'installation. Le plan d'indexation Linux, qui relance encore Coursier, est hors de cette capacité.
+Définit ce que MINOS garantit quand il installe ou sonde un outil de provider hors bac à sable : un environnement en liste d'autorisation où un motif de secret l'emporte toujours, y compris sur les variables déclarées par un plan d'indexation, et un classpath de scip-java vérifié jar par jar contre un verrou SHA-256 tenu par le catalogue, sans exécuter scip-java à l'installation.
 
 ## Requirements
 
@@ -176,7 +176,7 @@ Tant qu'aucun test n'exécute la chaîne scip-java Windows sous le bac à sable 
 - **THEN** l'indexation Java est refusée avant tout lancement de provider, et le diagnostic nomme `--via-wsl`
 
 #### Scenario: Linux inchangé
-- **GIVEN** sous Linux, scip-java installé avec tous ses fichiers
+- **GIVEN** sous Linux, scip-java installé avec tous ses fichiers et les prérequis de construction hors ligne réunis (JDK du projet, Maven 3.9.x, dépôt désigné valide)
 - **WHEN** la disponibilité est calculée
 - **THEN** elle reste `READY`
 

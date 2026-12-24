@@ -1,7 +1,7 @@
 # Capacité `persistance-snapshots` — dossier durable
 
 Spec de référence : [openspec/specs/persistance-snapshots/spec.md](../../../../openspec/specs/persistance-snapshots/spec.md)
-· Relevé au commit `64d131e4` (2026-11-04).
+· Relevé au commit `64d131e4` (2026-11-04) ; vues complétées et relues au commit `1a8223318` (2026-12-23).
 
 ## Objet et périmètre
 
@@ -17,6 +17,19 @@ production des faits par les providers.
 `minos-storage-postgresql` ne sont pas des modules du reactor.
 
 ## Vues
+
+| Vue | Où, ou pourquoi non applicable |
+|---|---|
+| Composants | V10 |
+| Séquence nominale et refus | V1, V4, V5, V6, V8, V9 |
+| Activité ou décision | V3 |
+| Domaine | V11 |
+| États | V7 |
+| Persistance | V2 |
+| Packages | V10 (les packages de `minos-storage` y sont nommés) |
+| Cas d'utilisation | Non applicable : aucun acteur n'appelle le stockage directement ; le seul geste de l'utilisateur dessiné ici est `import-scip` (V4) |
+| Déploiement | Couvert par [deployment-native](../deployment-native.md) pour `MINOS_HOME` et par [deployment-docker-connecte](../application/deployment-docker-connecte.md) pour `minos-postgres` |
+| Contexte externe | Couvert par [c4-context](../c4-context.md) : PostgreSQL y est le seul système externe du stockage |
 
 ### Comment un snapshot est-il publié sans jamais laisser un actif incohérent ?
 
@@ -54,7 +67,8 @@ sequenceDiagram
   end
 ```
 
-La publication locale (`minos-storage/src/main/java/com/minos/storage/local/store/FileSymbolSnapshotStore.java:310-339`)
+La publication locale
+(`minos-storage/src/main/java/com/minos/storage/local/store/FileSymbolSnapshotStore.java#publishSnapshot`)
 écrit le snapshot dans un temporaire, le nomme d'après son empreinte, puis remplace atomiquement le snapshot et le
 pointeur `active.pointer` sous le bail de mutation du projet. En PostgreSQL, la même publication insère dans
 `knowledge_snapshots` puis met à jour `knowledge_active` sous un verrou consultatif. La reprise d'un run
@@ -68,6 +82,7 @@ soit le backend »
 
 ```mermaid
 erDiagram
+  workspaces |o--o{ projects : "regroupe (clé étrangère)"
   projects ||--o{ knowledge_snapshots : "possède"
   projects ||--o| knowledge_active : "pointe"
   knowledge_active }o--|| knowledge_snapshots : "désigne"
@@ -75,29 +90,48 @@ erDiagram
   projects ||--o{ indexing_runs : "historique"
   projects ||--o{ fingerprint_snapshots : "empreintes"
   projects ||--o| fingerprint_active : "empreinte active"
+  projects ||--o{ runtime_sessions : "observations"
+  projects {
+    uuid id PK
+    uuid workspace_id FK
+  }
   knowledge_snapshots {
+    uuid project_id PK
     text snapshot_id PK
-    text project_id
     bytea payload
-    text sha256
+    char sha256
   }
   knowledge_active {
-    text project_id PK
+    uuid project_id PK
     text snapshot_id
   }
   project_index_state {
-    text project_id PK
+    uuid project_id PK
     text availability
     text active_snapshot_id
-    text latest_run_id
-    text resumable_run_id
+    uuid latest_run_id
+    uuid resumable_run_id
   }
   indexing_runs {
-    text id PK
-    text project_id
+    uuid id PK
+    uuid project_id
+    jsonb payload
+  }
+  fingerprint_snapshots {
+    uuid project_id PK
+    text snapshot_id PK
+    jsonb payload
+  }
+  runtime_sessions {
+    uuid project_id PK
+    text session_id PK
     jsonb payload
   }
 ```
+
+Seul `projects.workspace_id` porte une clé étrangère SQL ; les autres liens sont logiques, par `project_id`. Deux
+colonnes marquées PK dans une table forment une clé composée. Les tables sémantiques sont dans le dossier
+[recherche-semantique](recherche-semantique.md).
 
 Tables créées par `PostgresSchemaMigrator` (version de schéma courante 6 ; `resumable_run_id` ajoutée en v5, `semantic_index_meta.document_count` en v6 : le nombre de documents de chaque index sémantique est tenu à l'écriture, dans la transaction qui écrit les documents, et repris par la migration pour un index existant). Le
 backend local porte les mêmes informations en fichiers sous `MINOS_HOME` : `symbol-snapshots/<projet>/`
@@ -132,75 +166,6 @@ lourde que ce plafond est retenue seule par son store (`BudgetedViewCache`) : el
 comptée comme poids résident et quitte le store par l'éviction du budget, une publication du projet ou l'arrivée d'une
 autre vue. L'invariant ne porte que sur l'amplification : `SnapshotLimits.largestPersistableViewWeightBytes(symboles,
 occurrences, relations)` donne le poids complet, index des arêtes entrantes compris.
-
-### Quel est le sort d'une vue admise selon son poids ?
-
-Type : stateDiagram-v2 (UML, états) · Portée : existant vérifié · Exigences : « Une vue admise plus lourde que le plafond du
-cache reste comptée par le budget », « Un snapshot de la taille de ce dépôt est admis au cache de vues »
-
-```mermaid
-stateDiagram-v2
-    [*] --> Reservee: reserve(poids)
-    Reservee --> EnCache: poids <= plafond effectif
-    Reservee --> RetenueSeule: plafond effectif < poids <= budget
-    Reservee --> [*]: échec du chargement (réservation libérée)
-    EnCache --> [*]: éviction, publication, remplacement
-    RetenueSeule --> [*]: éviction du budget, publication, arrivée d'une autre vue
-```
-
-Dans les deux états le poids est résident, donc compté. Le refus au-delà du budget a lieu avant la réservation.
-
-### Que demande PostgreSQL quand le snapshot actif change entre les métadonnées et la charge utile ?
-
-Type : sequenceDiagram (UML, séquence) · Portée : existant vérifié · Exigences : « PostgreSQL rapatrie la charge utile de la
-version dont la taille a été réservée »
-
-```mermaid
-sequenceDiagram
-    participant S as PostgresCodeKnowledgeSnapshotStore
-    participant B as QueryViewMemoryBudget
-    participant P as PostgreSQL
-    S->>P: métadonnées du snapshot actif (A, sha, taille)
-    S->>B: reserve(poids de A)
-    S->>P: charge utile WHERE project_id, snapshot_id=A, sha256
-    alt A n'est plus actif
-        P-->>S: aucune ligne
-        S->>B: libère la réservation
-        S->>P: métadonnées du nouveau snapshot actif, puis nouvelle réservation (4 tentatives au plus)
-    else A est toujours actif
-        P-->>S: charge utile de A
-    end
-```
-
-La charge utile demandée est toujours celle dont la taille a été réservée ; une ligne absente n'est jamais lue comme une
-absence de snapshot (`minos-storage/src/main/java/com/minos/storage/postgresql/snapshot/PostgresCodeKnowledgeSnapshotStore.java`).
-
-### Que fait PostgreSQL quand la zone de travail ne contient pas la charge utile ?
-
-Type : sequenceDiagram (UML, séquence) · Portée : existant vérifié · Exigences : « Une zone de travail PostgreSQL
-insuffisante donne un refus explicite »
-
-```mermaid
-sequenceDiagram
-    participant S as PostgresCodeKnowledgeSnapshotStore
-    participant Z as Zone de travail
-    participant P as PostgreSQL
-    S->>Z: espace utilisable ?
-    alt espace < taille de la charge utile
-        S-->>S: SnapshotScratchSpaceExhaustedException (réservation libérée, rien demandé)
-    else espace suffisant
-        S->>P: charge utile de la version réservée
-        P-->>S: flux copié dans un fichier de la zone
-        alt écriture en échec et espace restant < reste à copier
-            S-->>S: fichier partiel supprimé, même refus explicite
-        else autre échec
-            S-->>S: erreur d'origine
-        end
-    end
-```
-
-Le message du refus donne la taille de la charge utile et l'espace disponible, sans chemin ; la CLI et le serveur MCP le
-rendent tel quel.
 
 ### Quand l'import applique-t-il la rétention, et que rend-il si elle ne tourne pas ?
 
@@ -303,6 +268,196 @@ Le serveur est fourni par `scripts/dev/start-test-postgres.sh` (ou `.ps1`) : con
 `127.0.0.1`, mot de passe généré. `createFreshDatabase` et `createFactoryForDatabase` restent disponibles pour
 `PostgresSchemaMigratorTest`, sur le même serveur.
 
+### Quel est le sort d'une vue admise selon son poids ?
+
+Type : stateDiagram-v2 (UML, états) · Portée : existant vérifié · Exigences : « Une vue admise plus lourde que le plafond du
+cache reste comptée par le budget », « Un snapshot de la taille de ce dépôt est admis au cache de vues »
+
+```mermaid
+stateDiagram-v2
+    [*] --> Reservee: reserve(poids)
+    Reservee --> EnCache: poids <= plafond effectif
+    Reservee --> RetenueSeule: plafond effectif < poids <= budget
+    Reservee --> [*]: échec du chargement (réservation libérée)
+    EnCache --> [*]: éviction, publication, remplacement
+    RetenueSeule --> [*]: éviction du budget, publication, arrivée d'une autre vue
+```
+
+Dans les deux états le poids est résident, donc compté. Le refus au-delà du budget a lieu avant la réservation.
+
+### Que demande PostgreSQL quand le snapshot actif change entre les métadonnées et la charge utile ?
+
+Type : sequenceDiagram (UML, séquence) · Portée : existant vérifié · Exigences : « PostgreSQL rapatrie la charge utile de la
+version dont la taille a été réservée »
+
+```mermaid
+sequenceDiagram
+    participant S as PostgresCodeKnowledgeSnapshotStore
+    participant B as QueryViewMemoryBudget
+    participant P as PostgreSQL
+    S->>P: métadonnées du snapshot actif (A, sha, taille)
+    S->>B: reserve(poids de A)
+    S->>P: charge utile WHERE project_id, snapshot_id=A, sha256
+    alt A n'est plus actif
+        P-->>S: aucune ligne
+        S->>B: libère la réservation
+        S->>P: métadonnées du nouveau snapshot actif, puis nouvelle réservation (4 tentatives au plus)
+    else A est toujours actif
+        P-->>S: charge utile de A
+    end
+```
+
+La charge utile demandée est toujours celle dont la taille a été réservée ; une ligne absente n'est jamais lue comme une
+absence de snapshot (`minos-storage/src/main/java/com/minos/storage/postgresql/snapshot/PostgresCodeKnowledgeSnapshotStore.java`).
+
+### Que fait PostgreSQL quand la zone de travail ne contient pas la charge utile ?
+
+Type : sequenceDiagram (UML, séquence) · Portée : existant vérifié · Exigences : « Une zone de travail PostgreSQL
+insuffisante donne un refus explicite »
+
+```mermaid
+sequenceDiagram
+    participant S as PostgresCodeKnowledgeSnapshotStore
+    participant Z as Zone de travail
+    participant P as PostgreSQL
+    S->>Z: espace utilisable ?
+    alt espace < taille de la charge utile
+        S-->>S: SnapshotScratchSpaceExhaustedException (réservation libérée, rien demandé)
+    else espace suffisant
+        S->>P: charge utile de la version réservée
+        P-->>S: flux copié dans un fichier de la zone
+        alt écriture en échec et espace restant < reste à copier
+            S-->>S: fichier partiel supprimé, même refus explicite
+        else autre échec
+            S-->>S: erreur d'origine
+        end
+    end
+```
+
+Le message du refus donne la taille de la charge utile et l'espace disponible, sans chemin ; la CLI et le serveur MCP le
+rendent tel quel.
+
+### Quels composants écrivent et lisent un snapshot, et qui choisit le backend ?
+
+Type : flowchart (vue de composants, non UML) · Portée : existant vérifié · Exigences : « Les deux backends lisent et
+écrivent les snapshots par le même codec », « La mise en place SCIP passe par des magasins de travail injectés »
+
+```mermaid
+flowchart LR
+  subgraph BOOT["minos-bootstrap"]
+    CMP["DefaultMinosApplicationComposer"]
+    SEL["StorageBackendSelection"]
+  end
+  subgraph APP["minos-application"]
+    IDX["ProjectIndexingUseCase, LocalProjectOperations"]
+    REQ["LocalProjectImpactQuery, RuntimeIntelligenceService"]
+  end
+  subgraph PROV["minos-provider-scip"]
+    LC["ScipProjectSnapshotLifecycle"]
+  end
+  subgraph ENG["minos-engine : ports"]
+    BP["StorageBackendProvider"]
+    SP["CodeKnowledgeSnapshotStore, StagingSnapshotStores"]
+  end
+  subgraph STO["minos-storage"]
+    LOC["storage.local : LocalStorageBackend, FileSymbolSnapshotStore"]
+    PGB["storage.postgresql : PostgresStorageBackend, PostgresCodeKnowledgeSnapshotStore"]
+    COD["storage.codec : KnowledgeSnapshotCodecs, QueryViewMemoryBudget"]
+  end
+  HOME[("MINOS_HOME")]
+  PG[("PostgreSQL")]
+  CMP --> SEL
+  CMP -->|"injecte FileSymbolSnapshotStore::new"| LC
+  SEL -->|"local"| LOC
+  SEL -. "postgresql, ServiceLoader" .-> BP
+  PGB -. "fournit" .-> BP
+  IDX --> SP
+  REQ --> SP
+  LC --> SP
+  LOC -. "implémente" .-> SP
+  PGB -. "implémente" .-> SP
+  LOC --> COD
+  PGB --> COD
+  LOC --> HOME
+  PGB --> PG
+```
+
+`StorageBackendSelection` (`minos-bootstrap/src/main/java/com/minos/bootstrap/StorageBackendSelection.java`) construit
+le backend local directement et cherche tout autre identifiant par `ServiceLoader` : zéro ou plusieurs fournisseurs
+donnent une `IOException`. L'application et le provider SCIP ne voient que les ports de `minos-engine`. La mise en place
+SCIP travaille toujours dans des magasins de fichiers, quel que soit le backend actif.
+
+### Quels types portent le contrat de stockage et la vue de lecture ?
+
+Type : classDiagram (UML, classes) · Portée : existant vérifié · Exigences : « Les requêtes du snapshot actif sont
+servies par un port de lecture neutre », « L'ancien contrat de vue reste disponible sans seconde construction d'index »,
+« Une implémentation existante du port de snapshot reste valide », « Une lecture de statut ou une réconciliation ne
+charge pas le snapshot actif », « Les contrôles d'identité du snapshot actif ne le chargent pas »
+
+```mermaid
+classDiagram
+  class StorageBackendProvider {
+    <<interface>>
+    +id()
+    +open(StorageBackendConfiguration)
+  }
+  class StorageBackend {
+    <<interface>>
+    +snapshotStore()
+    +indexStateStore()
+    +fingerprintStore()
+    +retentionService()
+  }
+  class CodeKnowledgeSnapshotStore {
+    <<interface>>
+    +publish()
+    +loadActiveKnowledge()
+    +loadActiveReadView()
+    +loadActiveQueryView() déprécié
+    +activeSnapshotId()
+  }
+  class IndexStateStore {
+    <<interface>>
+    +findProjectState()
+    +saveRun()
+    +acquireProjectLease()
+  }
+  class StorageRetentionService {
+    <<interface>>
+    +compact() RetentionResult
+  }
+  class SnapshotReadView
+  class SnapshotDescriptor {
+    formatVersion
+    snapshotId
+    sha256
+  }
+  class CodeKnowledgeReader {
+    <<interface>>
+    +findSymbolById()
+    +findSymbols()
+    +findUsages()
+    +findRelationships()
+  }
+  StorageBackendProvider ..> StorageBackend : ouvre
+  StorageBackend <|.. LocalStorageBackend
+  StorageBackend <|.. PostgresStorageBackend
+  StorageBackend --> CodeKnowledgeSnapshotStore
+  StorageBackend --> IndexStateStore
+  StorageBackend --> StorageRetentionService
+  CodeKnowledgeSnapshotStore <|.. FileSymbolSnapshotStore
+  CodeKnowledgeSnapshotStore <|.. PostgresCodeKnowledgeSnapshotStore
+  CodeKnowledgeSnapshotStore ..> SnapshotReadView : rend
+  SnapshotReadView --> SnapshotDescriptor
+  SnapshotReadView --> CodeKnowledgeReader
+  CodeKnowledgeReader <|.. InMemoryCodeKnowledgeStore
+```
+
+Le diagramme ne montre que les opérations utiles à la capacité. `loadActiveReadView` et `activeSnapshotId` sont des
+méthodes par défaut de `minos-engine/src/main/java/com/minos/store/CodeKnowledgeSnapshotStore.java` : un store écrit pour
+l'ancien contrat reste valide, et les deux backends les redéfinissent pour partager une vue ou ne lire que
+l'identifiant. `InMemoryCodeKnowledgeStore` implémente `CodeKnowledgeReader` par `CodeKnowledgeStore`.
+
 ## Traçabilité
 
 | Exigence | Scénarios couverts | Vue | Preuves | Statut |
@@ -313,9 +468,9 @@ Le serveur est fourni par `scripts/dev/start-test-postgres.sh` (ou `.ps1`) : con
 | Les pointeurs temporaires orphelins sont récupérés sans toucher une écriture en cours | tous | V1 | `minos-storage/src/test/java/com/minos/storage/local/store/SnapshotRetentionOrphanTest.java#deletesOnlyPreparedSnapshotAndPointerTemporariesOlderThanTheMaxAge`, `minos-storage/src/test/java/com/minos/storage/local/store/SnapshotRetentionOrphanTest.java#policyApplicationSweepsOrphanPreparedSnapshotsUnderTheSameLease` | couverte |
 | La validation réseau des connexions du pool PostgreSQL est bornée | tous | — | `minos-storage/src/test/java/com/minos/storage/postgresql/support/PostgresConnectionFactoryValidationTest.java#anImmediateBorrowAndReturnPaysNoValidationRoundTrip`, `minos-storage/src/test/java/com/minos/storage/postgresql/support/PostgresConnectionFactoryValidationTest.java#aConnectionFoundInvalidAfterTheThresholdIsClosedAndReplaced` | couverte |
 | Une connexion rendue dans un état incertain n'est pas réutilisée | message de l'erreur rejouée non vérifié | — | `minos-storage/src/test/java/com/minos/storage/postgresql/support/PostgresConnectionFactoryValidationTest.java#aConnectionReturnedAfterAnyFailureOfItsCallIsClosedAndNeverReused`, `minos-storage/src/test/java/com/minos/storage/postgresql/support/PostgresConnectionFactoryValidationTest.java#aWriteThatAlreadyRanIsNeverReplayed` | partielle |
-| Une recherche de symbole par identifiant utilise l'index de la vue | tous | — | `minos-application/src/test/java/com/minos/application/dynamic/RuntimeIntelligenceServiceTest.java#symbolReportReadsTheActiveQueryViewAndNeverTheRawSnapshot`, `minos-application/src/test/java/com/minos/impact/ReadViewSubstitutionTest.java#theRuntimeReportOfASymbolReadsTheSubstituteReader` | couverte |
+| Une recherche de symbole par identifiant utilise l'index de la vue | tous | V11 | `minos-application/src/test/java/com/minos/application/dynamic/RuntimeIntelligenceServiceTest.java#symbolReportReadsTheActiveQueryViewAndNeverTheRawSnapshot`, `minos-application/src/test/java/com/minos/impact/ReadViewSubstitutionTest.java#theRuntimeReportOfASymbolReadsTheSubstituteReader` | couverte |
 | Le poids d'une vue en cache compte ses index dérivés | cache du graphe de programme : poids sans mesure du tas | — | `minos-storage/src/test/java/com/minos/storage/local/store/QueryViewWeightTest.java#estimatedWeightIsNotBelowTheHeapRetainedByTheView`, `minos-engine/src/test/java/com/minos/store/SymbolEdgeIndexTest.java#weightIsChargedPerRelationshipAndSaturates` | partielle |
-| Un snapshot de la taille de ce dépôt est admis au cache de vues | snapshot de plus de 64 Mio persistés non reproduit : les tests abaissent les plafonds (V3 admis en un chargement, V1 et V2 amplifiés à 200 %, vue plus lourde que le plafond retenue seule et chargée une fois) ; mesure réelle sur un snapshot de 339,5 Mio dans `docs/developer/indexing-and-storage.md` | V3 | `minos-storage/src/test/java/com/minos/storage/local/store/FileSymbolSnapshotStoreViewAdmissionTest.java`, `minos-storage/src/test/java/com/minos/storage/postgresql/snapshot/PostgresCodeKnowledgeSnapshotStoreViewAdmissionTest.java` (serveur PostgreSQL de test requis), `minos-storage/src/test/java/com/minos/storage/local/store/FileSymbolSnapshotStoreCacheTest.java` | partielle |
+| Un snapshot de la taille de ce dépôt est admis au cache de vues | snapshot de plus de 64 Mio persistés non reproduit : les tests abaissent les plafonds (V3 admis en un chargement, V1 et V2 amplifiés à 200 %, vue plus lourde que le plafond retenue seule et chargée une fois) ; mesure réelle sur un snapshot de 339,5 Mio dans `docs/developer/indexing-and-storage.md` | V3, V7 | `minos-storage/src/test/java/com/minos/storage/local/store/FileSymbolSnapshotStoreViewAdmissionTest.java`, `minos-storage/src/test/java/com/minos/storage/postgresql/snapshot/PostgresCodeKnowledgeSnapshotStoreViewAdmissionTest.java` (serveur PostgreSQL de test requis), `minos-storage/src/test/java/com/minos/storage/local/store/FileSymbolSnapshotStoreCacheTest.java` | partielle |
 | Le poids estimé d'une vue ne sous-évalue pas le tas qu'elle retient | l'amplification de V3 (125 %) ne couvre pas seule le tas des corpus riches en relations (0,84 à 0,88 du tas retenu) : la somme des comptes porte la garantie ; V1 et V2 gardent 200 % ; corpus de plus de 300 Mio non rejoué dans le test | V3 | `minos-storage/src/test/java/com/minos/storage/local/store/QueryViewWeightTest.java#estimatedWeightIsNotBelowTheHeapRetainedByTheView`, `minos-storage/src/test/java/com/minos/storage/codec/SnapshotLimitsTest.java` | partielle |
 | Un snapshot altéré n'est ni publié ni mis en cache | tous | V1 | `minos-storage/src/test/java/com/minos/storage/local/store/FileSymbolSnapshotStoreIntegrityTest.java`, `minos-storage/src/test/java/com/minos/storage/codec/SnapshotVerifiedReadTest.java#truncatedContentIsAChecksumMismatchNotADecodingError` | couverte |
 | Un snapshot décodé partage une instance par chaîne distincte | tous | — | `minos-storage/src/test/java/com/minos/storage/codec/SnapshotDecodeStringSharingTest.java#utf8DecodingSharesEqualStrings`, `minos-storage/src/test/java/com/minos/storage/codec/SnapshotDecodeStringSharingTest.java#sharingIsLocalToOneDecodingPass` | couverte |
@@ -325,19 +480,19 @@ Le serveur est fourni par `scripts/dev/start-test-postgres.sh` (ou `.ps1`) : con
 | Une panne du stockage de l'état d'index a un type unique | tous | — | `minos-storage/src/test/java/com/minos/storage/local/orchestration/FileIndexStateStoreErrorContractTest.java#anUnreadableProjectStateIsAStoreFailureWithoutTheRoot`, `minos-storage/src/test/java/com/minos/storage/postgresql/project/PostgresIndexStateStoreTest.java#aStorageFailureIsReportedWithTheOperationAndItsCause` | couverte |
 | Un défaut de programmation n'est pas requalifié en panne d'E/S | tous | — | `minos-bootstrap/src/test/java/com/minos/bootstrap/application/ProjectIndexStateReconcilerErrorContractTest.java#aNullPointerExceptionOfTheStoreIsNotRequalifiedAsAnIoFailure` | couverte |
 | Les messages du port d'état d'index ne contiennent aucun chemin absolu | tous | — | `minos-storage/src/test/java/com/minos/storage/local/orchestration/FileIndexStateStoreErrorContractTest.java#aMissingPropertyIsNamedWithoutAnyPath` | couverte |
-| Les requêtes du snapshot actif sont servies par un port de lecture neutre | tous | — | `minos-application/src/test/java/com/minos/impact/ReadViewSubstitutionTest.java#queriesThroughANonMemoryReaderAnswerAsTheMemoryIndex`, `minos-application/src/test/java/com/minos/impact/ReadViewSubstitutionTest.java#withoutAnActiveSnapshotTheReadsFailAsBefore` | couverte |
+| Les requêtes du snapshot actif sont servies par un port de lecture neutre | tous | V11 | `minos-application/src/test/java/com/minos/impact/ReadViewSubstitutionTest.java#queriesThroughANonMemoryReaderAnswerAsTheMemoryIndex`, `minos-application/src/test/java/com/minos/impact/ReadViewSubstitutionTest.java#withoutAnActiveSnapshotTheReadsFailAsBefore` | couverte |
 | Les résultats des requêtes sont inchangés | tous (volet PostgreSQL avec le serveur de test) | — | `minos-app/src/test/java/com/minos/characterization/A2SurfaceCharacterizationTest.java`, `minos-application/src/test/java/com/minos/impact/ImpactReferenceReportsTest.java` | couverte |
-| L'ancien contrat de vue reste disponible sans seconde construction d'index | tous | — | `minos-storage/src/test/java/com/minos/storage/local/store/FileSymbolSnapshotStoreReadViewTest.java#theReadViewAndTheLegacyViewShareOneBuildAndOneIncomingIndex`, `minos-engine/src/test/java/com/minos/store/PublishedStoreContractTest.java` | couverte |
-| Une implémentation existante du port de snapshot reste valide | tous | — | `minos-engine/src/test/java/com/minos/store/SnapshotReadViewTest.java#aStoreWrittenForTheLegacyContractServesTheReadViewByDerivation` | couverte |
+| L'ancien contrat de vue reste disponible sans seconde construction d'index | tous | V11 | `minos-storage/src/test/java/com/minos/storage/local/store/FileSymbolSnapshotStoreReadViewTest.java#theReadViewAndTheLegacyViewShareOneBuildAndOneIncomingIndex`, `minos-engine/src/test/java/com/minos/store/PublishedStoreContractTest.java` | couverte |
+| Une implémentation existante du port de snapshot reste valide | tous | V11 | `minos-engine/src/test/java/com/minos/store/SnapshotReadViewTest.java#aStoreWrittenForTheLegacyContractServesTheReadViewByDerivation` | couverte |
 | La vue neutre garde la cohérence pendant une promotion concurrente | tous | — | `minos-storage/src/test/java/com/minos/storage/local/store/FileSymbolSnapshotStoreReadViewTest.java#aPromotionDuringTheBuildServesTheNewSnapshotAndCachesNothingOfTheOldOne` | couverte |
 | Le rang de correspondance d'un symbole est calculé une fois par candidat | tous | — | `minos-engine/src/test/java/com/minos/store/SymbolMatchRankTest.java#textSearchComputesTheRankOncePerCandidate`, `minos-engine/src/test/java/com/minos/store/SymbolMatchRankTest.java#absentCriteriaIsRefusedBeforeAnyRank` | couverte |
 | Le calcul unique du rang ne change ni le contenu ni l'ordre des résultats | tous | — | `minos-engine/src/test/java/com/minos/store/SymbolMatchRankTest.java#textSearchKeepsTheCapturedContentAndOrder` | couverte |
 | L'état d'indexation conserve l'offre de reprise quel que soit le backend | tous (PostgreSQL avec le serveur de test) | V2 | `minos-storage/src/test/java/com/minos/storage/local/orchestration/FileIndexStateStoreContractTest.java`, `minos-storage/src/test/java/com/minos/storage/postgresql/project/PostgresIndexStateStoreContractTest.java`, `minos-storage/src/test/java/com/minos/storage/postgresql/support/PostgresSchemaUpgradeFromV4Test.java#aPopulatedV4DatabaseGainsTheResumeColumnAndKeepsItsStates` | couverte |
 | La rétention protège le run offert à la reprise | tous | — | `minos-storage/src/test/java/com/minos/storage/local/orchestration/IndexRunRetentionServiceTest.java#compactionProtectsTheResumableRunLikeTheLatestRun`, `minos-storage/src/test/java/com/minos/storage/postgresql/project/PostgresStorageRetentionServiceTest.java#compactionProtectsTheRunOfferedForResumeLikeTheLatestRun` | couverte |
-| Les deux backends lisent et écrivent les snapshots par le même codec | tous | V1 | `minos-storage/src/test/java/com/minos/storage/local/store/SnapshotFormatCompatibilityTest.java#v2StoresWrittenByTheBaseStillOpenUntouchedWithEveryTrapString`, `minos-storage/src/test/java/com/minos/storage/codec/KnowledgeSnapshotCodecsTest.java#aPayloadDeclaringAnUnknownVersionIsRefused`, `scripts/architecture/check-module-boundaries.py` | couverte |
+| Les deux backends lisent et écrivent les snapshots par le même codec | tous | V1, V10 | `minos-storage/src/test/java/com/minos/storage/local/store/SnapshotFormatCompatibilityTest.java#v2StoresWrittenByTheBaseStillOpenUntouchedWithEveryTrapString`, `minos-storage/src/test/java/com/minos/storage/codec/KnowledgeSnapshotCodecsTest.java#aPayloadDeclaringAnUnknownVersionIsRefused`, `scripts/architecture/check-module-boundaries.py` | couverte |
 | Le pointeur actif garde son format à l'octet près | tous | V1 | `minos-storage/src/test/java/com/minos/storage/local/store/ActiveSnapshotPointerBytesTest.java#everyHistoricalPointerIsRewrittenByteForByte`, `minos-storage/src/test/java/com/minos/storage/local/store/ActiveSnapshotPointerBytesTest.java#aPointerFollowedByAnExtraByteIsRefused` | couverte |
-| La mise en place SCIP passe par des magasins de travail injectés | tous | V1 | `minos-provider-scip/src/test/java/com/minos/adapter/scip/runtime/ScipProjectSnapshotLifecycleTest.java#opensEveryWorkingStoreThroughThePortUnderTheStagingRunRoot`, `minos-provider-scip/src/test/java/com/minos/adapter/scip/runtime/ScipProjectSnapshotLifecycleTest.java#promotionWithoutAStagedSnapshotFailsAndLeavesTheActiveStoreUnchanged` | couverte |
-| Une lecture de statut ou une réconciliation ne charge pas le snapshot actif | tous | — | `minos-application/src/test/java/com/minos/application/ActiveSnapshotReadCostTest.java#aStatusViewDoesNotLoadTheActiveSnapshot`, `minos-application/src/test/java/com/minos/application/ActiveSnapshotReadCostTest.java#aStateThatReferencesAMissingSnapshotFailsClosedWithoutWriting` | couverte |
+| La mise en place SCIP passe par des magasins de travail injectés | tous | V1, V10 | `minos-provider-scip/src/test/java/com/minos/adapter/scip/runtime/ScipProjectSnapshotLifecycleTest.java#opensEveryWorkingStoreThroughThePortUnderTheStagingRunRoot`, `minos-provider-scip/src/test/java/com/minos/adapter/scip/runtime/ScipProjectSnapshotLifecycleTest.java#promotionWithoutAStagedSnapshotFailsAndLeavesTheActiveStoreUnchanged` | couverte |
+| Une lecture de statut ou une réconciliation ne charge pas le snapshot actif | tous | V11 | `minos-application/src/test/java/com/minos/application/ActiveSnapshotReadCostTest.java#aStatusViewDoesNotLoadTheActiveSnapshot`, `minos-application/src/test/java/com/minos/application/ActiveSnapshotReadCostTest.java#aStateThatReferencesAMissingSnapshotFailsClosedWithoutWriting` | couverte |
 | L'ancien contrat de réconciliation reste disponible et cohérent | tous | — | `minos-application/src/test/java/com/minos/application/ActiveSnapshotReadCostTest.java#theDeprecatedStatusReadLoadsTheSnapshotOnce`, `minos-application/src/test/java/com/minos/application/ActiveSnapshotReadCostTest.java#theDeprecatedRepairLoadsTheSnapshotOnce` | couverte |
 | Un snapshot de plus de 256 Mio est persisté jusqu'au plafond de persistance | tous, avec des plafonds abaissés en test (un snapshot réel de plus de 256 Mio n'est pas rejoué ; mesure réelle de 339,5 Mio dans `docs/developer/indexing-and-storage.md`) ; PostgreSQL avec le serveur de test | V3 | `minos-storage/src/test/java/com/minos/storage/local/store/SnapshotPersistenceCeilingTest.java#aSnapshotAboveTheFormerCeilingIsPublishedUnderTheCurrentOneAndReadBack`, `minos-storage/src/test/java/com/minos/storage/codec/SnapshotReadCeilingTest.java#aSnapshotPublishedUnderARaisedCeilingIsReadUnderIt` | partielle |
 | Un snapshot au-delà du plafond de persistance est refusé sans rien écrire | tous | V3 | `minos-storage/src/test/java/com/minos/storage/local/store/PersistedSnapshotLimitTest.java#oversizedSnapshotLeavesNoFileAndKeepsTheActiveSnapshot`, `minos-storage/src/test/java/com/minos/storage/local/store/PersistedSnapshotLimitTest.java#theProductionCeilingIsFourHundredMebibytesAndTheRefusalNamesIt` | couverte |
@@ -345,7 +500,7 @@ Le serveur est fourni par `scripts/dev/start-test-postgres.sh` (ou `.ps1`) : con
 | Un import manuel applique la même rétention que l'indexation | tous ; mesure réelle sur un projet de 340 Mio non refaite | V4 | `minos-cli/src/test/java/com/minos/cli/ImportScipRetentionTest.java#fourDistinctImportsKeepTheActiveSnapshotAndTwoHistoricalOnes`, `minos-application/src/test/java/com/minos/application/LocalProjectOperationsRetentionTest.java#aPublishedImportCompactsTheProjectOnceAfterItsStateIsSaved`, `minos-application/src/test/java/com/minos/application/LocalProjectOperationsRetentionTest.java#aRefusedArtifactAppliesNoRetention` | couverte |
 | Un verrou de rétention occupé ne fait pas échouer un import publié | tous | V4 | `minos-application/src/test/java/com/minos/application/LocalProjectOperationsRetentionTest.java#aBusyRetentionLeavesTheImportCommittedWithADiagnosticWithoutItsCause`, `minos-application/src/test/java/com/minos/application/LocalProjectOperationsRetentionTest.java#aBusyRetentionAfterAPendingStateKeepsBothDiagnosticsInOrder`, `minos-application/src/test/java/com/minos/application/indexing/PublishedSnapshotRetentionTest.java#anInputOutputFailureIsAFixedDiagnosticWithoutItsCause` | couverte |
 | La rétention après un import s'applique au store PostgreSQL | tous (serveur PostgreSQL de test requis) ; l'import complet n'est pas rejoué sur PostgreSQL, seule la rétention | V2 | `minos-storage/src/test/java/com/minos/storage/postgresql/project/PostgresStorageRetentionServiceTest.java#compactsSnapshotsImportedWithoutAnyRun` | partielle |
-| Les contrôles d'identité du snapshot actif ne le chargent pas | tous | — | `minos-application/src/test/java/com/minos/application/ActiveSnapshotReadCostTest.java#aHostedBindingToTheActiveSnapshotIsAcceptedWithoutLoadingIt`, `minos-application/src/test/java/com/minos/application/indexing/PromotedSnapshotIdentityTest.java` | couverte |
+| Les contrôles d'identité du snapshot actif ne le chargent pas | tous | V11 | `minos-application/src/test/java/com/minos/application/ActiveSnapshotReadCostTest.java#aHostedBindingToTheActiveSnapshotIsAcceptedWithoutLoadingIt`, `minos-application/src/test/java/com/minos/application/indexing/PromotedSnapshotIdentityTest.java` | couverte |
 | Un chargement de vue non mise en cache réserve son poids avant décodage | tous ; part du tas de 50 % mesurée sous Windows et sous Linux | V5 | `minos-storage/src/test/java/com/minos/storage/codec/QueryViewMemoryBudgetTest.java#aWaitingReservationIsGrantedWhenAnotherOneIsReleased`, `minos-storage/src/test/java/com/minos/storage/codec/QueryViewMemoryBudgetTest.java#anExpiredWaitIsRefusedWithAPublicMessageAndLeavesTheOtherReservation`, `minos-storage/src/test/java/com/minos/storage/codec/QueryViewMemoryBudgetTest.java#cachedViewsAreEvictedToAdmitALoadWithoutWaiting`, `minos-storage/src/test/java/com/minos/storage/local/store/FileSymbolSnapshotStoreViewBudgetTest.java#aSecondLoadWaitsForTheFirstThenSucceedsWithinTheBudget`, `minos-storage/src/test/java/com/minos/storage/local/store/FileSymbolSnapshotStoreViewBudgetTest.java#anExpiredWaitRefusesTheSecondLoadBeforeItDecodesAnything`, `minos-storage/src/test/java/com/minos/storage/local/store/QueryViewAdmissionChildJvmTest.java#withAdmissionOneViewIsLoadedAndTheOtherWaitsOrIsRefusedWithoutOutOfMemory` | couverte |
 | Une vue plus lourde que le budget de mémoire des vues est refusée à l'admission | tous | V5 | `minos-storage/src/test/java/com/minos/storage/codec/QueryViewMemoryBudgetTest.java#aWeightAboveTheBudgetIsRefusedAtOnceWithAPublicMessage`, `minos-storage/src/test/java/com/minos/storage/local/store/FileSymbolSnapshotStoreViewBudgetTest.java#aViewHeavierThanTheBudgetIsRefusedAtOnceWithoutReadingTheSnapshot` | couverte |
 | Le plafond effectif du cache de vues dérive du tas maximal | tous | V3 | `minos-storage/src/test/java/com/minos/storage/codec/QueryViewMemoryBudgetTest.java#underASmallHeapTheEffectiveCacheCeilingIsTheBudget`, `minos-storage/src/test/java/com/minos/storage/codec/QueryViewMemoryBudgetTest.java#underALargeHeapTheEffectiveCacheCeilingIsTheConfiguredOne`, `minos-storage/src/test/java/com/minos/storage/local/store/FileSymbolSnapshotStoreViewBudgetTest.java#underASmallHeapTheEffectiveCacheCeilingIsTheBudget` | couverte |
@@ -360,11 +515,11 @@ Le serveur est fourni par `scripts/dev/start-test-postgres.sh` (ou `.ps1`) : con
 | Le script local démarre le conteneur de test épinglé | tous (Docker simulé) | — | `scripts/dev/test_start_test_postgres.py#test_print_image_reads_the_compose_default`, `scripts/dev/test_start_test_postgres.py#test_unpinned_default_is_refused_before_docker`, `scripts/dev/test_start_test_postgres.py#test_custom_port_is_bound_to_loopback`, `scripts/dev/test_start_test_postgres.py#test_unhealthy_container_is_removed_and_fails` | couverte |
 | L'arbre de dépendances ne contient ni Testcontainers ni docker-java | relevé `dependency:tree` sans test automatique ; rapport Dependency-Check des tests non produit | — | `scripts/quality/test_check_image_pins.py#test_the_testcontainers_image_list_is_gone`, `minos-storage/pom.xml` | partielle |
 | Une fermeture refusée depuis un autre fil laisse le bail tenu | tous ; rouge constaté à la main sur une copie locale mutée, qui ne départage anciens et nouveaux tests que pour le bail en mémoire ; « plus d'affirmation constante » : la recherche du scénario ne rend aucune ligne | — | `minos-storage/src/test/java/com/minos/storage/local/orchestration/ProjectLeaseOwnershipTest.java#inMemoryWrongThreadCloseKeepsLeaseHeldUntilOwnerCloses`, `minos-storage/src/test/java/com/minos/storage/local/orchestration/ProjectLeaseOwnershipTest.java#physicalFileLeaseWrongThreadCloseKeepsLeaseHeldUntilOwnerCloses`, `minos-storage/src/test/java/com/minos/storage/local/orchestration/ProjectLeaseOwnershipTest.java#fileStoreWrongThreadCloseKeepsLeaseHeldUntilOwnerCloses`, `minos-storage/src/test/java/com/minos/storage/local/store/SnapshotProjectLeaseTest.java#wrongThreadCloseKeepsLeaseHeldUntilOwnerCloses` | couverte |
-| PostgreSQL rapatrie la charge utile de la version dont la taille a été réservée | 4/4 (serveur PostgreSQL de test requis) | — | `minos-storage/src/test/java/com/minos/storage/postgresql/snapshot/PostgresCodeKnowledgeSnapshotStoreViewBudgetTest.java#aLargerSnapshotPublishedBeforeThePayloadFetchIsNeverFetchedUnderTheFormerReservation`, `minos-storage/src/test/java/com/minos/storage/postgresql/snapshot/PostgresCodeKnowledgeSnapshotStoreViewBudgetTest.java#aNewVersionHeavierThanTheBudgetIsRefusedWithoutFetchingItsPayload`, `minos-storage/src/test/java/com/minos/storage/postgresql/snapshot/PostgresCodeKnowledgeSnapshotStoreViewBudgetTest.java#aStableActiveVersionIsFetchedOnce`, `minos-storage/src/test/java/com/minos/storage/postgresql/snapshot/PostgresCodeKnowledgeSnapshotStoreViewBudgetTest.java#anActiveVersionReplacedBeforeEveryFetchExhaustsTheRetriesWithoutCopyingAPayload` | couverte |
-| Une vue admise plus lourde que le plafond du cache reste comptée par le budget | 4/4 à plafond abaissé (ordres de grandeur réels non mesurés) | — | `minos-storage/src/test/java/com/minos/storage/local/store/FileSymbolSnapshotStoreViewBudgetTest.java#aViewAboveTheCacheCeilingIsHeldAloneAndCountedAsResident`, `minos-storage/src/test/java/com/minos/storage/local/store/FileSymbolSnapshotStoreViewBudgetTest.java#theCachedViewsGiveWayToAHeldView`, `minos-storage/src/test/java/com/minos/storage/local/store/FileSymbolSnapshotStoreViewBudgetTest.java#aHeldViewIsReleasedToAdmitAnotherLoadWithoutWaiting`, `minos-storage/src/test/java/com/minos/storage/local/store/FileSymbolSnapshotStoreViewBudgetTest.java#aPublicationOfTheProjectReleasesItsHeldView`, `minos-storage/src/test/java/com/minos/storage/postgresql/snapshot/PostgresCodeKnowledgeSnapshotStoreViewBudgetTest.java#aViewAboveTheCacheCeilingIsHeldAloneAndCountedAsResident` | partielle |
+| PostgreSQL rapatrie la charge utile de la version dont la taille a été réservée | 4/4 (serveur PostgreSQL de test requis) | V8 | `minos-storage/src/test/java/com/minos/storage/postgresql/snapshot/PostgresCodeKnowledgeSnapshotStoreViewBudgetTest.java#aLargerSnapshotPublishedBeforeThePayloadFetchIsNeverFetchedUnderTheFormerReservation`, `minos-storage/src/test/java/com/minos/storage/postgresql/snapshot/PostgresCodeKnowledgeSnapshotStoreViewBudgetTest.java#aNewVersionHeavierThanTheBudgetIsRefusedWithoutFetchingItsPayload`, `minos-storage/src/test/java/com/minos/storage/postgresql/snapshot/PostgresCodeKnowledgeSnapshotStoreViewBudgetTest.java#aStableActiveVersionIsFetchedOnce`, `minos-storage/src/test/java/com/minos/storage/postgresql/snapshot/PostgresCodeKnowledgeSnapshotStoreViewBudgetTest.java#anActiveVersionReplacedBeforeEveryFetchExhaustsTheRetriesWithoutCopyingAPayload` | couverte |
+| Une vue admise plus lourde que le plafond du cache reste comptée par le budget | 4/4 à plafond abaissé (ordres de grandeur réels non mesurés) | V3, V7 | `minos-storage/src/test/java/com/minos/storage/local/store/FileSymbolSnapshotStoreViewBudgetTest.java#aViewAboveTheCacheCeilingIsHeldAloneAndCountedAsResident`, `minos-storage/src/test/java/com/minos/storage/local/store/FileSymbolSnapshotStoreViewBudgetTest.java#theCachedViewsGiveWayToAHeldView`, `minos-storage/src/test/java/com/minos/storage/local/store/FileSymbolSnapshotStoreViewBudgetTest.java#aHeldViewIsReleasedToAdmitAnotherLoadWithoutWaiting`, `minos-storage/src/test/java/com/minos/storage/local/store/FileSymbolSnapshotStoreViewBudgetTest.java#aPublicationOfTheProjectReleasesItsHeldView`, `minos-storage/src/test/java/com/minos/storage/postgresql/snapshot/PostgresCodeKnowledgeSnapshotStoreViewBudgetTest.java#aViewAboveTheCacheCeilingIsHeldAloneAndCountedAsResident` | partielle |
 | Le poids de la vue la plus lourde persistable se calcule index dérivés compris | 3/3 | — | `minos-storage/src/test/java/com/minos/storage/codec/SnapshotLimitsTest.java#withoutAnyEntityTheLargestPersistableViewIsTheAmplifiedCeilingPlusTheFixedPartOfTheIndex`, `minos-storage/src/test/java/com/minos/storage/codec/SnapshotLimitsTest.java#whenTheSumOverTheCountsDominatesTheWeightIsThatSumPlusTheIndex`, `minos-storage/src/test/java/com/minos/storage/local/store/FileSymbolSnapshotStoreViewAdmissionTest.java#theLimitsGiveTheWeightTheStoreEstimatesForASnapshotOfTheCeilingSize` | couverte |
-| Une zone de travail PostgreSQL insuffisante donne un refus explicite | 4/4 (serveur PostgreSQL de test requis ; espace injecté) | — | `minos-storage/src/test/java/com/minos/storage/postgresql/snapshot/PostgresCodeKnowledgeSnapshotStoreScratchSpaceTest.java#aScratchAreaSmallerThanThePayloadRefusesItBeforeItIsFetched`, `minos-storage/src/test/java/com/minos/storage/postgresql/snapshot/PostgresCodeKnowledgeSnapshotStoreScratchSpaceTest.java#aScratchAreaFilledDuringTheCopyGivesTheSameRefusalAndRemovesThePartialFile`, `minos-storage/src/test/java/com/minos/storage/postgresql/snapshot/PostgresCodeKnowledgeSnapshotStoreScratchSpaceTest.java#theRefusalMessageCarriesNoPath`, `minos-storage/src/test/java/com/minos/storage/postgresql/snapshot/PostgresCodeKnowledgeSnapshotStoreScratchSpaceTest.java#aWriteFailureThatIsNotALackOfSpaceKeepsItsOwnError` | couverte |
-| Un refus de zone de travail est rendu par la CLI et le MCP avec son message | 2/2 | — | `minos-mcp/src/test/java/com/minos/mcp/MinosMcpSnapshotMemoryRefusalTest.java#aScratchSpaceRefusalIsRenderedWithItsMessage`, `minos-cli/src/test/java/com/minos/cli/command/SnapshotMemoryRefusalCliTest.java#aScratchSpaceRefusalIsPrintedOnTheErrorOutputWithExitCodeOne` | couverte |
+| Une zone de travail PostgreSQL insuffisante donne un refus explicite | 4/4 (serveur PostgreSQL de test requis ; espace injecté) | V9 | `minos-storage/src/test/java/com/minos/storage/postgresql/snapshot/PostgresCodeKnowledgeSnapshotStoreScratchSpaceTest.java#aScratchAreaSmallerThanThePayloadRefusesItBeforeItIsFetched`, `minos-storage/src/test/java/com/minos/storage/postgresql/snapshot/PostgresCodeKnowledgeSnapshotStoreScratchSpaceTest.java#aScratchAreaFilledDuringTheCopyGivesTheSameRefusalAndRemovesThePartialFile`, `minos-storage/src/test/java/com/minos/storage/postgresql/snapshot/PostgresCodeKnowledgeSnapshotStoreScratchSpaceTest.java#theRefusalMessageCarriesNoPath`, `minos-storage/src/test/java/com/minos/storage/postgresql/snapshot/PostgresCodeKnowledgeSnapshotStoreScratchSpaceTest.java#aWriteFailureThatIsNotALackOfSpaceKeepsItsOwnError` | couverte |
+| Un refus de zone de travail est rendu par la CLI et le MCP avec son message | 2/2 | V9 | `minos-mcp/src/test/java/com/minos/mcp/MinosMcpSnapshotMemoryRefusalTest.java#aScratchSpaceRefusalIsRenderedWithItsMessage`, `minos-cli/src/test/java/com/minos/cli/command/SnapshotMemoryRefusalCliTest.java#aScratchSpaceRefusalIsPrintedOnTheErrorOutputWithExitCodeOne` | couverte |
 | La mesure du tas retenu par une vue ne dépend d'aucun délai fixe | 2/2 | — | `minos-storage/src/test/java/com/minos/storage/local/store/QueryViewWeightTest.java#aSettledHeapIsTheCommonValueOfTwoConsecutiveReadings`, `minos-storage/src/test/java/com/minos/storage/local/store/QueryViewWeightTest.java#aHeapThatNeverSettlesFailsTheMeasure` | couverte |
 
 Les tests PostgreSQL se connectent à un serveur fourni de l'extérieur (`minos.postgresql.test.url`, `.user`,
@@ -376,11 +531,10 @@ Les tests PostgreSQL se connectent à un serveur fourni de l'extérieur (`minos.
 
 | Id | Écart | Preuve | Suite proposée |
 |---|---|---|---|
-| E1 | La spec et certains scénarios parlent des modules `minos-storage-local` et `minos-storage-postgresql` ; ce ne sont pas des modules du reactor, les backends sont des packages de `minos-storage` | `pom.xml` (liste des modules) | [Proposition] Corriger les références par un changement |
-| E2 | La spec demande un message qui nomme le fichier du pointeur ; les messages sont génériques et le test les fige ainsi | `minos-storage/src/main/java/com/minos/storage/local/store/ActiveSnapshotRepository.java:95`, `minos-storage/src/test/java/com/minos/storage/local/store/ActivePointerCorruptionTest.java:28` | [Proposition] Nommer `active.pointer` (nom de fichier, pas chemin) |
-| E3 | La spec demande qu'un échec de migration nomme l'étape ; le message est générique, le test ne vérifie que la cause | `minos-storage/src/main/java/com/minos/storage/postgresql/support/PostgresSchemaMigrator.java:67` | [Proposition] Nommer la version de l'étape en échec |
-| E5 | Le test de migration écrit en dur la liste des versions 1 à 5 ; le scénario « base plus récente » cite 6, le test 999 | `minos-storage/src/test/java/com/minos/storage/postgresql/support/PostgresSchemaUpgradeFromV1Test.java:33` | [Proposition] Dériver la liste de la version courante |
-| E6 | Un échec de suppression de l'arbre de staging après promotion est ignoré ; rien ne prouve sa récupération ultérieure | `minos-provider-scip/src/main/java/com/minos/adapter/scip/runtime/ScipProjectSnapshotLifecycle.java:152` | [Question] Récupération par la rétention, à vérifier |
+| E2 | La spec demande un message qui nomme le fichier du pointeur ; les messages sont génériques et le test les fige ainsi | `minos-storage/src/main/java/com/minos/storage/local/store/ActiveSnapshotRepository.java#readPointer`, `minos-storage/src/test/java/com/minos/storage/local/store/ActivePointerCorruptionTest.java#anEmptyPointerIsRefused` | [Décision] Code à corriger par le changement `nommer-les-refus-et-versionner-les-documents-semantiques` |
+| E3 | La spec demande qu'un échec de migration nomme l'étape ; le message est générique, le test ne vérifie que la cause | `minos-storage/src/main/java/com/minos/storage/postgresql/support/PostgresSchemaMigrator.java#migrate` | [Décision] Code à corriger par le changement `nommer-les-refus-et-versionner-les-documents-semantiques` |
+| E5 | Le test de migration écrit en dur la liste des versions 1 à 6 ; le scénario « Base plus récente que le runtime » cite 6, qui est la version courante, le test 999 | `minos-storage/src/test/java/com/minos/storage/postgresql/support/PostgresSchemaUpgradeFromV1Test.java#aPopulatedV1DatabaseMigratesToTheCurrentVersionWithItsData`, `minos-storage/src/main/java/com/minos/storage/postgresql/support/PostgresSchemaMigrator.java#CURRENT_VERSION` | Clos : spec corrigée par le changement `completer-les-vues-des-capacites` |
+| E6 | Un échec de suppression de l'arbre de staging après promotion est ignoré ; rien ne prouve sa récupération ultérieure | `minos-provider-scip/src/main/java/com/minos/adapter/scip/runtime/ScipProjectSnapshotLifecycle.java#promote` | [Question] Récupération par la rétention, à vérifier |
 
 ## Questions ouvertes
 

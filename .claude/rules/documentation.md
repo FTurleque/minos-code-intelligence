@@ -28,7 +28,8 @@ docs/
   project/             piloter et auditer le projet
     governance/        STATUS.md, ROADMAP.md
     roadmap/           M<n>_EXECUTION.md, <chantier>-<AAAA-MM>/
-    sprints/           campaigns/<campagne>.json, <sprint>/SUIVI.md (généré, jamais édité à la main)
+    sprints/           README.md (sens des tableaux), campaigns/<campagne>.json,
+                       <sprint>/SUIVI.md (généré par le plugin FURY, jamais édité à la main)
     audits/            audit en cours <AAAA-MM-JJ>/ (dont versions/<date>/), archive/
     research/          études et expériences
     history/           relevés figés (c0, m0, milestones, reconciliations, validation) ;
@@ -118,7 +119,9 @@ convention locale ou un correctif : ils vont respectivement dans `docs/project/h
 - Écrire les liens **relatifs** entre pages de `docs/`, et les vérifier (aucun lien cassé dans les fichiers
   modifiés) ; citer un chemin depuis la racine du dépôt (`docs/developer/testing.md`) partout ailleurs —
   scripts, tests, workflows, `.claude/`, OpenSpec
-- Citer le code sous la forme `chemin:ligne`, relu au HEAD avant d'être cité
+- Citer le code sous la forme `chemin:ligne`, relu au HEAD avant d'être cité ; dans un dossier de capacité
+  (`docs/architecture/diagrams/capacites/`), `chemin#membre` seulement, jamais une ligne
+  (`check-capability-dossiers.py`)
 - Garder une page de `docs/user/` **lisible sans le dépôt** : elle parle du produit installé, de ses commandes
   et de sa configuration
 
