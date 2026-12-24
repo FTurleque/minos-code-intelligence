@@ -22,7 +22,7 @@ production des faits par les providers.
 |---|---|
 | Composants | V10 |
 | Séquence nominale et refus | V1, V4, V5, V6, V8, V9 |
-| Activité ou décision | V3 |
+| Activité ou décision | V3, V12 |
 | Domaine | V11 |
 | États | V7 |
 | Persistance | V2 |
@@ -457,6 +457,35 @@ Le diagramme ne montre que les opérations utiles à la capacité. `loadActiveRe
 méthodes par défaut de `minos-engine/src/main/java/com/minos/store/CodeKnowledgeSnapshotStore.java` : un store écrit pour
 l'ancien contrat reste valide, et les deux backends les redéfinissent pour partager une vue ou ne lire que
 l'identifiant. `InMemoryCodeKnowledgeStore` implémente `CodeKnowledgeReader` par `CodeKnowledgeStore`.
+
+### Quel objet un refus à l'ouverture nomme-t-il ?
+
+Type : flowchart (activité) · Portée : existant vérifié · Exigences : « Un pointeur actif illisible fait échouer
+l'ouverture de façon explicite », « Une base PostgreSQL peuplée migre jusqu'à la version courante sans perte », et
+« Une chaîne d'audit stockée altérée est refusée à la lecture » de
+[controle-tenant-heberge](controle-tenant-heberge.md)
+
+```mermaid
+flowchart TD
+  A["Ouverture ou lecture"] --> B{"Quel objet ?"}
+  B -->|pointeur actif| C{"Fichier régulier, en-tête, version et longueur valides ?"}
+  C -->|non| C1["IOException : nomme active.pointer"]
+  C -->|oui| OK["Lecture poursuivie"]
+  B -->|schéma PostgreSQL| D{"Étape vers la version n appliquée ?"}
+  D -->|non| D1["Transaction annulée, IOException : nomme la version n"]
+  D -->|oui, étape suivante| D
+  D -->|toutes appliquées| OK
+  B -->|tenant hébergé| E{"Chaîne d'audit cohérente ?"}
+  E -->|non| E1["IOException : altered hosted audit chain"]
+  E -->|oui| F{"Reste du contenu valide ?"}
+  F -->|non| F1["IOException : invalid hosted tenant payload"]
+  F -->|oui| OK
+```
+
+Le message porte le nom de l'objet, jamais un chemin, un identifiant de tenant ni un texte SQL : le détail reste dans la
+cause. L'objet refusé n'est ni réparé ni remplacé. Un serveur PostgreSQL injoignable, qui n'atteint aucune étape, garde le
+message `unable to initialize MINOS PostgreSQL backend`
+(`minos-storage/src/main/java/com/minos/storage/postgresql/support/PostgresSchemaMigrator.java#migrate`).
 
 ## Traçabilité
 

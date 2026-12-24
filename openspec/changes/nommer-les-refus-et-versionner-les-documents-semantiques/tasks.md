@@ -14,8 +14,8 @@
 
 ## 3. Chaîne d'audit
 
-- [ ] 3.1 Rouge : dans les tests de refus de `FileHostedControlPlaneStore`, un événement retiré et deux événements permutés exigent `altered hosted audit chain` ; un rôle invalide garde `invalid hosted tenant payload` (`controle-tenant-heberge` › Une chaîne d'audit stockée altérée est refusée à la lecture)
-- [ ] 3.2 Correction : exception de chaîne dans `HostedTenantState`, reconnue par `FileHostedControlPlaneStore`
+- [x] 3.1 Rouge : dans les tests de refus de `FileHostedControlPlaneStore`, un événement retiré et deux événements permutés exigent `altered hosted audit chain` ; un rôle invalide garde `invalid hosted tenant payload` (`controle-tenant-heberge` › Une chaîne d'audit stockée altérée est refusée à la lecture)
+- [x] 3.2 Correction : exception de chaîne dans `HostedTenantState`, reconnue par `FileHostedControlPlaneStore`
 - [ ] 3.3 Preuve : `./mvnw -B -ntp -pl minos-storage -am test` ; clore E2 du dossier `controle-tenant-heberge` ; revue par l'agent `minos-security-reviewer`
 
 ## 4. Version des documents sémantiques
