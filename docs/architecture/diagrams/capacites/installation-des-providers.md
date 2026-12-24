@@ -2,7 +2,8 @@
 
 Spec de référence : [openspec/specs/installation-des-providers/spec.md](../../../../openspec/specs/installation-des-providers/spec.md)
 · Relevé au commit `64d131e4` (2026-11-04) ; vues complétées et relues au commit `1a8223318` (2026-12-23) ;
-citations de ligne relues et converties en membres au commit `f46b6014f` (2026-12-24).
+citations de ligne relues et converties en membres au commit `f46b6014f` (2026-12-24) ; V1, V6 et E4 relus au commit
+`b11bb9511` (2026-12-24).
 
 ## Objet et périmètre
 
@@ -34,7 +35,7 @@ Type : sequenceDiagram (UML, séquence) · Portée : existant vérifié · Exige
 vérifié jar par jar avant tout usage », « L'installation n'exécute pas scip-java pour en lire la version »,
 « Une commande d'installation ou de sondage ne reçoit pas l'environnement complet », « L'installation d'un outil
 échoue fermée quand le déplacement atomique manque », « L'installation range une copie vérifiée du classpath de
-scip-java »
+scip-java », « L'installation native de scip-java sous Windows est refusée avant tout travail »
 
 ```mermaid
 sequenceDiagram
@@ -45,34 +46,41 @@ sequenceDiagram
   participant L as "ClasspathLock"
   participant I as "ScipJavaClasspathInstallation"
   participant E as "InstallationProcessEnvironment"
-  M->>CAT: load (SHA-256 sur 64 caractères, HTTPS, formatVersion 1)
-  M->>SRC: acquire coursier
-  alt copie embarquée
-    SRC->>SRC: copie en .partial, SHA-256 et taille calculés à l'écriture
-  else réseau interdit (MINOS_TOOLS_OFFLINE) ou absent de la distribution
-    SRC-->>M: refus
-  else téléchargement par MINOS
-    SRC->>SRC: HTTP 2xx exigé, SHA-256 comparé, .partial supprimé si écart
-  end
-  M->>L: packaged() (verrou absent : refus)
-  M->>I: fetchVerifiedClasspath
-  I->>E: apply (liste d'autorisation, motifs de secret retirés)
-  I->>I: coursier fetch --classpath, puis verify jar par jar
-  alt jar remplacé, en trop ou manquant
-    I-->>M: refus, arbre précédent conservé
-  else classpath conforme
-    I->>I: copie dans .partial, revérification, lanceur, classpath.txt
-    I->>I: dest vers .previous puis .partial vers dest (déplacement atomique)
-    alt déplacement non atomique ou second déplacement en échec
-      I-->>M: échec, ancien arbre restauré, aucune copie de repli
+  alt Windows natif
+    M-->>M: refus nommant --via-wsl, rien acquis ni lancé
+  else Linux
+    M->>CAT: load (SHA-256 sur 64 caractères, HTTPS, formatVersion 1)
+    M->>SRC: acquire coursier
+    alt copie embarquée
+      SRC->>SRC: copie en .partial, SHA-256 et taille calculés à l'écriture
+    else réseau interdit (MINOS_TOOLS_OFFLINE) ou absent de la distribution
+      SRC-->>M: refus
+    else téléchargement par MINOS
+      SRC->>SRC: HTTP 2xx exigé, SHA-256 comparé, .partial supprimé si écart
     end
+    M->>L: packaged() (verrou absent : refus)
+    M->>I: fetchVerifiedClasspath
+    I->>E: apply (liste d'autorisation, motifs de secret retirés)
+    I->>I: coursier fetch --classpath, puis verify jar par jar
+    alt jar remplacé, en trop ou manquant
+      I-->>M: refus, arbre précédent conservé
+    else classpath conforme
+      I->>I: copie dans .partial, revérification, lanceur, classpath.txt
+      I->>I: dest vers .previous puis .partial vers dest (déplacement atomique)
+      alt déplacement non atomique ou second déplacement en échec
+        I-->>M: échec, ancien arbre restauré, aucune copie de repli
+      end
+    end
+    M->>M: inspectJava (READY exigé)
   end
-  M->>M: inspectJava (READY exigé)
 ```
 
 `ManagedScipProviderRuntimeManager.installJava`
 (`minos-provider-scip/src/main/java/com/minos/adapter/scip/runtime/install/ManagedScipProviderRuntimeManager.java#installJava`)
-enchaîne l'acquisition vérifiée de Coursier, la lecture du verrou du classpath, la résolution par `fetch` seule et
+refuse sous Windows natif en première instruction, tant que l'exécution sous l'AppContainer n'est pas qualifiée
+(`docs/architecture/adr/SEC-0074-java-non-indexable-depuis-windows-voie-wsl2.md`). Les outils embarqués de la
+distribution Windows viennent de l'amorçage, fait à l'inspection et sans réseau. Sous Linux, `installJava` enchaîne
+l'acquisition vérifiée de Coursier, la lecture du verrou du classpath, la résolution par `fetch` seule et
 la vérification jar par jar, puis la publication atomique (`DurableAtomicFile.moveDirectory`, sans repli par
 copie). L'environnement de chaque commande est construit par `InstallationProcessEnvironment`, dont le motif de
 refus est unique (`ProviderProcessEnvironment.isDeniedName`) ; l'environnement d'un provider et celui d'un lanceur de
@@ -244,7 +252,6 @@ flowchart LR
     TOOL["Outils d'installation : coursier, npm, dotnet, go"]
   end
   GHR["raw.githubusercontent.com : Coursier"]
-  MVN["repo.maven.apache.org : Maven"]
   NODE["nodejs.org : Node.js"]
   GH["github.com : scip-clang, rust-analyzer"]
   NUGET["api.nuget.org : paquet scip-dotnet"]
@@ -253,13 +260,14 @@ flowchart LR
   GOP["proxy.golang.org : scip-go"]
   USER --> SYS
   DIST -->|"essayée d'abord"| PIN
-  PIN --> GHR & MVN & NODE & GH & NUGET
+  PIN --> GHR & NODE & GH & NUGET
   TOOL --> JARS & NPMR & GOP
 ```
 
 Un artefact du catalogue est pris dans la charge utile de la distribution, sinon téléchargé par MINOS et comparé à son
 empreinte (`minos-provider-scip/src/main/java/com/minos/adapter/scip/runtime/install/PinnedArtifactSource.java#acquire`) ;
-`MINOS_TOOLS_OFFLINE` interdit ce téléchargement. Les outils d'installation joignent eux-mêmes leur registre, sous
+`MINOS_TOOLS_OFFLINE` interdit ce téléchargement. Maven fait exception : MINOS ne le prend que dans la charge utile
+(`minos-provider-scip/src/main/java/com/minos/adapter/scip/runtime/install/ManagedScipProviderRuntimeManager.java#ensureMaven`). Les outils d'installation joignent eux-mêmes leur registre, sous
 environnement filtré : les jars de scip-java sont ensuite comparés au verrou, npm suit un fichier de verrou (`npm ci`), et
 Go passe par un proxy et une base de sommes fixés par MINOS. Les adresses du catalogue sont dans
 `minos-provider-scip/src/main/resources/com/minos/adapter/scip/runtime/embedded-tools.json`.
@@ -296,6 +304,7 @@ Go passe par un proxy et une base de sommes fixés par MINOS. Les adresses du ca
 | L'installation de scip-java applique les versions forcées du verrou | tous (Coursier simulé en test ; installation et indexation réelles sous bubblewrap dans WSL2 et dans `Verify (ubuntu-24.04)`, run 42868644914) | V3 | `minos-provider-scip/src/test/java/com/minos/adapter/scip/runtime/install/ClasspathLockTest.java#theInstallationForcesTheVersionsOfTheLock`, `minos-provider-scip/src/test/java/com/minos/adapter/scip/runtime/install/ClasspathLockTest.java#aLockWithoutForcedVersionsResolvesWithoutForcing`, `minos-provider-scip/src/test/java/com/minos/adapter/scip/runtime/install/ClasspathLockTest.java#aMalformedForcedVersionIsRefusedBeforeAnyResolution` | couverte |
 | Le verrou de scip-java se régénère par le script de construction avec ses versions forcées | tous (Coursier simulé en test ; régénération réelle faite sous Windows) | V3 | `scripts/release/test_build_embedded_tools.py#test_the_fetch_command_forces_the_versions_of_the_lock_in_their_order`, `scripts/release/test_build_embedded_tools.py#test_the_regeneration_recomputes_every_jar_and_keeps_the_forced_versions`, `scripts/release/test_build_embedded_tools.py#test_a_forced_module_resolved_at_another_version_leaves_the_lock_untouched` | couverte |
 | Une variable héritée à motif de secret n'atteint ni un provider ni un lanceur | tous | V1 | `minos-runtime-local/src/test/java/com/minos/runtime/local/process/ProviderProcessEnvironmentInheritedSecretsTest.java#aSecretNamedVariableAdmittedByAnAllowlistIsNotForwardedToAProvider`, `minos-runtime-local/src/test/java/com/minos/runtime/local/process/ProviderProcessEnvironmentInheritedSecretsTest.java#aSecretNamedVariableAdmittedByAnAllowlistIsNotForwardedToATrustedLauncher`, `minos-runtime-local/src/test/java/com/minos/runtime/local/process/ProviderProcessEnvironmentInheritedSecretsTest.java#noInheritedAllowlistNamesASecret`, `minos-runtime-local/src/test/java/com/minos/runtime/local/process/ProviderProcessEnvironmentInheritedSecretsTest.java#anOrdinaryInheritedVariableIsStillForwarded` | couverte |
+| L'installation native de scip-java sous Windows est refusée avant tout travail | 3/3, répartis entre Windows et Linux | V1 | `minos-provider-scip/src/test/java/com/minos/adapter/scip/runtime/install/ManagedScipProviderRuntimeManagerToolchainTest.java#onWindowsInstallingScipJavaIsRefusedBeforeAnythingIsAcquired`, `minos-provider-scip/src/test/java/com/minos/adapter/scip/runtime/install/ManagedScipProviderRuntimeManagerToolchainTest.java#onWindowsInstallingACompleteScipJavaIsRefusedAndChangesNothing`, `minos-provider-scip/src/test/java/com/minos/adapter/scip/runtime/install/ManagedScipProviderRuntimeManagerToolchainTest.java#onLinuxAClasspathThatDoesNotMatchTheLockIsNeverKept` | couverte |
 
 Beaucoup de tests de cette capacité ne tournent que sous un système (`@EnabledOnOs`) : chaque garantie n'est prouvée
 que par le job `Verify` du système concerné.
@@ -307,7 +316,7 @@ que par le job `Verify` du système concerné.
 | E1 | L'exigence veut qu'un test qui dépend du `JAVA_HOME` de l'hôte échoue sur tout système ; un test lit ce `JAVA_HOME` et se saute en silence quand il manque | `minos-provider-scip/src/test/java/com/minos/adapter/scip/runtime/plan/ScipJavaProcessPlanFactoryTargetRootTest.java#theLinuxPlanGivesScipJavaATargetRootInTheRunOutsideTheWorkspace` | [Proposition] Fournir au test un JDK de projet qu'il pose lui-même, sans `assumeTrue` |
 | E2 | La spec situe le test Windows de propagation Kotlin dans la classe du gestionnaire de runtime ; il vit dans la classe de la fabrique du plan | `minos-provider-scip/src/test/java/com/minos/adapter/scip/runtime/install/ScipJavaProcessPlanFactoryToolchainTest.java#onWindowsAKotlinProjectGivesItsLanguageToTheRunner` | [Proposition] Corriger la référence du scénario |
 | E3 | L'exigence couvre les journaux WARNING ; aucun journal n'existe dans les classes concernées, donc rien à observer ni à tester | `minos-provider-scip/src/main/java/com/minos/adapter/scip/runtime/plan/ScipJavaMavenOffline.java` | [Question] Retirer la mention des journaux ou en prévoir ? |
-| E4 | « Verrou absent… sans lancer Coursier » : sous Windows, Coursier peut être acquis avant la lecture du verrou (il n'est lancé qu'après) ; aucun test ne le prouve | `minos-provider-scip/src/main/java/com/minos/adapter/scip/runtime/install/ManagedScipProviderRuntimeManager.java#installJava` | [Proposition] Test du verrou absent |
+| E4 | « Verrou absent… sans lancer Coursier » : sous Linux, seul système où l'installation s'exécute, Coursier est acquis avant la lecture du verrou et lancé après ; aucun test ne le prouve | `minos-provider-scip/src/main/java/com/minos/adapter/scip/runtime/install/ManagedScipProviderRuntimeManager.java#installJava` | [Proposition] Test du verrou absent |
 | E5 | Les dossiers système refusés ne sont testés que pour `/` et `/etc` | `minos-provider-scip/src/test/java/com/minos/adapter/scip/runtime/plan/ScipJavaMavenOfflineTest.java#theHomeDirectoryItsAncestorsMinosHomeAndSystemDirectoriesAreRefused` | [Proposition] Énumérer les autres dossiers système dans le test |
 | E6 | Le scénario « Sonde de toolchain » nomme `dotnet --version` et `go version` ; le test passe un programme Java par la même méthode | `minos-provider-scip/src/test/java/com/minos/adapter/scip/runtime/install/InstallationEnvironmentIsolationTest.java` | Aucun : le chemin de code est le même ; à préciser dans le scénario |
 
