@@ -422,7 +422,7 @@ public final class ManagedScipProviderRuntimeManager implements ProviderRuntimeM
     }
 
     /** Installs the Maven shipped with the distribution; only seeding needs it, so it is never downloaded. */
-    private Path ensureMaven() throws Exception {
+    private Path ensureMaven() throws IOException, InterruptedException {
         Path existing = mavenExecutable();
         if (Files.isRegularFile(existing)) return existing;
         Path root = mavenRoot();
