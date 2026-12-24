@@ -23,6 +23,7 @@ Constat AUD-DEP-22 de l'audit `docs/project/audits/2026-11-15/`. Motivation : vo
 | Écart | Source A | Source B | Suite proposée |
 |---|---|---|---|
 | Exception de la release | `supply-chain.md` : `Verify` est le seul à écrire | `.claude/rules/workflows-ci.md` : hors `release-windows.yml` | groupe 2 |
+| Raison de l'exception, relue le 2026-12-24 | D2 : la release exige la CI réussie du même commit, donc l'entrée de `Verify` existe | `.github/workflows/release-windows.yml:84` : seuls `windows-installer.yml` et `windows-in-place-upgrade.yml` sont exigés, en lecture seule du cache ; le run de `Verify` n'est pas contrôlé | Exception inchangée ; raison exacte écrite dans `MAVEN_CACHE_WRITERS` et `supply-chain.md` |
 
 ## Exigences couvertes
 
@@ -131,7 +132,31 @@ Un nouveau workflow Maven échoue tant qu'il n'est pas en lecture seule : c'est 
 
 | Exigence (capacité › titre) | Scénario | Conception ou diagramme | Tâche | Test ou preuve |
 |---|---|---|---|---|
-| `controles-de-fusion` › Seul le contrôle Verify de main écrit le cache Maven | les cinq scénarios | D1 à D3 | 1.1 à 2.2 | à écrire |
+| `controles-de-fusion` › Seul le contrôle Verify de main écrit le cache Maven | Lecture seule retirée | D1, D3 | 1.1 à 2.2 | `scripts/quality/test_check_workflow_pins.py#RepositoryTest.test_a_maven_cache_of_the_repository_that_is_no_longer_read_only_is_named` |
+| `controles-de-fusion` › Seul le contrôle Verify de main écrit le cache Maven | Verify écrit depuis une pull request | D1, D3 | 1.1 à 2.2 | `scripts/quality/test_check_workflow_pins.py#RepositoryTest.test_verify_writing_the_maven_cache_outside_main_is_named` |
+| `controles-de-fusion` › Seul le contrôle Verify de main écrit le cache Maven | Cache enregistré par une pull request | D1 | 1.1 à 2.2 | `scripts/quality/test_check_workflow_pins.py#RepositoryTest.test_a_fallback_of_the_repository_that_saves_a_cache_is_named`, `scripts/quality/test_check_workflow_pins.py#MavenCacheTest.test_saving_a_cache_is_refused_only_when_a_pull_request_starts_the_workflow` |
+| `controles-de-fusion` › Seul le contrôle Verify de main écrit le cache Maven | Exception périmée | D2 | 1.1 à 2.2 | `scripts/quality/test_check_workflow_pins.py#RepositoryTest.test_a_release_that_no_longer_writes_the_maven_cache_is_a_stale_exception` |
+| `controles-de-fusion` › Seul le contrôle Verify de main écrit le cache Maven | Dépôt réel | D1 à D3 | 1.1 à 2.2 | `scripts/quality/test_check_workflow_pins.py#RepositoryTest.test_the_repository_passes_the_gate`, `python scripts/quality/check-workflow-pins.py` |
+
+### Preuves obtenues le 2026-12-24, sous Windows
+
+| Commande | Résultat |
+|---|---|
+| Auto-test avant la règle (table `MAVEN_CACHE_WRITERS` seule) | échec : 27 sous-cas, tous parmi les tests ajoutés, sur 132 tests |
+| Auto-test après la règle | 132 tests verts |
+| `python scripts/quality/check-workflow-pins.py` | code 0 (112 actions externes, 30 `runs-on`) |
+| Copie temporaire, appel de la règle retiré | auto-test en échec (24 sous-cas) |
+| Copie, lecture de la liste périmée retirée | auto-test en échec (4 sous-cas) |
+| Copie, `cache-read-only: true` retiré de `m0-java-ci.yml` | gate en échec, ligne 26 nommée |
+| Copie, expression de `pr-ci.yml` mise à `false` | gate en échec, ligne 471 nommée |
+| Copie, repli de `windows-installer.yml` passé à `actions/cache` | gate en échec, ligne 83 nommée |
+| Copie, `cache: maven` retiré de `release-windows.yml` | gate en échec, exception sans objet nommée |
+| `python scripts/docs/check-capability-dossiers.py` | 23 dossiers conformes |
+| `python .claude/scripts/run_gates.py --fast` | 33 gates sur 33 |
+| `python scripts/quality/check-ci-wiring.py` | code 0 |
+| `openspec validate --all --strict` | 29 éléments valides, 0 en échec |
+
+La ligne nommée est celle du début de l'étape. L'exécution sous Linux reste à prouver par la CI.
 
 ## Questions ouvertes
 

@@ -17,9 +17,9 @@ capacité qu'il protège.
 
 | Vue | Où, ou pourquoi non applicable |
 |---|---|
-| Composants | V2 |
-| Séquence nominale et refus | Non applicable : la capacité est faite de gates et de workflows ; l'activité de chaque famille (V3 à V10) remplace la séquence, refus compris |
-| Activité ou décision | V1, V3, V4, V5, V6, V7, V8, V9, V10 |
+| Composants | V2, V11 |
+| Séquence nominale et refus | Non applicable : la capacité est faite de gates et de workflows ; l'activité de chaque famille (V3 à V10, V12) remplace la séquence, refus compris |
+| Activité ou décision | V1, V3, V4, V5, V6, V7, V8, V9, V10, V12 |
 | Domaine | Non applicable : les gates échangent des listes de messages d'échec ; le seul type partagé, `Fact` de `scripts/quality/literal_gate.py`, est décrit sous V7 |
 | États | Non applicable : un gate rend un verdict en une exécution et ne garde aucun état d'une pull request à l'autre |
 | Persistance | Non applicable : aucun schéma ; les fichiers écrits (`jacoco-gate.json`, preuve de mise à niveau) sont des artefacts d'un run |
@@ -400,6 +400,61 @@ Les trois gates sont indépendants. Les noms de rulesets viennent de `.github/re
 compare la casse, pour qu'un lien valide sous Windows le soit aussi sous Linux. Une preuve homonyme se cite
 `Classe.membre` (`scripts/docs/check-capability-dossiers.py#member_problem`). Aucun gate ne contrôle les décomptes
 d'auto-test des documents d'état ni les versions écrites dans les vues arc42.
+
+### Qui lit et qui écrit le cache Maven de la CI ?
+
+Type : flowchart (adaptation d'un diagramme de composants UML) · Portée : existant vérifié · Règle : seul le contrôle
+Verify de main écrit le cache Maven
+
+```mermaid
+flowchart LR
+  subgraph QG["Qualité et gouvernance"]
+    PR["pr-ci.yml, job verify"]
+    GATE["check-workflow-pins.py"]
+    AUTRES["Autres workflows Maven"]
+  end
+  subgraph DIST["Distribution"]
+    REL["release-windows.yml, job build"]
+  end
+  CACHE[("Cache Maven de main")]
+  PR -->|"écrit, sur main seulement"| CACHE
+  REL -->|"écrit, exception nommée"| CACHE
+  CACHE -->|"lecture seule"| AUTRES
+  GATE -.->|"contrôle"| PR
+  GATE -.->|"contrôle"| REL
+  GATE -.->|"contrôle"| AUTRES
+```
+
+Une entrée du cache est immuable : le premier job qui l'enregistre en fixe le contenu. L'exception et sa raison sont dans
+`scripts/quality/check-workflow-pins.py#MAVEN_CACHE_WRITERS` ; la règle est décrite dans
+[la page supply-chain](../../../developer/supply-chain.md#cache-maven-des-workflows).
+
+### Quand une étape qui touche au cache est-elle refusée ?
+
+Type : flowchart (adaptation d'un diagramme d'activité UML) · Portée : existant vérifié · Règle : seul le contrôle
+Verify de main écrit le cache Maven
+
+```mermaid
+flowchart TD
+  E(["Étape d'un workflow"]) --> S{"setup-java avec cache maven, ou cache illisible ?"}
+  S -->|"illisible"| KO(["Refusée, fichier et ligne"])
+  S -->|"maven"| V{"Job verify de pr-ci.yml ?"}
+  V -->|"oui"| X{"Expression exacte sur main ?"}
+  X -->|"oui"| OK(["Acceptée"])
+  X -->|"non"| KO
+  V -->|"non"| R{"cache-read-only vaut true ?"}
+  R -->|"oui"| OK
+  R -->|"non"| N{"Exception nommée ?"}
+  N -->|"oui"| OK
+  N -->|"non"| KO
+  S -->|"non"| C{"actions/cache ou cache/save, workflow de pull request ?"}
+  C -->|"oui"| KO
+  C -->|"non"| OK
+```
+
+La décision est celle de `scripts/quality/check-workflow-pins.py#find_maven_cache_violations`. Une exception qui ne
+correspond plus à aucune étape est refusée à part, après la lecture de tous les workflows
+(`#find_stale_maven_cache_writers`). Le contenu d'une action locale n'est pas lu.
 
 ## Traçabilité
 

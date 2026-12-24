@@ -37,6 +37,15 @@ Release provenance (AUD-DEP-06): a job that publishes release assets (`publish-w
 `id-token: write` and `attestations: write` at job level; no workflow grants either at its top level. Every script
 path named by docs/developer/supply-chain.md is a file of the repository.
 
+Writing the Maven cache (AUD-DEP-22): an entry is immutable, so the first job that saves it fixes its content. Every
+`actions/setup-java` step with `cache: maven` says `cache-read-only: true`, except the one of the job `verify` of
+pr-ci.yml, which carries exactly `${{ github.ref != 'refs/heads/main' }}`, and the jobs MAVEN_CACHE_WRITERS names with a
+reason; a stale entry of that list is refused. A workflow started by a pull request uses neither `actions/cache` nor
+`actions/cache/save`, only `actions/cache/restore`. Read: `cache` and `cache-read-only` as literal entries of the
+step's `with:` block, quoted or not. A `cache` that is an expression or a block scalar, and a `with:` that is not a
+block, cannot be read and are refused. Not read: the content of a local action, a reusable workflow that a pull request
+reaches only through a call, and a cache saved by another action.
+
 `--root` points the gate at another tree (default: this repository).
 Self-test: scripts/quality/test_check_workflow_pins.py.
 """
@@ -619,6 +628,97 @@ def find_scanner_configuration_violations(label: str, text: str) -> list[str]:
     return failures
 
 
+# Jobs that write the Maven cache besides `verify` of pr-ci.yml: {(workflow file, job id): reason}. An entry that no
+# longer names a job writing it is refused.
+MAVEN_CACHE_WRITERS = {
+    ("release-windows.yml", "build"):
+        "The release runs on a commit of main, where Verify saves the entry under the same immutable key: the release "
+        "writes only when that entry is missing. Its workflow does not check the Verify run, and a change to it is only "
+        "proven by publishing.",
+}
+
+SETUP_JAVA = "actions/setup-java"
+CACHE_SAVING_ACTIONS = ("actions/cache", "actions/cache/save")
+MAVEN_CACHE_VERIFY_JOB = ("pr-ci.yml", "verify")
+READ_ONLY_OUTSIDE_MAIN = "${{ github.ref != 'refs/heads/main' }}"
+# Values of `cache` that leave the Maven cache alone.
+OTHER_JAVA_CACHES = frozenset({"", "gradle", "sbt"})
+STEP_INPUT = re.compile(r"^\s*[\"']?(?P<name>[A-Za-z0-9_-]+)[\"']?\s*:(?:\s+(?P<value>.*?))?\s*$")
+
+
+def _step_inputs(step: list[str]) -> dict[str, str] | None:
+    """{input name in lower case, as GitHub compares it: value without its quotes} of the `with:` block of a step; None
+    when `with:` holds anything else than a block mapping."""
+    lines = [line for line in (step[0].replace("-", " ", 1), *step[1:]) if line.strip()]
+    inputs: dict[str, str] = {}
+    inside = False
+    entry_indent: int | None = None
+    for line in lines:
+        indent = _content_indent(line)
+        entry = STEP_INPUT.match(line)
+        value = (entry.group("value") or "") if entry else ""
+        if indent <= _content_indent(lines[0]):
+            inside = entry is not None and entry.group("name") == "with"
+            if inside and value:
+                return None
+        elif inside and entry:
+            entry_indent = indent if entry_indent is None else entry_indent
+            if indent == entry_indent:
+                quoted = len(value) > 1 and value[0] == value[-1] and value[0] in "'\""
+                inputs[entry.group("name").lower()] = value[1:-1] if quoted else value
+    return inputs
+
+
+def find_maven_cache_violations(label: str, text: str) -> tuple[list[str], set[str]]:
+    """(failures, ids of the jobs of MAVEN_CACHE_WRITERS that write the Maven cache) for the jobs of one workflow."""
+    workflow = label.rsplit("/", 1)[-1]
+    on_pull_request = triggers_on_pull_request(text)
+    failures: list[str] = []
+    writers: set[str] = set()
+    for job, _job_line, body in _jobs(text):
+        for step_line, step in _steps(body):
+            actions = {match.group("target").lower() for line in step if (match := USES.search(line))}
+            if on_pull_request:
+                failures.extend(
+                    f"{label}:{step_line}: {action} in job '{job}' saves a cache entry in a workflow started by a pull "
+                    f"request -- use actions/cache/restore, which only reads."
+                    for action in CACHE_SAVING_ACTIONS if action in actions)
+            if SETUP_JAVA not in actions:
+                continue
+            inputs = _step_inputs(step)
+            cache = None if inputs is None else inputs.get("cache", "")
+            if cache in OTHER_JAVA_CACHES:
+                continue
+            if inputs is None or cache != "maven":
+                failures.append(
+                    f"{label}:{step_line}: {SETUP_JAVA} in job '{job}' has a cache this gate cannot read -- write "
+                    f"'cache: maven' and 'cache-read-only: true' as literal entries of a with: block.")
+                continue
+            read_only = inputs.get("cache-read-only", "")
+            if (workflow, job) == MAVEN_CACHE_VERIFY_JOB:
+                if read_only != READ_ONLY_OUTSIDE_MAIN:
+                    failures.append(
+                        f"{label}:{step_line}: {SETUP_JAVA} in job '{job}' must write the Maven cache on main only -- "
+                        f"write 'cache-read-only: {READ_ONLY_OUTSIDE_MAIN}'.")
+            elif read_only != "true":
+                if (workflow, job) in MAVEN_CACHE_WRITERS:
+                    writers.add(job)
+                    continue
+                failures.append(
+                    f"{label}:{step_line}: {SETUP_JAVA} in job '{job}' may write the Maven cache, whose entries are "
+                    f"immutable -- write 'cache-read-only: true': only Verify of pr-ci.yml writes it, on main.")
+    return failures, writers
+
+
+def find_stale_maven_cache_writers(writers: set[tuple[str, str]]) -> list[str]:
+    """Entries of MAVEN_CACHE_WRITERS that no longer name a job writing the Maven cache (missing workflow included)."""
+    return [
+        f"{WORKFLOWS}/{workflow}: job '{job}' is listed in MAVEN_CACHE_WRITERS but no longer writes the Maven cache "
+        f"-- remove the entry."
+        for workflow, job in sorted(MAVEN_CACHE_WRITERS) if (workflow, job) not in writers
+    ]
+
+
 PR_WORKFLOW = f"{WORKFLOWS}/pr-ci.yml"
 SONAR_REVIEW_HEADING = re.compile(r"^##[ \t]+Jeton SonarCloud\b.*$", re.MULTILINE)
 SECTION_END = re.compile(r"^##?[ \t]", re.MULTILINE)
@@ -1028,6 +1128,7 @@ def check(root: Path) -> tuple[list[str], int, int]:
     checked = 0
     runners = 0
     kept_logins: set[tuple[str, str]] = set()
+    cache_writers: set[tuple[str, str]] = set()
     workflows = root / WORKFLOWS
     for workflow in sorted(workflows.glob("*.y*ml")) if workflows.is_dir() else []:
         label = relative(root, workflow)
@@ -1047,7 +1148,11 @@ def check(root: Path) -> tuple[list[str], int, int]:
         failures.extend(find_release_attestation_violations(label, text))
         failures.extend(find_secret_violations(label, text))
         failures.extend(find_scanner_configuration_violations(label, text))
+        cache_failures, writers = find_maven_cache_violations(label, text)
+        failures.extend(cache_failures)
+        cache_writers.update((workflow.name, job) for job in writers)
     failures.extend(find_stale_docker_login_entries(kept_logins))
+    failures.extend(find_stale_maven_cache_writers(cache_writers))
     failures.extend(find_missing_documented_scripts(root))
     failures.extend(find_sonar_review_violations(root))
     failures.extend(find_windows_qualification_coverage_violations(root))
