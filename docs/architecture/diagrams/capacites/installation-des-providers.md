@@ -1,7 +1,8 @@
 # Capacité `installation-des-providers` — dossier durable
 
 Spec de référence : [openspec/specs/installation-des-providers/spec.md](../../../../openspec/specs/installation-des-providers/spec.md)
-· Relevé au commit `64d131e4` (2026-11-04) ; vues complétées et relues au commit `1a8223318` (2026-12-23).
+· Relevé au commit `64d131e4` (2026-11-04) ; vues complétées et relues au commit `1a8223318` (2026-12-23) ;
+citations de ligne relues et converties en membres au commit `f46b6014f` (2026-12-24).
 
 ## Objet et périmètre
 
@@ -303,11 +304,11 @@ que par le job `Verify` du système concerné.
 
 | Id | Écart | Preuve | Suite proposée |
 |---|---|---|---|
-| E1 | L'exigence veut qu'un test qui dépend du `JAVA_HOME` de l'hôte échoue sur tout système ; un test lit ce `JAVA_HOME` et se saute en silence quand il manque | `minos-provider-scip/src/test/java/com/minos/adapter/scip/runtime/plan/ScipJavaProcessPlanFactoryTargetRootTest.java:40` | [Proposition] Fournir au test un JDK de projet qu'il pose lui-même, sans `assumeTrue` |
-| E2 | La spec situe le test Windows de propagation Kotlin dans la classe du gestionnaire de runtime ; il vit dans la classe de la fabrique du plan | `minos-provider-scip/src/test/java/com/minos/adapter/scip/runtime/install/ScipJavaProcessPlanFactoryToolchainTest.java:308` | [Proposition] Corriger la référence du scénario |
+| E1 | L'exigence veut qu'un test qui dépend du `JAVA_HOME` de l'hôte échoue sur tout système ; un test lit ce `JAVA_HOME` et se saute en silence quand il manque | `minos-provider-scip/src/test/java/com/minos/adapter/scip/runtime/plan/ScipJavaProcessPlanFactoryTargetRootTest.java#theLinuxPlanGivesScipJavaATargetRootInTheRunOutsideTheWorkspace` | [Proposition] Fournir au test un JDK de projet qu'il pose lui-même, sans `assumeTrue` |
+| E2 | La spec situe le test Windows de propagation Kotlin dans la classe du gestionnaire de runtime ; il vit dans la classe de la fabrique du plan | `minos-provider-scip/src/test/java/com/minos/adapter/scip/runtime/install/ScipJavaProcessPlanFactoryToolchainTest.java#onWindowsAKotlinProjectGivesItsLanguageToTheRunner` | [Proposition] Corriger la référence du scénario |
 | E3 | L'exigence couvre les journaux WARNING ; aucun journal n'existe dans les classes concernées, donc rien à observer ni à tester | `minos-provider-scip/src/main/java/com/minos/adapter/scip/runtime/plan/ScipJavaMavenOffline.java` | [Question] Retirer la mention des journaux ou en prévoir ? |
-| E4 | « Verrou absent… sans lancer Coursier » : sous Windows, Coursier peut être acquis avant la lecture du verrou (il n'est lancé qu'après) ; aucun test ne le prouve | `minos-provider-scip/src/main/java/com/minos/adapter/scip/runtime/install/ManagedScipProviderRuntimeManager.java:344-351` | [Proposition] Test du verrou absent |
-| E5 | Les dossiers système refusés ne sont testés que pour `/` et `/etc` | `minos-provider-scip/src/test/java/com/minos/adapter/scip/runtime/plan/ScipJavaMavenOfflineTest.java:117` | [Proposition] Énumérer les autres dossiers système dans le test |
+| E4 | « Verrou absent… sans lancer Coursier » : sous Windows, Coursier peut être acquis avant la lecture du verrou (il n'est lancé qu'après) ; aucun test ne le prouve | `minos-provider-scip/src/main/java/com/minos/adapter/scip/runtime/install/ManagedScipProviderRuntimeManager.java#installJava` | [Proposition] Test du verrou absent |
+| E5 | Les dossiers système refusés ne sont testés que pour `/` et `/etc` | `minos-provider-scip/src/test/java/com/minos/adapter/scip/runtime/plan/ScipJavaMavenOfflineTest.java#theHomeDirectoryItsAncestorsMinosHomeAndSystemDirectoriesAreRefused` | [Proposition] Énumérer les autres dossiers système dans le test |
 | E6 | Le scénario « Sonde de toolchain » nomme `dotnet --version` et `go version` ; le test passe un programme Java par la même méthode | `minos-provider-scip/src/test/java/com/minos/adapter/scip/runtime/install/InstallationEnvironmentIsolationTest.java` | Aucun : le chemin de code est le même ; à préciser dans le scénario |
 
 ## Questions ouvertes

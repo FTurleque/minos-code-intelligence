@@ -1,7 +1,8 @@
 # Capacité `decouverte-et-negociation` — dossier durable
 
 Spec de référence : [openspec/specs/decouverte-et-negociation/spec.md](../../../../openspec/specs/decouverte-et-negociation/spec.md)
-· Relevé au commit `3b516b1e` (2026-11-03) ; vues complétées et relues au commit `1a8223318` (2026-12-23).
+· Relevé au commit `3b516b1e` (2026-11-03) ; vues complétées et relues au commit `1a8223318` (2026-12-23) ;
+citations de ligne relues et converties en membres au commit `f46b6014f` (2026-12-24).
 
 ## Objet et périmètre
 
@@ -291,11 +292,11 @@ croise ces faits avec les descripteurs enregistrés, sans connaître de provider
 
 | Id | Écart | Preuve | Suite proposée |
 |---|---|---|---|
-| E1 | Le scénario « Coordinateur sans appelant retiré » exige qu'aucune source de test ne nomme `IncrementalIndexingCoordinator` ; une Javadoc de test le nomme encore (aucune occurrence en production) | `minos-application/src/test/java/com/minos/application/indexing/IndexingBaselineAndLeaseTest.java:31` | [Proposition] Retirer le nom de la Javadoc, ou restreindre le scénario au code exécutable |
+| E1 | Le scénario « Coordinateur sans appelant retiré » exige qu'aucune source de test ne nomme `IncrementalIndexingCoordinator` ; une Javadoc de test le nomme encore (aucune occurrence en production) | `minos-application/src/test/java/com/minos/application/indexing/IndexingBaselineAndLeaseTest.java#IndexingBaselineAndLeaseTest` | [Proposition] Retirer le nom de la Javadoc, ou restreindre le scénario au code exécutable |
 | E2 | La capacité s'appelle « découverte et négociation » mais aucune exigence ne porte sur la négociation par capacités, pourtant implémentée et testée (`ProjectIndexingUseCaseTest#anIncompleteNegotiationIsRefusedBeforeAnyRun`) | `minos-engine/src/main/java/com/minos/orchestration/IndexerRegistry.java#negotiate` | [Décision] Spec corrigée par le changement `completer-les-vues-des-capacites`, en vigueur à son archivage |
-| E3 | La trace de découverte dit « project file » même pour un répertoire, et y écrit le chemin relatif avec le séparateur de l'OS, alors que la copie provider le normalise en `/` | `minos-engine/src/main/java/com/minos/discovery/ProjectIgnorePolicy.java#reportUnreadable`, `minos-runtime-local/src/main/java/com/minos/runtime/local/workspace/ProviderWorkspaceFiles.java:118` | [Proposition] Aligner le libellé et la normalisation des séparateurs |
-| E4 | Le scénario parle d'un module créé « après » la découverte ; le test le crée pendant | `minos-application/src/test/java/com/minos/application/indexing/IndexingBaselineAndLeaseTest.java:40` | [Question] Préciser le scénario |
-| E5 | Un test de contrat exige la chaîne `target/scip-targetroot` dans la fabrique du plan scip-java ; elle n'y figure plus qu'en commentaire, le `--targetroot` réel étant `scip-java-targetroot` dans le run : un gate littéral protège un commentaire | `minos-app/src/test/java/com/minos/packaging/M29DockerAdministrationContractTest.java:228`, `minos-provider-scip/src/main/java/com/minos/adapter/scip/runtime/plan/ScipJavaProcessPlanFactory.java:216` | [Proposition] Faire porter l'assertion sur le comportement (racine cible hors de l'espace de travail) plutôt que sur un littéral ([règle des gates](../../../developer/milestone-artifacts.md)) |
+| E3 | La trace de découverte dit « project file » même pour un répertoire, et y écrit le chemin relatif avec le séparateur de l'OS, alors que la copie provider le normalise en `/` | `minos-engine/src/main/java/com/minos/discovery/ProjectIgnorePolicy.java#reportUnreadable`, `minos-runtime-local/src/main/java/com/minos/runtime/local/workspace/ProviderWorkspaceFiles.java#skipUnreadable` | [Proposition] Aligner le libellé et la normalisation des séparateurs |
+| E4 | Le scénario parle d'un module créé « après » la découverte ; le test le crée pendant | `minos-application/src/test/java/com/minos/application/indexing/IndexingBaselineAndLeaseTest.java#aStructureCreatedDuringDiscoveryPreventsThePromotionOfTheBaseline` | [Question] Préciser le scénario |
+| E5 | Un test de contrat exige la chaîne `target/scip-targetroot` dans la fabrique du plan scip-java ; elle n'y figure plus qu'en commentaire, le `--targetroot` réel étant `scip-java-targetroot` dans le run : un gate littéral protège un commentaire | `minos-app/src/test/java/com/minos/packaging/M29DockerAdministrationContractTest.java#packagedWorkflowBootstrapsAndProbesEveryAdvertisedProviderOffline`, `minos-provider-scip/src/main/java/com/minos/adapter/scip/runtime/plan/ScipJavaProcessPlanFactory.java#targetRoot` | [Proposition] Faire porter l'assertion sur le comportement (racine cible hors de l'espace de travail) plutôt que sur un littéral ([règle des gates](../../../developer/milestone-artifacts.md)) |
 
 ## Questions ouvertes
 

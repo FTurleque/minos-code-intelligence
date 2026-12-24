@@ -167,12 +167,12 @@ class CheckCapabilityDossiersTest(unittest.TestCase):
 
     def test_rule6_accepts_a_file_of_the_repository_root_as_proof(self) -> None:
         self.assertEqual([], self.run_gate(
-            dossier=DOSSIER.replace("`scripts/demo/test_demo.py#test_empty`", "`pom.xml:12`"),
+            dossier=DOSSIER.replace("`scripts/demo/test_demo.py#test_empty`", "`pom.xml`"),
             extra={"pom.xml": "<project/>\n"}))
 
     def test_rule6_refuses_a_missing_file_of_the_repository_root(self) -> None:
         self.assert_refused("cites missing proof `pom.xml`",
-                            dossier=DOSSIER.replace("`scripts/demo/test_demo.py#test_empty`", "`pom.xml:12`"))
+                            dossier=DOSSIER.replace("`scripts/demo/test_demo.py#test_empty`", "`pom.xml`"))
 
     def test_rule9_refuses_a_member_absent_from_its_file(self) -> None:
         self.assert_refused("cites `test_gone`, absent from `scripts/demo/test_demo.py`",
@@ -181,6 +181,59 @@ class CheckCapabilityDossiersTest(unittest.TestCase):
 
     def test_rule9_accepts_a_member_present_in_its_file(self) -> None:
         self.assertEqual([], self.run_gate(extra={"scripts/demo/test_demo.py": "def test_empty():\n    pass\n"}))
+
+    def gap(self, cell: str) -> str:
+        """The dossier with a gaps table whose row, line 27, holds `cell`."""
+        return f"{DOSSIER}\n## Écarts\n\n| Id | Écart | Preuve |\n|---|---|---|\n| E1 | x | {cell} |\n"
+
+    def in_view(self, sentence: str) -> str:
+        """The dossier with `sentence` under its view, line 16."""
+        return DOSSIER.replace("```\n\n## Traçabilité", f"```\n\n{sentence}\n\n## Traçabilité")
+
+    def assert_only_refusal(self, dossier: str, *fragments: str) -> None:
+        failures = self.run_gate(dossier=dossier)
+        self.assertEqual(1, len(failures), failures)
+        for fragment in ("docs/architecture/diagrams/capacites/demo.md", *fragments):
+            self.assertIn(fragment, failures[0])
+
+    def test_rule9_refuses_a_member_absent_outside_the_traceability(self) -> None:
+        citation = "`scripts/demo/test_demo.py#test_gone`"
+        self.assert_only_refusal(self.gap(citation), "line 27 ", "`test_gone`, absent from")
+        self.assert_only_refusal(self.in_view(f"Voir {citation}."), "line 16 ", "`test_gone`, absent from")
+
+    def test_rule9_refuses_a_member_of_a_missing_file_outside_the_traceability(self) -> None:
+        self.assert_only_refusal(self.gap("`scripts/demo/absent.py#test_empty`"), "line 27 ", "`test_empty`",
+                                 "`scripts/demo/absent.py`")
+
+    def test_rule10_refuses_a_line_cited_in_the_gaps_table(self) -> None:
+        for citation in ("scripts/x.py:12", "scripts/x.py:12-14", "X.java:12", "docker/Dockerfile:7", ".gitignore:3",
+                         "docker/scripts/x.ps1frag:29-42"):
+            with self.subTest(citation=citation):
+                self.assert_only_refusal(self.gap(f"`{citation}`"), "line 27 ", f"`{citation}`")
+
+    def test_rule10_refuses_a_line_cited_in_a_view_or_the_traceability(self) -> None:
+        self.assert_only_refusal(self.in_view("Voir (`scripts/x.py:12`)."), "line 16 ", "`scripts/x.py:12`")
+        self.assert_only_refusal(DOSSIER.replace("test_demo.py#test_empty", "test_demo.py:1"), "line 20 ",
+                                 "`scripts/demo/test_demo.py:1`")
+
+    def test_rule10_refuses_a_line_among_other_words_or_after_a_wrapped_code_span(self) -> None:
+        self.assert_only_refusal(self.in_view("Voir `lire x.py:12, puis 14`."), "line 16 ", "`x.py:12`")
+        self.assert_only_refusal(self.in_view("Voir `une commande\ncoupée` puis `x.py:12`."), "line 17 ", "`x.py:12`")
+
+    def test_rules9_and_10_accept_the_other_citations(self) -> None:
+        for citation in ("scripts/demo/test_demo.py", "scripts/demo/test_demo.py#test_empty", "127.0.0.1:55432",
+                         "nom:1.2", "nom:12", "registre.io/equipe/nom:12", "postgresql://db.example:5432/minos",
+                         "Outer.Inner:1.2", "com.minos:minos-domain:1.3.0"):
+            with self.subTest(citation=citation):
+                self.assertEqual([], self.run_gate(dossier=self.gap(f"`{citation}`")))
+
+    def test_rules9_and_10_ignore_code_blocks(self) -> None:
+        inside = "`scripts/x.py:12` et `scripts/demo/test_demo.py#test_gone`"
+        for block in (f"```text\n{inside}\n```", f"~~~\n```\n{inside}\n~~~", f"````md\n```\n{inside}\n````"):
+            with self.subTest(block=block):
+                self.assertEqual([], self.run_gate(dossier=self.in_view(block)))
+        self.assertEqual([], self.run_gate(dossier=DOSSIER.replace("A->>B: x", f"A->>B: {inside}")))
+        self.assert_only_refusal(self.in_view("```text\nx\n```\n\n`scripts/x.py:12`"), "line 20 ", "`scripts/x.py:12`")
 
     def test_rule5_accepts_a_title_that_starts_and_ends_with_code(self) -> None:
         spec = SPEC.replace("Beta journalise", "`beta` journalise via `log`")
@@ -311,7 +364,7 @@ class ProofMemberTest(unittest.TestCase):
             root = Path(directory)
             (root / "scripts").mkdir()
             (root / "scripts" / name).write_text(content, encoding="utf-8")
-            return gate.check_members(root, "Alpha", [f"`scripts/{name}#{member}`"], "demo.md")
+            return gate.check_members(root, f"`scripts/{name}#{member}`", "demo.md")
 
     def assert_accepted(self, name: str, content: str, *members: str) -> None:
         for member in members:
@@ -323,12 +376,12 @@ class ProofMemberTest(unittest.TestCase):
             with self.subTest(member=member):
                 failures = self.cite(name, content, member)
                 self.assertEqual(1, len(failures), failures)
-                self.assertIn(f"demo.md: requirement `Alpha` cites `{member}`, absent from `scripts/{name}`", failures[0])
+                self.assertIn(f"demo.md: line 1 cites `{member}`, absent from `scripts/{name}`", failures[0])
 
     def assert_ambiguous(self, name: str, content: str, member: str, *owners: str) -> None:
         failures = self.cite(name, content, member)
         self.assertEqual(1, len(failures), failures)
-        for expected in (f"`Alpha` cites `{member}`", "defined 2 times", *owners):
+        for expected in (f"demo.md: line 1 cites `{member}`", "defined 2 times", *owners):
             self.assertIn(expected, failures[0])
 
     def test_a_truncated_name_is_refused(self) -> None:

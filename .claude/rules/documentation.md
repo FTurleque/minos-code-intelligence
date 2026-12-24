@@ -119,7 +119,9 @@ convention locale ou un correctif : ils vont respectivement dans `docs/project/h
 - Écrire les liens **relatifs** entre pages de `docs/`, et les vérifier (aucun lien cassé dans les fichiers
   modifiés) ; citer un chemin depuis la racine du dépôt (`docs/developer/testing.md`) partout ailleurs —
   scripts, tests, workflows, `.claude/`, OpenSpec
-- Citer le code sous la forme `chemin:ligne`, relu au HEAD avant d'être cité
+- Citer le code sous la forme `chemin:ligne`, relu au HEAD avant d'être cité ; dans un dossier de capacité
+  (`docs/architecture/diagrams/capacites/`), `chemin#membre` seulement, jamais une ligne
+  (`check-capability-dossiers.py`)
 - Garder une page de `docs/user/` **lisible sans le dépôt** : elle parle du produit installé, de ses commandes
   et de sa configuration
 
