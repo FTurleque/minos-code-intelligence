@@ -181,7 +181,7 @@ Un test de `minos-runtime-local` qui ne s'applique qu'à une plateforme SHALL ê
 
 #### Scenario: Test Linux sur un poste Windows
 - **WHEN** `LinuxBubblewrapWorkerSandboxBackendTest` s'exécute sous Windows
-- **THEN** son rapport Surefire indique 4 tests et 4 sautés, avec la raison « Disabled on operating system »
+- **THEN** son rapport Surefire indique tous ses tests comme sautés, avec la raison « Disabled on operating system »
 
 #### Scenario: Test Windows sur Linux
 - **WHEN** `WindowsAppContainerWorkerSandboxBackendTest` s'exécute sous Linux
