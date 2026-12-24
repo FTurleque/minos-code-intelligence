@@ -1,7 +1,8 @@
 # Capacité `stockage-prive-et-secrets` — dossier durable
 
 Spec de référence : [openspec/specs/stockage-prive-et-secrets/spec.md](../../../../openspec/specs/stockage-prive-et-secrets/spec.md)
-· Relevé au commit `64d131e4` (2026-11-04).
+· Relevé au commit `64d131e4` (2026-11-04) ; vues complétées et relues au commit `1a8223318` (2026-12-23) ;
+citations de ligne relues et converties en membres au commit `f46b6014f` (2026-12-24).
 
 ## Objet et périmètre
 
@@ -14,6 +15,19 @@ Acteurs : MINOS et ses scripts d'installation ; l'attaquant considéré a un acc
 plantés, dossiers partagés). Hors périmètre : le contenu des fichiers.
 
 ## Vues
+
+| Vue | Où, ou pourquoi non applicable |
+|---|---|
+| Composants | V3 |
+| Séquence nominale et refus | V2, V5 |
+| Activité ou décision | V1, V6 |
+| Domaine | V4 |
+| États | Non applicable : une primitive aboutit ou refuse, et un `BoundedFileLease` n'a que deux situations, tenu ou fermé (V5) |
+| Persistance | Non applicable : la capacité fixe les droits et la publication des fichiers, aucun format ni table |
+| Packages | V3 (les packages des primitives et de l'ACL y sont nommés) |
+| Cas d'utilisation | Non applicable : aucune commande n'expose ces primitives à un acteur |
+| Déploiement | Couvert par [deployment-native](../deployment-native.md) pour `MINOS_HOME` et par [deployment-docker-connecte](../application/deployment-docker-connecte.md) pour `minos-postgres` |
+| Contexte externe | V2 : PostgreSQL est le seul système externe joint avec un secret de cette capacité |
 
 ### Quelle primitive sert quelle écriture, et quand l'écriture est-elle refusée ?
 
@@ -45,9 +59,10 @@ flowchart TD
 
 Les primitives vivent dans `minos-engine/src/main/java/com/minos/io/`. Sous Windows, le durcissement passe par un
 port d'ACL découvert par `ServiceLoader` (implémentation `WindowsIcaclsAccessControl` dans `minos-runtime-local`) :
-zéro ou deux implémentations font échouer l'opération. Une publication de fichier crée un lien physique exclusif ;
+zéro ou plusieurs implémentations font échouer l'opération (V4). Une publication de fichier crée un lien physique exclusif ;
 une publication de répertoire contrôle l'absence de la cible puis renomme atomiquement, ce qui laisse une course
-connue entre deux écrivains (écart E4).
+connue entre deux écrivains (écart E4). `DurableAtomicFile.replace`, non dessiné, remplace volontairement une cible par
+un renommage atomique : pointeurs, configuration, métadonnées de cache.
 
 ### Comment un mot de passe PostgreSQL est-il lu et la connexion autorisée ?
 
@@ -88,6 +103,164 @@ La politique d'URL (`minos-storage/src/main/java/com/minos/storage/postgresql/su
 lit la clé et la valeur de `sslmode` comme le pilote les lit, accepte le bouclage IPv4 et IPv6 sans TLS et exige
 `verify-full` pour tout autre hôte. Le script d'installation applique le même contrôle à l'URL saisie.
 
+### Quels composants passent par les primitives, et qui garde la règle ?
+
+Type : flowchart (vue de composants, non UML) · Portée : existant vérifié · Exigences : « Le stockage local écrit ses
+fichiers par les primitives d'E/S privées », « Une écriture brute nouvelle hors des primitives est refusée par le gate »,
+« La configuration du backend MCP est écrite par une primitive privée », « Le mécanisme d'ACL Windows est un port
+découvert, fail-closed »
+
+```mermaid
+flowchart LR
+  subgraph CONS["modules consommateurs"]
+    STO["minos-storage : magasins locaux et fichiers de travail PostgreSQL"]
+    SCIP["minos-provider-scip : outils installés, artefacts"]
+    GIT["minos-integration-git : JGitRemoteRepositoryMaterializer"]
+    APPL["minos-application : RemoteIndexLease, LocalSourceReader"]
+    ASM["minos-app : McpBackendConfigurationStore"]
+  end
+  subgraph ENG["minos-engine"]
+    IO["com.minos.io : PrivateLocalStorage, DurableAtomicFile, ConfinedFileOpener, BoundedFileLease, BoundedProperties"]
+    PORT["com.minos.io : PlatformAccessControl"]
+    CFG["com.minos.storage : StorageBackendConfiguration, MinosRuntimeSettings"]
+  end
+  subgraph RL["minos-runtime-local"]
+    ACL["runtime.local.acl : WindowsIcaclsAccessControl, WindowsIcacls"]
+    RLC["runtime.local.distributed : DistributedArtifactBundleStore"]
+  end
+  GATE["check-private-io.py et private-io-allowlist.json"]
+  STO --> IO
+  SCIP --> IO
+  GIT --> IO
+  APPL --> IO
+  ASM --> IO
+  RLC --> IO
+  CFG --> IO
+  IO --> PORT
+  ACL -. "ServiceLoader" .-> PORT
+  GATE -. "contrôle le code de production" .-> CONS
+  GATE -. "contrôle le code de production" .-> RL
+```
+
+Les consommateurs dépendent de `minos-engine`, jamais l'inverse : seul le port d'ACL est fourni par `minos-runtime-local`.
+Le gate (`scripts/architecture/check-private-io.py`) lit tous les modules du reactor et compte les appels bruts tolérés
+dans `scripts/architecture/private-io-allowlist.json`. Les scripts d'installation, hors Java, ont leur propre suite (V6).
+
+### Quels types portent la protection d'accès sous Windows ?
+
+Type : classDiagram (UML, classes) · Portée : existant vérifié · Exigences : « Le mécanisme d'ACL Windows est un port
+découvert, fail-closed », « Un refus conditionnel n'est jamais retiré par le durcissement », « Le lanceur d'icacls
+accepte les chemins longs », « Un octroi d'ACL du bac à sable est additif, borné et fail-closed »
+
+```mermaid
+classDiagram
+  class PrivateLocalStorage {
+    +ensurePrivateDirectory(Path)
+    +createPrivateFile(Path)
+    +writePrivateFile(Path, byte[])
+    +openNewTreeFile(Path)
+    +hardenExistingFile(Path)
+    +verifyPrivateFile(Path)
+  }
+  class PlatformAccessControl {
+    <<interface>>
+    +protectFromInheritance(Path)
+    +requireNoConditionalDeny(Path)
+  }
+  class PlatformAccessControlDiscovery {
+    ~current() PlatformAccessControl
+    ~discover(ClassLoader) PlatformAccessControl
+  }
+  class WindowsIcaclsAccessControl {
+    +protectFromInheritance(Path)
+    +requireNoConditionalDeny(Path)
+  }
+  class WindowsIcacls {
+    +system() WindowsIcacls
+    +extendedLength(String) String
+  }
+  PrivateLocalStorage ..> PlatformAccessControlDiscovery : current
+  PlatformAccessControlDiscovery ..> PlatformAccessControl : une seule implémentation, sinon refus
+  PlatformAccessControl <|.. WindowsIcaclsAccessControl
+  WindowsIcaclsAccessControl --> WindowsIcacls
+  WindowsAclGrants --> WindowsIcacls : octrois du bac à sable
+```
+
+Sans implémentation, avec plusieurs, ou si le chargement échoue, `PlatformAccessControlDiscovery` rend une implémentation
+dont les deux méthodes lèvent une `IOException`
+(`minos-engine/src/main/java/com/minos/io/PlatformAccessControlDiscovery.java#discover`). `requireNoConditionalDeny`
+refuse une entrée de refus conditionnel et une DACL illisible, avant toute réécriture.
+
+### Comment une lecture du registre s'exclut-elle d'une écriture sans rien écrire ?
+
+Type : sequenceDiagram (UML, séquence) · Portée : existant vérifié · Exigences : « Une lecture du registre des projets
+n'écrit rien », « Une lecture du registre reste exclue par un écrivain », « Un fichier de verrou non conforme est refusé
+à la lecture, jamais réparé », « Une lecture ne migre pas une entrée de registre héritée »
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant A as "Appelant"
+  participant R as "InterProcessLocalProjectRegistry"
+  participant L as "BoundedFileLease"
+  participant F as ".registry.lock"
+  participant P as "LocalProjectRegistry"
+  alt mutation
+    A->>R: registerProject, deleteProject, ...
+    R->>L: acquire (10 s au plus)
+    L->>F: création ou durcissement privé, verrou exclusif
+    R->>P: écriture par le délégué
+  else lecture
+    A->>R: findProject, listProjects, inventory, ...
+    R->>L: readShared (10 s au plus)
+    alt fichier de verrou absent
+      L->>P: lecture sous le seul verrou de la JVM, rien n'est créé
+      opt fichier apparu pendant la lecture
+        L->>P: seconde lecture sous verrou partagé
+      end
+    else fichier de verrou conforme
+      L->>F: verifyPrivateFile, verrou partagé
+      L->>P: lecture sans migration
+    else fichier de verrou non conforme
+      L-->>A: IOException, fichier laissé tel quel
+    end
+  end
+  alt échéance dépassée
+    L-->>A: IOException, aucune donnée rendue
+  end
+```
+
+`InterProcessLocalProjectRegistry` garde deux instances de `LocalProjectRegistry` : le délégué qui migre une entrée
+héritée sous bail exclusif, et le lecteur `readingWithoutMigration` qui la résout en mémoire. Le bail prend d'abord un
+verrou de la JVM, puis le verrou de fichier (`minos-engine/src/main/java/com/minos/io/BoundedFileLease.java#readShared`).
+Seul le fil qui l'a pris peut le rendre.
+
+### Comment un script d'installation écrit-il ou conserve-t-il le mot de passe PostgreSQL ?
+
+Type : flowchart (organigramme d'activité, non UML) · Portée : existant vérifié · Exigences : « Un secret écrit par un
+script d'installation n'existe jamais avec une ACL héritée », « Un fichier de secret existant est revérifié »
+
+```mermaid
+flowchart TD
+  S1["configure-runtime-settings.ps1 : mot de passe fourni par un fichier source"] --> N1["Write-PrivateSecretFile : fichier existant supprimé, fichier vide créé"]
+  S2["configure-m30-docker-services.ps1 : New-ManagedPassword"] --> Q{"fichier déjà présent ?"}
+  Q -- "non" --> G["mot de passe aléatoire généré"]
+  G --> N1
+  N1 --> R1["Restrict-FileToCurrentUser puis Assert-FileRestrictedToCurrentUser"]
+  R1 --> V1{"héritage coupé et une seule entrée, celle du SID courant ?"}
+  V1 -- "oui" --> W["secret écrit"]
+  V1 -- "non" --> X1["fichier supprimé, secret jamais écrit, script en échec"]
+  Q -- "oui" --> R2["Restrict-FileToCurrentUser puis Assert-FileRestrictedToCurrentUser"]
+  R2 --> V2{"restriction vérifiée ?"}
+  V2 -- "oui" --> K["contenu lu, puis conservé s'il n'est pas vide"]
+  V2 -- "non" --> X2["contenu inchangé, échec qui signale une exposition possible"]
+```
+
+La vérification relit l'ACL réelle du fichier : le code de sortie d'`icacls.exe` n'est pas pris pour preuve. Les deux
+scripts (`scripts/install/configure-runtime-settings.ps1`, `docker/scripts/configure-m30-docker-services.ps1`) portent
+chacun leur copie de ces fonctions, couvertes par `scripts/install/test_secret_file_acl.py`. Un fichier existant vide
+fait échouer le script.
+
 ## Traçabilité
 
 | Exigence | Scénarios couverts | Vue | Preuves | Statut |
@@ -98,35 +271,35 @@ lit la clé et la valeur de `sslmode` comme le pilote les lit, accepte le boucla
 | Un BOM UTF-8 initial n'altère ni une propriété ni un secret | tous | V2 | `minos-engine/src/test/java/com/minos/io/BoundedPropertiesTest.java`, `minos-engine/src/test/java/com/minos/storage/AbsoluteSecretFileTest.java` | couverte |
 | Une publication n'écrase jamais une cible existante | tous | V1 | `minos-engine/src/test/java/com/minos/io/DurableAtomicFileTest.java#replaceStillReplacesAnExistingTarget` | couverte |
 | Une publication fail-closed quand l'absence d'écrasement n'est pas garantie | tous | V1 | `minos-engine/src/test/java/com/minos/io/DurableAtomicFileTest.java#publishFailsClosedWhenTheFilesystemCannotLinkAndNeverOverwrites`, `minos-engine/src/test/java/com/minos/io/IoRefusalMessageTest.java` | couverte |
-| Un secret écrit par un script d'installation n'existe jamais avec une ACL héritée | tous (Windows) | — | `scripts/install/test_secret_file_acl.py#test_the_secret_is_written_into_a_file_that_is_already_restricted`, `scripts/install/test_secret_file_acl.py#test_a_restriction_that_fails_leaves_no_file_and_never_writes_the_secret`, `scripts/install/test_secret_file_acl.py#test_a_new_password_is_written_into_a_file_that_is_already_restricted`, `scripts/install/test_secret_file_acl.py#test_a_restriction_that_fails_leaves_no_new_password_file` | couverte |
-| Un fichier de secret existant est revérifié | tous (Windows) | — | `scripts/install/test_secret_file_acl.py#test_an_existing_file_of_inherited_acl_is_restricted_before_it_is_kept`, `scripts/install/test_secret_file_acl.py#test_an_existing_file_that_cannot_be_restricted_is_refused_and_left_unchanged` | couverte |
+| Un secret écrit par un script d'installation n'existe jamais avec une ACL héritée | tous (Windows) | V6 | `scripts/install/test_secret_file_acl.py#test_the_secret_is_written_into_a_file_that_is_already_restricted`, `scripts/install/test_secret_file_acl.py#test_a_restriction_that_fails_leaves_no_file_and_never_writes_the_secret`, `scripts/install/test_secret_file_acl.py#test_a_new_password_is_written_into_a_file_that_is_already_restricted`, `scripts/install/test_secret_file_acl.py#test_a_restriction_that_fails_leaves_no_new_password_file` | couverte |
+| Un fichier de secret existant est revérifié | tous (Windows) | V6 | `scripts/install/test_secret_file_acl.py#test_an_existing_file_of_inherited_acl_is_restricted_before_it_is_kept`, `scripts/install/test_secret_file_acl.py#test_an_existing_file_that_cannot_be_restricted_is_refused_and_left_unchanged` | couverte |
 | Le message d'une primitive d'E/S privée ne contient pas de chemin absolu | tous | — | `minos-engine/src/test/java/com/minos/io/IoRefusalMessageTest.java#propertiesLoadOnADirectoryDoesNotNameTheAbsolutePath`, `minos-storage/src/test/java/com/minos/storage/local/incremental/FileProjectFingerprintSnapshotStoreSymlinkTest.java#rejectedSymlinkedProjectDirectoryDoesNotNameTheAbsolutePath` | couverte |
 | Une configuration d'exécution présente mais non régulière est refusée | tous | V2 | `minos-engine/src/test/java/com/minos/storage/MinosRuntimeSettingsConfigurationFileTest.java` | couverte |
-| Une écriture brute nouvelle hors des primitives est refusée par le gate | tous | V1 | `scripts/architecture/test_check_private_io.py#test_each_forbidden_call_fails_on_its_own`, `scripts/architecture/test_check_private_io.py#test_a_process_output_redirected_to_a_file_is_caught` | couverte |
-| La liste de tolérance des écritures brutes ne fait que se resserrer | liste illisible : refusée par le code, sans auto-test | V1 | `scripts/architecture/test_check_private_io.py#test_a_stale_maximum_fails_so_the_list_only_shrinks`, `scripts/architecture/test_check_private_io.py#test_a_blank_or_missing_justification_is_refused` | partielle |
+| Une écriture brute nouvelle hors des primitives est refusée par le gate | tous | V1, V3 | `scripts/architecture/test_check_private_io.py#test_each_forbidden_call_fails_on_its_own`, `scripts/architecture/test_check_private_io.py#test_a_process_output_redirected_to_a_file_is_caught` | couverte |
+| La liste de tolérance des écritures brutes ne fait que se resserrer | liste illisible : refusée par le code, sans auto-test | V1, V3 | `scripts/architecture/test_check_private_io.py#test_a_stale_maximum_fails_so_the_list_only_shrinks`, `scripts/architecture/test_check_private_io.py#test_a_blank_or_missing_justification_is_refused` | partielle |
 | L'ouverture confinée ne dépend d'aucun état statique modifiable | tous | — | `minos-engine/src/test/java/com/minos/io/ConfinedFileOpenerStructureTest.java#hasNoStaticFieldThatCanBeReassigned`, `minos-engine/src/test/java/com/minos/io/ConfinedFileOpenerTest.java#refusesAFileReplacedByASymlinkBetweenValidationAndOpen` | couverte |
-| Un refus conditionnel n'est jamais retiré par le durcissement | tous (Windows) | V1 | `minos-engine/src/test/java/com/minos/io/PrivateLocalStorageWindowsAclTest.java#anExplicitConditionalDenyIsRefusedAndStillThereAfterwards`, `minos-runtime-local/src/test/java/com/minos/runtime/local/acl/WindowsPrivateStorageEndToEndTest.java` | couverte |
-| Un octroi d'ACL du bac à sable est additif, borné et fail-closed | tous | — | `minos-runtime-local/src/test/java/com/minos/runtime/local/sandbox/WindowsAclGrantsTest.java` | couverte |
+| Un refus conditionnel n'est jamais retiré par le durcissement | tous (Windows) | V1, V4 | `minos-engine/src/test/java/com/minos/io/PrivateLocalStorageWindowsAclTest.java#anExplicitConditionalDenyIsRefusedAndStillThereAfterwards`, `minos-runtime-local/src/test/java/com/minos/runtime/local/acl/WindowsPrivateStorageEndToEndTest.java` | couverte |
+| Un octroi d'ACL du bac à sable est additif, borné et fail-closed | tous | V4 | `minos-runtime-local/src/test/java/com/minos/runtime/local/sandbox/WindowsAclGrantsTest.java` | couverte |
 | Une écriture en flux dans le stockage privé ne suit jamais un lien | tous | V1 | `minos-engine/src/test/java/com/minos/io/PrivateLocalStorageWritesTest.java#writePrivateFileNeverWritesThroughALink`, `minos-engine/src/test/java/com/minos/io/PrivateLocalStorageStreamsTest.java#anExistingFileIsRefusedAndItsContentIsIntact` | couverte |
 | La lecture par canal et la publication de répertoire échouent fermées | tous (classes de test autres que celles citées par la spec, E2) | V1 | `minos-engine/src/test/java/com/minos/io/ConfinedFileOpenerChannelTest.java#aLinkLeafIsRefusedWithoutBeingFollowed`, `minos-engine/src/test/java/com/minos/io/DurableAtomicFileMoveDirectoryTest.java#aFilesystemWithoutAtomicRenameFailsClosedAndNothingIsCopied` | couverte |
-| Le magasin PostgreSQL n'écrit pas ses fichiers de travail par un appel brut | prouvé seulement avec Docker | — | `minos-storage/src/test/java/com/minos/storage/postgresql/snapshot/PostgresSnapshotScratchFileLinkTest.java` | partielle |
+| Le magasin PostgreSQL n'écrit pas ses fichiers de travail par un appel brut | prouvé seulement avec Docker | V3 | `minos-storage/src/test/java/com/minos/storage/postgresql/snapshot/PostgresSnapshotScratchFileLinkTest.java` | partielle |
 | Une entrée de cache de dépôt distant est publiée par un déplacement atomique de répertoire | tous | V1 | `minos-integration-git/src/test/java/com/minos/integration/git/JGitRemoteRepositoryMaterializerPublicationTest.java` | couverte |
 | L'artefact d'un provider est lu sans suivre de lien et l'index figé est écrit par une primitive privée | tous | — | `minos-provider-scip/src/test/java/com/minos/adapter/scip/ingestion/ScipArtifactOpeningTest.java#anIndexReplacedByALinkBetweenTheCheckAndTheOpenIsRefused` | couverte |
-| Le stockage local écrit ses fichiers par les primitives d'E/S privées | aucun test d'écriture par lien substitué dans `minos-storage` | V1 | `minos-storage/src/test/java/com/minos/storage/local/store/FileSymbolSnapshotStoreSymlinkTest.java`, `minos-engine/src/test/java/com/minos/io/PrivateLocalStorageWritesTest.java` | partielle |
+| Le stockage local écrit ses fichiers par les primitives d'E/S privées | aucun test d'écriture par lien substitué dans `minos-storage` | V1, V3 | `minos-storage/src/test/java/com/minos/storage/local/store/FileSymbolSnapshotStoreSymlinkTest.java`, `minos-engine/src/test/java/com/minos/io/PrivateLocalStorageWritesTest.java` | partielle |
 | Une sauvegarde de migration et une session publiée ne sont jamais écrasées | tous | — | `minos-storage/src/test/java/com/minos/storage/local/registry/LegacyRegistryBackupTest.java#aBackupWhichAlreadyExistsIsNeitherModifiedNorReplaced`, `minos-storage/src/test/java/com/minos/storage/local/store/FileRuntimeObservationStoreTest.java#aNameTakenMeanwhileByAnotherContentIsRefused` | couverte |
 | L'historique d'indexation et les empreintes de sources ne suivent pas de lien | lien substitué au temporaire de l'historique non testé | — | `minos-application/src/test/java/com/minos/program/analysis/SourceFingerprintLeafNoFollowTest.java`, `minos-storage/src/test/java/com/minos/storage/home/FileIndexImportHistoryStoreTest.java` | partielle |
-| La configuration du backend MCP est écrite par une primitive privée | lien substitué au temporaire non testé | — | `minos-app/src/test/java/com/minos/app/McpBackendConfigurationStoreSaveTest.java` | partielle |
-| Le mécanisme d'ACL Windows est un port découvert, fail-closed | découverte dans le JAR distribué non testée | V1 | `minos-engine/src/test/java/com/minos/io/PlatformAccessControlDiscoveryTest.java` | partielle |
-| Le lanceur d'icacls accepte les chemins longs | tous | — | `minos-runtime-local/src/test/java/com/minos/runtime/local/acl/WindowsIcaclsTest.java#aRelativeTargetIsRefusedBeforeAnyProcess` | couverte |
+| La configuration du backend MCP est écrite par une primitive privée | lien substitué au temporaire non testé | V3 | `minos-app/src/test/java/com/minos/app/McpBackendConfigurationStoreSaveTest.java` | partielle |
+| Le mécanisme d'ACL Windows est un port découvert, fail-closed | découverte dans le JAR distribué non testée | V3, V4 | `minos-engine/src/test/java/com/minos/io/PlatformAccessControlDiscoveryTest.java` | partielle |
+| Le lanceur d'icacls accepte les chemins longs | tous | V4 | `minos-runtime-local/src/test/java/com/minos/runtime/local/acl/WindowsIcaclsTest.java#aRelativeTargetIsRefusedBeforeAnyProcess` | couverte |
 | La doublure de test du port reste alignée sur le mécanisme réel | tous | — | `minos-runtime-local/src/test/java/com/minos/runtime/local/acl/WindowsIcaclsParityTest.java`, `minos-bootstrap/src/test/java/com/minos/bootstrap/PlatformAccessControlRegistrationTest.java` | couverte |
 | Un dossier privé préexistant n'est durci que s'il appartient à l'utilisateur | tous | V1 | `minos-engine/src/test/java/com/minos/io/PrivateLocalStorageSharedLocationTest.java`, `minos-engine/src/test/java/com/minos/io/PrivateLocalStorageWindowsAclTest.java` | couverte |
 | Le MINOS_HOME natif d'une installation PostgreSQL gérée par Docker est en stockage local | tous (Windows) | — | `scripts/install/test_runtime_settings_storage.py` | couverte |
 | Un PostgreSQL géré sans URL est refusé hors Docker de façon actionnable | tous | V2 | `minos-engine/src/test/java/com/minos/storage/StorageBackendConfigurationTest.java` | couverte |
 | Un fichier d'arbre d'installation hérite de l'accès de son dossier privé | tous | — | `minos-provider-scip/src/test/java/com/minos/adapter/scip/runtime/install/ManagedToolInstallationFilesTest.java`, `minos-engine/src/test/java/com/minos/io/PrivateLocalStorageStreamsTest.java#aNewFileInheritsTheFolderAclAndItsDaclIsNotRewritten` | couverte |
-| Une lecture du registre des projets n'écrit rien | tous | — | `minos-storage/src/test/java/com/minos/storage/local/registry/InterProcessLocalProjectRegistryWriteProtectedStorageTest.java` | couverte |
-| Une lecture du registre reste exclue par un écrivain | échéance du bail de lecture non testée | — | `minos-engine/src/test/java/com/minos/io/BoundedFileLeaseSharedProcessTest.java#twoReadersOfTwoProcessesDoNotExcludeEachOther` | partielle |
-| Un fichier de verrou non conforme est refusé à la lecture, jamais réparé | tous | — | `minos-engine/src/test/java/com/minos/io/BoundedFileLeaseSharedTest.java#aReaderDoesNotCreateAnAbsentLockFile`, `minos-storage/src/test/java/com/minos/storage/local/registry/InterProcessLocalProjectRegistrySymlinkTest.java#rejectsSymlinkedRegistryLock` | couverte |
-| Une lecture ne migre pas une entrée de registre héritée | tous | — | `minos-storage/src/test/java/com/minos/storage/local/registry/InterProcessLocalProjectRegistryWriteProtectedStorageTest.java` | couverte |
+| Une lecture du registre des projets n'écrit rien | tous | V5 | `minos-storage/src/test/java/com/minos/storage/local/registry/InterProcessLocalProjectRegistryWriteProtectedStorageTest.java` | couverte |
+| Une lecture du registre reste exclue par un écrivain | échéance du bail de lecture non testée | V5 | `minos-engine/src/test/java/com/minos/io/BoundedFileLeaseSharedProcessTest.java#twoReadersOfTwoProcessesDoNotExcludeEachOther` | partielle |
+| Un fichier de verrou non conforme est refusé à la lecture, jamais réparé | tous | V5 | `minos-engine/src/test/java/com/minos/io/BoundedFileLeaseSharedTest.java#aReaderDoesNotCreateAnAbsentLockFile`, `minos-storage/src/test/java/com/minos/storage/local/registry/InterProcessLocalProjectRegistrySymlinkTest.java#rejectsSymlinkedRegistryLock` | couverte |
+| Une lecture ne migre pas une entrée de registre héritée | tous | V5 | `minos-storage/src/test/java/com/minos/storage/local/registry/InterProcessLocalProjectRegistryWriteProtectedStorageTest.java` | couverte |
 | La lecture des observations runtime n'écrit rien | tous (exclusion par un import concurrent non testée) | — | `minos-storage/src/test/java/com/minos/storage/local/store/FileRuntimeObservationStoreTest.java#readsAnswerOnAWriteProtectedStoreAndLeaveItUntouched` | couverte |
 | Un paquet d'artefact et une mise de côté de répertoire sont atomiques sans repli | refus de déplacement atomique d'un paquet non testé | V1 | `minos-engine/src/test/java/com/minos/io/DurableAtomicFileMoveDirectoryTest.java`, `minos-runtime-local/src/test/java/com/minos/runtime/local/distributed/DistributedArtifactBundlePublicationTest.java#theBundleIsTheOnlyEntryLeftInTheFolderOfTheCaller` | partielle |
 | Le gate des messages reconnaît un chemin nommé par le suffixe Home | tous | — | `scripts/architecture/test_check_private_io.py#test_a_home_a_derived_path_or_a_diagnostic_in_an_optional_fails`, `scripts/architecture/test_check_private_io.py#test_a_home_site_takes_a_justified_entry_and_a_stale_entry_is_refused`, `scripts/architecture/test_check_private_io.py#test_the_two_real_project_jdk_messages_reverted_to_the_java_home_value_are_caught` | couverte |
@@ -140,12 +313,12 @@ celles du magasin PostgreSQL exigent Docker.
 
 | Id | Écart | Preuve | Suite proposée |
 |---|---|---|---|
-| E1 | Un scénario donne une commande `-pl minos-storage-local`, module absent du reactor ; le test vit dans `minos-storage` | `openspec/specs/stockage-prive-et-secrets/spec.md:567` | [Proposition] Corriger la commande par un changement |
-| E2 | Deux scénarios citent `ConfinedFileOpenerTest` et `DurableAtomicFileTest` ; les preuves sont dans `ConfinedFileOpenerChannelTest` et `DurableAtomicFileMoveDirectoryTest` | `minos-engine/src/test/java/com/minos/io/ConfinedFileOpenerChannelTest.java:73` | [Proposition] Corriger les références |
-| E3 | La spec demande le « même motif » de refus à l'installation et à l'exécution ; les messages diffèrent sans se contredire, et aucun test ne les compare | `scripts/install/configure-runtime-settings.ps1:235`, `minos-storage/src/main/java/com/minos/storage/postgresql/support/PostgresJdbcUrlPolicy.java:63` | [Proposition] Test de parité des messages |
-| E4 | Deux exigences demandent un renommage de répertoire « vers un nom inexistant » sans remplacer d'entrée ; la primitive contrôle puis renomme, et le reconnaît : deux écrivains en course peuvent remplacer un répertoire vide sous POSIX | `minos-engine/src/main/java/com/minos/io/DurableAtomicFile.java:148-152` | [Question] Limite à déclarer dans l'exigence (noms créés par le seul appelant) ou à corriger ? |
-| E5 | La publication d'un paquet d'artefact remplace une cible existante (atomique, mais pas « sans écrasement » comme les autres publications) | `minos-runtime-local/src/main/java/com/minos/runtime/local/distributed/DistributedArtifactBundleStore.java:146` | [Question] Comportement voulu à écrire dans l'exigence ? |
-| E6 | `PrivateLocalStorage` est présenté comme une primitive, mais le gate ne le compte pas parmi ses primitives : il porte des entrées nominatives dans la liste de tolérance | `scripts/architecture/check-private-io.py:70` | [Proposition] Préciser le statut dans la spec |
+| E1 | Un scénario donne une commande `-pl minos-storage-local`, module absent du reactor ; le test vit dans `minos-storage` | `openspec/specs/stockage-prive-et-secrets/spec.md#Lectures sur un registre protégé en écriture` | [Décision] Spec corrigée par le changement `completer-les-vues-des-capacites`, en vigueur à son archivage |
+| E2 | Deux scénarios citent `ConfinedFileOpenerTest` et `DurableAtomicFileTest` ; les preuves sont dans `ConfinedFileOpenerChannelTest` et `DurableAtomicFileMoveDirectoryTest` | `minos-engine/src/test/java/com/minos/io/ConfinedFileOpenerChannelTest.java#aLinkLeafIsRefusedWithoutBeingFollowed` | [Décision] Spec corrigée par le changement `completer-les-vues-des-capacites`, en vigueur à son archivage |
+| E3 | La spec demande le « même motif » de refus à l'installation et à l'exécution ; les messages diffèrent sans se contredire, et aucun test ne les compare | `scripts/install/configure-runtime-settings.ps1#Assert-ExternalPostgresUrl`, `minos-storage/src/main/java/com/minos/storage/postgresql/support/PostgresJdbcUrlPolicy.java#validateJdbcParameters` | [Proposition] Test de parité des messages |
+| E4 | Deux exigences demandent un renommage de répertoire « vers un nom inexistant » sans remplacer d'entrée ; la primitive contrôle puis renomme, et le reconnaît : deux écrivains en course peuvent remplacer un répertoire vide sous POSIX | `minos-engine/src/main/java/com/minos/io/DurableAtomicFile.java#moveDirectory` | [Question] Limite à déclarer dans l'exigence (noms créés par le seul appelant) ou à corriger ? |
+| E5 | La publication d'un paquet d'artefact remplace une cible existante (atomique, mais pas « sans écrasement » comme les autres publications) | `minos-runtime-local/src/main/java/com/minos/runtime/local/distributed/DistributedArtifactBundleStore.java#createBundle` | [Question] Comportement voulu à écrire dans l'exigence ? |
+| E6 | `PrivateLocalStorage` est présenté comme une primitive, mais le gate ne le compte pas parmi ses primitives : il porte des entrées nominatives dans la liste de tolérance | `scripts/architecture/check-private-io.py#PRIMITIVES` | [Proposition] Préciser le statut dans la spec |
 
 ## Questions ouvertes
 

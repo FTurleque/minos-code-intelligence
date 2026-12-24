@@ -1,7 +1,7 @@
 # installation-des-providers Specification
 
 ## Purpose
-Définit ce que MINOS garantit quand il installe ou sonde un outil de provider hors bac à sable : un environnement en liste d'autorisation où un motif de secret l'emporte toujours, y compris sur les variables déclarées par un plan d'indexation, et un classpath de scip-java vérifié jar par jar contre un verrou SHA-256 tenu par le catalogue, sans exécuter scip-java à l'installation. Le plan d'indexation Linux, qui relance encore Coursier, est hors de cette capacité.
+Définit ce que MINOS garantit quand il installe ou sonde un outil de provider hors bac à sable : un environnement en liste d'autorisation où un motif de secret l'emporte toujours, y compris sur les variables déclarées par un plan d'indexation, et un classpath de scip-java vérifié jar par jar contre un verrou SHA-256 tenu par le catalogue, sans exécuter scip-java à l'installation.
 
 ## Requirements
 
