@@ -1,7 +1,7 @@
 # Capacité `program-graph-et-architecture` — dossier durable
 
 Spec de référence : [openspec/specs/program-graph-et-architecture/spec.md](../../../../openspec/specs/program-graph-et-architecture/spec.md)
-· Relevé au commit `3b516b1e` (2026-11-03).
+· Relevé au commit `3b516b1e` (2026-11-03) ; vues complétées et relues au commit `1a8223318` (2026-12-23).
 
 ## Objet et périmètre
 
@@ -14,6 +14,19 @@ l'utilisateur de la CLI (`architecture`, `ide program-graph`, `impact-v2`, `secu
 Hors périmètre : la précision des providers de graphe eux-mêmes.
 
 ## Vues
+
+| Vue | Où, ou pourquoi non applicable |
+|---|---|
+| Composants | V3 |
+| Séquence nominale et refus | V1 |
+| Activité ou décision | V4 (limites et filtre par module), V6 (chemins de sécurité), V7 (attribution du module) |
+| Domaine | V2 (architecture), V5 (graphe de programme) |
+| États | Non applicable : graphes et vues d'architecture sont des records immuables ; une entrée de cache est remplacée, jamais modifiée (V1) |
+| Persistance | Non applicable : graphe et vue sont calculés depuis le snapshot actif et gardés en mémoire ; la capacité n'écrit aucune table |
+| Packages | Couvert par [module-dependencies.md](../module-dependencies.md) : modèle dans `minos-domain`, règles dans `minos-engine`, services dans `minos-application` |
+| Cas d'utilisation | Non applicable : CLI, MCP et API offrent les mêmes lectures à un seul rôle de lecteur (V3) |
+| Déploiement | Non applicable : calcul dans le processus de la surface appelante, sans service propre |
+| Contexte externe | Non applicable : aucun système externe ; les entrées sont le snapshot et les sources locales |
 
 ### Comment un graphe de programme est-il servi, depuis le cache ou reconstruit ?
 
@@ -54,9 +67,9 @@ sequenceDiagram
 ```
 
 `ProgramGraphService.entry`
-(`minos-application/src/main/java/com/minos/program/analysis/ProgramGraphService.java:147-199`) sert le graphe
+(`minos-application/src/main/java/com/minos/program/analysis/ProgramGraphService.java#entry`) sert le graphe
 depuis un cache pondéré dont la clé contient l'état des sources. Sans empreinte exacte, cet état est recalculé au
-plus toutes les cinq secondes (`SOURCE_STATE_REUSE_SECONDS`, `ProgramGraphService.java:47`) : une source modifiée
+plus toutes les cinq secondes (`SOURCE_STATE_REUSE_SECONDS`) : une source modifiée
 est vue au plus tard après ce délai, et le graphe porte la limitation qui le dit. Avec une empreinte exacte, une
 source divergente produit un fragment dégradé qui le déclare (écart E2).
 
@@ -88,18 +101,21 @@ classDiagram
   class ArchitectureResultRenderer
   class SnapshotCoverageLimitations
   ProjectArchitectureQuery <|.. LocalProjectArchitectureQuery
-  LocalProjectArchitectureQuery --> ArchitectureIntelligenceService : une découverte par requête
-  ArchitectureIntelligenceService --> ArchitectureDependencyService
+  LocalProjectArchitectureQuery --> ArchitectureIntelligenceService : compose
+  LocalProjectArchitectureQuery --> ArchitectureDependencyService
   ArchitectureDependencyService ..> SnapshotCoverageLimitations
   ArchitectureDependencyService ..> ArchitectureDependencyGraph : produit
   ArchitectureIntelligenceService ..> ArchitectureIntelligenceView : produit
-  ArchitectureIntelligenceView ..> ArchitectureModuleSelection : avec module
+  LocalProjectArchitectureQuery ..> ArchitectureModuleSelection : avec module
+  ArchitectureModuleSelection *-- "1" ArchitectureIntelligenceView : view
+  ArchitectureIntelligenceView *-- "1" ArchitectureDependencyGraph : dependencies
   ArchitectureResultRenderer ..> ArchitectureIntelligenceView : JSON, texte, Mermaid, DOT
 ```
 
 `LocalProjectArchitectureQuery.getArchitectureIntelligenceForModule`
-(`minos-application/src/main/java/com/minos/architecture/LocalProjectArchitectureQuery.java:67-71`) charge le
-snapshot et découvre le dépôt une seule fois par requête. `ArchitectureDependencyService` pose la limitation des
+(`minos-application/src/main/java/com/minos/architecture/LocalProjectArchitectureQuery.java#getArchitectureIntelligenceForModule`) charge le
+snapshot et découvre le dépôt une seule fois par requête ; il appelle ses six services de calcul, dont deux sont
+montrés, et `ArchitectureIntelligenceService` compose leurs résultats. `ArchitectureDependencyService` pose la limitation des
 références par occurrence ; `ArchitectureResultRenderer` la rend comme dernière clé JSON, comme ligne de texte ou
 comme commentaire Mermaid ou DOT, en interdisant qu'un nom issu de la vue ouvre une directive Mermaid (`%%{`).
 
@@ -107,32 +123,226 @@ Le cache des graphes et celui des empreintes du provider Java gardent au plus le
 et de leur part du tas (`HeapShare` : 2 % et 1 %) ; un graphe plus lourd n'est pas gardé et la requête rend le même
 graphe (ADR DATA-0085, point 19).
 
+### Quelles parties de l'application produisent et servent ces vues ?
+
+Type : flowchart (vue de composants, adaptation UML) · Portée : existant vérifié · Exigences : « L'architecture déclare les
+références par occurrence non agrégées », « Les requêtes d'appelants et d'appelés déclarent l'absence de relations
+d'appel », « L'indexation autonome renseigne le module de chaque symbole local »
+
+```mermaid
+flowchart LR
+  subgraph surf["Surfaces et contrats"]
+    cli["ArchitectureCommand, RelationshipCommand, IdeIntelligenceCommand (minos-cli)"]
+    mcp["MinosApplicationMcpBackend (minos-mcp)"]
+  end
+  subgraph intel["Intelligence de code"]
+    arch["LocalProjectArchitectureQuery (minos-application)"]
+    rel["ProjectQueryService (minos-application)"]
+    pgs["ProgramGraphService (minos-application)"]
+    sec["SecurityAnalysisService (minos-application)"]
+    prov["ProgramGraphProvider : réalisations"]
+  end
+  subgraph deco["Découverte et indexation"]
+    rule["ModuleAssignmentRule (minos-engine)"]
+  end
+  subgraph pers["Persistance et secrets"]
+    store["CodeKnowledgeSnapshotStore : snapshot actif"]
+  end
+  comp["Composition et frontières : DefaultMinosApplicationComposer"]
+  cli --> arch
+  cli --> rel
+  cli --> pgs
+  mcp --> arch
+  mcp --> rel
+  mcp --> pgs
+  sec --> pgs
+  mcp --> sec
+  cli --> sec
+  pgs --> prov
+  arch --> rule
+  arch --> store
+  rel --> store
+  pgs --> store
+  comp -. "fournit la liste" .-> prov
+```
+
+Toutes les requêtes lisent le snapshot actif ; aucune ne lance un provider d'indexation. `ProgramGraphService` ne connaît
+que l'interface `ProgramGraphProvider` ; la liste des réalisations vient de `DefaultMinosApplicationComposer`
+(`minos-bootstrap/src/main/java/com/minos/bootstrap/DefaultMinosApplicationComposer.java#programGraphProviders`).
+`LocalProjectArchitectureQuery` emploie `ModuleAssignmentRule` par `ArchitectureModuleResolver` : c'est la même règle que
+l'indexation. L'API Java, omise ici, passe par les mêmes services.
+
+### Quand une requête déclare-t-elle une limite ou refuse-t-elle le filtre par module ?
+
+Type : flowchart (diagramme d'activité, adaptation UML) · Portée : existant vérifié · Exigences : « Les requêtes
+d'appelants et d'appelés déclarent l'absence de relations d'appel », « Les requêtes de dépendances déclarent les références
+par occurrence non projetées », « Le filtre par module refuse explicitement un snapshot sans module »
+
+```mermaid
+flowchart TD
+  a(["Requête sur le snapshot actif"]) --> k{"recherche de symboles ou relation ?"}
+  k -->|"symboles"| m{"moduleId demandé ?"}
+  m -->|"non"| ok["Résultats"]
+  m -->|"oui"| s{"lacksModuleAttribution ?"}
+  s -->|"oui"| ref["UsageException, message sans chemin"]
+  s -->|"non"| flt["Résultats du module, liste vide si inconnu"]
+  k -->|"relation"| t{"RelationshipKind ?"}
+  t -->|"CALLS"| c{"au moins une relation CALLS ?"}
+  c -->|"non"| l1["CALL_RELATIONS_NOT_PRODUCED"]
+  c -->|"oui"| ok
+  t -->|"DEPENDS_ON"| o{"occurrence résolue autre qu'une définition ?"}
+  o -->|"oui"| l2["OCCURRENCE_REFERENCES_NOT_PROJECTED"]
+  o -->|"non"| ok
+  t -->|"IMPLEMENTS, RELATED_TEST"| ok
+```
+
+Le filtre est gardé par `ModuleFilterGuard.require`, commun à `SymbolQueryService` et `CodeSearchService`. Les limites
+viennent de
+`minos-engine/src/main/java/com/minos/query/SnapshotCoverageLimitations.java#relationshipLimitations` : elles portent sur
+le snapshot entier et accompagnent les résultats, sans les retirer. Un refus est réservé au filtre qui ne peut pas
+s'appliquer.
+
+### Quels types portent un graphe de programme ?
+
+Type : classDiagram (UML, classes) · Portée : existant vérifié · Exigences : « Un graphe construit sans empreinte exacte
+est déclaré », « Une source modifiée est prise en compte au plus tard après le délai »
+
+```mermaid
+classDiagram
+  direction LR
+  class ProgramGraph {
+    <<record>>
+    +String projectId
+    +String snapshotId
+    +capabilities
+    +limitations
+  }
+  class ProgramGraphNode {
+    <<record>>
+    +String id
+    +String symbolId
+    +ProgramNodeKind kind
+    +InformationNature nature
+    +Double confidence
+  }
+  class ProgramGraphEdge {
+    <<record>>
+    +String sourceNodeId
+    +String targetNodeId
+    +ProgramEdgeKind kind
+    +InformationNature nature
+  }
+  class ProgramGraphProvider {
+    <<interface>>
+    +cacheKey()
+    +resolveCacheKey()
+    +analyze()
+  }
+  class ProgramGraphService
+  class ProgramGraphComposer
+  class RelationshipProgramGraphProvider
+  class FingerprintConstrainedJavaProgramGraphProvider
+  class JavaSourceProgramGraphProvider
+  class FileProgramGraphProvider
+  ProgramGraph *-- "0..*" ProgramGraphNode : nodes
+  ProgramGraph *-- "0..*" ProgramGraphEdge : edges
+  ProgramGraphService --> "1..*" ProgramGraphProvider : providers
+  ProgramGraphService ..> ProgramGraphComposer : fusionne les fragments
+  ProgramGraphComposer ..> ProgramGraph : produit
+  ProgramGraphProvider <|.. RelationshipProgramGraphProvider
+  ProgramGraphProvider <|.. FingerprintConstrainedJavaProgramGraphProvider
+  ProgramGraphProvider <|.. JavaSourceProgramGraphProvider
+  ProgramGraphProvider <|.. FileProgramGraphProvider
+  FingerprintConstrainedJavaProgramGraphProvider --> JavaSourceProgramGraphProvider : delegate
+```
+
+Le modèle est dans `minos-domain` (package `com.minos.program`), les providers dans `minos-application`. Un graphe refuse
+une arête dont un nœud est inconnu, et un fait non `FACTUAL` exige une confiance et une preuve. Avec une empreinte exacte,
+`FingerprintConstrainedJavaProgramGraphProvider` compare les sources avant de déléguer ; une divergence donne un fragment
+Java vide avec sa limitation. `FileProgramGraphProvider` lit un graphe fourni à côté du projet.
+
+### Comment un chemin de sécurité est-il trouvé, marqué et borné ?
+
+Type : flowchart (diagramme d'activité, adaptation UML) · Portée : existant vérifié · Exigences : « Un chemin assaini reste
+rapporté et marqué », « Les règles de sécurité fournies par le dépôt analysé sont déclarées »
+
+```mermaid
+flowchart TD
+  a(["SecurityAnalysisService.analyze"]) --> b["fullGraph : nœuds, arêtes, limitations du graphe"]
+  b --> c["+ PATH_SEARCH_BOUNDED, ABSENCE_OF_PATH_IS_NOT_PROOF_OF_SAFETY"]
+  c --> d{"au moins une source et un puits ?"}
+  d -->|"non"| e["SECURITY_SOURCE_OR_SINK_ANNOTATIONS_UNAVAILABLE, aucun chemin"]
+  d -->|"oui"| f["Parcours en largeur depuis chaque source"]
+  f --> g{"nœud suivant ?"}
+  g -->|"déjà sur le chemin"| h["CYCLE_OBSERVED, arête ignorée"]
+  g -->|"SANITIZER"| i["ajouté à sanitizerNodeIds, parcours poursuivi"]
+  g -->|"SINK"| j["SecurityPath, sanitizedPathObserved si assainisseur traversé"]
+  g -->|"aucun, ou maxDepth ou maxResults"| k(["SecurityReport, limite déclarée"])
+  h --> f
+  i --> f
+  j --> f
+  e --> k
+```
+
+Un assainisseur ne retire jamais un chemin : il le marque
+(`minos-application/src/main/java/com/minos/program/analysis/SecurityAnalysisService.java#traverseSource`). Les bornes
+atteintes ajoutent `MAX_DEPTH_REACHED` ou `MAX_RESULTS_REACHED`. La limitation
+`SECURITY_RULES_SUPPLIED_BY_ANALYZED_REPOSITORY` arrive avec celles du graphe, quand le dépôt analysé fournit ses propres
+règles.
+
+### Comment un symbole reçoit-il son module à l'indexation ?
+
+Type : flowchart (diagramme d'activité, adaptation UML) · Portée : existant vérifié · Exigences : « L'indexation autonome
+renseigne le module de chaque symbole local »
+
+```mermaid
+flowchart TD
+  a(["Symbole mis en attente (staging)"]) --> b{"externe, ou module déjà connu ?"}
+  b -->|"oui"| k["Symbole inchangé"]
+  b -->|"non"| c{"règle vide ?"}
+  c -->|"oui"| k
+  c -->|"non"| d{"chemin relatif sûr ?"}
+  d -->|"non"| k
+  d -->|"oui"| e{"racine de sources qui préfixe le fichier ?"}
+  e -->|"oui"| f["module de la plus longue racine de sources"]
+  e -->|"non"| g{"dossier de module qui préfixe le fichier ?"}
+  g -->|"oui"| h["module du plus long dossier"]
+  g -->|"non"| k
+  f --> z(["moduleId = module: + empreinte SHA-256"])
+  h --> z
+```
+
+`IndexingLifecycleService` construit la règle depuis la découverte ;
+`minos-provider-scip/src/main/java/com/minos/adapter/scip/runtime/ScipProjectSnapshotLifecycle.java#withModule` l'applique
+avant l'écriture du snapshot. Les séparateurs Windows et POSIX donnent le même identifiant. Un symbole sans module n'est
+pas une erreur : c'est ce que `lacksModuleAttribution` constate quand aucun symbole n'en porte (V4).
+
 ## Traçabilité
 
 | Exigence | Scénarios couverts | Vue | Preuves | Statut |
 |---|---|---|---|---|
-| L'architecture déclare les références par occurrence non agrégées | 4/4 hors sortie MCP (aucun test MCP de `limitations`) | V2 | `minos-application/src/test/java/com/minos/architecture/ArchitectureDependencyServiceTest.java#declaresOccurrenceReferencesAsNotAggregated`, `minos-application/src/test/java/com/minos/output/ArchitectureResultRendererLimitationsTest.java#jsonCarriesTheLimitationsAsTheLastKey`, `minos-application/src/test/java/com/minos/output/ArchitectureResultRendererLimitationsTest.java#mermaidAndDotGetACommentAndKeepTheSameNodesAndEdges` | partielle |
+| L'architecture déclare les références par occurrence non agrégées | 4/4 hors sortie MCP (aucun test MCP de `limitations`) | V2, V3 | `minos-application/src/test/java/com/minos/architecture/ArchitectureDependencyServiceTest.java#declaresOccurrenceReferencesAsNotAggregated`, `minos-application/src/test/java/com/minos/output/ArchitectureResultRendererLimitationsTest.java#jsonCarriesTheLimitationsAsTheLastKey`, `minos-application/src/test/java/com/minos/output/ArchitectureResultRendererLimitationsTest.java#mermaidAndDotGetACommentAndKeepTheSameNodesAndEdges` | partielle |
 | Le message de preuve d'architecture énonce sa couverture | 1/1 | V2 | `minos-application/src/test/java/com/minos/architecture/ArchitectureDependencyServiceTest.java#proofMessageNamesPersistedDependenciesAsTheOnlyAggregatedSource` | couverte |
-| Les requêtes d'appelants et d'appelés déclarent l'absence de relations d'appel | 4/4 | — | `minos-engine/src/test/java/com/minos/query/SnapshotCoverageLimitationsTest.java#callRelationsAreOnlyThoseOfKindCalls`, `minos-bootstrap/src/test/java/com/minos/bootstrap/application/ProjectQueryServiceRelationshipLimitationsTest.java#callersAndCalleesDeclareTheAbsenceOfCallRelationsOnASnapshotWithoutAny`, `minos-mcp/src/test/java/com/minos/mcp/MinosMcpRelationshipLimitationsTest.java#callersCalleesAndDependentsDeclareTheirLimitationWhereImplementationsStayUnchanged` | couverte |
-| Les requêtes de dépendances déclarent les références par occurrence non projetées | 2/2 | — | `minos-bootstrap/src/test/java/com/minos/bootstrap/application/ProjectQueryServiceRelationshipLimitationsTest.java#dependenciesDeclareThatOccurrenceReferencesAreNotProjected`, `minos-cli/src/test/java/com/minos/cli/command/RelationshipCommandTest.java#declaresTheLimitationsOfTheKindAskedForAndNothingForImplementations` | couverte |
-| Le filtre par module refuse explicitement un snapshot sans module | 3/3 | — | `minos-app/src/test/java/com/minos/app/query/SymbolQueryServiceTest.java#aModuleFilterOnASnapshotWithoutAnyModuleIsRefusedExplicitly`, `minos-app/src/test/java/com/minos/app/query/SymbolQueryServiceTest.java#anUnknownModuleOnASnapshotThatRecordsModulesIsAnEmptyAnswerNotARefusal`, `minos-mcp/src/test/java/com/minos/mcp/MinosMcpModuleFilterRefusalTest.java#aModuleFilterOnASnapshotWithoutModulesIsAnActionableErrorAndTheUnfilteredSearchStillAnswers` | couverte |
-| L'indexation autonome renseigne le module de chaque symbole local | 2/4 (bout en bout sur deux modules et symbole externe non trouvés ; parité OS simulée par les séparateurs) | — | `minos-provider-scip/src/test/java/com/minos/adapter/scip/runtime/ScipProjectSnapshotLifecycleTest.java#stagingFillsTheModuleOfEachSymbolFromItsFileInAMultiModuleScope`, `minos-engine/src/test/java/com/minos/discovery/ModuleAssignmentRuleTest.java#backslashAndSlashSeparatorsDesignateTheSameFileAndTheSameIdentifier`, `minos-application/src/test/java/com/minos/architecture/ArchitectureModuleResolverParityTest.java#theArchitectureResolverAndTheAttributionRuleReturnTheSameIdentifierForEveryFile` | partielle |
+| Les requêtes d'appelants et d'appelés déclarent l'absence de relations d'appel | 4/4 | V3, V4 | `minos-engine/src/test/java/com/minos/query/SnapshotCoverageLimitationsTest.java#callRelationsAreOnlyThoseOfKindCalls`, `minos-bootstrap/src/test/java/com/minos/bootstrap/application/ProjectQueryServiceRelationshipLimitationsTest.java#callersAndCalleesDeclareTheAbsenceOfCallRelationsOnASnapshotWithoutAny`, `minos-mcp/src/test/java/com/minos/mcp/MinosMcpRelationshipLimitationsTest.java#callersCalleesAndDependentsDeclareTheirLimitationWhereImplementationsStayUnchanged` | couverte |
+| Les requêtes de dépendances déclarent les références par occurrence non projetées | 2/2 | V4 | `minos-bootstrap/src/test/java/com/minos/bootstrap/application/ProjectQueryServiceRelationshipLimitationsTest.java#dependenciesDeclareThatOccurrenceReferencesAreNotProjected`, `minos-cli/src/test/java/com/minos/cli/command/RelationshipCommandTest.java#declaresTheLimitationsOfTheKindAskedForAndNothingForImplementations` | couverte |
+| Le filtre par module refuse explicitement un snapshot sans module | 3/3 | V4 | `minos-app/src/test/java/com/minos/app/query/SymbolQueryServiceTest.java#aModuleFilterOnASnapshotWithoutAnyModuleIsRefusedExplicitly`, `minos-app/src/test/java/com/minos/app/query/SymbolQueryServiceTest.java#anUnknownModuleOnASnapshotThatRecordsModulesIsAnEmptyAnswerNotARefusal`, `minos-mcp/src/test/java/com/minos/mcp/MinosMcpModuleFilterRefusalTest.java#aModuleFilterOnASnapshotWithoutModulesIsAnActionableErrorAndTheUnfilteredSearchStillAnswers` | couverte |
+| L'indexation autonome renseigne le module de chaque symbole local | 2/4 (bout en bout sur deux modules et symbole externe non trouvés ; parité OS simulée par les séparateurs) | V3, V7 | `minos-provider-scip/src/test/java/com/minos/adapter/scip/runtime/ScipProjectSnapshotLifecycleTest.java#stagingFillsTheModuleOfEachSymbolFromItsFileInAMultiModuleScope`, `minos-engine/src/test/java/com/minos/discovery/ModuleAssignmentRuleTest.java#backslashAndSlashSeparatorsDesignateTheSameFileAndTheSameIdentifier`, `minos-application/src/test/java/com/minos/architecture/ArchitectureModuleResolverParityTest.java#theArchitectureResolverAndTheAttributionRuleReturnTheSameIdentifierForEveryFile` | partielle |
 | Une requête de graphe d'architecture avec module découvre le dépôt une seule fois | 4/4 (sortie comparée à l'ancien enchaînement, pas à un golden versionné) | V2 | `minos-mcp/src/test/java/com/minos/mcp/MinosMcpArchitectureGraphSingleDiscoveryTest.java#aMermaidGraphWithAModuleDiscoversOnceAndLoadsTheSnapshotOnce`, `minos-cli/src/test/java/com/minos/cli/command/ArchitectureCommandSingleDiscoveryTest.java#aDotGraphWithAModuleDiscoversOnceAndLoadsTheSnapshotOnce`, `minos-cli/src/test/java/com/minos/cli/command/ArchitectureCommandSingleDiscoveryTest.java#anUnknownModuleKeepsItsPublicErrorAfterASingleDiscovery` | couverte |
 | Un graphe de programme servi par le cache ne relit pas les sources dans le délai | 3/3 | V1 | `minos-application/src/test/java/com/minos/program/analysis/ProgramGraphSourceStateReuseTest.java#secondCallWithExactFingerprintReadsNoSource`, `minos-application/src/test/java/com/minos/program/analysis/ProgramGraphSourceStateReuseTest.java#secondCallWithoutExactFingerprintReadsNoSourceInsideTheDelay`, `minos-application/src/test/java/com/minos/program/analysis/SourceStateKeyMemoTest.java#clockThatWentBackwardsIsNotTrusted` | couverte |
-| Une source modifiée est prise en compte au plus tard après le délai | 2/2 | V1 | `minos-application/src/test/java/com/minos/program/analysis/ProgramGraphSourceStateReuseTest.java#changedSourceIsServedFromCacheInsideTheDelayAndRebuiltAfterIt`, `minos-application/src/test/java/com/minos/program/analysis/ProgramGraphSourceStateReuseTest.java#modifiedSourceWithExactFingerprintIsStillRefusedByAFreshService` | couverte |
-| Un graphe construit sans empreinte exacte est déclaré | 3/3 | V1 | `minos-app/src/test/java/com/minos/app/application/ProgramGraphSourceStateLimitationSurfaceTest.java#everySurfaceRelaysTheSameIdentifierWithoutExactFingerprint`, `minos-application/src/test/java/com/minos/program/analysis/ProgramGraphSourceStateLimitationTest.java#snapshotWithoutJavaSourceDeclaresNothing` | couverte |
+| Une source modifiée est prise en compte au plus tard après le délai | 2/2 | V1, V5 | `minos-application/src/test/java/com/minos/program/analysis/ProgramGraphSourceStateReuseTest.java#changedSourceIsServedFromCacheInsideTheDelayAndRebuiltAfterIt`, `minos-application/src/test/java/com/minos/program/analysis/ProgramGraphSourceStateReuseTest.java#modifiedSourceWithExactFingerprintIsStillRefusedByAFreshService` | couverte |
+| Un graphe construit sans empreinte exacte est déclaré | 3/3 | V1, V5 | `minos-app/src/test/java/com/minos/app/application/ProgramGraphSourceStateLimitationSurfaceTest.java#everySurfaceRelaysTheSameIdentifierWithoutExactFingerprint`, `minos-application/src/test/java/com/minos/program/analysis/ProgramGraphSourceStateLimitationTest.java#snapshotWithoutJavaSourceDeclaresNothing` | couverte |
 | Les libellés Mermaid du graphe d'architecture échappent les chevrons | 3/3 | V2 | `minos-application/src/test/java/com/minos/output/ArchitectureResultRendererMermaidEscapingTest.java#aHostileModuleNameReachesTheOutputWithoutAnyChevron`, `minos-application/src/test/java/com/minos/output/ArchitectureResultRendererMermaidEscapingTest.java#anAmpersandIsEscapedOnceAndTheChevronBesideIt` | couverte |
 | Une ligne de commentaire Mermaid ne porte pas de directive issue de la vue | 2/2 (nom de projet seulement ; identifiant de snapshot hostile non testé) | V2 | `minos-application/src/test/java/com/minos/output/ArchitectureResultRendererMermaidEscapingTest.java#aProjectNameCannotOpenAMermaidDirective` | couverte |
-| Les règles de sécurité fournies par le dépôt analysé sont déclarées | 3/4 (aucun test de surface MCP ou CLI pour la limitation) | V1 | `minos-application/src/test/java/com/minos/program/analysis/ProgramGraphSecurityRulesProvenanceTest.java#aRepositoryThatSuppliesItsRulesIsDeclaredByTheThreeAnalyses`, `minos-application/src/test/java/com/minos/program/analysis/ProgramGraphSecurityRulesProvenanceTest.java#aHostileRepositoryThatOmitsItsSourcesGetsNoPathButTheDeclaration` | partielle |
-| Un chemin assaini reste rapporté et marqué | 2/2 (au niveau du service, pas de l'outil MCP) | — | `minos-application/src/test/java/com/minos/program/analysis/ProgramGraphSecurityRulesProvenanceTest.java#aSanitizerOnThePathMarksItAndNeverRemovesIt`, `minos-bootstrap/src/test/java/com/minos/bootstrap/program/analysis/ProgramGraphAnalysisTest.java#impactV2AddsProgramFlowBeyondM8AndSecurityReportsSanitizedObservedPath` | couverte |
-| Les caches du graphe de programme sont plafonnés par une part du tas | 3/3 | — | `minos-application/src/test/java/com/minos/program/analysis/ProgramGraphCacheHeapShareTest.java#underASmallHeapBothCeilingsAreTheirShares`, `minos-application/src/test/java/com/minos/program/analysis/ProgramGraphCacheHeapShareTest.java#underALargeHeapBothCeilingsAreTheConfiguredOnes`, `minos-application/src/test/java/com/minos/program/analysis/ProgramGraphCacheHeapShareTest.java#aGraphHeavierThanTheCeilingIsNotKeptAndTheAnswerIsTheSame` | couverte |
+| Les règles de sécurité fournies par le dépôt analysé sont déclarées | 3/4 (aucun test de surface MCP ou CLI pour la limitation) | V1, V6 | `minos-application/src/test/java/com/minos/program/analysis/ProgramGraphSecurityRulesProvenanceTest.java#aRepositoryThatSuppliesItsRulesIsDeclaredByTheThreeAnalyses`, `minos-application/src/test/java/com/minos/program/analysis/ProgramGraphSecurityRulesProvenanceTest.java#aHostileRepositoryThatOmitsItsSourcesGetsNoPathButTheDeclaration` | partielle |
+| Un chemin assaini reste rapporté et marqué | 2/2 (au niveau du service, pas de l'outil MCP) | V6 | `minos-application/src/test/java/com/minos/program/analysis/ProgramGraphSecurityRulesProvenanceTest.java#aSanitizerOnThePathMarksItAndNeverRemovesIt`, `minos-bootstrap/src/test/java/com/minos/bootstrap/program/analysis/ProgramGraphAnalysisTest.java#impactV2AddsProgramFlowBeyondM8AndSecurityReportsSanitizedObservedPath` | couverte |
+| Les caches du graphe de programme sont plafonnés par une part du tas | 3/3 | V1 | `minos-application/src/test/java/com/minos/program/analysis/ProgramGraphCacheHeapShareTest.java#underASmallHeapBothCeilingsAreTheirShares`, `minos-application/src/test/java/com/minos/program/analysis/ProgramGraphCacheHeapShareTest.java#underALargeHeapBothCeilingsAreTheConfiguredOnes`, `minos-application/src/test/java/com/minos/program/analysis/ProgramGraphCacheHeapShareTest.java#aGraphHeavierThanTheCeilingIsNotKeptAndTheAnswerIsTheSame` | couverte |
 
 ## Écarts
 
 | Id | Écart | Preuve | Suite proposée |
 |---|---|---|---|
-| E1 | La sortie MCP de `minos_architecture` porte bien `limitations`, mais aucun test MCP ne le vérifie | `minos-mcp/src/main/java/com/minos/mcp/MinosApplicationMcpBackend.java:189` | [Proposition] Test de surface MCP |
-| E2 | « L'analyse Java est refusée » avec une empreinte exacte et une source divergente : le code ne lève pas d'erreur, il rend un fragment dégradé qui porte la limitation | `minos-application/src/main/java/com/minos/program/analysis/FingerprintConstrainedJavaProgramGraphProvider.java:95` | [Question] « Refus » au sens de la spec = déclaration par limitation ? À préciser |
+| E1 | La sortie MCP de `minos_architecture` porte bien `limitations`, mais aucun test MCP ne le vérifie | `minos-mcp/src/main/java/com/minos/mcp/MinosApplicationMcpBackend.java#architecture` | [Proposition] Test de surface MCP |
+| E2 | « L'analyse Java est refusée » avec une empreinte exacte et une source divergente : le code ne lève pas d'erreur, il rend un fragment dégradé qui porte la limitation | `minos-application/src/main/java/com/minos/program/analysis/FingerprintConstrainedJavaProgramGraphProvider.java#analyze` | [Question] « Refus » au sens de la spec = déclaration par limitation ? À préciser |
 | E3 | Les exigences qui citent des goldens (« sortie identique à l'octet », « goldens inchangés ») sont prouvées par comparaison à un rendu recalculé, pas par des fichiers versionnés | `minos-cli/src/test/java/com/minos/cli/command/ArchitectureCommandSingleDiscoveryTest.java` | [Proposition] Reformuler les scénarios ou ajouter les goldens |
 | E4 | Un filtre par module sur un projet vide rend une liste vide sans refus, comportement non spécifié | `minos-app/src/test/java/com/minos/app/query/SymbolQueryServiceTest.java` | [Proposition] Scénario à ajouter par un changement |
 

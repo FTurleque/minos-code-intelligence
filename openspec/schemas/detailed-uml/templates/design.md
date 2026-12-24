@@ -1,12 +1,14 @@
 # Design
 
 <!-- Rédiger en français. Chaque section est remplie avec des faits propres au changement ou
-     porte « Non applicable : <raison> » sur une ligne. Changement purement documentaire,
-     d'outillage ou de configuration : seuls Contexte, Décisions, Vérification et Traçabilité
-     sont exigés.
+     porte « Non applicable : <raison> » sur une ligne. Profil court (aucun comportement
+     exécutable ne change) : seuls Contexte, Décisions, Vérification et Traçabilité sont exigés.
+     Les diagrammes de toutes les sections se dessinent dans « Diagrammes » ; y renvoyer.
      Étiquettes : [Exigence] [Existant vérifié] [Décision] [Proposition] [Question].
      Référencer une exigence par « capacité › titre exact ». Ne pas recopier la proposition ni
      les specs : y renvoyer. -->
+
+**Profil :** <!-- complet | court, et le fait qui le justifie -->
 
 ## Contexte
 
@@ -103,21 +105,221 @@
 
 ## Diagrammes
 
-<!-- Un sous-titre par diagramme, sous forme de question. Pour chacun :
-     - type exact (classDiagram, sequenceDiagram, stateDiagram-v2, flowchart, erDiagram,
-       vue de composants ou C4) ; un flowchart n'est pas un diagramme UML ;
-     - portée : existant vérifié ou cible proposée ;
-     - bloc ```mermaid avec les noms réels du code ou des documents, libellés spéciaux entre
-       guillemets, une quinzaine de nœuds au plus ;
-     - explication en deux à cinq lignes et exigences illustrées.
-     Diagramme métier durable : à reporter dans docs/architecture/diagrams/capacites/<capacité>.md
-     par une tâche. -->
+<!-- Profil court : « Non applicable : <raison> », et supprimer tout ce qui suit dans cette section.
+     Profil complet : une ligne par vue, dessinée ou « Non applicable : <fait> ». Les vues exigées
+     sont fixées par les règles `design` de openspec/config.yaml ; les parties sont celles de sa
+     carte. -->
 
-### <Question à laquelle répond le diagramme>
+### Vues du changement
 
-Type : <type> · Portée : <existant | cible> · Exigences : <capacité › titre>
+| Vue | Type réel | Question traitée | Parties montrées | Exigences (capacité › titre) | Destination durable |
+|---|---|---|---|---|---|
+| Composants | flowchart (composants) | | | | |
+| Séquence nominale et refus | sequenceDiagram (UML) | | | | |
+| Activité ou décision | flowchart (activité) | | | | |
+| Domaine | classDiagram (UML) | | | | |
+| États | stateDiagram-v2 (UML) | | | | |
+| Persistance | erDiagram (entité-relation) | | | | |
+| Packages | flowchart (packages) | | | | |
+| Cas d'utilisation | flowchart (cas d'utilisation) | | | | |
+| Déploiement | flowchart (déploiement) | | | | |
+| Contexte externe | flowchart (contexte) | | | | |
+
+<!-- Une sous-section par vue dessinée. Remplacer le titre par la question traitée, chaque nom
+     « Exemple… » par un nom réel, et garder la ligne « Type », le bloc et l'explication (deux à cinq
+     lignes) ; ce format est celui des dossiers de capacité, où la vue sera reportée. Supprimer les
+     squelettes des vues non applicables. Trait plein : existant ; pointillé : cible. Une quinzaine de
+     nœuds au plus, libellés spéciaux entre guillemets. -->
+
+### <Quelles parties le changement touche-t-il, et qui dépend de qui ?>
+
+Type : flowchart (vue de composants, adaptation UML) · Portée : <existant et cible> · Exigences : <capacité › titre>
 
 ```mermaid
+flowchart TB
+  subgraph surfaces["Surfaces et contrats"]
+    exempleSurface["minos-cli : ExempleCommand"]
+  end
+  subgraph application["Intelligence de code"]
+    exempleService["minos-application : ExempleService"]
+    exempleNouveau["minos-application : ExempleNouveau (cible)"]
+  end
+  subgraph moteur["Persistance et secrets"]
+    exemplePort["minos-engine : ExemplePort"]
+    exempleAdaptateur["minos-storage : ExempleStore"]
+  end
+  exempleSurface --> exempleService
+  exempleService --> exemplePort
+  exempleAdaptateur -->|"implémente"| exemplePort
+  exempleService -.->|"cible"| exempleNouveau
+```
+
+<!-- explication -->
+
+### <Que se passe-t-il de la commande au résultat, et quand est-ce refusé ?>
+
+Type : sequenceDiagram (UML, séquence) · Portée : <existant | cible> · Exigences : <capacité › titre>
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor U as Exemple utilisateur
+  participant S as CLI, API Java ou MCP
+  participant A as ExempleService
+  participant P as ExemplePort
+  U->>S: demande
+  S->>A: requête validée
+  alt cas nominal
+    A->>P: lecture ou publication atomique
+    P-->>A: résultat
+    A-->>S: résultat et limites déclarées
+    S-->>U: sortie et code 0
+  else refus fail-closed
+    A-->>S: erreur typée
+    S-->>U: code et message actionnable, aucun état modifié
+  end
+```
+
+<!-- explication -->
+
+### <Comment la décision est-elle prise ?>
+
+Type : flowchart (activité, adaptation UML) · Portée : <existant | cible> · Exigences : <capacité › titre>
+
+```mermaid
+flowchart TD
+  debut(["Exemple : entrée"]) --> lisible{"Entrée lisible ?"}
+  lisible -->|"non"| refus["Refus et diagnostic"]
+  lisible -->|"oui"| conforme{"Règle respectée ?"}
+  conforme -->|"non"| refus
+  conforme -->|"oui"| accepte["Exemple : traitement"]
+  refus --> echec(["Code différent de 0"])
+  accepte --> succes(["Code 0"])
+```
+
+<!-- explication -->
+
+### <Quels types portent la règle, et avec quels invariants ?>
+
+Type : classDiagram (UML, classes) · Portée : <existant | cible> · Exigences : <capacité › titre>
+
+```mermaid
+classDiagram
+  class ExempleAgregat {
+    <<record>>
+    +UUID id
+    +ExempleStatut statut
+  }
+  class ExempleStatut {
+    <<enumeration>>
+    ACTIF
+    REFUSE
+  }
+  class ExemplePort {
+    <<interface>>
+    +charger(UUID id) ExempleAgregat
+  }
+  ExempleAgregat --> "1" ExempleStatut
+  ExemplePort ..> ExempleAgregat
+```
+
+<!-- explication -->
+
+### <Par quels états passe l'objet, échecs compris ?>
+
+Type : stateDiagram-v2 (UML, états) · Portée : <existant | cible> · Exigences : <capacité › titre>
+
+```mermaid
+stateDiagram-v2
+  [*] --> ExempleEnCours
+  ExempleEnCours --> ExemplePromu: preuve complète
+  ExempleEnCours --> ExempleEchec: provider ou ingestion en échec
+  ExempleEchec --> ExempleEnCours: reprise
+  ExemplePromu --> [*]
+```
+
+<!-- explication -->
+
+### <Quelles données sont écrites, et comment sont-elles liées ?>
+
+Type : erDiagram (entité-relation) · Portée : <existant | cible> · Exigences : <capacité › titre>
+
+```mermaid
+erDiagram
+  EXEMPLE_PROJET ||--o{ EXEMPLE_SNAPSHOT : possede
+  EXEMPLE_SNAPSHOT {
+    uuid id PK
+    uuid projet_id FK
+    int version_schema "NOT NULL"
+  }
+```
+
+<!-- explication -->
+
+### <Quels modules ou packages dépendent l'un de l'autre, et ARCH-0068 le permet-il ?>
+
+Type : flowchart (packages, adaptation UML) · Portée : <existant et cible> · Exigences : <capacité › titre>
+
+```mermaid
+flowchart LR
+  subgraph moduleA["minos-exemple-a"]
+    pkgA["com.minos.exemple.a"]
+  end
+  subgraph moduleB["minos-exemple-b"]
+    pkgB["com.minos.exemple.b"]
+    pkgC["com.minos.exemple.b.nouveau (cible)"]
+  end
+  pkgA --> pkgB
+  pkgA -.->|"cible"| pkgC
+```
+
+<!-- explication -->
+
+### <Qui peut faire quoi, par quelle surface ?>
+
+Type : flowchart (cas d'utilisation, adaptation UML) · Portée : <existant | cible> · Exigences : <capacité › titre>
+
+```mermaid
+flowchart LR
+  acteur["Exemple : agent IA"]
+  subgraph minos["MINOS Code Intelligence"]
+    cas1(["Exemple : interroger"])
+    cas2(["Exemple : vérifier le snapshot actif"])
+  end
+  acteur -->|"MCP, lecture seule"| cas1
+  cas1 -.->|"include"| cas2
+```
+
+<!-- explication -->
+
+### <Où s'exécute chaque processus, et derrière quelle frontière ?>
+
+Type : flowchart (déploiement, adaptation UML) · Portée : <existant | cible> · Exigences : <capacité › titre>
+
+```mermaid
+flowchart TB
+  subgraph poste["Poste Windows ou Linux"]
+    exempleJvm["JVM Java 21 : Exemple"]
+    exempleHome[("MINOS_HOME : stockage privé")]
+    subgraph sandbox["Bac à sable de l'OS"]
+      exempleProvider["Exemple : provider"]
+    end
+  end
+  exempleJvm -->|"lit et écrit"| exempleHome
+  exempleJvm -->|"lance sous confinement"| exempleProvider
+```
+
+<!-- explication -->
+
+### <Quel système externe intervient, par quel protocole et avec quelle borne ?>
+
+Type : flowchart (contexte, adaptation C4) · Portée : <existant | cible> · Exigences : <capacité › titre>
+
+```mermaid
+flowchart LR
+  minos["MINOS Code Intelligence"]
+  exterieur[["Exemple : système externe optionnel"]]
+  minos -->|"protocole, délai, borne"| exterieur
 ```
 
 <!-- explication -->

@@ -1,7 +1,7 @@
 # Capacité `analyse-git` — dossier durable
 
 Spec de référence : [openspec/specs/analyse-git/spec.md](../../../../openspec/specs/analyse-git/spec.md)
-· Relevé au commit `3b516b1e` (2026-11-03).
+· Relevé au commit `3b516b1e` (2026-11-03) ; vues complétées et relues au commit `1a8223318` (2026-12-23).
 
 ## Objet et périmètre
 
@@ -19,6 +19,19 @@ Composants : `GitActivityCommand` (`minos-cli`), `LocalMinosMultiRepositoryApi` 
 (`minos-domain`), câblage par `DefaultMinosApplicationComposer` (`minos-bootstrap`).
 
 ## Vues
+
+| Vue | Où, ou pourquoi non applicable |
+|---|---|
+| Composants | V3 |
+| Séquence nominale et refus | V1 (dépôt local), V2 (dépôt distant) |
+| Activité ou décision | V4 (remote rendu), V5 (mesure du budget) |
+| Domaine | V7 |
+| États | V6 (entrée du cache distant) |
+| Persistance | Non applicable : aucune table ; le cache distant est une arborescence privée `remote-cache` (`repositories`, `locks`, `leases`) décrite avec V6 |
+| Packages | Couvert par [module-dependencies.md](../module-dependencies.md) : `minos-integration-git` dépend de `minos-domain` et `minos-engine` |
+| Cas d'utilisation | Non applicable : un seul acteur (utilisateur de la CLI ou de l'API), trois usages : état, activité, matérialisation ; V3 les montre |
+| Déploiement | Non applicable : JGit s'exécute dans le processus MINOS, sans service ni processus fils |
+| Contexte externe | V3 (hôtes `github.com` et `gitlab.com`) |
 
 ### Dans quel ordre un dépôt analysé est-il ouvert, contrôlé et lu ?
 
@@ -43,7 +56,10 @@ sequenceDiagram
   alt aucun dépôt trouvé
     O-->>C: erreur d'usage : pas dans un dépôt Git
   end
-  O->>J: build() (ouvre le Repository)
+  O->>J: build() (ouvre le Repository, charge sa configuration)
+  opt configuration du dépôt invalide
+    O-->>C: refus, message sans chemin
+  end
   O->>FS: Files.getOwner(gitDir) puis (commonDir)
   alt propriétaire illisible
     O-->>C: refus fail-closed, message sans chemin
@@ -91,10 +107,206 @@ sequenceDiagram
 ```
 
 `JGitRemoteGitClient.cloneFrom` clone avec `setNoCheckout(true)` puis extrait par `checkOutHead`, sur le dépôt
-ouvert par `openExact` (`JGitRemoteGitClient.java:70`, `:84`). `JGitRemoteRepositoryMaterializer.validateCheckout`
-ouvre par la même ouverture après le clone et à chaque réutilisation du cache (`JGitRemoteRepositoryMaterializer.java:304`).
+ouvert par `openExact` (`minos-integration-git/src/main/java/com/minos/integration/git/JGitRemoteGitClient.java#checkOutHead`).
+`validateCheckout` ouvre par la même ouverture après le clone et à chaque réutilisation du cache
+(`minos-integration-git/src/main/java/com/minos/integration/git/JGitRemoteRepositoryMaterializer.java#validateCheckout`).
 Le gate `scripts/quality/check-remote-distributed-consistency.py` refuse toute autre ouverture JGit dans le code
 principal du module. Un dépôt distant à git-lfs est indexé sur ses pointeurs.
+
+### Quelles parties de l'application lisent un dépôt Git ?
+
+Type : flowchart (vue de composants, adaptation UML) · Portée : existant vérifié · Exigences : « Aucun dépôt analysé n'est
+ouvert hors de l'ouverture de confiance », « La matérialisation d'un dépôt distant n'exécute aucun pilote de filtre »
+
+```mermaid
+flowchart LR
+  user["Utilisateur CLI ou API"]
+  subgraph surf["Surfaces et contrats"]
+    cli["GitActivityCommand (minos-cli)"]
+    api["LocalMinosMultiRepositoryApi (minos-api)"]
+    rem["RemoteIndexCommand (minos-cli)"]
+  end
+  subgraph git["Git et indexation distante"]
+    lq["LocalProjectGitQuery (minos-application)"]
+    uc["RemoteIndexingUseCase (minos-application)"]
+    p1["GitIntelligence (port, minos-engine)"]
+    p2["RemoteRepositoryMaterializer (port, minos-engine)"]
+    gis["GitIntelligenceService"]
+    mat["JGitRemoteRepositoryMaterializer"]
+    tro["TrustedRepositoryOpening"]
+  end
+  comp["Composition et frontières : DefaultMinosApplicationComposer"]
+  hosts["github.com, gitlab.com (HTTPS)"]
+  user --> cli --> lq
+  user --> api --> lq
+  user --> rem --> uc
+  lq --> p1
+  uc --> p2
+  gis -. "réalise" .-> p1
+  mat -. "réalise" .-> p2
+  gis --> tro
+  mat --> tro
+  mat -->|"clone de profondeur 1"| hosts
+  comp -. "crée" .-> gis
+  comp -. "crée" .-> mat
+```
+
+Les deux adaptateurs, dans `minos-integration-git`, partagent l'ouverture `TrustedRepositoryOpening` : aucune surface ni
+aucun service d'application n'appelle JGit. `DefaultMinosApplicationComposer`
+(`minos-bootstrap/src/main/java/com/minos/bootstrap/DefaultMinosApplicationComposer.java`) les crée. Aucun outil MCP
+n'expose Git. `remote materialize` est disponible ; `remote index` est refusé avant tout effet de bord.
+
+### Que devient l'adresse du remote avant d'être rendue ?
+
+Type : flowchart (diagramme d'activité, adaptation UML) · Portée : existant vérifié · Exigences : « Le remote rendu ne
+contient ni identifiant ni chemin local »
+
+```mermaid
+flowchart TD
+  a(["remote origin lu dans la configuration"]) --> b{"absent ou vide ?"}
+  b -->|"oui"| n1["originRemote nul, NO_ORIGIN_REMOTE"]
+  b -->|"non"| c{"contient :// ?"}
+  c -->|"oui"| d{"URI lisible, avec hôte, schéma autre que file ?"}
+  d -->|"non"| n2["originRemote nul, ORIGIN_REMOTE_NOT_DISCLOSED"]
+  d -->|"oui"| e["schéma, hôte, port et chemin seulement"]
+  c -->|"non"| f{"forme hôte:chemin (SCP_REMOTE) ?"}
+  f -->|"non"| n2
+  f -->|"oui"| g["hôte:chemin, sans utilisateur"]
+  e --> z(["RepositoryView.originRemote, suffixe .git retiré"])
+  g --> z
+```
+
+La décision est celle de `GitIntelligenceService.disclosedRemote`
+(`minos-integration-git/src/main/java/com/minos/integration/git/GitIntelligenceService.java#disclosedRemote`) : utilisateur,
+mot de passe, requête et fragment ne sont jamais recopiés. L'identité du dépôt (`repositoryId`) est une empreinte SHA-256
+calculée à part, par `sanitizeRemote` ou, sans remote, par le dossier de travail : retenir un remote local ne la change pas.
+
+### Quand la mesure d'un clone distant échoue-t-elle ?
+
+Type : flowchart (diagramme d'activité, adaptation UML) · Portée : existant vérifié · Exigences : « La mesure du budget
+d'un clone distant échoue quand sa racine disparaît »
+
+```mermaid
+flowchart TD
+  a(["checkpoint()"]) --> t{"délai dépassé ?"}
+  t -->|"oui"| x1["Échec : délai"]
+  t -->|"non"| r{"racine mesurée présente ?"}
+  r -->|"absente"| z0(["Mesure vide"])
+  r -->|"indécidable"| x2["Échec : racine illisible, sans chemin"]
+  r -->|"oui"| w["Parcours : compte entrées, fichiers, dossiers, octets"]
+  w --> l{"plafond franchi ?"}
+  l -->|"oui"| x3["Échec : limite nommée"]
+  l -->|"non"| v{"entrée devenue illisible ?"}
+  v -->|"disparue, sous la racine"| w
+  v -->|"racine disparue"| x4["Échec : racine disparue, sans chemin"]
+  v -->|"autre erreur"| x5["Échec : erreur relancée"]
+  v -->|"non, parcours fini"| q{"racine encore présente ?"}
+  q -->|"non"| x4
+  q -->|"oui"| z1(["TreeMetrics"])
+```
+
+`RemoteCloneBudget.checkpoint` distingue une racine absente avant le parcours (mesure vide : le clone n'a pas commencé)
+d'une racine qui disparaît pendant le parcours (échec). Une entrée retirée sous la racine, comme un verrou de JGit, est
+comptée puis ignorée. Le délai est contrôlé avant, pendant et après le parcours
+(`minos-integration-git/src/main/java/com/minos/integration/git/RemoteCloneBudget.java#checkpoint`). Le message de
+« autre erreur » est l'objet de l'écart E6.
+
+### Par quels états passe une entrée du cache distant ?
+
+Type : stateDiagram-v2 (UML, états) · Portée : existant vérifié · Exigences : « La revalidation d'une extraction distante
+passe par l'ouverture de confiance », « La matérialisation d'un dépôt distant n'exécute aucun pilote de filtre »
+
+```mermaid
+stateDiagram-v2
+  state "Temporaire (.entry-uuid.tmp)" as Temporaire
+  state "Publiée" as Publiee
+  state "Épinglée (registered.pin)" as Epinglee
+  state "Inutilisable" as Inutilisable
+  [*] --> Temporaire : materialize sans entrée valide
+  Temporaire --> Publiee : clone, contrôle, publication atomique
+  Temporaire --> [*] : refus ou échec, supprimée
+  Publiee --> Publiee : réutilisée après revalidation
+  Publiee --> Epinglee : pin
+  Epinglee --> Epinglee : réutilisée après revalidation
+  Epinglee --> Publiee : unpin
+  Publiee --> Inutilisable : revalidation en échec
+  Epinglee --> Inutilisable : revalidation en échec
+  Inutilisable --> [*] : supprimée puis clonée de nouveau
+  Publiee --> [*] : évincée, plus ancien accès d'abord
+```
+
+`readValidEntry` rejoue à chaque réutilisation le contrôle des métadonnées, du budget, du propriétaire, du HEAD, de l'état
+propre et de l'origine ; toute exception rend l'entrée inutilisable, jamais valide
+(`minos-integration-git/src/main/java/com/minos/integration/git/JGitRemoteRepositoryMaterializer.java#readValidEntry`).
+L'éviction (`#evict`) épargne l'entrée qui vient d'être publiée, une entrée épinglée et une entrée sous bail ; si les
+limites restent dépassées, la matérialisation échoue. « Inutilisable » n'est pas enregistré : c'est le résultat du contrôle.
+
+### Quels types portent la réponse d'une analyse Git ?
+
+Type : classDiagram (UML, classes) · Portée : existant vérifié · Exigences : « L'écart de fidélité dû au retrait des
+filtres est déclaré », « La remontée vers un dépôt parent légitime reste possible et visible », « L'e-mail d'un auteur
+n'est rendu que sur demande explicite »
+
+```mermaid
+classDiagram
+  direction LR
+  class GitIntelligence {
+    <<interface>>
+    +inspect(projectRoot) RepositoryView
+    +analyze(projectRoot, query) ActivityReport
+  }
+  class GitIntelligenceService
+  class RepositoryView {
+    <<record>>
+    +String repositoryId
+    +String originRemote
+    +String headCommit
+    +boolean clean
+    +List limitations
+  }
+  class ActivityQuery {
+    <<record>>
+    +int maxCommits
+    +int maxFiles
+    +int zoneDepth
+    +boolean includeAuthorEmails
+  }
+  class ActivityReport {
+    <<record>>
+    +int scannedCommitCount
+    +boolean historyTruncated
+    +boolean filesTruncated
+    +List limitations
+  }
+  class CommitActivity {
+    <<record>>
+    +String commitId
+    +String authorEmail
+  }
+  class FileActivity {
+    <<record>>
+    +String path
+    +int commitCount
+  }
+  class ZoneActivity {
+    <<record>>
+    +String zone
+    +int commitTouches
+  }
+  GitIntelligence <|.. GitIntelligenceService
+  GitIntelligence ..> RepositoryView
+  GitIntelligence ..> ActivityReport
+  ActivityReport *-- "1" RepositoryView : repository
+  ActivityReport *-- "1" ActivityQuery : query
+  ActivityReport *-- "0..*" CommitActivity : recentCommits
+  ActivityReport *-- "0..*" FileActivity : files
+  ActivityReport *-- "0..*" ZoneActivity : zones
+```
+
+Les records sont dans `minos-domain` (package `com.minos.domain.git`) et le port dans `minos-engine` ; les champs sont
+abrégés. `RepositoryView.limitations` porte `REPOSITORY_FILTERS_NOT_APPLIED` et `REPOSITORY_ABOVE_PROJECT_ROOT`.
+`CommitActivity.authorEmail` vaut `[masked]` sauf si `includeAuthorEmails` est vrai ; le nombre d'auteurs distincts reste
+calculé.
 
 ## Traçabilité
 
@@ -103,15 +315,15 @@ principal du module. Un dépôt distant à git-lfs est indexé sur ses pointeurs
 | Aucun filtre déclaré par le dépôt analysé ne s'exécute | 4/4 (champ `clean` de la vue non asserté) | V1 | `minos-integration-git/src/test/java/com/minos/integration/git/GitIntelligenceTrustTest.java#aParentRepositoryTrapIsNotExecutedWhenTheProjectIsBelowIt`, `minos-integration-git/src/test/java/com/minos/integration/git/GitIntelligenceTrustTest.java#aTrapFilterReachedThroughAnIncludedFileIsNotExecuted`, `minos-integration-git/src/test/java/com/minos/integration/git/GitIntelligenceTrustTest.java#aRepositoryShippedInsideTheProjectIsNotExecutedByAnalyze`, `minos-integration-git/src/test/java/com/minos/integration/git/GitIntelligenceTrustTest.java#aTrapOfTheMainRepositoryIsNotExecutedFromALinkedWorktree` | partielle |
 | Les filtres de l'utilisateur ne sont pas retirés | 1/1 (non-modification de la configuration non assertée) | V1 | `minos-integration-git/src/test/java/com/minos/integration/git/GitIntelligenceTrustTest.java#aFilterOfTheUserConfigurationIsStillApplied` | couverte |
 | Le propriétaire du dépôt trouvé est contrôlé avant toute lecture de son contenu | 2/3 (refus depuis un sous-dossier non testé) | V1 | `minos-integration-git/src/test/java/com/minos/integration/git/GitIntelligenceTrustTest.java#aRepositoryOfAnotherOwnerIsRefusedBeforeAnyStatus`, `minos-integration-git/src/test/java/com/minos/integration/git/GitIntelligenceTrustTest.java#anUnreadableOwnerFailsClosedWithADistinctMessage`, `minos-integration-git/src/test/java/com/minos/integration/git/GitIntelligenceTrustTest.java#aRepositoryOfTheExpectedOwnerIsAnalysedAsBefore` | partielle |
-| La remontée vers un dépôt parent légitime reste possible et visible | 2/2 | V1 | `minos-integration-git/src/test/java/com/minos/integration/git/GitIntelligenceTrustTest.java#aProjectBelowTheRepositoryRootIsReportedAsSuch` | couverte |
-| L'écart de fidélité dû au retrait des filtres est déclaré | 2/2 | V1 | `minos-integration-git/src/test/java/com/minos/integration/git/GitIntelligenceTrustTest.java#aTrapFilterInTheRepositoryConfigurationIsNotExecuted`, `minos-integration-git/src/test/java/com/minos/integration/git/GitIntelligenceTrustTest.java#aRepositoryOfTheExpectedOwnerIsAnalysedAsBefore` | couverte |
+| La remontée vers un dépôt parent légitime reste possible et visible | 2/2 | V1, V7 | `minos-integration-git/src/test/java/com/minos/integration/git/GitIntelligenceTrustTest.java#aProjectBelowTheRepositoryRootIsReportedAsSuch` | couverte |
+| L'écart de fidélité dû au retrait des filtres est déclaré | 2/2 | V1, V7 | `minos-integration-git/src/test/java/com/minos/integration/git/GitIntelligenceTrustTest.java#aTrapFilterInTheRepositoryConfigurationIsNotExecuted`, `minos-integration-git/src/test/java/com/minos/integration/git/GitIntelligenceTrustTest.java#aRepositoryOfTheExpectedOwnerIsAnalysedAsBefore` | couverte |
 | L'environnement Git du processus ne redirige toujours pas l'analyse | 1/1 (`GIT_DIR` seulement) | V1 | `minos-integration-git/src/test/java/com/minos/integration/git/GitIntelligenceServiceTest.java#theGitEnvironmentCannotRedirectTheAnalysedRepository` | couverte |
-| L'e-mail d'un auteur n'est rendu que sur demande explicite | 5/5 | V1 | `minos-app/src/test/resources/characterization/cli-git.golden`, `minos-integration-git/src/test/java/com/minos/integration/git/GitIntelligenceServiceTest.java#authorEmailsAreMaskedUnlessRequestedAndStillCountDistinctAuthors`, `minos-api/src/test/java/com/minos/api/LocalMinosMultiRepositoryApiIntegrationTest.java`, `minos-app/src/test/java/com/minos/app/mcp/McpAuthorEmailGuardTest.java#noToolOfTheCatalogueRendersTheAuthorEmailOfAProject` | couverte |
-| Le remote rendu ne contient ni identifiant ni chemin local | 5/5 sur `inspect` (sorties `git-activity` CLI et API non testées) | — | `minos-integration-git/src/test/java/com/minos/integration/git/GitRemoteDisclosureTest.java#aNetworkRemoteIsDisclosedWithoutCredentials`, `minos-integration-git/src/test/java/com/minos/integration/git/GitRemoteDisclosureTest.java#aLocalOrUnparsableRemoteIsWithheldAndDeclared`, `minos-integration-git/src/test/java/com/minos/integration/git/GitRemoteDisclosureTest.java#theIdentityOfARepositoryWithALocalRemoteDoesNotChange` | partielle |
-| La matérialisation d'un dépôt distant n'exécute aucun pilote de filtre | tous | V2 | `minos-integration-git/src/test/java/com/minos/integration/git/RemoteMaterializationFilterTest.java#aUserSmudgeFilterIsNotRunWhenARemoteRepositoryIsCloned`, `minos-integration-git/src/test/java/com/minos/integration/git/RemoteMaterializationFilterTest.java#aDriverThatAsksForABuiltInFilterIsNotRunEither`, `minos-integration-git/src/test/java/com/minos/integration/git/JGitRemoteRepositoryMaterializerTest.java#clonesOnceReusesAValidatedCacheAndNeverPersistsCredentialMaterial` (dépôt sans filtre) | couverte |
-| La revalidation d'une extraction distante passe par l'ouverture de confiance | 2/3 (HEAD différent du commit attendu : aucun test ne fabrique une extraction dont le HEAD diverge ; seul un commit inexistant est refusé) | V2 | `minos-integration-git/src/test/java/com/minos/integration/git/RemoteMaterializationFilterTest.java#aCachedEntryIsRevalidatedWithoutRunningAUserFilter`, `minos-integration-git/src/test/java/com/minos/integration/git/RemoteMaterializationFilterTest.java#anEntryOfAnotherAccountIsRefusedAtRevalidation`, `minos-integration-git/src/test/java/com/minos/integration/git/JGitRemoteRepositoryMaterializerTest.java#evictsLeastRecentEntryAndRejectsUnexpectedCommitOrMissingSecret` | partielle |
-| Aucun dépôt analysé n'est ouvert hors de l'ouverture de confiance | tous | V1 | `scripts/quality/check-remote-distributed-consistency.py:106` (fait `forbid` muté par `--self-test`, qui rejoue d'abord le gate sur le dépôt réel où le type d'ouverture est exempté), `.github/workflows/pr-ci.yml:316` | couverte |
-| La mesure du budget d'un clone distant échoue quand sa racine disparaît | tous | — | `minos-integration-git/src/test/java/com/minos/integration/git/RemoteCloneBudgetTest.java#aMeasuredRootThatIsMissingWhenItIsWalkedFailsTheMeasure`, `minos-integration-git/src/test/java/com/minos/integration/git/RemoteCloneBudgetTest.java#aMeasuredRootThatVanishesBeforeItsListingEndsFailsTheMeasure`, `minos-integration-git/src/test/java/com/minos/integration/git/RemoteCloneBudgetTest.java#aDirectoryThatVanishesDuringARealWalkIsCountedAsAnEntryOnly`, `minos-integration-git/src/test/java/com/minos/integration/git/RemoteCloneBudgetTest.java#aFileThatCannotBeReadFailsTheWalk`, `minos-integration-git/src/test/java/com/minos/integration/git/RemoteCloneBudgetTest.java#aStableTreeIsMeasured`, `minos-integration-git/src/test/java/com/minos/integration/git/RemoteCloneBudgetTest.java#aMeasuredRootRemovedWhileItIsListedFailsTheMeasure`, `minos-integration-git/src/test/java/com/minos/integration/git/RemoteCloneBudgetTest.java#aMeasuredRootWhoseExistenceCannotBeDecidedFailsTheMeasure`, `minos-integration-git/src/test/java/com/minos/integration/git/RemoteCloneBudgetTest.java#aMeasuredRootThatDoesNotExistYetHasAnEmptyMeasure` | couverte |
+| L'e-mail d'un auteur n'est rendu que sur demande explicite | 5/5 | V1, V7 | `minos-app/src/test/resources/characterization/cli-git.golden`, `minos-integration-git/src/test/java/com/minos/integration/git/GitIntelligenceServiceTest.java#authorEmailsAreMaskedUnlessRequestedAndStillCountDistinctAuthors`, `minos-api/src/test/java/com/minos/api/LocalMinosMultiRepositoryApiIntegrationTest.java`, `minos-app/src/test/java/com/minos/app/mcp/McpAuthorEmailGuardTest.java#noToolOfTheCatalogueRendersTheAuthorEmailOfAProject` | couverte |
+| Le remote rendu ne contient ni identifiant ni chemin local | 5/5 sur `inspect` (sorties `git-activity` CLI et API non testées) | V4 | `minos-integration-git/src/test/java/com/minos/integration/git/GitRemoteDisclosureTest.java#aNetworkRemoteIsDisclosedWithoutCredentials`, `minos-integration-git/src/test/java/com/minos/integration/git/GitRemoteDisclosureTest.java#aLocalOrUnparsableRemoteIsWithheldAndDeclared`, `minos-integration-git/src/test/java/com/minos/integration/git/GitRemoteDisclosureTest.java#theIdentityOfARepositoryWithALocalRemoteDoesNotChange` | partielle |
+| La matérialisation d'un dépôt distant n'exécute aucun pilote de filtre | tous | V2, V3, V6 | `minos-integration-git/src/test/java/com/minos/integration/git/RemoteMaterializationFilterTest.java#aUserSmudgeFilterIsNotRunWhenARemoteRepositoryIsCloned`, `minos-integration-git/src/test/java/com/minos/integration/git/RemoteMaterializationFilterTest.java#aDriverThatAsksForABuiltInFilterIsNotRunEither`, `minos-integration-git/src/test/java/com/minos/integration/git/JGitRemoteRepositoryMaterializerTest.java#clonesOnceReusesAValidatedCacheAndNeverPersistsCredentialMaterial` (dépôt sans filtre) | couverte |
+| La revalidation d'une extraction distante passe par l'ouverture de confiance | 2/3 (HEAD différent du commit attendu : aucun test ne fabrique une extraction dont le HEAD diverge ; seul un commit inexistant est refusé) | V2, V6 | `minos-integration-git/src/test/java/com/minos/integration/git/RemoteMaterializationFilterTest.java#aCachedEntryIsRevalidatedWithoutRunningAUserFilter`, `minos-integration-git/src/test/java/com/minos/integration/git/RemoteMaterializationFilterTest.java#anEntryOfAnotherAccountIsRefusedAtRevalidation`, `minos-integration-git/src/test/java/com/minos/integration/git/JGitRemoteRepositoryMaterializerTest.java#evictsLeastRecentEntryAndRejectsUnexpectedCommitOrMissingSecret` | partielle |
+| Aucun dépôt analysé n'est ouvert hors de l'ouverture de confiance | tous | V1, V3 | `scripts/quality/check-remote-distributed-consistency.py:106` (fait `forbid` muté par `--self-test`, qui rejoue d'abord le gate sur le dépôt réel où le type d'ouverture est exempté), `.github/workflows/pr-ci.yml:366` | couverte |
+| La mesure du budget d'un clone distant échoue quand sa racine disparaît | tous | V5 | `minos-integration-git/src/test/java/com/minos/integration/git/RemoteCloneBudgetTest.java#aMeasuredRootThatIsMissingWhenItIsWalkedFailsTheMeasure`, `minos-integration-git/src/test/java/com/minos/integration/git/RemoteCloneBudgetTest.java#aMeasuredRootThatVanishesBeforeItsListingEndsFailsTheMeasure`, `minos-integration-git/src/test/java/com/minos/integration/git/RemoteCloneBudgetTest.java#aDirectoryThatVanishesDuringARealWalkIsCountedAsAnEntryOnly`, `minos-integration-git/src/test/java/com/minos/integration/git/RemoteCloneBudgetTest.java#aFileThatCannotBeReadFailsTheWalk`, `minos-integration-git/src/test/java/com/minos/integration/git/RemoteCloneBudgetTest.java#aStableTreeIsMeasured`, `minos-integration-git/src/test/java/com/minos/integration/git/RemoteCloneBudgetTest.java#aMeasuredRootRemovedWhileItIsListedFailsTheMeasure`, `minos-integration-git/src/test/java/com/minos/integration/git/RemoteCloneBudgetTest.java#aMeasuredRootWhoseExistenceCannotBeDecidedFailsTheMeasure`, `minos-integration-git/src/test/java/com/minos/integration/git/RemoteCloneBudgetTest.java#aMeasuredRootThatDoesNotExistYetHasAnEmptyMeasure` | couverte |
 
 Le gate `scripts/quality/check-remote-distributed-consistency.py` garde l'ouverture unique du clone distant ; les
 autres preuves sont des tests Java, exécutés par les jobs `Verify` de `pr-ci.yml`.
@@ -120,11 +332,11 @@ autres preuves sont des tests Java, exécutés par les jobs `Verify` de `pr-ci.y
 
 | Id | Écart | Preuve | Suite proposée |
 |---|---|---|---|
-| E1 | Le titre de l'exigence dit « avant toute lecture de son contenu » ; `builder.build()` ouvre le `Repository` avant `requireExpectedOwner`. Aucun index ni statut n'est lu avant le contrôle, et rien n'est exécuté | `minos-integration-git/src/main/java/com/minos/integration/git/TrustedRepositoryOpening.java:101` | [Question] Vérifier si l'ouverture JGit lit déjà `.git/config` (comportement de la bibliothèque, non relu ici). Si oui : contrôler le propriétaire sur le répertoire trouvé avant `build()`, ou préciser l'exigence (« avant tout statut et toute lecture d'objet ») par un changement |
+| E1 | Le titre de l'exigence dit « avant toute lecture de son contenu » ; `builder.build()` ouvre le `Repository` avant `requireExpectedOwner`. Aucun index ni statut n'est lu avant le contrôle, et rien n'est exécuté | `minos-integration-git/src/main/java/com/minos/integration/git/TrustedRepositoryOpening.java:101` | [Décision] Spec précisée par le changement `completer-les-vues-des-capacites`, en vigueur à son archivage |
 | E2 | Le contrôle du propriétaire porte aussi sur le répertoire commun d'un worktree lié ; aucun test ne prouve le refus d'un worktree lié dont le répertoire commun appartient à un autre compte | `minos-integration-git/src/main/java/com/minos/integration/git/TrustedRepositoryOpening.java:110` | [Proposition] Test de refus, puis scénario par un changement |
 | E3 | Le scénario « Propriétaire illisible » décrit une `IOException` du système de fichiers ; le test l'injecte par le fournisseur de propriétaire attendu | `minos-integration-git/src/test/java/com/minos/integration/git/GitIntelligenceTrustTest.java:202` | [Proposition] Test complémentaire sur `Files.getOwner` en échec |
-| E4 | Une configuration de dépôt invalide est refusée (`IOException`), cas fail-closed non spécifié | `minos-integration-git/src/main/java/com/minos/integration/git/TrustedRepositoryOpening.java:213` | [Proposition] Scénario de refus à ajouter par un changement |
-| E5 | Un pilote déclaré par le dépôt est neutralisé même si l'utilisateur définit un pilote du même nom | `minos-integration-git/src/main/java/com/minos/integration/git/TrustedRepositoryOpening.java:200` | [Question] Comportement voulu ? Non spécifié et non testé |
+| E4 | Une configuration de dépôt invalide est refusée (`IOException`), cas fail-closed non spécifié | `minos-integration-git/src/main/java/com/minos/integration/git/TrustedRepositoryOpening.java#adopt` | [Proposition] Scénario de refus à ajouter par un changement |
+| E5 | Un pilote déclaré par le dépôt est neutralisé même si l'utilisateur définit un pilote du même nom | `minos-integration-git/src/main/java/com/minos/integration/git/TrustedRepositoryOpening.java#declaredByTheRepository` | [Question] Comportement voulu ? Non spécifié et non testé |
 | E6 | L'exigence sur la mesure du budget exclut un chemin absolu du message d'échec ; une erreur d'accès rencontrée par le parcours est relancée telle quelle, avec le chemin du système. Les sorties publiques passent par `PublicErrorMessages.sanitize` | `minos-integration-git/src/main/java/com/minos/integration/git/RemoteCloneBudget.java` (`tolerateVanishedEntry`) | [Question] Donner un message fixe à ces erreurs, ou limiter l'exigence aux refus portant sur la racine |
 
 ## Questions ouvertes

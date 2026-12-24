@@ -10,7 +10,7 @@
 
 - [ ] 1.1 <!-- Rouge : écrire le test ou le gate qui échoue sur <comportement> (capacité › titre) ; vérifier qu'il échoue pour la bonne raison -->
 - [ ] 1.2 <!-- Correction : <changement> ; vérifier que le test 1.1 passe ; rejouer <check-*.py / scope JaCoCo> -->
-- [ ] 1.3 <!-- Documentation : mettre à jour <diagramme du dossier de capacité / page docs/ / vue arc42> ; vérifier les liens -->
+- [ ] 1.3 <!-- Documentation : reporter <ligne de « Vues du changement »> à sa destination durable <dossier de capacité / vue arc42>, mettre à jour <page docs/> ; vérifier les liens -->
 
 ## 2. <!-- lot suivant -->
 
