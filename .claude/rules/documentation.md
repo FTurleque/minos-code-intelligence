@@ -150,8 +150,7 @@ tests le citent.
    `"docs" / "x"` (skill `minos-literal-gates`).
 3. Recalculer les liens relatifs des pages déplacées **et** de celles qui pointent vers elles, relevés figés
    compris.
-4. Rejouer `python .claude/scripts/run_gates.py --fast`, `check-current-docs.py` et
-   `product-facts.py --check`.
+4. Rejouer `python .claude/scripts/run_gates.py` (série complète : des auto-tests lisent les vrais documents).
 5. Compléter la table de correspondance de `docs/project/README.md`.
 
 ## Relevés figés — liens oui, prose non
