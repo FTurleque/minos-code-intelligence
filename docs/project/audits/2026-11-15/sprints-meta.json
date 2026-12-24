@@ -484,10 +484,10 @@
       5
     ],
     "statuts": {
-      "Ouvert": 4,
+      "Fermé": 4,
       "Fermé avec réserve": 1
     },
-    "fermes": 1
+    "fermes": 5
   },
   {
     "numero": 20,
@@ -511,7 +511,32 @@
       8
     ],
     "statuts": {
-      "Ouvert": 6
+      "Fermé": 3,
+      "Fermé avec réserve": 3
+    },
+    "fermes": 6
+  },
+  {
+    "numero": 21,
+    "titre": "Reprises de la seconde vérification du 23/12",
+    "pourquoi": "Quatre défauts Faibles relevés dans les PR #922 à #930 : la règle d'écriture du cache Maven de la CI qu'aucun gate ne tient, les tableaux de sprint SPR-19 et SPR-20 restés à l'état local, des preuves fichier:ligne de dossiers de capacités décalées, et une frontière du contrôle des liens courants que l'auto-test ne fixe pas. Indépendants entre eux.",
+    "sortie": "Un gate refuse un workflow qui écrit le cache Maven hors de Verify sur main, ou l'exception est écrite ; les tableaux de sprint disent l'état fusionné ou ne sont plus versionnés ; les preuves des dossiers de capacités pointent la bonne ligne ou sont contrôlées ; l'auto-test rougit si un dossier courant sort du périmètre des liens.",
+    "constats": [
+      "AUD-DEP-22",
+      "AUD-QUA-31",
+      "AUD-QUA-32",
+      "AUD-TST-25"
+    ],
+    "ordre_interne": [],
+    "composition": {
+      "Faible": 4
+    },
+    "charge_jours": [
+      1.0,
+      4
+    ],
+    "statuts": {
+      "Ouvert": 4
     },
     "fermes": 0
   }

@@ -15,16 +15,25 @@ the traceability table and the gaps of the capability `openspec/specs/<capabilit
 5. The `## Tracabilite` table (accented in the file) has one row per requirement of the spec, first
    cell = exact requirement title; no row names an unknown requirement and no requirement is missing.
 6. The status cell of a row is one of STATUSES. A row marked `couverte` or `partielle` cites at least
-   one proof in backticks that resolves to a file of the repository (`path`, `path:line` or
-   `path#member`); every cited path that looks like a repository path must exist.
+   one proof in backticks that resolves to a file of the repository (`path` or `path#member`); every
+   cited path that looks like a repository path must exist.
 7. Every relative Markdown link of a dossier resolves to an existing file.
 8. The dossier directory exists with its README.md index (a missing target fails, it never passes by
    default, docs/developer/milestone-artifacts.md), and a cited proof path holds no `..` segment.
-9. A proof cited as `path#member` names exactly one definition of that file, under its exact name: a
-   partial name, a call, a comment or a literal is not a definition. A name defined by several classes is
+9. A citation `path#member`, anywhere in the dossier, names exactly one definition of that file, under its
+   exact name: a partial name, a call, a comment or a literal is not a definition. A name defined by several classes is
    cited as `path#Class.member` (`Outer.Inner.member` when needed), and an inherited member by the class that
    defines it. Overloads of one class are one definition, and a constructor is that of its class. A JavaScript
    test is cited by its whole title.
+10. No code span of the dossier cites a line of a file (`path:12`, `path:12-14`, `path:L12`, `Name.java:12`): an
+   insertion in the file would shift it unseen. A file is a path of REPO_PATH, a name whose extension starts with a
+   letter, `Dockerfile` or `mvnw`.
+
+Rules 9 and 10 read the code spans of the dossier outside its fenced code blocks, diagrams included. A code span may
+wrap inside a paragraph, a list item or a quote, never from one to the next. Rules 9 and 10 do not read a citation
+written `path: 12` or `path(12)`, what follows a code block that is never closed, a line cited without backticks, in
+words (`line 12`) or without its file (`:12`), nor a member cited without its path (`#member`). An address
+`host.name:5432` without a scheme reads as a file and its line: rule 10 refuses it.
 
 Rule 9 reads Python with `ast`, and Java, Kotlin and JavaScript with a lexical reader, not a compiler: what a
 method body or an initializer declares is not read, nor are the accessors a Java record derives from its
@@ -69,6 +78,15 @@ CODE = re.compile(r"`([^`]+)`")
 # A repository path: a known top-level entry followed by a slash, or a file of the repository root.
 REPO_PATH = re.compile(r"^(?:(?:minos-[\w-]+|scripts|docs|openspec|packaging|docker|fixtures|benchmarks|quality|\.github|\.claude)/"
                        r"|[\w.-]+\.(?:xml|kts|json|ya?ml|md|toml|properties)$)")
+
+
+# A name, a colon and a line or a range of lines (`12`, `L12`); a version (`1.2`) or a tag (`12-alpine`) is not a line.
+LINE_CITATION = re.compile(r"([\w./\\$@+-]+):L?\d+(?:-L?\d+)?(?![\w]|[.-]\w)")
+FILE_NAME = re.compile(r"\.[A-Za-z][\w-]*$|(?:^|[/\\])(?:Dockerfile|mvnw)$")
+FENCE = re.compile(r"\s*(`{3,}|~{3,})(.*)")
+QUOTE = re.compile(r"(?:\s{0,3}>)*")
+LIST_ITEM = re.compile(r"\s*(?:[-*+]|\d{1,9}[.)])\s+")
+HEADING = re.compile(r"\s{0,3}#{1,6}(?:\s|$)")
 
 
 @dataclass
@@ -128,6 +146,67 @@ def proof_paths(cell: str) -> list[str]:
         if REPO_PATH.match(candidate):
             paths.append(candidate)
     return paths
+
+
+def opened_fence(content: str) -> str:
+    """The marker of the code block a line opens, in a list item too, or an empty string."""
+    marker = FENCE.fullmatch(LIST_ITEM.sub("", content, count=1))
+    return marker[1] if marker and not (marker[1][0] == "`" and "`" in marker[2]) else ""
+
+
+def closes_fence(content: str, fence: str) -> bool:
+    marker = FENCE.fullmatch(content)
+    return bool(marker and marker[1].startswith(fence) and not marker[2].strip())
+
+
+def prose_lines(text: str) -> list[tuple[int, int, str]]:
+    """The lines outside fenced code blocks, as (line number, depth of quote, text without its quote markers). A line that
+    opens or closes a code block is kept as an empty one; a code block opened in a quote ends with the quote."""
+    lines: list[tuple[int, int, str]] = []
+    fence, fence_depth = "", 0
+    for number, line in enumerate(text.splitlines(), start=1):
+        prefix = QUOTE.match(line).group()
+        depth, content = prefix.count(">"), line[len(prefix):]
+        if fence and depth >= fence_depth:
+            if closes_fence(content if fence_depth else line, fence):
+                fence = ""
+            continue
+        fence, fence_depth = opened_fence(content), depth
+        lines.append((number, depth, "" if fence else content))
+    return lines
+
+
+def prose_blocks(text: str) -> list[tuple[int, str]]:
+    """The paragraphs, headings, list items, quotes and table rows outside fenced code blocks, as (number of the first
+    line, text)."""
+    blocks: list[tuple[int, str]] = []
+    previous = (-1, 0)  # number and depth of quote of the line that this one may continue
+    for number, depth, content in prose_lines(text):
+        alone = HEADING.match(content) or content.lstrip().startswith("|")
+        if not content.strip():
+            continue
+        if previous == (number - 1, depth) and not alone and not LIST_ITEM.match(content):
+            blocks[-1] = (blocks[-1][0], f"{blocks[-1][1]}\n{content}")
+        else:
+            blocks.append((number, content))
+        previous = (-1, 0) if alone else (number, depth)
+    return blocks
+
+
+def block_spans(first: int, block: str) -> list[tuple[int, str]]:
+    return [(first + block.count("\n", 0, match.start()), match.group(1)) for match in CODE.finditer(block)]
+
+
+def code_spans(text: str) -> list[tuple[int, str]]:
+    """The code spans outside fenced code blocks, as (line number, content); a span may wrap inside a block. A block with a
+    lone backtick is also read line by line: its spans cannot be paired for sure."""
+    spans: list[tuple[int, str]] = []
+    for first, block in prose_blocks(text):
+        spans += block_spans(first, block)
+        if block.count("`") % 2:
+            for offset, line in enumerate(block.split("\n")):
+                spans += block_spans(first + offset, line)
+    return list(dict.fromkeys(spans))
 
 
 def proof_members(cell: str) -> list[tuple[str, str]]:
@@ -391,17 +470,31 @@ def member_problem(suffix: str, text: str, member: str) -> str | None:
     return f"defined {len(matches)} times ({owners}), to be cited as `Class.member`, in"
 
 
-def check_members(root: Path, title: str, cells: list[str], label: str) -> list[str]:
+def check_members(root: Path, text: str, label: str) -> list[str]:
     """A cited member must be one definition of its existing file: a renamed or invented test is not a proof."""
     failures = []
-    for path, member in (pair for cell in cells for pair in proof_members(cell)):
-        file = root / path
-        if ".." in Path(path).parts or not file.is_file():
-            continue
-        problem = member_problem(file.suffix, read(file), member)
-        if problem:
-            failures.append(f"{label}: requirement `{title}` cites `{member}`, {problem} `{path}`")
+    for number, span in code_spans(text):
+        for path, member in proof_members(f"`{span}`"):
+            file = root / path
+            if ".." in Path(path).parts or not file.is_file():
+                failures.append(f"{label}: line {number} cites `{member}` of `{path}`, not a file of the repository")
+                continue
+            problem = member_problem(file.suffix, read(file), member)
+            if problem:
+                failures.append(f"{label}: line {number} cites `{member}`, {problem} `{path}`")
     return failures
+
+
+def is_file_name(name: str) -> bool:
+    """Whether the name before a colon is a file, not a host (`//host:80`), an image or an artifact."""
+    return not name.startswith("//") and bool(FILE_NAME.search(name) or REPO_PATH.match(name))
+
+
+def check_line_citations(text: str, label: str) -> list[str]:
+    """A line number goes stale at the first insertion above it, and no gate can tell: a member does not."""
+    return [f"{label}: line {number} cites `{match.group()}`, a line of a file: cite `path#member` instead"
+            for number, span in code_spans(text) for match in LINE_CITATION.finditer(span)
+            if is_file_name(match.group(1))]
 
 
 def check_links(owner: Path, text: str, label: str) -> list[str]:
@@ -482,7 +575,7 @@ def check_row(root: Path, row: list[str], label: str) -> list[str]:
     if status not in STATUSES:
         failures.append(f"{label}: requirement `{title}` has status `{status}`, expected one of {', '.join(STATUSES)}")
     paths = [path for cell in row[1:-1] for path in proof_paths(cell)]
-    return failures + check_proofs(root, title, status, paths, label) + check_members(root, title, row[1:-1], label)
+    return failures + check_proofs(root, title, status, paths, label)
 
 
 def check_traceability(root: Path, spec: Spec, text: str, label: str) -> list[str]:
@@ -550,6 +643,8 @@ def check(root: Path) -> tuple[list[str], int, int]:
         failures += check_mermaid_views(text, label)
         failures += check_traceability(root, spec, text, label)
         failures += check_links(dossier, text, label)
+        failures += check_members(root, text, label)
+        failures += check_line_citations(text, label)
     return failures, len(dossiers), len(specs)
 
 

@@ -221,6 +221,15 @@ class CheckArchivedChangeLinksTest(unittest.TestCase):
         self.assertEqual([], self.run_current("[x](../../src/A.java#L12) [y](../../src/#z)\n", files=files))
         self.assert_current_refused("[x](../../src/B.java#L12)\n", "`../../src/B.java#L12`", files=files)
 
+    def test_every_current_zone_is_read_beside_a_dated_audit_that_is_not(self):
+        broken = "[x](absent.md)\n"
+        for name in ("docs/architecture/adr/ARCH-0001-x.md", "docs/user/guide.md", "docs/project/roadmap/M1_EXECUTION.md",
+                     "docs/project/governance/STATUS.md", "docs/project/sprints/SPR-01/SUIVI.md",
+                     ".claude/agents/reviewer.md"):
+            with self.subTest(name=name):
+                self.assert_current_refused(broken, f"{name}:1:", "`absent.md`", name=name)
+        self.assertEqual([], self.run_current(broken, name="docs/project/audits/2026-01-01/SUIVI.md"))
+
     def test_history_audits_and_nested_checkouts_are_not_read(self):
         broken = "[x](absent.md) [y](#absent)\n"
         for name in ("docs/project/audits/archive/2026-01-01/RAPPORT.md", "docs/project/history/adr/0001-x.md",

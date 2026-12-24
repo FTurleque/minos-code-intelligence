@@ -1,7 +1,8 @@
 # Capacité `audit-qualite-code` — dossier durable
 
 Spec de référence : [openspec/specs/audit-qualite-code/spec.md](../../../../openspec/specs/audit-qualite-code/spec.md)
-· Relevé au commit `64d131e4` (2026-11-04) ; vues complétées et relues au commit `1a8223318` (2026-12-23).
+· Relevé au commit `64d131e4` (2026-11-04) ; vues complétées et relues au commit `1a8223318` (2026-12-23) ;
+citations de ligne relues et converties en membres au commit `f46b6014f` (2026-12-24).
 
 ## Objet et périmètre
 
@@ -181,7 +182,7 @@ autres). Les deux cartes à ordre d'accès admises ailleurs sont déclarées par
 
 | Exigence | Scénarios couverts | Vue | Preuves | Statut |
 |---|---|---|---|---|
-| Le build habituel n'exécute ni SpotBugs ni PIT | aucun test ; configuration conforme | V2 | aucune ; configuration dans `pom.xml:368` (plugins liés aux seuls profils d'audit) | manquante |
+| Le build habituel n'exécute ni SpotBugs ni PIT | aucun test ; configuration conforme | V2 | aucune ; configuration dans `pom.xml#audit-spotbugs` et `pom.xml#audit-mutation` (plugins liés aux seuls profils d'audit) | manquante |
 | SpotBugs produit des rapports exploitables et un contrôle bloquant explicite | rapports par le workflow manuel ; `spotbugs:check` jamais lancé | V1 | `.github/workflows/code-audit.yml` (job `spotbugs`) | partielle |
 | Aucune alerte n'est masquée pour obtenir un résultat vert | vrai aujourd'hui, non gardé | — | aucune ; filtre vide dans `quality/spotbugs-exclude.xml` | manquante |
 | PIT ne mute qu'un périmètre déclaré et ajustable sans modifier de POM | par le workflow manuel seulement | V1 | `.github/workflows/code-audit.yml` (job `mutation`, `-DtargetClasses`) | partielle |
@@ -217,12 +218,12 @@ Les gardes statiques portent leur auto-test en option (`--self-test`), exécuté
 
 | Id | Écart | Preuve | Suite proposée |
 |---|---|---|---|
-| E1 | Le scénario « Périmètre initial » attend trois classes `Hosted*` de `minos-engine` ; le POM mute toutes les classes `com.minos.*` du module, comme le dit la documentation | `pom.xml:396`, `docs/developer/quality/code-audit.md:40` | Clos : spec corrigée par le changement `completer-les-vues-des-capacites` |
-| E2 | La spec définit le contrôle bloquant SpotBugs comme `spotbugs:check` avec `failThreshold` ; le workflow bloque par comparaison à une base figée, qu'aucune exigence ne décrit | `.github/workflows/code-audit.yml:81-91`, `scripts/quality/audit-report-summary.py#compare_with_baseline` | Clos : spec précisée par le changement `completer-les-vues-des-capacites` |
-| E3 | Le commentaire du POM nomme `target/spotbugs.html`, la spec et le workflow `target/reports/spotbugs.html` | `pom.xml:364` | [Proposition] Corriger le commentaire |
-| E4 | La documentation dit que `code-audit.yml` n'a pas été exécuté hors du poste, alors que des runs GitHub l'ont exécuté ; elle donne aussi une commande `compile` là où le workflow exige `test-compile` | `docs/developer/quality/code-audit.md:195`, `docs/developer/quality/code-audit.md:245`, `docs/developer/quality/code-audit.md:69` | [Proposition] Mettre la documentation à jour |
+| E1 | Le scénario « Périmètre initial » attend trois classes `Hosted*` de `minos-engine` ; le POM mute toutes les classes `com.minos.*` du module, comme le dit la documentation | `pom.xml#targetClasses`, `docs/developer/quality/code-audit.md#La restriction initiale à trois classes` | Clos : spec corrigée par le changement `completer-les-vues-des-capacites` |
+| E2 | La spec définit le contrôle bloquant SpotBugs comme `spotbugs:check` avec `failThreshold` ; le workflow bloque par comparaison à une base figée, qu'aucune exigence ne décrit | `.github/workflows/code-audit.yml#spotbugs_blocking`, `scripts/quality/audit-report-summary.py#compare_with_baseline` | Clos : spec précisée par le changement `completer-les-vues-des-capacites` |
+| E3 | Le commentaire du POM nomme `target/spotbugs.html`, la spec et le workflow `target/reports/spotbugs.html` | `pom.xml#target/spotbugs.html` | [Proposition] Corriger le commentaire |
+| E4 | La documentation dit que `code-audit.yml` n'a pas été exécuté hors du poste, alors que des runs GitHub l'ont exécuté ; elle donne aussi une commande `compile` là où le workflow exige `test-compile` | `docs/developer/quality/code-audit.md#Ce workflow n'a pas été exécuté sur GitHub`, `docs/developer/quality/code-audit.md#n'ont pas été exécutés hors de ce poste`, `docs/developer/quality/code-audit.md#compile spotbugs:check` | [Proposition] Mettre la documentation à jour |
 | E5 | L'exigence attend la formule « modules sur 14 » une seule fois ; elle n'apparaît pas, le tableau unique utilisant une autre formulation | `docs/developer/quality/code-audit-couverture.md` | [Proposition] Ancrer le contrôle sur la structure du tableau, pas sur une phrase ([règle des gates](../../../developer/milestone-artifacts.md)) |
-| E7 | Le job du plugin n'a pas de Dependency-Check, alors que la clé NVD est désormais validée en CI | `.github/workflows/code-audit.yml:273` | [Question] À ajouter ? |
+| E7 | Le job du plugin n'a pas de Dependency-Check, alors que la clé NVD est désormais validée en CI | `.github/workflows/code-audit.yml#Plugin IntelliJ (tests, SpotBugs, PIT)` | [Question] À ajouter ? |
 
 ## Questions ouvertes
 

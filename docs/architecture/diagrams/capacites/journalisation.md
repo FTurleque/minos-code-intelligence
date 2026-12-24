@@ -1,7 +1,8 @@
 # Capacité `journalisation` — dossier durable
 
 Spec de référence : [openspec/specs/journalisation/spec.md](../../../../openspec/specs/journalisation/spec.md)
-· Relevé au commit `3b516b1e` (2026-11-03) ; vues complétées et relues au commit `1a8223318` (2026-12-23).
+· Relevé au commit `3b516b1e` (2026-11-03) ; vues complétées et relues au commit `1a8223318` (2026-12-23) ;
+citations de ligne relues et converties en membres au commit `f46b6014f` (2026-12-24).
 
 ## Objet et périmètre
 
@@ -48,7 +49,7 @@ sequenceDiagram
   Note over OUT: rien d'autre que le protocole n'y est écrit
 ```
 
-Le livrable embarque un seul fournisseur SLF4J, `slf4j-jdk14` (`minos-app/pom.xml:35`), qui renvoie vers
+Le livrable embarque un seul fournisseur SLF4J, `slf4j-jdk14` (`minos-app/pom.xml#slf4j-jdk14`), qui renvoie vers
 `java.util.logging`, donc vers stderr. La branche « aucun fournisseur » est celle que le test d'intégration
 interdit : elle rendrait les erreurs des bibliothèques muettes.
 
@@ -71,7 +72,7 @@ flowchart TD
 ```
 
 Le texte est composé par `RecoveryLogMessages`
-(`minos-runtime-local/src/main/java/com/minos/runtime/local/workspace/RecoveryLogMessages.java:21-43`) : chemin
+(`minos-runtime-local/src/main/java/com/minos/runtime/local/workspace/RecoveryLogMessages.java#of`) : chemin
 relatif à la racine gérée, nom simple de la classe de l'exception, jamais le message de l'exception. Le gate
 `scripts/architecture/check-private-io.py` refuse statiquement un chemin concaténé dans un appel de journal et
 toute cause transmise hors de la liste `scripts/architecture/private-io-allowlist.json`.
@@ -201,7 +202,7 @@ et un nom de variable qui contient `relative` est tenu pour relatif. La liste
 
 | Exigence | Scénarios couverts | Vue | Preuves | Statut |
 |---|---|---|---|---|
-| Les erreurs des bibliothèques atteignent stderr dans le livrable | 2/3 (stdout propre prouvé seulement sur l'image Docker de requête) | V1 | `minos-app/src/test/java/com/minos/packaging/ShadedJarLoggingIT.java#theShadedJarHasExactlyTheJulSlf4jProvider`, `minos-app/src/test/java/com/minos/packaging/ShadedJarLoggingIT.java#aLibraryErrorReachesStderrAndNeverStdout`, `scripts/ci/qualify-docker-release.sh:385` | partielle |
+| Les erreurs des bibliothèques atteignent stderr dans le livrable | 2/3 (stdout propre prouvé seulement sur l'image Docker de requête) | V1 | `minos-app/src/test/java/com/minos/packaging/ShadedJarLoggingIT.java#theShadedJarHasExactlyTheJulSlf4jProvider`, `minos-app/src/test/java/com/minos/packaging/ShadedJarLoggingIT.java#aLibraryErrorReachesStderrAndNeverStdout`, `scripts/ci/qualify-docker-release.sh#reply = json.loads(line)` | partielle |
 | Un message de récupération de fichiers ne contient ni chemin absolu ni cause | 2/2 hors clause « aucune cause » (non assertée) | V2 | `minos-runtime-local/src/test/java/com/minos/runtime/local/workspace/RecoveryLoggingTest.java#aRunThatCannotBeQuarantinedIsReportedByRelativeNameAndClass`, `minos-runtime-local/src/test/java/com/minos/runtime/local/workspace/RecoveryLoggingTest.java#anUnreadableResidueDirectoryIsReportedByRelativeNameAndClass`, `minos-runtime-local/src/test/java/com/minos/runtime/local/workspace/RecoveryLogMessagesTest.java#theMessageNamesTheRelativePathAndTheExceptionClassOnly` | partielle |
 | Un journal ne concatène jamais un chemin | 2/2 | V2, V6 | `scripts/architecture/test_check_private_io.py#test_a_path_concatenated_into_a_log_message_fails_and_has_no_exception`, `scripts/architecture/test_check_private_io.py#test_a_relative_path_or_a_class_name_in_a_log_message_passes` | couverte |
 | La cause d'un journal n'est transmise que par une liste nominative | 3/3 (le 3ᵉ par l'exécution du gate sur le dépôt) | V2, V6 | `scripts/architecture/test_check_private_io.py#test_a_cause_or_get_message_in_a_log_call_needs_a_nominative_entry`, `scripts/architecture/test_check_private_io.py#test_a_log_call_without_a_cause_passes_and_a_stale_entry_fails`, `scripts/architecture/check-private-io.py` | couverte |
@@ -217,8 +218,8 @@ et un nom de variable qui contient `relative` est tenu pour relatif. La liste
 | Id | Écart | Preuve | Suite proposée |
 |---|---|---|---|
 | E1 | Les scénarios de récupération exigent « aucun enregistrement n'a de cause » ; l'outil de capture des tests ne lit que le message, jamais la cause | `minos-engine/src/test/java/com/minos/testsupport/LogCapture.java#warnings` | [Proposition] Faire exposer la cause par `LogCapture` et l'asserter vide |
-| E3 | Le scénario « Le protocole MCP reste propre » vise le jar ombré ; la seule vérification ligne à ligne de stdout passe par l'image Docker de requête | `scripts/ci/qualify-docker-release.sh:385` | [Proposition] Test sur le jar ombré nu |
-| E4 | Le marqueur du scénario (`marqueur-d-essai`) diffère de celui du test (`erreur-de-bibliotheque-visible`) | `minos-app/src/test/java/com/minos/packaging/ShadedJarLoggingIT.java:26` | Aucun : écart cosmétique |
+| E3 | Le scénario « Le protocole MCP reste propre » vise le jar ombré ; la seule vérification ligne à ligne de stdout passe par l'image Docker de requête | `scripts/ci/qualify-docker-release.sh#reply = json.loads(line)` | [Proposition] Test sur le jar ombré nu |
+| E4 | Le marqueur du scénario (`marqueur-d-essai`) diffère de celui du test (`erreur-de-bibliotheque-visible`) | `minos-app/src/test/java/com/minos/packaging/ShadedJarLoggingIT.java#MARKER` | Aucun : écart cosmétique |
 | E5 | Le journal abandonne les entrées au-delà de 60 par minute et le signale une fois ; la spec demande une entrée pour chaque échec interne et ne mentionne pas ce débit | `minos-engine/src/main/java/com/minos/io/InternalFailureJournal.java#withinRate` | Clos : spec corrigée par le changement `completer-les-vues-des-capacites` |
 
 ## Questions ouvertes

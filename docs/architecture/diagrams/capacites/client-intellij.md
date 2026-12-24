@@ -1,7 +1,8 @@
 # Capacité `client-intellij` — dossier durable
 
 Spec de référence : [openspec/specs/client-intellij/spec.md](../../../../openspec/specs/client-intellij/spec.md)
-· Relevé au commit `64d131e4` (2026-11-03) ; vues complétées et relues au commit `1a8223318` (2026-12-23).
+· Relevé au commit `64d131e4` (2026-11-03) ; vues complétées et relues au commit `1a8223318` (2026-12-23) ;
+citations de ligne relues et converties en membres au commit `f46b6014f` (2026-12-24).
 
 ## Objet et périmètre
 
@@ -76,10 +77,10 @@ sequenceDiagram
   A-->>U: showResult ou showError
 ```
 
-`MinosCliClient.run` (`minos-intellij/src/main/java/com/minos/intellij/protocol/MinosCliClient.java:131-176`)
+`MinosCliClient.run` (`minos-intellij/src/main/java/com/minos/intellij/protocol/MinosCliClient.java#run`)
 résout l'exécutable, construit la commande, fixe `MINOS_HOME`, démarre par le lanceur fort et supervise. La poignée
 de main n'est rejouée que si l'exécutable, `MINOS_HOME` ou l'identité binaire changent. `MinosBackgroundTask`
-(`minos-intellij/src/main/java/com/minos/intellij/task/MinosBackgroundTask.java:41-50`) relance annulations et
+(`minos-intellij/src/main/java/com/minos/intellij/task/MinosBackgroundTask.java#run`) relance annulations et
 `Error`, et journalise toute autre exception avant de la rendre. Les codes de sortie acceptés dépendent de
 l'appel (`project list` : 0 et 3 ; `doctor` : 0 et 1).
 
@@ -268,13 +269,13 @@ Linux.
 
 | Id | Écart | Preuve | Suite proposée |
 |---|---|---|---|
-| E1 | La spec interdit au plugin toute dépendance ou import `com.minos:*` ; la garde du workflow ne cherche que la chaîne `implementation("com.minos:` et ignore `compileOnly`, `testImplementation` et les imports | `.github/workflows/intellij-plugin.yml:82` | [Proposition] Garde structurelle (toutes les configurations Gradle et les imports `com.minos.` hors `com.minos.intellij`) |
+| E1 | La spec interdit au plugin toute dépendance ou import `com.minos:*` ; la garde du workflow ne cherche que la chaîne `implementation("com.minos:` et ignore `compileOnly`, `testImplementation` et les imports | `.github/workflows/intellij-plugin.yml#Verify no MINOS engine dependency leaks into plugin` | [Proposition] Garde structurelle (toutes les configurations Gradle et les imports `com.minos.` hors `com.minos.intellij`) |
 | E2 | Le scénario accepte `%LOCALAPPDATA%\Programs\MINOS\minos.cmd` dans la documentation ; le gate exige la chaîne `AppData\Local\Programs\MINOS\minos.cmd`, et une documentation écrite avec `%LOCALAPPDATA%` échouerait | `scripts/docs/check-current-docs.py#validate_intellij_launcher_path` | Clos : spec corrigée par le changement `completer-les-vues-des-capacites` |
 | E3 | Le scénario attend un message qui nomme la ligne et l'emplacement attendu ; le gate n'affiche que la chaîne interdite | `scripts/docs/check-current-docs.py#forbid` | [Proposition] Enrichir le message du gate |
 | E4 | « Aucune capture générique (`catch (Throwable`) » repose sur une recherche manuelle, sans gate en CI | `openspec/specs/client-intellij/spec.md` | [Proposition] Ajouter la recherche au gate du plugin |
 | E5 | La liste gardée par le test « sans plateforme » ne contient pas les classes d'interprétation des réponses de la CLI, qui n'importent pourtant pas la plateforme | `minos-intellij/src/test/java/com/minos/intellij/PlatformFreeLogicTest.java#PLATFORM_FREE` | [Proposition] Étendre la liste |
-| E6 | Un survivant après l'arrêt forcé est signalé par le code mais aucun test ne le vérifie ; le test du superviseur est exclu de la mutation | `minos-intellij/src/main/java/com/minos/intellij/protocol/MinosProcessSupervisor.java:131` | [Proposition] Test du cas survivant |
-| E7 | Les périodes de suivi de propriété du plugin (10 ms pendant 1 000 ms, puis 100 ms) sont une copie de celles du runtime ; aucun contrôle ne compare les deux fichiers : les deux tests de cadence jugent la même borne de 15 énumérations par seconde mesurée, pas l'égalité des périodes | `minos-intellij/src/main/java/com/minos/intellij/protocol/MinosProcessSupervisor.java:42-44`, `minos-runtime-local/src/main/java/com/minos/runtime/local/process/ProcessOwnershipTracker.java:33-36` | Limite déclarée (AUD-TST-06, design D2) |
+| E6 | Un survivant après l'arrêt forcé est signalé par le code mais aucun test ne le vérifie ; le test du superviseur est exclu de la mutation | `minos-intellij/src/main/java/com/minos/intellij/protocol/MinosProcessSupervisor.java#stop` | [Proposition] Test du cas survivant |
+| E7 | Les périodes de suivi de propriété du plugin (10 ms pendant 1 000 ms, puis 100 ms) sont une copie de celles du runtime ; aucun contrôle ne compare les deux fichiers : les deux tests de cadence jugent la même borne de 15 énumérations par seconde mesurée, pas l'égalité des périodes | `minos-intellij/src/main/java/com/minos/intellij/protocol/MinosProcessSupervisor.java#INITIAL_POLL_MILLIS`, `minos-intellij/src/main/java/com/minos/intellij/protocol/MinosProcessSupervisor.java#INITIAL_PHASE_MILLIS`, `minos-intellij/src/main/java/com/minos/intellij/protocol/MinosProcessSupervisor.java#STEADY_POLL_MILLIS`, `minos-runtime-local/src/main/java/com/minos/runtime/local/process/ProcessOwnershipTracker.java#INITIAL_POLL_MILLIS`, `minos-runtime-local/src/main/java/com/minos/runtime/local/process/ProcessOwnershipTracker.java#INITIAL_PHASE_MILLIS`, `minos-runtime-local/src/main/java/com/minos/runtime/local/process/ProcessOwnershipTracker.java#STEADY_POLL_MILLIS` | Limite déclarée (AUD-TST-06, design D2) |
 
 ## Questions ouvertes
 

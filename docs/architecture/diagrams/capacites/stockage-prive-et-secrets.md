@@ -1,7 +1,8 @@
 # Capacité `stockage-prive-et-secrets` — dossier durable
 
 Spec de référence : [openspec/specs/stockage-prive-et-secrets/spec.md](../../../../openspec/specs/stockage-prive-et-secrets/spec.md)
-· Relevé au commit `64d131e4` (2026-11-04) ; vues complétées et relues au commit `1a8223318` (2026-12-23).
+· Relevé au commit `64d131e4` (2026-11-04) ; vues complétées et relues au commit `1a8223318` (2026-12-23) ;
+citations de ligne relues et converties en membres au commit `f46b6014f` (2026-12-24).
 
 ## Objet et périmètre
 
@@ -312,11 +313,11 @@ celles du magasin PostgreSQL exigent Docker.
 
 | Id | Écart | Preuve | Suite proposée |
 |---|---|---|---|
-| E1 | Un scénario donne une commande `-pl minos-storage-local`, module absent du reactor ; le test vit dans `minos-storage` | `openspec/specs/stockage-prive-et-secrets/spec.md` | Clos : spec corrigée par le changement `completer-les-vues-des-capacites` |
+| E1 | Un scénario donne une commande `-pl minos-storage-local`, module absent du reactor ; le test vit dans `minos-storage` | `openspec/specs/stockage-prive-et-secrets/spec.md#Lectures sur un registre protégé en écriture` | Clos : spec corrigée par le changement `completer-les-vues-des-capacites` |
 | E2 | Deux scénarios citent `ConfinedFileOpenerTest` et `DurableAtomicFileTest` ; les preuves sont dans `ConfinedFileOpenerChannelTest` et `DurableAtomicFileMoveDirectoryTest` | `minos-engine/src/test/java/com/minos/io/ConfinedFileOpenerChannelTest.java#aLinkLeafIsRefusedWithoutBeingFollowed` | Clos : spec corrigée par le changement `completer-les-vues-des-capacites` |
-| E3 | La spec demande le « même motif » de refus à l'installation et à l'exécution ; les messages diffèrent sans se contredire, et aucun test ne les compare | `scripts/install/configure-runtime-settings.ps1:235`, `minos-storage/src/main/java/com/minos/storage/postgresql/support/PostgresJdbcUrlPolicy.java:63` | [Proposition] Test de parité des messages |
+| E3 | La spec demande le « même motif » de refus à l'installation et à l'exécution ; les messages diffèrent sans se contredire, et aucun test ne les compare | `scripts/install/configure-runtime-settings.ps1#Assert-ExternalPostgresUrl`, `minos-storage/src/main/java/com/minos/storage/postgresql/support/PostgresJdbcUrlPolicy.java#validateJdbcParameters` | [Proposition] Test de parité des messages |
 | E4 | Deux exigences demandent un renommage de répertoire « vers un nom inexistant » sans remplacer d'entrée ; la primitive contrôle puis renomme, et le reconnaît : deux écrivains en course peuvent remplacer un répertoire vide sous POSIX | `minos-engine/src/main/java/com/minos/io/DurableAtomicFile.java#moveDirectory` | [Question] Limite à déclarer dans l'exigence (noms créés par le seul appelant) ou à corriger ? |
-| E5 | La publication d'un paquet d'artefact remplace une cible existante (atomique, mais pas « sans écrasement » comme les autres publications) | `minos-runtime-local/src/main/java/com/minos/runtime/local/distributed/DistributedArtifactBundleStore.java:164` | [Question] Comportement voulu à écrire dans l'exigence ? |
+| E5 | La publication d'un paquet d'artefact remplace une cible existante (atomique, mais pas « sans écrasement » comme les autres publications) | `minos-runtime-local/src/main/java/com/minos/runtime/local/distributed/DistributedArtifactBundleStore.java#createBundle` | [Question] Comportement voulu à écrire dans l'exigence ? |
 | E6 | `PrivateLocalStorage` est présenté comme une primitive, mais le gate ne le compte pas parmi ses primitives : il porte des entrées nominatives dans la liste de tolérance | `scripts/architecture/check-private-io.py#PRIMITIVES` | [Proposition] Préciser le statut dans la spec |
 
 ## Questions ouvertes

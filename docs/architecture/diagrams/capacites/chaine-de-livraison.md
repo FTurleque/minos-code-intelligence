@@ -2,7 +2,8 @@
 
 Spec de référence : [openspec/specs/chaine-de-livraison/spec.md](../../../../openspec/specs/chaine-de-livraison/spec.md)
 · Relevé au commit `64d131e4` (2026-11-03) ; vues complétées et relues au commit `1a8223318`
-(2026-12-23).
+(2026-12-23) ;
+citations de ligne relues et converties en membres au commit `f46b6014f` (2026-12-24).
 
 ## Objet et périmètre
 
@@ -210,10 +211,10 @@ que dans la qualification Docker (`scripts/ci/qualify-docker-release.sh#verify_i
 | Les textes de licence des dépendances ne sont ni supprimés ni écrasés | tous | V5 | `minos-app/src/test/java/com/minos/packaging/ShadedJarNoticesIT.java#everyDependencyKeepsItsLicenceAndNoticeFilesUnderItsOwnDirectory`, `minos-app/src/test/java/com/minos/packaging/ShadedJarNoticesIT.java#theTopLevelLicenceIsTheMinosLicence` | couverte |
 | Les images Docker livrent les notices et licences du jar | présence prouvée par un workflow non exigé ; extraction vide : contrôle textuel seulement | V5 | `minos-app/src/test/java/com/minos/packaging/M29DockerReleaseCiGateContractTest.java#everyImageExtractsTheNoticesAndLicencesOfTheJarAndTheQualificationComparesThem`, `scripts/ci/qualify-docker-release.sh#verify_image_licences` | partielle |
 | Le jar distribué est reproductible à partir du commit | écart détecté sur chaque PR ; double construction filtrée par chemins ; dates des entrées et construction sans Git non prouvées (E2) | V1, V2 | `scripts/quality/check-reproducible-build.py`, `.github/workflows/reproducible-build.yml` | partielle |
-| Tout plugin de build a une version déclarée | dépôt réel par Maven Enforcer ; aucun test de mutation | — | `pom.xml:206` | partielle |
+| Tout plugin de build a une version déclarée | dépôt réel par Maven Enforcer ; aucun test de mutation | — | `pom.xml#requirePluginVersions` | partielle |
 | Chaque artefact publié d'une release a une provenance attestée | contrôle statique du workflow ; vérification d'un artefact réellement publié non faite | V1, V2 | `scripts/quality/test_check_workflow_pins.py#test_a_publication_without_attestation_is_refused_and_names_the_job`, `scripts/quality/test_check_workflow_pins.py#test_the_repository_attests_what_its_releases_publish` | partielle |
 | Une signature exigée ne peut pas être sautée et n'est jamais présumée | tous (lecture réelle de la signature sous Windows) | V1, V3 | `scripts/release/test-release-signature.ps1`, `scripts/release/test_release_manifest.py#test_an_unrequired_signature_is_recorded_as_unsigned` | couverte |
-| Les sommes publiées portent sur les artefacts finals | tous au niveau unitaire | V1, V3 | `scripts/release/test-release-signature.ps1:138`, `scripts/release/publish-windows-release.ps1#Verify-Sha256` | couverte |
+| Les sommes publiées portent sur les artefacts finals | tous au niveau unitaire | V1, V3 | `scripts/release/test-release-signature.ps1#a file changed after its checksum was written (a late signature) is refused and named`, `scripts/release/publish-windows-release.ps1#Verify-Sha256` | couverte |
 | Une release publiée par le chemin nominal contient le plugin IntelliJ | contrôle statique ; release réelle et job `release-complete` non testés | V1, V2, V4 | `scripts/quality/test_check_ci_wiring.py#test_a_release_without_the_plugin_call_is_refused`, `scripts/quality/test_check_ci_wiring.py#test_the_repository_publishes_the_plugin_with_its_release` | partielle |
 | La publication du plugin se rejoue pour une release existante | aucun : implémenté dans un workflow à déclenchement manuel, sans test ni gate | V4 | aucune ; implémentation dans `.github/workflows/intellij-plugin-release.yml` | manquante |
 | Chaque release publiée a sa note de version | tous, par les commandes de la spécification rejouées à la clôture du changement ; aucun gate, la copie sans note n'est rejouée qu'à la main | — | `docs/user/release-notes/1.3.0.md`, `docs/user/release-notes/1.2.0.md`, `docs/user/release-notes/1.1.0.md`, `README.md` ; commandes `git tag` et `git grep` des scénarios | partielle |
@@ -222,10 +223,10 @@ que dans la qualification Docker (`scripts/ci/qualify-docker-release.sh#verify_i
 
 | Id | Écart | Preuve | Suite proposée |
 |---|---|---|---|
-| E1 | L'exigence vise « chaque artefact publié » ; les fichiers `.sha256` sont publiés mais absents de `subject-path`, et seule l'archive du plugin est attestée, pas sa somme | `.github/workflows/release-windows.yml:285-292`, `.github/workflows/intellij-plugin-release.yml:190` | Clos : spec précisée par le changement `completer-les-vues-des-capacites` |
+| E1 | L'exigence vise « chaque artefact publié » ; les fichiers `.sha256` sont publiés mais absents de `subject-path`, et seule l'archive du plugin est attestée, pas sa somme | `.github/workflows/release-windows.yml#Attester la provenance des artefacts publiés`, `.github/workflows/intellij-plugin-release.yml#Attest the provenance of the plugin archive` | Clos : spec précisée par le changement `completer-les-vues-des-capacites` |
 | E2 | La spec impose des dates d'entrées égales à la date du commit et une construction sans dépôt Git ; le contrôle compare seulement deux constructions entre elles, et la double construction n'est pas un check exigé | `scripts/quality/check-reproducible-build.py#twice`, `.github/workflows/reproducible-build.yml` | [Proposition] Contrôle des dates d'entrées, ou scénarios à reformuler |
 | E3 | La présence des notices dans l'image n'est prouvée que par `docker-release-validation.yml`, non exigé et filtré par chemins | `.github/workflows/docker-release-validation.yml` | [Question] Couverture voulue ? |
-| E4 | Le scénario Jackson exige « les deux lignes de Jackson » ; le test exige au moins deux notices distinctes sans nommer Jackson | `minos-app/src/test/java/com/minos/packaging/ShadedJarNoticesIT.java:112` | [Proposition] Aligner le scénario sur le test |
+| E4 | Le scénario Jackson exige « les deux lignes de Jackson » ; le test exige au moins deux notices distinctes sans nommer Jackson | `minos-app/src/test/java/com/minos/packaging/ShadedJarNoticesIT.java#theAggregatedNoticeCarriesTheNoticeOfEveryEmbeddedDependency` | [Proposition] Aligner le scénario sur le test |
 
 ## Questions ouvertes
 

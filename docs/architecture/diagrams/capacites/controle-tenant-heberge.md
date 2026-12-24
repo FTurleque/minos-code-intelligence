@@ -1,7 +1,8 @@
 # Capacité `controle-tenant-heberge` — dossier durable
 
 Spec de référence : [openspec/specs/controle-tenant-heberge/spec.md](../../../../openspec/specs/controle-tenant-heberge/spec.md)
-· Relevé au commit `64d131e4` (2026-11-03) ; vues complétées et relues au commit `1a8223318` (2026-12-23).
+· Relevé au commit `64d131e4` (2026-11-03) ; vues complétées et relues au commit `1a8223318` (2026-12-23) ;
+citations de ligne relues et converties en membres au commit `f46b6014f` (2026-12-24).
 
 ## Objet et périmètre
 
@@ -136,8 +137,10 @@ classDiagram
   SharedWorkspace "1" *-- "0..128" HostedProjectBinding : bindings
 ```
 
-`HostedTenantState` (`minos-engine/src/main/java/com/minos/hosted/HostedTenantState.java:10`) vérifie à la
-construction la contiguïté de la chaîne et son ancre ; `HostedPermission` est abrégée aux trois permissions citées
+`HostedTenantState` (`minos-engine/src/main/java/com/minos/hosted/HostedTenantState.java#HostedTenantState`)
+vérifie à la construction le lien de chaque hash au précédent, des séquences strictement croissantes et l'ancre ;
+la contiguïté des séquences et les HMAC sont vérifiés par
+`minos-engine/src/main/java/com/minos/hosted/HostedAuditChain.java#verify`. `HostedPermission` est abrégée aux trois permissions citées
 par la spec. Chaque `HostedAuditEvent` porte le hash du précédent et un HMAC ; un refus non chaîné est authentifié
 sur sa valeur persistée.
 
@@ -332,7 +335,7 @@ Aucun test n'est sauté sans Docker : les magasins sont en mémoire ou sur `@Tem
 | Id | Écart | Preuve | Suite proposée |
 |---|---|---|---|
 | E1 | La spec borne les refus chaînés par « la taille encodée du tenant après ajout » avec une réserve ; le code compare la somme des octets estimés des refus chaînés et du candidat au quart de la limite, sans calculer la taille du tenant | `minos-engine/src/main/java/com/minos/hosted/HostedAuthorizationService.java#admitsChainedDenial` | Clos : spec précisée par le changement `completer-les-vues-des-capacites` |
-| E2 | Une chaîne altérée lue depuis le magasin est rejetée par le constructeur du domaine puis enveloppée en `invalid hosted tenant payload` (erreur d'E/S côté API, pas un refus d'accès) ; le message ne nomme pas une chaîne d'audit altérée comme le demande la spec | `minos-storage/src/main/java/com/minos/storage/local/store/FileHostedControlPlaneStore.java:189`, `minos-api/src/main/java/com/minos/api/MinosApiSupport.java#MinosApiSupport.execute` | [Décision] Code à corriger par le changement `nommer-les-refus-et-versionner-les-documents-semantiques` |
+| E2 | Une chaîne altérée lue depuis le magasin est rejetée par le constructeur du domaine puis enveloppée en `invalid hosted tenant payload` (erreur d'E/S côté API, pas un refus d'accès) ; le message ne nomme pas une chaîne d'audit altérée comme le demande la spec | `minos-storage/src/main/java/com/minos/storage/local/store/FileHostedControlPlaneStore.java#read`, `minos-api/src/main/java/com/minos/api/MinosApiSupport.java#MinosApiSupport.execute` | [Décision] Code à corriger par le changement `nommer-les-refus-et-versionner-les-documents-semantiques` |
 | E3 | L'exigence sur la lecture cite l'ADR 0035, remplacé par SEC-0071 | `docs/project/history/adr/0035-opt-in-tenant-control-plane-with-external-keys.md` | Clos : spec corrigée par le changement `completer-les-vues-des-capacites` |
 | E4 | Le Purpose ne parle que des refus ; plusieurs exigences (lecture, identifiant de requête, puits, façade) dépassent ce périmètre | `openspec/specs/controle-tenant-heberge/spec.md` | [Proposition] Élargir le Purpose (édition directe permise) |
 | E5 | Le code limite aussi les refus chaînés à 10 par minute, par tenant et par membre ; la spec ne décrit que les budgets en octets et en nombre | `minos-engine/src/main/java/com/minos/hosted/HostedDenialThrottle.java#tryAcquire` | Clos : spec précisée par le changement `completer-les-vues-des-capacites` |

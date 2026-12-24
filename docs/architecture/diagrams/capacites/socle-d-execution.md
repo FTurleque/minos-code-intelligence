@@ -2,7 +2,8 @@
 
 Spec de référence : [openspec/specs/socle-d-execution/spec.md](../../../../openspec/specs/socle-d-execution/spec.md)
 · Relevé au commit `3b516b1e` (2026-11-03) ; vues complétées et relues au commit `1a8223318`
-(2026-12-23).
+(2026-12-23) ;
+citations de ligne relues et converties en membres au commit `f46b6014f` (2026-12-24).
 
 ## Objet et périmètre
 
@@ -57,7 +58,8 @@ Le catalogue `minos-provider-scip/src/main/resources/com/minos/adapter/scip/runt
 source. Le gate `scripts/quality/check-tools-manifest.py` (fonctions `check_node_runtime`, `check_dockerfile`,
 `check_provider_inventory`,
 `check_archive_checks`) s'exécute à chaque PR ; la lecture des versions sur les binaires et l'arrêt sur une
-version illisible ont lieu à la construction de l'image (`docker/Dockerfile.mcp.release:323-338`) ; la
+version illisible ont lieu à la construction de l'image
+(`docker/Dockerfile.mcp.release#unreadable toolchain version for the provider inventory`) ; la
 comparaison finale n'a lieu que dans la qualification de release (`.github/workflows/docker-release-validation.yml`).
 La baseline Java suit un contrôle parallèle (`scripts/quality/check-toolchain-baseline.py`, référence
 `maven.compiler.release` de `pom.xml`), dessiné en V3.
@@ -200,7 +202,7 @@ flowchart LR
 
 L'image `query` ne contient ni toolchain ni provider ; seule `admin` porte de quoi indexer. Les versions de .NET, Go,
 Rust et Node de l'inventaire sont lues sur les binaires copiés, dans la même construction
-(`docker/Dockerfile.mcp.release:323-338`). Le runtime Java de l'installeur Windows n'est pas dans cette vue : voir
+(`docker/Dockerfile.mcp.release#dotnet_sdk_version`). Le runtime Java de l'installeur Windows n'est pas dans cette vue : voir
 [la vue de déploiement natif](../deployment-native.md).
 
 ## Traçabilité
@@ -208,7 +210,7 @@ Rust et Node de l'inventaire sont lues sur les binaires copiés, dans la même c
 | Exigence | Scénarios couverts | Vue | Preuves | Statut |
 |---|---|---|---|---|
 | Le runtime Node livré est maintenu et de même majeur sur chaque plateforme | 1/3 (`NODE_VERSION` contrôlé par la règle générique d'ARG ; providers Node non exécutés) | V1 | `scripts/quality/test_check_tools_manifest.py#test_node_majors_that_differ_between_platforms_are_refused`, `scripts/quality/test_check_tools_manifest.py#test_the_shipped_catalogue_with_an_older_node_major_on_linux_is_refused`, `scripts/quality/test_check_tools_manifest.py#test_a_dockerfile_version_that_differs_from_the_catalogue_is_refused` | partielle |
-| L'inventaire de provenance de l'image reflète les binaires installés | 2/3 (version illisible : logique du Dockerfile, aucun test exécuté) | V1, V5 | `scripts/quality/test_check_tools_manifest.py#test_a_literal_version_in_the_provider_inventory_is_refused_with_its_line`, `scripts/quality/test_check_tools_manifest.py#test_an_inventory_version_that_comes_from_no_variable_is_refused`, `scripts/ci/qualify-docker-release.sh:236` | partielle |
+| L'inventaire de provenance de l'image reflète les binaires installés | 2/3 (version illisible : logique du Dockerfile, aucun test exécuté) | V1, V5 | `scripts/quality/test_check_tools_manifest.py#test_a_literal_version_in_the_provider_inventory_is_refused_with_its_line`, `scripts/quality/test_check_tools_manifest.py#test_an_inventory_version_that_comes_from_no_variable_is_refused`, `scripts/ci/qualify-docker-release.sh#provider inventory toolchain mismatch` | partielle |
 | Le produit se construit et s'exécute sur un JDK LTS maintenu | 1/4 (refus d'un autre JDK et runtime embarqué non exécutés ; dialogue MCP par `java -jar` sur un Java 21 réel : aucun test trouvé) | V5 | `scripts/quality/test_check_toolchain_baseline.py#test_an_enforcer_left_on_the_previous_java_is_refused`, `scripts/quality/test_check_toolchain_baseline.py#test_an_image_left_on_the_previous_java_is_refused`, `.github/workflows/pr-ci.yml` (jobs `Verify` Linux et Windows) | partielle |
 | La version de Java est énoncée une seule fois et contrôlée partout | 4/4 | V2, V3 | `scripts/quality/test_check_toolchain_baseline.py#test_a_workflow_left_on_the_previous_java_is_refused`, `scripts/quality/test_check_toolchain_baseline.py#test_the_plugin_steps_in_java_21_are_accepted_by_a_closed_list`, `scripts/quality/test_check_toolchain_baseline.py#test_java_21_outside_the_closed_list_is_refused`, `scripts/quality/test_check_toolchain_baseline.py#test_an_agents_file_or_an_openspec_config_with_another_java_is_refused` | couverte |
 | La politique de toolchain nomme la fin de support de chaque baseline | 2/2 hors registre des risques (non contrôlé) | V3 | `scripts/quality/test_check_toolchain_baseline.py#test_a_policy_without_an_end_of_support_date_is_refused`, `scripts/quality/test_check_toolchain_baseline.py#test_a_support_line_about_another_java_is_refused` | partielle |
@@ -226,7 +228,7 @@ Rust et Node de l'inventaire sont lues sur les binaires copiés, dans la même c
 
 | Id | Écart | Preuve | Suite proposée |
 |---|---|---|---|
-| E1 | Le scénario « Providers Node qualifiés dans l'image » attend que la qualification indexe des fixtures TypeScript et Python avec scip-typescript et scip-python ; elle importe un artefact SCIP versionné sans exécuter de provider, et il n'existe pas de fixture Python | `scripts/ci/qualify-docker-release.sh:303` | Clos : spec précisée par le changement `completer-les-vues-des-capacites` |
+| E1 | Le scénario « Providers Node qualifiés dans l'image » attend que la qualification indexe des fixtures TypeScript et Python avec scip-typescript et scip-python ; elle importe un artefact SCIP versionné sans exécuter de provider, et la fixture Python du dépôt (`fixtures/python/python-simple/pyproject.toml`) n'y est pas utilisée | `scripts/ci/qualify-docker-release.sh#import-scip` | Clos : spec précisée par le changement `completer-les-vues-des-capacites` |
 | E2 | Le scénario « Politique sans date de fin de support » exige que le gate nomme la section ; il nomme seulement le fichier | `scripts/quality/test_check_toolchain_baseline.py#test_a_policy_without_an_end_of_support_date_is_refused` | [Proposition] Aligner le message ou le scénario |
 | E3 | « Ligne LTS maintenue » : le gate ne compare que les majeurs | `scripts/quality/check-tools-manifest.py#check_node_runtime` | [Question] Comment prouver qu'une ligne est maintenue (date de fin de support au catalogue ?) |
 | E4 | Le registre des risques pour une baseline proche de sa fin de support n'est contrôlé par aucun gate | `scripts/quality/check-toolchain-baseline.py` | [Proposition] Contrôle à ajouter ou exigence à préciser |
