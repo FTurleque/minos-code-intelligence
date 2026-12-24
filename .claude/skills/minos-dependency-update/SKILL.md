@@ -18,7 +18,7 @@ Dependabot couvre Maven (`/`), le build Gradle du plugin (`/minos-intellij`), Gi
 6. Convergence : `./mvnw -B -ntp dependency:tree -pl <module> -am` ; une seule version de `slf4j-api` dans le JAR ombré (2.0.x).
 
 ## Vérifications
-`./mvnw -B -ntp -pl <modules> -am verify` ; gates `--fast` ; `ShadedJar*IT` si le JAR ombré change ; plugin : `IntelliJ plugin (gate)` ; sécurité : check OSV de la PR (`osv-scan`) et, à la demande, Dependency-Check (`code-audit.yml`, manuel).
+`./mvnw -B -ntp -pl <modules> -am verify` ; gates (série complète avant le push) ; `ShadedJar*IT` si le JAR ombré change ; plugin : `IntelliJ plugin (gate)` ; sécurité : check OSV de la PR (`osv-scan`) et, à la demande, Dependency-Check (`code-audit.yml`, manuel).
 
 ## Décider
 - Montée de correctif/sécurité sans changement d'API : fusionner après CI verte.

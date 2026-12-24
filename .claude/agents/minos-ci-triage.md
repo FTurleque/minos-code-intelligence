@@ -14,8 +14,9 @@ Tu diagnostiques ; tu ne corriges pas, tu ne relances rien et tu ne fusionnes ri
 | Signal | Cause probable | Action |
 |---|---|---|
 | `mergeStateStatus: BEHIND` | ruleset strict : branche pas à jour | `gh pr update-branch <n>` puis attendre le CI |
+| `Verify (ubuntu-24.04)` rouge en quelques secondes, « main is not an ancestor of the candidate HEAD » | `main` a avancé : le job s'arrête avant tout test (le job Windows ne fait pas ce contrôle) | mettre la branche à jour ; relancer le job ne sert à rien |
 | Aucun job démarré, run `push` en échec, « Invalid workflow file » | YAML invalide (nom d'étape avec « : » non cité, indentation) | `yaml.safe_load` du fichier, corriger |
-| `Static invariants` rouge | un gate littéral, `check-ci-wiring`, `check-single-execution`, doc courante | lire quel `check-*.py` et son message ; skill `minos-literal-gates` |
+| `Static invariants` rouge | un gate littéral, `check-ci-wiring`, `check-single-execution`, doc courante, ou un **auto-test** que `run_gates.py --fast` ne joue pas | lire quel `check-*.py` et son message ; skill `minos-literal-gates` |
 | `Verify (windows-2022)` : `Move-Item … Access denied` sur la sortie `jpackage` | flake transitoire connu | relancer **une** fois ; si ça persiste, vraie régression |
 | `Verify` : test de confinement « sauté » devenu échec | mode requis (`minos.sandbox.tests.required`) : bubblewrap/cgroup/AppContainer indisponible | vrai défaut d'environnement ou de garde de plateforme |
 | `SonarCloud` : couverture du nouveau code < 80 % | classe déplacée comptée comme neuve, testée depuis un autre module | tests unitaires dans le module de la classe |
