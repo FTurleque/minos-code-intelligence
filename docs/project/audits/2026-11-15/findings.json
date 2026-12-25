@@ -103,6 +103,12 @@
         "head": "1b44da71",
         "statut": "Fermé avec réserve",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
       }
     ]
   },
@@ -130,11 +136,11 @@
     "statut": "Fermé",
     "changement": "PR #741, ci/executer-front-explorateur-en-test (OpenSpec executer-le-front-de-l-explorateur-en-test, archivé) ; app.js retouché par PR #781 (AUD-QUA-03, codes d'erreur)",
     "verification": {
-      "verdict": "Mutations rejouées sur copie avec check-explorer-front.py. Remplacer le premier `.textContent =` d'app.js (:8, puits de texte) par `.innerHTML =` donne rc=1 (11 tests sur 39 en échec). Ajouter une ligne `document.body.innerHTML = location.hash;` donne rc=1 (39 en échec). La copie saine donne rc=0. Le front est exécuté sous node 22 par la CI via ce gate.",
-      "preuve": "Mutations rejouées sur copie avec check-explorer-front.py. Remplacer le premier `.textContent =` d'app.js (:8, puits de texte) par `.innerHTML =` donne rc=1 (11 tests sur 39 en échec). Ajouter une ligne `document.body.innerHTML = location.hash;` donne rc=1 (39 en échec). La copie saine donne rc=0. Le front est exécuté sous node 22 par la CI via ce gate.",
+      "verdict": "Rejoué sur copie git-initialisée du 641f638a : check-explorer-front.py rc=0 (Node 22, 39 tests). Mutation : retirer de app.js la nouvelle entrée `SEMANTIC_INDEX_DOCUMENTS_STALE` donne rc=1 (2 tests en échec sur 39, labels.test.mjs:46-50). Le libellé est rendu par textContent (app.js:139), et app.js/map.js ne contiennent aucun innerHTML (grep = 0).",
+      "preuve": "Rejoué sur copie git-initialisée du 641f638a : check-explorer-front.py rc=0 (Node 22, 39 tests). Mutation : retirer de app.js la nouvelle entrée `SEMANTIC_INDEX_DOCUMENTS_STALE` donne rc=1 (2 tests en échec sur 39, labels.test.mjs:46-50). Le libellé est rendu par textContent (app.js:139), et app.js/map.js ne contiennent aucun innerHTML (grep = 0).",
       "reserve": "",
-      "date": "2026-12-23",
-      "head": "d9a8508e"
+      "date": "2026-12-25",
+      "head": "641f638a"
     },
     "historique_statut": [
       {
@@ -214,6 +220,11 @@
         "head": "1b44da71",
         "statut": "Fermé",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
+        "statut": "Fermé"
       }
     ]
   },
@@ -243,11 +254,11 @@
     "statut": "Fermé avec réserve",
     "changement": "PR #740, feat/mesurer-projection-explorateur-banc (OpenSpec mesurer-la-projection-et-l-explorateur-au-banc, archivé)",
     "verification": {
-      "verdict": "Aucun fichier Java, XML, Gradle, Dockerfile, compose ni workflow modifié entre b635b9bd et b64e8ff6 (diff -rq --strip-trailing-cr audit7/src audit8/src : seuls pom.xml <revision> et les fichiers de diff-names.txt diffèrent ; .github/ et docker/ identiques).",
-      "preuve": "Aucun fichier Java, XML, Gradle, Dockerfile, compose ni workflow modifié entre b635b9bd et b64e8ff6 (diff -rq --strip-trailing-cr audit7/src audit8/src : seuls pom.xml <revision> et les fichiers de diff-names.txt diffèrent ; .github/ et docker/ identiques). Verdict du 29/11 inchangé ; 30/30 gates `run_gates.py --fast` rc=0 sur copie git-initialisée avec commit ; auto-tests check-workflow-pins (108), check-image-pins (33), check-ci-wiring (60), check-posix-script-eol (23 cas), check-jacoco (24 scénarios) OK.",
-      "reserve": "Non rejoué : Maven, Gradle et Docker absents ; la réserve du 29/11 est maintenue telle quelle. Réserve antérieure : La référence avant sprint 4 n'existe toujours pas (ni exécution complète avec PostgreSQL, ni extrait dans SUIVI.md), alors que les sprints 4 et 5 sont désormais tous fusionnés : la comparaison avant/après demandée ne peut plus être faite au commit qui précède",
-      "date": "2026-12-02",
-      "head": "b64e8ff6"
+      "verdict": "benchmarks/scalability/README.md:34-43 et prepare-corpus.ps1:9-10,22-23,61-71 ne changent que pour l'outillage Windows (amorçage par `tools verify` au lieu de `tools install scip-java`, désormais refusé ; comparaison du corpus avec séparateur final). semantic.json et run-semantic-benchmark.ps1 sont inchangés : le banc ne mesure toujours ni la projection ni les pages de l'explorateur. | Second vérificateur : benchmarks/scalability ne change que prepare-corpus.ps1 (comparaison de chemins avec séparateur final :23, outils introuvables :62-72) et README.md:34-43 (amorçage par `minos tools verify`) ; le scénario sémantique reste (run-semantic-benchmark.ps1, semantic.json).",
+      "preuve": "benchmarks/scalability/README.md:34-43 et prepare-corpus.ps1:9-10,22-23,61-71 ne changent que pour l'outillage Windows (amorçage par `tools verify` au lieu de `tools install scip-java`, désormais refusé ; comparaison du corpus avec séparateur final). semantic.json et run-semantic-benchmark.ps1 sont inchangés : le banc ne mesure toujours ni la projection ni les pages de l'explorateur. | Second vérificateur : benchmarks/scalability ne change que prepare-corpus.ps1 (comparaison de chemins avec séparateur final :23, outils introuvables :62-72) et README.md:34-43 (amorçage par `minos tools verify`) ; le scénario sémantique reste (run-semantic-benchmark.ps1, semantic.json).",
+      "reserve": "Réserve antérieure maintenue (pas de référence avant/après). | Inchangée : pas de référence d'exécution avant/après ; rien n'est exécuté ici (Windows, pwsh, Maven).",
+      "date": "2026-12-25",
+      "head": "641f638a"
     },
     "historique_statut": [
       {
@@ -330,6 +341,11 @@
         "head": "1b44da71",
         "statut": "Fermé avec réserve",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
+        "statut": "Fermé avec réserve"
       }
     ]
   },
@@ -435,6 +451,12 @@
       {
         "date": "2026-12-23",
         "head": "1b44da71",
+        "statut": "Fermé",
+        "recontrole": false
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
         "statut": "Fermé",
         "recontrole": false
       }
@@ -547,6 +569,12 @@
         "head": "1b44da71",
         "statut": "Fermé",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
+        "statut": "Fermé",
+        "recontrole": false
       }
     ]
   },
@@ -657,6 +685,12 @@
         "head": "1b44da71",
         "statut": "Fermé",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
+        "statut": "Fermé",
+        "recontrole": false
       }
     ]
   },
@@ -680,11 +714,11 @@
     "statut": "Fermé avec réserve",
     "changement": "PR #738, ci/doter-chaque-gate-d-un-auto-test (OpenSpec doter-chaque-gate-d-un-auto-test, archivé)",
     "verification": {
-      "verdict": "Les 8 gates de cohérence, check-current-docs-vertical-extension.py et check-current-docs.py rendent `--self-test` rc=0 au 1b44da71 ; run_gates.py --fast 33/33.",
-      "preuve": "Les 8 gates de cohérence, check-current-docs-vertical-extension.py et check-current-docs.py rendent `--self-test` rc=0 au 1b44da71 ; run_gates.py --fast 33/33.",
+      "verdict": "Les 8 gates de cohérence, check-current-docs-vertical-extension.py et scripts/docs/check-current-docs.py rendent `--self-test` rc=0 au 641f638a ; run_gates.py --fast 33/33 sur copie git-initialisée.",
+      "preuve": "Les 8 gates de cohérence, check-current-docs-vertical-extension.py et scripts/docs/check-current-docs.py rendent `--self-test` rc=0 au 641f638a ; run_gates.py --fast 33/33 sur copie git-initialisée.",
       "reserve": "Inchangée.",
-      "date": "2026-12-23",
-      "head": "1b44da71"
+      "date": "2026-12-25",
+      "head": "641f638a"
     },
     "historique_statut": [
       {
@@ -762,6 +796,11 @@
       {
         "date": "2026-12-23",
         "head": "1b44da71",
+        "statut": "Fermé avec réserve"
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
         "statut": "Fermé avec réserve"
       }
     ]
@@ -869,6 +908,12 @@
         "head": "1b44da71",
         "statut": "Fermé avec réserve",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
       }
     ]
   },
@@ -892,11 +937,11 @@
     "statut": "Fermé avec réserve",
     "changement": "PR #764, couvrir-le-clone-distant-par-l-ouverture-de-confiance (archivé) ; ADR SEC-0083 (Proposed)",
     "verification": {
-      "verdict": "Revu le 23/12 par la vérification du registre d'ADR : la décision citée existe toujours sous le même identifiant et a été acceptée le 2026-12-22 ; le code n'a pas changé.",
-      "preuve": "Revu le 23/12 par la vérification du registre d'ADR : la décision citée existe toujours sous le même identifiant et a été acceptée le 2026-12-22 ; le code n'a pas changé.",
-      "reserve": "Levé le 23/12 : SEC-0083 est acceptée depuis le 2026-12-22 (SEC-0083:36). Reste : La case de la tâche 2.4 reste `[ ]` dans le changement archivé (tasks.md:13) alors que le suivi la dit faite ; la mesure 73/80-19/26 n'est qu'un commentaire, rapport agrégé non lu ici (le build Maven du jour ne produit pas ce rapport agrégé).",
-      "date": "2026-12-23",
-      "head": "d9a8508e"
+      "verdict": "Au 641f638a, aucun fichier de minos-integration-git n'est dans diff-names.txt (JGitRemoteGitClient, JGitRemoteRepositoryMaterializer, GitIntelligenceService inchangés). La fermeture tient.",
+      "preuve": "Au 641f638a, aucun fichier de minos-integration-git n'est dans diff-names.txt (JGitRemoteGitClient, JGitRemoteRepositoryMaterializer, GitIntelligenceService inchangés). La fermeture tient.",
+      "reserve": "Réserve du 23/12 inchangée : case 2.4 `[ ]` du changement archivé, mesure 73/80-19/26 non relue. Tests JUnit non rejoués (pas de build Maven ici).",
+      "date": "2026-12-25",
+      "head": "641f638a"
     },
     "historique_statut": [
       {
@@ -976,6 +1021,11 @@
         "head": "1b44da71",
         "statut": "Fermé avec réserve",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
+        "statut": "Fermé avec réserve"
       }
     ]
   },
@@ -999,11 +1049,11 @@
     "statut": "Fermé",
     "changement": "PR #763 (OpenSpec refuser-un-nom-de-secret-herite-et-une-garde-illisible, archivé) ; ProviderProcessEnvironment retouché par AUD-TST-03 (règles des deux systèmes testées partout)",
     "verification": {
-      "verdict": "ProviderProcessEnvironment.java identique au d9a8508e. `!isDeniedName(key)` est appliqué dans les deux boucles héritées (:168, :211) et aux variables déclarées (:222) ; isDeniedName défini en :136.",
-      "preuve": "ProviderProcessEnvironment.java identique au d9a8508e. `!isDeniedName(key)` est appliqué dans les deux boucles héritées (:168, :211) et aux variables déclarées (:222) ; isDeniedName défini en :136.",
-      "reserve": "Tests Java non rejoués (pas de Maven).",
-      "date": "2026-12-23",
-      "head": "1b44da71"
+      "verdict": "ProviderProcessEnvironment.java absent de diff-names.txt : `isDeniedName` reste appliqué aux héritées et aux déclarées comme au 1b44da71. La fermeture tient.",
+      "preuve": "ProviderProcessEnvironment.java absent de diff-names.txt : `isDeniedName` reste appliqué aux héritées et aux déclarées comme au 1b44da71. La fermeture tient.",
+      "reserve": "Tests JUnit non rejoués (pas de build Maven ici).",
+      "date": "2026-12-25",
+      "head": "641f638a"
     },
     "historique_statut": [
       {
@@ -1083,6 +1133,11 @@
       {
         "date": "2026-12-23",
         "head": "1b44da71",
+        "statut": "Fermé"
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
         "statut": "Fermé"
       }
     ]
@@ -1108,11 +1163,11 @@
     "statut": "Fermé",
     "changement": "PR #763 (OpenSpec refuser-un-nom-de-secret-herite-et-une-garde-illisible, archivé)",
     "verification": {
-      "verdict": "WindowsAppContainerWorkerSandboxBackend.java et WindowsOverBroadGrantGuardTest.java identiques au d9a8508e ; la garde capture toujours InvalidPathException seule (:744 `catch (InvalidPathException notAPath)`) et échoue fermée.",
-      "preuve": "WindowsAppContainerWorkerSandboxBackend.java et WindowsOverBroadGrantGuardTest.java identiques au d9a8508e ; la garde capture toujours InvalidPathException seule (:744 `catch (InvalidPathException notAPath)`) et échoue fermée.",
+      "verdict": "WindowsAppContainerWorkerSandboxBackend.java absent de diff-names.txt. La garde reste fermée.",
+      "preuve": "WindowsAppContainerWorkerSandboxBackend.java absent de diff-names.txt. La garde reste fermée.",
       "reserve": "Tests Java non rejoués (pas de Maven, pas de Windows).",
-      "date": "2026-12-23",
-      "head": "1b44da71"
+      "date": "2026-12-25",
+      "head": "641f638a"
     },
     "historique_statut": [
       {
@@ -1194,6 +1249,11 @@
       {
         "date": "2026-12-23",
         "head": "1b44da71",
+        "statut": "Fermé"
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
         "statut": "Fermé"
       }
     ]
@@ -1218,11 +1278,11 @@
     "statut": "Fermé avec réserve",
     "changement": "PR #812, sprint 10 (archivé 2026-11-24)",
     "verification": {
-      "verdict": "Le job sonar de pr-ci.yml n'est pas modifié (seules les lignes du cache Maven du job Verify changent) ; SONAR_TOKEN reste sur les étapes :678 et :762 sans mvnw. Mutation : étape `./mvnw -B -v` ajoutée avant l'analyse -> check-workflow-pins rc=1 ; copie saine rc=0.",
-      "preuve": "Le job sonar de pr-ci.yml n'est pas modifié (seules les lignes du cache Maven du job Verify changent) ; SONAR_TOKEN reste sur les étapes :678 et :762 sans mvnw. Mutation : étape `./mvnw -B -v` ajoutée avant l'analyse -> check-workflow-pins rc=1 ; copie saine rc=0.",
-      "reserve": "Réserve du 23/12 matin levée : supply-chain.md:296 décrit la v9.0.0 et son commit, liés au workflow par le gate (AUD-DEP-20). Reste : comportement de la v9 non vérifiable hors ligne.",
-      "date": "2026-12-23",
-      "head": "1b44da71"
+      "verdict": "pr-ci.yml identique ; SONAR_TOKEN seulement sur les étapes :678 et :762, sans mvnw. Mutation rejouée au 641f638a : étape `./mvnw -B -v` insérée avant « Check that the analysis token is available » -> check-workflow-pins rc=1 ; copie saine rc=0.",
+      "preuve": "pr-ci.yml identique ; SONAR_TOKEN seulement sur les étapes :678 et :762, sans mvnw. Mutation rejouée au 641f638a : étape `./mvnw -B -v` insérée avant « Check that the analysis token is available » -> check-workflow-pins rc=1 ; copie saine rc=0.",
+      "reserve": "Inchangée : comportement de l'action d'analyse v9 non vérifiable hors ligne.",
+      "date": "2026-12-25",
+      "head": "641f638a"
     },
     "historique_statut": [
       {
@@ -1299,6 +1359,11 @@
       {
         "date": "2026-12-23",
         "head": "1b44da71",
+        "statut": "Fermé avec réserve"
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
         "statut": "Fermé avec réserve"
       }
     ]
@@ -1323,11 +1388,11 @@
     "statut": "Fermé avec réserve",
     "changement": "PR #751, borner-la-qualification-docker-aux-pr-concernees (archivé le 2026-11-19) ; PR #767 (AUD-DEP-08)",
     "verification": {
-      "verdict": ".github/workflows/release-promotion-gate.yml est identique au 19/12 (diff --strip-trailing-cr vide) : déclencheur sans `paths` (commentaire :7), timeout 90 min (:78). La période a d'ailleurs fait passer par ce gate les PR Dependabot d'images (#914, #917), ce qui est le cas qu'il doit qualifier.",
-      "preuve": ".github/workflows/release-promotion-gate.yml est identique au 19/12 (diff --strip-trailing-cr vide) : déclencheur sans `paths` (commentaire :7), timeout 90 min (:78). La période a d'ailleurs fait passer par ce gate les PR Dependabot d'images (#914, #917), ce qui est le cas qu'il doit qualifier.",
-      "reserve": "Inchangée (secrets Dependabot pour Docker Hub, DOCKER_LOGIN_KEPT) ; le résultat de la qualification A→B sur #914 (pgvector 0.8.7 -> 1.0.0) n'est pas lisible ici.",
-      "date": "2026-12-23",
-      "head": "d9a8508e"
+      "verdict": ".github/ identique à 1b44da71 (diff -rq --strip-trailing-cr vide) : release-promotion-gate.yml inchangé. .claude/rules/workflows-ci.md:12 renvoie désormais à .github/required-checks.json (rulesets « Protect main » et « Release promotion gate (main only) », ce dernier exigeant `Docker upgrade evidence gate`), cohérent avec le fichier ; check-ci-wiring rc=0 (8 checks exigés résolus).",
+      "preuve": ".github/ identique à 1b44da71 (diff -rq --strip-trailing-cr vide) : release-promotion-gate.yml inchangé. .claude/rules/workflows-ci.md:12 renvoie désormais à .github/required-checks.json (rulesets « Protect main » et « Release promotion gate (main only) », ce dernier exigeant `Docker upgrade evidence gate`), cohérent avec le fichier ; check-ci-wiring rc=0 (8 checks exigés résolus).",
+      "reserve": "Inchangée (secrets Dependabot pour Docker Hub, DOCKER_LOGIN_KEPT) ; aucune qualification A→B lisible ici.",
+      "date": "2026-12-25",
+      "head": "641f638a"
     },
     "historique_statut": [
       {
@@ -1407,6 +1472,11 @@
         "head": "1b44da71",
         "statut": "Fermé avec réserve",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
+        "statut": "Fermé avec réserve"
       }
     ]
   },
@@ -1510,6 +1580,12 @@
       {
         "date": "2026-12-23",
         "head": "1b44da71",
+        "statut": "Fermé",
+        "recontrole": false
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
         "statut": "Fermé",
         "recontrole": false
       }
@@ -1616,6 +1692,12 @@
         "head": "1b44da71",
         "statut": "Fermé",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
+        "statut": "Fermé",
+        "recontrole": false
       }
     ]
   },
@@ -1639,11 +1721,11 @@
     "statut": "Fermé avec réserve",
     "changement": "PR #750, aligner-les-compose-sur-l-absence-de-provider-en-docker (archivé)",
     "verification": {
-      "verdict": "Fichiers compose inchangés dans la période. Le scip-java autonome reste dans l'image admin (Dockerfile.mcp.release:74 `AS admin`, :308 `cs bootstrap … --mode offline`), mais ses jars sont désormais comparés à SCIP_JAVA_CLASSPATH_SHA256 avant toute exécution (:301-303), et R-13 (register.md:18) le dit.",
-      "preuve": "Fichiers compose inchangés dans la période. Le scip-java autonome reste dans l'image admin (Dockerfile.mcp.release:74 `AS admin`, :308 `cs bootstrap … --mode offline`), mais ses jars sont désormais comparés à SCIP_JAVA_CLASSPATH_SHA256 avant toute exécution (:301-303), et R-13 (register.md:18) le dit.",
-      "reserve": "Inchangée sur le fond (toolchains et lanceur qu'aucun service n'exécute toujours embarqués) ; le risque R-13 est réduit par l'empreinte du classpath (#927).",
-      "date": "2026-12-23",
-      "head": "1b44da71"
+      "verdict": "Fichiers compose et Dockerfile.mcp.release identiques à 1b44da71 hormis le commentaire de port de compose-mcp.connected.yaml:531 (diff --strip-trailing-cr). Les commentaires restent conformes à SEC-0074 : compose-mcp.connected.yaml:177 et compose-mcp.prod.yaml:71 « indexing is refused here (SEC-0074), no provider runs ». Le classpath scip-java de l'image admin est toujours comparé à SCIP_JAVA_CLASSPATH_SHA256 (Dockerfile.mcp.release:91, :303) avant `cs bootstrap --mode offline` (:308).",
+      "preuve": "Fichiers compose et Dockerfile.mcp.release identiques à 1b44da71 hormis le commentaire de port de compose-mcp.connected.yaml:531 (diff --strip-trailing-cr). Les commentaires restent conformes à SEC-0074 : compose-mcp.connected.yaml:177 et compose-mcp.prod.yaml:71 « indexing is refused here (SEC-0074), no provider runs ». Le classpath scip-java de l'image admin est toujours comparé à SCIP_JAVA_CLASSPATH_SHA256 (Dockerfile.mcp.release:91, :303) avant `cs bootstrap --mode offline` (:308).",
+      "reserve": "Inchangée : toolchains et lanceur scip-java qu'aucun service n'exécute toujours embarqués dans l'image admin (Dockerfile.mcp.release:74 `AS admin`) ; build Docker non exécuté.",
+      "date": "2026-12-25",
+      "head": "641f638a"
     },
     "historique_statut": [
       {
@@ -1721,6 +1803,11 @@
       {
         "date": "2026-12-23",
         "head": "1b44da71",
+        "statut": "Fermé avec réserve"
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
         "statut": "Fermé avec réserve"
       }
     ]
@@ -1830,6 +1917,12 @@
         "head": "1b44da71",
         "statut": "Fermé avec réserve",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
       }
     ]
   },
@@ -1853,12 +1946,11 @@
     "statut": "Fermé avec réserve",
     "changement": "PR #759 (distinguer-l-erreur-d-usage-de-l-echec-interne) et PR #762 (explorateur), archivés",
     "verification": {
-      "verdict": "Inchangé depuis le 17/11 (MinosApiSupport.java identique). UsageException reste le seul type rendu comme erreur d'usage par les trois surfaces dans execute. Le reste localisé est toujours là : l'ouverture d'une façade de l'API Java traduit toute IllegalArgumentException en INVALID_REQUEST.",
-      "preuve": "diff 182ae1df..acd79cb8 de minos-api/src/main/java/com/minos/api/MinosApiSupport.java -> vide ; MinosApiSupport.java:148-151 (`catch (IllegalArgumentException exception)` -> LOGGER WARNING diagnosticSummary puis publicFailure(ErrorCode.INVALID_REQUEST, exception)).",
-      "reserve": "MinosApiSupport.openApplication (MinosApiSupport.java:148-151) traduit encore toute IllegalArgumentException levée à l'ouverture en INVALID_REQUEST, journalisée par sa seule classe, sans trace. L'écart à l'action est voulu par le code (commentaire :149), sans décision écrite.",
-      "date": "2026-11-19",
-      "head": "acd79cb8",
-      "desaccord_suivi": "SUIVI.md:58 ne mentionne pas le reste de MinosApiSupport.openApplication."
+      "verdict": "MinosApiSupport.java, ExplorerApi.java et MinosMcpTools.java absents de diff-names.txt. HostedAuditChainException (minos-engine/.../hosted/HostedAuditChainException.java:7) est une sous-classe d'IllegalArgumentException, mais elle est levée dans HostedTenantState (:56-80) et rattrapée en IOException par FileHostedControlPlaneStore.java:190-191 avant toute surface. Elle n'ouvre donc pas de nouveau chemin IAE → INVALID_REQUEST côté lecture.",
+      "preuve": "MinosApiSupport.java, ExplorerApi.java et MinosMcpTools.java absents de diff-names.txt. HostedAuditChainException (minos-engine/.../hosted/HostedAuditChainException.java:7) est une sous-classe d'IllegalArgumentException, mais elle est levée dans HostedTenantState (:56-80) et rattrapée en IOException par FileHostedControlPlaneStore.java:190-191 avant toute surface. Elle n'ouvre donc pas de nouveau chemin IAE → INVALID_REQUEST côté lecture.",
+      "reserve": "Réserve inchangée : MinosApiSupport.openApplication traduit toujours toute IAE d'ouverture en INVALID_REQUEST. Les chemins de mutation (HostedTenantService/HostedTenantMutationWriter construisent HostedTenantState) peuvent remonter cette sous-classe comme avant (même type parent). Non tracé jusqu'aux surfaces.",
+      "date": "2026-12-25",
+      "head": "641f638a"
     },
     "historique_statut": [
       {
@@ -1942,6 +2034,11 @@
         "head": "1b44da71",
         "statut": "Fermé avec réserve",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
+        "statut": "Fermé avec réserve"
       }
     ]
   },
@@ -1962,14 +2059,14 @@
     "sprint": 3,
     "depends_on": [],
     "bloque": [],
-    "statut": "Fermé",
-    "changement": "PR #762 (OpenSpec fiabiliser-la-surface-de-l-explorateur, archivé)",
+    "statut": "Fermé avec réserve",
+    "changement": "réserve nouvelle : check-compose-limits n'exige qu'une taille avec unité",
     "verification": {
-      "verdict": "docker/compose-mcp.connected.yaml identique au d9a8508e ; `max-size: \"1m\"` en :120 (minos-explorer) et :485 (pgAdmin). ExplorerServer.java identique.",
-      "preuve": "docker/compose-mcp.connected.yaml identique au d9a8508e ; `max-size: \"1m\"` en :120 (minos-explorer) et :485 (pgAdmin). ExplorerServer.java identique.",
-      "reserve": "Mutation check-compose-limits non rejouée ici (hors part Java ; fichier inchangé).",
-      "date": "2026-12-23",
-      "head": "1b44da71"
+      "verdict": "compose-mcp.connected.yaml:120 (minos-explorer) et :485 (pgAdmin) `max-size: \"1m\"` ; ExplorerServer.java identique. Mutation rejouée (première fois par cette part) : bloc logging de pgAdmin retiré -> check-compose-limits rc=1 ; copie saine rc=0. Mais `max-size: \"100m\"` sur minos-explorer -> rc=0 : le gate exige la présence d'une taille avec unité (check-compose-limits.py:87, :131), pas une borne.",
+      "preuve": "compose-mcp.connected.yaml:120 (minos-explorer) et :485 (pgAdmin) `max-size: \"1m\"` ; ExplorerServer.java identique. Mutation rejouée (première fois par cette part) : bloc logging de pgAdmin retiré -> check-compose-limits rc=1 ; copie saine rc=0. Mais `max-size: \"100m\"` sur minos-explorer -> rc=0 : le gate exige la présence d'une taille avec unité (check-compose-limits.py:87, :131), pas une borne.",
+      "reserve": "Nouvelle, mesurée : la borne de 1 Mio documentée (docker-runtime.md, « deux fichiers d'un mégaoctet au plus ») n'est gardée par aucun gate Python ; 100m ou 10g passent. Le comportement du code n'a pas régressé.",
+      "date": "2026-12-25",
+      "head": "641f638a"
     },
     "historique_statut": [
       {
@@ -2047,6 +2144,11 @@
         "date": "2026-12-23",
         "head": "1b44da71",
         "statut": "Fermé"
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
+        "statut": "Fermé avec réserve"
       }
     ]
   },
@@ -2070,11 +2172,11 @@
     "statut": "Fermé avec réserve",
     "changement": "PR #762 (OpenSpec fiabiliser-la-surface-de-l-explorateur, archivé)",
     "verification": {
-      "verdict": "ExplorerServer.java et ExplorerSession.java sont identiques au d9a8508e (comparaison sans CR). MAX_CONCURRENT_API_CALLS = 4 (:49), pool borné à MAX_CONCURRENT_API_CALLS + MAX_ABANDONED_READS (:108-110), `pending.cancel(true)` (:331, :337).",
-      "preuve": "ExplorerServer.java et ExplorerSession.java sont identiques au d9a8508e (comparaison sans CR). MAX_CONCURRENT_API_CALLS = 4 (:49), pool borné à MAX_CONCURRENT_API_CALLS + MAX_ABANDONED_READS (:108-110), `pending.cancel(true)` (:331, :337).",
-      "reserve": "Réserve antérieure maintenue (pas de statement_timeout sous le délai de requête ; socketTimeout 120 s). Aucun test HTTP rejoué (pas de Maven).",
-      "date": "2026-12-23",
-      "head": "1b44da71"
+      "verdict": "ExplorerServer.java et ExplorerSession.java absents de diff-names.txt : identiques au 1b44da71. Seul app.js change côté explorateur, par une entrée de libellé (app.js:33).",
+      "preuve": "ExplorerServer.java et ExplorerSession.java absents de diff-names.txt : identiques au 1b44da71. Seul app.js change côté explorateur, par une entrée de libellé (app.js:33).",
+      "reserve": "Réserve antérieure maintenue (pas de statement_timeout sous le délai de requête). Aucun test HTTP rejoué.",
+      "date": "2026-12-25",
+      "head": "641f638a"
     },
     "historique_statut": [
       {
@@ -2155,6 +2257,11 @@
       {
         "date": "2026-12-23",
         "head": "1b44da71",
+        "statut": "Fermé avec réserve"
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
         "statut": "Fermé avec réserve"
       }
     ]
@@ -2179,11 +2286,11 @@
     "statut": "Fermé",
     "changement": "PR #762 (OpenSpec fiabiliser-la-surface-de-l-explorateur, archivé)",
     "verification": {
-      "verdict": "ExplorerServer.java identique entre d9a8508e et 1b44da71 (diff --strip-trailing-cr vide) ; hors de ma part, aucune mutation rejouée.",
-      "preuve": "ExplorerServer.java identique entre d9a8508e et 1b44da71 (diff --strip-trailing-cr vide) ; hors de ma part, aucune mutation rejouée.",
-      "reserve": "Non rejoué (Maven absent).",
-      "date": "2026-12-23",
-      "head": "1b44da71"
+      "verdict": "minos-explorer/src/main/java/com/minos/explorer/ExplorerServer.java identique à 1b44da71 (diff --strip-trailing-cr vide). Hors part Java : aucune mutation rejouée.",
+      "preuve": "minos-explorer/src/main/java/com/minos/explorer/ExplorerServer.java identique à 1b44da71 (diff --strip-trailing-cr vide). Hors part Java : aucune mutation rejouée.",
+      "reserve": "",
+      "date": "2026-12-25",
+      "head": "641f638a"
     },
     "historique_statut": [
       {
@@ -2263,6 +2370,11 @@
       {
         "date": "2026-12-23",
         "head": "1b44da71",
+        "statut": "Fermé"
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
         "statut": "Fermé"
       }
     ]
@@ -2289,11 +2401,11 @@
     "statut": "Fermé avec réserve",
     "changement": "PR #760, retirer-le-comptage-par-page-des-lectures-postgresql (archivé)",
     "verification": {
-      "verdict": "Aucun fichier Java, XML, Gradle, Dockerfile, compose ni workflow modifié entre b635b9bd et b64e8ff6 (diff -rq --strip-trailing-cr audit7/src audit8/src : seuls pom.xml <revision> et les fichiers de diff-names.txt diffèrent ; .github/ et docker/ identiques).",
-      "preuve": "Aucun fichier Java, XML, Gradle, Dockerfile, compose ni workflow modifié entre b635b9bd et b64e8ff6 (diff -rq --strip-trailing-cr audit7/src audit8/src : seuls pom.xml <revision> et les fichiers de diff-names.txt diffèrent ; .github/ et docker/ identiques). Verdict du 29/11 inchangé ; 30/30 gates `run_gates.py --fast` rc=0 sur copie git-initialisée avec commit ; auto-tests check-workflow-pins (108), check-image-pins (33), check-ci-wiring (60), check-posix-script-eol (23 cas), check-jacoco (24 scénarios) OK.",
-      "reserve": "Non rejoué : Maven, Gradle et Docker absents ; la réserve du 29/11 est maintenue telle quelle. Réserve antérieure : La mesure sur 100 000 documents et la référence sur la machine de référence restent manuelles, non faites. Seuil d'acceptation non fixé. Retour arrière non transparent, accepté par D1. Tests PostgreSQL non rejoués ici.",
-      "date": "2026-12-02",
-      "head": "b64e8ff6"
+      "verdict": "PostgresSemanticReadQueries.java ne change que par la colonne `m.document_version`, insérée en 5e position (METADATA_COLUMNS :33-34, METADATA_SQL :37-38). Les indices de colonnes ont été décalés partout de façon cohérente : metadataOf 1-7 :99-100, document à 7 ou 8, embedding à 17 ou 18. Le compte reste lu dans la ligne de métadonnées (`m.document_count`), et aucun COUNT(*) ne subsiste dans le fichier (grep -c = 0). La fermeture tient.",
+      "preuve": "PostgresSemanticReadQueries.java ne change que par la colonne `m.document_version`, insérée en 5e position (METADATA_COLUMNS :33-34, METADATA_SQL :37-38). Les indices de colonnes ont été décalés partout de façon cohérente : metadataOf 1-7 :99-100, document à 7 ou 8, embedding à 17 ou 18. Le compte reste lu dans la ligne de métadonnées (`m.document_count`), et aucun COUNT(*) ne subsiste dans le fichier (grep -c = 0). La fermeture tient.",
+      "reserve": "Réserve antérieure maintenue. Requêtes non exécutées contre pgvector (pas d'extension ni de pilote JDBC ici). Le contrat SemanticDocumentReadsContract.theDocumentVersionIsKeptAndRenderedByEveryReading couvre les six lectures en CI.",
+      "date": "2026-12-25",
+      "head": "641f638a"
     },
     "historique_statut": [
       {
@@ -2376,6 +2488,11 @@
         "head": "1b44da71",
         "statut": "Fermé avec réserve",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
+        "statut": "Fermé avec réserve"
       }
     ]
   },
@@ -2401,11 +2518,11 @@
     "statut": "Fermé avec réserve",
     "changement": "PR #761, ajuster-la-projection-sur-l-echantillon-en-memoire (archivé)",
     "verification": {
-      "verdict": "Aucun fichier Java, XML, Gradle, Dockerfile, compose ni workflow modifié entre b635b9bd et b64e8ff6 (diff -rq --strip-trailing-cr audit7/src audit8/src : seuls pom.xml <revision> et les fichiers de diff-names.txt diffèrent ; .github/ et docker/ identiques).",
-      "preuve": "Aucun fichier Java, XML, Gradle, Dockerfile, compose ni workflow modifié entre b635b9bd et b64e8ff6 (diff -rq --strip-trailing-cr audit7/src audit8/src : seuls pom.xml <revision> et les fichiers de diff-names.txt diffèrent ; .github/ et docker/ identiques). Verdict du 29/11 inchangé ; 30/30 gates `run_gates.py --fast` rc=0 sur copie git-initialisée avec commit ; auto-tests check-workflow-pins (108), check-image-pins (33), check-ci-wiring (60), check-posix-script-eol (23 cas), check-jacoco (24 scénarios) OK.",
-      "reserve": "Non rejoué : Maven, Gradle et Docker absents ; la réserve du 29/11 est maintenue telle quelle. Réserve antérieure : La mesure avant/après sur un index réel à 768 dimensions, construit par la synchronisation, n'est pas faite (jeux synthétiques, une exécution). Seuil non fixé. Repli en flux à 43 parcours sous un budget abaissé. Nouveau : sous la part de 1 % du tas (environ 10",
-      "date": "2026-12-02",
-      "head": "b64e8ff6"
+      "verdict": "ProjectionPreparation.java et PrincipalAxes.java absents de diff-names.txt.",
+      "preuve": "ProjectionPreparation.java et PrincipalAxes.java absents de diff-names.txt.",
+      "reserve": "Réserve du 29/11 maintenue. Non mesuré.",
+      "date": "2026-12-25",
+      "head": "641f638a"
     },
     "historique_statut": [
       {
@@ -2488,6 +2605,11 @@
         "head": "1b44da71",
         "statut": "Fermé avec réserve",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
+        "statut": "Fermé avec réserve"
       }
     ]
   },
@@ -2513,11 +2635,11 @@
     "statut": "Fermé avec réserve",
     "changement": "PR #758, paginer-l-index-semantique-local-sans-le-charger (archivé) ; PR #777 (part du tas)",
     "verification": {
-      "verdict": "Aucun fichier Java, XML, Gradle, Dockerfile, compose ni workflow modifié entre b635b9bd et b64e8ff6 (diff -rq --strip-trailing-cr audit7/src audit8/src : seuls pom.xml <revision> et les fichiers de diff-names.txt diffèrent ; .github/ et docker/ identiques).",
-      "preuve": "Aucun fichier Java, XML, Gradle, Dockerfile, compose ni workflow modifié entre b635b9bd et b64e8ff6 (diff -rq --strip-trailing-cr audit7/src audit8/src : seuls pom.xml <revision> et les fichiers de diff-names.txt diffèrent ; .github/ et docker/ identiques). Verdict du 29/11 inchangé ; 30/30 gates `run_gates.py --fast` rc=0 sur copie git-initialisée avec commit ; auto-tests check-workflow-pins (108), check-image-pins (33), check-ci-wiring (60), check-posix-script-eol (23 cas), check-jacoco (24 scénarios) OK.",
-      "reserve": "Non rejoué : Maven, Gradle et Docker absents ; la réserve du 29/11 est maintenue telle quelle. Réserve antérieure : Mêmes réserves qu'au 19/11 (reprise par (taille, mtime), voisins à deux parcours, mesure de référence non faite, partie float[] écartée par un ADR Proposed ; décodage complet à chaque recherche sous la part de 2 %). Aucun test rejoué.",
-      "date": "2026-12-02",
-      "head": "b64e8ff6"
+      "verdict": "FileSemanticVectorStore redéfinit toujours vectorPage (:275), documentPage (:307) et storedDocument (:341). Sonde javac sur le code du 641f638a : un index v3 de 60 documents se parcourt entièrement par pages de 7 vecteurs et de 9 documents avec point de reprise, et storedDocument rend le bon contenu. La même sonde échoue (« invalid semantic index string length ») quand on retire l'avance de position de l'en-tête v3 (:963) ou qu'on lit un v3 comme un v2.",
+      "preuve": "FileSemanticVectorStore redéfinit toujours vectorPage (:275), documentPage (:307) et storedDocument (:341). Sonde javac sur le code du 641f638a : un index v3 de 60 documents se parcourt entièrement par pages de 7 vecteurs et de 9 documents avec point de reprise, et storedDocument rend le bon contenu. La même sonde échoue (« invalid semantic index string length ») quand on retire l'avance de position de l'en-tête v3 (:963) ou qu'on lit un v3 comme un v2.",
+      "reserve": "Réserve antérieure maintenue. Pas de mesure de temps.",
+      "date": "2026-12-25",
+      "head": "641f638a"
     },
     "historique_statut": [
       {
@@ -2599,6 +2721,11 @@
         "head": "1b44da71",
         "statut": "Fermé avec réserve",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
+        "statut": "Fermé avec réserve"
       }
     ]
   },
@@ -2624,11 +2751,11 @@
     "statut": "Fermé avec réserve",
     "changement": "PR #746 (OpenSpec rendre-le-survol-de-la-carte-independant-du-nombre-de-points, archivé le 2026-11-19) ; PR #747 (découpage app.js / map.js)",
     "verification": {
-      "verdict": "La fermeture tient : app.js ne change que par le commentaire de :39 (518 lignes avant comme après). La logique de survol et de chargement est intacte. check-explorer-front.py rc=0 sur copie (39 tests node).",
-      "preuve": "La fermeture tient : app.js ne change que par le commentaire de :39 (518 lignes avant comme après). La logique de survol et de chargement est intacte. check-explorer-front.py rc=0 sur copie (39 tests node).",
-      "reserve": "Réserve du 29/11 maintenue. Pas de mesure de performance navigateur.",
-      "date": "2026-12-23",
-      "head": "d9a8508e"
+      "verdict": "app.js ne change que par une entrée de STALE_CAUSES (:33). Le survol et le chargement sont intacts. check-explorer-front.py rc=0 (39 tests node).",
+      "preuve": "app.js ne change que par une entrée de STALE_CAUSES (:33). Le survol et le chargement sont intacts. check-explorer-front.py rc=0 (39 tests node).",
+      "reserve": "Réserve du 29/11 maintenue. Pas de mesure navigateur.",
+      "date": "2026-12-25",
+      "head": "641f638a"
     },
     "historique_statut": [
       {
@@ -2710,6 +2837,11 @@
         "head": "1b44da71",
         "statut": "Fermé avec réserve",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
+        "statut": "Fermé avec réserve"
       }
     ]
   },
@@ -2733,11 +2865,11 @@
     "statut": "Fermé avec réserve",
     "changement": "PR #775 (mesure 1.1) et PR #777, borner-les-caches-applicatifs-par-le-tas (archivé 2026-11-17) ; ADR DATA-0085 point 19 (Proposed)",
     "verification": {
-      "verdict": "Revu le 23/12 par la vérification du registre d'ADR : la décision citée existe toujours sous le même identifiant et a été acceptée le 2026-12-22 ; le code n'a pas changé.",
-      "preuve": "Revu le 23/12 par la vérification du registre d'ADR : la décision citée existe toujours sous le même identifiant et a été acceptée le 2026-12-22 ; le code n'a pas changé.",
-      "reserve": "Levé le 23/12 : DATA-0085 est acceptée depuis le 2026-12-22 (DATA-0085:55), même numérotation des points ; la mention « DATA-0085 Proposed » ci-dessous ne vaut plus. Reste : Non rejoué : Maven, Gradle et Docker absents ; la réserve du 29/11 est maintenue telle quelle. Réserve antérieure : Réserves (1), (2), (4), (5) du 19/11 maintenues : DATA-0085 toujours Proposed (DATA-0085:9) ; décodage complet d'un index vectoriel local plus lourd que sa part refait à chaque recherche ; inventaire jugé au fichier entier ; mesure 7.2 non faite (DATA-0085:154",
-      "date": "2026-12-23",
-      "head": "d9a8508e"
+      "verdict": "Le cache de 256 Mio est maintenant à FileSemanticVectorStore.java:67 (DEFAULT_MAX_CACHE_WEIGHT_BYTES) : simple décalage de lignes. Les autres fichiers cités sont absents de diff-names.txt.",
+      "preuve": "Le cache de 256 Mio est maintenant à FileSemanticVectorStore.java:67 (DEFAULT_MAX_CACHE_WEIGHT_BYTES) : simple décalage de lignes. Les autres fichiers cités sont absents de diff-names.txt.",
+      "reserve": "Réserves antérieures maintenues. Preuve :60,79 décalée (:67, :86).",
+      "date": "2026-12-25",
+      "head": "641f638a"
     },
     "historique_statut": [
       {
@@ -2818,6 +2950,11 @@
         "head": "1b44da71",
         "statut": "Fermé avec réserve",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
+        "statut": "Fermé avec réserve"
       }
     ]
   },
@@ -2841,11 +2978,11 @@
     "statut": "Fermé avec réserve",
     "changement": "PR #769, compter-toute-vue-admise-et-lier-le-rapatriement-postgresql (archivé) ; ADR DATA-0085 point 16 (Proposed)",
     "verification": {
-      "verdict": "Revu le 23/12 par la vérification du registre d'ADR : la décision citée existe toujours sous le même identifiant et a été acceptée le 2026-12-22 ; le code n'a pas changé.",
-      "preuve": "Revu le 23/12 par la vérification du registre d'ADR : la décision citée existe toujours sous le même identifiant et a été acceptée le 2026-12-22 ; le code n'a pas changé.",
-      "reserve": "Levé le 23/12 : DATA-0085 est acceptée depuis le 2026-12-22 (DATA-0085:55), même numérotation des points ; la mention « DATA-0085 Proposed » ci-dessous ne vaut plus. Reste : Non rejoué : Maven, Gradle et Docker absents ; la réserve du 29/11 est maintenue telle quelle. Réserve antérieure : DATA-0085 est Proposed. La mesure 2.1 n'est pas faite. Les tests PostgreSQL n'ont pas été rejoués ici (pas de build, pas de serveur).",
-      "date": "2026-12-23",
-      "head": "d9a8508e"
+      "verdict": "PostgresCodeKnowledgeSnapshotStore.java absent de diff-names.txt.",
+      "preuve": "PostgresCodeKnowledgeSnapshotStore.java absent de diff-names.txt.",
+      "reserve": "Réserve maintenue (mesure 2.1 non faite).",
+      "date": "2026-12-25",
+      "head": "641f638a"
     },
     "historique_statut": [
       {
@@ -2927,6 +3064,11 @@
         "head": "1b44da71",
         "statut": "Fermé avec réserve",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
+        "statut": "Fermé avec réserve"
       }
     ]
   },
@@ -2950,11 +3092,11 @@
     "statut": "Fermé avec réserve",
     "changement": "PR #769, compter-toute-vue-admise-et-lier-le-rapatriement-postgresql (archivé) ; ADR DATA-0085 points 14 et 18 (Proposed)",
     "verification": {
-      "verdict": "Revu le 23/12 par la vérification du registre d'ADR : la décision citée existe toujours sous le même identifiant et a été acceptée le 2026-12-22 ; le code n'a pas changé.",
-      "preuve": "Revu le 23/12 par la vérification du registre d'ADR : la décision citée existe toujours sous le même identifiant et a été acceptée le 2026-12-22 ; le code n'a pas changé.",
-      "reserve": "Levé le 23/12 : DATA-0085 est acceptée depuis le 2026-12-22 (DATA-0085:55), même numérotation des points ; la mention « DATA-0085 Proposed » ci-dessous ne vaut plus. Reste : Non rejoué : Maven, Gradle et Docker absents ; la réserve du 29/11 est maintenue telle quelle. Réserve antérieure : DATA-0085 (points 14 et 18) est Proposed. La part « inclure l'index des arêtes entrantes dans requireCacheCoversPersistable » est écartée par ce texte non accepté. Une vue évincée mais encore tenue par une requête n'est plus comptée : c'est un risque déclaré,",
-      "date": "2026-12-23",
-      "head": "d9a8508e"
+      "verdict": "QueryViewMemoryBudget.java, WeightedLruCache.java et SnapshotLimits.java absents de diff-names.txt.",
+      "preuve": "QueryViewMemoryBudget.java, WeightedLruCache.java et SnapshotLimits.java absents de diff-names.txt.",
+      "reserve": "Réserve maintenue.",
+      "date": "2026-12-25",
+      "head": "641f638a"
     },
     "historique_statut": [
       {
@@ -3036,6 +3178,11 @@
         "head": "1b44da71",
         "statut": "Fermé avec réserve",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
+        "statut": "Fermé avec réserve"
       }
     ]
   },
@@ -3059,11 +3206,11 @@
     "statut": "Fermé avec réserve",
     "changement": "PR #770, dimensionner-la-zone-de-travail-postgresql-du-plan-de-requete (archivé) ; ADR DATA-0085 point 17 (Proposed)",
     "verification": {
-      "verdict": "compose-mcp.connected.yaml inchangé dans la période : :99 et :163 `size=${MINOS_MCP_SCRATCH_SIZE:-384m}`.",
-      "preuve": "compose-mcp.connected.yaml inchangé dans la période : :99 et :163 `size=${MINOS_MCP_SCRATCH_SIZE:-384m}`.",
-      "reserve": "Inchangée (mesure 3.1 non faite ; non rejoué, pas de démon Docker).",
-      "date": "2026-12-23",
-      "head": "1b44da71"
+      "verdict": "docker/compose-mcp.connected.yaml ne change que par le commentaire de :531. La zone de travail reste à :99 et :163, `size=${MINOS_MCP_SCRATCH_SIZE:-384m}`. | Second vérificateur : compose-mcp.connected.yaml:99 et :163 `size=${MINOS_MCP_SCRATCH_SIZE:-384m}` inchangés. Mutation 384m -> 64m sur les deux lignes : les 6 gates Python rc=0 ; la garde est M29DockerQueryImageContractTest (Java, non exécuté).",
+      "preuve": "docker/compose-mcp.connected.yaml ne change que par le commentaire de :531. La zone de travail reste à :99 et :163, `size=${MINOS_MCP_SCRATCH_SIZE:-384m}`. | Second vérificateur : compose-mcp.connected.yaml:99 et :163 `size=${MINOS_MCP_SCRATCH_SIZE:-384m}` inchangés. Mutation 384m -> 64m sur les deux lignes : les 6 gates Python rc=0 ; la garde est M29DockerQueryImageContractTest (Java, non exécuté).",
+      "reserve": "Inchangée (mesure 3.1 non faite ; pas de démon Docker). | Inchangée (mesure 3.1 non faite ; pas de démon Docker) ; le défaut n'est tenu par aucun gate Python.",
+      "date": "2026-12-25",
+      "head": "641f638a"
     },
     "historique_statut": [
       {
@@ -3143,6 +3290,11 @@
       {
         "date": "2026-12-23",
         "head": "1b44da71",
+        "statut": "Fermé avec réserve"
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
         "statut": "Fermé avec réserve"
       }
     ]
@@ -3167,11 +3319,11 @@
     "statut": "Fermé avec réserve",
     "changement": "PR #772, changement OpenSpec reduire-les-lectures-de-la-voie-wsl (archivé 2026-11-18)",
     "verification": {
-      "verdict": "La fermeture tient : WslIndexerExecutor.java ne change que par :31 (SEC-0079 → SEC-0074), 218 lignes avant comme après. La capture d'empreinte reste à :128 (`fingerprints.capture(request.registeredProjectRoot())`).",
-      "preuve": "La fermeture tient : WslIndexerExecutor.java ne change que par :31 (SEC-0079 → SEC-0074), 218 lignes avant comme après. La capture d'empreinte reste à :128 (`fingerprints.capture(request.registeredProjectRoot())`).",
-      "reserve": "Réserve du 29/11 maintenue telle quelle. Non mesuré.",
-      "date": "2026-12-23",
-      "head": "d9a8508e"
+      "verdict": "WslIndexerExecutor.java absent de diff-names.txt.",
+      "preuve": "WslIndexerExecutor.java absent de diff-names.txt.",
+      "reserve": "Réserve du 29/11 maintenue. Non mesuré.",
+      "date": "2026-12-25",
+      "head": "641f638a"
     },
     "historique_statut": [
       {
@@ -3253,6 +3405,11 @@
         "head": "1b44da71",
         "statut": "Fermé avec réserve",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
+        "statut": "Fermé avec réserve"
       }
     ]
   },
@@ -3276,11 +3433,11 @@
     "statut": "Fermé avec réserve",
     "changement": "PR #772, changement OpenSpec reduire-les-lectures-de-la-voie-wsl (archivé 2026-11-18)",
     "verification": {
-      "verdict": "La fermeture tient : ni DistributedArtifactBundleStore.java ni le chemin de copie de WslIndexerExecutor.java ne changent (seul le commentaire de :31 change).",
-      "preuve": "La fermeture tient : ni DistributedArtifactBundleStore.java ni le chemin de copie de WslIndexerExecutor.java ne changent (seul le commentaire de :31 change).",
-      "reserve": "Réserve du 29/11 maintenue telle quelle. Non mesuré.",
-      "date": "2026-12-23",
-      "head": "d9a8508e"
+      "verdict": "DistributedArtifactBundleStore.java et WslIndexerExecutor.java absents de diff-names.txt.",
+      "preuve": "DistributedArtifactBundleStore.java et WslIndexerExecutor.java absents de diff-names.txt.",
+      "reserve": "Réserve du 29/11 maintenue. Non mesuré.",
+      "date": "2026-12-25",
+      "head": "641f638a"
     },
     "historique_statut": [
       {
@@ -3362,6 +3519,11 @@
         "head": "1b44da71",
         "statut": "Fermé avec réserve",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
+        "statut": "Fermé avec réserve"
       }
     ]
   },
@@ -3385,11 +3547,11 @@
     "statut": "Fermé",
     "changement": "PR #768, changement OpenSpec normaliser-les-noms-de-tests-lies-sans-recompilation (archivé 2026-11-18)",
     "verification": {
-      "verdict": "Aucun fichier Java, XML, Gradle, Dockerfile, compose ni workflow modifié entre b635b9bd et b64e8ff6 (diff -rq --strip-trailing-cr audit7/src audit8/src : seuls pom.xml <revision> et les fichiers de diff-names.txt diffèrent ; .github/ et docker/ identiques).",
-      "preuve": "Aucun fichier Java, XML, Gradle, Dockerfile, compose ni workflow modifié entre b635b9bd et b64e8ff6 (diff -rq --strip-trailing-cr audit7/src audit8/src : seuls pom.xml <revision> et les fichiers de diff-names.txt diffèrent ; .github/ et docker/ identiques). Verdict du 29/11 inchangé ; 30/30 gates `run_gates.py --fast` rc=0 sur copie git-initialisée avec commit ; auto-tests check-workflow-pins (108), check-image-pins (33), check-ci-wiring (60), check-posix-script-eol (23 cas), check-jacoco (24 scénarios) OK.",
-      "reserve": "Non rejoué : Maven, Gradle et Docker absents ; la réserve du 29/11 est maintenue telle quelle.",
-      "date": "2026-12-02",
-      "head": "b64e8ff6"
+      "verdict": "RelatedTestDerivationService.java absent de diff-names.txt.",
+      "preuve": "RelatedTestDerivationService.java absent de diff-names.txt.",
+      "reserve": "",
+      "date": "2026-12-25",
+      "head": "641f638a"
     },
     "historique_statut": [
       {
@@ -3472,6 +3634,11 @@
         "head": "1b44da71",
         "statut": "Fermé",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
+        "statut": "Fermé"
       }
     ]
   },
@@ -3578,6 +3745,12 @@
       {
         "date": "2026-12-23",
         "head": "1b44da71",
+        "statut": "Fermé",
+        "recontrole": false
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
         "statut": "Fermé",
         "recontrole": false
       }
@@ -3689,6 +3862,12 @@
         "head": "1b44da71",
         "statut": "Fermé avec réserve",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
       }
     ]
   },
@@ -3798,6 +3977,12 @@
         "head": "1b44da71",
         "statut": "Fermé avec réserve",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
       }
     ]
   },
@@ -3904,6 +4089,12 @@
         "date": "2026-12-23",
         "head": "1b44da71",
         "statut": "Fermé avec réserve"
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
       }
     ]
   },
@@ -4012,6 +4203,12 @@
       {
         "date": "2026-12-23",
         "head": "1b44da71",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
         "statut": "Fermé avec réserve",
         "recontrole": false
       }
@@ -4124,6 +4321,12 @@
         "head": "1b44da71",
         "statut": "Fermé avec réserve",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
       }
     ]
   },
@@ -4233,6 +4436,12 @@
         "head": "1b44da71",
         "statut": "Fermé",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
+        "statut": "Fermé",
+        "recontrole": false
       }
     ]
   },
@@ -4256,11 +4465,11 @@
     "statut": "Fermé avec réserve",
     "changement": "PR #788, changement OpenSpec centraliser-la-politique-de-lancement-de-l-explorateur (archivé 2026-11-19)",
     "verification": {
-      "verdict": "Non-régression : HostedMode.java et ExplorerLaunchPolicy.java identiques octet pour octet à audit4 (cmp), une seule définition de TEAM_MODE_REFUSED (ExplorerLaunchPolicy.java:21), garde « A20 assembly classes: 8 production class(es) of minos-app » inchangé ; aucun fichier de production de minos-app dans diff-names.",
-      "preuve": "Non-régression : HostedMode.java et ExplorerLaunchPolicy.java identiques octet pour octet à audit4 (cmp), une seule définition de TEAM_MODE_REFUSED (ExplorerLaunchPolicy.java:21), garde « A20 assembly classes: 8 production class(es) of minos-app » inchangé ; aucun fichier de production de minos-app dans diff-names.",
-      "reserve": "Réserve inchangée (McpBackendConfiguration non renommé, DockerMcpTransport dans minos-app).",
-      "date": "2026-11-25",
-      "head": "75e10c68"
+      "verdict": "Aucun fichier de minos-app dans diff-names.txt. check-module-boundaries.py rc=0 (A20 : 8 classes de minos-app).",
+      "preuve": "Aucun fichier de minos-app dans diff-names.txt. check-module-boundaries.py rc=0 (A20 : 8 classes de minos-app).",
+      "reserve": "Réserve inchangée.",
+      "date": "2026-12-25",
+      "head": "641f638a"
     },
     "historique_statut": [
       {
@@ -4343,6 +4552,11 @@
         "head": "1b44da71",
         "statut": "Fermé avec réserve",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
+        "statut": "Fermé avec réserve"
       }
     ]
   },
@@ -4452,6 +4666,12 @@
         "head": "1b44da71",
         "statut": "Fermé",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
+        "statut": "Fermé",
+        "recontrole": false
       }
     ]
   },
@@ -4475,11 +4695,11 @@
     "statut": "Fermé",
     "changement": "PR #780, changement OpenSpec supprimer-les-vues-miroirs-de-la-cli (archivé 2026-11-19)",
     "verification": {
-      "verdict": "Non-régression : seul AutonomousIndexOperations.java:93 déclare encore un record IndexPlanView (ArtifactEvidence et RemoteMaterializationView absents de */src/main) ; CliViewParityTest.java identique à audit4.",
-      "preuve": "Non-régression : seul AutonomousIndexOperations.java:93 déclare encore un record IndexPlanView (ArtifactEvidence et RemoteMaterializationView absents de */src/main) ; CliViewParityTest.java identique à audit4.",
+      "verdict": "Aucun fichier de minos-cli dans diff-names.txt. La fermeture tient.",
+      "preuve": "Aucun fichier de minos-cli dans diff-names.txt. La fermeture tient.",
       "reserve": "",
-      "date": "2026-11-25",
-      "head": "75e10c68"
+      "date": "2026-12-25",
+      "head": "641f638a"
     },
     "historique_statut": [
       {
@@ -4562,6 +4782,11 @@
         "head": "1b44da71",
         "statut": "Fermé",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
+        "statut": "Fermé"
       }
     ]
   },
@@ -4671,6 +4896,12 @@
         "date": "2026-12-23",
         "head": "1b44da71",
         "statut": "Fermé"
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
+        "statut": "Fermé",
+        "recontrole": false
       }
     ]
   },
@@ -4782,6 +5013,12 @@
         "head": "1b44da71",
         "statut": "Fermé",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
+        "statut": "Fermé",
+        "recontrole": false
       }
     ]
   },
@@ -4805,11 +5042,11 @@
     "statut": "Fermé avec réserve",
     "changement": "PR #784 (codec) et PR #786 (exécuteur), changement OpenSpec decouper-l-executeur-d-indexation-et-le-codec-de-snapshot (archivé 2026-11-19)",
     "verification": {
-      "verdict": "Non-régression : IndexingRunExecutor.java 184 lignes, SnapshotBinaryCodecSupport.java 426 lignes (inchangés depuis le 19/11) ; aucun des deux n'est dans diff-names.",
-      "preuve": "Non-régression : IndexingRunExecutor.java 184 lignes, SnapshotBinaryCodecSupport.java 426 lignes (inchangés depuis le 19/11) ; aucun des deux n'est dans diff-names.",
-      "reserve": "Réserve inchangée : FileSemanticVectorStore.java 1 102 lignes (stable depuis le 19/11), aucun gate de taille ; tests Java non rejoués.",
-      "date": "2026-11-25",
-      "head": "75e10c68"
+      "verdict": "IndexingRunExecutor.java et SnapshotBinaryCodecSupport.java absents du diff.",
+      "preuve": "IndexingRunExecutor.java et SnapshotBinaryCodecSupport.java absents du diff.",
+      "reserve": "Réserve légèrement aggravée : FileSemanticVectorStore.java passe de 1 102 à 1 121 lignes (+19 pour le format v3), toujours sans gate de taille.",
+      "date": "2026-12-25",
+      "head": "641f638a"
     },
     "historique_statut": [
       {
@@ -4892,6 +5129,11 @@
         "head": "1b44da71",
         "statut": "Fermé avec réserve",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
+        "statut": "Fermé avec réserve"
       }
     ]
   },
@@ -4917,11 +5159,11 @@
     "statut": "Fermé avec réserve",
     "changement": "PR #781, changement OpenSpec trancher-la-langue-du-contrat-de-l-explorateur (archivé 2026-11-19), ADR ARCH-0086",
     "verification": {
-      "verdict": "ExplorerErrorCode.java, app.js, ExplorerContractValuesTest.java, SemanticExplorationApiContractTest.java et SemanticProjectionService.java identiques au d9a8508e : la liste fermée des codes et les constantes du contrat v1 ne bougent pas.",
-      "preuve": "ExplorerErrorCode.java, app.js, ExplorerContractValuesTest.java, SemanticExplorationApiContractTest.java et SemanticProjectionService.java identiques au d9a8508e : la liste fermée des codes et les constantes du contrat v1 ne bougent pas.",
-      "reserve": "Mêmes réserves : contrat v1 bilingue jusqu'à une v2 ; tests de contrat Java non rejoués.",
-      "date": "2026-12-23",
-      "head": "1b44da71"
+      "verdict": "app.js ne change que par l'ajout de `SEMANTIC_INDEX_DOCUMENTS_STALE` dans STALE_CAUSES (app.js:33). Le code ajouté est anglais, comme les deux autres (SemanticIndexService.java:113), et son libellé est français. ExplorerContractValuesTest et SemanticProjectionService sont inchangés.",
+      "preuve": "app.js ne change que par l'ajout de `SEMANTIC_INDEX_DOCUMENTS_STALE` dans STALE_CAUSES (app.js:33). Le code ajouté est anglais, comme les deux autres (SemanticIndexService.java:113), et son libellé est français. ExplorerContractValuesTest et SemanticProjectionService sont inchangés.",
+      "reserve": "Mêmes réserves : contrat v1 bilingue jusqu'à une v2. Tests de contrat Java non rejoués.",
+      "date": "2026-12-25",
+      "head": "641f638a"
     },
     "historique_statut": [
       {
@@ -5001,6 +5243,11 @@
       {
         "date": "2026-12-23",
         "head": "1b44da71",
+        "statut": "Fermé avec réserve"
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
         "statut": "Fermé avec réserve"
       }
     ]
@@ -5113,6 +5360,12 @@
         "head": "1b44da71",
         "statut": "Fermé avec réserve",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
       }
     ]
   },
@@ -5136,11 +5389,11 @@
     "statut": "Info",
     "changement": "PR #779-#788, #791 (sprints 7-8) ; rejeu des gardes",
     "verification": {
-      "verdict": "Tient au 4f4cac81 : garde rc=0 (14 modules, 678 sources, A9 14 sections), sortie identique octet pour octet à celle de 75e10c68 ; 335 auto-tests OK sur 6 fichiers contre 317 (comptes non comparables aux 252/304/308 d'un autre périmètre).",
-      "preuve": "Tient au 4f4cac81 : garde rc=0 (14 modules, 678 sources, A9 14 sections), sortie identique octet pour octet à celle de 75e10c68 ; 335 auto-tests OK sur 6 fichiers contre 317 (comptes non comparables aux 252/304/308 d'un autre périmètre). Mutation : import de com.minos.runtime.local.wsl.WslCheck dans un fichier de minos-provider-scip -> rc=1 (A13, minos-provider-scip -> minos-runtime-local). Garde rc=0 au HEAD (`modules=14, sources=678`, A15 : 12 entrées, A11 : minos-api=3, minos-cli=4, minos-mcp=1, explorer=0, nexus=0, A8 sans cycle connu) ; 332 auto-tests sur les cinq fichiers (77+86+50+38+81) contre 314 au 25/11 (69+86+44+38+77), tous OK ; fichiers modifiés = scripts du garde, MinosApplication et classes `Local*`, aucune arête de module ajoutée. `ModuleArchitectureTest` gagne un test (`:332`), non exécuté.",
-      "reserve": "Précision inchangée : allowedDependencies borne les POM mais n'est pas lui-même contrôlé ; ArchUnit/Maven non exécutés.",
-      "date": "2026-11-27",
-      "head": "4f4cac81"
+      "verdict": "Sur copie git-initialisée du 641f638a : check-module-boundaries.py rc=0 (modules=14, sources=682 contre 681 au 1b44da71, la seule différence étant HostedAuditChainException dans minos-engine). Les 8 fichiers d'auto-tests de scripts/architecture passent (77+111+54+88+47+70+63+3 = 513 tests). Mutation : une classe sous com.minos.hosted dans minos-storage donne rc=1 (A14, nouvelle racine de paquet).",
+      "preuve": "Sur copie git-initialisée du 641f638a : check-module-boundaries.py rc=0 (modules=14, sources=682 contre 681 au 1b44da71, la seule différence étant HostedAuditChainException dans minos-engine). Les 8 fichiers d'auto-tests de scripts/architecture passent (77+111+54+88+47+70+63+3 = 513 tests). Mutation : une classe sous com.minos.hosted dans minos-storage donne rc=1 (A14, nouvelle racine de paquet).",
+      "reserve": "Le garde ne lit pas les imports Java : un import com.minos.hosted.* ajouté dans minos-domain laisse rc=0, et seul javac/Maven le refuserait (minos-domain ne dépend pas de minos-engine). C'est cohérent avec sa conception (POM + règles), pas une régression.",
+      "date": "2026-12-25",
+      "head": "641f638a"
     },
     "historique_statut": [
       {
@@ -5222,6 +5475,11 @@
         "head": "1b44da71",
         "statut": "Info",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
+        "statut": "Info"
       }
     ]
   },
@@ -5327,6 +5585,12 @@
         "date": "2026-12-23",
         "head": "1b44da71",
         "statut": "Info"
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
+        "statut": "Info",
+        "recontrole": false
       }
     ]
   },
@@ -5350,11 +5614,11 @@
     "statut": "Info",
     "changement": "PR #781 (libellés français dans app.js)",
     "verification": {
-      "verdict": "Aucun fichier Java, XML, Gradle, Dockerfile, compose ni workflow modifié entre b635b9bd et b64e8ff6 (diff -rq --strip-trailing-cr audit7/src audit8/src : seuls pom.xml <revision> et les fichiers de diff-names.txt diffèrent ; .github/ et docker/ identiques).",
-      "preuve": "Aucun fichier Java, XML, Gradle, Dockerfile, compose ni workflow modifié entre b635b9bd et b64e8ff6 (diff -rq --strip-trailing-cr audit7/src audit8/src : seuls pom.xml <revision> et les fichiers de diff-names.txt diffèrent ; .github/ et docker/ identiques). Verdict du 29/11 inchangé ; 30/30 gates `run_gates.py --fast` rc=0 sur copie git-initialisée avec commit ; auto-tests check-workflow-pins (108), check-image-pins (33), check-ci-wiring (60), check-posix-script-eol (23 cas), check-jacoco (24 scénarios) OK.",
-      "reserve": "Non rejoué : Maven, Gradle et Docker absents ; la réserve du 29/11 est maintenue telle quelle.",
-      "date": "2026-12-02",
-      "head": "b64e8ff6"
+      "verdict": "Ce qui tient tient toujours : vectorPage avec point de reprise (FileSemanticVectorStore.java:275, sonde de pagination v3 OK) et pages PostgreSQL sans COUNT par page (PostgresSemanticReadQueries.java:33-38). SemanticProjectionService, ExplorerServer et SemanticCorpusQueryService sont absents du diff.",
+      "preuve": "Ce qui tient tient toujours : vectorPage avec point de reprise (FileSemanticVectorStore.java:275, sonde de pagination v3 OK) et pages PostgreSQL sans COUNT par page (PostgresSemanticReadQueries.java:33-38). SemanticProjectionService, ExplorerServer et SemanticCorpusQueryService sont absents du diff.",
+      "reserve": "Non mesuré.",
+      "date": "2026-12-25",
+      "head": "641f638a"
     },
     "historique_statut": [
       {
@@ -5435,6 +5699,11 @@
         "head": "1b44da71",
         "statut": "Info",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
+        "statut": "Info"
       }
     ]
   },
@@ -5458,11 +5727,11 @@
     "statut": "Info",
     "changement": "PR #784 (codec découpé), #786, rejeu des comptages",
     "verification": {
-      "verdict": "Production : 0 TODO|FIXME|XXX|HACK, 0 printStackTrace, 6 NOSONAR (identique à 75e10c68).",
-      "preuve": "Production : 0 TODO|FIXME|XXX|HACK, 0 printStackTrace, 6 NOSONAR (identique à 75e10c68). Le diff des fichiers main modifiés (minos-application, minos-app, minos-cli) n'ajoute ni `catch`, ni `System.out/err`, ni `@SuppressWarnings`, ni `NOSONAR` ; les scripts Python modifiés n'ajoutent ni `except:` nu, ni `except Exception: pass`, ni `shell=True`.",
-      "reserve": "Catch vides (41) et catch larges (85) non recomptés.",
-      "date": "2026-11-27",
-      "head": "4f4cac81"
+      "verdict": "Au 641f638a, production : 0 TODO|FIXME|XXX|HACK, 0 printStackTrace, 6 NOSONAR (inchangé). Le diff des fichiers main ajoute 4 `catch`, qui relancent tous une exception nommée : ActiveSnapshotRepository.java:96-99, FileHostedControlPlaneStore.java:190, PostgresSchemaMigrator.java:82. Il n'ajoute ni catch vide, ni System.out/err, ni @SuppressWarnings.",
+      "preuve": "Au 641f638a, production : 0 TODO|FIXME|XXX|HACK, 0 printStackTrace, 6 NOSONAR (inchangé). Le diff des fichiers main ajoute 4 `catch`, qui relancent tous une exception nommée : ActiveSnapshotRepository.java:96-99, FileHostedControlPlaneStore.java:190, PostgresSchemaMigrator.java:82. Il n'ajoute ni catch vide, ni System.out/err, ni @SuppressWarnings.",
+      "reserve": "Catch vides (41) et catch larges (85) non recomptés sur tout le dépôt.",
+      "date": "2026-12-25",
+      "head": "641f638a"
     },
     "historique_statut": [
       {
@@ -5544,6 +5813,11 @@
         "head": "1b44da71",
         "statut": "Info",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
+        "statut": "Info"
       }
     ]
   },
@@ -5651,6 +5925,12 @@
         "date": "2026-12-23",
         "head": "1b44da71",
         "statut": "Info"
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
+        "statut": "Info",
+        "recontrole": false
       }
     ]
   },
@@ -5674,11 +5954,11 @@
     "statut": "Info",
     "changement": "PR #777 (taille du scratch PostgreSQL paramétrable), Dependabot pgvector",
     "verification": {
-      "verdict": "compose-mcp.connected.yaml:138 `MINOS_EXPLORER_CONTAINER_LISTEN: enabled`, label `io.minos.network-policy: loopback-published-outbound-not-denied` (:173) ; limites documentées, maintenant à docs/user/docker-runtime.md:439-442 (« Sortie réseau non coupée », « Autres conteneurs ») — décalées de +35 lignes par la nouvelle section PostgreSQL.",
-      "preuve": "compose-mcp.connected.yaml:138 `MINOS_EXPLORER_CONTAINER_LISTEN: enabled`, label `io.minos.network-policy: loopback-published-outbound-not-denied` (:173) ; limites documentées, maintenant à docs/user/docker-runtime.md:439-442 (« Sortie réseau non coupée », « Autres conteneurs ») — décalées de +35 lignes par la nouvelle section PostgreSQL.",
-      "reserve": "Références de ligne de la preuve obsolètes (docker-runtime.md:385-395 -> :439-442).",
-      "date": "2026-12-23",
-      "head": "d9a8508e"
+      "verdict": "Tient : compose-mcp.connected.yaml:138 `MINOS_EXPLORER_CONTAINER_LISTEN: enabled`, :154 réseaux, :158 `127.0.0.1:${MINOS_EXPLORER_PORT:-8765}:…`, :173 label ; limites documentées à docker-runtime.md:449 (« Sortie réseau non coupée ») et :452 (« Autres conteneurs »). Explorer passé sur 0.0.0.0 : les 6 gates restent rc=0, mais ComposeShapeTests (docker compose config réel, rejoué ici) échoue (2 échecs) ; le nouveau test d'un port de boucle locale par service optionnel passe sur la copie saine.",
+      "preuve": "Tient : compose-mcp.connected.yaml:138 `MINOS_EXPLORER_CONTAINER_LISTEN: enabled`, :154 réseaux, :158 `127.0.0.1:${MINOS_EXPLORER_PORT:-8765}:…`, :173 label ; limites documentées à docker-runtime.md:449 (« Sortie réseau non coupée ») et :452 (« Autres conteneurs »). Explorer passé sur 0.0.0.0 : les 6 gates restent rc=0, mais ComposeShapeTests (docker compose config réel, rejoué ici) échoue (2 échecs) ; le nouveau test d'un port de boucle locale par service optionnel passe sur la copie saine.",
+      "reserve": "Références de ligne de la preuve obsolètes (docker-runtime.md:385-395, puis :439-442 citées ; :449-452 au 641f638a et déjà au 1b44da71).",
+      "date": "2026-12-25",
+      "head": "641f638a"
     },
     "historique_statut": [
       {
@@ -5759,6 +6039,11 @@
         "head": "1b44da71",
         "statut": "Info",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
+        "statut": "Info"
       }
     ]
   },
@@ -5865,6 +6150,12 @@
       {
         "date": "2026-12-23",
         "head": "1b44da71",
+        "statut": "Info",
+        "recontrole": false
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
         "statut": "Info",
         "recontrole": false
       }
@@ -5975,6 +6266,12 @@
         "date": "2026-12-23",
         "head": "1b44da71",
         "statut": "Info"
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
+        "statut": "Info",
+        "recontrole": false
       }
     ]
   },
@@ -5998,11 +6295,11 @@
     "statut": "Info",
     "changement": "PR #777 (mcp-lifecycle.ps1 : validation de MINOS_MCP_SCRATCH_SIZE)",
     "verification": {
-      "verdict": "Les ajouts de mcp-lifecycle.ps1 (:942-1024, :1389-1390, :1420, :1431) ne touchent pas le rôle : minos_inspect :827 (NOSUPERUSER … CONNECTION LIMIT 8), :829-831 REVOKE ALL ; pgAdmin publié sur 127.0.0.1 (compose-mcp.connected.yaml:533, inchangé). Le nouveau contrôle de versions lit la base en session read-only avec l'utilisateur MINOS, pas avec minos_inspect.",
-      "preuve": "Les ajouts de mcp-lifecycle.ps1 (:942-1024, :1389-1390, :1420, :1431) ne touchent pas le rôle : minos_inspect :827 (NOSUPERUSER … CONNECTION LIMIT 8), :829-831 REVOKE ALL ; pgAdmin publié sur 127.0.0.1 (compose-mcp.connected.yaml:533, inchangé). Le nouveau contrôle de versions lit la base en session read-only avec l'utilisateur MINOS, pas avec minos_inspect.",
-      "reserve": "Numéros de ligne décalés par rapport à la preuve :780-842.",
-      "date": "2026-12-23",
-      "head": "1b44da71"
+      "verdict": "Tient : rôle minos_inspect mcp-lifecycle.ps1:861 (NOSUPERUSER … CONNECTION LIMIT 8), :863-866 REVOKE ALL, :877 default_transaction_read_only ; pgAdmin publié sur `127.0.0.1:${MINOS_PGADMIN_PORT:-5050}:8080` (compose-mcp.connected.yaml:533), seul le commentaire :531 change (nomme l'explorateur comme autre service publié). pgAdmin passé sur 0.0.0.0 : gates Python rc=0, ComposeShapeTests rouge.",
+      "preuve": "Tient : rôle minos_inspect mcp-lifecycle.ps1:861 (NOSUPERUSER … CONNECTION LIMIT 8), :863-866 REVOKE ALL, :877 default_transaction_read_only ; pgAdmin publié sur `127.0.0.1:${MINOS_PGADMIN_PORT:-5050}:8080` (compose-mcp.connected.yaml:533), seul le commentaire :531 change (nomme l'explorateur comme autre service publié). pgAdmin passé sur 0.0.0.0 : gates Python rc=0, ComposeShapeTests rouge.",
+      "reserve": "Numéros de ligne de la preuve (:780-842) décalés (+80 environ).",
+      "date": "2026-12-25",
+      "head": "641f638a"
     },
     "historique_statut": [
       {
@@ -6081,6 +6378,11 @@
       {
         "date": "2026-12-23",
         "head": "1b44da71",
+        "statut": "Info"
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
         "statut": "Info"
       }
     ]
@@ -6105,11 +6407,11 @@
     "statut": "Info",
     "changement": "PR #772 (WslIndexerExecutorTest ajouté)",
     "verification": {
-      "verdict": "Aucun fichier Java, XML, Gradle, Dockerfile, compose ni workflow modifié entre b635b9bd et b64e8ff6 (diff -rq --strip-trailing-cr audit7/src audit8/src : seuls pom.xml <revision> et les fichiers de diff-names.txt diffèrent ; .github/ et docker/ identiques).",
-      "preuve": "Aucun fichier Java, XML, Gradle, Dockerfile, compose ni workflow modifié entre b635b9bd et b64e8ff6 (diff -rq --strip-trailing-cr audit7/src audit8/src : seuls pom.xml <revision> et les fichiers de diff-names.txt diffèrent ; .github/ et docker/ identiques). Verdict du 29/11 inchangé ; 30/30 gates `run_gates.py --fast` rc=0 sur copie git-initialisée avec commit ; auto-tests check-workflow-pins (108), check-image-pins (33), check-ci-wiring (60), check-posix-script-eol (23 cas), check-jacoco (24 scénarios) OK.",
-      "reserve": "Non rejoué : Maven, Gradle et Docker absents ; la réserve du 29/11 est maintenue telle quelle.",
-      "date": "2026-12-02",
-      "head": "b64e8ff6"
+      "verdict": "Aucun fichier de minos-runtime-local/…/wsl dans diff-names.txt. Les nouveaux tests Windows de scip-java (ManagedScipProviderRuntimeManagerToolchainTest, @EnabledOnOs(WINDOWS)) simulent cs par un faux outil. La décision documentée tient.",
+      "preuve": "Aucun fichier de minos-runtime-local/…/wsl dans diff-names.txt. Les nouveaux tests Windows de scip-java (ManagedScipProviderRuntimeManagerToolchainTest, @EnabledOnOs(WINDOWS)) simulent cs par un faux outil. La décision documentée tient.",
+      "reserve": "Non rejoué.",
+      "date": "2026-12-25",
+      "head": "641f638a"
     },
     "historique_statut": [
       {
@@ -6191,6 +6493,11 @@
         "head": "1b44da71",
         "statut": "Info",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
+        "statut": "Info"
       }
     ]
   },
@@ -6294,6 +6601,12 @@
       {
         "date": "2026-12-23",
         "head": "1b44da71",
+        "statut": "Info",
+        "recontrole": false
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
         "statut": "Info",
         "recontrole": false
       }
@@ -6404,6 +6717,12 @@
         "head": "1b44da71",
         "statut": "Fermé",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
+        "statut": "Fermé",
+        "recontrole": false
       }
     ],
     "changement": "PR #767, compter-l-ancien-chemin-d-un-renommage-dans-la-portee (archivé)"
@@ -6499,6 +6818,12 @@
       {
         "date": "2026-12-23",
         "head": "1b44da71",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
         "statut": "Fermé avec réserve",
         "recontrole": false
       }
@@ -6605,14 +6930,19 @@
         "head": "1b44da71",
         "statut": "Fermé avec réserve",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
+        "statut": "Fermé avec réserve"
       }
     ],
     "verification": {
-      "verdict": "Revu le 23/12 par la vérification du registre d'ADR : la décision citée existe toujours sous le même identifiant et a été acceptée le 2026-12-22 ; le code n'a pas changé.",
-      "preuve": "Revu le 23/12 par la vérification du registre d'ADR : la décision citée existe toujours sous le même identifiant et a été acceptée le 2026-12-22 ; le code n'a pas changé.",
-      "reserve": "Levé le 23/12 : DATA-0085 est acceptée depuis le 2026-12-22 (DATA-0085:55), même numérotation des points ; la mention « DATA-0085 Proposed » ci-dessous ne vaut plus. Reste : Non rejoué : Maven, Gradle et Docker absents ; la réserve du 29/11 est maintenue telle quelle. Réserve antérieure : NON MESURÉ : le temps d'une page (SUIVI Sprint 9, tâche 1.4 [ ] dans openspec/changes/archive/2026-11-20-liberer-la-table-de-symboles-avec-sa-vue/tasks.md:14, qui n'a pas de mesure avant/après). C'est une réserve de performance, pas de correction : la table (O",
-      "date": "2026-12-23",
-      "head": "d9a8508e"
+      "verdict": "SemanticCorpusQueryService.java absent de diff-names.txt.",
+      "preuve": "SemanticCorpusQueryService.java absent de diff-names.txt.",
+      "reserve": "Réserve antérieure maintenue (temps d'une page non mesuré).",
+      "date": "2026-12-25",
+      "head": "641f638a"
     },
     "changement": "PR #797, changement OpenSpec liberer-la-table-de-symboles-avec-sa-vue (archivé 2026-11-20)"
   },
@@ -6698,6 +7028,12 @@
       {
         "date": "2026-12-23",
         "head": "1b44da71",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
         "statut": "Fermé avec réserve",
         "recontrole": false
       }
@@ -6791,6 +7127,12 @@
       {
         "date": "2026-12-23",
         "head": "1b44da71",
+        "statut": "Fermé",
+        "recontrole": false
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
         "statut": "Fermé",
         "recontrole": false
       }
@@ -6888,14 +7230,19 @@
         "head": "1b44da71",
         "statut": "Fermé avec réserve",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
+        "statut": "Fermé avec réserve"
       }
     ],
     "verification": {
-      "verdict": "La réserve du plancher de classe est levée : check-jacoco.py:232-235 pose {line 0.82, branch 0.76} sur RemoteCloneBudget (mesure annoncée 76/87, 26/32) et :460 l'ancre à {0.75, 0.70} ; le retirer, l'abaisser ou retirer le préfixe rend --self-test rouge (scénarios 28-30, rejoués), et une classe érodée à 60/87-20/32 fait échouer le gate (rc=1) alors que l'agrégat du scope reste à 0,93. RemoteCloneBudget.java et ses tests sont inchangés depuis 062da0d9 (absents de diff-names.txt).",
-      "preuve": "La réserve du plancher de classe est levée : check-jacoco.py:232-235 pose {line 0.82, branch 0.76} sur RemoteCloneBudget (mesure annoncée 76/87, 26/32) et :460 l'ancre à {0.75, 0.70} ; le retirer, l'abaisser ou retirer le préfixe rend --self-test rouge (scénarios 28-30, rejoués), et une classe érodée à 60/87-20/32 fait échouer le gate (rc=1) alors que l'agrégat du scope reste à 0,93. RemoteCloneBudget.java et ses tests sont inchangés depuis 062da0d9 (absents de diff-names.txt).",
-      "reserve": "Mesure de la classe prise sous Windows seul sur le rapport de module (commentaire check-jacoco.py:232-234, tâche 1.1 du changement) ; la tenue sous Linux n'est prouvée que par l'affirmation de la tâche 2.2 (qui relève la mesure du scope, 87,2 %/72,1 %, pas celle de la classe) — non rejouée ici. Écart plancher/minimum de 7 et 6 points : le plancher peut descendre à 0.75/0.70 sans rougir (choix écrit, comme AUD-TST-03). Les autres réserves du 13/12 (chemin absolu dans la cause, `throw failure` :140, JUnit non exécuté, Windows) sont hors de ce périmètre et inchangées faute de modification du code.",
-      "date": "2026-12-15",
-      "head": "40c0128d"
+      "verdict": "RemoteCloneBudget.java, ses tests et check-jacoco.py absents de diff-names.txt. La fermeture et le plancher de classe tiennent.",
+      "preuve": "RemoteCloneBudget.java, ses tests et check-jacoco.py absents de diff-names.txt. La fermeture et le plancher de classe tiennent.",
+      "reserve": "Réserve antérieure inchangée. Gate de couverture réel non rejoué (pas de jacoco.xml).",
+      "date": "2026-12-25",
+      "head": "641f638a"
     },
     "sprint": 10,
     "changement": "PR #889 (plancher de couverture du budget de clone), archivé le 2026-12-14"
@@ -6986,6 +7333,12 @@
         "head": "1b44da71",
         "statut": "Fermé avec réserve",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
       }
     ],
     "verification": {
@@ -7073,6 +7426,12 @@
         "date": "2026-12-23",
         "head": "1b44da71",
         "statut": "Fermé"
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
+        "statut": "Fermé",
+        "recontrole": false
       }
     ],
     "verification": {
@@ -7159,6 +7518,12 @@
       {
         "date": "2026-12-23",
         "head": "1b44da71",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
         "statut": "Fermé avec réserve",
         "recontrole": false
       }
@@ -7253,6 +7618,12 @@
         "head": "1b44da71",
         "statut": "Fermé",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
+        "statut": "Fermé",
+        "recontrole": false
       }
     ],
     "verification": {
@@ -7342,14 +7713,19 @@
         "date": "2026-12-23",
         "head": "1b44da71",
         "statut": "Fermé avec réserve"
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
+        "statut": "Fermé avec réserve"
       }
     ],
     "verification": {
-      "verdict": "La fermeture tient pour les libellés : frontieres-de-modules.md ne change que par la qualification `Classe.méthode` de preuves (:142, :220, :223-224), imposée par la nouvelle règle 9 ; check-capability-dossiers rc=0. | Second vérificateur : La fermeture tient pour les libellés. frontieres-de-modules.md ne change que dans la colonne des preuves de traçabilité : les tests sont qualifiés par leur classe (`#SourceBoundaryRuleTest.…`) pour AUD-QUA-27. check-capability-dossiers.py rc=0 (23 dossiers).",
-      "preuve": "La fermeture tient pour les libellés : frontieres-de-modules.md ne change que par la qualification `Classe.méthode` de preuves (:142, :220, :223-224), imposée par la nouvelle règle 9 ; check-capability-dossiers rc=0. | Second vérificateur : La fermeture tient pour les libellés. frontieres-de-modules.md ne change que dans la colonne des preuves de traçabilité : les tests sont qualifiés par leur classe (`#SourceBoundaryRuleTest.…`) pour AUD-QUA-27. check-capability-dossiers.py rc=0 (23 dossiers).",
-      "reserve": "Réserve (1) maintenue et étendue : 9 dossiers de capacités sont modifiés dans la période (audit-qualite-code, controle-tenant-heberge, controles-de-fusion, distribution-docker, frontieres-de-modules, garde-fous-d-agent, socle-d-execution, stockage-prive-et-secrets, surfaces-publiques ; 1 à 11 lignes chacun) sans que leur en-tête « Relevé au commit » (ligne 4) change : frontieres-de-modules.md:4 dit toujours « le dernier au commit `0e969844c`, 2026-12-12 », socle-d-execution.md:4 `3b516b1e` (2026-11-03), garde-fous-d-agent.md:4 `dd4aecd7` (2026-12-06). | Réserve (1) maintenue. L'en-tête (:4) dit toujours « le dernier au commit `0e969844c`, 2026-12-12 », alors que le dossier a été modifié par les archivages du 2026-12-23. Les huit autres dossiers modifiés gardent eux aussi leur en-tête de relevé (64d131e4, 50ec096c, dd4aecd7, 3b516b1e) sans mention des compléments du 23/12.",
-      "date": "2026-12-23",
-      "head": "1b44da71"
+      "verdict": "Réserve (1) levée : l'en-tête des 23 dossiers est mis à jour (frontieres-de-modules.md:4-5 « vues complétées et relues au commit `1a8223318` (2026-12-23) ; citations de ligne relues et converties en membres au commit `f46b6014f` (2026-12-24) », indexation-java-via-wsl.md:7-8 idem pour le 23/12). Libellés A19/A20 présents (frontieres-de-modules.md:101-102, :139) ; quality-gates.md:77 nomme test_gate_runner.py ; check-capability-dossiers rc=0. | Second vérificateur : La fermeture tient pour les libellés : frontieres-de-modules.md:61 « dépend de tous les autres modules », A19 et A20 décrits (:101-102, :139), plus de « 12 autres », « A2 à A18 » ni « en affirme cinq » (grep vide) ; quality-gates.md:77 nomme test_gate_runner.py. check-capability-dossiers.py rc=0 (23 dossiers). La réserve (1) est en grande partie levée : 20 des 23 dossiers modifiés dans la période datent maintenant leur dernière relecture en tête (« citations … converties en membres au commit f46b6014f (2026-12-24) », installation-des-providers.md:4-6 « relus au commit b11bb9511 »).",
+      "preuve": "Réserve (1) levée : l'en-tête des 23 dossiers est mis à jour (frontieres-de-modules.md:4-5 « vues complétées et relues au commit `1a8223318` (2026-12-23) ; citations de ligne relues et converties en membres au commit `f46b6014f` (2026-12-24) », indexation-java-via-wsl.md:7-8 idem pour le 23/12). Libellés A19/A20 présents (frontieres-de-modules.md:101-102, :139) ; quality-gates.md:77 nomme test_gate_runner.py ; check-capability-dossiers rc=0. | Second vérificateur : La fermeture tient pour les libellés : frontieres-de-modules.md:61 « dépend de tous les autres modules », A19 et A20 décrits (:101-102, :139), plus de « 12 autres », « A2 à A18 » ni « en affirme cinq » (grep vide) ; quality-gates.md:77 nomme test_gate_runner.py. check-capability-dossiers.py rc=0 (23 dossiers). La réserve (1) est en grande partie levée : 20 des 23 dossiers modifiés dans la période datent maintenant leur dernière relecture en tête (« citations … converties en membres au commit f46b6014f (2026-12-24) », installation-des-providers.md:4-6 « relus au commit b11bb9511 »).",
+      "reserve": "Réserve (1) réduite à trois dossiers modifiés le 24/12 sans que leur en-tête le dise : garde-fous-d-agent.md:4 (refspec « + » de la PR #932, ligne de traçabilité :190), recherche-semantique.md:4 et persistance-snapshots.md:4 (version des documents et schéma 7 du sprint 22, vue V12) disent toujours « vues complétées et relues au commit 1a8223318 (2026-12-23) ». Aucun gate ne lit l'en-tête.",
+      "date": "2026-12-25",
+      "head": "641f638a"
     },
     "sprint": 11,
     "changement": "PR #889 (dossier des frontières daté)"
@@ -7430,14 +7806,19 @@
         "date": "2026-12-23",
         "head": "1b44da71",
         "statut": "Fermé avec réserve"
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
+        "statut": "Fermé avec réserve"
       }
     ],
     "verification": {
-      "verdict": "Wrappers inchangés (.mvn/wrapper/maven-wrapper.properties:4, minos-intellij/gradle/wrapper/gradle-wrapper.properties:3). Mutations : somme Maven retirée -> check-toolchain-baseline rc=1 « must hold exactly one distributionSha256Sum, found 0 » ; idem Gradle rc=1 ; copie saine rc=0.",
-      "preuve": "Wrappers inchangés (.mvn/wrapper/maven-wrapper.properties:4, minos-intellij/gradle/wrapper/gradle-wrapper.properties:3). Mutations : somme Maven retirée -> check-toolchain-baseline rc=1 « must hold exactly one distributionSha256Sum, found 0 » ; idem Gradle rc=1 ; copie saine rc=0.",
+      "verdict": "Wrappers inchangés (.mvn/wrapper/maven-wrapper.properties:4, minos-intellij/gradle/wrapper/gradle-wrapper.properties:3) ; check-toolchain-baseline.py identique. Mutations au 641f638a : somme Maven commentée -> rc=1 « must hold exactly one distributionSha256Sum, found 0 » ; idem Gradle rc=1 ; copie saine rc=0 ; auto-test 124 tests OK.",
+      "preuve": "Wrappers inchangés (.mvn/wrapper/maven-wrapper.properties:4, minos-intellij/gradle/wrapper/gradle-wrapper.properties:3) ; check-toolchain-baseline.py identique. Mutations au 641f638a : somme Maven commentée -> rc=1 « must hold exactly one distributionSha256Sum, found 0 » ; idem Gradle rc=1 ; copie saine rc=0 ; auto-test 124 tests OK.",
       "reserve": "Inchangée : authenticité des sommes non vérifiable hors ligne.",
-      "date": "2026-12-23",
-      "head": "1b44da71"
+      "date": "2026-12-25",
+      "head": "641f638a"
     },
     "sprint": 11,
     "changement": "PR #826, sprint 11 (archivé 2026-11-26)"
@@ -7519,14 +7900,19 @@
         "date": "2026-12-23",
         "head": "1b44da71",
         "statut": "Fermé avec réserve"
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
+        "statut": "Fermé avec réserve"
       }
     ],
     "verification": {
-      "verdict": "Dockerfile.mcp.release:176 contrôle l'archive Maven avant usage ; mutation `|| true` -> check-tools-manifest rc=1 « disarms its check » ; le contrôle scip-java ajouté hérite de la même règle (`|| true` sur :303 -> rc=1).",
-      "preuve": "Dockerfile.mcp.release:176 contrôle l'archive Maven avant usage ; mutation `|| true` -> check-tools-manifest rc=1 « disarms its check » ; le contrôle scip-java ajouté hérite de la même règle (`|| true` sur :303 -> rc=1).",
+      "verdict": "Dockerfile.mcp.release:176 contrôle l'archive Maven avant usage (fichier identique à 1b44da71). Mutation `sha256sum -c - || true` sur :176 -> check-tools-manifest rc=1 « disarms its check (`|| true`) » ; copie saine rc=0 ; auto-test 95 tests OK.",
+      "preuve": "Dockerfile.mcp.release:176 contrôle l'archive Maven avant usage (fichier identique à 1b44da71). Mutation `sha256sum -c - || true` sur :176 -> check-tools-manifest rc=1 « disarms its check (`|| true`) » ; copie saine rc=0 ; auto-test 95 tests OK.",
       "reserve": "Inchangée (formes de shell hors périmètre ; build Docker et M29DockerAdministrationContractTest non exécutés).",
-      "date": "2026-12-23",
-      "head": "1b44da71"
+      "date": "2026-12-25",
+      "head": "641f638a"
     },
     "sprint": 11,
     "changement": "PR #889 (motif de shell refusé près d'une archive vérifiée)"
@@ -7608,14 +7994,19 @@
         "date": "2026-12-23",
         "head": "1b44da71",
         "statut": "Fermé avec réserve"
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
+        "statut": "Fermé avec réserve"
       }
     ],
     "verification": {
-      "verdict": "Skill minos-dependency-update inchangé dans la période (diff -rq vide). Mutation ARG UBUNTU_APT_SNAPSHOT 20261213T000000Z -> 20991231T000000Z (Dockerfile.mcp.release:80) : check-toolchain-baseline, check-tools-manifest, check-workflow-pins, check-image-pins, check-ci-wiring et check-current-docs tous rc=0.",
-      "preuve": "Skill minos-dependency-update inchangé dans la période (diff -rq vide). Mutation ARG UBUNTU_APT_SNAPSHOT 20261213T000000Z -> 20991231T000000Z (Dockerfile.mcp.release:80) : check-toolchain-baseline, check-tools-manifest, check-workflow-pins, check-image-pins, check-ci-wiring et check-current-docs tous rc=0.",
-      "reserve": "Maintenue telle quelle : seul le test Java M29 (non exécuté) figerait la date.",
-      "date": "2026-12-23",
-      "head": "1b44da71"
+      "verdict": "Le skill minos-dependency-update ne change qu'en une ligne (SKILL.md:21 « gates (série complète avant le push) ») ; Dockerfile identique. Mutation ARG UBUNTU_APT_SNAPSHOT 20261213T000000Z -> 20991231T000000Z (Dockerfile.mcp.release:80) : check-workflow-pins, check-image-pins, check-tools-manifest, check-toolchain-baseline, check-ci-wiring et check-compose-limits tous rc=0.",
+      "preuve": "Le skill minos-dependency-update ne change qu'en une ligne (SKILL.md:21 « gates (série complète avant le push) ») ; Dockerfile identique. Mutation ARG UBUNTU_APT_SNAPSHOT 20261213T000000Z -> 20991231T000000Z (Dockerfile.mcp.release:80) : check-workflow-pins, check-image-pins, check-tools-manifest, check-toolchain-baseline, check-ci-wiring et check-compose-limits tous rc=0.",
+      "reserve": "Maintenue : seul le test Java M29 (non exécuté) figerait la date.",
+      "date": "2026-12-25",
+      "head": "641f638a"
     },
     "sprint": 11,
     "changement": "PR #828, sprint 11 (archivé 2026-11-26)"
@@ -7694,6 +8085,12 @@
       {
         "date": "2026-12-23",
         "head": "1b44da71",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
         "statut": "Fermé avec réserve",
         "recontrole": false
       }
@@ -7788,6 +8185,12 @@
         "head": "1b44da71",
         "statut": "Fermé",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
+        "statut": "Fermé",
+        "recontrole": false
       }
     ],
     "verification": {
@@ -7874,6 +8277,12 @@
       {
         "date": "2026-12-23",
         "head": "1b44da71",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
         "statut": "Fermé avec réserve",
         "recontrole": false
       }
@@ -7963,14 +8372,19 @@
         "date": "2026-12-23",
         "head": "1b44da71",
         "statut": "Fermé avec réserve"
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
+        "statut": "Fermé avec réserve"
       }
     ],
     "verification": {
-      "verdict": "scripts/architecture identique (diff -rq vide). Module factice module_boundary_extra.py avec check_extra_rule non appelée : test_check_module_boundaries.py FAILED (failures=3) ; copie saine OK.",
-      "preuve": "scripts/architecture identique (diff -rq vide). Module factice module_boundary_extra.py avec check_extra_rule non appelée : test_check_module_boundaries.py FAILED (failures=3) ; copie saine OK.",
-      "reserve": "Inchangée : le garde seul reste rc=0 avec le module factice.",
-      "date": "2026-12-23",
-      "head": "1b44da71"
+      "verdict": "scripts/architecture identique (diff -rq vide). Module factice module_boundary_extra.py (check_extra_rule non appelée) : test_check_module_boundaries.py FAILED (failures=3) ; copie saine 77 tests OK.",
+      "preuve": "scripts/architecture identique (diff -rq vide). Module factice module_boundary_extra.py (check_extra_rule non appelée) : test_check_module_boundaries.py FAILED (failures=3) ; copie saine 77 tests OK.",
+      "reserve": "Inchangée : le garde seul (check-module-boundaries.py) reste rc=0 avec le module factice.",
+      "date": "2026-12-25",
+      "head": "641f638a"
     },
     "sprint": 11,
     "changement": "PR #822, sprint 11 (archivé 2026-11-26)"
@@ -8046,6 +8460,12 @@
       {
         "date": "2026-12-23",
         "head": "1b44da71",
+        "statut": "Fermé",
+        "recontrole": false
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
         "statut": "Fermé",
         "recontrole": false
       }
@@ -8129,6 +8549,12 @@
       {
         "date": "2026-12-23",
         "head": "1b44da71",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
         "statut": "Fermé avec réserve",
         "recontrole": false
       }
@@ -8215,6 +8641,12 @@
         "date": "2026-12-23",
         "head": "1b44da71",
         "statut": "Fermé avec réserve"
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
       }
     ],
     "verification": {
@@ -8296,6 +8728,12 @@
       {
         "date": "2026-12-23",
         "head": "1b44da71",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
         "statut": "Fermé avec réserve",
         "recontrole": false
       }
@@ -8383,14 +8821,19 @@
         "date": "2026-12-23",
         "head": "1b44da71",
         "statut": "Fermé"
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
+        "statut": "Fermé"
       }
     ],
     "verification": {
-      "verdict": "Aucun « 154 cas » dans docs/project/governance, docs/developer, README.md ni AGENTS.md (grep vide) ; docs/project/governance est identique au d9a8508e.",
-      "preuve": "Aucun « 154 cas » dans docs/project/governance, docs/developer, README.md ni AGENTS.md (grep vide) ; docs/project/governance est identique au d9a8508e.",
+      "verdict": "Aucun « 154 cas » dans docs/project/governance, docs/developer, docs/user, README.md ni AGENTS.md (grep vide). STATUS.md ne change que par la section « Refus nommés et version des documents sémantiques (2026-12-24) » (:185-192).",
+      "preuve": "Aucun « 154 cas » dans docs/project/governance, docs/developer, docs/user, README.md ni AGENTS.md (grep vide). STATUS.md ne change que par la section « Refus nommés et version des documents sémantiques (2026-12-24) » (:185-192).",
       "reserve": "",
-      "date": "2026-12-23",
-      "head": "1b44da71"
+      "date": "2026-12-25",
+      "head": "641f638a"
     },
     "sprint": 12,
     "changement": "PR #834, sprint 12 (archivé 2026-11-28)"
@@ -8465,6 +8908,12 @@
       {
         "date": "2026-12-23",
         "head": "1b44da71",
+        "statut": "Fermé",
+        "recontrole": false
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
         "statut": "Fermé",
         "recontrole": false
       }
@@ -8550,14 +8999,19 @@
         "date": "2026-12-23",
         "head": "1b44da71",
         "statut": "Fermé avec réserve"
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
+        "statut": "Fermé avec réserve"
       }
     ],
     "verification": {
-      "verdict": "RUN Node (Dockerfile.mcp.release:185-192) : contrôle déplacé après `cd /tmp; tar -xJf \"${node_archive}\"` -> check-tools-manifest rc=1 (« :189: /tmp/${node_archive} is used before the check ») ; contrôle sur /tmp/other.tar.xz -> rc=1 ; copie saine rc=0. La règle est factorisée (download_failures) et ne change pas pour les archives curl.",
-      "preuve": "RUN Node (Dockerfile.mcp.release:185-192) : contrôle déplacé après `cd /tmp; tar -xJf \"${node_archive}\"` -> check-tools-manifest rc=1 (« :189: /tmp/${node_archive} is used before the check ») ; contrôle sur /tmp/other.tar.xz -> rc=1 ; copie saine rc=0. La règle est factorisée (download_failures) et ne change pas pour les archives curl.",
-      "reserve": "Inchangée (réserve de DEP-10). Pour le classpath scip-java, limites écrites dans la docstring (check-tools-manifest.py:28-35) et rejouées vertes : jar lu directement dans le cache Coursier avant le contrôle, `cs` derrière une variable -> rc=0.",
-      "date": "2026-12-23",
-      "head": "1b44da71"
+      "verdict": "RUN Node (Dockerfile.mcp.release:185-192) inchangé. Contrôle déplacé après `cd /tmp; tar -xJf \"${node_archive}\"` -> check-tools-manifest rc=1 (« :189: /tmp/${node_archive} is used before the check ») ; contrôle sur /tmp/other.tar.xz -> rc=1 (« which no `curl -o` of this RUN instruction writes ») ; copie saine rc=0.",
+      "preuve": "RUN Node (Dockerfile.mcp.release:185-192) inchangé. Contrôle déplacé après `cd /tmp; tar -xJf \"${node_archive}\"` -> check-tools-manifest rc=1 (« :189: /tmp/${node_archive} is used before the check ») ; contrôle sur /tmp/other.tar.xz -> rc=1 (« which no `curl -o` of this RUN instruction writes ») ; copie saine rc=0.",
+      "reserve": "Inchangée (limites écrites dans la docstring de check-tools-manifest.py, non rejouées ici).",
+      "date": "2026-12-25",
+      "head": "641f638a"
     },
     "sprint": 12,
     "changement": "PR #833, sprint 12 (archivé 2026-11-28)"
@@ -8636,6 +9090,12 @@
         "head": "1b44da71",
         "statut": "Fermé",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
+        "statut": "Fermé",
+        "recontrole": false
       }
     ],
     "verification": {
@@ -8712,6 +9172,12 @@
       {
         "date": "2026-12-23",
         "head": "1b44da71",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
         "statut": "Fermé avec réserve",
         "recontrole": false
       }
@@ -8794,14 +9260,19 @@
         "head": "1b44da71",
         "statut": "Fermé avec réserve",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
+        "statut": "Fermé avec réserve"
       }
     ],
     "verification": {
-      "verdict": "La fermeture tient : docs/developer/java-indexing-via-wsl.md:18 cite `MinosApplication.projectIndexingViaWsl(distribution)`, qui existe toujours (MinosApplication.java:386). Dans LocalWslIndexingRoute.java, seule la référence d'ADR change (:34 SEC-0079 → SEC-0074) ; l'instruction `return jar.map(...)` occupe toujours :74-76.",
-      "preuve": "La fermeture tient : docs/developer/java-indexing-via-wsl.md:18 cite `MinosApplication.projectIndexingViaWsl(distribution)`, qui existe toujours (MinosApplication.java:386). Dans LocalWslIndexingRoute.java, seule la référence d'ADR change (:34 SEC-0079 → SEC-0074) ; l'instruction `return jar.map(...)` occupe toujours :74-76.",
-      "reserve": "Réserves (1) à (3) inchangées. SEC-0079 est archivé (docs/project/history/adr/SEC-0079-…) ; l'ADR en vigueur est docs/architecture/adr/SEC-0074-java-non-indexable-depuis-windows-voie-wsl2.md (point 6 à :93).",
-      "date": "2026-12-23",
-      "head": "d9a8508e"
+      "verdict": "java-indexing-via-wsl.md, MinosApplication.java et LocalWslIndexingRoute.java absents de diff-names.txt. La fermeture tient.",
+      "preuve": "java-indexing-via-wsl.md, MinosApplication.java et LocalWslIndexingRoute.java absents de diff-names.txt. La fermeture tient.",
+      "reserve": "Réserves (1) à (3) inchangées.",
+      "date": "2026-12-25",
+      "head": "641f638a"
     },
     "sprint": 13,
     "changement": "PR #860 (docs, alignement après le sprint 12), fusionnée ; changement OpenSpec encore actif"
@@ -8873,6 +9344,12 @@
       {
         "date": "2026-12-23",
         "head": "1b44da71",
+        "statut": "Fermé",
+        "recontrole": false
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
         "statut": "Fermé",
         "recontrole": false
       }
@@ -8950,14 +9427,19 @@
         "date": "2026-12-23",
         "head": "1b44da71",
         "statut": "Fermé avec réserve"
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
+        "statut": "Fermé avec réserve"
       }
     ],
     "verification": {
-      "verdict": "La fermeture tient : guard_bash.py, _shell.py, _common.py et test_guard_bash_hook.py identiques à d9a8508e ; suite rejouée sur copie de 1b44da71 : 85 tests OK (2 sautés). ai-configuration.md ne change qu'à :35 (ligne de guard_paths.py, AUD-SEC-21).",
-      "preuve": "La fermeture tient : guard_bash.py, _shell.py, _common.py et test_guard_bash_hook.py identiques à d9a8508e ; suite rejouée sur copie de 1b44da71 : 85 tests OK (2 sautés). ai-configuration.md ne change qu'à :35 (ligne de guard_paths.py, AUD-SEC-21).",
-      "reserve": "Inchangées (eval, Set-Alias non suivis et documentés).",
-      "date": "2026-12-23",
-      "head": "1b44da71"
+      "verdict": "La fermeture tient : _shell.py et _common.py identiques à 1b44da71 ; guard_bash.py ne change qu'à :3-7 (docstring) et :280-296 (refspec `+`, #932). Rejoué au hook par événement JSON sur une branche feat/x : `/usr/bin/git push origin main`, `exec`/`nohup git push origin main`, `$G push`, accolades -> deny ; `git $S origin main`, `-c alias.p=push` -> ask. test_guard_bash_hook.py : 87 tests OK (2 sautés : chemins MSYS sous Windows, parseur pwsh absent).",
+      "preuve": "La fermeture tient : _shell.py et _common.py identiques à 1b44da71 ; guard_bash.py ne change qu'à :3-7 (docstring) et :280-296 (refspec `+`, #932). Rejoué au hook par événement JSON sur une branche feat/x : `/usr/bin/git push origin main`, `exec`/`nohup git push origin main`, `$G push`, accolades -> deny ; `git $S origin main`, `-c alias.p=push` -> ask. test_guard_bash_hook.py : 87 tests OK (2 sautés : chemins MSYS sous Windows, parseur pwsh absent).",
+      "reserve": "Inchangées : `eval` et `Set-Alias g git; g push origin main` passent, déclarés non suivis (ai-configuration.md:52).",
+      "date": "2026-12-25",
+      "head": "641f638a"
     },
     "sprint": 13,
     "changement": "PR #862 (garde-fous d'agent), fusionnée ; changement OpenSpec encore actif"
@@ -9021,14 +9503,19 @@
         "date": "2026-12-23",
         "head": "1b44da71",
         "statut": "Fermé avec réserve"
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
+        "statut": "Fermé avec réserve"
       }
     ],
     "verification": {
-      "verdict": "La fermeture tient : .claude/settings.json et check-agent-plugins.py identiques à d9a8508e ; gate rc=0 dans run_gates --fast ; 33 tests OK. Mutation sur copie : `ref` d'archgate retiré -> rc=1 (« marketplace `archgate` is not pinned »).",
-      "preuve": "La fermeture tient : .claude/settings.json et check-agent-plugins.py identiques à d9a8508e ; gate rc=0 dans run_gates --fast ; 33 tests OK. Mutation sur copie : `ref` d'archgate retiré -> rc=1 (« marketplace `archgate` is not pinned »).",
-      "reserve": "Inchangées (chargement réel depuis les commits épinglés non mesurable ici).",
-      "date": "2026-12-23",
-      "head": "1b44da71"
+      "verdict": "La fermeture tient : .claude/settings.json et check-agent-plugins.py identiques à 1b44da71 ; gate OK dans run_gates --fast, auto-test OK. Mutation sur copie : `ref` du marketplace archgate retiré -> rc=1 (« marketplace `archgate` is not pinned »).",
+      "preuve": "La fermeture tient : .claude/settings.json et check-agent-plugins.py identiques à 1b44da71 ; gate OK dans run_gates --fast, auto-test OK. Mutation sur copie : `ref` du marketplace archgate retiré -> rc=1 (« marketplace `archgate` is not pinned »).",
+      "reserve": "Inchangée : le chargement réel des plugins depuis les commits épinglés n'est pas mesurable ici.",
+      "date": "2026-12-25",
+      "head": "641f638a"
     },
     "sprint": 14,
     "changement": "PR #889 (SHA lu en entier) et #888 (plugin OpenSpec retiré)"
@@ -9091,14 +9578,19 @@
         "date": "2026-12-23",
         "head": "1b44da71",
         "statut": "Fermé avec réserve"
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
+        "statut": "Fermé avec réserve"
       }
     ],
     "verification": {
-      "verdict": "La fermeture tient : guard_bash.py et _shell.py identiques à d9a8508e ; test_guard_bash_hook.py (cas de configuration compris) 85 tests OK.",
-      "preuve": "La fermeture tient : guard_bash.py et _shell.py identiques à d9a8508e ; test_guard_bash_hook.py (cas de configuration compris) 85 tests OK.",
+      "verdict": "La fermeture tient : rejoué au hook, `git config alias.p push && git p origin main`, `GIT_CONFIG_COUNT=1 … git p origin main` et `git config remote.origin.push …:refs/heads/main && git push` -> ask ; partie configuration de guard_bash.py inchangée (diff limité à :3-7 et :280-296).",
+      "preuve": "La fermeture tient : rejoué au hook, `git config alias.p push && git p origin main`, `GIT_CONFIG_COUNT=1 … git p origin main` et `git config remote.origin.push …:refs/heads/main && git push` -> ask ; partie configuration de guard_bash.py inchangée (diff limité à :3-7 et :280-296).",
       "reserve": "Inchangées (limites déclarées).",
-      "date": "2026-12-23",
-      "head": "1b44da71"
+      "date": "2026-12-25",
+      "head": "641f638a"
     },
     "sprint": 14,
     "changement": "PR #868 (confirmation des écritures de configuration git), archivé le 2026-12-06"
@@ -9161,6 +9653,12 @@
       {
         "date": "2026-12-23",
         "head": "1b44da71",
+        "statut": "Fermé",
+        "recontrole": false
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
         "statut": "Fermé",
         "recontrole": false
       }
@@ -9237,6 +9735,12 @@
         "head": "1b44da71",
         "statut": "Fermé avec réserve",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
       }
     ],
     "verification": {
@@ -9263,7 +9767,7 @@
     "axes": [
       "Qualité"
     ],
-    "statut": "Fermé avec réserve",
+    "statut": "Fermé",
     "depends_on": [],
     "bloque": [],
     "historique_statut": [
@@ -9309,17 +9813,22 @@
         "date": "2026-12-23",
         "head": "1b44da71",
         "statut": "Fermé avec réserve"
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
+        "statut": "Fermé"
       }
     ],
     "verification": {
-      "verdict": "La fermeture tient, et la réserve du matin est levée : audits/README.md:9 dit « Les sprints 1 à 20 sont fusionnés et leurs changements archivés … traités depuis et à revérifier », et SUIVI.md porte des sections Sprint 19 et Sprint 20 (« fusionné et archivé le 2026-12-23 ») qui nomment les neuf changements, tous archivés sous openspec/changes/archive/2026-12-23-*.",
-      "preuve": "La fermeture tient, et la réserve du matin est levée : audits/README.md:9 dit « Les sprints 1 à 20 sont fusionnés et leurs changements archivés … traités depuis et à revérifier », et SUIVI.md porte des sections Sprint 19 et Sprint 20 (« fusionné et archivé le 2026-12-23 ») qui nomment les neuf changements, tous archivés sous openspec/changes/archive/2026-12-23-*.",
-      "reserve": "Même famille, ailleurs. Le premier bloc « État au » de SUIVI.md (:5-7) date toujours du 2026-12-16 et dit « La clôture des cinq constats dans findings.json reste à l'auditeur », ce qui est périmé depuis le 19/12. SPR-19/SUIVI.md et SPR-20/SUIVI.md, versionnés, disent « Intégré localement » et « CI et fusion non vérifiées » (voir le nouveau constat).",
-      "date": "2026-12-23",
-      "head": "1b44da71"
+      "verdict": "La fermeture tient et la réserve du 23/12 est levée : SUIVI.md:5-11 porte « État au 2026-12-25 » et « État au 2026-12-24 » (le bloc le plus récent n'est plus celui du 16/12), et SUIVI.md:521-543 décrit le sprint 21 « archivé le 2026-12-24 » avec ses quatre changements, tous sous openspec/changes/archive/2026-12-24-*. Les tableaux SPR-19/SPR-20 (« Intégré localement ») sont désormais expliqués par docs/project/sprints/README.md:14-22, qui renvoie au suivi pour la fusion.",
+      "preuve": "La fermeture tient et la réserve du 23/12 est levée : SUIVI.md:5-11 porte « État au 2026-12-25 » et « État au 2026-12-24 » (le bloc le plus récent n'est plus celui du 16/12), et SUIVI.md:521-543 décrit le sprint 21 « archivé le 2026-12-24 » avec ses quatre changements, tous sous openspec/changes/archive/2026-12-24-*. Les tableaux SPR-19/SPR-20 (« Intégré localement ») sont désormais expliqués par docs/project/sprints/README.md:14-22, qui renvoie au suivi pour la fusion.",
+      "reserve": "",
+      "date": "2026-12-25",
+      "head": "641f638a"
     },
     "sprint": 14,
-    "changement": "PR de spécification du sprint 14 (#863)"
+    "changement": "blocs « État au » du 24 et du 25/12 du suivi"
   },
   {
     "id": "AUD-QUA-16",
@@ -9382,14 +9891,19 @@
         "date": "2026-12-23",
         "head": "1b44da71",
         "statut": "Fermé avec réserve"
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
+        "statut": "Fermé avec réserve"
       }
     ],
     "verification": {
-      "verdict": "Aucun « Temurin 25 » dans governance, developer, user ni README.md (grep vide) ; check-toolchain-baseline.py rc=0 ; STATUS.md et ROADMAP.md inchangés.",
-      "preuve": "Aucun « Temurin 25 » dans governance, developer, user ni README.md (grep vide) ; check-toolchain-baseline.py rc=0 ; STATUS.md et ROADMAP.md inchangés.",
+      "verdict": "Aucun « Temurin 25 » dans governance, developer, user, README.md ni AGENTS.md (grep vide) ; check-toolchain-baseline.py rc=0 ; ROADMAP.md inchangé, STATUS.md modifié seulement à :185-192, sans version de Temurin.",
+      "preuve": "Aucun « Temurin 25 » dans governance, developer, user, README.md ni AGENTS.md (grep vide) ; check-toolchain-baseline.py rc=0 ; ROADMAP.md inchangé, STATUS.md modifié seulement à :185-192, sans version de Temurin.",
       "reserve": "Inchangée (prose hors liste fermée).",
-      "date": "2026-12-23",
-      "head": "1b44da71"
+      "date": "2026-12-25",
+      "head": "641f638a"
     },
     "sprint": 14,
     "changement": "PR #866 (règle 15 de check-toolchain-baseline), archivé le 2026-12-06"
@@ -9456,14 +9970,19 @@
         "head": "1b44da71",
         "statut": "Fermé avec réserve",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
+        "statut": "Fermé avec réserve"
       }
     ],
     "verification": {
-      "verdict": "docs/user/release-notes/ contient 1.0.0 à 1.3.0 et unreleased.md ; README.md identique au 40c0128d.",
-      "preuve": "docs/user/release-notes/ contient 1.0.0 à 1.3.0 et unreleased.md ; README.md identique au 40c0128d.",
-      "reserve": "Inchangée (aucun gate sur les notes de version) ; non retravaillée.",
-      "date": "2026-12-16",
-      "head": "a7b430d2"
+      "verdict": "docs/user/release-notes/ contient 1.0.0 à 1.3.0 et unreleased.md ; README.md identique au 1b44da71. unreleased.md:5-27 ajoute le schéma PostgreSQL 7, le format local 3 et les refus nommés ; les messages cités existent dans le code (PostgresSchemaMigrator.java:62 « schema is newer », :83 « schema migration to version », FileHostedControlPlaneStore.java:191 « altered hosted audit chain », ActiveSnapshotRepository.java:130 « (active.pointer) », SemanticIndexService.java:111 SEMANTIC_INDEX_DOCUMENTS_STALE, applyV7 :181-186).",
+      "preuve": "docs/user/release-notes/ contient 1.0.0 à 1.3.0 et unreleased.md ; README.md identique au 1b44da71. unreleased.md:5-27 ajoute le schéma PostgreSQL 7, le format local 3 et les refus nommés ; les messages cités existent dans le code (PostgresSchemaMigrator.java:62 « schema is newer », :83 « schema migration to version », FileHostedControlPlaneStore.java:191 « altered hosted audit chain », ActiveSnapshotRepository.java:130 « (active.pointer) », SemanticIndexService.java:111 SEMANTIC_INDEX_DOCUMENTS_STALE, applyV7 :181-186).",
+      "reserve": "Inchangée (aucun gate sur les notes de version).",
+      "date": "2026-12-25",
+      "head": "641f638a"
     },
     "sprint": 14,
     "changement": "PR #866 (notes de version 1.1.0 à 1.3.0), archivé le 2026-12-06"
@@ -9521,14 +10040,19 @@
         "date": "2026-12-23",
         "head": "1b44da71",
         "statut": "Fermé avec réserve"
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
+        "statut": "Fermé avec réserve"
       }
     ],
     "verification": {
-      "verdict": "La fermeture tient : hooks et test_guard_bash_hook.py identiques à d9a8508e (cas G03/G04/G06/G13 présents) ; suite 85 OK.",
-      "preuve": "La fermeture tient : hooks et test_guard_bash_hook.py identiques à d9a8508e (cas G03/G04/G06/G13 présents) ; suite 85 OK.",
-      "reserve": "Inchangées : (a) clé coupée dans --exec, (c) `New-Item -Path Env:,C:\\` et GIT_CONFIG_* dans --exec, non suivis et déclarés.",
-      "date": "2026-12-23",
-      "head": "1b44da71"
+      "verdict": "La fermeture tient : `New-Item -Path Env: -Name GIT_CONFIG_COUNT -Value 1` (PowerShell) -> ask ; `git config commit.gpgsign false && git commit`, `git config --global commit.gpgsign false`, `git -c commit.gpgsign=false commit` -> deny ; suite 87 OK.",
+      "preuve": "La fermeture tient : `New-Item -Path Env: -Name GIT_CONFIG_COUNT -Value 1` (PowerShell) -> ask ; `git config commit.gpgsign false && git commit`, `git config --global commit.gpgsign false`, `git -c commit.gpgsign=false commit` -> deny ; suite 87 OK.",
+      "reserve": "Inchangées : clé coupée dans --exec, `New-Item -Path Env:,C:\\` et GIT_CONFIG_* dans --exec, non suivis et déclarés.",
+      "date": "2026-12-25",
+      "head": "641f638a"
     },
     "sprint": 15,
     "changement": "PR #889 (valeurs fausses lues dans rebase --exec), archivé le 2026-12-14"
@@ -9588,14 +10112,19 @@
         "head": "1b44da71",
         "statut": "Fermé avec réserve",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
+        "statut": "Fermé avec réserve"
       }
     ],
     "verification": {
-      "verdict": "La fermeture tient : guard_bash.py identique ; mutants `if None in kinds: return True` retiré (:422) -> 20 échecs, `if len(set(actions)) > 1: return True` retiré (:429) -> 4 échecs de test_guard_bash_hook.py.",
-      "preuve": "La fermeture tient : guard_bash.py identique ; mutants `if None in kinds: return True` retiré (:422) -> 20 échecs, `if len(set(actions)) > 1: return True` retiré (:429) -> 4 échecs de test_guard_bash_hook.py.",
+      "verdict": "La fermeture tient : mutants rejoués sur guard_bash.py de 641f638a (lignes décalées) : `if None in kinds: return True` retiré (:425-426) -> 10 échecs, `if len(set(actions)) > 1: return True` retiré (:432-433) -> 2 échecs de `test_guard_bash_hook.py -k configuration`.",
+      "preuve": "La fermeture tient : mutants rejoués sur guard_bash.py de 641f638a (lignes décalées) : `if None in kinds: return True` retiré (:425-426) -> 10 échecs, `if len(set(actions)) > 1: return True` retiré (:432-433) -> 2 échecs de `test_guard_bash_hook.py -k configuration`.",
       "reserve": "Inchangée (M22 de _shell.py côté sur-demande, non rejoué).",
-      "date": "2026-12-23",
-      "head": "d9a8508e"
+      "date": "2026-12-25",
+      "head": "641f638a"
     },
     "sprint": 15,
     "changement": "PR #878 et #879 (auto-tests des gardes), archivés le 2026-12-12"
@@ -9654,6 +10183,12 @@
       {
         "date": "2026-12-23",
         "head": "1b44da71",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
         "statut": "Fermé avec réserve",
         "recontrole": false
       }
@@ -9724,6 +10259,12 @@
         "head": "1b44da71",
         "statut": "Fermé avec réserve",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
       }
     ],
     "verification": {
@@ -9790,6 +10331,12 @@
       {
         "date": "2026-12-23",
         "head": "1b44da71",
+        "statut": "Fermé",
+        "recontrole": false
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
         "statut": "Fermé",
         "recontrole": false
       }
@@ -9859,6 +10406,12 @@
         "head": "1b44da71",
         "statut": "Fermé avec réserve",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
       }
     ],
     "verification": {
@@ -9925,6 +10478,12 @@
         "head": "1b44da71",
         "statut": "Fermé avec réserve",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
       }
     ],
     "verification": {
@@ -9951,7 +10510,7 @@
     "axes": [
       "Qualité"
     ],
-    "statut": "Fermé avec réserve",
+    "statut": "Fermé",
     "depends_on": [],
     "bloque": [],
     "historique_statut": [
@@ -9986,17 +10545,22 @@
         "date": "2026-12-23",
         "head": "1b44da71",
         "statut": "Fermé avec réserve"
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
+        "statut": "Fermé"
       }
     ],
     "verification": {
-      "verdict": "La fermeture tient : les PR des sprints 19 et 20 et les PR hors audit #926 et #928 sont consignées dans SUIVI.md (sections Sprint 19 et 20, liens PR 926 et 928). audits/README.md:9 renvoie à versions/2026-12-23/etat.md, qui existe. La ligne :9 a été réécrite par le mainteneur à partir de la phrase de l'auditeur : « Les sprints 1 à 18 … pas encore commencé » est devenu « 1 à 20 … traités depuis et à revérifier ». Ce texte est exact, puisque findings.json est identique à la vérification du matin (122 constats, aucun statut changé).",
-      "preuve": "La fermeture tient : les PR des sprints 19 et 20 et les PR hors audit #926 et #928 sont consignées dans SUIVI.md (sections Sprint 19 et 20, liens PR 926 et 928). audits/README.md:9 renvoie à versions/2026-12-23/etat.md, qui existe. La ligne :9 a été réécrite par le mainteneur à partir de la phrase de l'auditeur : « Les sprints 1 à 18 … pas encore commencé » est devenu « 1 à 20 … traités depuis et à revérifier ». Ce texte est exact, puisque findings.json est identique à la vérification du matin (122 constats, aucun statut changé).",
-      "reserve": "Aggravée légèrement : SUIVI.md n'a pas reçu de bloc « État au 2026-12-23 ». Son état le plus récent (:5) reste au 16/12, alors que deux vérifications et deux sprints ont eu lieu depuis.",
-      "date": "2026-12-23",
-      "head": "1b44da71"
+      "verdict": "La fermeture tient et la réserve du 23/12 au soir (pas de bloc « État au » récent) est levée : SUIVI.md:5-7 (25/12) nomme la PR #937 et la fermeture des quatre constats par le mainteneur, « non revérifiée » ; SUIVI.md:9-11 (24/12) renvoie à versions/2026-12-23-soir/etat.md, qui existe. docs/project/audits/README.md:9 dit « sprints 1 à 21 implémentés » et renvoie à la vérification du 23/12 au soir, ce qui est exact ; la fermeture du 25/12 se lit dans le suivi, comme la ligne l'indique.",
+      "preuve": "La fermeture tient et la réserve du 23/12 au soir (pas de bloc « État au » récent) est levée : SUIVI.md:5-7 (25/12) nomme la PR #937 et la fermeture des quatre constats par le mainteneur, « non revérifiée » ; SUIVI.md:9-11 (24/12) renvoie à versions/2026-12-23-soir/etat.md, qui existe. docs/project/audits/README.md:9 dit « sprints 1 à 21 implémentés » et renvoie à la vérification du 23/12 au soir, ce qui est exact ; la fermeture du 25/12 se lit dans le suivi, comme la ligne l'indique.",
+      "reserve": "",
+      "date": "2026-12-25",
+      "head": "641f638a"
     },
     "sprint": 16,
-    "changement": "PR #886 (suivi et index), archivé le 2026-12-14 ; fermé par le mainteneur le 15/12 (PR #898), revérifié ici"
+    "changement": "blocs « État au » du 24 et du 25/12 du suivi"
   },
   {
     "id": "AUD-QUA-23",
@@ -10046,14 +10610,19 @@
         "date": "2026-12-23",
         "head": "1b44da71",
         "statut": "Fermé avec réserve"
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
+        "statut": "Fermé avec réserve"
       }
     ],
     "verification": {
-      "verdict": "La fermeture tient. Une seule ligne est ajoutée à reference_ci_pannes_externes.md:11 (repli de l'étape scip-java sur un miroir, différence entre « could not be fetched » et « classpath.sha256: FAILED »). C'est une leçon durable, sans date, numéro de PR ni chemin absolu. check-agent-memory.py rc=0 (8 leçons) et son auto-test passent. La campagne AUDIT-S19-S20.json consigne en dehors de la mémoire une exception à feedback_fusion_pr.md (« Fusion automatique : exception à la mémoire d'agent du dépôt, pour les deux PR de cette campagne seulement »). La mémoire n'a donc pas été réécrite pour l'occasion.",
-      "preuve": "La fermeture tient. Une seule ligne est ajoutée à reference_ci_pannes_externes.md:11 (repli de l'étape scip-java sur un miroir, différence entre « could not be fetched » et « classpath.sha256: FAILED »). C'est une leçon durable, sans date, numéro de PR ni chemin absolu. check-agent-memory.py rc=0 (8 leçons) et son auto-test passent. La campagne AUDIT-S19-S20.json consigne en dehors de la mémoire une exception à feedback_fusion_pr.md (« Fusion automatique : exception à la mémoire d'agent du dépôt, pour les deux PR de cette campagne seulement »). La mémoire n'a donc pas été réécrite pour l'occasion.",
-      "reserve": "Limite inchangée : le gate ne lit pas le sens du texte.",
-      "date": "2026-12-23",
-      "head": "1b44da71"
+      "verdict": "La fermeture tient. Seule modification de la période : reference_review_context_sans_texte.md:3,8 et MEMORY.md:8 ajoutent Archgate 0.61 au constat sur review-context, une leçon durable sans date, PR ni chemin absolu (version éprouvée confirmée par docs/developer/archgate.md:89). check-agent-memory.py rc=0 (8 leçons), test_check_agent_memory.py 24 tests OK. Sur copie : un fichier project_s22.md indexé -> rc=1 (« named after a state of work »).",
+      "preuve": "La fermeture tient. Seule modification de la période : reference_review_context_sans_texte.md:3,8 et MEMORY.md:8 ajoutent Archgate 0.61 au constat sur review-context, une leçon durable sans date, PR ni chemin absolu (version éprouvée confirmée par docs/developer/archgate.md:89). check-agent-memory.py rc=0 (8 leçons), test_check_agent_memory.py 24 tests OK. Sur copie : un fichier project_s22.md indexé -> rc=1 (« named after a state of work »).",
+      "reserve": "Limite inchangée, rejouée : une ligne datée (« PR #942 fusionnée le 2026-12-25 : aucun changement actif ») ajoutée à un fichier reference_* passe (rc=0) ; le gate ne lit pas le sens du texte, ce qu'il déclare.",
+      "date": "2026-12-25",
+      "head": "641f638a"
     },
     "sprint": 16,
     "changement": "PR #886 (mémoire d'agent réduite, gate check-agent-memory), archivé le 2026-12-14"
@@ -10106,6 +10675,12 @@
       {
         "date": "2026-12-23",
         "head": "1b44da71",
+        "statut": "Fermé",
+        "recontrole": false
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
         "statut": "Fermé",
         "recontrole": false
       }
@@ -10168,6 +10743,12 @@
         "date": "2026-12-23",
         "head": "1b44da71",
         "statut": "Fermé avec réserve"
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
       }
     ],
     "verification": {
@@ -10200,11 +10781,11 @@
     "statut": "Fermé avec réserve",
     "changement": "PR #903 (tenir-exacts-gradle-et-la-trace-du-bail-distant), archivé le 2026-12-16 (PR #904)",
     "verification": {
-      "verdict": "La fermeture tient : check-toolchain-baseline.py rc=0 (gradle=9.9.4, 54 lieux). Aucune « Gradle 9.9.[0-3] » dans docs/, .claude/, README.md ni AGENTS.md hors historique (grep). Les documents modifiés dans la période (supply-chain.md, docker-runtime.md, quality-gates.md) n'écrivent aucune version de Gradle. STATUS.md et ROADMAP.md sont identiques au d9a8508e.",
-      "preuve": "La fermeture tient : check-toolchain-baseline.py rc=0 (gradle=9.9.4, 54 lieux). Aucune « Gradle 9.9.[0-3] » dans docs/, .claude/, README.md ni AGENTS.md hors historique (grep). Les documents modifiés dans la période (supply-chain.md, docker-runtime.md, quality-gates.md) n'écrivent aucune version de Gradle. STATUS.md et ROADMAP.md sont identiques au d9a8508e.",
+      "verdict": "La fermeture tient : aucune « Gradle 9.9.[0-3] » ni « 9.9.3 aujourd'hui » dans docs/, .claude/, AGENTS.md, CLAUDE.md, README.md hors historique et audits (grep vide) ; check-toolchain-baseline.py rc=0 dans run_gates --fast. Les documents modifiés dans la période n'écrivent aucune version de Gradle.",
+      "preuve": "La fermeture tient : aucune « Gradle 9.9.[0-3] » ni « 9.9.3 aujourd'hui » dans docs/, .claude/, AGENTS.md, CLAUDE.md, README.md hors historique et audits (grep vide) ; check-toolchain-baseline.py rc=0 dans run_gates --fast. Les documents modifiés dans la période n'écrivent aucune version de Gradle.",
       "reserve": "Inchangée : formes non lues déclarées, relevé daté refusé.",
-      "date": "2026-12-23",
-      "head": "1b44da71"
+      "date": "2026-12-25",
+      "head": "641f638a"
     },
     "historique_statut": [
       {
@@ -10232,6 +10813,11 @@
       {
         "date": "2026-12-23",
         "head": "1b44da71",
+        "statut": "Fermé avec réserve"
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
         "statut": "Fermé avec réserve"
       }
     ]
@@ -10288,6 +10874,12 @@
         "date": "2026-12-23",
         "head": "1b44da71",
         "statut": "Fermé avec réserve"
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
       }
     ]
   },
@@ -10343,6 +10935,12 @@
         "date": "2026-12-23",
         "head": "1b44da71",
         "statut": "Fermé avec réserve"
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
       }
     ]
   },
@@ -10400,6 +10998,12 @@
         "head": "1b44da71",
         "statut": "Fermé",
         "recontrole": false
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
+        "statut": "Fermé",
+        "recontrole": false
       }
     ]
   },
@@ -10455,6 +11059,12 @@
         "date": "2026-12-23",
         "head": "1b44da71",
         "statut": "Fermé avec réserve"
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
+        "statut": "Fermé avec réserve",
+        "recontrole": false
       }
     ]
   },
@@ -10478,11 +11088,11 @@
     "statut": "Fermé",
     "changement": "PR #924 (sprint 19), changement archivé le 2026-12-23",
     "verification": {
-      "verdict": "CREATED_FREELY (.claude/hooks/guard_paths.py:62-64) ne capture plus que le dossier daté `docs/project/audits/(?!archive/)<x>/versions/AAAA-MM-JJ` et :103-104 teste l'existence de ce dossier (`created.group()`), plus celle du fichier. Rejoué au hook par événement Write sur copie git-initialisée de 1b44da71 : `versions/2026-12-23/nouveau.md` et `.../sous/nouveau.md` -> ask (ils passaient sur d9a8508e avec le dossier existant 2026-12-19) ; `versions/2099-01-01/etat.md` -> passe ; `audits/archive/versions/x.md` et `archive/versions/2099-01-01/x.md` -> ask (ils passaient avant) ; `..` normalisé : `versions/nouveau/../2026-12-23/nouveau.md` et `versions/2099-01-01/../2026-12-23/nouveau.md` -> ask, `//` et `./` -> ask. Pas de sur-refus : `versions/README.md`, `versions/nouveau-index.md`, `versions/brouillon/x.md` et un nouveau dossier suffixé `2099-01-01-soir/` passent. Tests ajoutés test_claude_hooks_worktree.py:138-149 (27 tests OK) : ils échouent sur le guard_paths.py de d9a8508e (4 échecs) et tuent les mutants « retour au test du fichier » (2 échecs), « archive réadmise » (1) et « tout versions/ libre » (1).",
-      "preuve": "CREATED_FREELY (.claude/hooks/guard_paths.py:62-64) ne capture plus que le dossier daté `docs/project/audits/(?!archive/)<x>/versions/AAAA-MM-JJ` et :103-104 teste l'existence de ce dossier (`created.group()`), plus celle du fichier. Rejoué au hook par événement Write sur copie git-initialisée de 1b44da71 : `versions/2026-12-23/nouveau.md` et `.../sous/nouveau.md` -> ask (ils passaient sur d9a8508e avec le dossier existant 2026-12-19) ; `versions/2099-01-01/etat.md` -> passe ; `audits/archive/versions/x.md` et `archive/versions/2099-01-01/x.md` -> ask (ils passaient avant) ; `..` normalisé : `versions/nouveau/../2026-12-23/nouveau.md` et `versions/2099-01-01/../2026-12-23/nouveau.md` -> ask, `//` et `./` -> ask. Pas de sur-refus : `versions/README.md`, `versions/nouveau-index.md`, `versions/brouillon/x.md` et un nouveau dossier suffixé `2099-01-01-soir/` passent. Tests ajoutés test_claude_hooks_worktree.py:138-149 (27 tests OK) : ils échouent sur le guard_paths.py de d9a8508e (4 échecs) et tuent les mutants « retour au test du fichier » (2 échecs), « archive réadmise » (1) et « tout versions/ libre » (1).",
+      "verdict": "La fermeture tient : .claude/hooks/guard_paths.py identique à 1b44da71 ; test_claude_hooks_worktree.py OK sur copie git-initialisée de 641f638a.",
+      "preuve": "La fermeture tient : .claude/hooks/guard_paths.py identique à 1b44da71 ; test_claude_hooks_worktree.py OK sur copie git-initialisée de 641f638a.",
       "reserve": "",
-      "date": "2026-12-23",
-      "head": "1b44da71"
+      "date": "2026-12-25",
+      "head": "641f638a"
     },
     "historique_statut": [
       {
@@ -10503,6 +11113,11 @@
       {
         "date": "2026-12-23",
         "head": "1b44da71",
+        "statut": "Fermé"
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
         "statut": "Fermé"
       }
     ]
@@ -10527,11 +11142,11 @@
     "statut": "Fermé",
     "changement": "PR #924 (sprint 19), changement archivé le 2026-12-23",
     "verification": {
-      "verdict": "check_members (scripts/docs/check-capability-dossiers.py:394-404) passe par member_problem (:380-391) : le membre doit désigner exactement une définition lue par `ast` (Python) ou par un lecteur lexical (Java, Kotlin, JS) hors commentaires et littéraux ; un homonyme exige `Classe.membre` ; limites écrites dans la docstring :23-32 et docs/developer/openspec-detailed-uml.md:91-94. Rejoué sur copie de 1b44da71 : persistance-snapshots.md:324 `#same` -> rc=1, `#Test` -> rc=1 (rc=0 sur d9a8508e) ; socle-d-execution.md:62 cite désormais `#GradleMentionTest.test_a_missing_document_is_refused` (et :67 `#TemurinMentionTest...`) : la méthode de GradleMentionTest renommée (test_check_toolchain_baseline.py:455) -> rc=1 (rc=0 sur d9a8508e), même avec l'ancien nom laissé en commentaire ; citation non qualifiée -> rc=1 « defined 3 times » ; méthode Java renommée avec son nom en commentaire ou en appel -> rc=1. ProofMemberTest (test_check_capability_dossiers.py:306+, 40 tests OK) échoue 46 fois contre le gate de d9a8508e et tue les mutants « sous-chaîne » et « homonymes acceptés ».",
-      "preuve": "check_members (scripts/docs/check-capability-dossiers.py:394-404) passe par member_problem (:380-391) : le membre doit désigner exactement une définition lue par `ast` (Python) ou par un lecteur lexical (Java, Kotlin, JS) hors commentaires et littéraux ; un homonyme exige `Classe.membre` ; limites écrites dans la docstring :23-32 et docs/developer/openspec-detailed-uml.md:91-94. Rejoué sur copie de 1b44da71 : persistance-snapshots.md:324 `#same` -> rc=1, `#Test` -> rc=1 (rc=0 sur d9a8508e) ; socle-d-execution.md:62 cite désormais `#GradleMentionTest.test_a_missing_document_is_refused` (et :67 `#TemurinMentionTest...`) : la méthode de GradleMentionTest renommée (test_check_toolchain_baseline.py:455) -> rc=1 (rc=0 sur d9a8508e), même avec l'ancien nom laissé en commentaire ; citation non qualifiée -> rc=1 « defined 3 times » ; méthode Java renommée avec son nom en commentaire ou en appel -> rc=1. ProofMemberTest (test_check_capability_dossiers.py:306+, 40 tests OK) échoue 46 fois contre le gate de d9a8508e et tue les mutants « sous-chaîne » et « homonymes acceptés ».",
+      "verdict": "La fermeture tient malgré la refonte de check_members (check-capability-dossiers.py:473-485, désormais sur tous les code spans) : member_problem (:459-470) inchangé pour les lecteurs Java/Kotlin/Python/JS. Rejoué : persistance-snapshots.md:515 `RemoteIndexLeaseTest.java#same` puis `#Test` -> rc=1 ; ProofMemberTest inclus dans les 53 tests OK.",
+      "preuve": "La fermeture tient malgré la refonte de check_members (check-capability-dossiers.py:473-485, désormais sur tous les code spans) : member_problem (:459-470) inchangé pour les lecteurs Java/Kotlin/Python/JS. Rejoué : persistance-snapshots.md:515 `RemoteIndexLeaseTest.java#same` puis `#Test` -> rc=1 ; ProofMemberTest inclus dans les 53 tests OK.",
       "reserve": "",
-      "date": "2026-12-23",
-      "head": "1b44da71"
+      "date": "2026-12-25",
+      "head": "641f638a"
     },
     "historique_statut": [
       {
@@ -10552,6 +11167,11 @@
       {
         "date": "2026-12-23",
         "head": "1b44da71",
+        "statut": "Fermé"
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
         "statut": "Fermé"
       }
     ]
@@ -10602,6 +11222,12 @@
         "date": "2026-12-23",
         "head": "1b44da71",
         "statut": "Fermé"
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
+        "statut": "Fermé",
+        "recontrole": false
       }
     ]
   },
@@ -10651,6 +11277,12 @@
         "date": "2026-12-23",
         "head": "1b44da71",
         "statut": "Fermé"
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
+        "statut": "Fermé",
+        "recontrole": false
       }
     ]
   },
@@ -10674,11 +11306,11 @@
     "statut": "Fermé avec réserve",
     "changement": "PR #907 et #915 (registre tenu selon trois gabarits, GEN-0088 remplace GEN-0073), aligné par la PR #920",
     "verification": {
-      "verdict": "La fermeture tient : les trois gabarits, GEN-0088 (.md et .rules.ts) et README.md du registre sont identiques au d9a8508e (diff -rq). Dans le registre, seuls BE-0031:142 et ARCH-0082:131 changent (preuves d'AUD-QUA-29). /minos:adr ne change qu'à :20 (AUD-QUA-30).",
-      "preuve": "La fermeture tient : les trois gabarits, GEN-0088 (.md et .rules.ts) et README.md du registre sont identiques au d9a8508e (diff -rq). Dans le registre, seuls BE-0031:142 et ARCH-0082:131 changent (preuves d'AUD-QUA-29). /minos:adr ne change qu'à :20 (AUD-QUA-30).",
-      "reserve": "Réserves (1) à (4) du 23/12 inchangées : règles hors CI, ADR à trois chiffres invisible, copie renommée, sous-sections de niveau non contrôlées. Archgate n'a pas été rejoué ici.",
-      "date": "2026-12-23",
-      "head": "1b44da71"
+      "verdict": "BE-0031 est déplacé (R088) vers docs/project/history/adr/BE-0031-…md. Le bandeau « Archivé le 2026-12-24 : Superseded by BE-0089 » est à :10, et l'ancienne preuve :142 est maintenant à :148. BE-0089 (docs/architecture/adr/BE-0089-…md:46) reprend la décision. Le diff des sections Decision→fin ne diffère que par le statut, le point 6 (format v3 avec version des documents), le Do « écrire en v3 », la ligne de test et les liens. Les points 1-5 et 7-18 sont identiques au mot près : la décision citée par le constat tient dans BE-0089. | Second vérificateur : La fermeture tient : les gabarits (docs/architecture/adr/gabarit/), GEN-0088 (.md et .rules.ts), .claude/commands/minos/adr.md et .claude/rules/adr.md sont identiques au 1b44da71 (diff). Le seul ADR nouveau, BE-0089, suit les sections du registre (Context, Critères, Alternatives, Decision, Do's and Don'ts, Consequences, Réversibilité, Compliance and Enforcement, Écarts constatés, References ; BE-0089…md:10-148), identifiant à quatre chiffres, unique dans le registre et l'historique.",
+      "preuve": "BE-0031 est déplacé (R088) vers docs/project/history/adr/BE-0031-…md. Le bandeau « Archivé le 2026-12-24 : Superseded by BE-0089 » est à :10, et l'ancienne preuve :142 est maintenant à :148. BE-0089 (docs/architecture/adr/BE-0089-…md:46) reprend la décision. Le diff des sections Decision→fin ne diffère que par le statut, le point 6 (format v3 avec version des documents), le Do « écrire en v3 », la ligne de test et les liens. Les points 1-5 et 7-18 sont identiques au mot près : la décision citée par le constat tient dans BE-0089. | Second vérificateur : La fermeture tient : les gabarits (docs/architecture/adr/gabarit/), GEN-0088 (.md et .rules.ts), .claude/commands/minos/adr.md et .claude/rules/adr.md sont identiques au 1b44da71 (diff). Le seul ADR nouveau, BE-0089, suit les sections du registre (Context, Critères, Alternatives, Decision, Do's and Don'ts, Consequences, Réversibilité, Compliance and Enforcement, Écarts constatés, References ; BE-0089…md:10-148), identifiant à quatre chiffres, unique dans le registre et l'historique.",
+      "reserve": "Réserves (1) à (4) du 23/12 inchangées. Archgate non rejoué. | Réserves (1) à (4) inchangées ; archgate check non rejoué ici (outil absent).",
+      "date": "2026-12-25",
+      "head": "641f638a"
     },
     "historique_statut": [
       {
@@ -10694,6 +11326,11 @@
       {
         "date": "2026-12-23",
         "head": "1b44da71",
+        "statut": "Fermé avec réserve"
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
         "statut": "Fermé avec réserve"
       }
     ]
@@ -10734,6 +11371,12 @@
         "date": "2026-12-23",
         "head": "1b44da71",
         "statut": "Fermé"
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
+        "statut": "Fermé",
+        "recontrole": false
       }
     ]
   },
@@ -10757,11 +11400,11 @@
     "statut": "Fermé avec réserve",
     "changement": "PR #925 (sprint 20), changement archivé le 2026-12-23",
     "verification": {
-      "verdict": "docs/developer/supply-chain.md:296 décrit maintenant l'action en `v9.0.0`, commit `df8fcbf68e4d0aa897a60b23717c13dec6bfe079`, égale à .github/workflows/pr-ci.yml:760 ; check-workflow-pins.py:679-704 (appelé à :1052) compare la paire « version, commit » de chaque action externe recevant SONAR_TOKEN (commentaire `# vX.Y.Z` compris) à celles de la section « Jeton SonarCloud ». Rejoué sur copie git-initialisée : SHA du workflow changée seule, commentaire `# v8.5.1` sur la SHA v9, version de la page changée seule, commit de la page changé seul, commentaire retiré, titre de section renommé, seconde paire périmée ajoutée -> rc=1 ; copie saine rc=0. Le même gate de d9a8508e laissait passer SHA changée, commentaire faux, commentaire retiré et titre renommé (rc=0). Retirer l'appel :1052 fait échouer 13 tests de test_check_workflow_pins.py (SonarReviewTest :956).",
-      "preuve": "docs/developer/supply-chain.md:296 décrit maintenant l'action en `v9.0.0`, commit `df8fcbf68e4d0aa897a60b23717c13dec6bfe079`, égale à .github/workflows/pr-ci.yml:760 ; check-workflow-pins.py:679-704 (appelé à :1052) compare la paire « version, commit » de chaque action externe recevant SONAR_TOKEN (commentaire `# vX.Y.Z` compris) à celles de la section « Jeton SonarCloud ». Rejoué sur copie git-initialisée : SHA du workflow changée seule, commentaire `# v8.5.1` sur la SHA v9, version de la page changée seule, commit de la page changé seul, commentaire retiré, titre de section renommé, seconde paire périmée ajoutée -> rc=1 ; copie saine rc=0. Le même gate de d9a8508e laissait passer SHA changée, commentaire faux, commentaire retiré et titre renommé (rc=0). Retirer l'appel :1052 fait échouer 13 tests de test_check_workflow_pins.py (SonarReviewTest :956).",
-      "reserve": "Le gate prouve l'accord des deux textes, pas leur vérité (docstring :30-33) : commentaire et page changés ensemble en `v8.5.1` sur la SHA v9 -> rc=0. Le contenu de la relecture (avis GHSA, scanner 8.5.0.16571 par défaut, signature GPG) et l'appartenance de df8fcbf6… au tag v9.0.0 ne sont pas vérifiables hors ligne.",
-      "date": "2026-12-23",
-      "head": "1b44da71"
+      "verdict": "La fermeture tient : pr-ci.yml:760 `sonarqube-scan-action@df8fcbf6… # v9.0.0` ; commentaire `# v8.5.1` posé sur la SHA v9 -> rc=1 (« pinned to v8.5.1 df8fcbf6… »). Règle Sonar de check-workflow-pins.py non touchée par le diff (ajouts aux :11-15, :45-53, :172-174, :264-321, :539-560, :702-816).",
+      "preuve": "La fermeture tient : pr-ci.yml:760 `sonarqube-scan-action@df8fcbf6… # v9.0.0` ; commentaire `# v8.5.1` posé sur la SHA v9 -> rc=1 (« pinned to v8.5.1 df8fcbf6… »). Règle Sonar de check-workflow-pins.py non touchée par le diff (ajouts aux :11-15, :45-53, :172-174, :264-321, :539-560, :702-816).",
+      "reserve": "Inchangée : le gate prouve l'accord des deux textes, pas leur vérité ; appartenance de la SHA au tag non vérifiable hors ligne.",
+      "date": "2026-12-25",
+      "head": "641f638a"
     },
     "historique_statut": [
       {
@@ -10772,6 +11415,11 @@
       {
         "date": "2026-12-23",
         "head": "1b44da71",
+        "statut": "Fermé avec réserve"
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
         "statut": "Fermé avec réserve"
       }
     ]
@@ -10796,11 +11444,11 @@
     "statut": "Fermé avec réserve",
     "changement": "PR #925 (sprint 20), changement archivé le 2026-12-23",
     "verification": {
-      "verdict": "docker/scripts/mcp-lifecycle.ps1:946-952 lit `datcollversion` contre `pg_database_collation_actual_version(oid)` de la base courante et `extversion` contre `default_version` de pg_available_extensions ; :959-981 en session `default_transaction_read_only=on`, `statement_timeout=5000`, stderr jeté, lignes validées par regex ; :984-1022 avertit (Write-Warning nommant les deux versions et la section de docker-runtime.md:373), n'échoue jamais et restaure $LASTEXITCODE ; appelé par Start (:1390, 5 essais) et Status (:1431). Requête rejouée telle quelle sur un PostgreSQL 16 local (en_US.UTF-8, mêmes options psql) : saine `collation|2.39|2.39` ; datcollversion forcée à 2.36 -> `collation|2.36|2.39`, rc=0 avec le WARNING de PostgreSQL sur stderr ; NULL -> `collation||2.39` ; extension factice vector 0.8.7/1.0.0 -> `vector|0.8.7|1.0.0`, puis égale après ALTER EXTENSION UPDATE. Pas d'injection : utilisateur et base passent Assert-PostgresIdentifier (:895-899), la requête n'interpole rien (current_database()), docker exec reçoit un tableau d'arguments. docker-runtime.md:383-390 écrit le contrôle et ses angles morts.",
-      "preuve": "docker/scripts/mcp-lifecycle.ps1:946-952 lit `datcollversion` contre `pg_database_collation_actual_version(oid)` de la base courante et `extversion` contre `default_version` de pg_available_extensions ; :959-981 en session `default_transaction_read_only=on`, `statement_timeout=5000`, stderr jeté, lignes validées par regex ; :984-1022 avertit (Write-Warning nommant les deux versions et la section de docker-runtime.md:373), n'échoue jamais et restaure $LASTEXITCODE ; appelé par Start (:1390, 5 essais) et Status (:1431). Requête rejouée telle quelle sur un PostgreSQL 16 local (en_US.UTF-8, mêmes options psql) : saine `collation|2.39|2.39` ; datcollversion forcée à 2.36 -> `collation|2.36|2.39`, rc=0 avec le WARNING de PostgreSQL sur stderr ; NULL -> `collation||2.39` ; extension factice vector 0.8.7/1.0.0 -> `vector|0.8.7|1.0.0`, puis égale après ALTER EXTENSION UPDATE. Pas d'injection : utilisateur et base passent Assert-PostgresIdentifier (:895-899), la requête n'interpole rien (current_database()), docker exec reçoit un tableau d'arguments. docker-runtime.md:383-390 écrit le contrôle et ses angles morts.",
-      "reserve": "Les 13 tests PowerShell de VersionCheckTests (test_mcp_lifecycle_pgadmin.py:756) sont sautés ici (pwsh absent) : 4/17 exécutés. La justesse de la requête n'est tenue par aucun test : la doublure docker rend une réponse fixée dès que `datcollversion` figure dans le SQL (:273) ; mutation `pg_database_collation_actual_version(oid)` -> `datcollversion` (comparaison à soi-même, jamais d'avertissement) : tests et 33 gates restent verts (pwsh ou non, par construction). La mise à jour elle-même ne déclenche pas le contrôle (l'installateur ne passe pas par Start, docker-runtime.md:390) et qualify-docker-upgrade.ps1 n'est pas étendu (écrit, design D6) ; bases postgres/template1 et collations par colonne non vues (écrit).",
-      "date": "2026-12-23",
-      "head": "1b44da71"
+      "verdict": "Le contrôle de versions n'est pas touché par #931 (seuls les hunks :256-275, :426-465 et :1226-1230 changent) ; décalé de +34 lignes : requête mcp-lifecycle.ps1:981 (`datcollversion` contre `pg_database_collation_actual_version(oid)`), PGOPTIONS read-only et statement_timeout :999, appel par Start :1430 (5 essais) et Status :1471. VersionCheckTests de test_mcp_lifecycle_pgadmin.py sautés ici (pwsh absent).",
+      "preuve": "Le contrôle de versions n'est pas touché par #931 (seuls les hunks :256-275, :426-465 et :1226-1230 changent) ; décalé de +34 lignes : requête mcp-lifecycle.ps1:981 (`datcollversion` contre `pg_database_collation_actual_version(oid)`), PGOPTIONS read-only et statement_timeout :999, appel par Start :1430 (5 essais) et Status :1471. VersionCheckTests de test_mcp_lifecycle_pgadmin.py sautés ici (pwsh absent).",
+      "reserve": "Maintenue : justesse de la requête tenue par aucun test (doublure docker), mise à jour non contrôlée par l'installateur, qualify-docker-upgrade.ps1 non étendu ; pwsh absent, rien n'est exécuté ici.",
+      "date": "2026-12-25",
+      "head": "641f638a"
     },
     "historique_statut": [
       {
@@ -10811,6 +11459,11 @@
       {
         "date": "2026-12-23",
         "head": "1b44da71",
+        "statut": "Fermé avec réserve"
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
         "statut": "Fermé avec réserve"
       }
     ]
@@ -10835,11 +11488,11 @@
     "statut": "Fermé avec réserve",
     "changement": "PR #925 (sprint 20), changement archivé le 2026-12-23",
     "verification": {
-      "verdict": "Toutes les références du constat sont corrigées au 1b44da71 : milestone-artifacts.md:39 vise maintenant l'ancre du titre réel (quality-gates.md:114) ; BE-0031…md:142 cite SemanticSearchService.java:22, où se trouve MAX_QUERY_CACHE_WEIGHT_BYTES = 8 Mio ; ARCH-0082…md:131 cite la section « Service optionnel `minos-explorer` » (docker-runtime.md:417, texte à :445) ; TASKS.md:63 cite docs/project/history/adr/0046-…, qui existe. minos-architecture-reviewer.md:14,18,19 et java-production.md:13 citent ARCH-0042, ARCH-0068 § 6, ARCH-0016 points 4 à 6 et ARCH-0017 ; « ADR 0045 » est aussi retiré (java-production.md:18). Une recherche de tous les numéros archivés (58, sous les formes `ADR NNNN` et `PRÉFIXE-NNNN`) dans .claude/, AGENTS.md et CLAUDE.md ne trouve rien. check-archived-change-links.py:18-30,53-54,229-283 lit maintenant les .md suivis de docs/ et .claude/, ancres comprises (1024 liens dans 230 fichiers, rc=0). La procédure de regroupement (rules/adr.md:50-52) couvre .claude/. Mutations rejouées sur une copie avec git init : lien vers ARCH-0087 archivé dans archgate.md, lien vers ARCH-0058 dans java-production.md, ancre fausse vers un autre fichier, ancre locale fausse, ancienne ancre de milestone-artifacts, lien de référence `[x][r]`, lien avec titre, lien dans un tableau, casse fausse, lien cassé dans SPR-20/SUIVI.md : toutes donnent rc=1. Au d9a8508e, le même gate laissait passer ces cinq mutations (rc=0). Sur 11 mutants du code ajouté (contrôle d'ancre, ancre pure, suffixe -1 des doublons, règle 5 débranchée, périmètre .claude, id HTML, slug, front matter, liste vide, emphase _), les 11 font échouer l'auto-test (44 tests OK sur la copie saine). run_gates.py --fast donne 33/33.",
-      "preuve": "Toutes les références du constat sont corrigées au 1b44da71 : milestone-artifacts.md:39 vise maintenant l'ancre du titre réel (quality-gates.md:114) ; BE-0031…md:142 cite SemanticSearchService.java:22, où se trouve MAX_QUERY_CACHE_WEIGHT_BYTES = 8 Mio ; ARCH-0082…md:131 cite la section « Service optionnel `minos-explorer` » (docker-runtime.md:417, texte à :445) ; TASKS.md:63 cite docs/project/history/adr/0046-…, qui existe. minos-architecture-reviewer.md:14,18,19 et java-production.md:13 citent ARCH-0042, ARCH-0068 § 6, ARCH-0016 points 4 à 6 et ARCH-0017 ; « ADR 0045 » est aussi retiré (java-production.md:18). Une recherche de tous les numéros archivés (58, sous les formes `ADR NNNN` et `PRÉFIXE-NNNN`) dans .claude/, AGENTS.md et CLAUDE.md ne trouve rien. check-archived-change-links.py:18-30,53-54,229-283 lit maintenant les .md suivis de docs/ et .claude/, ancres comprises (1024 liens dans 230 fichiers, rc=0). La procédure de regroupement (rules/adr.md:50-52) couvre .claude/. Mutations rejouées sur une copie avec git init : lien vers ARCH-0087 archivé dans archgate.md, lien vers ARCH-0058 dans java-production.md, ancre fausse vers un autre fichier, ancre locale fausse, ancienne ancre de milestone-artifacts, lien de référence `[x][r]`, lien avec titre, lien dans un tableau, casse fausse, lien cassé dans SPR-20/SUIVI.md : toutes donnent rc=1. Au d9a8508e, le même gate laissait passer ces cinq mutations (rc=0). Sur 11 mutants du code ajouté (contrôle d'ancre, ancre pure, suffixe -1 des doublons, règle 5 débranchée, périmètre .claude, id HTML, slug, front matter, liste vide, emphase _), les 11 font échouer l'auto-test (44 tests OK sur la copie saine). run_gates.py --fast donne 33/33.",
-      "reserve": "(1) Périmètre : les liens de README.md, AGENTS.md, CONTRIBUTING.md, openspec/specs/ et docs/project/audits/ (dont les documents vivants SUIVI.md et audits/README.md) ne sont pas lus. Un lien cassé ajouté dans chacun de ces fichiers donne rc=0 (rejoué). Aucun n'est cassé aujourd'hui : un contrôle ad hoc avec les fonctions du gate ne trouve rien. (2) Ce qui n'est pas lu est déclaré (quality-gates.md:195, rules/adr.md:52) : un numéro d'ADR cité sans lien, un `fichier:ligne`, un lien HTML. Les preuves `fichier:ligne` des dossiers de capacité ont d'ailleurs dérivé dans la période (voir le nouveau constat). (3) La relecture de BE-0031 et ARCH-0082 par `archgate check --base` n'a pas été rejouée ici (Archgate n'a pas été lancé).",
-      "date": "2026-12-23",
-      "head": "1b44da71"
+      "verdict": "La fermeture tient : check-archived-change-links.py identique à 1b44da71 ; lien vers ARCH-0087 archivé ajouté à archgate.md et lien cassé dans .claude/skills -> rc=1. BE-0031 est maintenant archivé (docs/project/history/adr/BE-0031-…md, remplacé par BE-0089) ; sa citation est reprise exacte en BE-0089…md:146 (`SemanticSearchService.java:22`, MAX_QUERY_CACHE_WEIGHT_BYTES à :22) ; arc42/09-decisions.md:41 lie BE-0089. Aucune mention des 24 identifiants préfixés archivés hors liens vers l'historique dans .claude/, AGENTS.md, CLAUDE.md et docs/developer (grep vide). | Second vérificateur : La preuve (b) tient dans le remplaçant : BE-0089…md:146 cite SemanticSearchService.java:22, où se trouve toujours `MAX_QUERY_CACHE_WEIGHT_BYTES = 8L * 1024L * 1024L` (SemanticSearchService.java:22). La copie archivée BE-0031:148 le cite aussi. check-archived-change-links.py rc=0 sur copie git-initialisée (run_gates --fast 33/33). Il lit les .md de docs/, ADR courants et archivés compris. scripts/quality/check-semantic-retrieval-consistency.py:237 vise désormais BE-0089 (rc=0). | Second vérificateur : La fermeture tient. BE-0031 est déplacé sous docs/project/history/adr/ (R088) avec ses liens recalculés ; plus aucun lien vers docs/architecture/adr/BE-0031-… hors historique, archives et versions figées (grep vide) ; ARCH-0072, ARCH-0082, BE-0065, arc42 (01, 02, 04, 08, 09, 11), public-surfaces.md, semantic-*.md citent BE-0089. La preuve BE-0031:148 (historique) et BE-0089:146 citent SemanticSearchService.java:22, qui est bien MAX_QUERY_CACHE_WEIGHT_BYTES. check-archived-change-links.py rc=0 (1076 liens dans 234 fichiers) ; un contrôle ad hoc des liens de l'historique d'ADR, d'AGENTS.md, CLAUDE.md, README.md, des documents vivants de l'audit, d'openspec/specs et des archives du 24/12 ne trouve aucun lien cassé (172 fichiers ; 1 faux positif dans du code en ligne).",
+      "preuve": "La fermeture tient : check-archived-change-links.py identique à 1b44da71 ; lien vers ARCH-0087 archivé ajouté à archgate.md et lien cassé dans .claude/skills -> rc=1. BE-0031 est maintenant archivé (docs/project/history/adr/BE-0031-…md, remplacé par BE-0089) ; sa citation est reprise exacte en BE-0089…md:146 (`SemanticSearchService.java:22`, MAX_QUERY_CACHE_WEIGHT_BYTES à :22) ; arc42/09-decisions.md:41 lie BE-0089. Aucune mention des 24 identifiants préfixés archivés hors liens vers l'historique dans .claude/, AGENTS.md, CLAUDE.md et docs/developer (grep vide). | Second vérificateur : La preuve (b) tient dans le remplaçant : BE-0089…md:146 cite SemanticSearchService.java:22, où se trouve toujours `MAX_QUERY_CACHE_WEIGHT_BYTES = 8L * 1024L * 1024L` (SemanticSearchService.java:22). La copie archivée BE-0031:148 le cite aussi. check-archived-change-links.py rc=0 sur copie git-initialisée (run_gates --fast 33/33). Il lit les .md de docs/, ADR courants et archivés compris. scripts/quality/check-semantic-retrieval-consistency.py:237 vise désormais BE-0089 (rc=0). | Second vérificateur : La fermeture tient. BE-0031 est déplacé sous docs/project/history/adr/ (R088) avec ses liens recalculés ; plus aucun lien vers docs/architecture/adr/BE-0031-… hors historique, archives et versions figées (grep vide) ; ARCH-0072, ARCH-0082, BE-0065, arc42 (01, 02, 04, 08, 09, 11), public-surfaces.md, semantic-*.md citent BE-0089. La preuve BE-0031:148 (historique) et BE-0089:146 citent SemanticSearchService.java:22, qui est bien MAX_QUERY_CACHE_WEIGHT_BYTES. check-archived-change-links.py rc=0 (1076 liens dans 234 fichiers) ; un contrôle ad hoc des liens de l'historique d'ADR, d'AGENTS.md, CLAUDE.md, README.md, des documents vivants de l'audit, d'openspec/specs et des archives du 24/12 ne trouve aucun lien cassé (172 fichiers ; 1 faux positif dans du code en ligne).",
+      "reserve": "Réserve (1) maintenue : un lien cassé ajouté à AGENTS.md ou à docs/project/audits/2026-11-15/SUIVI.md donne rc=0 (rejoué). (2) et (3) inchangées. | Réserves (1) à (3) inchangées (périmètre de liens, fichier:ligne non lus, Archgate non rejoué). Deux textes non courants citent encore BE-0031 comme décision en vigueur : docs/project/research/explorateur-vectoriel-2026-11/PGADMIN.md:179 et README.md:114 (documents de recherche, hors périmètre des gates). | Réserve (1) inchangée, rejouée : un lien cassé ajouté à README.md, AGENTS.md, CLAUDE.md, CONTRIBUTING.md, openspec/specs/recherche-semantique/spec.md, audits/README.md ou 2026-11-15/SUIVI.md donne rc=0 ; AGENTS.md et CLAUDE.md, réécrits par la PR #938, restent donc hors du gate. Les autres réserves sont inchangées ; archgate non rejoué.",
+      "date": "2026-12-25",
+      "head": "641f638a"
     },
     "historique_statut": [
       {
@@ -10850,6 +11503,11 @@
       {
         "date": "2026-12-23",
         "head": "1b44da71",
+        "statut": "Fermé avec réserve"
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
         "statut": "Fermé avec réserve"
       }
     ]
@@ -10874,11 +11532,11 @@
     "statut": "Fermé",
     "changement": "PR #925 (sprint 20), changement archivé le 2026-12-23",
     "verification": {
-      "verdict": ".claude/commands/minos/adr.md:20 donne maintenant « le gabarit `docs/architecture/adr/gabarit/adr-light.md` pour le niveau light, sans exemple au registre ; SEC-0083 (standard) ; ARCH-0042 (extended) ». C'est exact : SEC-0083 porte Critères/Alternatives/Réversibilité sans Architecture et migration (titres :21,27,83), ARCH-0042 porte Architecture et migration (:112), et le gabarit Light n'a aucune de ces sous-sections (adr-light.md:10-54). Plus aucun fichier de .claude/, docs/architecture/adr/README.md, GEN-0088 ni archgate.md ne donne ARCH-0020 comme modèle Light (grep). README.md:44 renvoie au même gabarit. Les gabarits, GEN-0088 et sa règle .ts sont identiques au d9a8508e.",
-      "preuve": ".claude/commands/minos/adr.md:20 donne maintenant « le gabarit `docs/architecture/adr/gabarit/adr-light.md` pour le niveau light, sans exemple au registre ; SEC-0083 (standard) ; ARCH-0042 (extended) ». C'est exact : SEC-0083 porte Critères/Alternatives/Réversibilité sans Architecture et migration (titres :21,27,83), ARCH-0042 porte Architecture et migration (:112), et le gabarit Light n'a aucune de ces sous-sections (adr-light.md:10-54). Plus aucun fichier de .claude/, docs/architecture/adr/README.md, GEN-0088 ni archgate.md ne donne ARCH-0020 comme modèle Light (grep). README.md:44 renvoie au même gabarit. Les gabarits, GEN-0088 et sa règle .ts sont identiques au d9a8508e.",
-      "reserve": "Le niveau d'un ADR n'est ni déclaré ni contrôlé. C'était l'action « éventuellement » du constat, et la limite reste déclarée dans rules/adr.md:95-97.",
-      "date": "2026-12-23",
-      "head": "1b44da71"
+      "verdict": "La fermeture tient : .claude/commands/minos/adr.md et les gabarits sont identiques au 1b44da71 ; aucun fichier de .claude/ ne redonne ARCH-0020 comme modèle Light.",
+      "preuve": "La fermeture tient : .claude/commands/minos/adr.md et les gabarits sont identiques au 1b44da71 ; aucun fichier de .claude/ ne redonne ARCH-0020 comme modèle Light.",
+      "reserve": "Le niveau d'un ADR n'est ni déclaré ni contrôlé (limite déclarée dans rules/adr.md, inchangée).",
+      "date": "2026-12-25",
+      "head": "641f638a"
     },
     "historique_statut": [
       {
@@ -10889,6 +11547,11 @@
       {
         "date": "2026-12-23",
         "head": "1b44da71",
+        "statut": "Fermé"
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
         "statut": "Fermé"
       }
     ]
@@ -10929,6 +11592,12 @@
         "date": "2026-12-23",
         "head": "1b44da71",
         "statut": "Fermé"
+      },
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
+        "statut": "Fermé",
+        "recontrole": false
       }
     ]
   },
@@ -10949,13 +11618,14 @@
     "sprint": 21,
     "depends_on": [],
     "bloque": [],
-    "statut": "Fermé",
-    "changement": "PR #937 (`tenir-la-regle-d-ecriture-du-cache-maven`), archivé le 2026-12-24",
+    "statut": "Fermé avec réserve",
+    "changement": "PR #937 (tenir-la-regle-d-ecriture-du-cache-maven), archivé le 2026-12-24 ; fermé par le mainteneur le 25/12 (PR #942), revérifié ici",
     "verification": {
-      "verdict": "Fermé par le mainteneur le 25/12 sur `d6986ce0`, au vu de la PR #937 (changement archivé le 2026-12-24) ; non revérifié par l'auditeur. Les trois mutations du constat, rejouées sur une copie, font échouer check-workflow-pins.py : `cache-read-only: true` retiré de m0-java-ci.yml, `false` dans pr-ci.yml, `actions/cache` dans windows-installer.yml. L'écriture par release-windows.yml reste possible : exception nommée dans MAVEN_CACHE_WRITERS et expliquée dans supply-chain.md (décision du propriétaire du 2026-12-24). test_check_workflow_pins.py : 143 tests passés.",
-      "preuve": "Fermé par le mainteneur le 25/12 sur `d6986ce0`, au vu de la PR #937 (changement archivé le 2026-12-24) ; non revérifié par l'auditeur. Les trois mutations du constat, rejouées sur une copie, font échouer check-workflow-pins.py : `cache-read-only: true` retiré de m0-java-ci.yml, `false` dans pr-ci.yml, `actions/cache` dans windows-installer.yml. L'écriture par release-windows.yml reste possible : exception nommée dans MAVEN_CACHE_WRITERS et expliquée dans supply-chain.md (décision du propriétaire du 2026-12-24). test_check_workflow_pins.py : 143 tests passés.",
+      "verdict": "scripts/quality/check-workflow-pins.py:702-814 (MAVEN_CACHE_WRITERS, find_maven_cache_violations, find_stale_maven_cache_writers ; appel :1247-1251) exige `cache-read-only: true` sur toute étape setup-java à `cache: maven`, l'expression exacte pour pr-ci.yml/verify, refuse actions/cache et actions/cache/save dans un workflow pull_request et une entrée d'exception périmée ; supply-chain.md:274-278 écrit l'exception release-windows et la garde. Rejoué sur copie git-initialisée : les trois mutations du constat (read-only retiré de m0-java-ci.yml, `false` dans pr-ci.yml:480, `actions/cache` au lieu de cache/restore dans windows-installer.yml et pr-ci.yml) -> rc=1 ; variantes actions/cache + save-always, actions/cache/save dans pr-ci, nouveau workflow sans read-only (dispatch, pull_request, workflow_call), `cache: ${{ 'maven' }}`, read-only en expression, second job écrivant dans release-windows.yml, release-windows `build` passé en read-only (entrée périmée), MAVEN_CACHE_WRITERS élargi à un job qui n'écrit pas -> rc=1 ; copie saine rc=0, `'true'` entre guillemets accepté. Le gate de 1b44da71 laissait passer chacune (rc=0). 12 mutants du code ajouté tués par test_check_workflow_pins.py (143 tests OK ; 32 échecs/112 erreurs contre le gate de 1b44da71).",
+      "preuve": "scripts/quality/check-workflow-pins.py:702-814 (MAVEN_CACHE_WRITERS, find_maven_cache_violations, find_stale_maven_cache_writers ; appel :1247-1251) exige `cache-read-only: true` sur toute étape setup-java à `cache: maven`, l'expression exacte pour pr-ci.yml/verify, refuse actions/cache et actions/cache/save dans un workflow pull_request et une entrée d'exception périmée ; supply-chain.md:274-278 écrit l'exception release-windows et la garde. Rejoué sur copie git-initialisée : les trois mutations du constat (read-only retiré de m0-java-ci.yml, `false` dans pr-ci.yml:480, `actions/cache` au lieu de cache/restore dans windows-installer.yml et pr-ci.yml) -> rc=1 ; variantes actions/cache + save-always, actions/cache/save dans pr-ci, nouveau workflow sans read-only (dispatch, pull_request, workflow_call), `cache: ${{ 'maven' }}`, read-only en expression, second job écrivant dans release-windows.yml, release-windows `build` passé en read-only (entrée périmée), MAVEN_CACHE_WRITERS élargi à un job qui n'écrit pas -> rc=1 ; copie saine rc=0, `'true'` entre guillemets accepté. Le gate de 1b44da71 laissait passer chacune (rc=0). 12 mutants du code ajouté tués par test_check_workflow_pins.py (143 tests OK ; 32 échecs/112 erreurs contre le gate de 1b44da71).",
+      "reserve": "(1) actions/cache ou actions/cache/save dans un workflow non déclenché par pull_request (push sur main, workflow_dispatch) n'est pas lu : un save sous la clé de setup-java passe (rc=0), seule la forme setup-java est tenue ; le texte « Garde » de supply-chain.md:278 borne bien la règle aux workflows pull_request, mais « Un seul job écrit, sauf une exception nommée » (:274) est plus large. (2) L'exception release-windows reste acceptée si le workflow gagne un déclencheur pull_request (rc=0) ; écriture alors cloisonnée à la référence de la PR. (3) Le comportement réel de GitHub (entrée non réécrite, release qui n'écrit que si l'entrée manque) n'est pas mesurable hors ligne.",
       "date": "2026-12-25",
-      "head": "d6986ce0"
+      "head": "641f638a"
     },
     "historique_statut": [
       {
@@ -10965,8 +11635,8 @@
       },
       {
         "date": "2026-12-25",
-        "head": "d6986ce0",
-        "statut": "Fermé"
+        "head": "641f638a",
+        "statut": "Fermé avec réserve"
       }
     ]
   },
@@ -10987,13 +11657,14 @@
     "sprint": 21,
     "depends_on": [],
     "bloque": [],
-    "statut": "Fermé",
-    "changement": "PR #937 (`dire-ce-que-valent-les-tableaux-de-sprint`), archivé le 2026-12-24",
+    "statut": "Fermé avec réserve",
+    "changement": "PR #937 (dire-ce-que-valent-les-tableaux-de-sprint), archivé le 2026-12-24 ; fermé par le mainteneur le 25/12 (PR #942), revérifié ici",
     "verification": {
-      "verdict": "Fermé par le mainteneur le 25/12 sur `d6986ce0`, au vu de la PR #937 (changement archivé le 2026-12-24) ; non revérifié par l'auditeur. docs/project/sprints/README.md nomme le générateur (plugin FURY, hors dépôt), dit qu'un tableau constate l'intégration locale à la date de son commit et renvoie au suivi d'audit pour la fusion. Les tableaux SPR-19 et SPR-20 gardent leur texte (décision du propriétaire du 2026-12-24). Vérifié par lecture : aucun gate ne compare un tableau à l'état réel.",
-      "preuve": "Fermé par le mainteneur le 25/12 sur `d6986ce0`, au vu de la PR #937 (changement archivé le 2026-12-24) ; non revérifié par l'auditeur. docs/project/sprints/README.md nomme le générateur (plugin FURY, hors dépôt), dit qu'un tableau constate l'intégration locale à la date de son commit et renvoie au suivi d'audit pour la fusion. Les tableaux SPR-19 et SPR-20 gardent leur texte (décision du propriétaire du 2026-12-24). Vérifié par lecture : aucun gate ne compare un tableau à l'état réel.",
+      "verdict": "docs/project/sprints/README.md:12 nomme le générateur (« Le plugin d'agent FURY génère les tableaux ; il ne fait pas partie de ce dépôt »), :14 dit qu'un tableau constate l'intégration locale et n'est jamais mis à jour après la fusion, :16-22 définit « Intégré localement » et explique la mention « CI et fusion non vérifiées », :26 renvoie à l'index des audits ; docs/project/README.md:9 et .claude/rules/documentation.md:31-32 y renvoient (FURY nommé). L'état écrit est juste au HEAD selon cette définition : les cinq tableaux (SPR-19, SPR-20, SPR-21, SPR-22, AUDIT-S21-S22-SUITES) comptent 7/4/4/9, 19/19 et 6/6 tâches, égaux aux [x] des archives 2026-12-24-* (0 case ouverte), et les manifestes campaigns/AUDIT-S21-S22*.json listent exactement ces changements. Rouge/vert sur copie : la commande du scénario rend 3 lignes au 641f638a et 0 au 1b44da71 ; lien ../audits/README.md -> INDEX.md, ancre #ce-que-vaut-un-tableau altérée et lien sprints/README.md cassé dans docs/project/README.md : check-archived-change-links.py rc=1 sur chacune.",
+      "preuve": "docs/project/sprints/README.md:12 nomme le générateur (« Le plugin d'agent FURY génère les tableaux ; il ne fait pas partie de ce dépôt »), :14 dit qu'un tableau constate l'intégration locale et n'est jamais mis à jour après la fusion, :16-22 définit « Intégré localement » et explique la mention « CI et fusion non vérifiées », :26 renvoie à l'index des audits ; docs/project/README.md:9 et .claude/rules/documentation.md:31-32 y renvoient (FURY nommé). L'état écrit est juste au HEAD selon cette définition : les cinq tableaux (SPR-19, SPR-20, SPR-21, SPR-22, AUDIT-S21-S22-SUITES) comptent 7/4/4/9, 19/19 et 6/6 tâches, égaux aux [x] des archives 2026-12-24-* (0 case ouverte), et les manifestes campaigns/AUDIT-S21-S22*.json listent exactement ces changements. Rouge/vert sur copie : la commande du scénario rend 3 lignes au 641f638a et 0 au 1b44da71 ; lien ../audits/README.md -> INDEX.md, ancre #ce-que-vaut-un-tableau altérée et lien sprints/README.md cassé dans docs/project/README.md : check-archived-change-links.py rc=1 sur chacune.",
+      "reserve": "Le texte vient du mainteneur, qui ferme sans réserve tout en écrivant « aucun gate ne compare un tableau à l'état réel » (findings.json, vérification 25/12). Restent verts sur copie (run_gates --fast 33/33) : retirer la phrase qui nomme FURY de sprints/README.md, éditer un tableau à la main (« Intégré localement » -> « Fusionné ») et nommer un changement inexistant dans un manifeste et son tableau. Le générateur reste hors dépôt : un tableau ne peut être ni régénéré ni contrôlé depuis le dépôt. Le volet « éventuellement un gate » de l'action est écarté par la proposition archivée (une branche de sprint ne porte que ses changements).",
       "date": "2026-12-25",
-      "head": "d6986ce0"
+      "head": "641f638a"
     },
     "historique_statut": [
       {
@@ -11003,8 +11674,8 @@
       },
       {
         "date": "2026-12-25",
-        "head": "d6986ce0",
-        "statut": "Fermé"
+        "head": "641f638a",
+        "statut": "Fermé avec réserve"
       }
     ]
   },
@@ -11025,13 +11696,14 @@
     "sprint": 21,
     "depends_on": [],
     "bloque": [],
-    "statut": "Fermé",
-    "changement": "PR #937 (`citer-les-preuves-de-dossier-par-membre`), archivé le 2026-12-24",
+    "statut": "Fermé avec réserve",
+    "changement": "PR #937 (citer-les-preuves-de-dossier-par-membre), archivé le 2026-12-24 ; fermé par le mainteneur le 25/12 (PR #942), revérifié ici",
     "verification": {
-      "verdict": "Fermé par le mainteneur le 25/12 sur `d6986ce0`, au vu de la PR #937 (changement archivé le 2026-12-24) ; non revérifié par l'auditeur. Aucune citation `fichier:ligne` ne reste dans docs/architecture/diagrams/capacites/ (recherche par motif : 0). Une citation `pom.xml:403-405` ajoutée à un dossier sur une copie fait échouer check-capability-dossiers.py. test_check_capability_dossiers.py : 53 tests passés.",
-      "preuve": "Fermé par le mainteneur le 25/12 sur `d6986ce0`, au vu de la PR #937 (changement archivé le 2026-12-24) ; non revérifié par l'auditeur. Aucune citation `fichier:ligne` ne reste dans docs/architecture/diagrams/capacites/ (recherche par motif : 0). Une citation `pom.xml:403-405` ajoutée à un dossier sur une copie fait échouer check-capability-dossiers.py. test_check_capability_dossiers.py : 53 tests passés.",
+      "verdict": "scripts/docs/check-capability-dossiers.py:28-36 (règle 10, limites écrites), :84 LINE_CITATION, :488-498 check_line_citations, :473-485 check_members étendu à tout le dossier, appels :646-647 ; aucune citation `chemin:ligne` ne reste dans les 23 dossiers (grep vide) et les six preuves du constat citent un membre ou une section (ex. decouverte-et-negociation.md:82 `ProjectIgnorePolicy.java#onUnreadable`). Rejoué sur copie (ajout à garde-fous-d-agent.md) : `fichier:280` dans un tableau et dans une liste, `fichier:12-14`, `fichier:12:5`, ``fichier:12`` (double accent) -> rc=1 ; `fichier#L12`, `#L12-L14` -> rc=1 par la règle 9 (membre absent) ; le gate de 1b44da71 donnait rc=0 à toutes. Faux positifs : heures `10:30`, `10:30:00`, URL, `localhost:8765`, `127.0.0.1:5051`, images `postgres:17`, `dpage/pgadmin4:9.10`, `ghcr.io/x/minos:1`, coordonnées Maven, ratio -> rc=0 ; seul `db.example.com:5432` (hôte sans schéma) est refusé, limite écrite :36. 8 mutants de la règle 10 tués (53 tests OK).",
+      "preuve": "scripts/docs/check-capability-dossiers.py:28-36 (règle 10, limites écrites), :84 LINE_CITATION, :488-498 check_line_citations, :473-485 check_members étendu à tout le dossier, appels :646-647 ; aucune citation `chemin:ligne` ne reste dans les 23 dossiers (grep vide) et les six preuves du constat citent un membre ou une section (ex. decouverte-et-negociation.md:82 `ProjectIgnorePolicy.java#onUnreadable`). Rejoué sur copie (ajout à garde-fous-d-agent.md) : `fichier:280` dans un tableau et dans une liste, `fichier:12-14`, `fichier:12:5`, ``fichier:12`` (double accent) -> rc=1 ; `fichier#L12`, `#L12-L14` -> rc=1 par la règle 9 (membre absent) ; le gate de 1b44da71 donnait rc=0 à toutes. Faux positifs : heures `10:30`, `10:30:00`, URL, `localhost:8765`, `127.0.0.1:5051`, images `postgres:17`, `dpage/pgadmin4:9.10`, `ghcr.io/x/minos:1`, coordonnées Maven, ratio -> rc=0 ; seul `db.example.com:5432` (hôte sans schéma) est refusé, limite écrite :36. 8 mutants de la règle 10 tués (53 tests OK).",
+      "reserve": "(1) `chemin#<nombre>` sur un fichier sans lecteur de définitions (.ps1, .yml, .xml, .md) passe : member_problem (:459-463) se replie sur une recherche de mot entier, et un nombre court figure presque toujours dans le fichier (`docker/scripts/mcp-lifecycle.ps1#12`, `pom.xml#1`, `.github/workflows/pr-ci.yml#12` -> rc=0) ; la docstring ne le déclare pas. (2) Non lus, dont une partie déclarée (:32-35) : `fichier, ligne 12`, `fichier: 12`, `fichier(12)`, la ligne sans accents graves ; non déclarés : lien Markdown `[x](chemin#L12)` et `<code>chemin:12</code>` -> rc=0.",
       "date": "2026-12-25",
-      "head": "d6986ce0"
+      "head": "641f638a"
     },
     "historique_statut": [
       {
@@ -11041,8 +11713,8 @@
       },
       {
         "date": "2026-12-25",
-        "head": "d6986ce0",
-        "statut": "Fermé"
+        "head": "641f638a",
+        "statut": "Fermé avec réserve"
       }
     ]
   },
@@ -11063,13 +11735,14 @@
     "sprint": 21,
     "depends_on": [],
     "bloque": [],
-    "statut": "Fermé",
-    "changement": "PR #937 (`fixer-le-perimetre-des-liens-courants`), archivé le 2026-12-24",
+    "statut": "Fermé avec réserve",
+    "changement": "PR #937 (fixer-le-perimetre-des-liens-courants), archivé le 2026-12-24 ; fermé par le mainteneur le 25/12 (PR #942), revérifié ici",
     "verification": {
-      "verdict": "Fermé par le mainteneur le 25/12 sur `d6986ce0`, au vu de la PR #937 (changement archivé le 2026-12-24) ; non revérifié par l'auditeur. Ajouter à HISTORY docs/project, docs/architecture, docs/user, .claude/agents, docs/project/roadmap, docs/project/governance ou docs/project/sprints fait échouer test_check_archived_change_links.py (sept mutants rejoués un par un sur une copie, sept tués). Sans mutation : 45 tests passés.",
-      "preuve": "Fermé par le mainteneur le 25/12 sur `d6986ce0`, au vu de la PR #937 (changement archivé le 2026-12-24) ; non revérifié par l'auditeur. Ajouter à HISTORY docs/project, docs/architecture, docs/user, .claude/agents, docs/project/roadmap, docs/project/governance ou docs/project/sprints fait échouer test_check_archived_change_links.py (sept mutants rejoués un par un sur une copie, sept tués). Sans mutation : 45 tests passés.",
+      "verdict": "scripts/docs/test_check_archived_change_links.py:224-231 (test_every_current_zone_is_read_beside_a_dated_audit_that_is_not) refuse un lien cassé dans docs/architecture/adr, docs/user, docs/project/roadmap, docs/project/governance, docs/project/sprints et .claude/agents, et accepte celui d'un SUIVI.md d'audit daté. Mutants de HISTORY (check-archived-change-links.py:54, inchangé) sur copie : `(\"docs/project/\",)` -> 3 échecs, + architecture/user/.claude/agents -> 6, chacune des zones nommées par l'action ajoutée seule -> 1 échec, docs/developer -> 12, .claude/rules -> 1, audits retiré -> 3 ; 45 tests OK sur la copie saine.",
+      "preuve": "scripts/docs/test_check_archived_change_links.py:224-231 (test_every_current_zone_is_read_beside_a_dated_audit_that_is_not) refuse un lien cassé dans docs/architecture/adr, docs/user, docs/project/roadmap, docs/project/governance, docs/project/sprints et .claude/agents, et accepte celui d'un SUIVI.md d'audit daté. Mutants de HISTORY (check-archived-change-links.py:54, inchangé) sur copie : `(\"docs/project/\",)` -> 3 échecs, + architecture/user/.claude/agents -> 6, chacune des zones nommées par l'action ajoutée seule -> 1 échec, docs/developer -> 12, .claude/rules -> 1, audits retiré -> 3 ; 45 tests OK sur la copie saine.",
+      "reserve": "Les zones courantes non nommées par l'auto-test restent sans protection : ajouter à HISTORY .claude/skills/, .claude/commands/, .claude/agent-memory/, docs/project/research/, docs/architecture/diagrams/ ou docs/project/README laisse les 45 tests verts (mutants survivants), alors que le gate les lit aujourd'hui.",
       "date": "2026-12-25",
-      "head": "d6986ce0"
+      "head": "641f638a"
     },
     "historique_statut": [
       {
@@ -11079,8 +11752,136 @@
       },
       {
         "date": "2026-12-25",
-        "head": "d6986ce0",
-        "statut": "Fermé"
+        "head": "641f638a",
+        "statut": "Fermé avec réserve"
+      }
+    ]
+  },
+  {
+    "id": "AUD-SEC-23",
+    "titre": "La règle des secrets d'`env:` de job ou de workflow juge le nom de la variable, pas le secret : `DOCKERHUB_USERNAME: ${{ secrets.SONAR_TOKEN }}` passe, et une clé que ENV_ENTRY ne lit pas hérite du nom autorisé de la ligne précédente",
+    "severite": "Faible",
+    "axe": "Sécurité",
+    "axes": [
+      "Sécurité"
+    ],
+    "preuve": "scripts/quality/check-workflow-pins.py:170 JOB_ENV_SECRET_ALLOWED = {DOCKERHUB_USERNAME}, :632 `if name not in JOB_ENV_SECRET_ALLOWED` (nom de l'entrée), :575-579 (une ligne qui ne correspond pas à ENV_ENTRY garde `entry_name` de l'entrée précédente) ; docstring :29-30 et docs/developer/supply-chain.md:305 promettent « ne référence de secret, hors DOCKERHUB_USERNAME ». Rejoué sur copie git-initialisée de 641f638a, workflow pull_request dont le job lance ./mvnw : `env: DOCKERHUB_USERNAME: ${{ secrets.SONAR_TOKEN }}` -> check-workflow-pins rc=0 (et check-ci-wiring rc=0) ; après une ligne DOCKERHUB_USERNAME, `SONAR.TOKEN: …`, `\"SONAR TOKEN\": …`, clé complexe `? SONAR_TOKEN` / `: …`, clé échappée `\"SONAR\\u005FTOKEN\"` et valeur multi-ligne `DOCKERHUB_USERNAME: >-` puis `${{ secrets.SONAR_TOKEN }}` -> 0 violation (find_secret_violations). Le correctif #937 (ENV_ENTRY :172 qui lit une clé entre guillemets) tue la forme `\"SONAR_TOKEN\":` (rc=0 au 1b44da71, refus au 641f638a ; mutant « ENV_ENTRY d'avant » -> 4 échecs) mais pas ces formes voisines. Préexistant (même résultat sur 1b44da71) ; absent de findings-23s.json.",
+    "impact": "Défense en profondeur : un jeton remonté au niveau du job d'un workflow pull_request est donné à chaque étape, code de la PR compris, sans que le gate le voie si la ligne porte le nom autorisé ou suit une entrée autorisée ; la garantie écrite (aucun secret hors l'identifiant Docker Hub) est plus forte que la règle. Il faut une écriture délibérée, visible en revue ; les PR de forks ne reçoivent pas les secrets.",
+    "effort": "S",
+    "action": "Juger la référence et non le nom : n'accepter au niveau job/workflow que `secrets.DOCKERHUB_USERNAME` (et sous ce nom) ; refuser toute ligne d'un `env:` qui n'est pas une entrée lisible (clé hors [A-Za-z0-9_-], `?`, échappement) au lieu de la rattacher à l'entrée précédente ; ajouter ces cas à test_check_workflow_pins.py (test_a_quoted_name_after_the_docker_hub_identifier_is_refused).",
+    "connu": "",
+    "confiance": "confirmé (un vérificateur)",
+    "sprint": 23,
+    "depends_on": [],
+    "bloque": [],
+    "statut": "Ouvert",
+    "changement": null,
+    "verification": {
+      "verdict": "Constat ouvert le 25/12.",
+      "date": "2026-12-25",
+      "head": "641f638a"
+    },
+    "historique_statut": [
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
+        "statut": "Ouvert"
+      }
+    ]
+  },
+  {
+    "id": "AUD-QUA-33",
+    "titre": "Le refus de migrer un runtime PostgreSQL à racine unique n'est « avant toute modification » que si l'hôte lit les deux fichiers sous leur forme canonique ; la documentation et la spec l'affirment sans condition",
+    "severite": "Faible",
+    "axe": "Qualité",
+    "axes": [
+      "Qualité"
+    ],
+    "preuve": "docker/scripts/mcp-lifecycle.ps1:438-452 : la garde précoce lit project-paths.properties sur l'hôte et rend la main sans refus si la lecture est refusée (:445) ou si aucune ligne ne correspond à `^\\s*formatVersion\\s*[=:]\\s*1\\s*$` (:448). Le refus tardif :460-465 vient après la copie du compose (:1342), la réécriture de .env (:1346-1364), l'override vidé (:1367), minos-data-bootstrap (:1376) et les outils (:1377), appelé en :1381 ; son message le dit (« the runtime files were already replaced »), et le commentaire :456-457 admet qu'un Install direct ne restaure rien. Le test test_mcp_lifecycle_query_image.py (test_a_data_root_the_host_may_not_read_is_refused_by_the_migration_itself) fige ce cas. Formes rejouées en Java (Properties + parseInt, comme ProjectPathMappingStore.java:171) contre la regex de la garde : `formatVersion 1`, `formatVersion=01`, `formatVersion=+1` et une ligne continuée valent 1 pour le store mais ne déclenchent pas la garde. Même lecture pour `minos.storage.backend` (:280 contre StorageBackendConfiguration). Affirmations inconditionnelles : docs/user/docker-runtime.md:119 (« l'installation échoue avant toute modification et l'ancien runtime reste en place », et pour une inscription illisible « l'ancien runtime est conservé »), docs/user/troubleshooting.md:245-248 (« refusée, sans rien écrire »), openspec/specs/distribution-docker/spec.md:180 et :185.",
+    "impact": "Sur un hôte Linux dont la racine de données appartient à l'utilisateur du conteneur (cas que le script traite, :262-264), ou avec un fichier édité à la main, un Install direct laisse le compose et le .env de la nouvelle version et un override vide sur une table au format 1. Start ne monte alors aucun projet. La restauration est manuelle, depuis backups/, et seulement si installation.json existait (:1276). Il n'y a pas de perte de données : le bootstrap Java refuse lui aussi la migration (ProjectPathMappingService.java:134). L'opérateur lit pourtant que rien n'a changé.",
+    "effort": "S",
+    "action": "Écrire l'exception dans docker-runtime.md:119, troubleshooting.md:248 et le scénario de la spec (hôte qui ne lit pas la racine de données, Install direct). Ou avancer le refus : dans la garde, demander le format et le stockage au conteneur (bootstrap en lecture, compose installé) quand l'hôte ne peut pas lire, et aligner la regex sur la syntaxe Properties.",
+    "connu": "",
+    "confiance": "confirmé (un vérificateur)",
+    "sprint": 23,
+    "depends_on": [],
+    "bloque": [],
+    "statut": "Ouvert",
+    "changement": null,
+    "verification": {
+      "verdict": "Constat ouvert le 25/12.",
+      "date": "2026-12-25",
+      "head": "641f638a"
+    },
+    "historique_statut": [
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
+        "statut": "Ouvert"
+      }
+    ]
+  },
+  {
+    "id": "AUD-QUA-34",
+    "titre": "BE-0089 (ADR accepté le 24/12) affirme que check-semantic-retrieval-consistency.py n'est lancé que par les run-final M23/M24 et qu'aucun workflow ne l'exécute ; la CI le joue sur le dépôt à chaque PR",
+    "severite": "Faible",
+    "axe": "Qualité",
+    "axes": [
+      "Qualité"
+    ],
+    "preuve": "docs/architecture/adr/BE-0089-recherche-semantique-optionnelle-locale-et-heuristique.md:132 « Il est lancé seulement par scripts/m23/run-final.ps1 et scripts/m24/run-final.ps1 ; aucun workflow ne l'exécute ». Or .github/workflows/pr-ci.yml:368 (job invariants) lance `check-semantic-retrieval-consistency.py --self-test`, et literal_gate.py:314-317 évalue d'abord le gate sur le dépôt : sur copie, « n'ajoute **pas** HNSW » réécrit dans BE-0089 -> --self-test rc=1 (« the gate fails on the repository: … BE-0089 … missing required contract text »). scripts/m25/run-final.ps1:100, m26/run-final.ps1:99 et m24/m25/m26 run-final.sh l'appellent aussi. Phrase recopiée de BE-0031:134 (historique), où elle était déjà fausse au 1b44da71 (pr-ci.yml:368 identique).",
+    "impact": "Le lecteur de l'ADR en vigueur croit son contrat sémantique non gardé en CI : il peut reformuler BE-0089 (textes exigés : « loopback », « float32 », « 256 », « KEEP_CURRENT_M20_BACKEND », « n'ajoute **pas** HNSW ») et voir la PR échouer, ou sous-estimer la garde réelle.",
+    "effort": "S",
+    "action": "Réécrire BE-0089:132 : le gate s'exécute dans le job invariants de pr-ci.yml par son auto-test (qui l'évalue d'abord sur le dépôt) et dans les run-final M23 à M26 ; ou désigner la source (pr-ci.yml) sans recopier la liste.",
+    "connu": "",
+    "confiance": "confirmé (un vérificateur)",
+    "sprint": 23,
+    "depends_on": [],
+    "bloque": [],
+    "statut": "Ouvert",
+    "changement": null,
+    "verification": {
+      "verdict": "Constat ouvert le 25/12.",
+      "date": "2026-12-25",
+      "head": "641f638a"
+    },
+    "historique_statut": [
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
+        "statut": "Ouvert"
+      }
+    ]
+  },
+  {
+    "id": "AUD-QUA-35",
+    "titre": "L'index des dossiers de capacité donne un nombre de diagrammes périmé après les sprints 21 et 22 (controles-de-fusion 10 au lieu de 15, persistance-snapshots 11 au lieu de 12) ; aucun gate ne lit cette colonne",
+    "severite": "Faible",
+    "axe": "Qualité",
+    "axes": [
+      "Qualité"
+    ],
+    "preuve": "docs/architecture/diagrams/capacites/README.md:23 « controles-de-fusion | 10 » et :33 « persistance-snapshots | 11 » ; les dossiers portent 15 et 12 blocs mermaid sous « ## Vues » (controles-de-fusion.md:405-508 : V11 à V15 ajoutées par les changements du sprint 21 ; persistance-snapshots.md:468 « Quel objet un refus à l'ouverture nomme-t-il ? », sprint 22). Les 21 autres lignes sont justes (comptage des blocs extraits). Sur copie, « 10 » -> « 99 » : check-capability-dossiers.py rc=0.",
+    "impact": "L'index, introduit par la PR #934 pour dire ce que couvre chaque dossier, sous-compte les vues dès le lendemain ; une nouvelle vue ne met pas l'index à jour sans que rien ne le signale.",
+    "effort": "S",
+    "action": "Corriger les deux nombres, ou retirer la colonne « Diagrammes » (le dossier fait foi) ; à défaut, faire compter les blocs par check-capability-dossiers.py et comparer à l'index.",
+    "connu": "",
+    "confiance": "confirmé (un vérificateur)",
+    "sprint": 23,
+    "depends_on": [],
+    "bloque": [],
+    "statut": "Ouvert",
+    "changement": null,
+    "verification": {
+      "verdict": "Constat ouvert le 25/12.",
+      "date": "2026-12-25",
+      "head": "641f638a"
+    },
+    "historique_statut": [
+      {
+        "date": "2026-12-25",
+        "head": "641f638a",
+        "statut": "Ouvert"
       }
     ]
   }

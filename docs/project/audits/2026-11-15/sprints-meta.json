@@ -81,8 +81,8 @@
     },
     "ordre_interne": [],
     "statuts": {
-      "Fermé avec réserve": 3,
-      "Fermé": 2
+      "Fermé avec réserve": 4,
+      "Fermé": 1
     },
     "fermes": 5
   },
@@ -379,8 +379,8 @@
       "Faible": 6
     },
     "statuts": {
-      "Fermé avec réserve": 6,
-      "Fermé": 1
+      "Fermé avec réserve": 5,
+      "Fermé": 2
     },
     "fermes": 7
   },
@@ -432,8 +432,8 @@
       "Faible": 4
     },
     "statuts": {
-      "Fermé avec réserve": 3,
-      "Fermé": 1
+      "Fermé": 2,
+      "Fermé avec réserve": 2
     },
     "fermes": 4
   },
@@ -526,6 +526,30 @@
       "AUD-QUA-31",
       "AUD-QUA-32",
       "AUD-TST-25"
+    ],
+    "ordre_interne": [],
+    "composition": {
+      "Faible": 4
+    },
+    "charge_jours": [
+      1.0,
+      4
+    ],
+    "statuts": {
+      "Fermé avec réserve": 4
+    },
+    "fermes": 4
+  },
+  {
+    "numero": 23,
+    "titre": "Reprises de la vérification du 25/12",
+    "pourquoi": "Quatre défauts Faibles relevés dans les PR #931 à #942 : la règle des secrets d'env: qui juge le nom de la variable et pas le secret référencé, le refus de migrer un runtime PostgreSQL à racine unique qui n'est pas toujours fait avant toute écriture, BE-0089 qui se trompe sur l'exécution de son gate en CI, et un index des dossiers de capacités au décompte de diagrammes périmé. Le numéro 22 est celui du sprint du mainteneur de la campagne AUDIT-S21-S22, qui ne porte aucun constat de l'audit.",
+    "sortie": "Un secret n'est confié qu'à une variable dont le nom le permet, et les clés non lues échouent ; le refus de migration a lieu avant toute écriture ou la documentation dit quand il vient après ; BE-0089 décrit l'exécution réelle de son gate ; le décompte des diagrammes est juste ou contrôlé.",
+    "constats": [
+      "AUD-SEC-23",
+      "AUD-QUA-33",
+      "AUD-QUA-34",
+      "AUD-QUA-35"
     ],
     "ordre_interne": [],
     "composition": {
