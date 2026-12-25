@@ -274,12 +274,26 @@ function Read-DataRootSettings {
     return , @("$Output" -split "`r?`n")
 }
 
+# The trimmed value of $Key in the lines of a Java properties file, '' when it is absent: the last definition wins, the
+# key is case-sensitive, the separator is '=', ':' or a blank. A key or a value that is escaped or continued on the
+# next line is not decoded.
+function Get-PropertiesLineValue([string[]] $Lines, [string] $Key) {
+    $Pattern = '^[ \t\f]*' + [regex]::Escape($Key) + '(?:[ \t\f]*[=:][ \t\f]*|[ \t\f]+|$)(.*)$'
+    $Value = ''
+    $Continued = $false
+    foreach ($Line in $Lines) {
+        $IsContinuation = $Continued
+        $IsComment = -not $IsContinuation -and $Line -match '^[ \t\f]*[#!]'
+        $Continued = -not $IsComment -and $Line -match '(?<!\\)(?:\\\\)*\\$'
+        if (-not $IsContinuation -and $Line -cmatch $Pattern) { $Value = $Matches[1].Trim() }
+    }
+    return $Value
+}
+
 # True when the MINOS data root selects the PostgreSQL storage backend (config/minos.properties).
 function Test-PostgresqlStorage {
-    foreach ($Line in @(Read-DataRootSettings)) {
-        if ($Line -match '^\s*minos\.storage\.backend\s*[=:]\s*postgresql\s*$') { return $true }
-    }
-    return $false
+    $Lines = Read-DataRootSettings
+    return ((Get-PropertiesLineValue $Lines 'minos.storage.backend') -eq 'postgresql')
 }
 
 # Each mount of the table with whether its host folder still exists. A mount whose folder is gone is reported, not
@@ -445,7 +459,8 @@ function Assert-ProjectMountMigrationSupported {
         if (Test-HostReadDenied $_) { return }
         throw
     }
-    if (@($Mapping -match '^\s*formatVersion\s*[=:]\s*1\s*$').Count -eq 0) { return }
+    # Every form Integer.parseInt reads as 1, as the Java store does.
+    if ((Get-PropertiesLineValue $Mapping 'formatVersion') -notmatch '^\+?0*1$') { return }
     if (Test-PostgresqlStorage) {
         throw (Get-PostgresqlMigrationRefusal 'Nothing was changed and the installed runtime is kept.')
     }

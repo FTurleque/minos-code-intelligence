@@ -1,0 +1,221 @@
+{
+  "campaign": "AUDIT-S23-S29",
+  "approved": true,
+  "delivery": "merge",
+  "follow_ups": true,
+  "parallel": 3,
+  "parallel_sprints": 3,
+  "decisions": [
+    "2026-12-25 - Accord du propriétaire sur le plan : développer en commits locaux, corriger dans le même sprint les défauts constatés et la documentation devenue fausse, archiver, puis par sprint un push, une pull request, Auto-fix et auto-merge dans main une fois la CI verte, corriger la CI, mettre à jour main en local, supprimer les branches et worktrees créés par FURY, archiver les sessions liées terminées, retirer du dossier principal les copies identiques. Ni tag, ni release, ni suppression Docker.",
+    "2026-12-25 - Exception du propriétaire à la mémoire partagée du dépôt (feedback_fusion_pr.md) : auto-merge autorisé pour les seules pull requests de cette campagne, sans accord PR par PR. Méthode de fusion : merge.",
+    "2026-12-25 - ADR DATA-0090 accepté par le propriétaire ; il remplace DATA-0085. Son commit se reporte sur SPR-29. Le format 4 n'est livré que si la mesure du point 13 laisse tenir l'invariant du point 14.",
+    "2026-12-25 - BE-0089 : correction factuelle du lieu d'exécution de son gate (AUD-QUA-34), sans changement de décision. Son commit se reporte sur SPR-23.",
+    "2026-12-25 - Segmentation de la recherche hybride par défaut, sans réglage.",
+    "2026-12-25 - Outils MCP confirmés : minos_projects (borne 1000), minos_source (fichier porteur d'au moins un symbole du snapshot actif), minos_snapshot_freshness.",
+    "2026-12-25 - Activité Git par le MCP : ni nom ni e-mail d'auteur.",
+    "2026-12-25 - Règles d'architecture : JSON version 1, clés version, forbidden et acyclic seulement, toute autre clé refusée.",
+    "2026-12-25 - Seuils des mesures (SPR-27 et SPR-29) : rappel et rang réciproque non dégradés ; poids du corpus hybride +50 % au plus ; temps de requête et de synchronisation +25 % au plus ; taille du snapshot +10 % au plus. Un seuil dépassé suspend le change.",
+    "2026-12-25 - Choix du pilote, réversibles : AUD-QUA-33 traité par la documentation et une garde élargie, sans lancer de conteneur avant l'installation ; descriptions MCP relues par l'agent contre le code, tableau avant/après dans le design ; doctor essayé avec un MINOS_HOME temporaire et le serveur de test, jamais sur l'installation réelle.",
+    "2026-12-25 - Goldens de minos-app : régénérés par -Dminos.characterization.write=true, mécanisme du projet, après relecture de chaque différence, justification dans le message de commit. Fichiers protégés par un hook : archivage par openspec archive, aucune édition directe d'une spec de référence.",
+    "2026-12-25 - Poste : un seul build Maven à la fois, tous sprints confondus ; aucun pitest du plugin ; conteneurs Docker de production intouchés ; mesures et corpus dans le dossier temporaire de la session.",
+    "2026-12-25 - ADR applicables : ARCH-0016 et ARCH-0017 (surfaces et MCP), DATA-0019 (faits Git), DATA-0010 (impact), ARCH-0042, ARCH-0056, ARCH-0064, ARCH-0068 (modules et ports), ARCH-0072 (graphe), BE-0089 (recherche), SEC-0061, SEC-0075, SEC-0084 (E/S, Docker, diagnostics).",
+    "2026-12-25 - Preuve de la mise à jour Docker du format 3 au format 4 : contrôle exigé Docker upgrade evidence gate de la pull request de SPR-29, à relever après la fusion."
+  ],
+  "sprints": [
+    {
+      "id": "SPR-23",
+      "changes": [
+        {
+          "id": "juger-le-secret-d-un-env-de-job",
+          "after": [],
+          "locks": [
+            "controles-de-fusion"
+          ]
+        },
+        {
+          "id": "compter-les-diagrammes-de-l-index-des-dossiers",
+          "after": [
+            "juger-le-secret-d-un-env-de-job"
+          ],
+          "locks": [
+            "controles-de-fusion"
+          ]
+        },
+        {
+          "id": "dire-quand-la-migration-postgresql-est-refusee",
+          "after": [],
+          "locks": [
+            "distribution-docker",
+            "guides-docker"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SPR-24",
+      "changes": [
+        {
+          "id": "lister-les-projets-par-le-mcp",
+          "after": [],
+          "locks": [
+            "maven-du-poste",
+            "surfaces-publiques"
+          ]
+        },
+        {
+          "id": "decrire-les-outils-mcp-sans-jalon",
+          "after": [
+            "lister-les-projets-par-le-mcp"
+          ],
+          "locks": [
+            "maven-du-poste",
+            "surfaces-publiques"
+          ]
+        },
+        {
+          "id": "designer-un-symbole-par-son-nom-qualifie",
+          "after": [
+            "decrire-les-outils-mcp-sans-jalon"
+          ],
+          "locks": [
+            "maven-du-poste",
+            "surfaces-publiques"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SPR-25",
+      "changes": [
+        {
+          "id": "lire-une-source-indexee-par-le-mcp",
+          "after": [
+            "designer-un-symbole-par-son-nom-qualifie"
+          ],
+          "locks": [
+            "maven-du-poste",
+            "surfaces-publiques"
+          ]
+        },
+        {
+          "id": "dire-la-fraicheur-du-snapshot-par-le-mcp",
+          "after": [
+            "lire-une-source-indexee-par-le-mcp"
+          ],
+          "locks": [
+            "maven-du-poste",
+            "surfaces-publiques"
+          ]
+        },
+        {
+          "id": "rendre-l-activite-git-par-le-mcp",
+          "after": [
+            "dire-la-fraicheur-du-snapshot-par-le-mcp"
+          ],
+          "locks": [
+            "maven-du-poste",
+            "surfaces-publiques",
+            "analyse-git"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SPR-26",
+      "changes": [
+        {
+          "id": "diagnostiquer-un-stockage-postgresql-indisponible",
+          "after": [
+            "rendre-l-activite-git-par-le-mcp"
+          ],
+          "locks": [
+            "maven-du-poste",
+            "surfaces-publiques",
+            "persistance-snapshots",
+            "guides-docker",
+            "postgresql-de-test"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SPR-27",
+      "changes": [
+        {
+          "id": "segmenter-les-identifiants-de-la-recherche-hybride",
+          "after": [
+            "diagnostiquer-un-stockage-postgresql-indisponible"
+          ],
+          "locks": [
+            "maven-du-poste",
+            "recherche-semantique"
+          ]
+        },
+        {
+          "id": "dedupliquer-le-contexte-hybride",
+          "after": [
+            "segmenter-les-identifiants-de-la-recherche-hybride"
+          ],
+          "locks": [
+            "maven-du-poste",
+            "recherche-semantique"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SPR-28",
+      "changes": [
+        {
+          "id": "estimer-l-impact-de-fichiers-modifies",
+          "after": [
+            "rendre-l-activite-git-par-le-mcp",
+            "dire-la-fraicheur-du-snapshot-par-le-mcp"
+          ],
+          "locks": [
+            "maven-du-poste",
+            "tests-lies-et-impact"
+          ]
+        },
+        {
+          "id": "verifier-des-regles-d-architecture",
+          "after": [
+            "estimer-l-impact-de-fichiers-modifies"
+          ],
+          "locks": [
+            "maven-du-poste",
+            "program-graph-et-architecture"
+          ]
+        },
+        {
+          "id": "croiser-activite-git-et-centralite",
+          "after": [
+            "verifier-des-regles-d-architecture"
+          ],
+          "locks": [
+            "maven-du-poste",
+            "analyse-git"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SPR-29",
+      "changes": [
+        {
+          "id": "lire-l-etendue-d-une-declaration",
+          "after": [
+            "dedupliquer-le-contexte-hybride",
+            "diagnostiquer-un-stockage-postgresql-indisponible"
+          ],
+          "locks": [
+            "maven-du-poste",
+            "persistance-snapshots",
+            "recherche-semantique",
+            "postgresql-de-test"
+          ]
+        }
+      ]
+    }
+  ]
+}

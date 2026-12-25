@@ -65,15 +65,25 @@ sequenceDiagram
 """
 
 
+INDEX_HEAD = """# Dossiers
+
+| Dossier | Capacité | Diagrammes | Vues dessinées |
+|---|---|---|---|
+"""
+INDEX_ROW = "| [demo.md](demo.md) | `demo` | 1 | séquence |\n"
+INDEX = INDEX_HEAD + INDEX_ROW
+
+
 class CheckCapabilityDossiersTest(unittest.TestCase):
 
-    def run_gate(self, spec: str = SPEC, dossier: str | None = DOSSIER, extra: dict[str, str] | None = None) -> list[str]:
+    def run_gate(self, spec: str = SPEC, dossier: str | None = DOSSIER, extra: dict[str, str] | None = None,
+                 index: str | None = None, newline: str = "\n") -> list[str]:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             files = {
                 "openspec/specs/demo/spec.md": spec,
                 "scripts/demo/test_demo.py": "def test_empty():\n    pass\n",
-                "docs/architecture/diagrams/capacites/README.md": "# index\n",
+                "docs/architecture/diagrams/capacites/README.md": index or (INDEX_HEAD if dossier is None else INDEX),
                 **(extra or {}),
             }
             if dossier is not None:
@@ -81,7 +91,7 @@ class CheckCapabilityDossiersTest(unittest.TestCase):
             for name, content in files.items():
                 path = root / name
                 path.parent.mkdir(parents=True, exist_ok=True)
-                path.write_text(content, encoding="utf-8")
+                path.write_text(content, encoding="utf-8", newline=newline)
             failures, _, _ = gate.check(root)
             return failures
 
@@ -287,6 +297,79 @@ class CheckCapabilityDossiersTest(unittest.TestCase):
 
     def test_rule7_refuses_broken_link(self) -> None:
         self.assert_refused("broken link `nowhere.md`", dossier=DOSSIER + "\nVoir [x](nowhere.md).\n")
+
+    def assert_index_refused(self, *fragments: str, **kwargs) -> None:
+        failures = self.run_gate(**kwargs)
+        self.assertEqual(1, len(failures), failures)
+        for fragment in ("docs/architecture/diagrams/capacites/README.md", *fragments):
+            self.assertIn(fragment, failures[0])
+
+    def test_rule11_refuses_a_stale_count_and_names_both_numbers(self) -> None:
+        second = self.in_view("### Et ensuite ?\n\nType : flowchart\n\n```mermaid\nflowchart LR\n```")
+        self.assert_index_refused("`demo.md`", "announces 1 ", "holds 2 ", dossier=second)
+        self.assertEqual([], self.run_gate(dossier=second, index=INDEX.replace("| 1 |", "| 2 |")))
+        self.assert_index_refused("`demo.md`", "announces 2 ", "holds 1 ", index=INDEX.replace("| 1 |", "| 2 |"))
+
+    def test_rule11_refuses_a_dossier_without_a_row(self) -> None:
+        self.assert_index_refused("no row", "`demo.md`", index=INDEX_HEAD)
+        self.assert_index_refused("no row", "`demo.md`", index=f"{INDEX_HEAD}\nTexte.\n\n{INDEX_ROW}")
+
+    def test_rule11_refuses_two_rows_for_one_dossier(self) -> None:
+        self.assert_index_refused("2 rows", "`demo.md`", index=INDEX + INDEX_ROW)
+        self.assert_index_refused("2 rows", "`demo.md`", index=INDEX + INDEX_ROW.replace("| 1 |", "| 7 |"))
+
+    def test_rule11_refuses_a_row_without_its_dossier(self) -> None:
+        self.assert_index_refused("`ghost.md`", "no such dossier", index=INDEX + INDEX_ROW.replace("demo", "ghost"))
+        self.assert_index_refused("`Demo.md`", "no such dossier", index=INDEX + INDEX_ROW.replace("demo", "Demo"))
+
+    def test_rule11_refuses_an_unreadable_number(self) -> None:
+        for number in ("", "un", "1 ou 2", "~1", "-1", "1.0", "01", "\u00b2", "\u0661"):
+            with self.subTest(number=number):
+                self.assert_index_refused("`demo.md`", f"unreadable number `{number}`",
+                                          index=INDEX.replace("| 1 |", f"| {number} |"))
+        self.assert_index_refused("unreadable number ``", index=INDEX_HEAD + "| [demo.md](demo.md) | `demo` |\n")
+
+    def test_rule11_refuses_a_row_that_links_to_no_dossier(self) -> None:
+        for cell in ("demo.md", "[demo.md](../demo.md)", "[demo.md](other.md)", ""):
+            with self.subTest(cell=cell):
+                self.assert_index_refused("unreadable dossier", index=f"{INDEX}| {cell} | `demo` | 1 | x |\n")
+
+    def test_rule11_refuses_an_index_without_exactly_one_table(self) -> None:
+        for index in ("# Dossiers\n", INDEX.replace("Diagrammes", "Nombre"), INDEX.replace("|---|---|---|---|\n", ""),
+                      f"{INDEX}\n{INDEX_HEAD}", f"# Dossiers\n\n```text\n{INDEX}```\n"):
+            with self.subTest(index=index):
+                self.assert_index_refused("exactly one table", index=index)
+
+    def test_rule11_reads_the_columns_by_name_and_ignores_the_examples_of_the_index(self) -> None:
+        self.assertEqual([], self.run_gate(index="| Diagrammes | Dossier |\n|--:|:---|\n| 1 | [demo.md](demo.md) |\n"))
+        self.assertEqual([], self.run_gate(index=f"{INDEX}\n```text\n{INDEX_HEAD}{INDEX_ROW}```\n"))
+
+    def test_rules4_and_11_do_not_count_a_diagram_shown_in_an_example(self) -> None:
+        diagram = "```mermaid\nflowchart LR\n```"
+        for example in (f"````md\n{diagram}\n````", f"~~~md\n## Titre\n\n### Vue\n\n{diagram}\n~~~"):
+            with self.subTest(example=example):
+                self.assertEqual([], self.run_gate(dossier=self.in_view(example)))
+        only = DOSSIER.replace("```mermaid", "````md\n```mermaid").replace("  A->>B: x\n```", "  A->>B: x\n```\n````")
+        failures = self.run_gate(dossier=only)
+        self.assertTrue(any("announces 1 " in failure and "holds 0 " in failure for failure in failures), failures)
+        self.assertTrue(any("exactly one mermaid block, found 0" in failure for failure in failures), failures)
+
+    def test_rules4_and_11_count_every_form_of_mermaid_block(self) -> None:
+        for block in ("~~~mermaid\nflowchart LR\n~~~", "``` mermaid\nflowchart LR\n```",
+                      "````mermaid\nflowchart LR\n````", "> ```mermaid\n> flowchart LR\n> ```"):
+            with self.subTest(block=block):
+                failures = self.run_gate(dossier=self.in_view(block))
+                self.assertTrue(any("announces 1 " in failure and "holds 2 " in failure for failure in failures), failures)
+                self.assertTrue(any("exactly one mermaid block, found 2" in failure for failure in failures), failures)
+
+    def test_rule11_does_not_count_a_diagram_outside_the_views(self) -> None:
+        self.assertEqual([], self.run_gate(dossier=f"{DOSSIER}\n## Écarts\n\n```mermaid\nflowchart LR\n```\n"))
+
+    def test_rule11_reads_both_line_endings_alike(self) -> None:
+        for newline in ("\n", "\r\n"):
+            with self.subTest(newline=newline):
+                self.assertEqual([], self.run_gate(newline=newline))
+                self.assert_index_refused("announces 3 ", "holds 1 ", index=INDEX.replace("| 1 |", "| 3 |"), newline=newline)
 
     def test_report_lists_every_capability(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
