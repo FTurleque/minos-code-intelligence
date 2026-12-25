@@ -1395,7 +1395,8 @@ class SecretWithRepositoryCodeTest(TreeTest):
     def test_a_step_that_only_names_secrets_receives_none(self):
         for keys in ("        # secrets.SONAR_TOKEN goes elsewhere\n        env:\n          NOTE: no secrets here\n"
                      "          HEAD: ${{ github.sha }} # secrets\n          OUT: ${{ needs.a.outputs.secrets }}\n",
-                     "        with:\n          args: >-\n            ${{ github.sha }}\n            secrets\n            ${{ github.job }}\n",
+                     "        with:\n          args: >-\n            ${{ github.sha }}\n            secrets\n"
+                     "            ${{ github.job }}\n",
                      "        env: {A: '${{ github.sha }}'}\n", "        with:\n          path: a\\x\n"):
             with self.subTest(keys=keys):
                 self.assertEqual([], self.violations(job_workflow(BUILD + self.secret_step(keys))))
