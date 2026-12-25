@@ -4,7 +4,9 @@ Suivi de la correction des constats de [`findings.md`](findings.md), dans l'ordr
 
 ## État au 2026-12-25
 
-Les quatre constats du sprint 21 (AUD-DEP-22, AUD-TST-25, AUD-QUA-31, AUD-QUA-32) sont passés à « Fermé » dans `findings.json` et `findings.md`, sur décision du propriétaire, au vu de la PR #937 et des mutations de l'auditeur rejouées sur `d6986ce0`. Plus aucun constat de l'audit n'est « Ouvert ». Cette fermeture est celle du mainteneur : la prochaine vérification de l'auditeur la confirme ou la rouvre.
+La vérification du 25/12 ([`versions/2026-12-25/`](versions/2026-12-25/etat.md)) ouvre quatre constats Faibles, traités par le sprint 23 (section « Sprint 23 »).
+
+Les quatre constats du sprint 21 (AUD-DEP-22, AUD-TST-25, AUD-QUA-31, AUD-QUA-32) sont passés à « Fermé » dans `findings.json` et `findings.md`, sur décision du propriétaire, au vu de la PR #937 et des mutations de l'auditeur rejouées sur `d6986ce0`. Cette fermeture est celle du mainteneur : la prochaine vérification de l'auditeur la confirme ou la rouvre.
 
 ## État au 2026-12-24
 
@@ -518,6 +520,27 @@ Six constats Faibles, relus au HEAD `ae1ec65a1` et traités par cinq changements
 - La qualification Docker A → B n'utilise que le stockage local.
 - `archgate check --adr GEN-0088` répond « réussi » sans exécuter de règle quand aucun ADR ne diffère de la base ; `--base <commit>` les exécute.
 - Une montée de l'action SonarCloud échoue au gate tant que sa relecture n'est pas écrite.
+
+## Sprint 23 — Reprises de la vérification du 25/12 (archivé le 2026-12-25)
+
+Quatre constats Faibles de la vérification figée [`versions/2026-12-25/`](versions/2026-12-25/etat.md), traités dans une seule PR (campagne [`AUDIT-S23-S29`](../../sprints/campaigns/AUDIT-S23-S29.json)). Ils restent « Ouvert » dans `findings.json` : leur fermeture revient au propriétaire ou à l'auditeur.
+
+| Constat | Changement OpenSpec | Statut | Écart constaté à l'analyse |
+|---|---|---|---|
+| AUD-SEC-23 | `juger-le-secret-d-un-env-de-job` | Implémenté et archivé | Deux formes voisines passaient aussi : l'`env:` d'un conteneur ou d'un service de job, et une référence à `secrets` d'une étape écrite autrement que `secrets.NOM`. Le même changement les refuse. |
+| AUD-QUA-33 | `dire-quand-la-migration-postgresql-est-refusee` | Implémenté et archivé | `configure-docker-mcp.ps1` a sa propre garde, avec le même défaut. L'exigence sur l'inscription illisible affirmait aussi que l'ancien runtime est conservé. |
+| AUD-QUA-34 | commit « dire où s'exécute le gate de BE-0089 » | Corrigé | Aucun : le job `invariants` lance l'auto-test, qui évalue d'abord le dépôt. |
+| AUD-QUA-35 | `compter-les-diagrammes-de-l-index-des-dossiers` | Implémenté et archivé | Deux nombres faux : `controles-de-fusion` et `persistance-snapshots`. |
+
+**ADR.** Aucun nouveau. BE-0089 : correction factuelle approuvée par le propriétaire le 2026-12-25, sans changement de décision.
+
+**Preuves obtenues sur le poste (Windows).** Chaque règle nouvelle a son test rouge avant la correction. `run_gates.py` : 97 gates sur 97.
+
+**Limites.**
+
+- Les secrets qu'un job passe à un workflow réutilisable (`secrets:`) ne sont pas jugés ; aucun workflow n'en passe.
+- La garde précoce de la migration ne lit pas une valeur Properties échappée ou continuée sur la ligne suivante. Par l'installeur, une telle valeur n'est pas refusée.
+- Aucun gate ne lit la colonne « Vues dessinées » de l'index des dossiers.
 
 ## Sprint 21 — Reprises de la seconde vérification du 23/12 (archivé le 2026-12-24)
 
