@@ -190,6 +190,16 @@ Le changement `nommer-les-refus-et-versionner-les-documents-semantiques` est imp
 - **Version des documents** : chaque index sémantique enregistre la version du contenu et du découpage de ses documents. Une autre version rend l'index `STALE` avec `SEMANTIC_INDEX_DOCUMENTS_STALE` ; la synchronisation ne recalcule que les vecteurs des contenus modifiés. Un index existant se lit en version 1, la version courante.
 - **Compatibilité** : une version antérieure de MINOS refuse une base au schéma 7 ; déjà démarrée sur cette base, elle échoue à écrire un index sémantique jusqu'à son remplacement. Avec le stockage local, elle ne voit pas `index-v3.bin` et annonce un index manquant, à reconstruire.
 
+## Étude du 25 décembre 2026 — changements livrés
+
+Changements de l'[étude d'amélioration](ROADMAP.md#étude-damélioration-du-25-décembre-2026--changements-proposés) présents sur `main` et archivés :
+
+| Sprint | Changement | Ce qui est livré |
+|---|---|---|
+| 24 | `lister-les-projets-par-le-mcp` | outil MCP `minos_projects`, 1000 projets au plus, sans chemin absolu ; l'erreur d'un projet inconnu ou ambigu le nomme |
+| 24 | `decrire-les-outils-mcp-sans-jalon` | descriptions des outils relues contre le code ; instructions du serveur qui nomment le premier outil à appeler |
+| 24 | `designer-un-symbole-par-son-nom-qualifie` | les dix outils qui prennent `symbolId` acceptent `qualifiedName` ; un nom absent ou ambigu est refusé |
+
 ## État produit
 
 - **C0 → M30** : terminés et intégrés.

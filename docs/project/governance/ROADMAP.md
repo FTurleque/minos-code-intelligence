@@ -178,14 +178,14 @@ Les sprints 1 et 2 sont terminés ; suite ouverte par le sprint 2 : un changemen
 
 ### Étude d'amélioration du 25 décembre 2026 — changements proposés
 
-Étude de l'usage de MINOS par un agent (serveur MCP, recherche hybride, diagnostic) menée le 25 décembre 2026 sur `main` au commit `641f638a2`. Elle ouvre **treize changements OpenSpec, tous proposés et aucun appliqué** : chacun porte ses preuves, ses décisions attendues et ses mesures préalables dans `openspec/changes/<nom>/`. Aucune capacité nouvelle n'est déclarée par cette section.
+Étude de l'usage de MINOS par un agent (serveur MCP, recherche hybride, diagnostic) menée le 25 décembre 2026 sur `main` au commit `641f638a2`. Elle ouvre **treize changements OpenSpec**, réalisés par la campagne [`AUDIT-S23-S29`](../sprints/campaigns/AUDIT-S23-S29.json) : chacun porte ses preuves, ses décisions et ses mesures préalables dans `openspec/changes/<nom>/`, puis dans `openspec/changes/archive/` une fois livré. La dernière colonne dit l'état ; un changement sans état « fait » n'ajoute aucune capacité.
 
-| Ordre | Changement | Objet | Préalable |
+| Ordre | Changement | Objet | Préalable ou état |
 |---|---|---|---|
-| 1 | `lister-les-projets-par-le-mcp` | outil MCP qui liste les projets enregistrés ; l'erreur de projet inconnu nomme cet outil | nom de l'outil et borne à confirmer |
-| 2 | `decrire-les-outils-mcp-sans-jalon` | descriptions d'outils sans numéro de jalon ; instructions du serveur | après le 1 |
+| 1 | `lister-les-projets-par-le-mcp` | outil MCP qui liste les projets enregistrés ; l'erreur de projet inconnu nomme cet outil | **fait** (sprint 24) |
+| 2 | `decrire-les-outils-mcp-sans-jalon` | descriptions d'outils sans numéro de jalon ; instructions du serveur | **fait** (sprint 24) |
 | 3 | `lire-une-source-indexee-par-le-mcp` | plage de lignes d'un fichier connu du snapshot actif | nom et périmètre à confirmer |
-| 4 | `designer-un-symbole-par-son-nom-qualifie` | les outils qui exigent `symbolId` acceptent `qualifiedName` | après le 2 |
+| 4 | `designer-un-symbole-par-son-nom-qualifie` | les outils qui exigent `symbolId` acceptent `qualifiedName` | **fait** (sprint 24) |
 | 5 | `dire-la-fraicheur-du-snapshot-par-le-mcp` | état `FRESH`, `STALE` ou `UNKNOWN` du snapshot face au disque | mesure du temps d'empreinte |
 | 6 | `rendre-l-activite-git-par-le-mcp` | activité Git par le MCP, sans identité d'auteur | retrait du nom d'auteur à confirmer |
 | 7 | `diagnostiquer-un-stockage-postgresql-indisponible` | cause classée d'un échec d'ouverture PostgreSQL ; `doctor` rend son rapport | — |

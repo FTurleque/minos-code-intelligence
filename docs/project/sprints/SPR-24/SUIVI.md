@@ -7,4 +7,4 @@ Suivi local déclaré par le pilote. CI et fusion non vérifiées.
 |---|---:|---:|---|
 | lister-les-projets-par-le-mcp | 1 | 15/15 | Intégré localement |
 | decrire-les-outils-mcp-sans-jalon | 2 | 10/10 | Intégré localement |
-| designer-un-symbole-par-son-nom-qualifie | 3 | 0/9 | Prêt |
+| designer-un-symbole-par-son-nom-qualifie | 3 | 9/9 | Intégré localement |

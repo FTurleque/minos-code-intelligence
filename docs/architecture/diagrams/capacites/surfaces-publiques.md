@@ -424,8 +424,8 @@ la valeur exacte, échappée ; seul le texte nu perd les caractères remplacés.
 
 ### Qui fournit la liste des projets au client MCP ?
 
-Type : flowchart (vue de composants, adaptation UML) · Portée : existant vérifié · Exigences : changement
-`lister-les-projets-par-le-mcp` › « Le MCP liste les projets enregistrés sans chemin absolu »
+Type : flowchart (vue de composants, adaptation UML) · Portée : existant vérifié · Exigences :
+« Le MCP liste les projets enregistrés sans chemin absolu »
 
 ```mermaid
 flowchart TB
@@ -455,8 +455,8 @@ ne descend jamais vers le dépôt d'un projet.
 
 ### Que rend la liste des projets selon l'état du registre ?
 
-Type : sequenceDiagram (UML, séquence) · Portée : existant vérifié · Exigences : changement
-`lister-les-projets-par-le-mcp` › « Le MCP liste les projets enregistrés sans chemin absolu », « La liste des projets du
+Type : sequenceDiagram (UML, séquence) · Portée : existant vérifié · Exigences :
+« Le MCP liste les projets enregistrés sans chemin absolu », « La liste des projets du
 MCP isole une entrée de registre illisible », « La liste des projets du MCP est bornée »
 
 ```mermaid
@@ -518,8 +518,8 @@ remplace cette mention par le nom de l'outil
 
 ### Quelle classe porte quel texte publié par le MCP ?
 
-Type : flowchart (vue de composants, adaptation UML) · Portée : existant vérifié · Exigences : changement
-`decrire-les-outils-mcp-sans-jalon` › « La description d'un outil MCP ne cite aucun jalon interne », « Les instructions du
+Type : flowchart (vue de composants, adaptation UML) · Portée : existant vérifié · Exigences :
+« La description d'un outil MCP ne cite aucun jalon interne », « Les instructions du
 serveur MCP nomment l'outil d'entrée »
 
 ```mermaid
@@ -542,8 +542,8 @@ publient `symbolId`
 
 ### Quand un client lit-il les textes du MCP, et que fait-il ensuite ?
 
-Type : sequenceDiagram (UML, séquence) · Portée : existant vérifié · Exigences : changement
-`decrire-les-outils-mcp-sans-jalon` › « Les instructions du serveur MCP nomment l'outil d'entrée », « Un outil MCP qui exige
+Type : sequenceDiagram (UML, séquence) · Portée : existant vérifié · Exigences :
+« Les instructions du serveur MCP nomment l'outil d'entrée », « Un outil MCP qui exige
 un identifiant de symbole dit d'où il vient »
 
 ```mermaid
@@ -569,8 +569,8 @@ Le serveur n'impose pas cet enchaînement : les textes le rendent lisible
 
 ### Qui résout le nom qualifié d'un symbole, et que reçoit le backend ?
 
-Type : flowchart (vue de composants, adaptation UML) · Portée : existant vérifié · Exigences : changement
-`designer-un-symbole-par-son-nom-qualifie` › « Un outil MCP qui désigne un symbole accepte son nom qualifié », « Un nom
+Type : flowchart (vue de composants, adaptation UML) · Portée : existant vérifié · Exigences :
+« Un outil MCP qui désigne un symbole accepte son nom qualifié », « Un nom
 qualifié absent ou ambigu est refusé sans exécuter l'outil »
 
 ```mermaid
@@ -602,8 +602,8 @@ la règle : les deux propriétés sont facultatives et leur description la dit
 
 ### Comment les deux arguments deviennent-ils un identifiant ou un refus ?
 
-Type : flowchart (activité, adaptation UML) · Portée : existant vérifié · Exigences : changement
-`designer-un-symbole-par-son-nom-qualifie` › « Un outil MCP qui désigne un symbole accepte son nom qualifié », « Un nom
+Type : flowchart (activité, adaptation UML) · Portée : existant vérifié · Exigences :
+« Un outil MCP qui désigne un symbole accepte son nom qualifié », « Un nom
 qualifié absent ou ambigu est refusé sans exécuter l'outil »
 
 ```mermaid
@@ -628,7 +628,7 @@ Aucune branche d'erreur n'exécute l'opération, et aucune ne recopie le nom re�
 
 | Exigence | Scénarios couverts | Vue | Preuves | Statut |
 |---|---|---|---|---|
-| Une référence de projet inconnue, ambiguë ou invalide reçoit une erreur actionnable sans fuite | nom sensible prouvé de bout en bout sur le MCP seul ; ambigu, vide, trop long au niveau du résolveur | V1, V2, V4 | `minos-mcp/src/test/java/com/minos/mcp/MinosMcpProjectReferenceErrorTest.java#aReferenceShapedLikeAPathOrASecretGetsAnActionableErrorThatDoesNotEchoIt`, `minos-cli/src/test/java/com/minos/cli/ProjectReferenceErrorTest.java#aPathShapedReferenceIsReportedAsUnknownWithTheWayToFixIt`, `minos-api/src/test/java/com/minos/api/ProjectReferenceErrorApiTest.java#aPathShapedReferenceIsAnInvalidRequestWithAnActionableMessageAndNoCause`, `minos-bootstrap/src/test/java/com/minos/bootstrap/application/ProjectResolverTest.java#publicMessageOfAnAmbiguousNameIsRedactedOnlyWhenTheNameIsSensitive` | partielle |
+| Une référence de projet inconnue, ambiguë ou invalide reçoit une erreur actionnable sans fuite | nom sensible prouvé de bout en bout sur le MCP seul ; ambigu, vide, trop long au niveau du résolveur | V1, V2, V4 | `minos-mcp/src/test/java/com/minos/mcp/MinosMcpProjectReferenceErrorTest.java#aReferenceShapedLikeAPathOrASecretGetsAnActionableErrorThatDoesNotEchoIt`, `minos-mcp/src/test/java/com/minos/mcp/MinosMcpProjectReferenceErrorTest.java#everyUnresolvedReferenceNamesTheListingToolAndNeverTheCliCommand`, `minos-cli/src/test/java/com/minos/cli/ProjectReferenceErrorTest.java#aPathShapedReferenceIsReportedAsUnknownWithTheWayToFixIt`, `minos-api/src/test/java/com/minos/api/ProjectReferenceErrorApiTest.java#aPathShapedReferenceIsAnInvalidRequestWithAnActionableMessageAndNoCause`, `minos-bootstrap/src/test/java/com/minos/bootstrap/application/ProjectResolverTest.java#publicMessageOfAnAmbiguousNameIsRedactedOnlyWhenTheNameIsSensitive` | partielle |
 | Les échecs d'usage et de configuration connus du MCP sont diagnostiquables | tous | V2 | `minos-mcp/src/test/java/com/minos/mcp/MinosMcpProjectReferenceErrorTest.java#aNameNotFoundBesideAnUnreadableRegistryEntryCountsThemAndSaysExistenceCannotBeEstablished`, `minos-mcp/src/test/java/com/minos/mcp/MinosMcpTypedErrorsTest.java#aTeamToolSaysThatATeamTokenIsRequiredWithoutEchoingAnyToken` | couverte |
 | Les échecs internes restent opaques et sans fuite | tous | V1, V2 | `minos-mcp/src/test/java/com/minos/mcp/MinosMcpErrorRedactionTest.java#internalBackendFailureNeverReturnsOperationalDetails`, `minos-mcp/src/test/java/com/minos/mcp/MinosMcpErrorRedactionTest.java#anUnexpectedFailureIsTheGenericErrorWithoutItsMessage` | couverte |
 | Un échec d'outil MCP est diagnostiquable par l'opérateur sans exposer son message | tous | V2 | `minos-mcp/src/test/java/com/minos/mcp/MinosMcpFailureLoggingTest.java#anOpaqueFailureLogsTheToolAndBothClassesButNeitherTheMessageNorTheArguments`, `minos-mcp/src/test/java/com/minos/mcp/MinosMcpFailureLoggingTest.java#aFailureWithoutACauseNamesItselfAsItsRoot` | couverte |
@@ -662,6 +662,14 @@ Aucune branche d'erreur n'exécute l'opération, et aucune ne recopie le nom re�
 | Une valeur entre guillemets est échappée sans perte dans le texte | tous | V10 | `minos-application/src/test/java/com/minos/output/RepositoryValueTextOutputTest.java#aControlSequenceInAQuotedValueIsEscaped`, `minos-application/src/test/java/com/minos/output/RepositoryValueTextOutputTest.java#aSupplementaryFormatCharacterIsEscapedAsItsSurrogatePair`, `minos-application/src/test/java/com/minos/output/RepositoryValueTextOutputTest.java#anOrdinaryValueIsShownUnchanged`, `minos-application/src/test/java/com/minos/output/json/DeterministicJsonEncodingTest.java#moreCharactersCanBeEscapedWithoutChangingTheValue` | couverte |
 | Une erreur du lanceur n'agit pas sur le terminal | tous | V10 | `minos-cli/src/test/java/com/minos/cli/PublicCliDiagnosticTest.java#aFormatCharacterInAFailureIsReplacedByTheLauncherAndTheDockerBootstrap`, `minos-cli/src/test/java/com/minos/cli/PublicCliDiagnosticTest.java#launcherAndDockerBootstrapUseTheSharedPublicRedactionPolicy` | couverte |
 | Un avertissement n'agit pas sur le terminal | tous | V10 | `minos-engine/src/test/java/com/minos/discovery/UnreadableMarkerDiscoveryTest.java#aControlCharacterInTheNameOfAnUnreadableFileIsReplacedInTheTrace`, `minos-runtime-local/src/test/java/com/minos/runtime/local/workspace/ProviderWorkspaceFilesUnreadableDirectoryTest.java#aControlCharacterInTheNameOfASkippedDirectoryIsReplacedInTheTrace` | couverte |
+| Le MCP liste les projets enregistrés sans chemin absolu | tous | V11, V12 | `minos-mcp/src/test/java/com/minos/mcp/MinosMcpProjectsTest.java#twoRegisteredProjectsAreListedInIdentifierOrderWithTheNameOfTheirRootOnly`, `minos-mcp/src/test/java/com/minos/mcp/MinosMcpProjectsTest.java#anEmptyRegistryIsAnEmptyListNotAnError`, `minos-mcp/src/test/java/com/minos/mcp/MinosMcpProjectsTest.java#aProjectWhoseRootIsGoneIsListedAsUnavailable`, `minos-mcp/src/test/java/com/minos/mcp/MinosMcpWriteProtectedHomeTest.java#theProjectsAreListedOnAWriteProtectedHome`, `minos-application/src/test/java/com/minos/application/ProjectInspectionServiceStatusInventoryTest.java#theStatusInventoryListsTheProjectWithoutTheDiscoveryThatTheInventoryRuns` | couverte |
+| La liste des projets du MCP isole une entrée de registre illisible | tous | V12, V13 | `minos-mcp/src/test/java/com/minos/mcp/MinosMcpProjectsTest.java#aTruncatedEntryIsAnUnreadableRowBesideTheHealthyProject`, `minos-mcp/src/test/java/com/minos/mcp/MinosMcpProjectsTest.java#twoRegisteredProjectsAreListedInIdentifierOrderWithTheNameOfTheirRootOnly`, `minos-mcp/src/test/java/com/minos/mcp/MinosMcpProjectsTest.java#aRegistryThatCannotBeListedIsAnErrorThatNamesItWithoutAPath` | couverte |
+| La liste des projets du MCP est bornée | tous | V12 | `minos-mcp/src/test/java/com/minos/mcp/MinosMcpProjectsTest.java#aThousandProjectsAreAllListed`, `minos-mcp/src/test/java/com/minos/mcp/MinosMcpProjectsTest.java#theProjectBeyondAThousandIsCountedAndTheFirstIdentifiersAreKept`, `minos-mcp/src/test/java/com/minos/mcp/MinosMcpProjectsTest.java#anArgumentIsRefused` | couverte |
+| La description d'un outil MCP ne cite aucun jalon interne | tous | V14 | `minos-mcp/src/test/java/com/minos/mcp/MinosMcpToolsTest.java#noToolDescriptionIsBlankOrCitesAnInternalMilestone`, `minos-mcp/src/test/java/com/minos/mcp/MinosMcpToolsTest.java#theMilestoneCheckNamesTheToolThatCitesOne`, `minos-mcp/src/test/java/com/minos/mcp/MinosMcpToolsTest.java#theMilestoneCheckAcceptsWordsThatAreNotMilestones` | couverte |
+| Un outil MCP qui exige un identifiant de symbole dit d'où il vient | tous | V15 | `minos-mcp/src/test/java/com/minos/mcp/MinosMcpToolsTest.java#everyToolThatPublishesASymbolIdNamesTheToolThatProvidesIt` | couverte |
+| Les instructions du serveur MCP nomment l'outil d'entrée | tous, en STDIO réel | V14, V15 | `minos-app/src/test/java/com/minos/app/mcp/MinosMcpServerIntegrationTest.java#theServerInstructionsNameAListedEntryToolTheReadOnlyRuleAndTheLimitations` | couverte |
+| Un outil MCP qui désigne un symbole accepte son nom qualifié | tous | V16, V17 | `minos-mcp/src/test/java/com/minos/mcp/MinosMcpQualifiedNameTest.java#aUniqueQualifiedNameGivesTheAnswerOfTheIdentifier`, `minos-mcp/src/test/java/com/minos/mcp/MinosMcpQualifiedNameTest.java#everyToolThatPublishesASymbolIdAnswersTheSameByQualifiedName`, `minos-mcp/src/test/java/com/minos/mcp/MinosMcpQualifiedNameTest.java#everyToolThatPublishesASymbolIdPublishesTheQualifiedNameAndRequiresNeither`, `minos-mcp/src/test/java/com/minos/mcp/MinosMcpQualifiedNameTest.java#bothArgumentsAreRefusedWithoutRunningTheTool`, `minos-mcp/src/test/java/com/minos/mcp/MinosMcpQualifiedNameTest.java#noneOfTheTwoArgumentsIsRefusedWithoutRunningTheTool` | couverte |
+| Un nom qualifié absent ou ambigu est refusé sans exécuter l'outil | tous | V16, V17 | `minos-mcp/src/test/java/com/minos/mcp/MinosMcpQualifiedNameTest.java#anUnknownNameIsRefusedWithoutItsValue`, `minos-mcp/src/test/java/com/minos/mcp/MinosMcpQualifiedNameTest.java#anOverloadedNameIsRefusedWithTheNumberOfSymbols`, `minos-mcp/src/test/java/com/minos/mcp/MinosMcpQualifiedNameTest.java#aNameCarriedByAnExternalSymbolOnlyIsRefusedAsUnknown`, `minos-mcp/src/test/java/com/minos/mcp/MinosMcpQualifiedNameTest.java#aNameSharedWithAnExternalSymbolDesignatesTheLocalOne`, `minos-application/src/test/java/com/minos/application/ProjectQueryServiceQualifiedNameTest.java#onlyTheSymbolsOfTheProjectThatCarryTheExactNameAreReturned` | couverte |
 
 ## Écarts
 
