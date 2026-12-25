@@ -176,6 +176,28 @@ Critères de validation
 
 Les sprints 1 et 2 sont terminés ; suite ouverte par le sprint 2 : un changement de confinement « plan d'indexation Linux sur classpath vérifié ». Le sprint 3 était conditionné par la qualification du confinement réel (AUD-TST-03), désormais exigée en CI.
 
+### Étude d'amélioration du 25 décembre 2026 — changements proposés
+
+Étude de l'usage de MINOS par un agent (serveur MCP, recherche hybride, diagnostic) menée le 25 décembre 2026 sur `main` au commit `641f638a2`. Elle ouvre **treize changements OpenSpec, tous proposés et aucun appliqué** : chacun porte ses preuves, ses décisions attendues et ses mesures préalables dans `openspec/changes/<nom>/`. Aucune capacité nouvelle n'est déclarée par cette section.
+
+| Ordre | Changement | Objet | Préalable |
+|---|---|---|---|
+| 1 | `lister-les-projets-par-le-mcp` | outil MCP qui liste les projets enregistrés ; l'erreur de projet inconnu nomme cet outil | nom de l'outil et borne à confirmer |
+| 2 | `decrire-les-outils-mcp-sans-jalon` | descriptions d'outils sans numéro de jalon ; instructions du serveur | après le 1 |
+| 3 | `lire-une-source-indexee-par-le-mcp` | plage de lignes d'un fichier connu du snapshot actif | nom et périmètre à confirmer |
+| 4 | `designer-un-symbole-par-son-nom-qualifie` | les outils qui exigent `symbolId` acceptent `qualifiedName` | après le 2 |
+| 5 | `dire-la-fraicheur-du-snapshot-par-le-mcp` | état `FRESH`, `STALE` ou `UNKNOWN` du snapshot face au disque | mesure du temps d'empreinte |
+| 6 | `rendre-l-activite-git-par-le-mcp` | activité Git par le MCP, sans identité d'auteur | retrait du nom d'auteur à confirmer |
+| 7 | `diagnostiquer-un-stockage-postgresql-indisponible` | cause classée d'un échec d'ouverture PostgreSQL ; `doctor` rend son rapport | — |
+| 8 | `segmenter-les-identifiants-de-la-recherche-hybride` | le signal lexical reconnaît les mots d'un identifiant composé | segmentation par défaut ou réglage : décision du propriétaire |
+| 9 | `dedupliquer-le-contexte-hybride` | un document par symbole dans le contexte hybride | — |
+| 10 | `estimer-l-impact-de-fichiers-modifies` | impact et tests liés d'un ensemble de fichiers (`minos change-impact`) | mesure du parcours à plusieurs racines |
+| 11 | `verifier-des-regles-d-architecture` | `minos architecture-check` : dépendances interdites et cycles entre modules | format des règles à confirmer |
+| 12 | `croiser-activite-git-et-centralite` | `minos hotspots` : activité Git et centralité par module, sans score | — |
+| 13 | `lire-l-etendue-d-une-declaration` | étendue d'une déclaration lue dans l'index SCIP ; **format de snapshot 4** | ADR de données accepté avant tout code |
+
+Pistes de la même étude **sans changement**, parce qu'une décision ou une mesure manque : chercher dans la documentation et la configuration d'un dépôt (change le contenu de tous les index sémantiques) ; comparer deux snapshots (le port du store ne lit que le snapshot actif) ; pondération des termes rares, fusion par rang, profils d'outils MCP et surveillance des fichiers (lots du programme ci-dessous, dont les ADR proposés sont archivés).
+
 ### Travaux ouverts en conception
 
 | Sujet | Décision | État |
