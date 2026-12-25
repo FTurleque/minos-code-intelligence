@@ -233,7 +233,7 @@ Les descriptions de `MinosMcpTools` et les instructions de `MinosMcpServer` sont
 
 stdout est réservé au protocole ; tout journal part sur **stderr**. MINOS journalise par `System.Logger` ; le SDK MCP et JGit journalisent par SLF4J, dont le seul fournisseur du jar ombré est `slf4j-jdk14` (`org.slf4j.jul.JULServiceProvider`). Les deux passent donc par `java.util.logging` et sa console (stderr, niveau `INFO` par défaut). Le réglage est celui du JDK : `-Djava.util.logging.config.file=<fichier>` ou `JAVA_TOOL_OPTIONS`. Limite : MINOS ne fournit pas de commande de réglage du niveau ; sans configuration, le niveau est celui par défaut de `java.util.logging`.
 
-### M19 — intelligence avancée
+### Intelligence avancée
 
 ```text
 minos_program_graph
@@ -241,7 +241,7 @@ minos_impact_v2
 minos_security_paths
 ```
 
-### M20/M23 — sémantique et hybride
+### Sémantique et hybride
 
 ```text
 minos_semantic_index_status
