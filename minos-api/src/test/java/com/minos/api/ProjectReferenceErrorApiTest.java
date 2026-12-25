@@ -31,7 +31,8 @@ class ProjectReferenceErrorApiTest {
                 String context = reference + " -> " + failure.getMessage();
                 assertEquals(MinosApi.ErrorCode.INVALID_REQUEST, failure.code(), context);
                 assertTrue(failure.getMessage().contains("unknown project"), context);
-                assertTrue(failure.getMessage().contains("project name or UUID"), context);
+                assertTrue(failure.getMessage().contains("project name or UUID, see `minos project list`"), context);
+                assertFalse(failure.getMessage().contains("minos_projects"), "the Java API names no MCP tool: " + context);
                 assertFalse(failure.getMessage().contains("ResolutionException"), context);
                 assertFalse(failure.getMessage().contains("srv"), context);
                 assertNull(failure.getCause(), context);

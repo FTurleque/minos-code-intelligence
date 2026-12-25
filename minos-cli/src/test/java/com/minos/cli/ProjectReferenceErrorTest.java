@@ -32,7 +32,8 @@ class ProjectReferenceErrorTest {
             String context = reference + " -> " + error;
             assertEquals(1, exit, context);
             assertTrue(error.toString().contains("unknown project"), context);
-            assertTrue(error.toString().contains("project name or UUID"), context);
+            assertTrue(error.toString().contains("project name or UUID, see `minos project list`"), context);
+            assertFalse(error.toString().contains("minos_projects"), "the CLI names no MCP tool: " + context);
             assertFalse(error.toString().contains("ResolutionException"), context);
             assertFalse(error.toString().contains("x\\proj") || error.toString().contains("x/proj"), context);
             assertFalse(error.toString().contains("srv"), context);
@@ -49,6 +50,6 @@ class ProjectReferenceErrorTest {
         int exit = MinosLauncher.run(home, new String[]{"index-status", "demo"}, output, error);
 
         assertEquals(1, exit);
-        assertTrue(error.toString().contains("unknown project: demo"), error.toString());
+        assertTrue(error.toString().endsWith("unknown project: demo\n"), error.toString());
     }
 }

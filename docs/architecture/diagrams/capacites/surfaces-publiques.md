@@ -2,7 +2,8 @@
 
 Spec de référence : [openspec/specs/surfaces-publiques/spec.md](../../../../openspec/specs/surfaces-publiques/spec.md)
 · Relevé au commit `64d131e4` (2026-11-03) ; vues complétées et relues au commit `1a8223318` (2026-12-23) ;
-citations de ligne relues et converties en membres au commit `f46b6014f` (2026-12-24).
+citations de ligne relues et converties en membres au commit `f46b6014f` (2026-12-24) ; V6 relue et V11 à V13 ajoutées
+sur la base `8242bc147` (2026-12-25).
 
 ## Objet et périmètre
 
@@ -16,14 +17,14 @@ plugin IntelliJ via la CLI). Hors périmètre : le contenu fonctionnel de chaque
 
 | Vue | Où, ou pourquoi non applicable |
 |---|---|
-| Composants | V1 |
-| Séquence nominale et refus | V2 (MCP), V7 (CLI), V8 (API Java) |
+| Composants | V1, V11 (liste des projets) |
+| Séquence nominale et refus | V2 (MCP), V7 (CLI), V8 (API Java), V12 (liste des projets) |
 | Activité ou décision | V3, V10 |
 | Domaine | V9 (contrat Java) |
 | États | Non applicable : une requête ne laisse aucun état propre à la surface, de l'appel à la réponse |
 | Persistance | Non applicable : les surfaces ne possèdent aucun magasin ; le journal privé relève de [journalisation](journalisation.md) |
 | Packages | Couvert par [`docs/architecture/diagrams/module-dependencies.md`](../module-dependencies.md) (une surface par module) |
-| Cas d'utilisation | V4 (CLI), V5 (API Java), V6 (MCP) |
+| Cas d'utilisation | V4 (CLI), V5 (API Java), V6 (MCP), V13 (projet inconnu) |
 | Déploiement | Couvert par [`docs/architecture/diagrams/deployment-native.md`](../deployment-native.md) |
 | Contexte externe | Couvert par [`docs/architecture/diagrams/c4-context.md`](../c4-context.md) |
 
@@ -214,8 +215,8 @@ qu'il ne peut pas écrire »
 flowchart LR
   C(["Client MCP (agent IA)"])
   O(["Membre d'un tenant (MINOS_TEAM_TOKEN)"])
-  subgraph mcp["MCP STDIO : 31 outils, lecture seule"]
-    P(["Situer un projet : minos_project_structure, minos_index_status"])
+  subgraph mcp["MCP STDIO : 32 outils, lecture seule"]
+    P(["Situer un projet : minos_projects, minos_project_structure, minos_index_status"])
     Q(["Lire le code : minos_search_code, minos_find_symbols, minos_find_usages, minos_symbol_context"])
     R(["Suivre les relations : minos_find_callers, minos_find_callees, minos_dependencies, minos_dependents"])
     A(["Lire l'architecture : minos_architecture, minos_architecture_graph, minos_module_context"])
@@ -419,6 +420,100 @@ flowchart TD
 `minos-application/src/main/java/com/minos/output/TerminalText.java` porte la règle du texte et délègue le
 remplacement à `minos-domain/src/main/java/com/minos/domain/registry/DegradedEntry.java#printable`. La sortie JSON garde
 la valeur exacte, échappée ; seul le texte nu perd les caractères remplacés.
+
+### Qui fournit la liste des projets au client MCP ?
+
+Type : flowchart (vue de composants, adaptation UML) · Portée : existant vérifié · Exigences : changement
+`lister-les-projets-par-le-mcp` › « Le MCP liste les projets enregistrés sans chemin absolu »
+
+```mermaid
+flowchart TB
+  subgraph surfaces["Surfaces et contrats"]
+    tools["minos-mcp : MinosMcpTools"]
+    backend["minos-mcp : MinosApplicationMcpBackend.projects"]
+    json["minos-application : ProjectJson, DeterministicJson"]
+  end
+  subgraph application["minos-application : ProjectInspectionService"]
+    statuses["statusInventory : état d'index, sans découverte"]
+    inventory["inventory : état et structure, avec découverte"]
+  end
+  subgraph persistance["Persistance et secrets"]
+    registry["minos-engine : ProjectRegistry"]
+  end
+  CLI["minos-cli : project list"] --> inventory
+  tools --> backend
+  backend --> statuses
+  backend --> json
+  statuses -->|"lecture, verrou partagé"| registry
+  inventory --> registry
+```
+
+Les deux inventaires partagent l'isolement d'une entrée illisible
+(`minos-application/src/main/java/com/minos/application/ProjectInspectionService.java#statusInventory`) ; celui du MCP
+ne descend jamais vers le dépôt d'un projet.
+
+### Que rend la liste des projets selon l'état du registre ?
+
+Type : sequenceDiagram (UML, séquence) · Portée : existant vérifié · Exigences : changement
+`lister-les-projets-par-le-mcp` › « Le MCP liste les projets enregistrés sans chemin absolu », « La liste des projets du
+MCP isole une entrée de registre illisible », « La liste des projets du MCP est bornée »
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor A as "Agent IA"
+  participant T as "MinosMcpTools"
+  participant B as "MinosApplicationMcpBackend"
+  participant I as "ProjectInspectionService"
+  participant R as "ProjectRegistry"
+  A->>T: tools/call minos_projects
+  alt argument présent
+    T-->>A: isError, unknown MCP argument
+  else aucun argument
+    T->>B: projects()
+    B->>I: statusInventory()
+    I->>R: inventory()
+    alt registre impossible à lister
+      R-->>I: IOException
+      I-->>B: IOException
+      B-->>T: RegistryUnreadable
+      T->>T: journal WARNING, cause sous sa référence
+      T-->>A: isError, registre illisible (ref ...), sans chemin
+    else registre listé
+      R-->>I: projets lisibles et entrées illisibles
+      I-->>B: vues d'état, entrées dégradées
+      B-->>T: JSON borné à 1000, racines réduites à leur nom
+      T-->>A: résultat d'outil
+    end
+  end
+```
+
+Une entrée illisible est une ligne `UNREADABLE` et une entrée de `degraded`. Au-delà de la borne, `truncated` vaut vrai et
+`total` compte le registre (`minos-mcp/src/main/java/com/minos/mcp/MinosApplicationMcpBackend.java#projects`).
+
+### Que peut faire un agent qui ne connaît aucun projet ?
+
+Type : flowchart (cas d'utilisation, adaptation UML) · Portée : existant vérifié · Exigences : « Une référence de projet
+inconnue, ambiguë ou invalide reçoit une erreur actionnable sans fuite »
+
+```mermaid
+flowchart LR
+  agent(["Agent IA"])
+  subgraph minos["Serveur MCP MINOS, lecture seule"]
+    lister(["Lister les projets : minos_projects"])
+    interroger(["Interroger un projet par son nom ou son identifiant"])
+    erreur(["Recevoir une erreur de projet inconnu ou ambigu"])
+  end
+  agent --> lister
+  agent --> interroger
+  lister -.->|"donne un nom, un identifiant"| interroger
+  interroger -.->|"extend : référence non résolue"| erreur
+  erreur -.->|"nomme l'outil"| lister
+```
+
+Le message commun aux trois surfaces cite la commande `minos project list` quand la référence n'est pas recopiée ; le MCP
+remplace cette mention par le nom de l'outil
+(`minos-mcp/src/main/java/com/minos/mcp/MinosMcpTools.java#projectReferenceError`).
 
 ## Traçabilité
 

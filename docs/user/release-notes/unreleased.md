@@ -43,6 +43,15 @@ redacté) et tracée ; elle était rendue `INVALID_REQUEST`. Aucune valeur de `E
 Un appelant qui traitait `INVALID_REQUEST` comme « corrigez votre requête » pour tout cas doit aussi traiter
 `EXECUTION_FAILURE` comme un échec à signaler.
 
+## MCP : liste des projets enregistrés
+
+- Le tool `minos_projects` liste les projets enregistrés (identifiant, nom, nom du répertoire racine, état d'index,
+  snapshot actif), sans argument, au plus 1000, sans chemin absolu. Le catalogue compte 32 tools. Voir
+  [Serveur MCP](../mcp.md#catalogue-des-tools).
+- Sur le MCP, l'erreur d'un projet inconnu ou ambigu finit par
+  `; call the minos_projects tool to list the registered projects` et ne cite plus `minos project list`. Un client qui
+  comparait ce message à l'égalité doit comparer son préfixe. Les messages de la CLI et de l'API Java ne changent pas.
+
 ## MCP : genre de symbole inconnu
 
 Un genre de symbole inconnu (`kind`) est une erreur d'argument qui nomme l'argument sans recopier la valeur envoyée ; il

@@ -1,6 +1,6 @@
 # Utiliser MINOS via MCP
 
-MINOS expose un serveur **Model Context Protocol local via STDIO**. Les **31 tools** restent read-only.
+MINOS expose un serveur **Model Context Protocol local via STDIO**. Les **32 tools** restent read-only.
 
 Les trois tools M26 `minos_runtime_sessions`, `minos_runtime_report` et `minos_runtime_symbol` consultent uniquement les sessions runtime déjà importées. Le MCP ne peut ni importer une trace, ni muter le snapshot statique, ni promouvoir une capability provider.
 
@@ -448,6 +448,7 @@ Attention : un succès avec le JDK complet du checkout ne suffit pas à qualifie
 
 | Tool | Usage |
 |---|---|
+| `minos_projects` | projets enregistrés (au plus 1000) : identifiant, nom, nom du répertoire racine, disponibilité de la racine, état d'index et snapshot actif ; aucun argument |
 | `minos_project_structure` | structure, langages, builds, état et snapshot |
 | `minos_index_status` | état d'index et métadonnées ; `providerProfiles` y est un profil **statique** : l'état d'exécution des runtimes vaut `NOT_INSPECTED` (le MCP n'interroge jamais les runtimes, voir ci-dessous) |
 | `minos_search_code` | contexte de code compact structuré |
@@ -484,13 +485,24 @@ Attention : un succès avec le JDK complet du checkout ne suffit pas à qualifie
 
 Le MCP reste **read-only** : `project add`, `tools install`, `index`, `runtime import` et la synchronisation explicite de l'index sémantique sont des opérations administratives hors MCP.
 
-Par conséquence, `minos_index_status` et `minos_project_structure` n'inspectent **pas** les runtimes des providers (inspecter un runtime peut extraire des fichiers, calculer l'empreinte d'un arbre ou lancer une sonde de sandbox) : dans `providerProfiles`, `runtimeState` vaut `NOT_INSPECTED` et `runtimeDiagnostics` renvoie vers les commandes d'inspection. L'état réel (installé, prêt, bloqué…) se lit par `minos providers` et `minos doctor`. Une erreur de référence de projet (`unknown project`, ambiguïté) reste actionnable : si la valeur ressemble à un chemin ou à un secret, elle n'est pas répétée et le message demande un nom enregistré ou un UUID (`minos project list`).
+Par conséquence, `minos_index_status` et `minos_project_structure` n'inspectent **pas** les runtimes des providers (inspecter un runtime peut extraire des fichiers, calculer l'empreinte d'un arbre ou lancer une sonde de sandbox) : dans `providerProfiles`, `runtimeState` vaut `NOT_INSPECTED` et `runtimeDiagnostics` renvoie vers les commandes d'inspection. L'état réel (installé, prêt, bloqué…) se lit par `minos providers` et `minos doctor`. Une erreur de référence de projet (`unknown project`, ambiguïté) reste actionnable : si la valeur ressemble à un chemin ou à un secret, elle n'est pas répétée et le message demande un nom enregistré ou un UUID. Un projet inconnu ou ambigu nomme le tool à appeler : `error: unknown project: demo; call the minos_projects tool to list the registered projects`. Un client qui comparait ce message à l'égalité doit comparer son préfixe `error: unknown project: demo`.
+
+**Trouver un projet.** `minos_projects` liste les projets enregistrés, triés par identifiant, sans argument : un client qui ne connaît aucun projet commence par lui, puis passe un `id` ou un `name` dans l'argument `project` des autres tools. Il lit le registre et l'état d'index seulement : aucun dépôt n'est parcouru, donc ni langage, ni build, ni module (voir `minos_project_structure`).
+
+```json
+{"count":1,"projects":[{"id":"<uuid>","name":"demo","rootPath":"demo","rootAvailable":true,"indexState":"READY","activeSnapshotId":"<id>"}],"truncated":false}
+```
+
+- `indexState` prend les valeurs de `minos_index_status`, plus `UNREADABLE` pour une entrée de registre ou un état d'index illisible : cette entrée garde sa ligne, et la réponse porte alors `degradedCount` et `degraded` (`entry`, `reason`), sans chemin.
+- La réponse porte au plus 1000 projets, les premiers par identifiant. Au-delà, `truncated` vaut `true` et `total` donne le nombre d'entrées du registre ; `degraded` a la même borne, `degradedCount` compte tout.
+- Si le registre lui-même ne peut pas être listé, la réponse est l'erreur `error: the MINOS project registry is unreadable (ref <référence>)` ; la cause se lit sur stderr avec la même référence.
+- Un nom de projet est rendu tel qu'il a été enregistré : il est visible du modèle connecté.
 
 **Arguments inconnus.** Chaque tool publie `additionalProperties:false` : un argument qui n'est pas une propriété de son schéma est refusé et l'opération n'est pas exécutée (une faute de frappe comme `limt` pour `limit` n'est donc jamais servie avec la valeur par défaut). La réponse est une erreur d'outil `error: unknown MCP argument: limt` ; seul le premier nom inconnu (ordre alphabétique), borné à 64 caractères, y figure, jamais la valeur d'un argument. Un nom qui a la forme d'un chemin absolu ou d'un secret n'est pas répété : la réponse est l'erreur générique `error: MINOS tool execution failed (ref <référence>)`. Ni la réponse ni le journal du serveur (stderr) ne reprennent une valeur d'argument.
 
 **Erreur interne et référence.** Un échec interne d'un tool répond `error: MINOS tool execution failed (ref 3f9a01cc)` : la référence (huit chiffres hexadécimaux, tirée au hasard) est aussi sur la ligne de stderr du serveur, qui nomme l'outil, la classe de l'exception, celle de sa cause racine et la première trame de code MINOS (`at=`), jamais le message ni un argument. Un client qui comparait la réponse à l'égalité doit la comparer au préfixe `error: MINOS tool execution failed`. La pile elle-même ne se garde que dans le journal privé, désactivé par défaut : voir [`diagnostic-d-un-echec-interne.md`](diagnostic-d-un-echec-interne.md).
 
-**Racine du projet.** `minos_project_structure` ne rend jamais le chemin absolu de la racine d'un projet (il révélerait le nom du compte local et l'arborescence du poste au modèle connecté) : `rootPath` reste présent, mais ne porte que le **nom du répertoire racine** (dernier segment, par exemple `typescript-modules`), ou `(filesystem root)` pour une racine de volume ; `rootAvailable` est inchangé. Limite : un client qui utilisait `rootPath` comme chemin obtient une valeur inutilisable, sans erreur ; il doit lire la racine par la CLI (`minos project inspect <projet> --format json`, qui garde le chemin absolu) ou par l'API Java. Ce comportement est celui des versions 1.3.0 et suivantes.
+**Racine du projet.** `minos_project_structure` et `minos_projects` ne rendent jamais le chemin absolu de la racine d'un projet (il révélerait le nom du compte local et l'arborescence du poste au modèle connecté) : `rootPath` reste présent, mais ne porte que le **nom du répertoire racine** (dernier segment, par exemple `typescript-modules`), ou `(filesystem root)` pour une racine de volume ; `rootAvailable` est inchangé. Limite : un client qui utilisait `rootPath` comme chemin obtient une valeur inutilisable, sans erreur ; il doit lire la racine par la CLI (`minos project inspect <projet> --format json`, qui garde le chemin absolu) ou par l'API Java. Ce comportement est celui des versions 1.3.0 et suivantes.
 
 ### Analyses avancées
 

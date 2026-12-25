@@ -3,6 +3,7 @@ package com.minos.mcp;
 /** Typed read-only backend consumed by MCP request mappings. */
 interface MinosMcpBackend {
 
+    String projects() throws Exception;
     String projectStructure(String project) throws Exception;
     String indexStatus(String project) throws Exception;
     String searchCode(SearchRequest request) throws Exception;

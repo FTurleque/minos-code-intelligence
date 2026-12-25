@@ -206,6 +206,7 @@ class MinosMcpArgumentBoundsTest {
     private static final class RecordingBackend implements MinosMcpBackend {
         private String statusResult = "{}";
 
+        @Override public String projects() { return "{}"; }
         @Override public String projectStructure(String project) { return "{}"; }
         @Override public String indexStatus(String project) { return statusResult; }
         @Override public String searchCode(SearchRequest request) { return "{}"; }

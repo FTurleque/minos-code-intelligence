@@ -24,13 +24,14 @@ class MinosMcpToolsTest {
         MinosMcpTools tools = new MinosMcpTools(backend);
 
         List<SyncToolSpecification> specs = tools.specifications();
-        assertEquals(31, MinosMcpTools.TOOL_COUNT);
+        assertEquals(32, MinosMcpTools.TOOL_COUNT);
         assertEquals(MinosMcpTools.TOOL_COUNT, specs.size());
         assertEquals(MinosMcpTools.TOOL_COUNT,
                 specs.stream().map(spec -> spec.tool().name()).distinct().count());
         assertTrue(specs.stream().allMatch(spec -> spec.tool().name().startsWith("minos_")));
         Set<String> names = specs.stream().map(spec -> spec.tool().name()).collect(Collectors.toSet());
         assertTrue(names.containsAll(Set.of(
+                "minos_projects",
                 "minos_architecture_graph",
                 "minos_program_graph",
                 "minos_impact_v2",
@@ -48,6 +49,7 @@ class MinosMcpToolsTest {
                 "minos_team_members",
                 "minos_team_audit")));
 
+        assertSuccess(call(specs, "minos_projects", Map.of()));
         assertSuccess(call(specs, "minos_project_structure", Map.of("project", "demo")));
         assertSuccess(call(specs, "minos_index_status", Map.of("project", "demo")));
 
@@ -307,6 +309,7 @@ class MinosMcpToolsTest {
         private RuntimeException statusFailure;
         private String statusResult = "{}";
 
+        @Override public String projects() { return "{}"; }
         @Override public String projectStructure(String project) { return "{}"; }
         @Override public String indexStatus(String project) { if (statusFailure != null) throw statusFailure; return statusResult; }
         @Override public String searchCode(SearchRequest request) { searchRequest = request; return "{}"; }

@@ -34,6 +34,13 @@ class ProjectJsonTest {
     }
 
     @Test
+    void theListedProjectCarriesTheGivenRootNameAndNeverItsAbsoluteRoot() {
+        assertEquals("{\"id\":\"p-1\",\"name\":\"demo\",\"rootPath\":\"demo\",\"rootAvailable\":true,"
+                        + "\"indexState\":\"READY\",\"activeSnapshotId\":\"snap-1\"}",
+                DeterministicJson.render(ProjectJson.listed(operationsView(), "demo")));
+    }
+
+    @Test
     void bothProjectViewRecordsGiveTheSameProjection() {
         assertEquals(ProjectJson.project(operationsView()), ProjectJson.project(inspectionView()));
         assertEquals(ProjectJson.indexStatus(operationsView(), Optional.empty(), NOW),

@@ -50,13 +50,15 @@ import static com.minos.mcp.McpToolSchemas.teamWorkspaceSchema;
 /** MCP catalogue mapping protocol arguments directly to shared application services. */
 public final class MinosMcpTools implements AutoCloseable {
 
-    public static final int TOOL_COUNT = 31;
+    public static final int TOOL_COUNT = 32;
     public static final int MAX_RESULT_BYTES = 8 * 1024 * 1024;
     private static final Set<String> ARCHITECTURE_GRAPH_FORMATS = Set.of("json", "mermaid", "dot");
     private static final String GENERIC_TOOL_ERROR = "error: MINOS tool execution failed";
     private static final String FAILURE_LOG_SUBJECT = "MCP tool execution failed";
     private static final String RESULT_BUDGET_ERROR =
             "error: MCP_RESULT_BUDGET_EXCEEDED; reduce limits or paginate the request";
+    private static final String PROJECT_LISTING_HINT =
+            "; call the minos_projects tool to list the registered projects";
     private static final String ARG_LIMIT = "limit";
     private static final String ARG_MODULE = "module";
     private static final int MAX_CLIENT_ERROR_CHARS = 240;
@@ -104,6 +106,8 @@ public final class MinosMcpTools implements AutoCloseable {
 
     public List<SyncToolSpecification> specifications() {
         return List.of(
+                tool("minos_projects", "List the registered MINOS projects, at most 1000, with their identifier, name, root directory name and index state. The other tools take a listed identifier or name as their project argument.", emptySchema(), args ->
+                        backend.projects()),
                 tool("minos_project_structure", "Inspect a registered MINOS project, its detected languages/builds and current index snapshot.", projectSchema(), args ->
                         backend.projectStructure(requiredProject(args))),
                 tool("minos_index_status", "Read the active index status and factual last-success metadata known by MINOS.", projectSchema(), args ->
@@ -203,9 +207,7 @@ public final class MinosMcpTools implements AutoCloseable {
         } catch (DeterministicJson.OutputBudgetExceededException exception) {
             return toolError(RESULT_BUDGET_ERROR);
         } catch (ProjectResolver.ResolutionException exception) {
-            // An unknown, ambiguous or invalid project reference: the one public message shared with the CLI and
-            // the Java API (it does not echo a path or a secret).
-            return toolError("error: " + exception.publicMessage());
+            return toolError("error: " + projectReferenceError(exception));
         } catch (UnreadableRegistryException exception) {
             // Its message only counts the unreadable entries and names the consequence: no path, no file content.
             return toolError("error: " + PublicErrorMessages.sanitize(exception.getMessage(), "registry entries are unreadable"));
@@ -213,6 +215,10 @@ public final class MinosMcpTools implements AutoCloseable {
             // Only an error that the caller can correct, raised on purpose, is reported as an argument error: any
             // other IllegalArgumentException is a defect inside a service and takes the internal route below.
             return toolError(clientError(toolName, exception));
+        } catch (McpClientFailure.RegistryUnreadable exception) {
+            // The client learns which store is at fault, the operator finds the cause under the same reference.
+            return toolError("error: " + exception.clientMessage()
+                    + traceReference(toolName, exception.failure()));
         } catch (Exception exception) {
             if (exception instanceof McpClientFailure failure) {
                 return toolError("error: " + failure.clientMessage());
@@ -246,6 +252,18 @@ public final class MinosMcpTools implements AutoCloseable {
         return false;
     }
 
+    /**
+     * The public message shared with the CLI and the Java API (it does not echo a path or a secret), completed for a
+     * reference that resolves to no single project by the tool that lists them: an MCP client cannot run the CLI.
+     */
+    private static String projectReferenceError(ProjectResolver.ResolutionException exception) {
+        String message = exception.publicMessage();
+        if (exception.code() == ProjectResolver.ErrorCode.INVALID_PROJECT_REFERENCE) return message;
+        String withoutCommand = message.endsWith(ProjectResolver.LISTING_COMMAND_MENTION)
+                ? message.substring(0, message.length() - ProjectResolver.LISTING_COMMAND_MENTION.length()) : message;
+        return withoutCommand + PROJECT_LISTING_HINT;
+    }
+
     private static CallToolResult toolError(String message) {
         return CallToolResult.builder()
                 .content(List.of(TextContent.builder(message).build()))
@@ -270,9 +288,13 @@ public final class MinosMcpTools implements AutoCloseable {
      * it to the stderr line and, when the private journal is on, to its entry. Never the message nor an argument.
      */
     private String internalFailure(String toolName, Exception exception) {
+        return GENERIC_TOOL_ERROR + traceReference(toolName, exception);
+    }
+
+    private String traceReference(String toolName, Exception exception) {
         InternalFailureTrace trace = failureReporter.report(toolName, exception);
         LOGGER.log(System.Logger.Level.WARNING, trace.line(FAILURE_LOG_SUBJECT, "tool", toolName));
-        return GENERIC_TOOL_ERROR + " (ref " + trace.reference() + ")";
+        return " (ref " + trace.reference() + ")";
     }
 
     /**

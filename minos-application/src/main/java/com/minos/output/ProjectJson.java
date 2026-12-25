@@ -14,7 +14,7 @@ import static com.minos.output.json.DeterministicJson.object;
 
 /**
  * Projections JSON d'un projet, partagées par la CLI ({@code project inspect}, {@code index-status}) et le MCP
- * ({@code minos_project_structure}, {@code minos_index_status}) : les clés et leur ordre se décident ici, une
+ * ({@code minos_projects}, {@code minos_project_structure}, {@code minos_index_status}) : les clés et leur ordre se décident ici, une
  * seule fois (Q13). Les objets rendus sont ordonnés et modifiables : l'appelant peut y ajouter ses propres clés
  * en fin d'objet (le MCP ajoute {@code providerProfiles}).
  */
@@ -39,6 +39,22 @@ public final class ProjectJson {
                 "lastSuccessfulIndexAt", project.lastSuccessfulIndexAt(),
                 "providerId", project.providerId(),
                 "providerVersion", project.providerVersion());
+    }
+
+    /**
+     * Ligne d'un projet dans la liste du MCP ({@code minos_projects}) : identité et état d'index, sans structure.
+     * {@code rootName} est la forme de la racine que l'appelant rend publique, jamais lue dans {@code project}.
+     */
+    public static Map<String, Object> listed(ProjectSummary project, String rootName) {
+        Objects.requireNonNull(project, "project");
+        Objects.requireNonNull(rootName, "rootName");
+        return object(
+                "id", project.id(),
+                "name", project.name(),
+                "rootPath", rootName,
+                "rootAvailable", project.rootAvailable(),
+                "indexState", project.indexState(),
+                "activeSnapshotId", project.activeSnapshotId());
     }
 
     /** Les entrées d'inventaire dégradées (Q8) : identifiant d'entrée et raison publique, dans l'ordre reçu. */

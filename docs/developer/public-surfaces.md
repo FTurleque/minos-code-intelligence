@@ -217,7 +217,13 @@ service typé MinosApplication
 renderer JSON déterministe
 ```
 
-Catalogue courant : **31 tools**.
+Catalogue courant : **32 tools**.
+
+### Liste des projets
+
+`minos_projects` rend l’inventaire d’état du registre (`ProjectInspectionService.statusInventory`) : même isolement des entrées illisibles que `project list`, sans découverte des dépôts. Schéma sans argument, borne fixe de 1000 lignes (`MinosApplicationMcpBackend.MAX_LISTED_PROJECTS`), racine réduite à son nom. Un registre impossible à lister est une erreur nommée, tracée sous sa référence (`McpClientFailure.RegistryUnreadable`).
+
+Le message d’une référence de projet inconnue ou ambiguë reste celui de `ProjectResolver`, commun aux trois surfaces ; `MinosMcpTools` y ajoute le nom de `minos_projects` et retire la mention de la commande `minos project list`, qu’un client MCP ne peut pas lancer.
 
 ### Journalisation du serveur MCP
 
