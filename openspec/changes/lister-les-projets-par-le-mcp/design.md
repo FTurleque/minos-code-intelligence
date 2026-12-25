@@ -51,6 +51,8 @@ un outil de découverte de dépôt, ni un filtre ou une pagination (voir D4).
 
 - `ProjectInspectionService` (`minos-application`) gagne un inventaire d'état : le parcours tolérant de `inventory()`
   avec `statusView` à la place de `view`. Même domaine de panne par entrée, aucune découverte.
+- `ProjectJson` (`minos-application`) porte la ligne rendue (`listed`) : la projection JSON d'un projet n'a qu'un lieu,
+  gardé par `DuplicationGuardTest`.
 - `MinosMcpBackend` gagne `projects()` ; `MinosApplicationMcpBackend` le rend en JSON déterministe et applique
   `rootDirectoryName` à chaque racine.
 - `MinosMcpTools` déclare l'outil avec `emptySchema()` et ajoute la phrase d'aide à l'erreur de résolution.
@@ -64,7 +66,7 @@ Non applicable : aucun type de domaine nouveau ; la ligne rendue reprend `Projec
 ## Traitements et interactions
 
 Voir la vue de séquence. Points de décision : entrée illisible (ligne `UNREADABLE`), registre impossible à lister
-(erreur d'outil existante, `UnreadableRegistryException`), plus de 1000 entrées (troncature déclarée).
+(erreur d'outil nommée, `McpClientFailure.RegistryUnreadable`), plus de 1000 entrées (troncature déclarée).
 
 ## États et transitions
 
@@ -85,8 +87,10 @@ Réponse (exemple, deux projets, registre sain) :
 
 `indexState` reprend les valeurs de `minos_index_status`, plus `UNREADABLE`. Avec des entrées illisibles : clés
 `degradedCount` et `degraded` (`[{"entry":…,"reason":…}]`), au format de `ProjectJson.degraded`, déjà sans chemin. Au-delà
-de la borne : `truncated:true` et `total`. Erreurs : registre impossible à lister (message existant), argument inconnu
-(message existant). Compatibilité : additive. Idempotent.
+de la borne : `truncated:true` et `total`. Erreurs : registre impossible à lister
+(`error: the MINOS project registry is unreadable (ref <référence>)`, cause tracée sur stderr sous la même référence ;
+le registre lève alors une `IOException` simple, que la voie commune rendrait opaque), argument inconnu (message existant).
+`degraded` a la même borne de 1000 que `projects` ; `degradedCount` et `total` comptent tout le registre. Compatibilité : additive. Idempotent.
 
 Message d'erreur de résolution sur le MCP : le message public actuel, suivi de
 `; call the minos_projects tool to list the registered projects`. Quand le texte fixe remplace la référence, la mention
@@ -194,8 +198,9 @@ sequenceDiagram
     B->>I: inventaire d'état
     I->>R: inventory()
     alt registre impossible à lister
-      R-->>I: UnreadableRegistryException
-      I-->>T: échec
+      R-->>I: IOException
+      I-->>B: IOException
+      B-->>T: RegistryUnreadable
       T-->>A: erreur d'outil, sans chemin
     else registre listé
       R-->>I: projets lisibles et entrées illisibles
@@ -269,6 +274,8 @@ la liste ne dit rien des langages ni des modules (D2).
   `MinosApplicationMcpBackend` et de `ProjectInspectionService`, goldens `mcp.golden` et `mcp-all-tools.golden`.
 - `python scripts/docs/product-facts.py` puis `python scripts/docs/check-current-docs.py`.
 - `python .claude/scripts/run_gates.py` avant tout push.
+- La preuve en lecture seule (`MinosMcpWriteProtectedHomeTest`) n'est liée à aucun système : exécutée sous Windows sur le
+  poste, sous Linux et Windows par la CI.
 - Non vérifiable localement : le handshake du binaire Windows empaqueté (gate de release).
 
 ## Documentation durable à mettre à jour
@@ -282,17 +289,17 @@ la liste ne dit rien des langages ni des modules (D2).
 
 | Exigence (capacité › titre) | Scénario | Conception ou diagramme | Tâche | Test ou preuve |
 |---|---|---|---|---|
-| surfaces-publiques › Le MCP liste les projets enregistrés sans chemin absolu | Deux projets enregistrés | D1, D2, séquence | 1.1, 1.2 | à écrire |
-| idem | Registre vide | séquence | 1.1, 1.2 | à écrire |
-| idem | Racine disparue | « Sécurité et isolation » | 1.1, 1.2 | à écrire |
-| idem | Répertoire de données en lecture seule | « Transactions » | 1.3 | à écrire |
-| idem | Dépôt non parcouru | D2 | 1.1, 1.2 | à écrire |
-| surfaces-publiques › La liste des projets du MCP isole une entrée de registre illisible | Une entrée abîmée parmi deux | D2, séquence | 2.1, 2.2 | à écrire |
-| idem | Registre sain | « Contrats d'interface » | 2.1, 2.2 | à écrire |
-| idem | Registre impossible à lister | séquence | 2.1, 2.2 | à écrire |
-| surfaces-publiques › La liste des projets du MCP est bornée | À la borne ; Juste au-delà de la borne | D4 | 2.3 | à écrire |
-| idem | Argument refusé | D4 | 2.3 | à écrire |
-| surfaces-publiques › Une référence de projet inconnue, ambiguë ou invalide reçoit une erreur actionnable sans fuite | Le MCP nomme son outil de liste ; Nom inconnu non sensible conservé | D3, cas d'utilisation | 3.1, 3.2 | à écrire |
+| surfaces-publiques › Le MCP liste les projets enregistrés sans chemin absolu | Deux projets enregistrés | D1, D2, séquence | 1.1, 1.2 | `MinosMcpProjectsTest#twoRegisteredProjectsAreListedInIdentifierOrderWithTheNameOfTheirRootOnly`, golden `mcp-all-tools.golden` |
+| idem | Registre vide | séquence | 1.1, 1.2 | `MinosMcpProjectsTest#anEmptyRegistryIsAnEmptyListNotAnError` |
+| idem | Racine disparue | « Sécurité et isolation » | 1.1, 1.2 | `MinosMcpProjectsTest#aProjectWhoseRootIsGoneIsListedAsUnavailable` |
+| idem | Répertoire de données en lecture seule | « Transactions » | 1.3 | `MinosMcpWriteProtectedHomeTest#theProjectsAreListedOnAWriteProtectedHome`, `#noToolFailsInternallyOnAWriteProtectedHome` |
+| idem | Dépôt non parcouru | D2 | 1.1, 1.2 | `MinosMcpProjectsTest#aProjectWhoseDiscoveryWouldFailIsListedWithItsIndexStateAndNoStructure` (échec de découverte simulé), `ProjectInspectionServiceStatusInventoryTest#theStatusInventoryListsTheProjectWithoutTheDiscoveryThatTheInventoryRuns` |
+| surfaces-publiques › La liste des projets du MCP isole une entrée de registre illisible | Une entrée abîmée parmi deux | D2, séquence | 2.1, 2.2 | `MinosMcpProjectsTest#aTruncatedEntryIsAnUnreadableRowBesideTheHealthyProject`, `ProjectInspectionServiceStatusInventoryTest#anUnreadableEntryAndAnUnreadableStateAreRowsInIdentifierOrder` |
+| idem | Registre sain | « Contrats d'interface » | 2.1, 2.2 | `MinosMcpProjectsTest#twoRegisteredProjectsAreListedInIdentifierOrderWithTheNameOfTheirRootOnly` (réponse comparée en entier) |
+| idem | Registre impossible à lister | séquence | 2.1, 2.2 | `MinosMcpProjectsTest#aRegistryThatCannotBeListedIsAnErrorThatNamesItWithoutAPath`, `ProjectInspectionServiceStatusInventoryTest#aRegistryThatCannotBeListedFailsTheStatusInventory` |
+| surfaces-publiques › La liste des projets du MCP est bornée | À la borne ; Juste au-delà de la borne | D4 | 2.3 | `MinosMcpProjectsTest#aThousandProjectsAreAllListed`, `#theProjectBeyondAThousandIsCountedAndTheFirstIdentifiersAreKept` |
+| idem | Argument refusé | D4 | 2.3 | `MinosMcpProjectsTest#anArgumentIsRefused` |
+| surfaces-publiques › Une référence de projet inconnue, ambiguë ou invalide reçoit une erreur actionnable sans fuite | Le MCP nomme son outil de liste ; Nom inconnu non sensible conservé | D3, cas d'utilisation | 3.1, 3.2 | `MinosMcpProjectReferenceErrorTest#everyUnresolvedReferenceNamesTheListingToolAndNeverTheCliCommand`, `#aPlainUnknownNameIsEchoedAndTheListingToolIsNamed`, `ProjectReferenceErrorTest` (CLI), `ProjectReferenceErrorApiTest` (API Java), golden `mcp.golden` |
 
 ## Questions ouvertes
 
