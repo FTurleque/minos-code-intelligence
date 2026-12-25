@@ -14,6 +14,8 @@ Constat AUD-QUA-33 de l'audit `docs/project/audits/2026-11-15/`. Motivation : vo
 |---|---|
 | La garde ne reconnaît que `=` ou `:` suivi de `1` | `docker/scripts/mcp-lifecycle.ps1:448` |
 | Le stockage est lu par une expression de même forme | `docker/scripts/mcp-lifecycle.ps1:280` |
+| L'installeur a sa propre garde, avec les deux mêmes expressions ; il réécrit ensuite le stockage en `local`, donc une forme qu'elle manque n'est plus refusée par la suite | `docker/scripts/configure-docker-mcp.ps1:175-192` |
+| Java compare la clé en tenant compte de la casse, retient la dernière définition, puis applique `trim` ; le stockage ignore la casse, le format passe par `Integer.parseInt` | `ProjectPathMappingStore#formatVersion`, `StorageBackendConfiguration#requireBackend`, `java.util.Properties` |
 | Une sauvegarde du runtime n'existe que si `installation.json` existait | `docker/scripts/mcp-lifecycle.ps1:1276` |
 | Un test fige le refus tardif | `scripts/install/test_mcp_lifecycle_query_image.py` |
 
@@ -33,7 +35,8 @@ Objectif : l'opérateur sait ce qui a changé. Non-objectif : supprimer le refus
 
 ## Responsabilités et frontières des composants
 
-`mcp-lifecycle.ps1` seul. Le bootstrap Java refuse déjà la migration de son côté.
+`mcp-lifecycle.ps1` et `configure-docker-mcp.ps1` : la fonction `Get-PropertiesLineValue` y est copiée, et la copie est déclarée dans
+`scripts/quality/check-twin-script-functions.py`. Le bootstrap Java refuse déjà la migration quand la configuration dit PostgreSQL.
 
 ## Contrats d'interface
 
@@ -77,7 +80,7 @@ flowchart TD
 
 ## Décisions
 
-- **D1.** [Décision] La garde reconnaît le séparateur `=`, `:` ou un blanc, et un entier que Java lit comme 1 (`1`, `01`, `+1`). Une valeur continuée sur la ligne suivante ou échappée n'est pas lue : le refus tardif la couvre, et la spec le dit.
+- **D1.** [Décision] La garde reconnaît le séparateur `=`, `:` ou un blanc, et un entier que Java lit comme 1 (`1`, `01`, `+1`). Comme Java, elle retient la dernière définition, distingue la casse de la clé et ignore celle du stockage : `formatVersion=2`, `10` et `11` ne la déclenchent pas. Une clé ou une valeur échappée, ou continuée sur la ligne suivante, n'est pas décodée, et la spec le dit. Par `-Action Install`, le refus vient alors plus tard : de `Invoke-ProjectMountMigration` pour le format, du bootstrap Java pour le stockage. Par l'installeur, qui a déjà réécrit le stockage, il ne vient pas.
 - **D2.** [Décision] Le cas de l'hôte qui ne lit pas la racine est écrit dans la spec et les pages. Écarté : demander au conteneur avant toute écriture, qui lancerait une image non vérifiée.
 
 ## Qualification des capacités
@@ -86,11 +89,15 @@ Qualifié pour les formes testées, sous Windows PowerShell 5.1 et PowerShell 7.
 
 ## Risques et compromis
 
+Par l'installeur, une valeur échappée ou continuée échappe aux deux refus. Aucun outil de MINOS n'écrit ces formes ; seule une édition à la
+main les produit.
+
 Un Install direct refusé tard laisse les fichiers de la nouvelle version : la page donne la restauration depuis `backups`.
 
 ## Vérification
 
-`python scripts/install/test_mcp_lifecycle_query_image.py`, `python scripts/docs/check-current-docs.py`, puis `run_gates.py`.
+`python scripts/install/test_mcp_lifecycle_query_image.py`, `python scripts/install/test_docker_script_contexts.py`,
+`python scripts/docs/check-current-docs.py`, puis `run_gates.py`.
 
 ## Documentation durable à mettre à jour
 
@@ -100,7 +107,9 @@ Un Install direct refusé tard laisse les fichiers de la nouvelle version : la p
 
 | Exigence (capacité › titre) | Scénario | Conception ou diagramme | Tâche | Test ou preuve |
 |---|---|---|---|---|
-| `distribution-docker` › La migration d'une racine unique stockée dans PostgreSQL est refusée | les trois scénarios | D1, D2 | 1.1 à 2.2 | à écrire ; le refus tardif a déjà un test |
+| `distribution-docker` › La migration d'une racine unique stockée dans PostgreSQL est refusée | Runtime PostgreSQL à racine unique | D1 | 1.2 | `test_mcp_lifecycle_query_image.py#test_the_refusal_comes_before_any_modification`, `test_docker_script_contexts.py#test_the_migration_is_refused_before_any_change_with_the_remedy` |
+| idem | Autre forme de la syntaxe Properties | D1 | 1.1, 1.2 | `test_mcp_lifecycle_query_image.py#test_the_format_is_read_as_the_java_store_reads_it`, `#test_the_storage_is_read_as_the_java_settings_read_it`, `test_docker_script_contexts.py#test_another_form_of_the_properties_syntax_is_refused_before_the_settings_are_rewritten` |
+| idem | Racine de données illisible par l'hôte | D2, vue d'activité | 1.3, 2.1, 2.2 | `test_mcp_lifecycle_query_image.py#test_a_data_root_the_host_may_not_read_is_refused_by_the_migration_itself` |
 
 ## Questions ouvertes
 

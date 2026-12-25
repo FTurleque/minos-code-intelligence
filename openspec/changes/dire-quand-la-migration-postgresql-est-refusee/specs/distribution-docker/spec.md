@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: La migration d'une racine unique stockée dans PostgreSQL est refusée
-Une installation Docker à racine unique stockée dans PostgreSQL SHALL NOT être migrée : l'installation SHALL échouer par un message sans chemin qui donne le remède. Quand l'hôte lit le format et le stockage dans la racine de données, elle SHALL échouer avant toute modification. Sinon, elle SHALL échouer sans changer la correspondance, et le message SHALL dire que les fichiers du runtime ont été remplacés et où est leur sauvegarde.
+Une installation Docker à racine unique stockée dans PostgreSQL SHALL NOT être migrée : elle SHALL échouer par un message sans chemin qui donne le remède. Quand l'hôte lit le format et le stockage, chacun sur une seule ligne sans échappement, l'échec SHALL précéder toute modification. Quand seul le conteneur lit la racine de données, la correspondance SHALL rester inchangée et le message SHALL dire que les fichiers du runtime ont été remplacés et où est leur sauvegarde.
 
 #### Scenario: Runtime PostgreSQL à racine unique
 - **GIVEN** des données Docker lisibles par l'hôte, au format 1, dont `minos.storage.backend` vaut `postgresql`
