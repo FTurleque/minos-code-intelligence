@@ -129,7 +129,7 @@ Retirer la couche consiste à supprimer les index vectoriels et la configuration
 
 ### Automated Enforcement
 
-- `scripts/quality/check-semantic-retrieval-consistency.py` : contrat sémantique, guide et textes exigés de cet ADR. Il est lancé seulement par `scripts/m23/run-final.ps1` et `scripts/m24/run-final.ps1` ; aucun workflow ne l'exécute.
+- `scripts/quality/check-semantic-retrieval-consistency.py` : contrat sémantique, guide et textes exigés de cet ADR. Le job `invariants` de `.github/workflows/pr-ci.yml` le lance par son auto-test, qui l'évalue d'abord sur le dépôt ; les scripts `run-final` des jalons M23 à M26 l'appellent aussi.
 - Tests lancés par `./mvnw verify` :
   - `OllamaEmbeddingProviderTest` et `OllamaEmbeddingProviderRuntimeLocationTest` (`minos-application`) : bouclage et `minos-ollama` acceptés, hôtes distants refusés, `minos-ollama` hors de Docker refusé à l'usage avant toute résolution de nom ;
   - `FileSemanticVectorStoreTest` (`minos-storage`) : écriture v3 en float32 avec la version des documents, lecture v1 et v2, migration au remplacement suivant ;
