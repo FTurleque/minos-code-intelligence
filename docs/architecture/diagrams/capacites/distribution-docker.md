@@ -23,7 +23,7 @@ PostgreSQL géré, où la migration est refusée.
 |---|---|
 | Composants | V2 (images par service), V7 (parties de l'application) |
 | Séquence nominale et refus | V1 (`Start`) |
-| Activité ou décision | V5 (journaux), V6 (zone de travail), V9 (`AddProject`), V11 (versions PostgreSQL) |
+| Activité ou décision | V5 (journaux), V6 (zone de travail), V9 (`AddProject`), V11 (versions PostgreSQL), V13 (moment du refus d'une racine unique PostgreSQL) |
 | Domaine | V12 (table des montages) |
 | États | V10 (correspondance des chemins enregistrée) |
 | Persistance | Non applicable : la capacité n'ajoute aucune table ; la correspondance est un fichier unique `project-paths.properties` (V10) et les volumes sont dans V8 |
@@ -338,8 +338,8 @@ stateDiagram-v2
 ```
 
 Les numéros sont ceux que rend `list-project-mounts` ; l'état est enregistré dans `project-paths.properties`. Aucune
-transition ne ramène une table à une racine unique. Avant la première écriture d'`Install`,
-`Assert-ProjectMountMigrationSupported` refuse une racine unique stockée dans PostgreSQL. `Invoke-ProjectMountMigration` calcule d'abord un plan
+transition ne ramène une table à une racine unique. Le moment du refus d'une racine unique stockée dans PostgreSQL est
+dans la vue V13. `Invoke-ProjectMountMigration` calcule d'abord un plan
 (`--dry-run`), contrôle chaque dossier sur l'hôte, puis migre avec un `--skip` par dossier refusé. Un projet inscrit à la
 racine (`ROOT`), détaché (`DETACHED`) ou refusé (`REFUSED`) n'est pas monté et un avertissement le nomme
 (`minos-application/src/main/java/com/minos/application/ProjectPathMappingService.java#migrate`).
@@ -424,6 +424,29 @@ dossiers de l'hôte égaux ou imbriqués
 (`minos-domain/src/main/java/com/minos/domain/registry/ProjectPathMapping.java#validateTable`). `Removal.projects` est
 vide quand les projets encore inscrits n'ont pas pu être listés : le retrait, déjà enregistré, reste acquis.
 
+### À quel moment l'installation d'une racine unique PostgreSQL est-elle refusée ?
+
+Type : flowchart (diagramme d'activité, adaptation UML) · Portée : existant vérifié · Exigences : « La migration d'une
+racine unique stockée dans PostgreSQL est refusée »
+
+```mermaid
+flowchart TD
+  I(["Install"]) --> H{"L'hôte lit la racine de données ?"}
+  H -->|"oui"| P{"Format 1 et PostgreSQL ?"}
+  P -->|"oui"| R1(["Refus, rien n'a changé"])
+  P -->|"non"| W["Fichiers du runtime sauvegardés s'il était installé, puis remplacés"]
+  H -->|"non"| W
+  W --> C{"Le conteneur lit format 1 et PostgreSQL ?"}
+  C -->|"oui"| R2(["Refus, correspondance inchangée, sauvegarde nommée"])
+  C -->|"non"| OK(["Installation poursuivie"])
+```
+
+Le premier refus est celui de `Assert-ProjectMountMigrationSupported` (`docker/scripts/mcp-lifecycle.ps1`) et, par
+l'installeur, de `docker/scripts/configure-docker-mcp.ps1`, avant qu'il réécrive la configuration. Les deux lisent le format
+et le stockage par la même fonction `Get-PropertiesLineValue` : séparateur `=`, `:` ou blanc, dernière définition retenue,
+entier égal à 1 (`1`, `01`, `+1`). Une clé ou une valeur échappée, ou continuée sur la ligne suivante, n'est pas décodée.
+Le second refus est celui de `Invoke-ProjectMountMigration`.
+
 ## Traçabilité
 
 | Exigence | Scénarios couverts | Vue | Preuves | Statut |
@@ -437,7 +460,7 @@ vide quand les projets encore inscrits n'ont pas pu être listés : le retrait, 
 | L'override des montages est régénéré depuis la table | 3/3 | V3, V7, V9 | `scripts/install/test_mcp_lifecycle_query_image.py#test_an_override_edited_by_hand_is_rewritten`, `scripts/install/test_mcp_lifecycle_query_image.py#test_docker_compose_accepts_the_override_with_special_characters`, `scripts/install/test_mcp_lifecycle_query_image.py#test_a_missing_folder_is_omitted_with_a_warning_and_the_start_goes_on` | couverte |
 | Retirer un projet Docker retire son montage sans perdre son index | 2/2 (index existant non mesuré) | V3 | `scripts/install/test_mcp_lifecycle_query_image.py#test_remove_project_needs_a_name_and_recreates_the_query_plane`, `minos-domain/src/test/java/com/minos/domain/registry/ProjectPathMappingMountTableTest.java#withoutMountRemovesAKnownNameAndRefusesAnUnknownOne`, relevé Docker Desktop du 2026-11-05 (`RemoveProject` : projet inscrit, `rootAvailable: false`, projet jamais indexé) | partielle |
 | Une racine unique migre vers un montage par projet inscrit | 3/3 | V10 | `minos-application/src/test/java/com/minos/application/ProjectPathMappingServiceTest.java#migrationMountsEachProjectOnItsContainerPathAndSkipsTheRootAndDetachedOnes`, `minos-application/src/test/java/com/minos/application/ProjectPathMappingServiceTest.java#anUnreadableRegistryRefusesTheMigrationBeforeAnyWrite`, `minos-storage/src/test/java/com/minos/storage/local/registry/ProjectMountMigrationTest.java#theMigrationSavesTheSingleRootFileThenWritesTheTable`, `scripts/ci/qualify-docker-upgrade.ps1` (run 41541452830), relevé Docker Desktop du 2026-11-05 (v1.2.0 vers 1.3.0, deux montages, dossier voisin absent) | couverte |
-| La migration d'une racine unique stockée dans PostgreSQL est refusée | 1/1 (hôte qui lit la zone de données, voir E7) | V10 | `minos-application/src/test/java/com/minos/application/ProjectPathMappingServiceTest.java#aHomeWhoseProjectsAreInPostgresqlIsNotMigratedAndTheRefusalGivesTheRemedy`, `scripts/install/test_docker_script_contexts.py#test_the_migration_is_refused_before_any_change_with_the_remedy`, `scripts/install/test_mcp_lifecycle_query_image.py#PostgresqlMigrationRefusalTests.test_the_refusal_comes_before_any_modification` | couverte |
+| La migration d'une racine unique stockée dans PostgreSQL est refusée | tous, sans Docker réel ; une valeur échappée ou continuée n'est pas lue par la garde | V10, V13 | `minos-application/src/test/java/com/minos/application/ProjectPathMappingServiceTest.java#aHomeWhoseProjectsAreInPostgresqlIsNotMigratedAndTheRefusalGivesTheRemedy`, `scripts/install/test_docker_script_contexts.py#test_the_migration_is_refused_before_any_change_with_the_remedy`, `scripts/install/test_docker_script_contexts.py#test_another_form_of_the_properties_syntax_is_refused_before_the_settings_are_rewritten`, `scripts/install/test_mcp_lifecycle_query_image.py#PostgresqlMigrationRefusalTests.test_the_refusal_comes_before_any_modification`, `scripts/install/test_mcp_lifecycle_query_image.py#PostgresqlMigrationRefusalTests.test_the_format_is_read_as_the_java_store_reads_it`, `scripts/install/test_mcp_lifecycle_query_image.py#PostgresqlMigrationRefusalTests.test_the_storage_is_read_as_the_java_settings_read_it`, `scripts/install/test_mcp_lifecycle_query_image.py#PostgresqlMigrationRefusalTests.test_a_data_root_the_host_may_not_read_is_refused_by_the_migration_itself` | couverte |
 | L'installeur Windows ne demande aucune racine des projets Docker | 2/2 | V7 | `minos-app/src/test/java/com/minos/packaging/DockerProjectsRootIgnoredContractTest.java#installerAsksForNoRootAndNamesTheCommandThatExposesAProject`, `minos-app/src/test/java/com/minos/packaging/DockerProjectsRootIgnoredContractTest.java#scriptsAcceptLegacyParametersWithAWarningAndForwardNoRoot`, parcours de l'assistant du candidat 1.3.0 par le propriétaire le 2026-11-02 | couverte |
 | Un dossier de projet dangereux est refusé avant tout montage | 3/3 | V9 | `scripts/install/test_mcp_lifecycle_query_image.py#test_the_profile_is_refused_before_the_bootstrap`, `minos-application/src/test/java/com/minos/application/ProjectPathMappingServiceTest.java#aDryRunWritesNothingAndARefusedFolderIsNotMounted`, `scripts/install/test_mcp_lifecycle_query_image.py#test_a_dedicated_folder_is_mounted_then_registered` | couverte |
 | La qualification interroge le plan de requête sur des données en lecture seule | 2/3 (pas de cas fautif) | — | `scripts/ci/qualify-docker-release.sh#.write-probe` (montage `readonly`, écriture refusée), `minos-app/src/test/java/com/minos/packaging/M29DockerQueryImageContractTest.java#qualificationQueriesTheMcpServerWithTheDataRootMountedReadOnly` | partielle |
@@ -460,7 +483,6 @@ vide quand les projets encore inscrits n'ont pas pu être listés : le retrait, 
 |---|---|---|---|
 | E5 | La garde contrôle 10 commandes (`cc`, `rustc`, `npm` en plus des 7 de la spec) | `scripts/ci/qualify-docker-release.sh#ABSENT_FROM_QUERY_IMAGE` | Aucun : sur-ensemble conforme |
 | E6 | L'exigence dit « avant tout appel à Docker » ; le refus « image qui n'en est pas une » vient après `docker image inspect` (le scénario dit seulement « sans démarrer de conteneur ») | `docker/scripts/mcp-lifecycle.ps1#Assert-QueryImagePlane` | [Question] Énoncé de l'exigence plus strict que son scénario ; à préciser |
-| E7 | `Install` refuse la migration d'un runtime PostgreSQL à racine unique avant toute écriture, sauf quand l'hôte ne peut pas lire la zone de données (hôte Linux, dossier du compte du conteneur) : le refus vient alors après le remplacement du compose et du `.env`, alors que l'exigence demande un échec avant toute modification. Le message le dit et renvoie à la sauvegarde | `docker/scripts/mcp-lifecycle.ps1#Assert-ProjectMountMigrationSupported`, `docker/scripts/mcp-lifecycle.ps1#Invoke-ProjectMountMigration`, `scripts/install/test_mcp_lifecycle_query_image.py#PostgresqlMigrationRefusalTests.test_a_data_root_the_host_may_not_read_is_refused_by_the_migration_itself` | [Question] Lire la zone par le conteneur avant la première écriture, ou déclarer cette limite dans l'exigence ? |
 
 ## Questions ouvertes
 

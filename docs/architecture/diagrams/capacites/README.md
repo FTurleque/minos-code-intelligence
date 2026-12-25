@@ -22,7 +22,7 @@ Sous `## Vues`, chaque dossier s'ouvre par un tableau de couverture : les dix vu
 | [controle-tenant-heberge.md](controle-tenant-heberge.md) | `controle-tenant-heberge` | 6 | composants, séquence, activité, classes, persistance, cas d'utilisation |
 | [controles-de-fusion.md](controles-de-fusion.md) | `controles-de-fusion` | 10 | composants, activité, contexte |
 | [decouverte-et-negociation.md](decouverte-et-negociation.md) | `decouverte-et-negociation` | 6 | composants, séquence, activité, classes, états |
-| [distribution-docker.md](distribution-docker.md) | `distribution-docker` | 12 | composants, séquence, activité, classes, états, déploiement, contexte |
+| [distribution-docker.md](distribution-docker.md) | `distribution-docker` | 13 | composants, séquence, activité, classes, états, déploiement, contexte |
 | [exploration-semantique.md](exploration-semantique.md) | `exploration-semantique` | 10 | composants, séquence, activité, classes, états, persistance, déploiement |
 | [frontieres-de-modules.md](frontieres-de-modules.md) | `frontieres-de-modules` | 8 | composants, séquence, activité, packages |
 | [garde-fous-d-agent.md](garde-fous-d-agent.md) | `garde-fous-d-agent` | 4 | composants, activité, contexte |
