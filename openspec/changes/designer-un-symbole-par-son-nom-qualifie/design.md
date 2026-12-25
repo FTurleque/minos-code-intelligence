@@ -8,16 +8,17 @@ Motivation : `proposal.md` (Why). Partie touchée : « Surfaces et contrats » (
 
 ## État vérifié au HEAD
 
-[Existant vérifié] au commit `641f638a2` (`origin/main`). Lecture du code ; aucun build ni test lancé pour ce relevé.
+[Existant vérifié] au commit `561319bb9`, avant ce changement. Lecture du code.
 
 | Fait | Preuve |
 |---|---|
 | Trois schémas exigent `symbolId` | `minos-mcp/src/main/java/com/minos/mcp/McpToolSchemas.java:23-28`, `:60-66`, `:123-128` |
-| Le MCP lit `symbolId` par `requiredSymbolId` | `minos-mcp/src/main/java/com/minos/mcp/MinosMcpTools.java:319-322` |
-| `RelationRequest` et `ImpactRequest` portent un `symbolId` | `minos-mcp/src/main/java/com/minos/mcp/MinosMcpBackend.java:43`, `:63` |
+| Le MCP lit `symbolId` par `requiredSymbolId` | `minos-mcp/src/main/java/com/minos/mcp/MinosMcpTools.java:429-431` |
+| `RelationRequest` et `ImpactRequest` portent un `symbolId` | `minos-mcp/src/main/java/com/minos/mcp/MinosMcpBackend.java:44`, `:64` |
 | Le filtre de recherche compare le nom qualifié à l'égalité | `minos-engine/src/main/java/com/minos/store/InMemoryCodeKnowledgeStore.java:205-206` |
 | `Symbol` porte `qualifiedName` et `external` | `minos-domain/src/main/java/com/minos/domain/Symbol.java:21`, `:27` |
-| Le MCP classe en erreur d'argument la seule `UsageException` | `MinosMcpTools.java:212-215` |
+| Le MCP classe en erreur d'argument la seule `UsageException` | `MinosMcpTools.java:217-220` |
+| Un message d'erreur de l'application est commun à la CLI, à l'API et au MCP ; le MCP y remplace la commande de la CLI par le nom de son outil | `MinosMcpTools.java:262-268` |
 
 ## Écarts
 
@@ -35,9 +36,10 @@ Objectif : un appel au lieu de deux quand le nom est connu et sans ambiguïté. 
 ## Responsabilités et frontières des composants
 
 - `minos-mcp` : une seule fonction lit « exactement un de `symbolId`, `qualifiedName` » pour les dix outils et rend un
-  identifiant ; les requêtes du port (`RelationRequest`, `ImpactRequest`) ne changent pas.
-- `minos-application` : `ProjectQueryService` gagne la résolution d'un nom qualifié en un symbole unique non externe,
-  qui lève `UsageException` sinon.
+  identifiant ; les requêtes du backend (`RelationRequest`, `ImpactRequest`, `RuntimeSymbolRequest`) ne changent pas.
+  `MinosMcpBackend` gagne `symbolIdOf`, qui exige un candidat unique et lève `UsageException` sinon.
+- `minos-application` : `ProjectQueryService.localSymbolIds` rend les identifiants des symboles non externes qui portent
+  exactement le nom. Aucune lecture n'est ajoutée au port `CodeKnowledgeReader` (ARCH-0056).
 
 ## Modèle de domaine et invariants
 
@@ -144,27 +146,29 @@ flowchart TD
   n -->|"2 ou plus"| e3["Erreur : n symboles, voir minos_find_symbols"]
 ```
 
-Aucune branche d'erreur n'exécute l'opération.
+Aucune branche d'erreur n'exécute l'opération. Les autres arguments sont validés avant la recherche du nom.
 
 ## Décisions
 
 ### D1 — La résolution vit avant le port
 
-[Proposition] Les records du port gardent un `symbolId` : les dix opérations et leurs tests ne changent pas.
+[Décision] Les records du backend MCP gardent un `symbolId` : les dix opérations et leurs tests ne changent pas. Le refus
+de zéro ou plusieurs candidats vit dans `minos-mcp`, parce que son texte nomme un outil MCP ; écarté : le lever dans
+`minos-application`, dont les messages sont communs aux trois surfaces.
 
 ### D2 — « Exactement un », vérifié par le serveur
 
-[Proposition] Écarté : `oneOf` dans le schéma, que tous les clients ne rendent pas ; écarté : donner la priorité à l'un
-des deux, qui masquerait une erreur de l'appelant.
+[Décision] Écarté : `oneOf` dans le schéma, que tous les clients ne rendent pas ; écarté : donner la priorité à l'un
+des deux, qui masquerait une erreur de l'appelant. Une valeur JSON `null` vaut absence.
 
 ### D3 — Les symboles externes ne comptent pas
 
-[Proposition] Un nom de dépendance n'est pas une cible d'analyse du projet ; le scénario « Symbole local et symbole
+[Décision] Un nom de dépendance n'est pas une cible d'analyse du projet ; le scénario « Symbole local et symbole
 externe » prouve que le filtre garde le symbole local.
 
 ### D4 — L'erreur donne un nombre, pas une liste
 
-[Proposition] Lister des candidats dans un message d'erreur en ferait un second outil de recherche.
+[Décision] Lister des candidats dans un message d'erreur en ferait un second outil de recherche.
 
 ## Qualification des capacités
 
@@ -186,10 +190,10 @@ Qualifiée pour les langages dont le provider produit un nom qualifié. Partiell
 
 | Exigence (capacité › titre) | Scénario | Conception ou diagramme | Tâche | Test ou preuve |
 |---|---|---|---|---|
-| surfaces-publiques › Un outil MCP qui désigne un symbole accepte son nom qualifié | Nom qualifié unique ; Appel par identifiant inchangé | D1, composants | 1.1, 1.2 | à écrire ; goldens |
-| idem | Les dix outils ; Les deux arguments ; Aucun des deux | D2, activité | 1.1, 1.2 | à écrire |
-| surfaces-publiques › Un nom qualifié absent ou ambigu est refusé sans exécuter l'outil | Nom absent ; Surcharges | D4, activité | 1.1, 1.2 | à écrire |
-| idem | Symbole externe seul ; Symbole local et symbole externe | D3 | 1.1, 1.2 | à écrire |
+| surfaces-publiques › Un outil MCP qui désigne un symbole accepte son nom qualifié | Nom qualifié unique ; Appel par identifiant inchangé | D1, composants | 1.1, 1.2 | `minos-mcp/src/test/java/com/minos/mcp/MinosMcpQualifiedNameTest.java#aUniqueQualifiedNameGivesTheAnswerOfTheIdentifier`, `#everyToolThatPublishesASymbolIdAnswersTheSameByQualifiedName` ; STDIO réel : `minos-app/src/test/java/com/minos/app/mcp/MinosMcpServerIntegrationTest.java#standardStdioClientDiscoversAndCallsRealMinosTools` ; `mcp.golden` et `mcp-all-tools.golden` inchangés |
+| idem | Les dix outils ; Les deux arguments ; Aucun des deux | D2, activité | 1.1, 1.2, 1.3 | `minos-mcp/src/test/java/com/minos/mcp/MinosMcpQualifiedNameTest.java#everyToolThatPublishesASymbolIdPublishesTheQualifiedNameAndRequiresNeither`, `#bothArgumentsAreRefusedWithoutRunningTheTool`, `#noneOfTheTwoArgumentsIsRefusedWithoutRunningTheTool` |
+| surfaces-publiques › Un nom qualifié absent ou ambigu est refusé sans exécuter l'outil | Nom absent ; Surcharges | D4, activité | 1.1, 1.2 | `minos-mcp/src/test/java/com/minos/mcp/MinosMcpQualifiedNameTest.java#anUnknownNameIsRefusedWithoutItsValue`, `#anOverloadedNameIsRefusedWithTheNumberOfSymbols` |
+| idem | Symbole externe seul ; Symbole local et symbole externe | D3 | 1.1, 1.2 | `minos-mcp/src/test/java/com/minos/mcp/MinosMcpQualifiedNameTest.java#aNameCarriedByAnExternalSymbolOnlyIsRefusedAsUnknown`, `#aNameSharedWithAnExternalSymbolDesignatesTheLocalOne` ; `minos-application/src/test/java/com/minos/application/ProjectQueryServiceQualifiedNameTest.java#onlyTheSymbolsOfTheProjectThatCarryTheExactNameAreReturned` |
 
 ## Questions ouvertes
 
