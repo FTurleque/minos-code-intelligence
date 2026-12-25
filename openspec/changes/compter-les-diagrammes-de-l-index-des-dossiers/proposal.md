@@ -3,7 +3,8 @@
 ## Why
 
 L'index des dossiers de capacité annonce 10 diagrammes pour `controles-de-fusion` et 11 pour `persistance-snapshots`, qui
-en portent 15 et 12, et aucun gate ne lit cette colonne (**AUD-QUA-35**). BE-0089 dit qu'aucun workflow n'exécute son
+en portent 16 et 12, et aucun gate ne lit cette colonne (**AUD-QUA-35**). Au commit `fab1f6661`,
+BE-0089 dit qu'aucun workflow n'exécute son
 gate, alors que le job `invariants` le joue à chaque pull request (**AUD-QUA-34**).
 
 ## What Changes
