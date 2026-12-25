@@ -535,7 +535,7 @@ workflow ne référence que l'identifiant Docker Hub
 
 ```mermaid
 flowchart TD
-  L(["Ligne d'un env de job ou de workflow, lancé par pull_request"]) --> E{"Entrée lisible, clé et valeur sur la ligne ?"}
+  L(["Ligne d'un env de workflow, de job, de conteneur ou de service, lancé par pull_request"]) --> E{"Entrée lisible, clé et valeur sur la ligne ?"}
   E -->|"non"| KO(["Refusée, fichier et ligne"])
   E -->|"oui"| S{"Référence un secret ?"}
   S -->|"non"| OK(["Acceptée"])
@@ -545,7 +545,9 @@ flowchart TD
 ```
 
 La décision est celle de `scripts/quality/check-workflow-pins.py#_shared_env_violations`. La lecture d'un `env:` s'arrête
-à sa première ligne illisible : ce qui la suit n'est rattaché à aucune entrée. L'`env:` d'une étape n'est pas jugé ici.
+à sa première ligne illisible : ce qui la suit n'est rattaché à aucune entrée. L'`env:` d'une étape n'est pas jugé ici :
+`#_step_secrets` relève toute référence au contexte `secrets` dans l'étape, et V6 refuse un tel secret à côté de code du
+dépôt. `#_job_container_violations` lit `container:` et `services:`, dont elle admet les `credentials:`.
 Les formes lues et refusées sont décrites dans
 [la page supply-chain](../../../developer/supply-chain.md#jeton-sonarcloud-et-code-dune-pull-request-aud-dep-05).
 
