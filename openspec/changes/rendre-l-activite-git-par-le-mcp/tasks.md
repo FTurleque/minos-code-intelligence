@@ -8,12 +8,12 @@
 - [ ] 2.1 Rouge : tests de `minos-mcp` et de `minos-app` pour les scénarios des deux premières exigences, sur un dépôt Git de test créé comme dans `McpAuthorEmailGuardTest` ; vérifier qu'ils échouent parce que l'outil n'existe pas
 - [ ] 2.2 Correction selon D2 et D3 : `gitActivity` dans `MinosMcpBackend` et `MinosApplicationMcpBackend`, schéma dans `McpToolSchemas`, outil dans `MinosMcpTools` avec `TOOL_COUNT` incrémenté ; vérifier par `./mvnw -B -ntp -pl minos-mcp,minos-app -am test`
 - [ ] 2.3 Réécrire le commentaire de `McpAuthorEmailGuardTest` (le MCP a un outil Git, le garde tient son absence d'identité) et vérifier que le garde appelle bien le nouvel outil (nombre d'outils appelés égal à `TOOL_COUNT`)
-- [ ] 2.4 Passer `minos-security-checklist` (dépôts analysés, sorties) ; **(manuelle)** relever le résultat d'Archgate sur la règle e-mail de DATA-0019
+- [ ] 2.4 Passer `minos-security-checklist` (dépôts analysés, sorties) ; exécuter `archgate check` et consigner dans le design le résultat de la règle e-mail de DATA-0019
 
 ## 3. Documentation
 
 - [ ] 3.1 Mettre à jour `docs/user/mcp.md`, `docs/developer/public-surfaces.md`, `docs/developer/multi-repo-git.md` et les notes de version ; régénérer `product-facts.md` ; vérifier par `python scripts/docs/check-current-docs.py`
-- [ ] 3.2 **(manuelle)** Le propriétaire confirme D2 (aucun nom d'auteur par le MCP)
+- [ ] 3.2 Vérifier qu'aucun nom d'auteur ne sort par le MCP (D2, confirmé par le propriétaire dans `decisions` de la campagne)
 
 ## 4. Clôture
 

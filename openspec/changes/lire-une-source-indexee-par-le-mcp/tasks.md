@@ -8,7 +8,7 @@
 - [ ] 2.1 Rouge : tests des scénarios « Fichier présent mais non indexé » (avec un lecteur de sources qui compte ses ouvertures : zéro attendu), « Fichier absent » (égalité stricte des deux messages), « Chemin qui sort de la racine » et « Fichier indexé accepté » (assertion positive : le contrôle ne refuse pas tout) (surfaces-publiques › Le MCP ne lit que les fichiers connus du snapshot actif) ; vérifier que les trois refus échouent avant la correction
 - [ ] 2.2 Correction selon D2 et D4 : contrôle d'appartenance par `CodeKnowledgeReader.findFileSymbols` avant toute ouverture, refus par `UsageException` au texte fixe ; vérifier que les tests 2.1 passent et que le message ne contient jamais la valeur reçue
 - [ ] 2.3 Test du scénario « Lien symbolique à la place d'un fichier indexé », exécuté sous Linux et compté comme sauté ailleurs (pas de retour anticipé silencieux) ; vérifier par `./mvnw -B -ntp -pl minos-application -am test` sous Linux
-- [ ] 2.4 **(manuelle)** Rejouer 2.3 dans la CI Linux et relever le décompte des tests sautés sous Windows
+- [ ] 2.4 Exécuter le test de 2.3 sous Linux depuis le poste (WSL ou conteneur, copie de l'arbre) et consigner dans le design qu'il est passé sous Linux et sauté sous Windows
 
 ## 3. Goldens et documentation
 
@@ -22,7 +22,7 @@
 - [ ] 4.2 Passer `minos-security-checklist` sur le changement (sorties, E/S privées, dépôt hostile) et rejouer `python .claude/scripts/run_gates.py` ; vérifier qu'il passe
 - [ ] 4.3 Valider les spécifications ; vérifier par `openspec validate --all --strict`
 - [ ] 4.4 Lister les documents à mettre à jour avant archivage ; vérifier que chacun est fait ou nommé comme reste
-- [ ] 4.5 **(manuelle)** Le propriétaire confirme le nom de l'outil et le périmètre « fichier porteur d'un symbole » (D1, D2)
+- [ ] 4.5 Vérifier que le nom de l'outil et son périmètre livrés sont ceux de D1 et D2, confirmés par le propriétaire (`decisions` de la campagne)
 
 ## Workflow follow-up
 
