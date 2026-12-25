@@ -19,8 +19,8 @@ capacité qu'il protège.
 | Vue | Où, ou pourquoi non applicable |
 |---|---|
 | Composants | V2, V11, V14 |
-| Séquence nominale et refus | Non applicable : la capacité est faite de gates et de workflows ; l'activité de chaque famille (V3 à V10, V12, V13, V15, V16) remplace la séquence, refus compris |
-| Activité ou décision | V1, V3, V4, V5, V6, V7, V8, V9, V10, V12, V13, V15, V16 |
+| Séquence nominale et refus | Non applicable : la capacité est faite de gates et de workflows ; l'activité de chaque famille (V3 à V10, V12, V13, V15 à V17) remplace la séquence, refus compris |
+| Activité ou décision | V1, V3, V4, V5, V6, V7, V8, V9, V10, V12, V13, V15, V16, V17 |
 | Domaine | Non applicable : les gates échangent des listes de messages d'échec ; le seul type partagé, `Fact` de `scripts/quality/literal_gate.py`, est décrit sous V7 |
 | États | Non applicable : un gate rend un verdict en une exécution et ne garde aucun état d'une pull request à l'autre |
 | Persistance | Non applicable : aucun schéma ; les fichiers écrits (`jacoco-gate.json`, preuve de mise à niveau) sont des artefacts d'un run |
@@ -550,6 +550,31 @@ La décision est celle de `scripts/quality/check-workflow-pins.py#_shared_env_vi
 dépôt. `#_job_container_violations` lit `container:` et `services:`, dont elle admet les `credentials:`.
 Les formes lues et refusées sont décrites dans
 [la page supply-chain](../../../developer/supply-chain.md#jeton-sonarcloud-et-code-dune-pull-request-aud-dep-05).
+
+### Quand l'index des dossiers est-il refusé ?
+
+Type : flowchart (adaptation d'un diagramme d'activité UML) · Portée : existant vérifié · Règle : l'index des dossiers
+donne le nombre réel de diagrammes
+
+```mermaid
+flowchart TD
+  T(["Index des dossiers"]) --> U{"Un seul tableau à colonnes Dossier et Diagrammes ?"}
+  U -->|"non"| KO(["Refusé, cause et dossier nommés"])
+  U -->|"oui, chaque ligne"| F{"Lien lisible vers un dossier existant ?"}
+  U -->|"oui, chaque dossier"| L{"Une seule ligne dans l'index ?"}
+  F -->|"non"| KO
+  F -->|"oui"| L
+  L -->|"non"| KO
+  L -->|"oui"| E{"Nombre lisible ?"}
+  E -->|"non"| KO
+  E -->|"oui"| N{"Égal aux blocs Mermaid sous Vues ?"}
+  N -->|"non"| KO
+  N -->|"oui"| OK(["Accepté"])
+```
+
+La décision est celle de `scripts/docs/check-capability-dossiers.py#check_index`. Le décompte vient de `#mermaid_starts`,
+que la règle « un seul diagramme par vue » partage : un bloc Mermaid montré dans un autre bloc de code est un exemple et
+ne compte pas. La colonne « Vues dessinées » n'est pas lue.
 
 ## Traçabilité
 

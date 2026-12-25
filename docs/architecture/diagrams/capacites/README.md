@@ -10,7 +10,8 @@ Un dossier décrit la spec **de référence** en vigueur. Un changement OpenSpec
 dans le dossier, sans que ses exigences proposées y soient présentées comme livrées.
 
 Sous `## Vues`, chaque dossier s'ouvre par un tableau de couverture : les dix vues de la carte UML, chacune dessinée ou
-« Non applicable » avec sa raison. La colonne « Vues dessinées » reprend les premières.
+« Non applicable » avec sa raison. La colonne « Vues dessinées » reprend les premières. La colonne « Diagrammes » compte les
+blocs Mermaid de la section, et le même gate refuse un nombre différent.
 
 | Dossier | Capacité | Diagrammes | Vues dessinées |
 |---|---|---|---|
@@ -20,7 +21,7 @@ Sous `## Vues`, chaque dossier s'ouvre par un tableau de couverture : les dix vu
 | [client-intellij.md](client-intellij.md) | `client-intellij` | 5 | composants, séquence, activité, packages, cas d'utilisation, déploiement |
 | [confinement-code-non-fiable.md](confinement-code-non-fiable.md) | `confinement-code-non-fiable` | 8 | composants, séquence, activité, états, déploiement |
 | [controle-tenant-heberge.md](controle-tenant-heberge.md) | `controle-tenant-heberge` | 6 | composants, séquence, activité, classes, persistance, cas d'utilisation |
-| [controles-de-fusion.md](controles-de-fusion.md) | `controles-de-fusion` | 16 | composants, activité, contexte |
+| [controles-de-fusion.md](controles-de-fusion.md) | `controles-de-fusion` | 17 | composants, activité, contexte |
 | [decouverte-et-negociation.md](decouverte-et-negociation.md) | `decouverte-et-negociation` | 6 | composants, séquence, activité, classes, états |
 | [distribution-docker.md](distribution-docker.md) | `distribution-docker` | 13 | composants, séquence, activité, classes, états, déploiement, contexte |
 | [exploration-semantique.md](exploration-semantique.md) | `exploration-semantique` | 10 | composants, séquence, activité, classes, états, persistance, déploiement |

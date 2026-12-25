@@ -199,7 +199,8 @@ Les scripts livrés ne dot-sourcent aucune bibliothèque : la distribution Windo
 `python scripts/docs/check-capability-dossiers.py` (job `invariants`, auto-test `test_check_capability_dossiers.py` sur arbres temporaires, racine paramétrable par `--root`) garde les dossiers de `docs/architecture/diagrams/capacites/`. Leur structure et la forme des preuves sont décrites dans [le guide OpenSpec](openspec-detailed-uml.md#dossier-durable-dune-capacité).
 
 - **Citations** (AUD-QUA-32) : dans tout le dossier, hors blocs de code, une ligne de fichier entre accents graves (`x.py:12`, `x.py:12-14`) est refusée, et un membre `chemin#membre` désigne une définition unique d'un fichier existant. Le message nomme le dossier, la ligne du dossier et la citation.
-- **Corriger** : relire la phrase, puis citer le membre qui la prouve ; ne pas recopier le numéro sous une autre forme.
+- **Index** (AUD-QUA-35) : `README.md` a un seul tableau à colonnes « Dossier » et « Diagrammes », avec une ligne et une seule par dossier. Le nombre annoncé est celui des blocs Mermaid sous `## Vues`, sans les blocs montrés dans un exemple. Le message nomme le dossier, le nombre annoncé et le nombre compté ; une ligne absente, en double, sans dossier ou illisible est refusée.
+- **Corriger** : pour une citation, relire la phrase, puis citer le membre qui la prouve ; ne pas recopier le numéro sous une autre forme. Pour l'index, écrire le nombre compté et relire la colonne « Vues dessinées », que le gate ne lit pas.
 - **Ce qu'il ne prouve pas** : que le membre prouve la phrase, ni qu'un test cité s'exécute ; hors Java, Kotlin, Python et JavaScript, le membre est seulement cherché comme mot entier. Une ligne écrite sans accents graves, en toutes lettres ou sans son fichier (`:12`) et un membre écrit sans son chemin ne sont pas lus.
 
 ## Fins de ligne des scripts POSIX (`check-posix-script-eol.py`)
