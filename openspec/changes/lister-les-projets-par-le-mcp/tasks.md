@@ -26,7 +26,7 @@
 - [ ] 5.2 Rejouer `python .claude/scripts/run_gates.py`, dont `check-runtime-dynamic-consistency.py`, `check-hosted-control-plane-consistency.py` et `check-comment-language.py` ; vérifier qu'il passe
 - [ ] 5.3 Valider les spécifications ; vérifier par `openspec validate --all --strict`
 - [ ] 5.4 Lister les documents à mettre à jour avant archivage (STATUS, ROADMAP, notes de version) ; vérifier que chacun est fait ou nommé comme reste
-- [ ] 5.5 **(manuelle)** Le propriétaire confirme le nom `minos_projects` et la borne de 1000 (D1, D4) avant la fusion
+- [ ] 5.5 Vérifier que le nom et la borne livrés sont ceux de D1 et D4, confirmés par le propriétaire (`decisions` de la campagne)
 
 ## Workflow follow-up
 

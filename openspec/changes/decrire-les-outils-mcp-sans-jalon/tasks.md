@@ -2,7 +2,7 @@
 
 - [ ] 1.1 Rouge : ajouter à `MinosMcpToolsTest` le contrôle du motif de jalon sur chaque description, ses deux cas de contrôle (« Jalon réintroduit », « Mot qui n'est pas un jalon ») et le test qui dérive du schéma les outils publiant la propriété `symbolId` (surfaces-publiques › La description d'un outil MCP ne cite aucun jalon interne ; › Un outil MCP qui exige un identifiant de symbole dit d'où il vient) ; vérifier que le premier échoue sur six outils et le second sur dix, et que l'ensemble examiné n'est pas vide
 - [ ] 1.2 Correction selon D2 et D3 : réécrire les six descriptions et compléter les dix, en gardant mot pour mot les mises en garde existantes ; vérifier par `./mvnw -B -ntp -pl minos-mcp -am test`, `python scripts/quality/check-comment-language.py` et `python scripts/quality/check-milestone-identifiers.py`
-- [ ] 1.3 **(manuelle)** Le propriétaire relit le texte des 32 descriptions
+- [ ] 1.3 Relire les descriptions de tous les outils contre le comportement du code (une affirmation, une preuve `chemin#membre`) et consigner dans le design le tableau avant/après des descriptions changées
 
 ## 2. Instructions du serveur
 
