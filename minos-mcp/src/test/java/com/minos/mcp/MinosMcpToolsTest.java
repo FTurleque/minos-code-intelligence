@@ -9,6 +9,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -18,19 +20,23 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class MinosMcpToolsTest {
 
+    /** An internal milestone number: a capital M or S followed by digits, delimited like a word. */
+    private static final Pattern MILESTONE = Pattern.compile("\\b[MS][0-9]+\\b");
+
     @Test
     void exposesStableUniqueToolCatalogAndMapsAllToolsToTypedRequests() {
         RecordingBackend backend = new RecordingBackend();
         MinosMcpTools tools = new MinosMcpTools(backend);
 
         List<SyncToolSpecification> specs = tools.specifications();
-        assertEquals(31, MinosMcpTools.TOOL_COUNT);
+        assertEquals(32, MinosMcpTools.TOOL_COUNT);
         assertEquals(MinosMcpTools.TOOL_COUNT, specs.size());
         assertEquals(MinosMcpTools.TOOL_COUNT,
                 specs.stream().map(spec -> spec.tool().name()).distinct().count());
         assertTrue(specs.stream().allMatch(spec -> spec.tool().name().startsWith("minos_")));
         Set<String> names = specs.stream().map(spec -> spec.tool().name()).collect(Collectors.toSet());
         assertTrue(names.containsAll(Set.of(
+                "minos_projects",
                 "minos_architecture_graph",
                 "minos_program_graph",
                 "minos_impact_v2",
@@ -48,6 +54,7 @@ class MinosMcpToolsTest {
                 "minos_team_members",
                 "minos_team_audit")));
 
+        assertSuccess(call(specs, "minos_projects", Map.of()));
         assertSuccess(call(specs, "minos_project_structure", Map.of("project", "demo")));
         assertSuccess(call(specs, "minos_index_status", Map.of("project", "demo")));
 
@@ -264,6 +271,55 @@ class MinosMcpToolsTest {
         assertFalse(((TextContent) exceeded.content().getFirst()).text().contains("é"));
     }
 
+    @Test
+    void noToolDescriptionIsBlankOrCitesAnInternalMilestone() {
+        Map<String, String> descriptions = descriptions(new MinosMcpTools(new RecordingBackend()).specifications());
+
+        assertEquals(MinosMcpTools.TOOL_COUNT, descriptions.size());
+        assertEquals(List.of(), descriptions.entrySet().stream()
+                .filter(entry -> entry.getValue() == null || entry.getValue().isBlank()).map(Map.Entry::getKey).toList());
+        assertEquals(List.of(), toolsCitingAMilestone(descriptions));
+    }
+
+    @Test
+    void theMilestoneCheckNamesTheToolThatCitesOne() {
+        assertEquals(List.of("minos_program_graph"), toolsCitingAMilestone(Map.of(
+                "minos_program_graph", "Read the bounded M19 program graph.",
+                "minos_impact", "Estimate the potential impact of a symbol.")));
+    }
+
+    @Test
+    void theMilestoneCheckAcceptsWordsThatAreNotMilestones() {
+        assertEquals(List.of(), toolsCitingAMilestone(Map.of(
+                "minos_architecture_graph", "Render Mermaid over MCP, checked by SHA-256.")));
+    }
+
+    @Test
+    void everyToolThatPublishesASymbolIdNamesTheToolThatProvidesIt() {
+        List<SyncToolSpecification> specs = new MinosMcpTools(new RecordingBackend()).specifications();
+        Map<String, String> descriptions = descriptions(specs);
+        List<String> symbolTools = specs.stream()
+                .filter(spec -> ((Map<?, ?>) spec.tool().inputSchema().get("properties")).containsKey("symbolId"))
+                .map(spec -> spec.tool().name()).sorted().toList();
+
+        assertFalse(symbolTools.isEmpty());
+        assertFalse(symbolTools.contains("minos_hybrid_search"));
+        assertEquals(List.of(), symbolTools.stream()
+                .filter(name -> !descriptions.get(name).contains("minos_find_symbols")).toList());
+    }
+
+    private static Map<String, String> descriptions(List<SyncToolSpecification> specs) {
+        Map<String, String> descriptions = new TreeMap<>();
+        specs.forEach(spec -> descriptions.put(spec.tool().name(), spec.tool().description()));
+        return descriptions;
+    }
+
+    private static List<String> toolsCitingAMilestone(Map<String, String> descriptions) {
+        return descriptions.entrySet().stream()
+                .filter(entry -> MILESTONE.matcher(entry.getValue()).find())
+                .map(Map.Entry::getKey).sorted().toList();
+    }
+
     private static io.modelcontextprotocol.spec.McpSchema.CallToolResult call(
             List<SyncToolSpecification> specs, String name, Map<String, Object> arguments) {
         return spec(specs, name).callHandler().apply(null,
@@ -307,10 +363,12 @@ class MinosMcpToolsTest {
         private RuntimeException statusFailure;
         private String statusResult = "{}";
 
+        @Override public String projects() { return "{}"; }
         @Override public String projectStructure(String project) { return "{}"; }
         @Override public String indexStatus(String project) { if (statusFailure != null) throw statusFailure; return statusResult; }
         @Override public String searchCode(SearchRequest request) { searchRequest = request; return "{}"; }
         @Override public String findSymbols(SymbolSearchRequest request) { symbolSearchRequest = request; return "{\"count\":0,\"symbols\":[]}"; }
+        @Override public String symbolIdOf(String project, String qualifiedName) { return "symbol"; }
         @Override public String findUsages(RelationRequest request) { usageRequest = request; return "{}"; }
         @Override public String findRelationships(RelationshipOperation operation, RelationRequest request) { relationshipOperations.add(operation); return "{}"; }
         @Override public String symbolContext(SymbolContextRequest request) { symbolContextRequest = request; return "{}"; }

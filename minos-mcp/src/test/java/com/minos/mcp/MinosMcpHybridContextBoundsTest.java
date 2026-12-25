@@ -48,7 +48,8 @@ class MinosMcpHybridContextBoundsTest {
                         Map.of("project", "ghost", "query", "auth", "maxTokens", maxTokens));
 
                 String text = McpToolCalls.text(result);
-                assertEquals("error: unknown project: ghost", text, "maxTokens=" + maxTokens);
+                assertEquals("error: unknown project: ghost; call the minos_projects tool to list the registered projects",
+                        text, "maxTokens=" + maxTokens);
             }
         }
     }

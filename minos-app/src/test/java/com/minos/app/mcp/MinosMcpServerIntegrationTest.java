@@ -73,6 +73,12 @@ class MinosMcpServerIntegrationTest {
             assertTrue(impactJson.contains("\"impactCount\":2"), impactJson);
             assertTrue(impactJson.contains("\"testCount\":1"), impactJson);
 
+            var impactByName = client.callTool(CallToolRequest.builder("minos_impact")
+                    .arguments(Map.of("project", "m10-typescript", "qualifiedName", greetingPort.qualifiedName()))
+                    .build());
+            assertFalse(Boolean.TRUE.equals(impactByName.isError()));
+            assertEquals(impactJson, ((TextContent) impactByName.content().getFirst()).text());
+
             var invalidImpact = client.callTool(CallToolRequest.builder("minos_impact")
                     .arguments(Map.of(
                             "project", "m10-typescript",
@@ -85,6 +91,24 @@ class MinosMcpServerIntegrationTest {
             System.out.printf(
                     "M10 MCP stdio: tools=%d, architecture-modules=3, graph=mermaid, impact-root=GreetingPort%n",
                     listed.tools().size());
+        } finally {
+            client.closeGracefully();
+        }
+    }
+
+    @Test
+    void theServerInstructionsNameAListedEntryToolTheReadOnlyRuleAndTheLimitations(@TempDir Path home) {
+        McpSyncClient client = startClient(home, new CopyOnWriteArrayList<>());
+        try {
+            client.initialize();
+            String instructions = client.getServerInstructions();
+
+            assertTrue(instructions.contains("minos_projects"), instructions);
+            assertTrue(instructions.contains("read-only"), instructions);
+            assertTrue(instructions.contains("limitations"), instructions);
+            assertFalse(instructions.matches("(?s).*\\b[MS][0-9]+\\b.*"), instructions);
+            assertFalse(instructions.contains(home.toString()), instructions);
+            assertTrue(client.listTools().tools().stream().anyMatch(tool -> "minos_projects".equals(tool.name())));
         } finally {
             client.closeGracefully();
         }

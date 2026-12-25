@@ -36,7 +36,8 @@ Le système SHALL rapporter, sur la CLI, l'API Java et le MCP, une référence d
 
 #### Scenario: Nom inconnu non sensible conservé
 - **WHEN** la référence est un simple nom inconnu qui ne ressemble ni à un chemin ni à un secret
-- **THEN** le message reste identique à celui d'avant ce changement (« unknown project: » suivi du nom) sur les trois surfaces
+- **THEN** le message commence par « unknown project: » suivi du nom sur les trois surfaces
+- **AND** sur la CLI et l'API Java il s'arrête là, comme avant ce changement
 
 #### Scenario: Nom ambigu
 - **WHEN** la référence désigne plusieurs projets enregistrés de même nom
@@ -45,6 +46,12 @@ Le système SHALL rapporter, sur la CLI, l'API Java et le MCP, une référence d
 #### Scenario: Référence vide ou trop longue
 - **WHEN** la référence est vide ou dépasse la limite d'octets acceptée
 - **THEN** le message indique que l'identifiant est invalide, sans recopier la valeur
+
+#### Scenario: Le MCP nomme son outil de liste
+- **GIVEN** un registre qui contient le projet `demo`
+- **WHEN** un client appelle `minos_index_status` avec le nom inconnu `autre`, puis avec une référence de la forme d'un chemin
+- **THEN** chacune des deux erreurs d'outil nomme `minos_projects` comme moyen d'obtenir les noms enregistrés
+- **AND** aucune ne renvoie à la commande `minos project list`, qu'un client MCP ne peut pas lancer
 
 ### Requirement: Les échecs d'usage et de configuration connus du MCP sont diagnostiquables
 Le système SHALL rapporter sur le MCP, par un message fixe et sans donnée sensible, les échecs dont la cause est connue et sûre : registre dont des entrées sont illisibles, mode équipe désactivé, jeton d'équipe absent. Ces échecs MUST NOT être confondus avec l'erreur générique d'exécution d'outil.
@@ -651,6 +658,171 @@ Un avertissement écrit sur l'erreur standard qui cite un fichier ou un réperto
 - **WHEN** `UnreadableMarkerDiscoveryTest` et `ProviderWorkspaceFilesUnreadableDirectoryTest` relèvent l'avertissement de la découverte et celui de la copie de travail
 - **THEN** le caractère y est remplacé par `_`
 - **AND** le reste du chemin relatif est inchangé
+
+### Requirement: Le MCP liste les projets enregistrés sans chemin absolu
+L'outil `minos_projects` SHALL rendre, pour chaque projet du registre, les clés `id`, `name`, `rootPath`, `rootAvailable`, `indexState` et `activeSnapshotId`, triées par identifiant, avec leur nombre dans `count`. `rootPath` SHALL valoir le nom du répertoire racine, jamais un chemin absolu. L'appel SHALL NOT parcourir un dépôt ni écrire dans `MINOS_HOME`.
+
+#### Scenario: Deux projets enregistrés
+- **GIVEN** un registre qui contient `demo`, indexé, de racine `T/demo`, et `vide`, jamais indexé
+- **WHEN** `minos_projects` est appelé sans argument
+- **THEN** la réponse est un objet JSON où `count` vaut 2 et où chaque projet porte les six clés
+- **AND** `rootPath` de `demo` vaut `demo`, son `activeSnapshotId` est renseigné, et la réponse ne contient pas le chemin de `T`
+
+#### Scenario: Registre vide
+- **GIVEN** un `MINOS_HOME` sans projet enregistré
+- **WHEN** `minos_projects` est appelé
+- **THEN** la réponse est un résultat d'outil, pas une erreur, où `count` vaut 0 et `projects` est une liste vide
+
+#### Scenario: Racine disparue
+- **GIVEN** un projet enregistré dont la racine n'existe plus
+- **WHEN** `minos_projects` est appelé
+- **THEN** le projet est rendu avec `rootAvailable` à faux
+- **AND** la réponse ne contient aucun chemin absolu
+
+#### Scenario: Répertoire de données en lecture seule
+- **GIVEN** un `MINOS_HOME` peuplé que le processus ne peut pas écrire
+- **WHEN** `minos_projects` est appelé
+- **THEN** la liste est rendue et aucun fichier n'est créé ni modifié sous `MINOS_HOME`
+
+#### Scenario: Dépôt non parcouru
+- **GIVEN** un projet dont la racine contient un sous-répertoire illisible, qui fait échouer la découverte
+- **WHEN** `minos_projects` est appelé
+- **THEN** le projet est rendu avec son état d'index, comme par `minos_index_status`
+- **AND** la réponse ne porte ni langage, ni système de build, ni nombre de modules
+
+### Requirement: La liste des projets du MCP isole une entrée de registre illisible
+Quand une entrée du registre est illisible, `minos_projects` SHALL rendre les projets lisibles, une ligne à l'état `UNREADABLE` pour l'entrée abîmée, et les clés `degradedCount` et `degraded`. La réponse SHALL rester un résultat d'outil et SHALL NOT contenir de chemin absolu ni de cause interne. Sans entrée illisible, ces deux clés SHALL être absentes.
+
+#### Scenario: Une entrée abîmée parmi deux
+- **GIVEN** un registre de deux projets dont le fichier d'une entrée est tronqué
+- **WHEN** `minos_projects` est appelé
+- **THEN** `count` vaut 2, le projet sain est rendu en entier, l'autre a `indexState` à `UNREADABLE`, et `degradedCount` vaut 1
+- **AND** la réponse ne contient pas le chemin du fichier tronqué
+
+#### Scenario: Registre sain
+- **GIVEN** un registre dont toutes les entrées sont lisibles
+- **WHEN** `minos_projects` est appelé
+- **THEN** la réponse ne contient ni `degradedCount` ni `degraded`
+
+#### Scenario: Registre impossible à lister
+- **GIVEN** un registre dont le répertoire des projets est lui-même illisible
+- **WHEN** `minos_projects` est appelé
+- **THEN** la réponse est une erreur d'outil qui nomme le registre illisible, sans chemin
+
+### Requirement: La liste des projets du MCP est bornée
+`minos_projects` SHALL rendre au plus 1000 projets, les premiers dans l'ordre des identifiants. Au-delà, la réponse SHALL porter `truncated` à vrai et `total` égal au nombre d'entrées du registre ; sinon `truncated` SHALL valoir faux. L'outil SHALL NOT accepter d'argument.
+
+#### Scenario: À la borne
+- **GIVEN** un registre de 1000 projets
+- **WHEN** `minos_projects` est appelé
+- **THEN** `count` vaut 1000 et `truncated` vaut faux
+
+#### Scenario: Juste au-delà de la borne
+- **GIVEN** un registre de 1001 projets
+- **WHEN** `minos_projects` est appelé
+- **THEN** `count` vaut 1000, `truncated` vaut vrai et `total` vaut 1001
+
+#### Scenario: Argument refusé
+- **WHEN** `minos_projects` est appelé avec l'argument `limit`
+- **THEN** la réponse est l'erreur `error: unknown MCP argument: limit` et aucun projet n'est rendu
+
+### Requirement: La description d'un outil MCP ne cite aucun jalon interne
+Aucune description rendue par `tools/list` SHALL contenir un numéro de jalon, c'est-à-dire la lettre `M` ou `S` majuscule suivie de chiffres et délimitée comme un mot. Chaque outil SHALL avoir une description non vide. Les autres vocabulaires internes (noms de classes, identifiants d'audit) ne sont pas lus par cette règle.
+
+#### Scenario: Catalogue complet
+- **GIVEN** le catalogue MCP construit sur une application de test
+- **WHEN** `MinosMcpToolsTest` lit la description de chaque outil
+- **THEN** le nombre de descriptions lues vaut `MinosMcpTools.TOOL_COUNT` et aucune n'est vide
+- **AND** aucune ne correspond au motif de jalon
+
+#### Scenario: Jalon réintroduit
+- **GIVEN** une description de test qui contient `M19 program graph`
+- **WHEN** le même contrôle lui est appliqué
+- **THEN** il la refuse en nommant l'outil
+
+#### Scenario: Mot qui n'est pas un jalon
+- **GIVEN** une description de test qui contient `MCP`, `Mermaid` et `SHA-256`
+- **WHEN** le même contrôle lui est appliqué
+- **THEN** il l'accepte
+
+### Requirement: Un outil MCP qui exige un identifiant de symbole dit d'où il vient
+La description de tout outil MCP dont le schéma publié porte la propriété `symbolId` SHALL nommer `minos_find_symbols` comme source de cet identifiant.
+
+#### Scenario: Outils de relation, d'impact et d'observation
+- **GIVEN** le catalogue MCP
+- **WHEN** le test relève les outils dont le schéma publie la propriété `symbolId`
+- **THEN** l'ensemble relevé n'est pas vide
+- **AND** la description de chacun contient `minos_find_symbols`
+
+#### Scenario: Outil sans identifiant de symbole
+- **GIVEN** un outil dont le schéma ne publie pas `symbolId`, comme `minos_hybrid_search`
+- **WHEN** le même test l'examine
+- **THEN** aucune mention de `minos_find_symbols` n'est exigée de sa description
+
+### Requirement: Les instructions du serveur MCP nomment l'outil d'entrée
+Les instructions rendues par le serveur à l'initialisation SHALL nommer `minos_projects` comme premier appel, dire que tous les outils sont en lecture seule, et dire qu'une liste vide accompagnée de `limitations` n'est pas une preuve d'absence. Elles SHALL NOT contenir de chemin, de nom de projet ni de numéro de jalon.
+
+#### Scenario: Initialisation d'une session
+- **GIVEN** un serveur MCP lancé sur un `MINOS_HOME` de test
+- **WHEN** `MinosMcpServerIntegrationTest` initialise une session et lit les instructions du serveur
+- **THEN** elles contiennent `minos_projects`, `read-only` et `limitations`
+
+#### Scenario: Outil d'entrée présent au catalogue
+- **GIVEN** la même session
+- **WHEN** le test liste les outils
+- **THEN** l'outil nommé par les instructions figure dans `tools/list`
+
+### Requirement: Un outil MCP qui désigne un symbole accepte son nom qualifié
+Tout outil MCP dont le schéma publie `symbolId` SHALL publier aussi `qualifiedName` et exiger exactement un des deux. Avec un `qualifiedName` porté par un seul symbole non externe du snapshot actif, la réponse SHALL être identique à celle du même appel fait avec l'identifiant de ce symbole.
+
+#### Scenario: Nom qualifié unique
+- **GIVEN** un projet indexé où `com.example.GreetingService` désigne un seul symbole
+- **WHEN** `minos_find_usages` est appelé avec ce `qualifiedName`, puis avec le `symbolId` du même symbole
+- **THEN** les deux réponses sont identiques octet pour octet
+
+#### Scenario: Les dix outils
+- **GIVEN** le catalogue MCP
+- **WHEN** le test relève les outils dont le schéma publie `symbolId`
+- **THEN** l'ensemble n'est pas vide et chacun publie aussi `qualifiedName`
+- **AND** aucun ne liste `symbolId` ni `qualifiedName` dans `required`
+
+#### Scenario: Appel par identifiant inchangé
+- **GIVEN** un appel d'avant ce changement, avec `symbolId` seul
+- **WHEN** il est rejoué
+- **THEN** sa réponse est identique à celle d'avant
+
+#### Scenario: Les deux arguments
+- **WHEN** un outil est appelé avec `symbolId` et `qualifiedName`
+- **THEN** la réponse est une erreur d'argument qui demande exactement un des deux, et l'outil n'est pas exécuté
+
+#### Scenario: Aucun des deux
+- **WHEN** un outil est appelé sans `symbolId` ni `qualifiedName`
+- **THEN** la réponse est la même erreur d'argument
+
+### Requirement: Un nom qualifié absent ou ambigu est refusé sans exécuter l'outil
+Un `qualifiedName` qui ne désigne aucun symbole non externe du snapshot actif, ou qui en désigne plusieurs, SHALL produire une erreur d'argument qui donne le nombre de symboles trouvés et nomme `minos_find_symbols`. L'erreur SHALL NOT recopier la valeur reçue, et l'opération SHALL NOT être exécutée.
+
+#### Scenario: Nom absent
+- **GIVEN** un projet indexé
+- **WHEN** `minos_impact` est appelé avec un `qualifiedName` inconnu
+- **THEN** l'erreur dit qu'aucun symbole ne porte ce nom et nomme `minos_find_symbols`
+- **AND** elle ne contient pas la valeur reçue
+
+#### Scenario: Surcharges
+- **GIVEN** un projet où deux méthodes partagent le même nom qualifié
+- **WHEN** `minos_find_callers` est appelé avec ce `qualifiedName`
+- **THEN** l'erreur dit que 2 symboles portent ce nom et nomme `minos_find_symbols`
+- **AND** le backend de test n'a enregistré aucune requête de relation
+
+#### Scenario: Symbole externe seul
+- **GIVEN** un nom qualifié porté seulement par un symbole externe (une dépendance)
+- **WHEN** un outil est appelé avec ce `qualifiedName`
+- **THEN** la réponse est l'erreur « aucun symbole »
+
+#### Scenario: Symbole local et symbole externe
+- **GIVEN** un nom qualifié porté par un symbole du projet et par un symbole externe
+- **WHEN** un outil est appelé avec ce `qualifiedName`
+- **THEN** le symbole du projet est résolu, ce qui prouve que le filtre des externes ne refuse pas tout
 
 ## Documentation liée
 

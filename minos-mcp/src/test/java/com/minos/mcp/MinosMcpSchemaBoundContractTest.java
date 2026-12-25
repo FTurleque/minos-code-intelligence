@@ -196,10 +196,12 @@ class MinosMcpSchemaBoundContractTest {
 
     private static final class SchemaProbeBackend implements MinosMcpBackend {
 
+        @Override public String projects() { return "{}"; }
         @Override public String projectStructure(String project) { return "{}"; }
         @Override public String indexStatus(String project) { return "{}"; }
         @Override public String searchCode(SearchRequest request) { return "{}"; }
         @Override public String findSymbols(SymbolSearchRequest request) { return "{\"count\":0,\"symbols\":[]}"; }
+        @Override public String symbolIdOf(String project, String qualifiedName) { return "symbol"; }
         @Override public String findUsages(RelationRequest request) { return "{}"; }
         @Override public String findRelationships(RelationshipOperation operation, RelationRequest request) { return "{}"; }
         @Override public String symbolContext(SymbolContextRequest request) { return "{}"; }

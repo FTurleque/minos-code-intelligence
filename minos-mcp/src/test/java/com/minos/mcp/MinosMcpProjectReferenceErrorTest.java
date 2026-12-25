@@ -48,12 +48,52 @@ class MinosMcpProjectReferenceErrorTest {
     }
 
     @Test
-    void aPlainUnknownNameKeepsTheMessageItHadBeforeThisChange() throws Exception {
+    void aPlainUnknownNameIsEchoedAndTheListingToolIsNamed() throws Exception {
         try (MinosApplication application = MinosApplication.open(temp.resolve("home"))) {
             var result = McpToolCalls.call(new MinosMcpTools(new MinosApplicationMcpBackend(application)),
                     "minos_index_status", Map.of("project", "demo"));
 
-            assertEquals("error: unknown project: demo", McpToolCalls.text(result));
+            assertEquals("error: unknown project: demo; call the minos_projects tool to list the registered projects",
+                    McpToolCalls.text(result));
+        }
+    }
+
+    @Test
+    void everyUnresolvedReferenceNamesTheListingToolAndNeverTheCliCommand() throws Exception {
+        try (MinosApplication application = MinosApplication.open(temp.resolve("home"))) {
+            var registry = MinosApplicationTestAccess.projectRegistry(application);
+            registry.registerProject(Files.createDirectories(temp.resolve("demo")), "demo");
+            for (String root : new String[]{"first", "second"}) {
+                registry.registerProject(Files.createDirectories(temp.resolve(root)), "twin");
+                registry.registerProject(Files.createDirectories(temp.resolve("key-" + root)), "my-api-key-service");
+            }
+            MinosMcpTools tools = new MinosMcpTools(new MinosApplicationMcpBackend(application));
+
+            for (Map.Entry<String, String> expected : Map.of(
+                    "autre", "error: unknown project: autre",
+                    "twin", "error: ambiguous project name, use its UUID: twin",
+                    "my-api-key-service",
+                    "error: ambiguous project name (the name is not shown); pass the project UUID",
+                    "/home/x/proj",
+                    "error: unknown project (the reference is not shown); pass a registered project name or UUID"
+            ).entrySet()) {
+                var result = McpToolCalls.call(tools, "minos_index_status", Map.of("project", expected.getKey()));
+
+                assertTrue(McpToolCalls.isError(result), expected.getKey());
+                assertEquals(expected.getValue() + "; call the minos_projects tool to list the registered projects",
+                        McpToolCalls.text(result));
+            }
+        }
+    }
+
+    @Test
+    void anInvalidReferenceIsNotSentToTheListingTool() throws Exception {
+        try (MinosApplication application = MinosApplication.open(temp.resolve("home"))) {
+            var result = McpToolCalls.call(new MinosMcpTools(new MinosApplicationMcpBackend(application)),
+                    "minos_index_status", Map.of("project", " "));
+
+            assertTrue(McpToolCalls.isError(result));
+            assertFalse(McpToolCalls.text(result).contains("minos_projects"), McpToolCalls.text(result));
         }
     }
 

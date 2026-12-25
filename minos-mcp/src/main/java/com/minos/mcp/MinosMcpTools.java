@@ -50,13 +50,20 @@ import static com.minos.mcp.McpToolSchemas.teamWorkspaceSchema;
 /** MCP catalogue mapping protocol arguments directly to shared application services. */
 public final class MinosMcpTools implements AutoCloseable {
 
-    public static final int TOOL_COUNT = 31;
+    public static final int TOOL_COUNT = 32;
     public static final int MAX_RESULT_BYTES = 8 * 1024 * 1024;
     private static final Set<String> ARCHITECTURE_GRAPH_FORMATS = Set.of("json", "mermaid", "dot");
     private static final String GENERIC_TOOL_ERROR = "error: MINOS tool execution failed";
     private static final String FAILURE_LOG_SUBJECT = "MCP tool execution failed";
     private static final String RESULT_BUDGET_ERROR =
             "error: MCP_RESULT_BUDGET_EXCEEDED; reduce limits or paginate the request";
+    private static final String PROJECT_LISTING_HINT =
+            "; call the minos_projects tool to list the registered projects";
+    /** Ends the description of every tool whose schema publishes {@code symbolId}. */
+    private static final String SYMBOL_ID_SOURCE =
+            " Designate the symbol by symbolId, the id returned by minos_find_symbols, or by qualifiedName.";
+    private static final String ARG_SYMBOL_ID = "symbolId";
+    private static final String ARG_QUALIFIED_NAME = "qualifiedName";
     private static final String ARG_LIMIT = "limit";
     private static final String ARG_MODULE = "module";
     private static final int MAX_CLIENT_ERROR_CHARS = 240;
@@ -104,6 +111,8 @@ public final class MinosMcpTools implements AutoCloseable {
 
     public List<SyncToolSpecification> specifications() {
         return List.of(
+                tool("minos_projects", "List the registered MINOS projects, at most 1000, with their identifier, name, root directory name and index state. Every tool with a project argument takes a listed identifier, or a listed name when it is unique.", emptySchema(), args ->
+                        backend.projects()),
                 tool("minos_project_structure", "Inspect a registered MINOS project, its detected languages/builds and current index snapshot.", projectSchema(), args ->
                         backend.projectStructure(requiredProject(args))),
                 tool("minos_index_status", "Read the active index status and factual last-success metadata known by MINOS.", projectSchema(), args ->
@@ -112,50 +121,50 @@ public final class MinosMcpTools implements AutoCloseable {
                         backend.searchCode(searchRequest(args))),
                 tool("minos_find_symbols", "Find normalized symbols in the active project snapshot.", symbolSearchSchema(), args ->
                         backend.findSymbols(symbolSearchRequest(args))),
-                tool("minos_find_usages", "Find resolved usages of a normalized symbol.", relationSchema(), args ->
+                tool("minos_find_usages", "Find resolved usages of a normalized symbol." + SYMBOL_ID_SOURCE, relationSchema(), args ->
                         backend.findUsages(relationRequest(args))),
-                tool("minos_find_implementations", "Find implementations of a normalized symbol.", relationSchema(), args ->
+                tool("minos_find_implementations", "Find implementations of a normalized symbol." + SYMBOL_ID_SOURCE, relationSchema(), args ->
                         backend.findRelationships(MinosMcpBackend.RelationshipOperation.IMPLEMENTATIONS, relationRequest(args))),
-                tool("minos_find_callers", "Find incoming CALLS relations when the provider exposes them.", relationSchema(), args ->
+                tool("minos_find_callers", "Find incoming CALLS relations when the provider exposes them." + SYMBOL_ID_SOURCE, relationSchema(), args ->
                         backend.findRelationships(MinosMcpBackend.RelationshipOperation.CALLERS, relationRequest(args))),
-                tool("minos_find_callees", "Find outgoing CALLS relations when the provider exposes them.", relationSchema(), args ->
+                tool("minos_find_callees", "Find outgoing CALLS relations when the provider exposes them." + SYMBOL_ID_SOURCE, relationSchema(), args ->
                         backend.findRelationships(MinosMcpBackend.RelationshipOperation.CALLEES, relationRequest(args))),
-                tool("minos_dependencies", "Find outgoing derived DEPENDS_ON relations.", relationSchema(), args ->
+                tool("minos_dependencies", "Find outgoing derived DEPENDS_ON relations." + SYMBOL_ID_SOURCE, relationSchema(), args ->
                         backend.findRelationships(MinosMcpBackend.RelationshipOperation.DEPENDENCIES, relationRequest(args))),
-                tool("minos_dependents", "Find incoming derived DEPENDS_ON relations.", relationSchema(), args ->
+                tool("minos_dependents", "Find incoming derived DEPENDS_ON relations." + SYMBOL_ID_SOURCE, relationSchema(), args ->
                         backend.findRelationships(MinosMcpBackend.RelationshipOperation.DEPENDENTS, relationRequest(args))),
-                tool("minos_related_tests", "Find tests related to a production symbol with MINOS evidence and confidence.", relationSchema(), args ->
+                tool("minos_related_tests", "Find tests related to a production symbol with MINOS evidence and confidence." + SYMBOL_ID_SOURCE, relationSchema(), args ->
                         backend.findRelationships(MinosMcpBackend.RelationshipOperation.RELATED_TESTS, relationRequest(args))),
                 tool("minos_symbol_context", "Build one-root compact context for a symbol query, including bounded usages, relationships and relevant source.", symbolContextSchema(), args ->
                         backend.symbolContext(symbolContextRequest(args))),
-                tool("minos_module_context", "Read the compact M6 architecture context for one module.", moduleSchema(), args ->
+                tool("minos_module_context", "Read the compact architecture context of one module: its identity, languages, build systems and technologies, with counts and ranks of its incoming and outgoing dependencies. The dependency edges are in minos_architecture.", moduleSchema(), args ->
                         backend.moduleContext(requiredProject(args),
                                 required(args, ARG_MODULE, McpArgumentBounds.MODULE_NAME_MAX_UTF8_BYTES))),
-                tool("minos_architecture", "Read the composed M6 architecture intelligence view for a project, including explicit module dependency edges.", projectSchema(), args ->
+                tool("minos_architecture", "Read the composed architecture view of a project: modules, technologies, dependency counts, explicit module dependency edges and limitations.", projectSchema(), args ->
                         backend.architecture(requiredProject(args))),
-                tool("minos_architecture_graph", "Render the observed inter-module dependency graph as JSON, Mermaid or Graphviz DOT; optionally focus on one module and its direct neighbours.", architectureGraphSchema(), args ->
+                tool("minos_architecture_graph", "Render the observed inter-module dependency graph as JSON, Mermaid or Graphviz DOT. With a module, Mermaid and DOT keep that module and its direct neighbours, while JSON is the minos_module_context answer, without edges or limitations.", architectureGraphSchema(), args ->
                         backend.architectureGraph(architectureGraphRequest(args))),
-                tool("minos_impact", "Estimate direct and indirect potential impact with deterministic explanatory paths and explicit limitations.", impactSchema(), args ->
+                tool("minos_impact", "Estimate direct and indirect potential impact with deterministic explanatory paths and explicit limitations." + SYMBOL_ID_SOURCE, impactSchema(), args ->
                         backend.impact(impactRequest(args))),
-                tool("minos_program_graph", "Read the bounded M19 program graph with explicit capabilities, nature, provenance and limitations.", programGraphSchema(), args ->
+                tool("minos_program_graph", "Read the bounded program graph (call, control-flow and data-flow edges, where a provider supplies them) with explicit capabilities, nature, provenance and limitations.", programGraphSchema(), args ->
                         backend.programGraph(programGraphRequest(args))),
-                tool("minos_impact_v2", "Enrich M8 impact with bounded call/data-flow paths while reporting baseline and advanced additions separately.", impactSchema(), args ->
+                tool("minos_impact_v2", "Enrich minos_impact with bounded call/data-flow paths while reporting baseline and advanced additions separately: the baseline as counts, the additions as a list. The baseline items and their limitations are in minos_impact." + SYMBOL_ID_SOURCE, impactSchema(), args ->
                         backend.impactV2(impactRequest(args))),
                 tool("minos_security_paths", "Find bounded observed source-to-sink paths and sanitizers; never claims exhaustive vulnerability presence or absence.", securitySchema(), args ->
                         backend.securityPaths(securityRequest(args))),
-                tool("minos_semantic_index_status", "Read optional M20 semantic index state, active snapshot alignment, model identity, size and limitations.", projectSchema(), args ->
+                tool("minos_semantic_index_status", "Read optional semantic index state, active snapshot alignment, model identity, size and limitations.", projectSchema(), args ->
                         backend.semanticIndexStatus(requiredProject(args))),
                 tool("minos_semantic_search", "Search the ready semantic index by intent. Vector scores are heuristic ranking signals, never structural code facts.", semanticSearchSchema(), args ->
                         backend.semanticSearch(semanticSearchRequest(args))),
                 tool("minos_hybrid_search", "Fuse structured lexical/graph signals with optional semantic ranking while exposing every signal and its nature.", hybridSearchSchema(), args ->
                         backend.hybridSearch(hybridSearchRequest(args))),
-                tool("minos_hybrid_context", "Build bounded M20 hybrid context under explicit document and token budgets.", hybridContextSchema(), args ->
+                tool("minos_hybrid_context", "Build bounded context from the documents ranked by hybrid search, under explicit document and token budgets.", hybridContextSchema(), args ->
                         backend.hybridContext(hybridContextRequest(args))),
                 tool("minos_runtime_sessions", "List immutable partial runtime observation sessions and their active-snapshot alignment.", runtimeSessionsSchema(), args ->
                         backend.runtimeSessions(runtimeSessionsRequest(args))),
-                tool("minos_runtime_report", "Read observed runtime coverage ratios, hot paths and calls; absence never proves non-execution.", runtimeReportSchema(), args ->
+                tool("minos_runtime_report", "Read the observed symbol ratio, covered line count, hot paths and calls of the imported runtime sessions; absence never proves non-execution.", runtimeReportSchema(), args ->
                         backend.runtimeReport(runtimeReportRequest(args))),
-                tool("minos_runtime_symbol", "Read partial runtime observations for one static symbol without claiming exhaustive execution.", runtimeSymbolSchema(), args ->
+                tool("minos_runtime_symbol", "Read partial runtime observations for one static symbol without claiming exhaustive execution." + SYMBOL_ID_SOURCE, runtimeSymbolSchema(), args ->
                         backend.runtimeSymbol(runtimeSymbolRequest(args))),
                 tool("minos_team_tenant", "Read the authenticated tenant summary. Authentication comes only from MINOS_TEAM_TOKEN.", emptySchema(), args ->
                         backend.teamTenant()),
@@ -203,9 +212,7 @@ public final class MinosMcpTools implements AutoCloseable {
         } catch (DeterministicJson.OutputBudgetExceededException exception) {
             return toolError(RESULT_BUDGET_ERROR);
         } catch (ProjectResolver.ResolutionException exception) {
-            // An unknown, ambiguous or invalid project reference: the one public message shared with the CLI and
-            // the Java API (it does not echo a path or a secret).
-            return toolError("error: " + exception.publicMessage());
+            return toolError("error: " + projectReferenceError(exception));
         } catch (UnreadableRegistryException exception) {
             // Its message only counts the unreadable entries and names the consequence: no path, no file content.
             return toolError("error: " + PublicErrorMessages.sanitize(exception.getMessage(), "registry entries are unreadable"));
@@ -213,6 +220,10 @@ public final class MinosMcpTools implements AutoCloseable {
             // Only an error that the caller can correct, raised on purpose, is reported as an argument error: any
             // other IllegalArgumentException is a defect inside a service and takes the internal route below.
             return toolError(clientError(toolName, exception));
+        } catch (McpClientFailure.RegistryUnreadable exception) {
+            // The client learns which store is at fault, the operator finds the cause under the same reference.
+            return toolError("error: " + exception.clientMessage()
+                    + traceReference(toolName, exception.failure()));
         } catch (Exception exception) {
             if (exception instanceof McpClientFailure failure) {
                 return toolError("error: " + failure.clientMessage());
@@ -246,6 +257,18 @@ public final class MinosMcpTools implements AutoCloseable {
         return false;
     }
 
+    /**
+     * The public message shared with the CLI and the Java API (it does not echo a path or a secret), completed for a
+     * reference that resolves to no single project by the tool that lists them: an MCP client cannot run the CLI.
+     */
+    private static String projectReferenceError(ProjectResolver.ResolutionException exception) {
+        String message = exception.publicMessage();
+        if (exception.code() == ProjectResolver.ErrorCode.INVALID_PROJECT_REFERENCE) return message;
+        String withoutCommand = message.endsWith(ProjectResolver.LISTING_COMMAND_MENTION)
+                ? message.substring(0, message.length() - ProjectResolver.LISTING_COMMAND_MENTION.length()) : message;
+        return withoutCommand + PROJECT_LISTING_HINT;
+    }
+
     private static CallToolResult toolError(String message) {
         return CallToolResult.builder()
                 .content(List.of(TextContent.builder(message).build()))
@@ -270,9 +293,13 @@ public final class MinosMcpTools implements AutoCloseable {
      * it to the stderr line and, when the private journal is on, to its entry. Never the message nor an argument.
      */
     private String internalFailure(String toolName, Exception exception) {
+        return GENERIC_TOOL_ERROR + traceReference(toolName, exception);
+    }
+
+    private String traceReference(String toolName, Exception exception) {
         InternalFailureTrace trace = failureReporter.report(toolName, exception);
         LOGGER.log(System.Logger.Level.WARNING, trace.line(FAILURE_LOG_SUBJECT, "tool", toolName));
-        return GENERIC_TOOL_ERROR + " (ref " + trace.reference() + ")";
+        return " (ref " + trace.reference() + ")";
     }
 
     /**
@@ -316,9 +343,11 @@ public final class MinosMcpTools implements AutoCloseable {
                 optionalKind(args), optionalModule(args), optionalInteger(args, ARG_LIMIT, 1, 1000));
     }
 
-    private static MinosMcpBackend.RelationRequest relationRequest(Map<String, Object> args) {
-        return MinosApplicationMcpBackend.relationDefaults(
-                requiredProject(args), requiredSymbolId(args), optionalInteger(args, ARG_LIMIT, 1, 1000));
+    private MinosMcpBackend.RelationRequest relationRequest(Map<String, Object> args) throws Exception {
+        String project = requiredProject(args);
+        SymbolDesignation symbol = symbolDesignation(args);
+        Integer limit = optionalInteger(args, ARG_LIMIT, 1, 1000);
+        return MinosApplicationMcpBackend.relationDefaults(project, symbolId(project, symbol), limit);
     }
 
     private static MinosMcpBackend.SymbolContextRequest symbolContextRequest(Map<String, Object> args) {
@@ -338,10 +367,12 @@ public final class MinosMcpTools implements AutoCloseable {
         return new MinosMcpBackend.ArchitectureGraphRequest(requiredProject(args), optionalModule(args), format);
     }
 
-    private static MinosMcpBackend.ImpactRequest impactRequest(Map<String, Object> args) {
-        return MinosApplicationMcpBackend.impactDefaults(
-                requiredProject(args), requiredSymbolId(args),
-                optionalInteger(args, "depth", 1, 32), optionalInteger(args, ARG_LIMIT, 1, 10000));
+    private MinosMcpBackend.ImpactRequest impactRequest(Map<String, Object> args) throws Exception {
+        String project = requiredProject(args);
+        SymbolDesignation symbol = symbolDesignation(args);
+        Integer depth = optionalInteger(args, "depth", 1, 32);
+        Integer limit = optionalInteger(args, ARG_LIMIT, 1, 10000);
+        return MinosApplicationMcpBackend.impactDefaults(project, symbolId(project, symbol), depth, limit);
     }
 
     private static MinosMcpBackend.ProgramGraphRequest programGraphRequest(Map<String, Object> args) {
@@ -386,11 +417,12 @@ public final class MinosMcpTools implements AutoCloseable {
                 optionalInteger(args, ARG_LIMIT, 1, 1000));
     }
 
-    private static MinosMcpBackend.RuntimeSymbolRequest runtimeSymbolRequest(Map<String, Object> args) {
-        return MinosApplicationMcpBackend.runtimeSymbolDefaults(
-                requiredProject(args), requiredSymbolId(args),
-                optionalString(args, "sessionId", McpArgumentBounds.HANDLE_MAX_UTF8_BYTES),
-                optionalInteger(args, ARG_LIMIT, 1, 1000));
+    private MinosMcpBackend.RuntimeSymbolRequest runtimeSymbolRequest(Map<String, Object> args) throws Exception {
+        String project = requiredProject(args);
+        SymbolDesignation symbol = symbolDesignation(args);
+        String sessionId = optionalString(args, "sessionId", McpArgumentBounds.HANDLE_MAX_UTF8_BYTES);
+        Integer limit = optionalInteger(args, ARG_LIMIT, 1, 1000);
+        return MinosApplicationMcpBackend.runtimeSymbolDefaults(project, symbolId(project, symbol), sessionId, limit);
     }
 
     private static String requiredProject(Map<String, Object> args) {
@@ -401,12 +433,29 @@ public final class MinosMcpTools implements AutoCloseable {
         return required(args, "query", McpArgumentBounds.QUERY_MAX_UTF8_BYTES);
     }
 
-    private static String requiredSymbolId(Map<String, Object> args) {
-        return required(args, "symbolId", McpArgumentBounds.SCIP_SYMBOL_ID_MAX_UTF8_BYTES);
+    /** How a call designates its symbol: exactly one component is present. */
+    private record SymbolDesignation(String id, String qualifiedName) {
+    }
+
+    /** Reads exactly one of the two symbol arguments; a JSON {@code null} is an absent argument. */
+    private static SymbolDesignation symbolDesignation(Map<String, Object> args) {
+        boolean byId = args.get(ARG_SYMBOL_ID) != null;
+        if (byId == (args.get(ARG_QUALIFIED_NAME) != null)) {
+            throw new UsageException("pass exactly one of symbolId and qualifiedName");
+        }
+        return byId
+                ? new SymbolDesignation(
+                        required(args, ARG_SYMBOL_ID, McpArgumentBounds.SCIP_SYMBOL_ID_MAX_UTF8_BYTES), null)
+                : new SymbolDesignation(null, optionalQualifiedName(args));
+    }
+
+    /** The id to run the operation with; a name is looked up last, once every argument is known to be valid. */
+    private String symbolId(String project, SymbolDesignation symbol) throws Exception {
+        return symbol.id() != null ? symbol.id() : backend.symbolIdOf(project, symbol.qualifiedName());
     }
 
     private static String optionalQualifiedName(Map<String, Object> args) {
-        return optionalString(args, "qualifiedName", McpArgumentBounds.QUALIFIED_NAME_MAX_UTF8_BYTES);
+        return optionalString(args, ARG_QUALIFIED_NAME, McpArgumentBounds.QUALIFIED_NAME_MAX_UTF8_BYTES);
     }
 
     private static String optionalKind(Map<String, Object> args) {

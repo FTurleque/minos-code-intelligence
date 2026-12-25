@@ -33,6 +33,7 @@ import com.minos.output.json.DeterministicJson;
 import com.minos.program.analysis.SecurityAnalysisService;
 import com.minos.diagnostics.UsageException;
 
+import java.io.IOException;
 import java.time.Instant;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -66,6 +67,8 @@ final class MinosApplicationMcpBackend implements MinosMcpBackend {
     private static final int DEFAULT_HYBRID_CONTEXT_DOCUMENT_TOKENS = 800;
     private static final int DEFAULT_RUNTIME_LIMIT = 20;
 
+    /** Most projects one answer lists: the bound is fixed, the tool takes no argument. */
+    static final int MAX_LISTED_PROJECTS = 1_000;
     static final String FILESYSTEM_ROOT_NAME = "(filesystem root)";
 
     private final MinosApplication application;
@@ -84,6 +87,40 @@ final class MinosApplicationMcpBackend implements MinosMcpBackend {
         this.queries = application.projectQueryService();
         this.providerPlatform = ProviderPlatformService.defaults(application);
         this.hostedBearerToken = Objects.requireNonNull(hostedBearerToken, "hostedBearerToken");
+    }
+
+    /**
+     * The registered projects in identifier order, at most {@link #MAX_LISTED_PROJECTS}, from their index state only:
+     * no repository is walked. Unreadable entries are rows and are described in {@code degraded}, under the same bound;
+     * {@code degradedCount} and {@code total} count the whole registry.
+     */
+    @Override
+    public String projects() throws Exception {
+        ProjectInspectionService.Inventory inventory = statusInventory();
+        int total = inventory.projects().size();
+        List<Map<String, Object>> rows = inventory.projects().stream().limit(MAX_LISTED_PROJECTS)
+                .map(project -> ProjectJson.listed(project, rootDirectoryName(project.rootPath()))).toList();
+        Map<String, Object> root = DeterministicJson.object(
+                "count", rows.size(),
+                "projects", rows,
+                "truncated", total > rows.size());
+        if (total > rows.size()) root.put("total", total);
+        if (!inventory.degraded().isEmpty()) {
+            root.put("degradedCount", inventory.degraded().size());
+            root.put("degraded", ProjectJson.degraded(
+                    inventory.degraded().stream().limit(MAX_LISTED_PROJECTS).toList()));
+        }
+        return DeterministicJson.render(root);
+    }
+
+    private ProjectInspectionService.Inventory statusInventory() throws IOException {
+        try {
+            return projects.statusInventory();
+        } catch (IOException failure) {
+            // A damaged entry is a row of the inventory: what fails here is the listing of the registry itself.
+            if (Thread.currentThread().isInterrupted()) throw failure;
+            throw new McpClientFailure.RegistryUnreadable(failure);
+        }
     }
 
     @Override
@@ -140,6 +177,20 @@ final class MinosApplicationMcpBackend implements MinosMcpBackend {
                 queries.findSymbols(request.project(), symbolCriteria(
                         request.query(), request.qualifiedName(), request.kind(), request.module(), request.limit())),
                 SymbolOutputFormat.JSON);
+    }
+
+    @Override
+    public String symbolIdOf(String project, String qualifiedName) throws Exception {
+        List<String> candidates = queries.localSymbolIds(project, qualifiedName);
+        // Fixed messages: they count the candidates and never echo the name the client sent.
+        if (candidates.isEmpty()) {
+            throw new UsageException("no symbol has this qualified name; use minos_find_symbols");
+        }
+        if (candidates.size() > 1) {
+            throw new UsageException(candidates.size()
+                    + " symbols have this qualified name; use minos_find_symbols and pass a symbolId");
+        }
+        return candidates.getFirst();
     }
 
     @Override

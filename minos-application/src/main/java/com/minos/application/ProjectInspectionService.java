@@ -87,13 +87,25 @@ public final class ProjectInspectionService {
      * interruption is not a damaged entry: it is rethrown.
      */
     public Inventory inventory() throws IOException {
+        return inventory(this::view);
+    }
+
+    /**
+     * {@link #inventory()} without the structure of the repositories: each row is a {@link #statusView}, so no tree
+     * is walked and a discovery that would fail cannot degrade a project.
+     */
+    public Inventory statusInventory() throws IOException {
+        return inventory(this::statusView);
+    }
+
+    private Inventory inventory(ViewReader reader) throws IOException {
         ProjectRegistry.Inventory registered = registry.inventory();
         List<ProjectView> views = new ArrayList<>();
         List<DegradedEntry> degraded = new ArrayList<>(registered.unreadable());
         registered.unreadable().forEach(entry -> views.add(unreadableView(entry.entry(), PLACEHOLDER, PLACEHOLDER)));
         for (RegisteredProject project : registered.projects()) {
             try {
-                views.add(view(project));
+                views.add(reader.read(project));
             } catch (IOException | RuntimeException failure) {
                 if (Thread.currentThread().isInterrupted()) throw failure;
                 String id = project.id().toString();
@@ -104,6 +116,11 @@ public final class ProjectInspectionService {
         views.sort(Comparator.comparing(ProjectView::id));
         degraded.sort(Comparator.comparing(DegradedEntry::entry));
         return new Inventory(views, degraded);
+    }
+
+    @FunctionalInterface
+    private interface ViewReader {
+        ProjectView read(RegisteredProject project) throws IOException;
     }
 
     private static ProjectView unreadableView(String id, String name, String rootPath) {

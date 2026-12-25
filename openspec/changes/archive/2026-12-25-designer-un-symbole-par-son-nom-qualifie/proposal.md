@@ -3,7 +3,7 @@
 Dix outils MCP exigent `symbolId` (`minos-mcp/src/main/java/com/minos/mcp/McpToolSchemas.java:23-28`, `:60-66`,
 `:123-128`). Un agent qui connaît déjà le nom qualifié d'une classe ou d'une méthode doit donc appeler
 `minos_find_symbols`, lire un identifiant long, puis rappeler l'outil voulu : deux appels pour chaque question de
-relation, d'impact ou d'observation (`MinosMcpTools.java:319-322`).
+relation, d'impact ou d'observation (`MinosMcpTools.java:429-431`).
 
 Le snapshot sait pourtant retrouver un symbole par son nom qualifié exact
 (`minos-engine/src/main/java/com/minos/store/InMemoryCodeKnowledgeStore.java:205-206`, `:352-354`), et
@@ -37,8 +37,8 @@ Aucune.
 
 | Affirmation | Statut | Source ou preuve |
 |---|---|---|
-| Dix outils exigent `symbolId` | [Existant vérifié] | `McpToolSchemas.java:23-28`, `:60-66`, `:123-128` ; `MinosMcpTools.java:115-128`, `:138`, `:142`, `:158` |
-| La requête de relation ne porte que projet, identifiant et limite | [Existant vérifié] | `minos-mcp/src/main/java/com/minos/mcp/MinosMcpBackend.java:43` |
+| Dix outils exigent `symbolId` | [Existant vérifié] | `McpToolSchemas.java:23-28`, `:60-66`, `:123-128` ; `MinosMcpTools.java:122-135`, `:145`, `:149`, `:165` |
+| La requête de relation ne porte que projet, identifiant et limite | [Existant vérifié] | `minos-mcp/src/main/java/com/minos/mcp/MinosMcpBackend.java:44` |
 | Le store filtre par nom qualifié exact | [Existant vérifié] | `InMemoryCodeKnowledgeStore.java:205-206`, `:352-354` |
 | Une valeur d'argument n'est jamais recopiée dans une erreur MCP | [Existant vérifié] | `docs/user/mcp.md`, « Arguments inconnus » |
 | Le changement `decrire-les-outils-mcp-sans-jalon` lit la propriété `symbolId` du schéma, pas `required` | [Existant vérifié] | sa spec, ajustée le 25 décembre 2026 pour ce changement |

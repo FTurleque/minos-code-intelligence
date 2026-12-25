@@ -2,7 +2,9 @@
 
 Spec de référence : [openspec/specs/surfaces-publiques/spec.md](../../../../openspec/specs/surfaces-publiques/spec.md)
 · Relevé au commit `64d131e4` (2026-11-03) ; vues complétées et relues au commit `1a8223318` (2026-12-23) ;
-citations de ligne relues et converties en membres au commit `f46b6014f` (2026-12-24).
+citations de ligne relues et converties en membres au commit `f46b6014f` (2026-12-24) ; V6 relue et V11 à V13 ajoutées
+sur la base `8242bc147` (2026-12-25) ; V14 et V15 ajoutées sur la base `26840f07f` (2026-12-25) ;
+V14 relue, V16 et V17 ajoutées sur la base `561319bb9` (2026-12-25).
 
 ## Objet et périmètre
 
@@ -16,14 +18,14 @@ plugin IntelliJ via la CLI). Hors périmètre : le contenu fonctionnel de chaque
 
 | Vue | Où, ou pourquoi non applicable |
 |---|---|
-| Composants | V1 |
-| Séquence nominale et refus | V2 (MCP), V7 (CLI), V8 (API Java) |
-| Activité ou décision | V3, V10 |
+| Composants | V1, V11 (liste des projets), V14 (textes publiés par le MCP), V16 (symbole désigné par son nom) |
+| Séquence nominale et refus | V2 (MCP), V7 (CLI), V8 (API Java), V12 (liste des projets), V15 (textes publiés par le MCP) |
+| Activité ou décision | V3, V10, V17 (symbole désigné par son nom) |
 | Domaine | V9 (contrat Java) |
 | États | Non applicable : une requête ne laisse aucun état propre à la surface, de l'appel à la réponse |
 | Persistance | Non applicable : les surfaces ne possèdent aucun magasin ; le journal privé relève de [journalisation](journalisation.md) |
 | Packages | Couvert par [`docs/architecture/diagrams/module-dependencies.md`](../module-dependencies.md) (une surface par module) |
-| Cas d'utilisation | V4 (CLI), V5 (API Java), V6 (MCP) |
+| Cas d'utilisation | V4 (CLI), V5 (API Java), V6 (MCP), V13 (projet inconnu) |
 | Déploiement | Couvert par [`docs/architecture/diagrams/deployment-native.md`](../deployment-native.md) |
 | Contexte externe | Couvert par [`docs/architecture/diagrams/c4-context.md`](../c4-context.md) |
 
@@ -214,8 +216,8 @@ qu'il ne peut pas écrire »
 flowchart LR
   C(["Client MCP (agent IA)"])
   O(["Membre d'un tenant (MINOS_TEAM_TOKEN)"])
-  subgraph mcp["MCP STDIO : 31 outils, lecture seule"]
-    P(["Situer un projet : minos_project_structure, minos_index_status"])
+  subgraph mcp["MCP STDIO : 32 outils, lecture seule"]
+    P(["Situer un projet : minos_projects, minos_project_structure, minos_index_status"])
     Q(["Lire le code : minos_search_code, minos_find_symbols, minos_find_usages, minos_symbol_context"])
     R(["Suivre les relations : minos_find_callers, minos_find_callees, minos_dependencies, minos_dependents"])
     A(["Lire l'architecture : minos_architecture, minos_architecture_graph, minos_module_context"])
@@ -420,11 +422,213 @@ flowchart TD
 remplacement à `minos-domain/src/main/java/com/minos/domain/registry/DegradedEntry.java#printable`. La sortie JSON garde
 la valeur exacte, échappée ; seul le texte nu perd les caractères remplacés.
 
+### Qui fournit la liste des projets au client MCP ?
+
+Type : flowchart (vue de composants, adaptation UML) · Portée : existant vérifié · Exigences :
+« Le MCP liste les projets enregistrés sans chemin absolu »
+
+```mermaid
+flowchart TB
+  subgraph surfaces["Surfaces et contrats"]
+    tools["minos-mcp : MinosMcpTools"]
+    backend["minos-mcp : MinosApplicationMcpBackend.projects"]
+    json["minos-application : ProjectJson, DeterministicJson"]
+  end
+  subgraph application["minos-application : ProjectInspectionService"]
+    statuses["statusInventory : état d'index, sans découverte"]
+    inventory["inventory : état et structure, avec découverte"]
+  end
+  subgraph persistance["Persistance et secrets"]
+    registry["minos-engine : ProjectRegistry"]
+  end
+  CLI["minos-cli : project list"] --> inventory
+  tools --> backend
+  backend --> statuses
+  backend --> json
+  statuses -->|"lecture, verrou partagé"| registry
+  inventory --> registry
+```
+
+Les deux inventaires partagent l'isolement d'une entrée illisible
+(`minos-application/src/main/java/com/minos/application/ProjectInspectionService.java#statusInventory`) ; celui du MCP
+ne descend jamais vers le dépôt d'un projet.
+
+### Que rend la liste des projets selon l'état du registre ?
+
+Type : sequenceDiagram (UML, séquence) · Portée : existant vérifié · Exigences :
+« Le MCP liste les projets enregistrés sans chemin absolu », « La liste des projets du
+MCP isole une entrée de registre illisible », « La liste des projets du MCP est bornée »
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor A as "Agent IA"
+  participant T as "MinosMcpTools"
+  participant B as "MinosApplicationMcpBackend"
+  participant I as "ProjectInspectionService"
+  participant R as "ProjectRegistry"
+  A->>T: tools/call minos_projects
+  alt argument présent
+    T-->>A: isError, unknown MCP argument
+  else aucun argument
+    T->>B: projects()
+    B->>I: statusInventory()
+    I->>R: inventory()
+    alt registre impossible à lister
+      R-->>I: IOException
+      I-->>B: IOException
+      B-->>T: RegistryUnreadable
+      T->>T: journal WARNING, cause sous sa référence
+      T-->>A: isError, registre illisible (ref ...), sans chemin
+    else registre listé
+      R-->>I: projets lisibles et entrées illisibles
+      I-->>B: vues d'état, entrées dégradées
+      B-->>T: JSON borné à 1000, racines réduites à leur nom
+      T-->>A: résultat d'outil
+    end
+  end
+```
+
+Une entrée illisible est une ligne `UNREADABLE` et une entrée de `degraded`. Au-delà de la borne, `truncated` vaut vrai et
+`total` compte le registre (`minos-mcp/src/main/java/com/minos/mcp/MinosApplicationMcpBackend.java#projects`).
+
+### Que peut faire un agent qui ne connaît aucun projet ?
+
+Type : flowchart (cas d'utilisation, adaptation UML) · Portée : existant vérifié · Exigences : « Une référence de projet
+inconnue, ambiguë ou invalide reçoit une erreur actionnable sans fuite »
+
+```mermaid
+flowchart LR
+  agent(["Agent IA"])
+  subgraph minos["Serveur MCP MINOS, lecture seule"]
+    lister(["Lister les projets : minos_projects"])
+    interroger(["Interroger un projet par son nom ou son identifiant"])
+    erreur(["Recevoir une erreur de projet inconnu ou ambigu"])
+  end
+  agent --> lister
+  agent --> interroger
+  lister -.->|"donne un nom, un identifiant"| interroger
+  interroger -.->|"extend : référence non résolue"| erreur
+  erreur -.->|"nomme l'outil"| lister
+```
+
+Le message commun aux trois surfaces cite la commande `minos project list` quand la référence n'est pas recopiée ; le MCP
+remplace cette mention par le nom de l'outil
+(`minos-mcp/src/main/java/com/minos/mcp/MinosMcpTools.java#projectReferenceError`).
+
+### Quelle classe porte quel texte publié par le MCP ?
+
+Type : flowchart (vue de composants, adaptation UML) · Portée : existant vérifié · Exigences :
+« La description d'un outil MCP ne cite aucun jalon interne », « Les instructions du
+serveur MCP nomment l'outil d'entrée »
+
+```mermaid
+flowchart TB
+  subgraph surfaces["Surfaces et contrats : minos-mcp"]
+    server["MinosMcpServer : instructions"]
+    tools["MinosMcpTools : descriptions"]
+    schemas["McpToolSchemas : schémas, dont symbolId et qualifiedName"]
+  end
+  client["Client MCP"]
+  client -->|"initialize"| server
+  client -->|"tools/list"| tools
+  tools --> schemas
+```
+
+Les textes sont des constantes (`minos-mcp/src/main/java/com/minos/mcp/MinosMcpServer.java#INSTRUCTIONS`,
+`minos-mcp/src/main/java/com/minos/mcp/MinosMcpTools.java#specifications`). Le contrôle lit dans le schéma quels outils
+publient `symbolId`
+(`minos-mcp/src/test/java/com/minos/mcp/MinosMcpToolsTest.java#everyToolThatPublishesASymbolIdNamesTheToolThatProvidesIt`).
+
+### Quand un client lit-il les textes du MCP, et que fait-il ensuite ?
+
+Type : sequenceDiagram (UML, séquence) · Portée : existant vérifié · Exigences :
+« Les instructions du serveur MCP nomment l'outil d'entrée », « Un outil MCP qui exige
+un identifiant de symbole dit d'où il vient »
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor A as "Agent IA"
+  participant S as "MinosMcpServer"
+  participant T as "MinosMcpTools"
+  A->>S: initialize
+  S-->>A: instructions (premier appel minos_projects, lecture seule)
+  A->>T: tools/list
+  T-->>A: descriptions sans jalon
+  A->>T: minos_projects
+  T-->>A: noms et identifiants
+  A->>T: minos_find_symbols
+  T-->>A: symboles, dont leur id
+  A->>T: minos_find_usages (symbolId)
+  T-->>A: usages
+```
+
+Le serveur n'impose pas cet enchaînement : les textes le rendent lisible
+(`minos-app/src/test/java/com/minos/app/mcp/MinosMcpServerIntegrationTest.java#theServerInstructionsNameAListedEntryToolTheReadOnlyRuleAndTheLimitations`).
+
+### Qui résout le nom qualifié d'un symbole, et que reçoit le backend ?
+
+Type : flowchart (vue de composants, adaptation UML) · Portée : existant vérifié · Exigences :
+« Un outil MCP qui désigne un symbole accepte son nom qualifié », « Un nom
+qualifié absent ou ambigu est refusé sans exécuter l'outil »
+
+```mermaid
+flowchart LR
+  subgraph surfaces["Surfaces et contrats : minos-mcp"]
+    tools["MinosMcpTools : dix outils"]
+    designation["symbolDesignation : exactement un des deux arguments"]
+    backend["MinosApplicationMcpBackend : opérations par identifiant"]
+    unique["MinosApplicationMcpBackend.symbolIdOf : un seul candidat, ou refus"]
+  end
+  subgraph application["minos-application : ProjectQueryService"]
+    local["localSymbolIds : symboles non externes de ce nom exact"]
+    query["requêtes par identifiant"]
+  end
+  tools --> designation
+  designation -->|"symbolId"| backend
+  designation -->|"qualifiedName"| unique
+  unique --> local
+  unique -->|"identifiant"| backend
+  backend --> query
+```
+
+Les requêtes du backend ne portent qu'un identifiant : rien ne change en aval de la résolution
+(`minos-mcp/src/main/java/com/minos/mcp/MinosMcpTools.java#symbolDesignation`,
+`minos-mcp/src/main/java/com/minos/mcp/MinosApplicationMcpBackend.java#symbolIdOf`,
+`minos-application/src/main/java/com/minos/application/ProjectQueryService.java#localSymbolIds`). Le schéma ne porte pas
+la règle : les deux propriétés sont facultatives et leur description la dit
+(`minos-mcp/src/main/java/com/minos/mcp/McpToolSchemas.java#symbolProperties`).
+
+### Comment les deux arguments deviennent-ils un identifiant ou un refus ?
+
+Type : flowchart (activité, adaptation UML) · Portée : existant vérifié · Exigences :
+« Un outil MCP qui désigne un symbole accepte son nom qualifié », « Un nom
+qualifié absent ou ambigu est refusé sans exécuter l'outil »
+
+```mermaid
+flowchart TD
+  debut(["Appel d'un des dix outils"]) --> combien{"symbolId et qualifiedName : combien sont présents ?"}
+  combien -->|"zéro ou deux"| e1["Erreur : exactement un des deux"]
+  combien -->|"un seul"| autres{"Tous les arguments sont valides ?"}
+  autres -->|"non"| e0["Erreur d'argument habituelle"]
+  autres -->|"oui, symbolId"| run(["Exécuter avec cet identifiant"])
+  autres -->|"oui, qualifiedName"| cherche["Chercher les symboles non externes de ce nom"]
+  cherche --> n{"Combien ?"}
+  n -->|"0"| e2["Erreur : aucun symbole, voir minos_find_symbols"]
+  n -->|"1"| run
+  n -->|"2 ou plus"| e3["Erreur : n symboles, voir minos_find_symbols"]
+```
+
+Aucune branche d'erreur n'exécute l'opération, et aucune ne recopie le nom reçu
+(`minos-mcp/src/test/java/com/minos/mcp/MinosMcpQualifiedNameTest.java#anUnknownNameIsRefusedWithoutItsValue`,
+`minos-mcp/src/test/java/com/minos/mcp/MinosMcpQualifiedNameTest.java#anOverloadedNameIsRefusedWithTheNumberOfSymbols`).
+
 ## Traçabilité
 
 | Exigence | Scénarios couverts | Vue | Preuves | Statut |
 |---|---|---|---|---|
-| Une référence de projet inconnue, ambiguë ou invalide reçoit une erreur actionnable sans fuite | nom sensible prouvé de bout en bout sur le MCP seul ; ambigu, vide, trop long au niveau du résolveur | V1, V2, V4 | `minos-mcp/src/test/java/com/minos/mcp/MinosMcpProjectReferenceErrorTest.java#aReferenceShapedLikeAPathOrASecretGetsAnActionableErrorThatDoesNotEchoIt`, `minos-cli/src/test/java/com/minos/cli/ProjectReferenceErrorTest.java#aPathShapedReferenceIsReportedAsUnknownWithTheWayToFixIt`, `minos-api/src/test/java/com/minos/api/ProjectReferenceErrorApiTest.java#aPathShapedReferenceIsAnInvalidRequestWithAnActionableMessageAndNoCause`, `minos-bootstrap/src/test/java/com/minos/bootstrap/application/ProjectResolverTest.java#publicMessageOfAnAmbiguousNameIsRedactedOnlyWhenTheNameIsSensitive` | partielle |
+| Une référence de projet inconnue, ambiguë ou invalide reçoit une erreur actionnable sans fuite | nom sensible prouvé de bout en bout sur le MCP seul ; ambigu, vide, trop long au niveau du résolveur | V1, V2, V4 | `minos-mcp/src/test/java/com/minos/mcp/MinosMcpProjectReferenceErrorTest.java#aReferenceShapedLikeAPathOrASecretGetsAnActionableErrorThatDoesNotEchoIt`, `minos-mcp/src/test/java/com/minos/mcp/MinosMcpProjectReferenceErrorTest.java#everyUnresolvedReferenceNamesTheListingToolAndNeverTheCliCommand`, `minos-cli/src/test/java/com/minos/cli/ProjectReferenceErrorTest.java#aPathShapedReferenceIsReportedAsUnknownWithTheWayToFixIt`, `minos-api/src/test/java/com/minos/api/ProjectReferenceErrorApiTest.java#aPathShapedReferenceIsAnInvalidRequestWithAnActionableMessageAndNoCause`, `minos-bootstrap/src/test/java/com/minos/bootstrap/application/ProjectResolverTest.java#publicMessageOfAnAmbiguousNameIsRedactedOnlyWhenTheNameIsSensitive` | partielle |
 | Les échecs d'usage et de configuration connus du MCP sont diagnostiquables | tous | V2 | `minos-mcp/src/test/java/com/minos/mcp/MinosMcpProjectReferenceErrorTest.java#aNameNotFoundBesideAnUnreadableRegistryEntryCountsThemAndSaysExistenceCannotBeEstablished`, `minos-mcp/src/test/java/com/minos/mcp/MinosMcpTypedErrorsTest.java#aTeamToolSaysThatATeamTokenIsRequiredWithoutEchoingAnyToken` | couverte |
 | Les échecs internes restent opaques et sans fuite | tous | V1, V2 | `minos-mcp/src/test/java/com/minos/mcp/MinosMcpErrorRedactionTest.java#internalBackendFailureNeverReturnsOperationalDetails`, `minos-mcp/src/test/java/com/minos/mcp/MinosMcpErrorRedactionTest.java#anUnexpectedFailureIsTheGenericErrorWithoutItsMessage` | couverte |
 | Un échec d'outil MCP est diagnostiquable par l'opérateur sans exposer son message | tous | V2 | `minos-mcp/src/test/java/com/minos/mcp/MinosMcpFailureLoggingTest.java#anOpaqueFailureLogsTheToolAndBothClassesButNeitherTheMessageNorTheArguments`, `minos-mcp/src/test/java/com/minos/mcp/MinosMcpFailureLoggingTest.java#aFailureWithoutACauseNamesItselfAsItsRoot` | couverte |
@@ -458,6 +662,14 @@ la valeur exacte, échappée ; seul le texte nu perd les caractères remplacés.
 | Une valeur entre guillemets est échappée sans perte dans le texte | tous | V10 | `minos-application/src/test/java/com/minos/output/RepositoryValueTextOutputTest.java#aControlSequenceInAQuotedValueIsEscaped`, `minos-application/src/test/java/com/minos/output/RepositoryValueTextOutputTest.java#aSupplementaryFormatCharacterIsEscapedAsItsSurrogatePair`, `minos-application/src/test/java/com/minos/output/RepositoryValueTextOutputTest.java#anOrdinaryValueIsShownUnchanged`, `minos-application/src/test/java/com/minos/output/json/DeterministicJsonEncodingTest.java#moreCharactersCanBeEscapedWithoutChangingTheValue` | couverte |
 | Une erreur du lanceur n'agit pas sur le terminal | tous | V10 | `minos-cli/src/test/java/com/minos/cli/PublicCliDiagnosticTest.java#aFormatCharacterInAFailureIsReplacedByTheLauncherAndTheDockerBootstrap`, `minos-cli/src/test/java/com/minos/cli/PublicCliDiagnosticTest.java#launcherAndDockerBootstrapUseTheSharedPublicRedactionPolicy` | couverte |
 | Un avertissement n'agit pas sur le terminal | tous | V10 | `minos-engine/src/test/java/com/minos/discovery/UnreadableMarkerDiscoveryTest.java#aControlCharacterInTheNameOfAnUnreadableFileIsReplacedInTheTrace`, `minos-runtime-local/src/test/java/com/minos/runtime/local/workspace/ProviderWorkspaceFilesUnreadableDirectoryTest.java#aControlCharacterInTheNameOfASkippedDirectoryIsReplacedInTheTrace` | couverte |
+| Le MCP liste les projets enregistrés sans chemin absolu | tous | V11, V12 | `minos-mcp/src/test/java/com/minos/mcp/MinosMcpProjectsTest.java#twoRegisteredProjectsAreListedInIdentifierOrderWithTheNameOfTheirRootOnly`, `minos-mcp/src/test/java/com/minos/mcp/MinosMcpProjectsTest.java#anEmptyRegistryIsAnEmptyListNotAnError`, `minos-mcp/src/test/java/com/minos/mcp/MinosMcpProjectsTest.java#aProjectWhoseRootIsGoneIsListedAsUnavailable`, `minos-mcp/src/test/java/com/minos/mcp/MinosMcpWriteProtectedHomeTest.java#theProjectsAreListedOnAWriteProtectedHome`, `minos-application/src/test/java/com/minos/application/ProjectInspectionServiceStatusInventoryTest.java#theStatusInventoryListsTheProjectWithoutTheDiscoveryThatTheInventoryRuns` | couverte |
+| La liste des projets du MCP isole une entrée de registre illisible | tous | V12, V13 | `minos-mcp/src/test/java/com/minos/mcp/MinosMcpProjectsTest.java#aTruncatedEntryIsAnUnreadableRowBesideTheHealthyProject`, `minos-mcp/src/test/java/com/minos/mcp/MinosMcpProjectsTest.java#twoRegisteredProjectsAreListedInIdentifierOrderWithTheNameOfTheirRootOnly`, `minos-mcp/src/test/java/com/minos/mcp/MinosMcpProjectsTest.java#aRegistryThatCannotBeListedIsAnErrorThatNamesItWithoutAPath` | couverte |
+| La liste des projets du MCP est bornée | tous | V12 | `minos-mcp/src/test/java/com/minos/mcp/MinosMcpProjectsTest.java#aThousandProjectsAreAllListed`, `minos-mcp/src/test/java/com/minos/mcp/MinosMcpProjectsTest.java#theProjectBeyondAThousandIsCountedAndTheFirstIdentifiersAreKept`, `minos-mcp/src/test/java/com/minos/mcp/MinosMcpProjectsTest.java#anArgumentIsRefused` | couverte |
+| La description d'un outil MCP ne cite aucun jalon interne | tous | V14 | `minos-mcp/src/test/java/com/minos/mcp/MinosMcpToolsTest.java#noToolDescriptionIsBlankOrCitesAnInternalMilestone`, `minos-mcp/src/test/java/com/minos/mcp/MinosMcpToolsTest.java#theMilestoneCheckNamesTheToolThatCitesOne`, `minos-mcp/src/test/java/com/minos/mcp/MinosMcpToolsTest.java#theMilestoneCheckAcceptsWordsThatAreNotMilestones` | couverte |
+| Un outil MCP qui exige un identifiant de symbole dit d'où il vient | tous | V15 | `minos-mcp/src/test/java/com/minos/mcp/MinosMcpToolsTest.java#everyToolThatPublishesASymbolIdNamesTheToolThatProvidesIt` | couverte |
+| Les instructions du serveur MCP nomment l'outil d'entrée | tous, en STDIO réel | V14, V15 | `minos-app/src/test/java/com/minos/app/mcp/MinosMcpServerIntegrationTest.java#theServerInstructionsNameAListedEntryToolTheReadOnlyRuleAndTheLimitations` | couverte |
+| Un outil MCP qui désigne un symbole accepte son nom qualifié | tous | V16, V17 | `minos-mcp/src/test/java/com/minos/mcp/MinosMcpQualifiedNameTest.java#aUniqueQualifiedNameGivesTheAnswerOfTheIdentifier`, `minos-mcp/src/test/java/com/minos/mcp/MinosMcpQualifiedNameTest.java#everyToolThatPublishesASymbolIdAnswersTheSameByQualifiedName`, `minos-mcp/src/test/java/com/minos/mcp/MinosMcpQualifiedNameTest.java#everyToolThatPublishesASymbolIdPublishesTheQualifiedNameAndRequiresNeither`, `minos-mcp/src/test/java/com/minos/mcp/MinosMcpQualifiedNameTest.java#bothArgumentsAreRefusedWithoutRunningTheTool`, `minos-mcp/src/test/java/com/minos/mcp/MinosMcpQualifiedNameTest.java#noneOfTheTwoArgumentsIsRefusedWithoutRunningTheTool` | couverte |
+| Un nom qualifié absent ou ambigu est refusé sans exécuter l'outil | tous | V16, V17 | `minos-mcp/src/test/java/com/minos/mcp/MinosMcpQualifiedNameTest.java#anUnknownNameIsRefusedWithoutItsValue`, `minos-mcp/src/test/java/com/minos/mcp/MinosMcpQualifiedNameTest.java#anOverloadedNameIsRefusedWithTheNumberOfSymbols`, `minos-mcp/src/test/java/com/minos/mcp/MinosMcpQualifiedNameTest.java#aNameCarriedByAnExternalSymbolOnlyIsRefusedAsUnknown`, `minos-mcp/src/test/java/com/minos/mcp/MinosMcpQualifiedNameTest.java#aNameSharedWithAnExternalSymbolDesignatesTheLocalOne`, `minos-application/src/test/java/com/minos/application/ProjectQueryServiceQualifiedNameTest.java#onlyTheSymbolsOfTheProjectThatCarryTheExactNameAreReturned` | couverte |
 
 ## Écarts
 

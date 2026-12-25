@@ -1,10 +1,10 @@
 # Utiliser MINOS via MCP
 
-MINOS expose un serveur **Model Context Protocol local via STDIO**. Les **31 tools** restent read-only.
+MINOS expose un serveur **Model Context Protocol local via STDIO**. Les **32 tools** restent read-only.
 
-Les trois tools M26 `minos_runtime_sessions`, `minos_runtime_report` et `minos_runtime_symbol` consultent uniquement les sessions runtime déjà importées. Le MCP ne peut ni importer une trace, ni muter le snapshot statique, ni promouvoir une capability provider.
+Les trois tools runtime `minos_runtime_sessions`, `minos_runtime_report` et `minos_runtime_symbol` consultent uniquement les sessions runtime déjà importées. Le MCP ne peut ni importer une trace, ni muter le snapshot statique, ni promouvoir une capability provider.
 
-Les cinq tools M27 `minos_team_tenant`, `minos_team_workspaces`, `minos_team_workspace`, `minos_team_members` et `minos_team_audit` sont également read-only. Leur bearer token provient uniquement de `MINOS_TEAM_TOKEN` dans l'environnement du processus MCP ; aucun schéma tool n'accepte un secret.
+Les cinq tools team `minos_team_tenant`, `minos_team_workspaces`, `minos_team_workspace`, `minos_team_members` et `minos_team_audit` sont également read-only. Leur bearer token provient uniquement de `MINOS_TEAM_TOKEN` dans l'environnement du processus MCP ; aucun schéma tool n'accepte un secret.
 
 ## Mode recommandé : runtime natif Windows
 
@@ -448,49 +448,84 @@ Attention : un succès avec le JDK complet du checkout ne suffit pas à qualifie
 
 | Tool | Usage |
 |---|---|
+| `minos_projects` | projets enregistrés (au plus 1000) : identifiant, nom, nom du répertoire racine, disponibilité de la racine, état d'index et snapshot actif ; aucun argument |
 | `minos_project_structure` | structure, langages, builds, état et snapshot |
 | `minos_index_status` | état d'index et métadonnées ; `providerProfiles` y est un profil **statique** : l'état d'exécution des runtimes vaut `NOT_INSPECTED` (le MCP n'interroge jamais les runtimes, voir ci-dessous) |
 | `minos_search_code` | contexte de code compact structuré |
-| `minos_find_symbols` | recherche de symboles |
-| `minos_find_usages` | usages résolus |
-| `minos_find_implementations` | implémentations |
-| `minos_find_callers` | appels entrants disponibles |
-| `minos_find_callees` | appels sortants disponibles |
-| `minos_dependencies` | dépendances sortantes |
-| `minos_dependents` | dépendances entrantes |
-| `minos_related_tests` | tests liés avec explications (au plus 5 emplacements par type de preuve, le reste déclaré par une preuve de synthèse sans emplacement) |
+| `minos_find_symbols` | recherche de symboles ; l'`id` rendu est l'argument `symbolId` des autres tools, qui prennent aussi `qualifiedName` (voir « Désigner un symbole ») |
+| `minos_find_usages` | usages résolus d'un symbole (`symbolId`) |
+| `minos_find_implementations` | implémentations d'un symbole (`symbolId`) |
+| `minos_find_callers` | appels entrants d'un symbole (`symbolId`), si le provider les fournit |
+| `minos_find_callees` | appels sortants d'un symbole (`symbolId`), si le provider les fournit |
+| `minos_dependencies` | dépendances sortantes dérivées d'un symbole (`symbolId`) |
+| `minos_dependents` | dépendances entrantes dérivées d'un symbole (`symbolId`) |
+| `minos_related_tests` | tests liés à un symbole (`symbolId`), avec preuves et confiance (au plus 5 emplacements par type de preuve, le reste déclaré par une preuve de synthèse sans emplacement) |
 | `minos_symbol_context` | contexte compact d'un symbole |
-| `minos_module_context` | contexte architectural d'un module |
-| `minos_architecture` | vue d'architecture projet + arêtes du graphe en JSON |
-| `minos_architecture_graph` | graphe inter-modules en `json`, `mermaid` ou `dot`, avec filtre module optionnel |
-| `minos_impact` | impact potentiel M8 d'un symbole |
-| `minos_program_graph` | graphe de programme M19 borné, capabilities et limitations explicites |
-| `minos_impact_v2` | impact M8 + ajouts prouvés par appels/flux, comptés séparément |
+| `minos_module_context` | contexte architectural d'un module : identité, langages, builds, technologies, nombres et rangs de dépendances entrantes et sortantes ; ni arêtes ni limitations, que rend `minos_architecture` |
+| `minos_architecture` | vue d'architecture du projet : modules, technologies, nombres de dépendances, arêtes entre modules et limitations |
+| `minos_architecture_graph` | graphe inter-modules en `json`, `mermaid` ou `dot` ; avec `module`, `mermaid` et `dot` gardent le module et ses voisins directs, `json` rend la réponse de `minos_module_context` |
+| `minos_impact` | impact potentiel direct et indirect d'un symbole (`symbolId`), chemins explicatifs et limitations |
+| `minos_program_graph` | graphe de programme borné (appels, flux de contrôle et de données, là où un provider les fournit), capabilities et limitations explicites |
+| `minos_impact_v2` | ajouts à `minos_impact` par les chemins d'appels et de flux de données d'un symbole (`symbolId`) : l'impact de base est rendu en nombres, les ajouts en liste |
 | `minos_security_paths` | chemins source→sink observés, sanitizers et limitations explicites |
 | `minos_semantic_index_status` | état de l'index sémantique optionnel, modèle, snapshot, taille et limitations |
 | `minos_semantic_search` | recherche vectorielle par intention, résultats `HEURISTIC` |
 | `minos_hybrid_search` | ranking lexical + graphe + sémantique avec signaux séparés |
-| `minos_hybrid_context` | contexte hybride borné par documents et tokens |
+| `minos_hybrid_context` | contexte tiré des documents classés par la recherche hybride, borné par documents et tokens |
 | `minos_runtime_sessions` | sessions runtime déjà importées |
-| `minos_runtime_report` | rapport d'observations partielles d'une session |
-| `minos_runtime_symbol` | observations partielles liées à un symbole |
-
-`minos_find_callers`, `minos_find_callees`, `minos_dependencies` et `minos_dependents` ajoutent une clé `limitations` (dernière clé) lorsque le snapshot ne contient pas le genre de relation demandé : `CALL_RELATIONS_NOT_PRODUCED` (aucune relation d'appel dans le snapshot) ou `OCCURRENCE_REFERENCES_NOT_PROJECTED` (références présentes seulement comme occurrences). `minos_impact`, `minos_impact_v2`, `minos_architecture` et `minos_architecture_graph` déclarent la seconde. Une liste vide accompagnée d'une limitation n'est pas une preuve d'absence.
+| `minos_runtime_report` | rapport d'observations partielles d'une session, ou des sessions du snapshot actif sans `sessionId` : ratio de symboles observés, nombre de lignes couvertes, chemins chauds, appels |
+| `minos_runtime_symbol` | observations partielles liées à un symbole (`symbolId`) |
 | `minos_team_tenant` | état tenant courant, read-only |
 | `minos_team_workspaces` | liste des workspaces accessibles |
 | `minos_team_workspace` | détail d'un workspace |
 | `minos_team_members` | membres/roles visibles |
 | `minos_team_audit` | audit chaîné read-only |
 
+À l'initialisation, le serveur rend des instructions courtes : commencer par `minos_projects`, tous les tools sont en lecture seule, et une liste vide accompagnée de `limitations` n'est pas une preuve d'absence.
+
+`minos_find_callers`, `minos_find_callees`, `minos_dependencies` et `minos_dependents` ajoutent une clé `limitations` (dernière clé) lorsque le snapshot ne contient pas le genre de relation demandé : `CALL_RELATIONS_NOT_PRODUCED` (aucune relation d'appel dans le snapshot) ou `OCCURRENCE_REFERENCES_NOT_PROJECTED` (références présentes seulement comme occurrences). `minos_impact`, `minos_architecture` et `minos_architecture_graph` (sauf en `json` avec `module`) déclarent la seconde. `minos_impact_v2` ne rend que les limitations de ses ajouts : celles de l'impact de base se lisent dans `minos_impact`. Une liste vide accompagnée d'une limitation n'est pas une preuve d'absence.
+
 Le MCP reste **read-only** : `project add`, `tools install`, `index`, `runtime import` et la synchronisation explicite de l'index sémantique sont des opérations administratives hors MCP.
 
-Par conséquence, `minos_index_status` et `minos_project_structure` n'inspectent **pas** les runtimes des providers (inspecter un runtime peut extraire des fichiers, calculer l'empreinte d'un arbre ou lancer une sonde de sandbox) : dans `providerProfiles`, `runtimeState` vaut `NOT_INSPECTED` et `runtimeDiagnostics` renvoie vers les commandes d'inspection. L'état réel (installé, prêt, bloqué…) se lit par `minos providers` et `minos doctor`. Une erreur de référence de projet (`unknown project`, ambiguïté) reste actionnable : si la valeur ressemble à un chemin ou à un secret, elle n'est pas répétée et le message demande un nom enregistré ou un UUID (`minos project list`).
+Par conséquence, `minos_index_status` et `minos_project_structure` n'inspectent **pas** les runtimes des providers (inspecter un runtime peut extraire des fichiers, calculer l'empreinte d'un arbre ou lancer une sonde de sandbox) : dans `providerProfiles`, `runtimeState` vaut `NOT_INSPECTED` et `runtimeDiagnostics` renvoie vers les commandes d'inspection. L'état réel (installé, prêt, bloqué…) se lit par `minos providers` et `minos doctor`. Une erreur de référence de projet (`unknown project`, ambiguïté) reste actionnable : si la valeur ressemble à un chemin ou à un secret, elle n'est pas répétée et le message demande un nom enregistré ou un UUID. Un projet inconnu ou ambigu nomme le tool à appeler : `error: unknown project: demo; call the minos_projects tool to list the registered projects`. Un client qui comparait ce message à l'égalité doit comparer son préfixe `error: unknown project: demo`.
+
+**Trouver un projet.** `minos_projects` liste les projets enregistrés, triés par identifiant, sans argument : un client qui ne connaît aucun projet commence par lui, puis passe un `id` ou un `name` dans l'argument `project` des autres tools. Il lit le registre et l'état d'index seulement : aucun dépôt n'est parcouru, donc ni langage, ni build, ni module (voir `minos_project_structure`).
+
+```json
+{"count":1,"projects":[{"id":"<uuid>","name":"demo","rootPath":"demo","rootAvailable":true,"indexState":"READY","activeSnapshotId":"<id>"}],"truncated":false}
+```
+
+- `indexState` prend les valeurs de `minos_index_status`, plus `UNREADABLE` pour une entrée de registre ou un état d'index illisible : cette entrée garde sa ligne, et la réponse porte alors `degradedCount` et `degraded` (`entry`, `reason`), sans chemin.
+- La réponse porte au plus 1000 projets, les premiers par identifiant. Au-delà, `truncated` vaut `true` et `total` donne le nombre d'entrées du registre ; `degraded` a la même borne, `degradedCount` compte tout.
+- Si le registre lui-même ne peut pas être listé, la réponse est l'erreur `error: the MINOS project registry is unreadable (ref <référence>)` ; la cause se lit sur stderr avec la même référence.
+- Un nom de projet est rendu tel qu'il a été enregistré : il est visible du modèle connecté.
+
+**Désigner un symbole.** Les dix tools marqués `symbolId` dans le catalogue prennent l'un des deux arguments suivants, et exactement un :
+
+- `symbolId` : l'`id` rendu par `minos_find_symbols` ;
+- `qualifiedName` : le nom qualifié exact, casse comprise, d'un symbole du projet. La réponse est celle de l'appel par `symbolId`.
+
+```text
+minos_find_usages
+  project       = my-project
+  qualifiedName = com.example.GreetingService
+```
+
+Aucun choix n'est fait à la place de l'appelant, et le tool n'est pas exécuté dans les cas suivants. L'erreur ne recopie jamais le nom reçu.
+
+| Cas | Réponse |
+|---|---|
+| les deux arguments, ou aucun | `error: pass exactly one of symbolId and qualifiedName` |
+| nom absent du snapshot actif, ou porté seulement par une dépendance | `error: no symbol has this qualified name; use minos_find_symbols` |
+| nom porté par plusieurs symboles du projet, par exemple des surcharges | `error: 2 symbols have this qualified name; use minos_find_symbols and pass a symbolId` |
+
+Limite : un symbole pour lequel le provider ne produit pas de nom qualifié ne se désigne que par `symbolId`. Le schéma publié ne liste ni `symbolId` ni `qualifiedName` dans `required` ; la description des deux arguments dit la règle, que le serveur vérifie.
 
 **Arguments inconnus.** Chaque tool publie `additionalProperties:false` : un argument qui n'est pas une propriété de son schéma est refusé et l'opération n'est pas exécutée (une faute de frappe comme `limt` pour `limit` n'est donc jamais servie avec la valeur par défaut). La réponse est une erreur d'outil `error: unknown MCP argument: limt` ; seul le premier nom inconnu (ordre alphabétique), borné à 64 caractères, y figure, jamais la valeur d'un argument. Un nom qui a la forme d'un chemin absolu ou d'un secret n'est pas répété : la réponse est l'erreur générique `error: MINOS tool execution failed (ref <référence>)`. Ni la réponse ni le journal du serveur (stderr) ne reprennent une valeur d'argument.
 
 **Erreur interne et référence.** Un échec interne d'un tool répond `error: MINOS tool execution failed (ref 3f9a01cc)` : la référence (huit chiffres hexadécimaux, tirée au hasard) est aussi sur la ligne de stderr du serveur, qui nomme l'outil, la classe de l'exception, celle de sa cause racine et la première trame de code MINOS (`at=`), jamais le message ni un argument. Un client qui comparait la réponse à l'égalité doit la comparer au préfixe `error: MINOS tool execution failed`. La pile elle-même ne se garde que dans le journal privé, désactivé par défaut : voir [`diagnostic-d-un-echec-interne.md`](diagnostic-d-un-echec-interne.md).
 
-**Racine du projet.** `minos_project_structure` ne rend jamais le chemin absolu de la racine d'un projet (il révélerait le nom du compte local et l'arborescence du poste au modèle connecté) : `rootPath` reste présent, mais ne porte que le **nom du répertoire racine** (dernier segment, par exemple `typescript-modules`), ou `(filesystem root)` pour une racine de volume ; `rootAvailable` est inchangé. Limite : un client qui utilisait `rootPath` comme chemin obtient une valeur inutilisable, sans erreur ; il doit lire la racine par la CLI (`minos project inspect <projet> --format json`, qui garde le chemin absolu) ou par l'API Java. Ce comportement est celui des versions 1.3.0 et suivantes.
+**Racine du projet.** `minos_project_structure` et `minos_projects` ne rendent jamais le chemin absolu de la racine d'un projet (il révélerait le nom du compte local et l'arborescence du poste au modèle connecté) : `rootPath` reste présent, mais ne porte que le **nom du répertoire racine** (dernier segment, par exemple `typescript-modules`), ou `(filesystem root)` pour une racine de volume ; `rootAvailable` est inchangé. Limite : un client qui utilisait `rootPath` comme chemin obtient une valeur inutilisable, sans erreur ; il doit lire la racine par la CLI (`minos project inspect <projet> --format json`, qui garde le chemin absolu) ou par l'API Java. Ce comportement est celui des versions 1.3.0 et suivantes.
 
 ### Analyses avancées
 
@@ -567,7 +602,7 @@ Voisinage d'un module :
 minos_architecture_graph
   project = my-project
   module  = packages/api
-  format  = json
+  format  = mermaid
 ```
 
 ProgramGraph :

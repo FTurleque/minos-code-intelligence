@@ -33,4 +33,4 @@ isError: false
 @ minos_index_status {project=a2-missing-project}
 isError: true
 --- content
-error: unknown project: a2-missing-project
+error: unknown project: a2-missing-project; call the minos_projects tool to list the registered projects

@@ -43,6 +43,35 @@ redacté) et tracée ; elle était rendue `INVALID_REQUEST`. Aucune valeur de `E
 Un appelant qui traitait `INVALID_REQUEST` comme « corrigez votre requête » pour tout cas doit aussi traiter
 `EXECUTION_FAILURE` comme un échec à signaler.
 
+## MCP : liste des projets enregistrés
+
+- Le tool `minos_projects` liste les projets enregistrés (identifiant, nom, nom du répertoire racine, état d'index,
+  snapshot actif), sans argument, au plus 1000, sans chemin absolu. Le catalogue compte 32 tools. Voir
+  [Serveur MCP](../mcp.md#catalogue-des-tools).
+- Sur le MCP, l'erreur d'un projet inconnu ou ambigu finit par
+  `; call the minos_projects tool to list the registered projects` et ne cite plus `minos project list`. Un client qui
+  comparait ce message à l'égalité doit comparer son préfixe. Les messages de la CLI et de l'API Java ne changent pas.
+
+## MCP : descriptions des tools et instructions du serveur
+
+- Les descriptions de `tools/list` ne citent aucun jalon interne, et celle de chaque tool qui prend un `symbolId` nomme
+  `minos_find_symbols`, qui le fournit. Elles précisent aussi ce que rendent `minos_module_context`,
+  `minos_architecture_graph` avec un module, `minos_impact_v2` et `minos_runtime_report`.
+- Les instructions rendues à l'initialisation nomment le premier tool à appeler, `minos_projects`, et disent qu'une liste
+  vide accompagnée de `limitations` n'est pas une preuve d'absence.
+- Aucun nom de tool ni réponse ne change. Un client qui compare une description à l'égalité voit une différence.
+
+## MCP : symbole désigné par son nom qualifié
+
+- Les dix tools qui prennent un `symbolId` acceptent à sa place `qualifiedName`, le nom qualifié exact d'un symbole du
+  projet : la réponse est celle de l'appel par identifiant. Un nom inconnu, porté par une dépendance seulement ou porté
+  par plusieurs symboles est refusé sans exécuter le tool. Voir [Serveur MCP](../mcp.md#catalogue-des-tools).
+- Le schéma publié de ces tools ne liste plus `symbolId` dans `required` : la règle « exactement un des deux » est dans la
+  description des deux arguments, et le serveur la vérifie. Un client qui construit ses appels depuis `required` doit lire
+  ces descriptions.
+- Les appels avec `symbolId` ne changent pas. Un appel sans aucun des deux répond
+  `error: pass exactly one of symbolId and qualifiedName` au lieu de `error: missing required MCP argument: symbolId`.
+
 ## MCP : genre de symbole inconnu
 
 Un genre de symbole inconnu (`kind`) est une erreur d'argument qui nomme l'argument sans recopier la valeur envoyée ; il

@@ -17,11 +17,19 @@ import java.util.UUID;
 public final class ProjectResolver {
     public static final int MAX_REFERENCE_UTF8_BYTES = 64 * 1024;
 
+    /**
+     * How a message with no echoed reference tells where the names and UUIDs are listed: the command of the CLI. A
+     * surface whose callers cannot run it replaces this mention by its own means.
+     */
+    public static final String LISTING_COMMAND_MENTION = ", see `minos project list`";
+
     /** What a public caller reads when the reference it sent must not be echoed (path, secret, connection string). */
     static final String UNKNOWN_REFERENCE_NOT_SHOWN =
-            "unknown project (the reference is not shown); pass a registered project name or UUID, see `minos project list`";
+            "unknown project (the reference is not shown); pass a registered project name or UUID"
+                    + LISTING_COMMAND_MENTION;
     static final String AMBIGUOUS_REFERENCE_NOT_SHOWN =
-            "ambiguous project name (the name is not shown); pass the project UUID, see `minos project list`";
+            "ambiguous project name (the name is not shown); pass the project UUID"
+                    + LISTING_COMMAND_MENTION;
 
     public enum ErrorCode { PROJECT_NOT_FOUND, PROJECT_REFERENCE_AMBIGUOUS, INVALID_PROJECT_REFERENCE }
 

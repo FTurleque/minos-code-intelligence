@@ -194,7 +194,7 @@ class A2SurfaceCharacterizationTest {
         Golden.assertMatches("api.golden", transcript.text());
     }
 
-    /** V38 — les 31 outils MCP, sur la fixture indexée et une session d'observations runtime importée. */
+    /** V38 — tous les outils MCP, sur la fixture indexée et une session d'observations runtime importée. */
     @Test
     void mcpEveryToolOutputIsUnchanged(@TempDir Path temp) throws Exception {
         Path home = temp.resolve("home");
@@ -211,6 +211,7 @@ class A2SurfaceCharacterizationTest {
         try (MinosMcpTools tools = new MinosMcpTools(home)) {
             List<SyncToolSpecification> specifications = tools.specifications();
             transcript.text.append("tools: ").append(specifications.stream().map(spec -> spec.tool().name()).toList()).append('\n');
+            transcript.mcp(specifications, "minos_projects", Map.of());
             Map<String, Object> project = Map.of("project", PROJECT);
             transcript.mcp(specifications, "minos_project_structure", project);
             transcript.mcp(specifications, "minos_index_status", project);

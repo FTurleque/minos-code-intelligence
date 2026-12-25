@@ -24,6 +24,10 @@ public final class MinosMcpServer {
     public static final String SERVER_NAME = "minos-code-intelligence";
     public static final String SERVER_VERSION = MinosVersion.current();
     public static final int MAX_INBOUND_MESSAGE_BYTES = 1024 * 1024;
+    static final String INSTRUCTIONS =
+            "MINOS answers questions about locally registered code projects. Start with minos_projects: it lists the "
+                    + "identifiers and names that a project argument accepts. Every tool is read-only and every "
+                    + "result is bounded. An empty list returned with limitations is not proof of absence.";
     private static final System.Logger LOGGER = System.getLogger(MinosMcpServer.class.getName());
 
     private MinosMcpServer() { }
@@ -55,7 +59,7 @@ public final class MinosMcpServer {
                 McpJsonDefaults.getMapper(), stdin, System.out);
         McpSyncServer server = McpServer.sync(transport)
                 .serverInfo(SERVER_NAME, SERVER_VERSION)
-                .instructions("MINOS exposes read-only local code intelligence. Tool results are bounded JSON produced by the validated MINOS core.")
+                .instructions(INSTRUCTIONS)
                 .capabilities(ServerCapabilities.builder().tools(false).build())
                 // The SDK's own input validator echoes every unknown property name unbounded, in the client response
                 // and in its WARN log; MinosMcpTools enforces the published schema itself and bounds that name.
