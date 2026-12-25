@@ -2,6 +2,10 @@
 
 Suivi de la correction des constats de [`findings.md`](findings.md), dans l'ordre de [`sprints.md`](sprints.md). Une ligne par constat ; la preuve d'une fermeture est une commande ou une assertion de test, pas « la CI est verte ».
 
+## État au 2026-12-25
+
+Les quatre constats du sprint 21 (AUD-DEP-22, AUD-TST-25, AUD-QUA-31, AUD-QUA-32) sont passés à « Fermé » dans `findings.json` et `findings.md`, sur décision du propriétaire, au vu de la PR #937 et des mutations de l'auditeur rejouées sur `d6986ce0`. Plus aucun constat de l'audit n'est « Ouvert ». Cette fermeture est celle du mainteneur : la prochaine vérification de l'auditeur la confirme ou la rouvre.
+
 ## État au 2026-12-24
 
 Les sprints 1 à 21 sont implémentés et leurs changements archivés. Les quatre constats de la seconde vérification du 23/12 ([`versions/2026-12-23-soir/`](versions/2026-12-23-soir/etat.md)) sont traités par le sprint 21. Leur clôture dans `findings.json` reste à l'auditeur (section « Sprint 21 »).

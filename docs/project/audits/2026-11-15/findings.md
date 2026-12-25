@@ -52,8 +52,8 @@
 | [AUD-QUA-28](#aud-qua-28) | Faible | Qualité | S | 19 | Fermé avec réserve | Le gabarit d'ADR remplacé par la PR #905 contredit l'ADR accepté GEN-0073 et la commande /minos:adr : identifiant à trois chiffres, statut en français dans le corps, section « Mise en œuvre » retirée |
 | [AUD-QUA-29](#aud-qua-29) | Faible | Qualité | S | 20 | Fermé avec réserve | La refonte du registre d'ADR laisse des références périmées : ADR archivés cités par la configuration Claude, ancre cassée, preuves fichier:ligne fausses et chemin vers l'ancien dossier adr/archive |
 | [AUD-QUA-30](#aud-qua-30) | Faible | Qualité | S | 20 | Fermé | La commande /minos:adr donne ARCH-0020 comme modèle du gabarit Light, alors qu'il suit le gabarit standard ; aucun ADR du registre ne suit le gabarit Light |
-| [AUD-QUA-31](#aud-qua-31) | Faible | Qualité | S | 21 | Ouvert · **nouveau 23/12** | Les tableaux de sprint SPR-19 et SPR-20 versionnés figent un état local (« Intégré localement », « CI et fusion non vérifiées ») que SUIVI.md contredit, et leur générateur n'est pas dans le dépôt |
-| [AUD-QUA-32](#aud-qua-32) | Faible | Qualité | S | 21 | Ouvert · **nouveau 23/12** | Des preuves `fichier:ligne` des dossiers de capacité sont décalées par les PR de la période (POM, workflows, PR #926, PR #927) ; aucun gate ne les lit |
+| [AUD-QUA-31](#aud-qua-31) | Faible | Qualité | S | 21 | Fermé (25/12, mainteneur) | Les tableaux de sprint SPR-19 et SPR-20 versionnés figent un état local (« Intégré localement », « CI et fusion non vérifiées ») que SUIVI.md contredit, et leur générateur n'est pas dans le dépôt |
+| [AUD-QUA-32](#aud-qua-32) | Faible | Qualité | S | 21 | Fermé (25/12, mainteneur) | Des preuves `fichier:ligne` des dossiers de capacité sont décalées par les PR de la période (POM, workflows, PR #926, PR #927) ; aucun gate ne les lit |
 | [AUD-TST-03](#aud-tst-03) | Faible | Tests | S | 6 | Fermé avec réserve | Planchers JaCoCo de classe très bas sur la frontière de confiance des providers : ProviderProcessEnvironment branche 0,20, ScipJavaProcessPlanFactory 0,35 / 0,15, StrongProcessOwnershipIndexerExecutor 0,35 / 0,18, ManagedPolyglotScipRuntimeManager 0,28 / 0,20 |
 | [AUD-TST-04](#aud-tst-04) | Faible | Tests | S | 1 | Fermé | Quatre tests passent encore à vide sur Linux par un retour anticipé `if (!windows) { return; }` écrit sur deux lignes, forme que le contrôle du suivi ne voit pas |
 | [AUD-TST-05](#aud-tst-05) | Faible | Tests | S | 1 | Fermé | Le test inter-JVM du verrou de synchronisation sémantique se saute au lieu d'échouer quand le processus détenteur du verrou ne démarre pas (stderr jeté) |
@@ -73,7 +73,7 @@
 | [AUD-TST-22](#aud-tst-22) | Faible | Tests | S | 19 | Fermé | Le gate des gardes de test laisse passer un saut décidé par la présence du lien (assume sur isSymbolicLink/NOFOLLOW_LINKS) ou un abort hors catch, formes absentes des limites qu'il déclare |
 | [AUD-TST-23](#aud-tst-23) | Faible | Tests | S | 19 | Fermé | Quatre mutants de la règle de version OpenSpec et du signal de session survivent à leurs auto-tests |
 | [AUD-TST-24](#aud-tst-24) | Faible | Tests | S | 20 | Fermé | check-milestone-identifiers : l'appel des règles reprises de la règle Archgate GEN-0043 (gates permanents, workflows de jalon) n'est pas couvert par l'auto-test |
-| [AUD-TST-25](#aud-tst-25) | Faible | Tests | S | 21 | Ouvert · **nouveau 23/12** | L'auto-test de check-archived-change-links ne fixe pas la frontière du périmètre des documents courants : exclure docs/architecture, docs/user ou docs/project entier du contrôle des liens ne rougit rien |
+| [AUD-TST-25](#aud-tst-25) | Faible | Tests | S | 21 | Fermé (25/12, mainteneur) | L'auto-test de check-archived-change-links ne fixe pas la frontière du périmètre des documents courants : exclure docs/architecture, docs/user ou docs/project entier du contrôle des liens ne rougit rien |
 | [AUD-ARC-03](#aud-arc-03) | Faible | Architecture | S | 7 | Fermé | Un format de persistance (cli-index-history/<projet>.properties) est écrit et relu par deux classes de minos-application, sans port ni adaptateur de stockage |
 | [AUD-ARC-04](#aud-arc-04) | Faible | Architecture | M | 8 | Fermé | Les tables du garde de frontières sont recopiées dans ModuleArchitectureTest : chaque mouvement de cliquet (82 commits sur check-module-boundaries.py, 1 912 l.) doit être fait deux fois |
 | [AUD-ARC-05](#aud-arc-05) | Faible | Architecture | S | 7 | Fermé avec réserve | minos-app continue d'accumuler du comportement : la politique de démarrage de l'explorateur (refus mode équipe, refus backend Docker) s'y ajoute, en double de celle d'ExplorerSession et appuyée sur la configuration du backend MCP |
@@ -118,7 +118,7 @@
 | [AUD-DEP-19](#aud-dep-19) | Faible | Dépendances | S | 15 | Fermé avec réserve | La règle 11 de check-toolchain-baseline ne compare pas la version d'un greffon Gradle déclaré (plugins { id(...) version }) au buildscript-gradle.lockfile ni ne vérifie que ses sommes existent |
 | [AUD-DEP-20](#aud-dep-20) | Faible | Dépendances | S | 20 | Fermé avec réserve | La montée majeure sonarqube-scan-action v8.5.1 -> v9.0.0 (#919) laisse supply-chain.md décrire l'ancienne action, son commit et ses garanties |
 | [AUD-DEP-21](#aud-dep-21) | Faible | Dépendances | M | 20 | Fermé avec réserve | Changement de glibc de l'image pgvector 1.0.0 (#914) : MINOS ne détecte ni la version de collation périmée ni l'extension vector non mise à jour ; la reprise est une procédure manuelle |
-| [AUD-DEP-22](#aud-dep-22) | Faible | Dépendances | S | 21 | Ouvert · **nouveau 23/12** | Cache Maven (#923) : la règle « seul Verify écrit, sur main » n'est tenue par aucun gate, et supply-chain.md omet l'exception de release-windows.yml |
+| [AUD-DEP-22](#aud-dep-22) | Faible | Dépendances | S | 21 | Fermé (25/12, mainteneur) | Cache Maven (#923) : la règle « seul Verify écrit, sur main » n'est tenue par aucun gate, et supply-chain.md omet l'exception de release-windows.yml |
 | [AUD-SEC-06](#aud-sec-06) | Info | Sécurité | S | – | Info | minos-explorer (nouveau) : la frontière HTTP locale tient — liaison loopback, Host/Origin/Sec-Fetch-Site, jeton 256 bits comparé en temps constant, CSP stricte, front sans innerHTML |
 | [AUD-SEC-07](#aud-sec-07) | Info | Sécurité | S | – | Info | Mode conteneur de minos-explorer : port joignable par les autres conteneurs des réseaux minos-runtime/minos-explorer-ingress et sortie réseau ouverte — limites documentées, le jeton reste la barrière |
 | [AUD-SEC-08](#aud-sec-08) | Info | Sécurité | S | – | Info | Voie WSL2 (nouvelle) : environnement en liste d'autorisation, wsl.exe absolu, scope systemd, sortie bornée, provider sous bac à sable Linux et artefact revérifié par empreinte |
@@ -812,27 +812,27 @@
 
 **Les tableaux de sprint SPR-19 et SPR-20 versionnés figent un état local (« Intégré localement », « CI et fusion non vérifiées ») que SUIVI.md contredit, et leur générateur n'est pas dans le dépôt**
 
-- **Statut au 23/12** : Ouvert · **nouveau 23/12**
-- **Historique** : Ouvert (23/12)
+- **Statut au 25/12** : Fermé (mainteneur, non revérifié par l'auditeur) · **Changement** : PR #937 (`dire-ce-que-valent-les-tableaux-de-sprint`), archivé le 2026-12-24
+- **Historique** : Ouvert (23/12) → Fermé (25/12, mainteneur)
 - **Sévérité** : Faible · **Axes** : Qualité · **Effort** : S · **Confiance** : confirmé (un vérificateur)
 - **Sprint** : 21 · **Dépend de** : aucun · **Débloque** : aucun
 - **Preuve d'origine** : docs/project/sprints/SPR-19/SUIVI.md:4 et SPR-20/SUIVI.md:4 « Suivi local déclaré par le pilote. CI et fusion non vérifiées. » ; :8-11 et :8-12, colonne État « Intégré localement » pour les neuf changements. Or docs/project/audits/2026-11-15/SUIVI.md (sections Sprint 19 et Sprint 20) les dit « Fusionné », et les neuf sont archivés sous openspec/changes/archive/2026-12-23-*. .claude/rules/documentation.md:31 déclare ces fichiers « généré, jamais édité à la main ». Pourtant aucun script du dépôt ne lit ni n'écrit docs/project/sprints/ : grep « campaigns » et « FURY » ne renvoient que les deux SUIVI, le JSON, docs/project/README.md:9, documentation.md:31 et SUIVI.md de l'audit. Aucun gate ne lit campaigns/AUDIT-S19-S20.json. Son contenu (9 changements, vagues, verrous, 5 décisions datées) concorde avec SUIVI.md et les archives (nombres de tâches 7/7 … 10/10 exacts).
 - **Impact** : Un lecteur ou un agent qui ouvre le tableau du sprint (lien de docs/project/README.md:9) lit que la fusion et la CI ne sont pas vérifiées, alors qu'elles le sont. C'est la même famille qu'AUD-QUA-15/18/22, sur un nouveau type de fichier qu'on ne peut ni régénérer depuis le dépôt ni corriger à la main sans enfreindre la règle.
 - **Action** : Régénérer les tableaux après fusion (état « Fusionné, archivé ») ou les dater (« état à l'intégration locale du 2026-12-23 ») avec un renvoi à SUIVI.md ; nommer dans documentation.md l'outil qui les génère, ou ne pas les versionner ; éventuellement, faire lire les manifestes campaigns/*.json par un gate (changements existants ou archivés).
-- **Vérification (23/12)** : Constat ouvert le 23/12. Preuve : 
+- **Vérification (25/12)** : Fermé par le mainteneur le 25/12 sur `d6986ce0`, au vu de la PR #937 (changement archivé le 2026-12-24) ; non revérifié par l'auditeur. docs/project/sprints/README.md nomme le générateur (plugin FURY, hors dépôt), dit qu'un tableau constate l'intégration locale à la date de son commit et renvoie au suivi d'audit pour la fusion. Les tableaux SPR-19 et SPR-20 gardent leur texte (décision du propriétaire du 2026-12-24). Vérifié par lecture : aucun gate ne compare un tableau à l'état réel.
 
 ### AUD-QUA-32
 
 **Des preuves `fichier:ligne` des dossiers de capacité sont décalées par les PR de la période (POM, workflows, PR #926, PR #927) ; aucun gate ne les lit**
 
-- **Statut au 23/12** : Ouvert · **nouveau 23/12**
-- **Historique** : Ouvert (23/12)
+- **Statut au 25/12** : Fermé (mainteneur, non revérifié par l'auditeur) · **Changement** : PR #937 (`citer-les-preuves-de-dossier-par-membre`), archivé le 2026-12-24
+- **Historique** : Ouvert (23/12) → Fermé (25/12, mainteneur)
 - **Sévérité** : Faible · **Axes** : Qualité · **Effort** : S · **Confiance** : confirmé (un vérificateur)
 - **Sprint** : 21 · **Dépend de** : aucun · **Débloque** : aucun
 - **Preuve d'origine** : Relu au 1b44da71 et comparé au d9a8508e : audit-qualite-code.md:95 cite pom.xml:403-405, mais `<artifactId>pitest-maven` est passé de :404 à :403 (PR #922). :96 cite code-audit.yml:80-90, mais l'étape « Résumer les rapports » est passée de :80 à :81. controles-de-fusion.md:95 cite release-promotion-gate.yml:154, qui est maintenant `uses: actions/upload-artifact…` (le `if: always()` est à :153). socle-d-execution.md:76 cite check-tools-manifest.py:142 (`name = f"assembled …"` est passé à :151, PR #927). decouverte-et-negociation.md:65 cite ProjectIgnorePolicy.java:105-118 (onUnreadable passe à :106) et :114 cite ProviderWorkspaceFiles.java:118 (le chemin du message passe à :119, PR #926). Dans la même période, le mainteneur a retiré les numéros de ligne de distribution-docker.md (mcp-lifecycle.ps1:702, :1290) et recalé socle-d-execution.md:46 (Dockerfile.mcp.release:323-338). L'écart vient donc d'une correction partielle, pas d'une convention « relevé au commit ». quality-gates.md:195 déclare que « un `fichier:ligne` … cité sans lien » n'est pas lu.
 - **Impact** : Une preuve citée par un dossier de capacité montre une ligne voisine au lieu du texte annoncé (de 1 à 9 lignes d'écart). C'est le défaut (b)/(c) d'AUD-QUA-29, transposé aux dossiers, qu'aucun contrôle ne tient.
 - **Action** : Recaler les six citations, ou citer un symbole ou une section plutôt qu'une ligne, comme distribution-docker.md et ARCH-0082 ; à terme, faire lire par check-capability-dossiers.py les `chemin:ligne` des tables d'écarts (fichier présent, ligne non vide) ou les interdire au profit de `chemin#membre`, déjà contrôlé.
-- **Vérification (23/12)** : Constat ouvert le 23/12. Preuve : 
+- **Vérification (25/12)** : Fermé par le mainteneur le 25/12 sur `d6986ce0`, au vu de la PR #937 (changement archivé le 2026-12-24) ; non revérifié par l'auditeur. Aucune citation `fichier:ligne` ne reste dans docs/architecture/diagrams/capacites/ (recherche par motif : 0). Une citation `pom.xml:403-405` ajoutée à un dossier sur une copie fait échouer check-capability-dossiers.py. test_check_capability_dossiers.py : 53 tests passés.
 
 ### AUD-TST-03
 
@@ -1104,14 +1104,14 @@
 
 **L'auto-test de check-archived-change-links ne fixe pas la frontière du périmètre des documents courants : exclure docs/architecture, docs/user ou docs/project entier du contrôle des liens ne rougit rien**
 
-- **Statut au 23/12** : Ouvert · **nouveau 23/12**
-- **Historique** : Ouvert (23/12)
+- **Statut au 25/12** : Fermé (mainteneur, non revérifié par l'auditeur) · **Changement** : PR #937 (`fixer-le-perimetre-des-liens-courants`), archivé le 2026-12-24
+- **Historique** : Ouvert (23/12) → Fermé (25/12, mainteneur)
 - **Sévérité** : Faible · **Axes** : Tests · **Effort** : S · **Confiance** : confirmé (un vérificateur)
 - **Sprint** : 21 · **Dépend de** : aucun · **Débloque** : aucun
 - **Preuve d'origine** : scripts/docs/check-archived-change-links.py:53-54 `CURRENT_DIRECTORIES = ("docs", ".claude")`, `HISTORY = ("docs/project/history/", "docs/project/audits/")`. Les cas « courants » de test_check_archived_change_links.py n'écrivent que docs/developer/guide.md et .claude/rules/adr.md ; :224 ne vérifie que l'exclusion de history, d'audits/archive et des clones imbriqués. Mutants sur copie de 1b44da71 : `HISTORY = ("docs/project/",)` puis `("docs/project/", "docs/architecture/", "docs/user/", ".claude/agents/")` -> 44 tests OK ; le gate reste vert sur le dépôt (aucune rupture actuelle). Les autres mutants du gate (ancre non vérifiée, `.claude` retiré, suffixe -1 des titres répétés, catégories Unicode, ancre pure, ancre HTML, commentaires HTML, git illisible, arbre vide) sont tués.
 - **Impact** : La règle 5, ajoutée pour AUD-QUA-29, pourrait perdre les ADR courants, la documentation utilisateur ou la feuille de route (docs/project/roadmap, sprints, governance) sans que la CI le voie ; ce sont justement les zones où la refonte des ADR a laissé des liens périmés.
 - **Action** : Ajouter à test_history_audits_and_nested_checkouts_are_not_read le cas symétrique : un lien cassé dans docs/architecture/adr/X.md, docs/user/x.md, docs/project/roadmap/x.md, docs/project/governance/x.md et .claude/agents/x.md est refusé ; et un lien cassé dans docs/project/audits/<date>/SUIVI.md, exclu à dessein, reste accepté.
-- **Vérification (23/12)** : Constat ouvert le 23/12. Preuve : 
+- **Vérification (25/12)** : Fermé par le mainteneur le 25/12 sur `d6986ce0`, au vu de la PR #937 (changement archivé le 2026-12-24) ; non revérifié par l'auditeur. Ajouter à HISTORY docs/project, docs/architecture, docs/user, .claude/agents, docs/project/roadmap, docs/project/governance ou docs/project/sprints fait échouer test_check_archived_change_links.py (sept mutants rejoués un par un sur une copie, sept tués). Sans mutation : 45 tests passés.
 
 ### AUD-ARC-03
 
@@ -1740,14 +1740,14 @@
 
 **Cache Maven (#923) : la règle « seul Verify écrit, sur main » n'est tenue par aucun gate, et supply-chain.md omet l'exception de release-windows.yml**
 
-- **Statut au 23/12** : Ouvert · **nouveau 23/12**
-- **Historique** : Ouvert (23/12)
+- **Statut au 25/12** : Fermé (mainteneur, non revérifié par l'auditeur) · **Changement** : PR #937 (`tenir-la-regle-d-ecriture-du-cache-maven`), archivé le 2026-12-24
+- **Historique** : Ouvert (23/12) → Fermé (25/12, mainteneur)
 - **Sévérité** : Faible · **Axes** : Dépendances · **Effort** : S · **Confiance** : confirmé (un vérificateur)
 - **Sprint** : 21 · **Dépend de** : aucun · **Débloque** : aucun
 - **Preuve d'origine** : docs/developer/supply-chain.md:274 « `Verify` … est le seul à écrire … Les autres workflows portent `cache-read-only: true` » ; or .github/workflows/release-windows.yml:130-134 (`cache: maven`, sans cache-read-only ; workflow_dispatch depuis main) écrit le cache Windows — exception écrite seulement dans .claude/rules/workflows-ci.md:18. Aucune occurrence de cache-read-only, cache/restore ni restore-keys dans scripts/. Mutations sur copie git-initialisée : `cache-read-only: true` retiré de m0-java-ci.yml:34 ; pr-ci.yml:480 mis à `false` (écriture depuis une PR) ; repli de windows-installer.yml remplacé par `actions/cache` (restaure et enregistre) -> check-workflow-pins, check-ci-wiring et run_gates.py --fast 33/33 restent verts.
 - **Impact** : Pas d'empoisonnement de main : GitHub cloisonne une entrée écrite par une PR à sa référence (supply-chain.md:282). Mais la garantie de fiabilité qui motive #923 (entrée immuable complète, écrite par `clean verify`) repose sur la relecture : un workflow de main qui perd `cache-read-only: true`, ou release-windows lancé avant le Verify Windows d'un nouveau POM, fige une entrée incomplète sous la clé exacte ; la page affirme une règle sans exception que le code ne suit pas.
 - **Action** : Ajouter à check-workflow-pins.py une règle : toute étape actions/setup-java à `cache: maven` porte `cache-read-only: true`, sauf le job Verify de pr-ci.yml (expression exacte sur refs/heads/main) et l'exception nommée release-windows.yml ; aucun `actions/cache` (save) dans un workflow pull_request ; auto-test rouge sur les trois mutations. Écrire l'exception release-windows (et pourquoi elle est sans risque : CI exact-head exigé avant) dans supply-chain.md:274.
-- **Vérification (23/12)** : Constat ouvert le 23/12. Preuve : 
+- **Vérification (25/12)** : Fermé par le mainteneur le 25/12 sur `d6986ce0`, au vu de la PR #937 (changement archivé le 2026-12-24) ; non revérifié par l'auditeur. Les trois mutations du constat, rejouées sur une copie, font échouer check-workflow-pins.py : `cache-read-only: true` retiré de m0-java-ci.yml, `false` dans pr-ci.yml, `actions/cache` dans windows-installer.yml. L'écriture par release-windows.yml reste possible : exception nommée dans MAVEN_CACHE_WRITERS et expliquée dans supply-chain.md (décision du propriétaire du 2026-12-24). test_check_workflow_pins.py : 143 tests passés.
 
 ## Info
 
