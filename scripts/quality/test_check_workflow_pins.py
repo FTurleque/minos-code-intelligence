@@ -467,6 +467,26 @@ class RepositoryTest(TreeTest):
         self.assertIn("pr-ci.yml", failures[0])
         self.assertIn("job env: references secrets.SONAR_TOKEN", failures[0])
 
+    def test_the_docker_hub_identifier_of_each_real_job_env_is_judged_by_its_reference(self):
+        # AUD-SEC-23, scenario "Dépôt conforme", then each form of the finding on the real workflows.
+        self.copy_repository()
+        self.assertEqual([], self.failures())
+        judged = {path.name: path.read_text(encoding="utf-8")
+                  for path in sorted((self.root / gate.WORKFLOWS).glob("*.yml"))
+                  if IDENTIFIER_ENTRY in path.read_text(encoding="utf-8")
+                  and gate.triggers_on_pull_request(path.read_text(encoding="utf-8"))}
+        self.assertIn("pr-ci.yml", judged)
+        token = IDENTIFIER_ENTRY.replace("secrets.DOCKERHUB_USERNAME", "secrets.SONAR_TOKEN")
+        folded = "      DOCKERHUB_USERNAME: >-\n        ${{ secrets.SONAR_TOKEN }}\n"
+        for name, text in judged.items():
+            line = text.splitlines().index(IDENTIFIER_ENTRY.rstrip("\n")) + 1
+            for mutated, refused in ((token, line), (folded, line),
+                                     *((IDENTIFIER_ENTRY + entry, line + 1) for entry in UNREADABLE_ENTRIES)):
+                with self.subTest(workflow=name, mutated=mutated):
+                    self.write(f"{gate.WORKFLOWS}/{name}", text.replace(IDENTIFIER_ENTRY, mutated, 1))
+                    self.assert_only_failure(f"{gate.WORKFLOWS}/{name}:{refused}: job env")
+            self.write(f"{gate.WORKFLOWS}/{name}", text)
+
     def test_the_analysis_job_of_the_repository_runs_no_repository_code(self):
         # Scenario "Job à secret qui compile dans une autre étape", on the real workflow.
         self.copy_repository()
@@ -478,6 +498,19 @@ class RepositoryTest(TreeTest):
         for expected in (".github/workflows/pr-ci.yml:", "job 'sonar'", "step 'Check that the analysis token is available'",
                          "step 'Build the candidate'", "SONAR_TOKEN"):
             self.assertIn(expected, failures[0])
+
+    def test_the_analysis_token_of_the_repository_is_seen_in_every_form(self):
+        build = ("      - name: Check that the analysis token is available\n",
+                 "      - name: Build the candidate\n        shell: bash\n        run: ./mvnw -B -ntp -DskipTests install\n\n"
+                 "      - name: Check that the analysis token is available\n")
+        for value in ("secrets['SONAR_TOKEN']", "SECRETS.SONAR_TOKEN", "toJSON(secrets)"):
+            with self.subTest(value=value):
+                self.copy_repository()
+                text = (self.root / PR_WORKFLOW).read_text(encoding="utf-8")
+                self.write(PR_WORKFLOW, text.replace("${{ secrets.SONAR_TOKEN }}", f"${{{{ {value} }}}}"))
+                self.assertEqual([], self.failures())
+                self.mutate("pr-ci.yml", *build)
+                self.assert_only_failure(f"{PR_WORKFLOW}:", "job 'sonar'", "step 'Build the candidate'")
 
     def test_the_verify_job_of_the_repository_is_not_named_for_its_registry_login(self):
         # Scenario "Connexion à un registre": docker/login-action keeps its own rule (AUD-DEP-13).
@@ -1069,6 +1102,22 @@ REFUSAL = run_step("Refuse a scanner configuration",
                    "if find . -name sonar-project.properties | grep -q .; then exit 1; fi")
 BUILD = run_step("Build the candidate", "./mvnw -B -ntp -DskipTests install")
 
+# The entry of the real workflows, and the lines of the `env:` of a job that hide a token from a line-by-line reading.
+IDENTIFIER_ENTRY = "      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}\n"
+UNREADABLE_ENTRIES = (
+    "      SONAR.TOKEN: ${{ secrets.SONAR_TOKEN }}\n",
+    '      "SONAR TOKEN": ${{ secrets.SONAR_TOKEN }}\n',
+    '      "SONAR # TOKEN": ${{ secrets.SONAR_TOKEN }}\n',
+    '      "SONAR\\u005FTOKEN": ${{ secrets.SONAR_TOKEN }}\n',
+    "      ? SONAR_TOKEN\n      : ${{ secrets.SONAR_TOKEN }}\n",
+    "      SONAR_TOKEN: >-\n        ${{ secrets.SONAR_TOKEN }}\n",
+    '      SONAR_TOKEN: "${{ \\x73ecrets.SONAR_TOKEN }}"\n',
+    "      SONAR_TOKEN: *token\n",
+    "      SONAR_TOKEN: &token x\n",
+    "      SONAR_TOKEN: !!str x\n",
+    "      <<: *tokens\n",
+)
+
 
 class SecretWithRepositoryCodeTest(TreeTest):
     """AUD-DEP-05: a job that hands a secret to a step runs no code of the repository, in any of its steps."""
@@ -1158,6 +1207,207 @@ class SecretWithRepositoryCodeTest(TreeTest):
         self.assertEqual([], self.violations(pull_request_workflow(
             job_env="    env:\n      \"DOCKERHUB_USERNAME\": ${{ secrets.DOCKERHUB_USERNAME }}\n")))
 
+    def shared_env(self, body: str, level: str = "job") -> list[str]:
+        """The failures of an `env:` written at a level, whose body (what follows `env:`) is indented as in a job."""
+        block = f"    env:{body}"
+        if level == "workflow":
+            block = re.sub(r"(?m)^    ", "", block)
+            return self.violations(pull_request_workflow(workflow_env=block, script="echo ok"))
+        return self.violations(pull_request_workflow(job_env=block, script="echo ok"))
+
+    def assert_shared_env_refused(self, body: str, line: int, *expected: str) -> None:
+        """Refused at both levels, at the given line of the block (1: the line of `env:`)."""
+        for level, start in (("job", 9), ("workflow", 5)):
+            with self.subTest(level=level, body=body):
+                failures = self.shared_env(body, level)
+                self.assertEqual(1, len(failures), failures)
+                self.assertTrue(failures[0].startswith(f".github/workflows/pr-ci.yml:{start + line - 1}: {level} env"),
+                                failures[0])
+                for part in expected:
+                    self.assertIn(part, failures[0])
+
+    def assert_shared_env_accepted(self, body: str) -> None:
+        for level in ("job", "workflow"):
+            with self.subTest(level=level, body=body):
+                self.assertEqual([], self.shared_env(body, level))
+
+    def test_a_token_under_the_name_of_the_identifier_is_refused(self):
+        # AUD-SEC-23, scenario "Jeton sous le nom autorisé": the reference is judged, not the name alone.
+        self.assert_shared_env_accepted(f"\n{IDENTIFIER_ENTRY}")
+        for value, reference in (("${{ secrets.SONAR_TOKEN }}", "secrets.SONAR_TOKEN"),
+                                 ("'${{ secrets.SONAR_TOKEN }}' # the identifier", "secrets.SONAR_TOKEN"),
+                                 ("${{ secrets.DOCKERHUB_USERNAME }}${{ secrets.SONAR_TOKEN }}", "secrets.SONAR_TOKEN"),
+                                 ("${{ secrets.DOCKERHUB_USERNAME || secrets.SONAR_TOKEN }}", "secrets.SONAR_TOKEN"),
+                                 ("${{ secrets.DOCKERHUB_USERNAME_2 }}", "secrets.DOCKERHUB_USERNAME_2"),
+                                 ("${{ secrets['SONAR_TOKEN'] }}", "secrets['SONAR_TOKEN']"),
+                                 ("${{ secrets [ 'SONAR_TOKEN' ] }}", "SONAR_TOKEN"),
+                                 ("${{ secrets . SONAR_TOKEN }}", "SONAR_TOKEN"),
+                                 ("${{ SECRETS.SONAR_TOKEN }}", "SECRETS.SONAR_TOKEN"),
+                                 ("${{ secrets.* }}", "secrets"), ("${{ toJSON(secrets) }}", "secrets")):
+            self.assert_shared_env_refused(f"\n      DOCKERHUB_USERNAME: {value}\n", 2, reference, "(DOCKERHUB_USERNAME)")
+
+    def test_the_identifier_under_another_name_is_refused(self):
+        # AUD-SEC-23, scenario "Identifiant sous un autre nom".
+        for name in ("AUTRE", '"AUTRE"', "dockerhub_username"):
+            self.assert_shared_env_refused(f"\n      {name}: ${{{{ secrets.DOCKERHUB_USERNAME }}}}\n", 2,
+                                           "secrets.DOCKERHUB_USERNAME", name.strip('"'))
+
+    def test_a_line_the_gate_cannot_read_after_the_identifier_is_refused(self):
+        # AUD-SEC-23, scenario "Ligne illisible après l'identifiant": no line takes the name of the entry above it.
+        for entry in UNREADABLE_ENTRIES:
+            self.assert_shared_env_refused(f"\n{IDENTIFIER_ENTRY}{entry}", 3, "cannot read")
+        for value in (">-\n        ${{ secrets.SONAR_TOKEN }}", "|\n        ${{ secrets.SONAR_TOKEN }}",
+                      '"\n        ${{ secrets.SONAR_TOKEN }}"', '"x # ${{ secrets.SONAR_TOKEN }}"'):
+            self.assert_shared_env_refused(f"\n      DOCKERHUB_USERNAME: {value}\n", 2, "cannot read")
+        for value in ("\n        ${{ secrets.SONAR_TOKEN }}", "${{ github.actor ||\n        secrets.SONAR_TOKEN }}"):
+            self.assert_shared_env_refused(f"\n      DOCKERHUB_USERNAME: {value}\n", 3, "cannot read")
+
+    def test_an_env_that_is_not_a_block_of_entries_is_refused(self):
+        self.assert_shared_env_accepted(" {}\n")
+        for body in (" {DOCKERHUB_USERNAME: '${{ secrets.SONAR_TOKEN }}'}\n", " ${{ secrets }}\n",
+                     " {A: b,\n      SONAR_TOKEN: '${{ secrets.SONAR_TOKEN }}'}\n",
+                     " ${{ github.event.x ||\n      secrets }}\n"):
+            self.assert_shared_env_refused(body, 1, "cannot read")
+        for body in ("\n      {SONAR_TOKEN: '${{ secrets.SONAR_TOKEN }}'}\n", "\n      ${{ secrets }}\n"):
+            self.assert_shared_env_refused(body, 2, "cannot read")
+
+    def test_simple_entries_of_a_shared_env_are_accepted(self):
+        self.assert_shared_env_accepted(
+            "\n      # secrets.SONAR_TOKEN goes to the analysis step\n"
+            "      DOCKERHUB_USERNAME: '${{ secrets.DOCKERHUB_USERNAME }}' # not secrets.SONAR_TOKEN\n\n"
+            "      EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}\n"
+            "      'QUOTED-NAME' : 'it''s 6.7.1'\n      EMPTY:\n      NOTE: no secrets here, it's text\n"
+            '      DOUBLE: "a: b"\n      OUTPUT: ${{ needs.a.outputs.secrets }}\n')
+
+    def test_a_shared_env_is_judged_only_when_a_pull_request_starts_the_workflow(self):
+        for entry in ("      DOCKERHUB_USERNAME: ${{ secrets.SONAR_TOKEN }}\n", *UNREADABLE_ENTRIES):
+            with self.subTest(entry=entry):
+                self.assertEqual([], self.violations(pull_request_workflow(
+                    job_env=f"    env:\n{entry}", script="echo ok", on="workflow_dispatch")))
+
+    def test_the_env_of_a_step_keeps_its_own_rule(self):
+        step_env = "        env:\n          DOCKERHUB_USERNAME: ${{ secrets.SONAR_TOKEN }}\n          NOTE: >-\n            a\n"
+        self.assertEqual([], self.violations(pull_request_workflow(step_env, script="echo ok")))
+        self.assertEqual(1, len(self.violations(pull_request_workflow(step_env))))
+
+    def job_keys(self, block: str) -> list[str]:
+        return self.violations(pull_request_workflow(job_env=block, script="echo ok"))
+
+    def assert_job_keys_refused(self, block: str, line: int, *expected: str) -> None:
+        """Refused at the given line of a block of keys written in the job (1: its first line)."""
+        with self.subTest(block=block):
+            failures = self.job_keys(block)
+            self.assertEqual(1, len(failures), failures)
+            self.assertTrue(failures[0].startswith(f".github/workflows/pr-ci.yml:{8 + line}: "), failures[0])
+            for part in expected:
+                self.assertIn(part, failures[0])
+
+    def test_the_env_of_a_container_or_of_a_service_is_judged_like_the_env_of_the_job(self):
+        for head, level in (("    container:\n      image: a\n", "container"),
+                            ("    services:\n      db:\n        image: a\n", "service 'db'")):
+            pad = "" if level == "container" else "  "
+            line = head.count("\n") + 1
+            identifier, token = (f"{pad}        DOCKERHUB_USERNAME: ${{{{ secrets.{name} }}}}\n"
+                                 for name in ("DOCKERHUB_USERNAME", "SONAR_TOKEN"))
+            self.assertEqual([], self.job_keys(f"{head}{pad}      env:\n{identifier}{pad}        MODE: test\n"))
+            self.assertEqual([], self.job_keys(f"{head}{pad}      env: {{}}\n"))
+            self.assert_job_keys_refused(f"{head}{pad}      env:\n{token}", line + 1, f"{level} env:", "secrets.SONAR_TOKEN")
+            for entry in UNREADABLE_ENTRIES:
+                entry = "".join(f"  {pad}{part}" for part in entry.splitlines(keepends=True))
+                self.assert_job_keys_refused(f"{head}{pad}      env:\n{identifier}{entry}", line + 2, level, "cannot read")
+            for inline in ("{T: '${{ secrets.SONAR_TOKEN }}'}", "${{ matrix.env }}"):
+                self.assert_job_keys_refused(f"{head}{pad}      env: {inline}\n", line, level, "cannot read")
+
+    def test_the_registry_credentials_of_a_container_or_of_a_service_are_accepted(self):
+        # The runner removes them before the first step; docker/login-action, which leaves them on disk, has its own rule.
+        container = ("    container:\n      image: a\n      credentials:\n        username: ${{ secrets.DOCKERHUB_USERNAME }}\n"
+                     "        password: ${{ secrets.DOCKERHUB_TOKEN }}\n      ports:\n        - 80\n      options: >-\n"
+                     "        --cpus 1\n")
+        service = "    services:\n      db:\n" + "".join(f"  {line}\n" for line in container.splitlines()[1:])
+        for block in (container, service):
+            self.assertEqual([], self.violations(pull_request_workflow(job_env=block)), block)
+        for credentials in (" *registry\n", " {username: a, password: b}\n", "\n        <<: *registry\n",
+                            "\n        password: >-\n          a\n"):
+            line = 3 if credentials.startswith(" ") else 4
+            self.assert_job_keys_refused(f"    container:\n      image: a\n      credentials:{credentials}", line,
+                                         "container", "cannot read")
+
+    def test_a_container_or_services_the_gate_cannot_read_is_refused(self):
+        for block in ("    container: node:24\n", "    container: 'node:24' # why\n", "    services: {}\n"):
+            with self.subTest(block=block):
+                self.assertEqual([], self.job_keys(block))
+        for block, line in (("    container: {image: a, env: {T: '${{ secrets.T }}'}}\n", 1),
+                            ("    container: ${{ matrix.container }}\n", 1),
+                            ("    container:\n      {image: a}\n", 2), ("    container:\n      <<: *container\n", 2),
+                            ("    container:\n      image: a\n      \"env\":\n        T: b\n", 3),
+                            ("    services: {db: {image: a}}\n", 1),
+                            ("    services:\n      {db: {image: a}}\n", 2), ("    services:\n      db: *db\n", 2),
+                            ("    services:\n      db: {image: a, env: {T: b}}\n", 2),
+                            ("    services:\n      'db':\n        image: a\n", 2),
+                            ("    services:\n      db:\n        <<: *db\n", 3)):
+            self.assert_job_keys_refused(block, line, "cannot read")
+        for block in ("    container: *container\n", "    services: *services\n", "    \"container\":\n      image: a\n"):
+            with self.subTest(block=block):  # refused by the rule on the keys of a job
+                self.write(f"{gate.WORKFLOWS}/x.yml", pull_request_workflow(job_env=block, script="echo ok"))
+                failures = self.failures()
+                self.assertEqual(1, len(failures), failures)
+                self.assertIn("x.yml:9: YAML form this gate cannot read", failures[0])
+
+    def secret_step(self, keys: str) -> str:
+        return f"      - name: Upload\n        uses: example/upload@{SHA}\n{keys}"
+
+    def test_every_form_of_a_reference_counts_as_a_secret_received_by_the_step(self):
+        for value in ("${{ secrets['SONAR_TOKEN'] }}", "'${{ secrets[''SONAR_TOKEN''] }}'", "${{ SECRETS.SONAR_TOKEN }}",
+                      "${{ secrets . SONAR_TOKEN }}", "${{ secrets.* }}", "${{ toJSON(secrets) }}",
+                      "${{ secrets[format('{0}', github.job)] }}", "${{ format('}}{0}', secrets.SONAR_TOKEN) }}",
+                      '"x # ${{ secrets.SONAR_TOKEN }}"', "|\n            # ${{ secrets.SONAR_TOKEN }}",
+                      ">-\n            ${{ github.job ||\n            secrets.SONAR_TOKEN }}",
+                      '\n            "${{ secrets.SONAR_TOKEN }}"', '"${{ \\x73ecrets.SONAR_TOKEN }}"',
+                      '"\\u0024{{ secrets.SONAR_TOKEN }}"', "*token", "&token x"):
+            for mapping in ("env", "with"):
+                with self.subTest(mapping=mapping, value=value):
+                    step = self.secret_step(f"        {mapping}:\n          FIRST: a\n          T: {value}\n")
+                    failures = self.violations(job_workflow(BUILD + step))
+                    self.assertEqual(1, len(failures), failures)
+                    self.assertIn("step 'Upload' receives", failures[0])
+                    self.assertEqual([], self.violations(job_workflow(step)))
+
+    def test_a_mapping_of_a_step_that_is_not_a_block_of_plain_entries_counts_too(self):
+        for body in (" {A: b,\n          T: '${{ secrets.SONAR_TOKEN }}'}", " {A: b,\n          T: '${{ secrets.SONAR_TOKEN }}'\n        }",
+                     "\n          {A: b,\n          T: '${{ secrets.SONAR_TOKEN }}'}", " ${{ github.job &&\n          secrets }}",
+                     " {T: *token}", "\n          <<: *tokens", '\n          "A B": "\\x24{{ secrets.SONAR_TOKEN }}"',
+                     "\n          ? T\n          : ${{ secrets.SONAR_TOKEN }}"):
+            for mapping in ("env", "with"):
+                with self.subTest(mapping=mapping, body=body):
+                    step = self.secret_step(f"        {mapping}:{body}\n")
+                    failures = self.violations(job_workflow(BUILD + step))
+                    self.assertEqual(1, len(failures), failures)
+                    self.assertIn("step 'Upload' receives", failures[0])
+
+    def test_a_secret_written_in_the_script_of_a_step_counts(self):
+        for script in ("echo ${{ secrets.SONAR_TOKEN }}", "# ${{ secrets.SONAR_TOKEN }}",
+                       "echo ${{ github.job ||\n          secrets['SONAR_TOKEN'] }}"):
+            with self.subTest(script=script):
+                failures = self.violations(job_workflow(BUILD + run_step("Send", script)))
+                self.assertEqual(1, len(failures), failures)
+                self.assertIn("step 'Send' receives", failures[0])
+
+    def test_a_step_that_only_names_secrets_receives_none(self):
+        for keys in ("        # secrets.SONAR_TOKEN goes elsewhere\n        env:\n          NOTE: no secrets here\n"
+                     "          HEAD: ${{ github.sha }} # secrets\n          OUT: ${{ needs.a.outputs.secrets }}\n",
+                     "        with:\n          args: >-\n            ${{ github.sha }}\n            secrets\n"
+                     "            ${{ github.job }}\n",
+                     "        env: {A: '${{ github.sha }}'}\n", "        with:\n          path: a\\x\n"):
+            with self.subTest(keys=keys):
+                self.assertEqual([], self.violations(job_workflow(BUILD + self.secret_step(keys))))
+        script = "echo ${{ steps.a.outcome }}\n          echo \"secrets are not given; secrets.X\""
+        self.assertEqual([], self.violations(job_workflow(BUILD + run_step("Note", script))))
+
+    def test_only_the_action_of_a_step_leaves_its_inputs_to_the_registry_rule(self):
+        keys = (f"        with:\n          note: \"uses: docker/login-action@{SHA}\"\n"
+                "          token: ${{ secrets.SONAR_TOKEN }}\n")
+        self.assertEqual(1, len(self.violations(job_workflow(BUILD + self.secret_step(keys)))))
+
     def test_a_workflow_that_no_pull_request_starts_is_not_concerned(self):
         for on in ("workflow_dispatch", "schedule"):
             with self.subTest(on=on):
@@ -1203,6 +1453,16 @@ class ScannerConfigurationTest(TreeTest):
                 self.assertEqual(1, len(failures), failures)
                 self.assertIn("sonar.host.url", failures[0])
                 self.assertNotIn("sonar.organization", failures[0])
+
+    def test_the_token_is_recognized_in_every_form_of_its_reference(self):
+        for value in ("${{ secrets['SONAR_TOKEN'] }}", "${{ Secrets.sonar_token }}", "${{ toJSON(secrets) }}"):
+            with self.subTest(value=value):
+                env = f"        env:\n          SONAR_TOKEN: {value}\n"
+                failures = self.violations(job_workflow(scanner_step(env=env)))
+                self.assertEqual(1, len(failures), failures)
+                self.assertIn("sonar-project.properties", failures[0])
+        env = "        env:\n          T: ${{ secrets['OTHER'] }}\n"
+        self.assertEqual([], self.violations(job_workflow(scanner_step(env=env))))
 
     def test_each_missing_parameter_is_named(self):
         failures = self.violations(job_workflow(TOKEN_CHECK + REFUSAL + scanner_step("          args: -Dsonar.sources=.\n")))
@@ -1271,6 +1531,13 @@ class SonarReviewTest(TreeTest):
         self.assert_refused("SONAR_TOKEN")
         (self.root / PR_WORKFLOW).unlink()
         self.assert_refused("SONAR_TOKEN")
+
+    def test_an_action_that_receives_the_token_in_another_form_needs_a_review_too(self):
+        for value in ("${{ secrets['SONAR_TOKEN'] }}", "${{ SECRETS.SONAR_TOKEN }}", "${{ toJSON(secrets) }}"):
+            with self.subTest(value=value):
+                step = f"      - name: Other\n        uses: example/other@{OTHER_SHA} # v2\n        with:\n          t: {value}\n"
+                self.write(PR_WORKFLOW, job_workflow(TOKEN_CHECK + REFUSAL + scanner_step() + step))
+                self.assert_refused("example/other", OTHER_SHA)
 
     def test_the_action_is_found_by_the_token_it_receives_not_by_its_name(self):
         given = f"        with:\n          token: ${{{{ secrets.SONAR_TOKEN }}}}\n{SCANNER_ARGS}"

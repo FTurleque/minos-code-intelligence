@@ -76,6 +76,22 @@ function Read-KeyValueFile([string] $Path) {
     return $Values
 }
 
+# The trimmed value of $Key in the lines of a Java properties file, '' when it is absent: the last definition wins, the
+# key is case-sensitive, the separator is '=', ':' or a blank. A key or a value that is escaped or continued on the
+# next line is not decoded.
+function Get-PropertiesLineValue([string[]] $Lines, [string] $Key) {
+    $Pattern = '^[ \t\f]*' + [regex]::Escape($Key) + '(?:[ \t\f]*[=:][ \t\f]*|[ \t\f]+|$)(.*)$'
+    $Value = ''
+    $Continued = $false
+    foreach ($Line in $Lines) {
+        $IsContinuation = $Continued
+        $IsComment = -not $IsContinuation -and $Line -match '^[ \t\f]*[#!]'
+        $Continued = -not $IsComment -and $Line -match '(?<!\\)(?:\\\\)*\\$'
+        if (-not $IsContinuation -and $Line -cmatch $Pattern) { $Value = $Matches[1].Trim() }
+    }
+    return $Value
+}
+
 $InstallRoot = [System.IO.Path]::GetFullPath($InstallRoot)
 $LocalAppData = [Environment]::GetFolderPath('LocalApplicationData')
 if ([string]::IsNullOrWhiteSpace($DockerInstallRoot)) { $DockerInstallRoot = Join-Path $LocalAppData 'MINOS\docker' }
@@ -173,9 +189,9 @@ try {
     # services run, after that Install: this migration is a declared limit, refused before anything changes.
     $MappingFile = Join-Path $DockerDataRoot 'runtime\project-paths.properties'
     $PreviousPostgresql = (Test-Path -LiteralPath $BaseProperties -PathType Leaf) -and
-        (@(Get-Content -LiteralPath $BaseProperties) -match '^\s*minos\.storage\.backend\s*[=:]\s*postgresql\s*$').Count -gt 0
+        (Get-PropertiesLineValue (Get-Content -LiteralPath $BaseProperties) 'minos.storage.backend') -eq 'postgresql'
     $SingleRootMapping = (Test-Path -LiteralPath $MappingFile -PathType Leaf) -and
-        (@(Get-Content -LiteralPath $MappingFile) -match '^\s*formatVersion\s*[=:]\s*1\s*$').Count -gt 0
+        (Get-PropertiesLineValue (Get-Content -LiteralPath $MappingFile) 'formatVersion') -match '^\+?0*1$'
     if ($PreviousPostgresql -and $SingleRootMapping) {
         Fail-Or-Warn ('This MINOS Docker runtime stores its projects in PostgreSQL and still mounts one projects root: ' +
             'its migration to one mount per registered project is not supported. Nothing was changed and the installed ' +

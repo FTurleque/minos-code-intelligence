@@ -116,7 +116,19 @@ Ne sont **pas** montés, avec un avertissement qui nomme le projet :
 
 Ils restent inscrits avec leur index (`rootAvailable: false`) ; les exposer avec `AddProject` si besoin. Un dossier de l'ancienne racine qui n'était inscrit dans aucun registre **n'est plus visible** des conteneurs : c'est le but du changement.
 
-L'ancienne correspondance est sauvegardée à côté (`project-paths.properties.<horodatage>.format1.bak`). Une inscription illisible arrête la migration avant toute écriture ; l'installation échoue et l'ancien runtime est conservé. **Limite : stockage PostgreSQL.** Une installation dont les projets sont stockés dans PostgreSQL et qui montait encore une racine n'est pas migrée : l'installation échoue avant toute modification et l'ancien runtime reste en place. Remède : désinstaller le runtime Docker avec ses données, réinstaller cette version, puis exposer chaque projet par `AddProject`.
+L'ancienne correspondance est sauvegardée à côté (`project-paths.properties.<horodatage>.format1.bak`). Une inscription illisible arrête la migration avant l'écriture de la correspondance : l'installation échoue, après le remplacement des fichiers du runtime (voir ci-dessous).
+
+**Limite : stockage PostgreSQL.** Une installation dont les projets sont stockés dans PostgreSQL et qui montait encore une racine n'est pas migrée : l'installation échoue. Remède : désinstaller le runtime Docker avec ses données, réinstaller cette version, puis exposer chaque projet par `AddProject`.
+
+Ce que l'échec a changé dépend du moment du refus :
+
+| Cas | Fichiers du runtime (`<installation Docker>/runtime`) | Correspondance des projets |
+|---|---|---|
+| PostgreSQL, et l'hôte lit les données Docker | inchangés | inchangée |
+| PostgreSQL, et seul le conteneur lit les données Docker (hôte Linux où elles appartiennent au compte du conteneur) | déjà remplacés | inchangée |
+| Inscription illisible | déjà remplacés | inchangée |
+
+Dans les deux derniers cas, l'installateur Windows remet l'ancien runtime en place quand il met à jour une installation Docker. Une installation lancée directement par `-Action Install` ne le fait pas : si un runtime était déjà installé, ses fichiers sont dans le dossier le plus récent de `<installation Docker>/backups`. Pour y revenir, remplacer le contenu de `<installation Docker>/runtime` par celui de `<installation Docker>/backups/<horodatage>/runtime`.
 
 Une version antérieure de MINOS refuse le format 2 (`unsupported project path mapping format`) sans le modifier.
 

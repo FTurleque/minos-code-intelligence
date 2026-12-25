@@ -675,7 +675,7 @@ class ProjectMountLifecycleTests(PowerShellCase):
             self.assertLess(removal, up, (label, calls))
 
 
-STORAGE_FUNCTIONS = ("Read-DataRootSettings", "Test-PostgresqlStorage")
+STORAGE_FUNCTIONS = ("Read-DataRootSettings", "Get-PropertiesLineValue", "Test-PostgresqlStorage")
 # Stands in for the bootstrap container: records its arguments and prints what the container would.
 BOOTSTRAP_STUB = (
     "$script:BootstrapCalls = @(); $script:BootstrapFails = $false; $script:ContainerText = ''; "
@@ -764,6 +764,29 @@ SINGLE_ROOT_MAPPING = "formatVersion=1\nhostRoot=N\\:/workspace-dev\ncontainerRo
 SINGLE_ROOT_TABLE = '{"formatVersion":1,"containerRoot":"/workspace/projects","mounts":[]}'
 MIGRATION_FUNCTIONS = ("Test-HostReadDenied", *STORAGE_FUNCTIONS, "Get-PostgresqlMigrationRefusal",
                        "Assert-ProjectMountMigrationSupported", "Invoke-ProjectMountMigration")
+# (project-paths.properties, whether ProjectPathMappingStore reads format 1): java.util.Properties, trim, Integer.parseInt.
+FORMAT_FORMS = (
+    ("formatVersion 1\n", True), ("formatVersion\t1\n", True), ("formatVersion:1\n", True),
+    (" formatVersion = 1 \r\n", True), ("formatVersion=01\n", True), ("formatVersion=+1\n", True),
+    ("formatVersion : +001\n", True), ("formatVersion=2\nformatVersion=1\n", True),
+    ("formatVersion=2\n", False), ("formatVersion 2\n", False), ("formatVersion=10\n", False),
+    ("formatVersion=11\n", False), ("formatVersion=-1\n", False), ("formatVersion=1 1\n", False),
+    ("formatVersion==1\n", False), ("formatVersion1\n", False), ("formatversion=1\n", False),
+    ("#formatVersion=1\n", False), ("formatVersion=1\nformatVersion=2\n", False),
+    ("containerRoot=/workspace\\\nformatVersion=1\n", False),
+)
+# (minos.properties, whether StorageBackendConfiguration reads postgresql): the value ignores the case, the key does not.
+STORAGE_FORMS = (
+    ("minos.storage.backend postgresql\n", True), ("minos.storage.backend\tpostgresql\n", True),
+    (" minos.storage.backend : PostgreSQL \r\n", True),
+    ("minos.storage.backend=local\nminos.storage.backend=postgresql\n", True),
+    ("minos.storage.backend local\n", False), ("minos.storage.backend=postgresql2\n", False),
+    ("Minos.Storage.Backend=postgresql\n", False), ("!minos.storage.backend=postgresql\n", False),
+    ("minos.storage.backend=postgresql\nminos.storage.backend=local\n", False),
+)
+# The refusal of the migration itself, with the bootstrap calls made before it.
+LATE_REFUSAL = ("$message = ''; try { Invoke-ProjectMountMigration } catch { $message = $_.Exception.Message }; "
+                "[ordered]@{ message = $message; calls = @($script:BootstrapCalls | ForEach-Object { $_ -join ' ' }) }")
 LOCK_ENTRIES = tuple(f"com/minos/adapter/scip/runtime/scip-{name}-package-lock.json" for name in ("typescript", "python"))
 
 
@@ -852,12 +875,49 @@ class PostgresqlMigrationRefusalTests(PowerShellCase):
             with self.subTest(runtime=label):
                 early = self.call(executable, DENIED_HOST + "Assert-ProjectMountMigrationSupported")
                 self.assertEqual("RETURNED", early["outcome"], early)
-                late = self.call(executable, CONTAINER_POSTGRESQL + "Invoke-ProjectMountMigration")
-                self.assertEqual("THREW", late["outcome"], late)
+                attempt = self.call(executable, CONTAINER_POSTGRESQL + LATE_REFUSAL)
+                self.assertEqual("RETURNED", attempt["outcome"], attempt)
+                late = attempt["value"][0]
                 self.assertIn("stores its projects in PostgreSQL", late["message"])
                 self.assertIn("Remedy:", late["message"])
                 self.assertNotIn("Nothing was changed", late["message"])
+                self.assertIn("The project mapping was not changed", late["message"])
+                self.assertIn("the runtime files were already replaced", late["message"])
+                self.assertIn("in the latest folder of backups", late["message"])
+                calls = bootstrap_calls(attempt)
+                self.assertEqual(1, len(calls), calls)
+                self.assertTrue(calls[0].endswith(" /var/lib/minos/config/minos.properties"), "the settings are only read")
 
+
+    def assert_forms(self, forms: tuple[tuple[str, str, bool], ...]) -> None:
+        """Runs the early guard on one data root per (mapping, settings, refused); one PowerShell for all the forms."""
+        guard = ("foreach ($Case in 0..%d) { $DataRoot = Join-Path '%s' \"case-$Case\"; "
+                 "try { Assert-ProjectMountMigrationSupported; 'ACCEPTED' } catch { $_.Exception.Message } }")
+        for label, executable in self.runtimes:
+            with tempfile.TemporaryDirectory() as tmp:
+                directory = Path(tmp)
+                for index, (mapping, settings, _) in enumerate(forms):
+                    data_root = directory / f"case-{index}"
+                    for name, content in (("runtime/project-paths.properties", mapping), ("config/minos.properties", settings)):
+                        (data_root / name).parent.mkdir(parents=True)
+                        (data_root / name).write_bytes(content.encode("ascii"))
+                result = run_named_functions(executable, directory, MIGRATION_FUNCTIONS,
+                                             BOOTSTRAP_STUB + guard % (len(forms) - 1, directory))
+                self.assertEqual("RETURNED", result["outcome"], result)
+                self.assertEqual(len(forms), len(result["value"]), result)
+                for (mapping, settings, refused), outcome in zip(forms, result["value"]):
+                    with self.subTest(runtime=label, mapping=mapping, settings=settings):
+                        if refused:
+                            self.assertIn("stores its projects in PostgreSQL", outcome)
+                            self.assertIn("Nothing was changed", outcome)
+                        else:
+                            self.assertEqual("ACCEPTED", outcome)
+
+    def test_the_format_is_read_as_the_java_store_reads_it(self):
+        self.assert_forms(tuple((mapping, POSTGRESQL_SETTINGS, refused) for mapping, refused in FORMAT_FORMS))
+
+    def test_the_storage_is_read_as_the_java_settings_read_it(self):
+        self.assert_forms(tuple((SINGLE_ROOT_MAPPING, settings, refused) for settings, refused in STORAGE_FORMS))
 
 
 if __name__ == "__main__":

@@ -242,10 +242,17 @@ Remède : choisir un `MINOS_HOME` dédié (par défaut `%USERPROFILE%\.minos`) ;
 
 ## Docker : « project mount migration refused » ou installation refusée après une mise à jour
 
-À la première installation de cette version, un runtime qui montait une racine des projets migre vers un montage par projet inscrit ([Mise à jour d'une installation qui montait une racine](docker-runtime.md#mise-à-jour-dune-installation-qui-montait-une-racine)). La migration est refusée, sans rien écrire, et l'ancien runtime est conservé :
+À la première installation de cette version, un runtime qui montait une racine des projets migre vers un montage par projet inscrit ([Mise à jour d'une installation qui montait une racine](docker-runtime.md#mise-à-jour-dune-installation-qui-montait-une-racine)). Quand la migration est refusée, la correspondance des projets est inchangée :
 
 - « … registry entry is unreadable » : `project list` signale l'inscription illisible ; la réparer ou la retirer, puis relancer l'installation ;
-- « … stores its projects in PostgreSQL and still mounts one projects root » : limite déclarée, cette migration n'est pas prise en charge et l'ancien runtime reste en place. Remède (donné par le message) : désinstaller le runtime Docker avec ses données, réinstaller cette version, puis exposer chaque projet par `prod-mcp-release.ps1 -Action AddProject -ProjectPath <dossier>`.
+- « … stores its projects in PostgreSQL and still mounts one projects root » : limite déclarée, cette migration n'est pas prise en charge. Remède (donné par le message) : désinstaller le runtime Docker avec ses données, réinstaller cette version, puis exposer chaque projet par `prod-mcp-release.ps1 -Action AddProject -ProjectPath <dossier>`.
+
+Le message PostgreSQL dit ce qui a changé :
+
+- « Nothing was changed and the installed runtime is kept » : l'ancien runtime est intact ;
+- « the runtime files were already replaced » : l'hôte ne peut pas lire les données Docker, le refus vient donc après le remplacement des fichiers du runtime.
+
+Une inscription illisible est elle aussi refusée après ce remplacement. L'installateur Windows remet l'ancien runtime en place quand il met à jour une installation Docker ; après une installation lancée directement par `-Action Install`, remplacer le contenu de `<installation Docker>/runtime` par celui du dossier `runtime` de la sauvegarde la plus récente de `<installation Docker>/backups`, si un runtime était déjà installé.
 
 Un avertissement « Project '<nom>' is not mounted after the migration » signale un projet resté inscrit sans montage ; l'exposer avec `AddProject` si besoin.
 

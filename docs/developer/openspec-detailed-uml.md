@@ -113,6 +113,11 @@ définit dans plusieurs classes, une vue sans type ou
 sans bloc Mermaid, une ligne de fichier citée, un lien relatif cassé, l'absence de l'index `capacites/README.md` (une cible introuvable fait
 échouer le contrôle, [règle des gates](milestone-artifacts.md)). Il ne prouve pas qu'un test vérifie réellement l'exigence : c'est la revue sémantique.
 
+L'index porte une ligne et une seule par dossier, liée sous la forme `[nom.md](nom.md)`. Sa colonne « Diagrammes » est le nombre
+de blocs Mermaid sous `## Vues` : ajouter ou retirer une vue change ce nombre dans le même commit. Le contrôle refuse un
+nombre différent ou illisible, une ligne absente, en double ou sans dossier. Un bloc Mermaid montré dans un autre bloc de
+code est un exemple : il ne compte ni dans l'index ni dans sa vue.
+
 Un dossier ne cite jamais une ligne de fichier (`x.py:12`, `x.py:12-14`, `x.py:L12`, `Dockerfile:7`, `mvnw:40`) : une insertion la décale sans que rien ne le
 signale. Citer un membre (`chemin#membre`) ; il est contrôlé dans tout le dossier, pas seulement dans la traçabilité, hors
 blocs de code. Un code en ligne peut passer à la ligne dans un paragraphe, un élément de liste ou une citation, pas de l'un à

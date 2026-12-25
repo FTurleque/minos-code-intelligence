@@ -299,7 +299,11 @@ CONFIGURATOR = ROOT / "docker" / "scripts" / "configure-docker-mcp.ps1"
 class PostgresqlMigrationRefusalTest(unittest.TestCase):
     """A single-root Docker runtime whose projects live in PostgreSQL is not migrated (declared limit)."""
 
-    def run_configurator(self, executable: str, directory: Path) -> tuple[int, str]:
+    MAPPING = "formatVersion=1\nhostRoot=N\\:/workspace-dev\ncontainerRoot=/workspace/projects\n"
+    SETTINGS = "minos.storage.backend=postgresql\n"
+
+    def run_configurator(self, executable: str, directory: Path, mapping: str = MAPPING,
+                         settings: str = SETTINGS) -> tuple[int, str]:
         install = directory / "install"
         (install / "docker" / "scripts").mkdir(parents=True)
         (install / "lib").mkdir()
@@ -311,9 +315,8 @@ class PostgresqlMigrationRefusalTest(unittest.TestCase):
         data = directory / "docker-data"
         (data / "config").mkdir(parents=True)
         (data / "runtime").mkdir()
-        (data / "config" / "minos.properties").write_text("minos.storage.backend=postgresql\n", encoding="ascii")
-        (data / "runtime" / "project-paths.properties").write_text(
-            "formatVersion=1\nhostRoot=N\\:/workspace-dev\ncontainerRoot=/workspace/projects\n", encoding="ascii")
+        (data / "config" / "minos.properties").write_text(settings, encoding="ascii")
+        (data / "runtime" / "project-paths.properties").write_text(mapping, encoding="ascii")
         bin_directory = directory / "bin"
         bin_directory.mkdir()
         if os.name == "nt":
@@ -353,6 +356,27 @@ class PostgresqlMigrationRefusalTest(unittest.TestCase):
                                  (data / "config" / "minos.properties").read_text(encoding="ascii"), label)
                 self.assertTrue((data / "runtime" / "project-paths.properties").read_text(encoding="ascii")
                                 .startswith("formatVersion=1"), label)
+
+    def test_another_form_of_the_properties_syntax_is_refused_before_the_settings_are_rewritten(self) -> None:
+        # The installer path rewrites the settings to local storage: a form missed here would reach the migration.
+        found = runtimes()
+        if not found:
+            self.skipTest("PowerShell is not installed")
+        cases = (("formatVersion 1\n", "minos.storage.backend postgresql\n", True),
+                 ("formatVersion=+01\n", "minos.storage.backend : PostgreSQL\n", True),
+                 ("formatVersion=11\n", self.SETTINGS, False),
+                 ("formatVersion 2\n", self.SETTINGS, False))
+        for mapping, settings, refused in cases:
+            for label, executable in found:
+                with self.subTest(runtime=label, mapping=mapping), tempfile.TemporaryDirectory() as tmp:
+                    directory = Path(tmp)
+                    code, output = self.run_configurator(executable, directory, mapping, settings)
+                    kept = (directory / "docker-data" / "config" / "minos.properties").read_text(encoding="ascii")
+                    called = (directory / "install" / "docker" / "scripts" / "called.txt").exists()
+                    self.assertEqual(refused, "stores its projects in PostgreSQL" in " ".join(output.split()), output)
+                    self.assertEqual(refused, kept == settings, kept)
+                    self.assertEqual(refused, not called, output)
+                    self.assertEqual(refused, code != 0, output)
 
 
 if __name__ == "__main__":

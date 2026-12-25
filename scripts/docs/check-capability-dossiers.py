@@ -10,7 +10,7 @@ the traceability table and the gaps of the capability `openspec/specs/<capabilit
    in the file) placed after `## Requirements`, holding no `###` heading, and linking to the dossier.
    `openspec archive` keeps that trailing section; a `###` inside it would be read as a requirement.
 3. The dossier links back to its spec.
-4. Every `## Vues` sub-section (`### `) holds a `Type :` line and exactly one ```mermaid block whose
+4. Every `## Vues` sub-section (`### `) holds a `Type :` line and exactly one Mermaid block whose
    first line is a known Mermaid diagram keyword.
 5. The `## Tracabilite` table (accented in the file) has one row per requirement of the spec, first
    cell = exact requirement title; no row names an unknown requirement and no requirement is missing.
@@ -28,6 +28,12 @@ the traceability table and the gaps of the capability `openspec/specs/<capabilit
 10. No code span of the dossier cites a line of a file (`path:12`, `path:12-14`, `path:L12`, `Name.java:12`): an
    insertion in the file would shift it unseen. A file is a path of REPO_PATH, a name whose extension starts with a
    letter, `Dockerfile` or `mvnw`.
+11. The index README.md has exactly one table with the columns `Dossier` and `Diagrammes`, and that table one row per
+   dossier, linked as `[name.md](name.md)`. The number of the row is the number of Mermaid blocks under `## Vues`. A
+   row that is missing, duplicated, without its dossier or unreadable is refused.
+
+Rules 4 and 11 count the same blocks: a Mermaid block shown inside another fenced code block is an example, not a
+diagram. The `Vues dessinees` column (accented in the file) of the index is not read.
 
 Rules 9 and 10 read the code spans of the dossier outside its fenced code blocks, diagrams included. A code span may
 wrap inside a paragraph, a list item or a quote, never from one to the next. Rules 9 and 10 do not read a citation
@@ -55,6 +61,7 @@ import re
 import sys
 from dataclasses import dataclass, field
 from functools import lru_cache
+from itertools import takewhile
 from pathlib import Path
 
 DEFAULT_ROOT = Path(__file__).resolve().parents[2]
@@ -84,6 +91,11 @@ REPO_PATH = re.compile(r"^(?:(?:minos-[\w-]+|scripts|docs|openspec|packaging|doc
 LINE_CITATION = re.compile(r"([\w./\\$@+-]+):L?\d+(?:-L?\d+)?(?![\w]|[.-]\w)")
 FILE_NAME = re.compile(r"\.[A-Za-z][\w-]*$|(?:^|[/\\])(?:Dockerfile|mvnw)$")
 FENCE = re.compile(r"\s*(`{3,}|~{3,})(.*)")
+MERMAID_FENCE = re.compile(r"\s*(?:`{3,}|~{3,})\s*mermaid(?:\s.*)?")
+PROSE, OPENING, INSIDE = "prose", "opening", "inside"  # kinds of line, relative to the fenced code blocks
+INDEX_COLUMNS = ("Dossier", "Diagrammes")
+INDEX_LINK = re.compile(r"\[([\w.-]+\.md)\]\(\1\)")
+COUNT = re.compile(r"0|[1-9][0-9]*")
 QUOTE = re.compile(r"(?:\s{0,3}>)*")
 LIST_ITEM = re.compile(r"\s*(?:[-*+]|\d{1,9}[.)])\s+")
 HEADING = re.compile(r"\s{0,3}#{1,6}(?:\s|$)")
@@ -118,11 +130,12 @@ def parse_spec(path: Path) -> Spec:
 def section(text: str, heading: str) -> list[str] | None:
     """Lines of the `## ` section `heading` (without the heading), or None when absent."""
     lines = text.splitlines()
-    if heading not in lines:
+    headings = [i for i, (_, _, kind) in enumerate(classified_lines(lines)) if kind == PROSE and lines[i].startswith("## ")]
+    start = next((i for i in headings if lines[i] == heading), None)
+    if start is None:
         return None
-    start = lines.index(heading) + 1
-    end = next((i for i in range(start, len(lines)) if lines[i].startswith("## ")), len(lines))
-    return lines[start:end]
+    end = next((i for i in headings if i > start), len(lines))
+    return lines[start + 1:end]
 
 
 def table_rows(lines: list[str]) -> list[list[str]]:
@@ -159,21 +172,35 @@ def closes_fence(content: str, fence: str) -> bool:
     return bool(marker and marker[1].startswith(fence) and not marker[2].strip())
 
 
-def prose_lines(text: str) -> list[tuple[int, int, str]]:
-    """The lines outside fenced code blocks, as (line number, depth of quote, text without its quote markers). A line that
-    opens or closes a code block is kept as an empty one; a code block opened in a quote ends with the quote."""
-    lines: list[tuple[int, int, str]] = []
+def classified_lines(lines: list[str]) -> list[tuple[int, str, str]]:
+    """Each line as (depth of quote, text without its quote markers, kind): OPENING opens a fenced code block, INSIDE is
+    in it or closes it, PROSE is any other line. A code block opened in a quote ends with the quote."""
+    classified: list[tuple[int, str, str]] = []
     fence, fence_depth = "", 0
-    for number, line in enumerate(text.splitlines(), start=1):
+    for line in lines:
         prefix = QUOTE.match(line).group()
         depth, content = prefix.count(">"), line[len(prefix):]
         if fence and depth >= fence_depth:
             if closes_fence(content if fence_depth else line, fence):
                 fence = ""
+            classified.append((depth, content, INSIDE))
             continue
         fence, fence_depth = opened_fence(content), depth
-        lines.append((number, depth, "" if fence else content))
-    return lines
+        classified.append((depth, content, OPENING if fence else PROSE))
+    return classified
+
+
+def prose_lines(text: str) -> list[tuple[int, int, str]]:
+    """The lines outside fenced code blocks, as (line number, depth of quote, text without its quote markers). A line that
+    opens a code block is kept as an empty one."""
+    return [(number, depth, content if kind == PROSE else "")
+            for number, (depth, content, kind) in enumerate(classified_lines(text.splitlines()), start=1) if kind != INSIDE]
+
+
+def mermaid_starts(lines: list[str]) -> list[int]:
+    """The indexes of the lines that open a Mermaid block; one shown inside another code block is an example."""
+    return [i for i, (_, content, kind) in enumerate(classified_lines(lines))
+            if kind == OPENING and MERMAID_FENCE.fullmatch(LIST_ITEM.sub("", content, count=1))]
 
 
 def prose_blocks(text: str) -> list[tuple[int, str]]:
@@ -511,8 +538,8 @@ def check_links(owner: Path, text: str, label: str) -> list[str]:
 def view_blocks(views: list[str]) -> list[tuple[str, list[str]]]:
     """The `### ` sub-sections of the views section, as (title, body lines)."""
     blocks: list[tuple[str, list[str]]] = []
-    for line in views:
-        if line.startswith("### "):
+    for line, (_, _, kind) in zip(views, classified_lines(views)):
+        if kind == PROSE and line.startswith("### "):
             blocks.append((line[4:].strip(), []))
         elif blocks:
             blocks[-1][1].append(line)
@@ -532,7 +559,7 @@ def check_view(title: str, body: list[str], label: str) -> list[str]:
     failures = []
     if not any(line.startswith("Type :") for line in body):
         failures.append(f"{label}: view `{title}` has no `Type :` line")
-    starts = [i for i, line in enumerate(body) if line.strip() == "```mermaid"]
+    starts = mermaid_starts(body)
     if len(starts) != 1:
         return failures + [f"{label}: view `{title}` must hold exactly one mermaid block, found {len(starts)}"]
     first = first_diagram_line(body, starts[0])
@@ -549,6 +576,51 @@ def check_mermaid_views(text: str, label: str) -> list[str]:
     if not blocks:
         return [f"{label}: `{VIEWS_SECTION}` has no `### ` view"]
     return [failure for title, body in blocks for failure in check_view(title, body, label)]
+
+
+def cells_of(row: str) -> list[str]:
+    return [cell.strip() for cell in row.strip().removeprefix("|").removesuffix("|").split("|")]
+
+
+def index_tables(text: str) -> list[list[tuple[str, str]]]:
+    """The tables of the index that have both INDEX_COLUMNS, each as the (dossier, number) cells of its rows."""
+    lines = [content for _, _, content in prose_lines(text)]
+    tables = []
+    for i, line in enumerate(lines[:-1]):
+        header, separator = cells_of(line), cells_of(lines[i + 1])
+        if not line.startswith("|") or not all(column in header for column in INDEX_COLUMNS) \
+                or not all(re.fullmatch(r":?-+:?", cell) for cell in separator):
+            continue
+        columns = [header.index(column) for column in INDEX_COLUMNS]
+        rows = [cells_of(row) for row in takewhile(lambda row: row.startswith("|"), lines[i + 2:])]
+        tables.append([tuple(row[column] if column < len(row) else "" for column in columns) for row in rows])
+    return tables
+
+
+def check_index(text: str, counts: dict[str, int], label: str) -> list[str]:
+    """The index has one row per dossier, whose number is `counts[dossier]`; what cannot be read is refused."""
+    tables = index_tables(text)
+    if len(tables) != 1:
+        return [f"{label}: exactly one table with the columns {' and '.join(INDEX_COLUMNS)} is expected, found {len(tables)}"]
+    failures = []
+    announced: dict[str, list[str]] = {name: [] for name in counts}
+    for cell, number in tables[0]:
+        link = INDEX_LINK.fullmatch(cell)
+        if not link:
+            failures.append(f"{label}: unreadable dossier `{cell}`, expected `[name.md](name.md)`")
+        elif link[1] not in counts:
+            failures.append(f"{label}: a row names `{link[1]}`, no such dossier")
+        else:
+            announced[link[1]].append(number)
+    for name, numbers in announced.items():
+        if len(numbers) != 1:
+            failures.append(f"{label}: {len(numbers) or 'no'} row{'s' if numbers else ''} for `{name}`, expected one")
+        elif not COUNT.fullmatch(numbers[0]):
+            failures.append(f"{label}: unreadable number `{numbers[0]}` for `{name}`, which holds {counts[name]} diagram(s)")
+        elif int(numbers[0]) != counts[name]:
+            failures.append(f"{label}: announces {numbers[0]} diagram(s) for `{name}`, which holds {counts[name]} "
+                            f"under `{VIEWS_SECTION}`")
+    return failures
 
 
 def is_valid_proof(root: Path, path: str) -> bool:
@@ -624,9 +696,13 @@ def check(root: Path) -> tuple[list[str], int, int]:
     failures: list[str] = []
     if not specs:
         failures.append(f"no spec found under {SPECS.as_posix()}")
-    if not (root / DOSSIERS / "README.md").is_file():
-        failures.append(f"{(DOSSIERS / 'README.md').as_posix()} not found: the dossier index is missing")
     dossiers = sorted(p for p in (root / DOSSIERS).glob("*.md") if p.name != "README.md") if (root / DOSSIERS).is_dir() else []
+    index, index_label = root / DOSSIERS / "README.md", (DOSSIERS / "README.md").as_posix()
+    if index.is_file():
+        counts = {path.name: len(mermaid_starts(section(read(path), VIEWS_SECTION) or [])) for path in dossiers}
+        failures += check_index(read(index), counts, index_label)
+    else:
+        failures.append(f"{index_label} not found: the dossier index is missing")
     for dossier in dossiers:
         name = dossier.stem
         label = (DOSSIERS / dossier.name).as_posix()
