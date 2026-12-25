@@ -467,6 +467,26 @@ class RepositoryTest(TreeTest):
         self.assertIn("pr-ci.yml", failures[0])
         self.assertIn("job env: references secrets.SONAR_TOKEN", failures[0])
 
+    def test_the_docker_hub_identifier_of_each_real_job_env_is_judged_by_its_reference(self):
+        # AUD-SEC-23, scenario "Dépôt conforme", then each form of the finding on the real workflows.
+        self.copy_repository()
+        self.assertEqual([], self.failures())
+        judged = {path.name: path.read_text(encoding="utf-8")
+                  for path in sorted((self.root / gate.WORKFLOWS).glob("*.yml"))
+                  if IDENTIFIER_ENTRY in path.read_text(encoding="utf-8")
+                  and gate.triggers_on_pull_request(path.read_text(encoding="utf-8"))}
+        self.assertIn("pr-ci.yml", judged)
+        token = IDENTIFIER_ENTRY.replace("secrets.DOCKERHUB_USERNAME", "secrets.SONAR_TOKEN")
+        folded = "      DOCKERHUB_USERNAME: >-\n        ${{ secrets.SONAR_TOKEN }}\n"
+        for name, text in judged.items():
+            line = text.splitlines().index(IDENTIFIER_ENTRY.rstrip("\n")) + 1
+            for mutated, refused in ((token, line), (folded, line),
+                                     *((IDENTIFIER_ENTRY + entry, line + 1) for entry in UNREADABLE_ENTRIES)):
+                with self.subTest(workflow=name, mutated=mutated):
+                    self.write(f"{gate.WORKFLOWS}/{name}", text.replace(IDENTIFIER_ENTRY, mutated, 1))
+                    self.assert_only_failure(f"{gate.WORKFLOWS}/{name}:{refused}: job env")
+            self.write(f"{gate.WORKFLOWS}/{name}", text)
+
     def test_the_analysis_job_of_the_repository_runs_no_repository_code(self):
         # Scenario "Job à secret qui compile dans une autre étape", on the real workflow.
         self.copy_repository()
@@ -1069,6 +1089,22 @@ REFUSAL = run_step("Refuse a scanner configuration",
                    "if find . -name sonar-project.properties | grep -q .; then exit 1; fi")
 BUILD = run_step("Build the candidate", "./mvnw -B -ntp -DskipTests install")
 
+# The entry of the real workflows, and the lines of the `env:` of a job that hide a token from a line-by-line reading.
+IDENTIFIER_ENTRY = "      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}\n"
+UNREADABLE_ENTRIES = (
+    "      SONAR.TOKEN: ${{ secrets.SONAR_TOKEN }}\n",
+    '      "SONAR TOKEN": ${{ secrets.SONAR_TOKEN }}\n',
+    '      "SONAR # TOKEN": ${{ secrets.SONAR_TOKEN }}\n',
+    '      "SONAR\\u005FTOKEN": ${{ secrets.SONAR_TOKEN }}\n',
+    "      ? SONAR_TOKEN\n      : ${{ secrets.SONAR_TOKEN }}\n",
+    "      SONAR_TOKEN: >-\n        ${{ secrets.SONAR_TOKEN }}\n",
+    '      SONAR_TOKEN: "${{ \\x73ecrets.SONAR_TOKEN }}"\n',
+    "      SONAR_TOKEN: *token\n",
+    "      SONAR_TOKEN: &token x\n",
+    "      SONAR_TOKEN: !!str x\n",
+    "      <<: *tokens\n",
+)
+
 
 class SecretWithRepositoryCodeTest(TreeTest):
     """AUD-DEP-05: a job that hands a secret to a step runs no code of the repository, in any of its steps."""
@@ -1157,6 +1193,89 @@ class SecretWithRepositoryCodeTest(TreeTest):
                 self.assertIn("SONAR_TOKEN", failures[0])
         self.assertEqual([], self.violations(pull_request_workflow(
             job_env="    env:\n      \"DOCKERHUB_USERNAME\": ${{ secrets.DOCKERHUB_USERNAME }}\n")))
+
+    def shared_env(self, body: str, level: str = "job") -> list[str]:
+        """The failures of an `env:` written at a level, whose body (what follows `env:`) is indented as in a job."""
+        block = f"    env:{body}"
+        if level == "workflow":
+            block = re.sub(r"(?m)^    ", "", block)
+            return self.violations(pull_request_workflow(workflow_env=block, script="echo ok"))
+        return self.violations(pull_request_workflow(job_env=block, script="echo ok"))
+
+    def assert_shared_env_refused(self, body: str, line: int, *expected: str) -> None:
+        """Refused at both levels, at the given line of the block (1: the line of `env:`)."""
+        for level, start in (("job", 9), ("workflow", 5)):
+            with self.subTest(level=level, body=body):
+                failures = self.shared_env(body, level)
+                self.assertEqual(1, len(failures), failures)
+                self.assertTrue(failures[0].startswith(f".github/workflows/pr-ci.yml:{start + line - 1}: {level} env"),
+                                failures[0])
+                for part in expected:
+                    self.assertIn(part, failures[0])
+
+    def assert_shared_env_accepted(self, body: str) -> None:
+        for level in ("job", "workflow"):
+            with self.subTest(level=level, body=body):
+                self.assertEqual([], self.shared_env(body, level))
+
+    def test_a_token_under_the_name_of_the_identifier_is_refused(self):
+        # AUD-SEC-23, scenario "Jeton sous le nom autorisé": the reference is judged, not the name alone.
+        self.assert_shared_env_accepted(f"\n{IDENTIFIER_ENTRY}")
+        for value, reference in (("${{ secrets.SONAR_TOKEN }}", "secrets.SONAR_TOKEN"),
+                                 ("'${{ secrets.SONAR_TOKEN }}' # the identifier", "secrets.SONAR_TOKEN"),
+                                 ("${{ secrets.DOCKERHUB_USERNAME }}${{ secrets.SONAR_TOKEN }}", "secrets.SONAR_TOKEN"),
+                                 ("${{ secrets.DOCKERHUB_USERNAME || secrets.SONAR_TOKEN }}", "secrets.SONAR_TOKEN"),
+                                 ("${{ secrets.DOCKERHUB_USERNAME_2 }}", "secrets.DOCKERHUB_USERNAME_2"),
+                                 ("${{ secrets['SONAR_TOKEN'] }}", "secrets['SONAR_TOKEN']"),
+                                 ("${{ secrets [ 'SONAR_TOKEN' ] }}", "SONAR_TOKEN"),
+                                 ("${{ secrets . SONAR_TOKEN }}", "SONAR_TOKEN"),
+                                 ("${{ SECRETS.SONAR_TOKEN }}", "SECRETS.SONAR_TOKEN"),
+                                 ("${{ secrets.* }}", "secrets"), ("${{ toJSON(secrets) }}", "secrets")):
+            self.assert_shared_env_refused(f"\n      DOCKERHUB_USERNAME: {value}\n", 2, reference, "(DOCKERHUB_USERNAME)")
+
+    def test_the_identifier_under_another_name_is_refused(self):
+        # AUD-SEC-23, scenario "Identifiant sous un autre nom".
+        for name in ("AUTRE", '"AUTRE"', "dockerhub_username"):
+            self.assert_shared_env_refused(f"\n      {name}: ${{{{ secrets.DOCKERHUB_USERNAME }}}}\n", 2,
+                                           "secrets.DOCKERHUB_USERNAME", name.strip('"'))
+
+    def test_a_line_the_gate_cannot_read_after_the_identifier_is_refused(self):
+        # AUD-SEC-23, scenario "Ligne illisible après l'identifiant": no line takes the name of the entry above it.
+        for entry in UNREADABLE_ENTRIES:
+            self.assert_shared_env_refused(f"\n{IDENTIFIER_ENTRY}{entry}", 3, "cannot read")
+        for value in (">-\n        ${{ secrets.SONAR_TOKEN }}", "|\n        ${{ secrets.SONAR_TOKEN }}",
+                      '"\n        ${{ secrets.SONAR_TOKEN }}"', '"x # ${{ secrets.SONAR_TOKEN }}"'):
+            self.assert_shared_env_refused(f"\n      DOCKERHUB_USERNAME: {value}\n", 2, "cannot read")
+        for value in ("\n        ${{ secrets.SONAR_TOKEN }}", "${{ github.actor ||\n        secrets.SONAR_TOKEN }}"):
+            self.assert_shared_env_refused(f"\n      DOCKERHUB_USERNAME: {value}\n", 3, "cannot read")
+
+    def test_an_env_that_is_not_a_block_of_entries_is_refused(self):
+        self.assert_shared_env_accepted(" {}\n")
+        for body in (" {DOCKERHUB_USERNAME: '${{ secrets.SONAR_TOKEN }}'}\n", " ${{ secrets }}\n",
+                     " {A: b,\n      SONAR_TOKEN: '${{ secrets.SONAR_TOKEN }}'}\n",
+                     " ${{ github.event.x ||\n      secrets }}\n"):
+            self.assert_shared_env_refused(body, 1, "cannot read")
+        for body in ("\n      {SONAR_TOKEN: '${{ secrets.SONAR_TOKEN }}'}\n", "\n      ${{ secrets }}\n"):
+            self.assert_shared_env_refused(body, 2, "cannot read")
+
+    def test_simple_entries_of_a_shared_env_are_accepted(self):
+        self.assert_shared_env_accepted(
+            "\n      # secrets.SONAR_TOKEN goes to the analysis step\n"
+            "      DOCKERHUB_USERNAME: '${{ secrets.DOCKERHUB_USERNAME }}' # not secrets.SONAR_TOKEN\n\n"
+            "      EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}\n"
+            "      'QUOTED-NAME' : 'it''s 6.7.1'\n      EMPTY:\n      NOTE: no secrets here, it's text\n"
+            '      DOUBLE: "a: b"\n      OUTPUT: ${{ needs.a.outputs.secrets }}\n')
+
+    def test_a_shared_env_is_judged_only_when_a_pull_request_starts_the_workflow(self):
+        for entry in ("      DOCKERHUB_USERNAME: ${{ secrets.SONAR_TOKEN }}\n", *UNREADABLE_ENTRIES):
+            with self.subTest(entry=entry):
+                self.assertEqual([], self.violations(pull_request_workflow(
+                    job_env=f"    env:\n{entry}", script="echo ok", on="workflow_dispatch")))
+
+    def test_the_env_of_a_step_keeps_its_own_rule(self):
+        step_env = "        env:\n          DOCKERHUB_USERNAME: ${{ secrets.SONAR_TOKEN }}\n          NOTE: >-\n            a\n"
+        self.assertEqual([], self.violations(pull_request_workflow(step_env, script="echo ok")))
+        self.assertEqual(1, len(self.violations(pull_request_workflow(step_env))))
 
     def test_a_workflow_that_no_pull_request_starts_is_not_concerned(self):
         for on in ("workflow_dispatch", "schedule"):

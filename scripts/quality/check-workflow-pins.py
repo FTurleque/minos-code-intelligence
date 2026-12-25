@@ -27,10 +27,14 @@ Secrets and the code of a pull request (AUD-DEP-05): in a workflow started by `p
 receives a secret (through its `env:`, or the `with:` of an action other than docker/login-action) runs neither the
 Maven wrapper, nor a script of the repository, nor a local action (`uses: ./...`) in any of its steps: that code comes
 from the pull request and shares the runner with the secret. There is no exception list. An `env:` of a job or of the
-workflow references no secret but DOCKERHUB_USERNAME (an identifier): raising a token to the job would hand it to every
-step. A job that hands SONAR_TOKEN to a step refuses a sonar-project.properties of the checked-out tree in a `run:`
-step before the analysis, and its analysis step writes sonar.host.url, sonar.organization and sonar.projectKey as
-literal values.
+workflow references no secret but `secrets.DOCKERHUB_USERNAME` (an identifier), under the variable of that name: raising
+a token to the job would hand it to every step (AUD-SEC-23). Read there: `env: {}`, or a block of entries `NAME: value`,
+each on its line, the name made of letters, digits, `_` and `-`, name and value quoted or not. Every reference of a value
+is judged, `secrets['NAME']` and the whole `secrets` context included. Refused as unreadable, with or without a secret:
+any other key (dot, space, escape, `?`, `<<`), a value that goes on below its line, a backslash between double quotes, an
+anchor, an alias, a tag, a collection, and an `env:` held by a flow mapping or an expression. A job that hands
+SONAR_TOKEN to a step refuses a sonar-project.properties of the checked-out tree in a `run:` step before the analysis,
+and its analysis step writes sonar.host.url, sonar.organization and sonar.projectKey as literal values.
 
 Written review of the action that receives the SonarCloud token (AUD-DEP-20): the section "Jeton SonarCloud" of
 docs/developer/supply-chain.md writes the version and the commit of every external action that receives SONAR_TOKEN in
@@ -166,10 +170,21 @@ DOCKER_LOGIN_KEPT = {
 # any step. The steps of a job share the runner, $HOME, ~/.m2 and .mvn/: code that a pull request brings (a Maven
 # plugin, a build extension, a script) can reach a secret given to another step of the same job. There is no exception
 # list; a login to Docker Hub is left to DOCKER_LOGIN_KEPT and its logout rule (AUD-DEP-13).
-# The only secret an `env:` of a job or of a workflow may reference: an identifier, not a token.
+# The only secret an `env:` of a job or of a workflow may reference, under the variable of the same name: an identifier,
+# not a token.
 JOB_ENV_SECRET_ALLOWED = frozenset({"DOCKERHUB_USERNAME"})
+# A readable entry of such an `env:`: its value is empty, a closed quoted scalar without escape, or a plain scalar. The
+# trailing comment is already cut, so a quoted value that held a ` #` is no longer closed, and is refused.
+SHARED_ENV_ENTRY = re.compile(
+    r"""^[ ]*(?P<quote>["']?)(?P<name>[A-Za-z0-9_-]+)(?P=quote)[ ]*:"""
+    r"""(?:[ ]+(?P<value>'(?:[^']|'')*'|"[^"\\]*"|[^\s"'|>&*!{}\[\]%@`].*))?\s*$""")
+# Any use of the `secrets` context in an expression, whose names ignore case: `secrets.NAME`, `secrets['NAME']`, or the
+# context itself. A property of another context (`needs.a.outputs.secrets`) is not one.
+SECRETS_CONTEXT = re.compile(r"(?<![\w.-])secrets(?![\w-])(?:\s*\.\s*[\w*-]+|\s*\[[^\]]*\])?", re.IGNORECASE)
 SECRET_REFERENCE = re.compile(r"\bsecrets\.[A-Za-z0-9_]+")
 ENV_ENTRY = re.compile(r"^\s*[\"']?(?P<name>[A-Za-z0-9_-]+)[\"']?\s*:\s*(?P<value>.*)$")
+UNREADABLE_SHARED_ENV = ("holds a line this gate cannot read -- write each entry as 'NAME: value' on one line (letters, "
+                         "digits, '_' and '-' in the name), without escape, anchor, alias, tag nor flow mapping")
 STEP_NAME = re.compile(r"^\s*(?:-\s+)?name:\s*(?P<name>.+?)\s*$")
 PULL_REQUEST_KEY = re.compile(r"^\s*(?:-\s+)?[\"']?pull_request(?:_target)?[\"']?\s*(?::.*)?$")
 PULL_REQUEST_INLINE = re.compile(r"\bpull_request(?:_target)?\b")
@@ -560,6 +575,36 @@ def triggers_on_pull_request(text: str) -> bool:
     return any(PULL_REQUEST_KEY.match(line) for line in lines)
 
 
+def _shared_env_violations(lines: list[tuple[int, str]], key_indent: int) -> list[tuple[int, str]]:
+    """(line number, reason) of the refused lines of the `env:` of a job or of a workflow, written at `key_indent` among
+    `lines`. Reading stops at the first line that is not a simple entry: what follows it cannot be attributed."""
+    found: list[tuple[int, str]] = []
+    inside = False
+    entry_indent: int | None = None
+    for number, line in lines:
+        indent = _content_indent(line)
+        if inside and indent > key_indent:
+            entry_indent = indent if entry_indent is None else entry_indent
+            entry = SHARED_ENV_ENTRY.match(line)
+            if entry is None or indent != entry_indent:
+                return [*found, (number, UNREADABLE_SHARED_ENV)]
+            name = entry.group("name")
+            expression = (entry.group("value") or "").partition("${{")[2]
+            refused = [reference for reference in SECRETS_CONTEXT.findall(expression)
+                       if name not in JOB_ENV_SECRET_ALLOWED or reference != f"secrets.{name}"]
+            if refused:
+                found.append((number, f"references {', '.join(refused)} ({name})"))
+            continue
+        inside = False
+        key = MAPPING_KEY.match(line)
+        if key and indent == key_indent and key.group("key") == "env" and not STEP_ITEM.match(line):
+            inline = line.split(":", 1)[1].strip()
+            if inline not in ("", "{}"):
+                return [*found, (number, UNREADABLE_SHARED_ENV)]
+            inside, entry_indent = True, None
+    return found
+
+
 def _env_secrets(lines: list[tuple[int, str]], key_indent: int, mapping: str = "env") -> list[tuple[int, str, str]]:
     """(line number, entry, secret reference) of every secret referenced by the `env:` mapping (or the `mapping` named)
     written at `key_indent` among `lines`: an inline value, an entry, or a line of a multi-line value (the entry is then
@@ -617,7 +662,8 @@ def _runs_repository_code(step: list[str]) -> bool:
 def find_secret_violations(label: str, text: str) -> list[str]:
     """Failures of one workflow, which only a workflow started by a pull request is subject to.
 
-    * the `env:` of the workflow or of a job references no secret but those of JOB_ENV_SECRET_ALLOWED;
+    * the `env:` of the workflow or of a job references no secret but those of JOB_ENV_SECRET_ALLOWED, each under the
+      variable of its name, and holds simple entries only;
     * a job one of whose steps receives a secret (step `env:`, or `with:` of an action other than docker/login-action)
       runs no repository code (the Maven wrapper, a script of scripts/, a local action) in any of its steps.
     """
@@ -627,18 +673,18 @@ def find_secret_violations(label: str, text: str) -> list[str]:
     top_level = [(number, _without_comment(line)) for number, line in enumerate(text.splitlines(), start=1)]
     top_level = [(number, line) for number, line in top_level if line.strip()]
 
-    def forbid_in_env(level: str, secrets: list[tuple[int, str, str]]) -> None:
-        for number, name, reference in secrets:
-            if name not in JOB_ENV_SECRET_ALLOWED:
-                failures.append(
-                    f"{label}:{number}: {level} env: references {reference} ({name}) -- every step of the {level} "
-                    f"would receive it, the code of the pull request included; give it to the one step that needs it "
-                    f"(only {', '.join(sorted(JOB_ENV_SECRET_ALLOWED))} may stay here: an identifier, not a token).")
+    def check_shared_env(level: str, lines: list[tuple[int, str]], key_indent: int) -> None:
+        for number, reason in _shared_env_violations(lines, key_indent):
+            failures.append(
+                f"{label}:{number}: {level} env: {reason} -- every step of the {level} receives this env, the code of "
+                f"the pull request included; give a secret to the one step that needs it (only "
+                f"{', '.join(f'secrets.{name}' for name in sorted(JOB_ENV_SECRET_ALLOWED))} may stay here, under its "
+                f"own name: an identifier, not a token).")
 
-    forbid_in_env("workflow", _env_secrets(top_level, 0))
+    check_shared_env("workflow", top_level, 0)
     for job, _job_line, body in _jobs(text):
         if body:
-            forbid_in_env("job", _env_secrets(body, _content_indent(body[0][1])))
+            check_shared_env("job", body, _content_indent(body[0][1]))
         secret_steps: list[tuple[int, str, str]] = []
         code_steps: list[tuple[int, str]] = []
         for step_line, step in _steps(body):
