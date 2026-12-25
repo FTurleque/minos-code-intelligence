@@ -90,6 +90,24 @@ class MinosMcpServerIntegrationTest {
         }
     }
 
+    @Test
+    void theServerInstructionsNameAListedEntryToolTheReadOnlyRuleAndTheLimitations(@TempDir Path home) {
+        McpSyncClient client = startClient(home, new CopyOnWriteArrayList<>());
+        try {
+            client.initialize();
+            String instructions = client.getServerInstructions();
+
+            assertTrue(instructions.contains("minos_projects"), instructions);
+            assertTrue(instructions.contains("read-only"), instructions);
+            assertTrue(instructions.contains("limitations"), instructions);
+            assertFalse(instructions.matches("(?s).*\\b[MS][0-9]+\\b.*"), instructions);
+            assertFalse(instructions.contains(home.toString()), instructions);
+            assertTrue(client.listTools().tools().stream().anyMatch(tool -> "minos_projects".equals(tool.name())));
+        } finally {
+            client.closeGracefully();
+        }
+    }
+
     /**
      * Preuve de bout en bout du schéma publié {@code additionalProperties:false} (AUD-SEC-09) : un argument absent
      * du schéma est refusé par le transport STDIO réel, sans exécuter l'outil ni reproduire de valeur d'appelant.

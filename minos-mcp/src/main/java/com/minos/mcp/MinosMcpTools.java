@@ -59,6 +59,9 @@ public final class MinosMcpTools implements AutoCloseable {
             "error: MCP_RESULT_BUDGET_EXCEEDED; reduce limits or paginate the request";
     private static final String PROJECT_LISTING_HINT =
             "; call the minos_projects tool to list the registered projects";
+    /** Ends the description of every tool whose schema publishes {@code symbolId}. */
+    private static final String SYMBOL_ID_SOURCE =
+            " The symbolId argument is the id of a symbol returned by minos_find_symbols.";
     private static final String ARG_LIMIT = "limit";
     private static final String ARG_MODULE = "module";
     private static final int MAX_CLIENT_ERROR_CHARS = 240;
@@ -106,7 +109,7 @@ public final class MinosMcpTools implements AutoCloseable {
 
     public List<SyncToolSpecification> specifications() {
         return List.of(
-                tool("minos_projects", "List the registered MINOS projects, at most 1000, with their identifier, name, root directory name and index state. The other tools take a listed identifier or name as their project argument.", emptySchema(), args ->
+                tool("minos_projects", "List the registered MINOS projects, at most 1000, with their identifier, name, root directory name and index state. Every tool with a project argument takes a listed identifier, or a listed name when it is unique.", emptySchema(), args ->
                         backend.projects()),
                 tool("minos_project_structure", "Inspect a registered MINOS project, its detected languages/builds and current index snapshot.", projectSchema(), args ->
                         backend.projectStructure(requiredProject(args))),
@@ -116,50 +119,50 @@ public final class MinosMcpTools implements AutoCloseable {
                         backend.searchCode(searchRequest(args))),
                 tool("minos_find_symbols", "Find normalized symbols in the active project snapshot.", symbolSearchSchema(), args ->
                         backend.findSymbols(symbolSearchRequest(args))),
-                tool("minos_find_usages", "Find resolved usages of a normalized symbol.", relationSchema(), args ->
+                tool("minos_find_usages", "Find resolved usages of a normalized symbol." + SYMBOL_ID_SOURCE, relationSchema(), args ->
                         backend.findUsages(relationRequest(args))),
-                tool("minos_find_implementations", "Find implementations of a normalized symbol.", relationSchema(), args ->
+                tool("minos_find_implementations", "Find implementations of a normalized symbol." + SYMBOL_ID_SOURCE, relationSchema(), args ->
                         backend.findRelationships(MinosMcpBackend.RelationshipOperation.IMPLEMENTATIONS, relationRequest(args))),
-                tool("minos_find_callers", "Find incoming CALLS relations when the provider exposes them.", relationSchema(), args ->
+                tool("minos_find_callers", "Find incoming CALLS relations when the provider exposes them." + SYMBOL_ID_SOURCE, relationSchema(), args ->
                         backend.findRelationships(MinosMcpBackend.RelationshipOperation.CALLERS, relationRequest(args))),
-                tool("minos_find_callees", "Find outgoing CALLS relations when the provider exposes them.", relationSchema(), args ->
+                tool("minos_find_callees", "Find outgoing CALLS relations when the provider exposes them." + SYMBOL_ID_SOURCE, relationSchema(), args ->
                         backend.findRelationships(MinosMcpBackend.RelationshipOperation.CALLEES, relationRequest(args))),
-                tool("minos_dependencies", "Find outgoing derived DEPENDS_ON relations.", relationSchema(), args ->
+                tool("minos_dependencies", "Find outgoing derived DEPENDS_ON relations." + SYMBOL_ID_SOURCE, relationSchema(), args ->
                         backend.findRelationships(MinosMcpBackend.RelationshipOperation.DEPENDENCIES, relationRequest(args))),
-                tool("minos_dependents", "Find incoming derived DEPENDS_ON relations.", relationSchema(), args ->
+                tool("minos_dependents", "Find incoming derived DEPENDS_ON relations." + SYMBOL_ID_SOURCE, relationSchema(), args ->
                         backend.findRelationships(MinosMcpBackend.RelationshipOperation.DEPENDENTS, relationRequest(args))),
-                tool("minos_related_tests", "Find tests related to a production symbol with MINOS evidence and confidence.", relationSchema(), args ->
+                tool("minos_related_tests", "Find tests related to a production symbol with MINOS evidence and confidence." + SYMBOL_ID_SOURCE, relationSchema(), args ->
                         backend.findRelationships(MinosMcpBackend.RelationshipOperation.RELATED_TESTS, relationRequest(args))),
                 tool("minos_symbol_context", "Build one-root compact context for a symbol query, including bounded usages, relationships and relevant source.", symbolContextSchema(), args ->
                         backend.symbolContext(symbolContextRequest(args))),
-                tool("minos_module_context", "Read the compact M6 architecture context for one module.", moduleSchema(), args ->
+                tool("minos_module_context", "Read the compact architecture context of one module: its identity, languages, build systems and technologies, with counts and ranks of its incoming and outgoing dependencies. The dependency edges are in minos_architecture.", moduleSchema(), args ->
                         backend.moduleContext(requiredProject(args),
                                 required(args, ARG_MODULE, McpArgumentBounds.MODULE_NAME_MAX_UTF8_BYTES))),
-                tool("minos_architecture", "Read the composed M6 architecture intelligence view for a project, including explicit module dependency edges.", projectSchema(), args ->
+                tool("minos_architecture", "Read the composed architecture view of a project: modules, technologies, dependency counts, explicit module dependency edges and limitations.", projectSchema(), args ->
                         backend.architecture(requiredProject(args))),
-                tool("minos_architecture_graph", "Render the observed inter-module dependency graph as JSON, Mermaid or Graphviz DOT; optionally focus on one module and its direct neighbours.", architectureGraphSchema(), args ->
+                tool("minos_architecture_graph", "Render the observed inter-module dependency graph as JSON, Mermaid or Graphviz DOT. With a module, Mermaid and DOT keep that module and its direct neighbours, while JSON is the minos_module_context answer, without edges or limitations.", architectureGraphSchema(), args ->
                         backend.architectureGraph(architectureGraphRequest(args))),
-                tool("minos_impact", "Estimate direct and indirect potential impact with deterministic explanatory paths and explicit limitations.", impactSchema(), args ->
+                tool("minos_impact", "Estimate direct and indirect potential impact with deterministic explanatory paths and explicit limitations." + SYMBOL_ID_SOURCE, impactSchema(), args ->
                         backend.impact(impactRequest(args))),
-                tool("minos_program_graph", "Read the bounded M19 program graph with explicit capabilities, nature, provenance and limitations.", programGraphSchema(), args ->
+                tool("minos_program_graph", "Read the bounded program graph (call, control-flow and data-flow edges, where a provider supplies them) with explicit capabilities, nature, provenance and limitations.", programGraphSchema(), args ->
                         backend.programGraph(programGraphRequest(args))),
-                tool("minos_impact_v2", "Enrich M8 impact with bounded call/data-flow paths while reporting baseline and advanced additions separately.", impactSchema(), args ->
+                tool("minos_impact_v2", "Enrich minos_impact with bounded call/data-flow paths while reporting baseline and advanced additions separately: the baseline as counts, the additions as a list. The baseline items and their limitations are in minos_impact." + SYMBOL_ID_SOURCE, impactSchema(), args ->
                         backend.impactV2(impactRequest(args))),
                 tool("minos_security_paths", "Find bounded observed source-to-sink paths and sanitizers; never claims exhaustive vulnerability presence or absence.", securitySchema(), args ->
                         backend.securityPaths(securityRequest(args))),
-                tool("minos_semantic_index_status", "Read optional M20 semantic index state, active snapshot alignment, model identity, size and limitations.", projectSchema(), args ->
+                tool("minos_semantic_index_status", "Read optional semantic index state, active snapshot alignment, model identity, size and limitations.", projectSchema(), args ->
                         backend.semanticIndexStatus(requiredProject(args))),
                 tool("minos_semantic_search", "Search the ready semantic index by intent. Vector scores are heuristic ranking signals, never structural code facts.", semanticSearchSchema(), args ->
                         backend.semanticSearch(semanticSearchRequest(args))),
                 tool("minos_hybrid_search", "Fuse structured lexical/graph signals with optional semantic ranking while exposing every signal and its nature.", hybridSearchSchema(), args ->
                         backend.hybridSearch(hybridSearchRequest(args))),
-                tool("minos_hybrid_context", "Build bounded M20 hybrid context under explicit document and token budgets.", hybridContextSchema(), args ->
+                tool("minos_hybrid_context", "Build bounded context from the documents ranked by hybrid search, under explicit document and token budgets.", hybridContextSchema(), args ->
                         backend.hybridContext(hybridContextRequest(args))),
                 tool("minos_runtime_sessions", "List immutable partial runtime observation sessions and their active-snapshot alignment.", runtimeSessionsSchema(), args ->
                         backend.runtimeSessions(runtimeSessionsRequest(args))),
-                tool("minos_runtime_report", "Read observed runtime coverage ratios, hot paths and calls; absence never proves non-execution.", runtimeReportSchema(), args ->
+                tool("minos_runtime_report", "Read the observed symbol ratio, covered line count, hot paths and calls of the imported runtime sessions; absence never proves non-execution.", runtimeReportSchema(), args ->
                         backend.runtimeReport(runtimeReportRequest(args))),
-                tool("minos_runtime_symbol", "Read partial runtime observations for one static symbol without claiming exhaustive execution.", runtimeSymbolSchema(), args ->
+                tool("minos_runtime_symbol", "Read partial runtime observations for one static symbol without claiming exhaustive execution." + SYMBOL_ID_SOURCE, runtimeSymbolSchema(), args ->
                         backend.runtimeSymbol(runtimeSymbolRequest(args))),
                 tool("minos_team_tenant", "Read the authenticated tenant summary. Authentication comes only from MINOS_TEAM_TOKEN.", emptySchema(), args ->
                         backend.teamTenant()),

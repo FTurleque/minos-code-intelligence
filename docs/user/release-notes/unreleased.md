@@ -52,6 +52,15 @@ Un appelant qui traitait `INVALID_REQUEST` comme « corrigez votre requête » p
   `; call the minos_projects tool to list the registered projects` et ne cite plus `minos project list`. Un client qui
   comparait ce message à l'égalité doit comparer son préfixe. Les messages de la CLI et de l'API Java ne changent pas.
 
+## MCP : descriptions des tools et instructions du serveur
+
+- Les descriptions de `tools/list` ne citent aucun jalon interne, et celle de chaque tool qui prend un `symbolId` nomme
+  `minos_find_symbols`, qui le fournit. Elles précisent aussi ce que rendent `minos_module_context`,
+  `minos_architecture_graph` avec un module, `minos_impact_v2` et `minos_runtime_report`.
+- Les instructions rendues à l'initialisation nomment le premier tool à appeler, `minos_projects`, et disent qu'une liste
+  vide accompagnée de `limitations` n'est pas une preuve d'absence.
+- Aucun nom de tool, schéma ni réponse ne change. Un client qui compare une description à l'égalité voit une différence.
+
 ## MCP : genre de symbole inconnu
 
 Un genre de symbole inconnu (`kind`) est une erreur d'argument qui nomme l'argument sans recopier la valeur envoyée ; il

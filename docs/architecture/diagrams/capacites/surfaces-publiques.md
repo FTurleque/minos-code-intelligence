@@ -3,7 +3,7 @@
 Spec de référence : [openspec/specs/surfaces-publiques/spec.md](../../../../openspec/specs/surfaces-publiques/spec.md)
 · Relevé au commit `64d131e4` (2026-11-03) ; vues complétées et relues au commit `1a8223318` (2026-12-23) ;
 citations de ligne relues et converties en membres au commit `f46b6014f` (2026-12-24) ; V6 relue et V11 à V13 ajoutées
-sur la base `8242bc147` (2026-12-25).
+sur la base `8242bc147` (2026-12-25) ; V14 et V15 ajoutées sur la base `26840f07f` (2026-12-25).
 
 ## Objet et périmètre
 
@@ -17,8 +17,8 @@ plugin IntelliJ via la CLI). Hors périmètre : le contenu fonctionnel de chaque
 
 | Vue | Où, ou pourquoi non applicable |
 |---|---|
-| Composants | V1, V11 (liste des projets) |
-| Séquence nominale et refus | V2 (MCP), V7 (CLI), V8 (API Java), V12 (liste des projets) |
+| Composants | V1, V11 (liste des projets), V14 (textes publiés par le MCP) |
+| Séquence nominale et refus | V2 (MCP), V7 (CLI), V8 (API Java), V12 (liste des projets), V15 (textes publiés par le MCP) |
 | Activité ou décision | V3, V10 |
 | Domaine | V9 (contrat Java) |
 | États | Non applicable : une requête ne laisse aucun état propre à la surface, de l'appel à la réponse |
@@ -514,6 +514,57 @@ flowchart LR
 Le message commun aux trois surfaces cite la commande `minos project list` quand la référence n'est pas recopiée ; le MCP
 remplace cette mention par le nom de l'outil
 (`minos-mcp/src/main/java/com/minos/mcp/MinosMcpTools.java#projectReferenceError`).
+
+### Quelle classe porte quel texte publié par le MCP ?
+
+Type : flowchart (vue de composants, adaptation UML) · Portée : existant vérifié · Exigences : changement
+`decrire-les-outils-mcp-sans-jalon` › « La description d'un outil MCP ne cite aucun jalon interne », « Les instructions du
+serveur MCP nomment l'outil d'entrée »
+
+```mermaid
+flowchart TB
+  subgraph surfaces["Surfaces et contrats : minos-mcp"]
+    server["MinosMcpServer : instructions"]
+    tools["MinosMcpTools : descriptions"]
+    schemas["McpToolSchemas : schémas, dont symbolId requis"]
+  end
+  client["Client MCP"]
+  client -->|"initialize"| server
+  client -->|"tools/list"| tools
+  tools --> schemas
+```
+
+Les textes sont des constantes (`minos-mcp/src/main/java/com/minos/mcp/MinosMcpServer.java#INSTRUCTIONS`,
+`minos-mcp/src/main/java/com/minos/mcp/MinosMcpTools.java#specifications`). Le contrôle lit dans le schéma quels outils
+publient `symbolId`
+(`minos-mcp/src/test/java/com/minos/mcp/MinosMcpToolsTest.java#everyToolThatPublishesASymbolIdNamesTheToolThatProvidesIt`).
+
+### Quand un client lit-il les textes du MCP, et que fait-il ensuite ?
+
+Type : sequenceDiagram (UML, séquence) · Portée : existant vérifié · Exigences : changement
+`decrire-les-outils-mcp-sans-jalon` › « Les instructions du serveur MCP nomment l'outil d'entrée », « Un outil MCP qui exige
+un identifiant de symbole dit d'où il vient »
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor A as "Agent IA"
+  participant S as "MinosMcpServer"
+  participant T as "MinosMcpTools"
+  A->>S: initialize
+  S-->>A: instructions (premier appel minos_projects, lecture seule)
+  A->>T: tools/list
+  T-->>A: descriptions sans jalon
+  A->>T: minos_projects
+  T-->>A: noms et identifiants
+  A->>T: minos_find_symbols
+  T-->>A: symboles, dont leur id
+  A->>T: minos_find_usages (symbolId)
+  T-->>A: usages
+```
+
+Le serveur n'impose pas cet enchaînement : les textes le rendent lisible
+(`minos-app/src/test/java/com/minos/app/mcp/MinosMcpServerIntegrationTest.java#theServerInstructionsNameAListedEntryToolTheReadOnlyRuleAndTheLimitations`).
 
 ## Traçabilité
 

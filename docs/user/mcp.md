@@ -452,36 +452,38 @@ Attention : un succès avec le JDK complet du checkout ne suffit pas à qualifie
 | `minos_project_structure` | structure, langages, builds, état et snapshot |
 | `minos_index_status` | état d'index et métadonnées ; `providerProfiles` y est un profil **statique** : l'état d'exécution des runtimes vaut `NOT_INSPECTED` (le MCP n'interroge jamais les runtimes, voir ci-dessous) |
 | `minos_search_code` | contexte de code compact structuré |
-| `minos_find_symbols` | recherche de symboles |
-| `minos_find_usages` | usages résolus |
-| `minos_find_implementations` | implémentations |
-| `minos_find_callers` | appels entrants disponibles |
-| `minos_find_callees` | appels sortants disponibles |
-| `minos_dependencies` | dépendances sortantes |
-| `minos_dependents` | dépendances entrantes |
-| `minos_related_tests` | tests liés avec explications (au plus 5 emplacements par type de preuve, le reste déclaré par une preuve de synthèse sans emplacement) |
+| `minos_find_symbols` | recherche de symboles ; l'`id` rendu est l'argument `symbolId` des autres tools |
+| `minos_find_usages` | usages résolus d'un symbole (`symbolId`) |
+| `minos_find_implementations` | implémentations d'un symbole (`symbolId`) |
+| `minos_find_callers` | appels entrants d'un symbole (`symbolId`), si le provider les fournit |
+| `minos_find_callees` | appels sortants d'un symbole (`symbolId`), si le provider les fournit |
+| `minos_dependencies` | dépendances sortantes dérivées d'un symbole (`symbolId`) |
+| `minos_dependents` | dépendances entrantes dérivées d'un symbole (`symbolId`) |
+| `minos_related_tests` | tests liés à un symbole (`symbolId`), avec preuves et confiance (au plus 5 emplacements par type de preuve, le reste déclaré par une preuve de synthèse sans emplacement) |
 | `minos_symbol_context` | contexte compact d'un symbole |
-| `minos_module_context` | contexte architectural d'un module |
-| `minos_architecture` | vue d'architecture projet + arêtes du graphe en JSON |
-| `minos_architecture_graph` | graphe inter-modules en `json`, `mermaid` ou `dot`, avec filtre module optionnel |
-| `minos_impact` | impact potentiel M8 d'un symbole |
-| `minos_program_graph` | graphe de programme M19 borné, capabilities et limitations explicites |
-| `minos_impact_v2` | impact M8 + ajouts prouvés par appels/flux, comptés séparément |
+| `minos_module_context` | contexte architectural d'un module : identité, langages, builds, technologies, nombres et rangs de dépendances entrantes et sortantes ; ni arêtes ni limitations, que rend `minos_architecture` |
+| `minos_architecture` | vue d'architecture du projet : modules, technologies, nombres de dépendances, arêtes entre modules et limitations |
+| `minos_architecture_graph` | graphe inter-modules en `json`, `mermaid` ou `dot` ; avec `module`, `mermaid` et `dot` gardent le module et ses voisins directs, `json` rend la réponse de `minos_module_context` |
+| `minos_impact` | impact potentiel direct et indirect d'un symbole (`symbolId`), chemins explicatifs et limitations |
+| `minos_program_graph` | graphe de programme borné (appels, flux de contrôle et de données, là où un provider les fournit), capabilities et limitations explicites |
+| `minos_impact_v2` | ajouts à `minos_impact` par les chemins d'appels et de flux de données d'un symbole (`symbolId`) : l'impact de base est rendu en nombres, les ajouts en liste |
 | `minos_security_paths` | chemins source→sink observés, sanitizers et limitations explicites |
 | `minos_semantic_index_status` | état de l'index sémantique optionnel, modèle, snapshot, taille et limitations |
 | `minos_semantic_search` | recherche vectorielle par intention, résultats `HEURISTIC` |
 | `minos_hybrid_search` | ranking lexical + graphe + sémantique avec signaux séparés |
-| `minos_hybrid_context` | contexte hybride borné par documents et tokens |
+| `minos_hybrid_context` | contexte tiré des documents classés par la recherche hybride, borné par documents et tokens |
 | `minos_runtime_sessions` | sessions runtime déjà importées |
-| `minos_runtime_report` | rapport d'observations partielles d'une session |
-| `minos_runtime_symbol` | observations partielles liées à un symbole |
-
-`minos_find_callers`, `minos_find_callees`, `minos_dependencies` et `minos_dependents` ajoutent une clé `limitations` (dernière clé) lorsque le snapshot ne contient pas le genre de relation demandé : `CALL_RELATIONS_NOT_PRODUCED` (aucune relation d'appel dans le snapshot) ou `OCCURRENCE_REFERENCES_NOT_PROJECTED` (références présentes seulement comme occurrences). `minos_impact`, `minos_impact_v2`, `minos_architecture` et `minos_architecture_graph` déclarent la seconde. Une liste vide accompagnée d'une limitation n'est pas une preuve d'absence.
+| `minos_runtime_report` | rapport d'observations partielles d'une session, ou des sessions du snapshot actif sans `sessionId` : ratio de symboles observés, nombre de lignes couvertes, chemins chauds, appels |
+| `minos_runtime_symbol` | observations partielles liées à un symbole (`symbolId`) |
 | `minos_team_tenant` | état tenant courant, read-only |
 | `minos_team_workspaces` | liste des workspaces accessibles |
 | `minos_team_workspace` | détail d'un workspace |
 | `minos_team_members` | membres/roles visibles |
 | `minos_team_audit` | audit chaîné read-only |
+
+À l'initialisation, le serveur rend des instructions courtes : commencer par `minos_projects`, tous les tools sont en lecture seule, et une liste vide accompagnée de `limitations` n'est pas une preuve d'absence.
+
+`minos_find_callers`, `minos_find_callees`, `minos_dependencies` et `minos_dependents` ajoutent une clé `limitations` (dernière clé) lorsque le snapshot ne contient pas le genre de relation demandé : `CALL_RELATIONS_NOT_PRODUCED` (aucune relation d'appel dans le snapshot) ou `OCCURRENCE_REFERENCES_NOT_PROJECTED` (références présentes seulement comme occurrences). `minos_impact`, `minos_architecture` et `minos_architecture_graph` (sauf en `json` avec `module`) déclarent la seconde. `minos_impact_v2` ne rend que les limitations de ses ajouts : celles de l'impact de base se lisent dans `minos_impact`. Une liste vide accompagnée d'une limitation n'est pas une preuve d'absence.
 
 Le MCP reste **read-only** : `project add`, `tools install`, `index`, `runtime import` et la synchronisation explicite de l'index sémantique sont des opérations administratives hors MCP.
 
@@ -579,7 +581,7 @@ Voisinage d'un module :
 minos_architecture_graph
   project = my-project
   module  = packages/api
-  format  = json
+  format  = mermaid
 ```
 
 ProgramGraph :

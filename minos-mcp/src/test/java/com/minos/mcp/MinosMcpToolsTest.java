@@ -9,6 +9,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -17,6 +19,9 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class MinosMcpToolsTest {
+
+    /** An internal milestone number: a capital M or S followed by digits, delimited like a word. */
+    private static final Pattern MILESTONE = Pattern.compile("\\b[MS][0-9]+\\b");
 
     @Test
     void exposesStableUniqueToolCatalogAndMapsAllToolsToTypedRequests() {
@@ -264,6 +269,55 @@ class MinosMcpToolsTest {
                 "error: MCP_RESULT_BUDGET_EXCEEDED; reduce limits or paginate the request",
                 ((TextContent) exceeded.content().getFirst()).text());
         assertFalse(((TextContent) exceeded.content().getFirst()).text().contains("é"));
+    }
+
+    @Test
+    void noToolDescriptionIsBlankOrCitesAnInternalMilestone() {
+        Map<String, String> descriptions = descriptions(new MinosMcpTools(new RecordingBackend()).specifications());
+
+        assertEquals(MinosMcpTools.TOOL_COUNT, descriptions.size());
+        assertEquals(List.of(), descriptions.entrySet().stream()
+                .filter(entry -> entry.getValue() == null || entry.getValue().isBlank()).map(Map.Entry::getKey).toList());
+        assertEquals(List.of(), toolsCitingAMilestone(descriptions));
+    }
+
+    @Test
+    void theMilestoneCheckNamesTheToolThatCitesOne() {
+        assertEquals(List.of("minos_program_graph"), toolsCitingAMilestone(Map.of(
+                "minos_program_graph", "Read the bounded M19 program graph.",
+                "minos_impact", "Estimate the potential impact of a symbol.")));
+    }
+
+    @Test
+    void theMilestoneCheckAcceptsWordsThatAreNotMilestones() {
+        assertEquals(List.of(), toolsCitingAMilestone(Map.of(
+                "minos_architecture_graph", "Render Mermaid over MCP, checked by SHA-256.")));
+    }
+
+    @Test
+    void everyToolThatPublishesASymbolIdNamesTheToolThatProvidesIt() {
+        List<SyncToolSpecification> specs = new MinosMcpTools(new RecordingBackend()).specifications();
+        Map<String, String> descriptions = descriptions(specs);
+        List<String> symbolTools = specs.stream()
+                .filter(spec -> ((Map<?, ?>) spec.tool().inputSchema().get("properties")).containsKey("symbolId"))
+                .map(spec -> spec.tool().name()).sorted().toList();
+
+        assertFalse(symbolTools.isEmpty());
+        assertFalse(symbolTools.contains("minos_hybrid_search"));
+        assertEquals(List.of(), symbolTools.stream()
+                .filter(name -> !descriptions.get(name).contains("minos_find_symbols")).toList());
+    }
+
+    private static Map<String, String> descriptions(List<SyncToolSpecification> specs) {
+        Map<String, String> descriptions = new TreeMap<>();
+        specs.forEach(spec -> descriptions.put(spec.tool().name(), spec.tool().description()));
+        return descriptions;
+    }
+
+    private static List<String> toolsCitingAMilestone(Map<String, String> descriptions) {
+        return descriptions.entrySet().stream()
+                .filter(entry -> MILESTONE.matcher(entry.getValue()).find())
+                .map(Map.Entry::getKey).sorted().toList();
     }
 
     private static io.modelcontextprotocol.spec.McpSchema.CallToolResult call(
