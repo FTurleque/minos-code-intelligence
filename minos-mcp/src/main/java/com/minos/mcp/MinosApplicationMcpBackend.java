@@ -180,6 +180,20 @@ final class MinosApplicationMcpBackend implements MinosMcpBackend {
     }
 
     @Override
+    public String symbolIdOf(String project, String qualifiedName) throws Exception {
+        List<String> candidates = queries.localSymbolIds(project, qualifiedName);
+        // Fixed messages: they count the candidates and never echo the name the client sent.
+        if (candidates.isEmpty()) {
+            throw new UsageException("no symbol has this qualified name; use minos_find_symbols");
+        }
+        if (candidates.size() > 1) {
+            throw new UsageException(candidates.size()
+                    + " symbols have this qualified name; use minos_find_symbols and pass a symbolId");
+        }
+        return candidates.getFirst();
+    }
+
+    @Override
     public String findUsages(RelationRequest request) throws Exception {
         return CodeIntelligenceResultRenderer.renderUsages(
                 queries.findUsages(request.project(), request.symbolId(), request.limit()), SymbolOutputFormat.JSON);

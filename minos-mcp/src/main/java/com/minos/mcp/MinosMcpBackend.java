@@ -8,6 +8,12 @@ interface MinosMcpBackend {
     String indexStatus(String project) throws Exception;
     String searchCode(SearchRequest request) throws Exception;
     String findSymbols(SymbolSearchRequest request) throws Exception;
+    /**
+     * The id of the project's only own symbol that carries exactly this qualified name.
+     *
+     * @throws com.minos.diagnostics.UsageException when no symbol or several symbols carry it
+     */
+    String symbolIdOf(String project, String qualifiedName) throws Exception;
     String findUsages(RelationRequest request) throws Exception;
     String findRelationships(RelationshipOperation operation, RelationRequest request) throws Exception;
     String symbolContext(SymbolContextRequest request) throws Exception;

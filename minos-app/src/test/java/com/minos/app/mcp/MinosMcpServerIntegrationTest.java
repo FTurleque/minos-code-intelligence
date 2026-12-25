@@ -73,6 +73,12 @@ class MinosMcpServerIntegrationTest {
             assertTrue(impactJson.contains("\"impactCount\":2"), impactJson);
             assertTrue(impactJson.contains("\"testCount\":1"), impactJson);
 
+            var impactByName = client.callTool(CallToolRequest.builder("minos_impact")
+                    .arguments(Map.of("project", "m10-typescript", "qualifiedName", greetingPort.qualifiedName()))
+                    .build());
+            assertFalse(Boolean.TRUE.equals(impactByName.isError()));
+            assertEquals(impactJson, ((TextContent) impactByName.content().getFirst()).text());
+
             var invalidImpact = client.callTool(CallToolRequest.builder("minos_impact")
                     .arguments(Map.of(
                             "project", "m10-typescript",

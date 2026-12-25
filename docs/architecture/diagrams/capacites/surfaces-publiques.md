@@ -3,7 +3,8 @@
 Spec de référence : [openspec/specs/surfaces-publiques/spec.md](../../../../openspec/specs/surfaces-publiques/spec.md)
 · Relevé au commit `64d131e4` (2026-11-03) ; vues complétées et relues au commit `1a8223318` (2026-12-23) ;
 citations de ligne relues et converties en membres au commit `f46b6014f` (2026-12-24) ; V6 relue et V11 à V13 ajoutées
-sur la base `8242bc147` (2026-12-25) ; V14 et V15 ajoutées sur la base `26840f07f` (2026-12-25).
+sur la base `8242bc147` (2026-12-25) ; V14 et V15 ajoutées sur la base `26840f07f` (2026-12-25) ;
+V14 relue, V16 et V17 ajoutées sur la base `561319bb9` (2026-12-25).
 
 ## Objet et périmètre
 
@@ -17,9 +18,9 @@ plugin IntelliJ via la CLI). Hors périmètre : le contenu fonctionnel de chaque
 
 | Vue | Où, ou pourquoi non applicable |
 |---|---|
-| Composants | V1, V11 (liste des projets), V14 (textes publiés par le MCP) |
+| Composants | V1, V11 (liste des projets), V14 (textes publiés par le MCP), V16 (symbole désigné par son nom) |
 | Séquence nominale et refus | V2 (MCP), V7 (CLI), V8 (API Java), V12 (liste des projets), V15 (textes publiés par le MCP) |
-| Activité ou décision | V3, V10 |
+| Activité ou décision | V3, V10, V17 (symbole désigné par son nom) |
 | Domaine | V9 (contrat Java) |
 | États | Non applicable : une requête ne laisse aucun état propre à la surface, de l'appel à la réponse |
 | Persistance | Non applicable : les surfaces ne possèdent aucun magasin ; le journal privé relève de [journalisation](journalisation.md) |
@@ -526,7 +527,7 @@ flowchart TB
   subgraph surfaces["Surfaces et contrats : minos-mcp"]
     server["MinosMcpServer : instructions"]
     tools["MinosMcpTools : descriptions"]
-    schemas["McpToolSchemas : schémas, dont symbolId requis"]
+    schemas["McpToolSchemas : schémas, dont symbolId et qualifiedName"]
   end
   client["Client MCP"]
   client -->|"initialize"| server
@@ -565,6 +566,63 @@ sequenceDiagram
 
 Le serveur n'impose pas cet enchaînement : les textes le rendent lisible
 (`minos-app/src/test/java/com/minos/app/mcp/MinosMcpServerIntegrationTest.java#theServerInstructionsNameAListedEntryToolTheReadOnlyRuleAndTheLimitations`).
+
+### Qui résout le nom qualifié d'un symbole, et que reçoit le backend ?
+
+Type : flowchart (vue de composants, adaptation UML) · Portée : existant vérifié · Exigences : changement
+`designer-un-symbole-par-son-nom-qualifie` › « Un outil MCP qui désigne un symbole accepte son nom qualifié », « Un nom
+qualifié absent ou ambigu est refusé sans exécuter l'outil »
+
+```mermaid
+flowchart LR
+  subgraph surfaces["Surfaces et contrats : minos-mcp"]
+    tools["MinosMcpTools : dix outils"]
+    designation["symbolDesignation : exactement un des deux arguments"]
+    backend["MinosApplicationMcpBackend : opérations par identifiant"]
+    unique["MinosApplicationMcpBackend.symbolIdOf : un seul candidat, ou refus"]
+  end
+  subgraph application["minos-application : ProjectQueryService"]
+    local["localSymbolIds : symboles non externes de ce nom exact"]
+    query["requêtes par identifiant"]
+  end
+  tools --> designation
+  designation -->|"symbolId"| backend
+  designation -->|"qualifiedName"| unique
+  unique --> local
+  unique -->|"identifiant"| backend
+  backend --> query
+```
+
+Les requêtes du backend ne portent qu'un identifiant : rien ne change en aval de la résolution
+(`minos-mcp/src/main/java/com/minos/mcp/MinosMcpTools.java#symbolDesignation`,
+`minos-mcp/src/main/java/com/minos/mcp/MinosApplicationMcpBackend.java#symbolIdOf`,
+`minos-application/src/main/java/com/minos/application/ProjectQueryService.java#localSymbolIds`). Le schéma ne porte pas
+la règle : les deux propriétés sont facultatives et leur description la dit
+(`minos-mcp/src/main/java/com/minos/mcp/McpToolSchemas.java#symbolProperties`).
+
+### Comment les deux arguments deviennent-ils un identifiant ou un refus ?
+
+Type : flowchart (activité, adaptation UML) · Portée : existant vérifié · Exigences : changement
+`designer-un-symbole-par-son-nom-qualifie` › « Un outil MCP qui désigne un symbole accepte son nom qualifié », « Un nom
+qualifié absent ou ambigu est refusé sans exécuter l'outil »
+
+```mermaid
+flowchart TD
+  debut(["Appel d'un des dix outils"]) --> combien{"symbolId et qualifiedName : combien sont présents ?"}
+  combien -->|"zéro ou deux"| e1["Erreur : exactement un des deux"]
+  combien -->|"un seul"| autres{"Tous les arguments sont valides ?"}
+  autres -->|"non"| e0["Erreur d'argument habituelle"]
+  autres -->|"oui, symbolId"| run(["Exécuter avec cet identifiant"])
+  autres -->|"oui, qualifiedName"| cherche["Chercher les symboles non externes de ce nom"]
+  cherche --> n{"Combien ?"}
+  n -->|"0"| e2["Erreur : aucun symbole, voir minos_find_symbols"]
+  n -->|"1"| run
+  n -->|"2 ou plus"| e3["Erreur : n symboles, voir minos_find_symbols"]
+```
+
+Aucune branche d'erreur n'exécute l'opération, et aucune ne recopie le nom reçu
+(`minos-mcp/src/test/java/com/minos/mcp/MinosMcpQualifiedNameTest.java#anUnknownNameIsRefusedWithoutItsValue`,
+`minos-mcp/src/test/java/com/minos/mcp/MinosMcpQualifiedNameTest.java#anOverloadedNameIsRefusedWithTheNumberOfSymbols`).
 
 ## Traçabilité
 

@@ -229,6 +229,10 @@ Le message d’une référence de projet inconnue ou ambiguë reste celui de `Pr
 
 Les descriptions de `MinosMcpTools` et les instructions de `MinosMcpServer` sont des constantes en anglais, sans numéro de jalon. Un tool dont le schéma publie `symbolId` nomme `minos_find_symbols` dans sa description. `MinosMcpToolsTest` lit le catalogue construit et le vérifie ; `MinosMcpServerIntegrationTest` vérifie les instructions sur une session réelle.
 
+### Désignation d’un symbole
+
+Les dix tools dont le schéma publie `symbolId` publient aussi `qualifiedName`. `MinosMcpTools` lit exactement un des deux, valide les autres arguments, puis demande l’identifiant à `MinosMcpBackend.symbolIdOf` : les requêtes du backend ne portent qu’un `symbolId`. `ProjectQueryService.localSymbolIds` rend les identifiants des symboles non externes qui portent ce nom exact ; `MinosApplicationMcpBackend` refuse zéro ou plusieurs candidats par une `UsageException` à texte fixe, qui donne leur nombre et jamais le nom reçu. La résolution et l’opération lisent chacune le snapshot actif : si une indexation s’intercale, le tool répond comme pour un identifiant inconnu.
+
 ### Journalisation du serveur MCP
 
 stdout est réservé au protocole ; tout journal part sur **stderr**. MINOS journalise par `System.Logger` ; le SDK MCP et JGit journalisent par SLF4J, dont le seul fournisseur du jar ombré est `slf4j-jdk14` (`org.slf4j.jul.JULServiceProvider`). Les deux passent donc par `java.util.logging` et sa console (stderr, niveau `INFO` par défaut). Le réglage est celui du JDK : `-Djava.util.logging.config.file=<fichier>` ou `JAVA_TOOL_OPTIONS`. Limite : MINOS ne fournit pas de commande de réglage du niveau ; sans configuration, le niveau est celui par défaut de `java.util.logging`.

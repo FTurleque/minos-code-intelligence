@@ -2,6 +2,8 @@ package com.minos.mcp;
 
 /** JSON Schema catalogue for the public MINOS MCP tools. */
 final class McpToolSchemas {
+    private static final String EXACTLY_ONE_SYMBOL_ARGUMENT = "Pass exactly one of symbolId and qualifiedName. ";
+
     private McpToolSchemas() {
     }
 
@@ -22,9 +24,9 @@ final class McpToolSchemas {
 
     static String relationSchema() {
         return objectSchema(
-                projectProperty() + "," + symbolIdProperty() + "," +
+                projectProperty() + "," + symbolProperties() + "," +
                         "\"limit\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":1000}",
-                "\"project\",\"symbolId\"");
+                "\"project\"");
     }
 
     static String symbolSearchSchema() {
@@ -59,10 +61,10 @@ final class McpToolSchemas {
 
     static String impactSchema() {
         return objectSchema(
-                projectProperty() + "," + symbolIdProperty() + "," +
+                projectProperty() + "," + symbolProperties() + "," +
                         "\"depth\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":32}," +
                         "\"limit\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":10000}",
-                "\"project\",\"symbolId\"");
+                "\"project\"");
     }
 
     static String programGraphSchema() {
@@ -122,9 +124,9 @@ final class McpToolSchemas {
 
     static String runtimeSymbolSchema() {
         return objectSchema(
-                projectProperty() + "," + symbolIdProperty() + "," + sessionIdProperty() + "," +
+                projectProperty() + "," + symbolProperties() + "," + sessionIdProperty() + "," +
                         "\"limit\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":1000}",
-                "\"project\",\"symbolId\"");
+                "\"project\"");
     }
 
     static String emptySchema() {
@@ -133,7 +135,7 @@ final class McpToolSchemas {
 
     static String teamWorkspaceSchema() {
         return objectSchema(
-                stringProperty("workspaceId", McpArgumentBounds.HANDLE_MAX_UTF8_BYTES, "\"format\":\"uuid\""),
+                stringProperty("workspaceId", McpArgumentBounds.HANDLE_MAX_UTF8_BYTES, "\"format\":\"uuid\"", ""),
                 "\"workspaceId\"");
     }
 
@@ -155,8 +157,16 @@ final class McpToolSchemas {
         return stringProperty("query", McpArgumentBounds.QUERY_MAX_UTF8_BYTES);
     }
 
-    private static String symbolIdProperty() {
-        return stringProperty("symbolId", McpArgumentBounds.SCIP_SYMBOL_ID_MAX_UTF8_BYTES);
+    /**
+     * The two ways to designate a symbol. Neither is listed in {@code required}: the server checks that exactly one is
+     * present, and the descriptions say so, because clients render a {@code oneOf} poorly.
+     */
+    private static String symbolProperties() {
+        return describedProperty("symbolId", McpArgumentBounds.SCIP_SYMBOL_ID_MAX_UTF8_BYTES,
+                "Id of a symbol returned by minos_find_symbols. " + EXACTLY_ONE_SYMBOL_ARGUMENT) + "," +
+                describedProperty("qualifiedName", McpArgumentBounds.QUALIFIED_NAME_MAX_UTF8_BYTES,
+                        "Exact qualified name of one symbol of the project, not of a dependency. "
+                                + EXACTLY_ONE_SYMBOL_ARGUMENT);
     }
 
     private static String sourceNodeIdProperty() {
@@ -172,15 +182,20 @@ final class McpToolSchemas {
     }
 
     private static String stringProperty(String name, int maxUtf8Bytes) {
-        return stringProperty(name, maxUtf8Bytes, null);
+        return stringProperty(name, maxUtf8Bytes, null, "");
     }
 
-    private static String stringProperty(String name, int maxUtf8Bytes, String extraKeywords) {
+    /** A bounded string property whose description starts with {@code usage}, which needs no JSON escaping. */
+    private static String describedProperty(String name, int maxUtf8Bytes, String usage) {
+        return stringProperty(name, maxUtf8Bytes, null, usage);
+    }
+
+    private static String stringProperty(String name, int maxUtf8Bytes, String extraKeywords, String usage) {
         return "\"" + name + "\":{\"type\":\"string\","
                 + (extraKeywords == null || extraKeywords.isBlank() ? "" : extraKeywords + ",")
                 + "\"minLength\":1,"
                 + "\"maxLength\":" + McpArgumentBounds.schemaMaxCharacters(maxUtf8Bytes) + ","
-                + "\"description\":\"UTF-8 text; the server accepts at most " + maxUtf8Bytes
+                + "\"description\":\"" + usage + "UTF-8 text; the server accepts at most " + maxUtf8Bytes
                 + " UTF-8 bytes, which is fewer characters than maxLength when the value is not ASCII.\"}";
     }
 

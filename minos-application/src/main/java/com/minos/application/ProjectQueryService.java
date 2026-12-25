@@ -8,6 +8,7 @@ import com.minos.context.LocalSourceReader;
 import com.minos.context.SourceExcerpt;
 import com.minos.domain.RelationshipKind;
 import com.minos.domain.RelationshipSearchCriteria;
+import com.minos.domain.Symbol;
 import com.minos.domain.SymbolSearchCriteria;
 import com.minos.query.RelationshipQueryService;
 import com.minos.query.RelationshipResult;
@@ -44,6 +45,18 @@ public final class ProjectQueryService {
     public List<SymbolResult> findSymbols(String projectIdentifier, SymbolSearchCriteria criteria) throws IOException {
         RegisteredProject project = projectResolver.resolve(projectIdentifier);
         return loadQueryService(project).findSymbolResults(project.id().toString(), Objects.requireNonNull(criteria, "criteria"));
+    }
+
+    /**
+     * The ids of the project's own symbols that carry exactly this qualified name: none when it is unknown or belongs
+     * to a dependency only, several when it is ambiguous (overloads). All of them are returned, so the caller can count
+     * them and never has to choose one.
+     */
+    public List<String> localSymbolIds(String projectIdentifier, String qualifiedName) throws IOException {
+        RegisteredProject project = projectResolver.resolve(projectIdentifier);
+        return loadReader(project)
+                .findSymbols(project.id().toString(), SymbolSearchCriteria.qualifiedName(qualifiedName, Integer.MAX_VALUE))
+                .stream().filter(symbol -> !symbol.external()).map(Symbol::id).toList();
     }
 
     public List<SymbolResult> getFileSymbols(String projectIdentifier, String fileId, int limit) throws IOException {

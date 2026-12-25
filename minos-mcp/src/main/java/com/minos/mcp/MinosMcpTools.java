@@ -61,7 +61,9 @@ public final class MinosMcpTools implements AutoCloseable {
             "; call the minos_projects tool to list the registered projects";
     /** Ends the description of every tool whose schema publishes {@code symbolId}. */
     private static final String SYMBOL_ID_SOURCE =
-            " The symbolId argument is the id of a symbol returned by minos_find_symbols.";
+            " Designate the symbol by symbolId, the id returned by minos_find_symbols, or by qualifiedName.";
+    private static final String ARG_SYMBOL_ID = "symbolId";
+    private static final String ARG_QUALIFIED_NAME = "qualifiedName";
     private static final String ARG_LIMIT = "limit";
     private static final String ARG_MODULE = "module";
     private static final int MAX_CLIENT_ERROR_CHARS = 240;
@@ -341,9 +343,11 @@ public final class MinosMcpTools implements AutoCloseable {
                 optionalKind(args), optionalModule(args), optionalInteger(args, ARG_LIMIT, 1, 1000));
     }
 
-    private static MinosMcpBackend.RelationRequest relationRequest(Map<String, Object> args) {
-        return MinosApplicationMcpBackend.relationDefaults(
-                requiredProject(args), requiredSymbolId(args), optionalInteger(args, ARG_LIMIT, 1, 1000));
+    private MinosMcpBackend.RelationRequest relationRequest(Map<String, Object> args) throws Exception {
+        String project = requiredProject(args);
+        SymbolDesignation symbol = symbolDesignation(args);
+        Integer limit = optionalInteger(args, ARG_LIMIT, 1, 1000);
+        return MinosApplicationMcpBackend.relationDefaults(project, symbolId(project, symbol), limit);
     }
 
     private static MinosMcpBackend.SymbolContextRequest symbolContextRequest(Map<String, Object> args) {
@@ -363,10 +367,12 @@ public final class MinosMcpTools implements AutoCloseable {
         return new MinosMcpBackend.ArchitectureGraphRequest(requiredProject(args), optionalModule(args), format);
     }
 
-    private static MinosMcpBackend.ImpactRequest impactRequest(Map<String, Object> args) {
-        return MinosApplicationMcpBackend.impactDefaults(
-                requiredProject(args), requiredSymbolId(args),
-                optionalInteger(args, "depth", 1, 32), optionalInteger(args, ARG_LIMIT, 1, 10000));
+    private MinosMcpBackend.ImpactRequest impactRequest(Map<String, Object> args) throws Exception {
+        String project = requiredProject(args);
+        SymbolDesignation symbol = symbolDesignation(args);
+        Integer depth = optionalInteger(args, "depth", 1, 32);
+        Integer limit = optionalInteger(args, ARG_LIMIT, 1, 10000);
+        return MinosApplicationMcpBackend.impactDefaults(project, symbolId(project, symbol), depth, limit);
     }
 
     private static MinosMcpBackend.ProgramGraphRequest programGraphRequest(Map<String, Object> args) {
@@ -411,11 +417,12 @@ public final class MinosMcpTools implements AutoCloseable {
                 optionalInteger(args, ARG_LIMIT, 1, 1000));
     }
 
-    private static MinosMcpBackend.RuntimeSymbolRequest runtimeSymbolRequest(Map<String, Object> args) {
-        return MinosApplicationMcpBackend.runtimeSymbolDefaults(
-                requiredProject(args), requiredSymbolId(args),
-                optionalString(args, "sessionId", McpArgumentBounds.HANDLE_MAX_UTF8_BYTES),
-                optionalInteger(args, ARG_LIMIT, 1, 1000));
+    private MinosMcpBackend.RuntimeSymbolRequest runtimeSymbolRequest(Map<String, Object> args) throws Exception {
+        String project = requiredProject(args);
+        SymbolDesignation symbol = symbolDesignation(args);
+        String sessionId = optionalString(args, "sessionId", McpArgumentBounds.HANDLE_MAX_UTF8_BYTES);
+        Integer limit = optionalInteger(args, ARG_LIMIT, 1, 1000);
+        return MinosApplicationMcpBackend.runtimeSymbolDefaults(project, symbolId(project, symbol), sessionId, limit);
     }
 
     private static String requiredProject(Map<String, Object> args) {
@@ -426,12 +433,29 @@ public final class MinosMcpTools implements AutoCloseable {
         return required(args, "query", McpArgumentBounds.QUERY_MAX_UTF8_BYTES);
     }
 
-    private static String requiredSymbolId(Map<String, Object> args) {
-        return required(args, "symbolId", McpArgumentBounds.SCIP_SYMBOL_ID_MAX_UTF8_BYTES);
+    /** How a call designates its symbol: exactly one component is present. */
+    private record SymbolDesignation(String id, String qualifiedName) {
+    }
+
+    /** Reads exactly one of the two symbol arguments; a JSON {@code null} is an absent argument. */
+    private static SymbolDesignation symbolDesignation(Map<String, Object> args) {
+        boolean byId = args.get(ARG_SYMBOL_ID) != null;
+        if (byId == (args.get(ARG_QUALIFIED_NAME) != null)) {
+            throw new UsageException("pass exactly one of symbolId and qualifiedName");
+        }
+        return byId
+                ? new SymbolDesignation(
+                        required(args, ARG_SYMBOL_ID, McpArgumentBounds.SCIP_SYMBOL_ID_MAX_UTF8_BYTES), null)
+                : new SymbolDesignation(null, optionalQualifiedName(args));
+    }
+
+    /** The id to run the operation with; a name is looked up last, once every argument is known to be valid. */
+    private String symbolId(String project, SymbolDesignation symbol) throws Exception {
+        return symbol.id() != null ? symbol.id() : backend.symbolIdOf(project, symbol.qualifiedName());
     }
 
     private static String optionalQualifiedName(Map<String, Object> args) {
-        return optionalString(args, "qualifiedName", McpArgumentBounds.QUALIFIED_NAME_MAX_UTF8_BYTES);
+        return optionalString(args, ARG_QUALIFIED_NAME, McpArgumentBounds.QUALIFIED_NAME_MAX_UTF8_BYTES);
     }
 
     private static String optionalKind(Map<String, Object> args) {

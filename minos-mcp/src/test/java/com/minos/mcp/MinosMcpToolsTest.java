@@ -368,6 +368,7 @@ class MinosMcpToolsTest {
         @Override public String indexStatus(String project) { if (statusFailure != null) throw statusFailure; return statusResult; }
         @Override public String searchCode(SearchRequest request) { searchRequest = request; return "{}"; }
         @Override public String findSymbols(SymbolSearchRequest request) { symbolSearchRequest = request; return "{\"count\":0,\"symbols\":[]}"; }
+        @Override public String symbolIdOf(String project, String qualifiedName) { return "symbol"; }
         @Override public String findUsages(RelationRequest request) { usageRequest = request; return "{}"; }
         @Override public String findRelationships(RelationshipOperation operation, RelationRequest request) { relationshipOperations.add(operation); return "{}"; }
         @Override public String symbolContext(SymbolContextRequest request) { symbolContextRequest = request; return "{}"; }

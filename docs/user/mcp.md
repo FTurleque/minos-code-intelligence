@@ -452,7 +452,7 @@ Attention : un succès avec le JDK complet du checkout ne suffit pas à qualifie
 | `minos_project_structure` | structure, langages, builds, état et snapshot |
 | `minos_index_status` | état d'index et métadonnées ; `providerProfiles` y est un profil **statique** : l'état d'exécution des runtimes vaut `NOT_INSPECTED` (le MCP n'interroge jamais les runtimes, voir ci-dessous) |
 | `minos_search_code` | contexte de code compact structuré |
-| `minos_find_symbols` | recherche de symboles ; l'`id` rendu est l'argument `symbolId` des autres tools |
+| `minos_find_symbols` | recherche de symboles ; l'`id` rendu est l'argument `symbolId` des autres tools, qui prennent aussi `qualifiedName` (voir « Désigner un symbole ») |
 | `minos_find_usages` | usages résolus d'un symbole (`symbolId`) |
 | `minos_find_implementations` | implémentations d'un symbole (`symbolId`) |
 | `minos_find_callers` | appels entrants d'un symbole (`symbolId`), si le provider les fournit |
@@ -499,6 +499,27 @@ Par conséquence, `minos_index_status` et `minos_project_structure` n'inspectent
 - La réponse porte au plus 1000 projets, les premiers par identifiant. Au-delà, `truncated` vaut `true` et `total` donne le nombre d'entrées du registre ; `degraded` a la même borne, `degradedCount` compte tout.
 - Si le registre lui-même ne peut pas être listé, la réponse est l'erreur `error: the MINOS project registry is unreadable (ref <référence>)` ; la cause se lit sur stderr avec la même référence.
 - Un nom de projet est rendu tel qu'il a été enregistré : il est visible du modèle connecté.
+
+**Désigner un symbole.** Les dix tools marqués `symbolId` dans le catalogue prennent l'un des deux arguments suivants, et exactement un :
+
+- `symbolId` : l'`id` rendu par `minos_find_symbols` ;
+- `qualifiedName` : le nom qualifié exact, casse comprise, d'un symbole du projet. La réponse est celle de l'appel par `symbolId`.
+
+```text
+minos_find_usages
+  project       = my-project
+  qualifiedName = com.example.GreetingService
+```
+
+Aucun choix n'est fait à la place de l'appelant, et le tool n'est pas exécuté dans les cas suivants. L'erreur ne recopie jamais le nom reçu.
+
+| Cas | Réponse |
+|---|---|
+| les deux arguments, ou aucun | `error: pass exactly one of symbolId and qualifiedName` |
+| nom absent du snapshot actif, ou porté seulement par une dépendance | `error: no symbol has this qualified name; use minos_find_symbols` |
+| nom porté par plusieurs symboles du projet, par exemple des surcharges | `error: 2 symbols have this qualified name; use minos_find_symbols and pass a symbolId` |
+
+Limite : un symbole pour lequel le provider ne produit pas de nom qualifié ne se désigne que par `symbolId`. Le schéma publié ne liste ni `symbolId` ni `qualifiedName` dans `required` ; la description des deux arguments dit la règle, que le serveur vérifie.
 
 **Arguments inconnus.** Chaque tool publie `additionalProperties:false` : un argument qui n'est pas une propriété de son schéma est refusé et l'opération n'est pas exécutée (une faute de frappe comme `limt` pour `limit` n'est donc jamais servie avec la valeur par défaut). La réponse est une erreur d'outil `error: unknown MCP argument: limt` ; seul le premier nom inconnu (ordre alphabétique), borné à 64 caractères, y figure, jamais la valeur d'un argument. Un nom qui a la forme d'un chemin absolu ou d'un secret n'est pas répété : la réponse est l'erreur générique `error: MINOS tool execution failed (ref <référence>)`. Ni la réponse ni le journal du serveur (stderr) ne reprennent une valeur d'argument.
 
