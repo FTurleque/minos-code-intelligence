@@ -6,7 +6,7 @@ L'affectation a été contrôlée par script (`consolidate.py`) : chaque constat
 
 ## Vue d'ensemble
 
-Au 23/12 au soir : les sprints 1 à 16 et 18 à 20 sont exécutés et vérifiés (aucun partiel ne subsiste) ; le sprint 17 du mainteneur, sans constat, lève des réserves de fermeture. Un sprint 21 de reprises reçoit les quatre constats Faibles ouverts ce soir ([`versions/2026-12-23-soir/etat.md`](versions/2026-12-23-soir/etat.md)).
+Au 25/12 : les sprints 1 à 16 et 18 à 21 sont exécutés et vérifiés (aucun partiel ne subsiste) ; les sprints 17 et 22 du mainteneur ne portent aucun constat de l'audit. Un sprint 23 de reprises reçoit les quatre constats Faibles ouverts ce jour ([`versions/2026-12-25/etat.md`](versions/2026-12-25/etat.md)).
 
 | Sprint | Titre | Constats | Composition | Charge (j) |
 |---|---|---:|---|---|
@@ -83,7 +83,7 @@ Les constats qui débloquent le plus de travail en aval :
 |---|---|---|---|---|---|
 | AUD-QUA-02 | Moyenne | M | – | Fermé avec réserve | MCP, explorateur et worker WSL ne conservent aucune trace de pile d'un échec interne : seul le type de l'exception est écrit, et l'explorateur ne donne même pas la cause racine |
 | AUD-QUA-01 | Moyenne | M | – | Fermé avec réserve | Les trois surfaces (explorateur, API, MCP) traduisent toute IllegalArgumentException en erreur d'usage sans rien journaliser : un bogue interne s'affiche comme « requête invalide » |
-| AUD-SEC-02 | Faible | S | – | Fermé | minos-explorer journalise chaque requête refusée sans limitation ; en Docker, le journal json-file du conteneur n'a pas de rotation |
+| AUD-SEC-02 | Faible | S | – | Fermé avec réserve | minos-explorer journalise chaque requête refusée sans limitation ; en Docker, le journal json-file du conteneur n'a pas de rotation |
 | AUD-SEC-03 | Faible | S | – | Fermé avec réserve | Une requête API de minos-explorer abandonnée au délai garde son créneau tant que la lecture sous-jacente ne rend pas la main : quatre lectures qui ignorent l'interruption rendent l'API indisponible (503 BUSY) |
 | AUD-SEC-04 | Faible | S | – | Fermé | ExplorerServer.segments annonce refuser les segments « . » et « .. » mais les accepte |
 
@@ -273,7 +273,7 @@ Les constats qui débloquent le plus de travail en aval :
 | AUD-SEC-18 | Faible | S | – | Fermé avec réserve | La confirmation sur `-c alias.*` / `core.hooksPath` se contourne par les formes équivalentes de la même ligne |
 | AUD-ARC-20 | Faible | S | – | Fermé | A11 ne lit pas les membres publics d'une superclasse du même module (limite non déclarée) |
 | AUD-TST-16 | Faible | S | – | Fermé avec réserve | Auto-tests de la lecture d'en-tête/throws : six mutants du garde survivent |
-| AUD-QUA-15 | Faible | S | – | Fermé avec réserve | Le suivi du sprint 13 est périmé : il décrit des changements « spécifiés » ou « implémentés en local, sans PR » alors que leur code est dans main |
+| AUD-QUA-15 | Faible | S | – | Fermé | Le suivi du sprint 13 est périmé : il décrit des changements « spécifiés » ou « implémentés en local, sans PR » alors que leur code est dans main |
 | AUD-QUA-16 | Faible | S | – | Fermé avec réserve | STATUS.md et ROADMAP.md écrivent « Temurin 25 » pour le Dockerfile MCP local, qui part de Temurin 21 ; aucun gate ne lie ces phrases au Dockerfile |
 | AUD-QUA-17 | Faible | M | – | Fermé avec réserve | Aucune note de version pour 1.1.0, 1.2.0 et 1.3.0 ; le README renvoie encore à 1.0.1 comme seule note de version |
 
@@ -305,7 +305,7 @@ Les constats qui débloquent le plus de travail en aval :
 
 | ID | Sévérité | Effort | Dépend de | Statut (23/12 (soir)) | Titre |
 |---|---|---|---|---|---|
-| AUD-QUA-22 | Faible | S | – | Fermé avec réserve | Le suivi et l'index des audits ne consignent pas les PR #883 et #884 : AUD-SEC-01 garde « reste : rapport JaCoCo agrégé (tâche 2.4) » et l'index date les derniers archivages du 2026-12-12 |
+| AUD-QUA-22 | Faible | S | – | Fermé | Le suivi et l'index des audits ne consignent pas les PR #883 et #884 : AUD-SEC-01 garde « reste : rapport JaCoCo agrégé (tâche 2.4) » et l'index date les derniers archivages du 2026-12-12 |
 | AUD-QUA-23 | Faible | S | – | Fermé avec réserve | La mémoire d'agent versionnée porte des états de chantier datés que sa propre règle interdit, et se contredit sur ARCH-0087 |
 | AUD-QUA-24 | Faible | S | – | Fermé | Règle 15 : « Temurin » en fin de ligne suivi d'un élément de liste numéroté à deux chiffres est lu comme un majeur, contrairement à la spécification |
 | AUD-TST-19 | Faible | S | – | Fermé avec réserve | Le plancher de couverture de TrustedRepositoryOpening (AUD-SEC-01) peut être retiré ou abaissé sans qu'aucun gate ni auto-test ne rougisse |
@@ -369,10 +369,25 @@ Les constats qui débloquent le plus de travail en aval :
 
 | ID | Sévérité | Effort | Dépend de | Statut (23/12 (soir)) | Titre |
 |---|---|---|---|---|---|
-| AUD-DEP-22 | Faible | S | – | Ouvert · **nouveau 23/12 (soir)** | Cache Maven (#923) : la règle « seul Verify écrit, sur main » n'est tenue par aucun gate, et supply-chain.md omet l'exception de release-windows.yml |
-| AUD-QUA-31 | Faible | S | – | Ouvert · **nouveau 23/12 (soir)** | Les tableaux de sprint SPR-19 et SPR-20 versionnés figent un état local (« Intégré localement », « CI et fusion non vérifiées ») que SUIVI.md contredit, et leur générateur n'est pas dans le dépôt |
-| AUD-QUA-32 | Faible | S | – | Ouvert · **nouveau 23/12 (soir)** | Des preuves `fichier:ligne` des dossiers de capacité sont décalées par les PR de la période (POM, workflows, PR #926, PR #927) ; aucun gate ne les lit |
-| AUD-TST-25 | Faible | S | – | Ouvert · **nouveau 23/12 (soir)** | L'auto-test de check-archived-change-links ne fixe pas la frontière du périmètre des documents courants : exclure docs/architecture, docs/user ou docs/project entier du contrôle des liens ne rougit rien |
+| AUD-DEP-22 | Faible | S | – | Fermé avec réserve | Cache Maven (#923) : la règle « seul Verify écrit, sur main » n'est tenue par aucun gate, et supply-chain.md omet l'exception de release-windows.yml |
+| AUD-QUA-31 | Faible | S | – | Fermé avec réserve | Les tableaux de sprint SPR-19 et SPR-20 versionnés figent un état local (« Intégré localement », « CI et fusion non vérifiées ») que SUIVI.md contredit, et leur générateur n'est pas dans le dépôt |
+| AUD-QUA-32 | Faible | S | – | Fermé avec réserve | Des preuves `fichier:ligne` des dossiers de capacité sont décalées par les PR de la période (POM, workflows, PR #926, PR #927) ; aucun gate ne les lit |
+| AUD-TST-25 | Faible | S | – | Fermé avec réserve | L'auto-test de check-archived-change-links ne fixe pas la frontière du périmètre des documents courants : exclure docs/architecture, docs/user ou docs/project entier du contrôle des liens ne rougit rien |
+
+## Sprint 23 — Reprises de la vérification du 25/12
+
+**Pourquoi ici.** Quatre défauts Faibles relevés dans les PR #931 à #942 : la règle des secrets d'env: qui juge le nom de la variable et pas le secret référencé, le refus de migrer un runtime PostgreSQL à racine unique qui n'est pas toujours fait avant toute écriture, BE-0089 qui se trompe sur l'exécution de son gate en CI, et un index des dossiers de capacités au décompte de diagrammes périmé. Le numéro 22 est celui du sprint du mainteneur de la campagne AUDIT-S21-S22, qui ne porte aucun constat de l'audit.
+
+**Critère de sortie.** Un secret n'est confié qu'à une variable dont le nom le permet, et les clés non lues échouent ; le refus de migration a lieu avant toute écriture ou la documentation dit quand il vient après ; BE-0089 décrit l'exécution réelle de son gate ; le décompte des diagrammes est juste ou contrôlé.
+
+**Prérequis des sprints antérieurs.** aucun.
+
+| ID | Sévérité | Effort | Dépend de | Statut (25/12) | Titre |
+|---|---|---|---|---|---|
+| AUD-SEC-23 | Faible | S | – | Ouvert · **nouveau 25/12** | La règle des secrets d'`env:` de job ou de workflow juge le nom de la variable, pas le secret : `DOCKERHUB_USERNAME: ${{ secrets.SONAR_TOKEN }}` passe, et une clé que ENV_ENTRY ne lit pas hérite du nom autorisé de la ligne précédente |
+| AUD-QUA-33 | Faible | S | – | Ouvert · **nouveau 25/12** | Le refus de migrer un runtime PostgreSQL à racine unique n'est « avant toute modification » que si l'hôte lit les deux fichiers sous leur forme canonique ; la documentation et la spec l'affirment sans condition |
+| AUD-QUA-34 | Faible | S | – | Ouvert · **nouveau 25/12** | BE-0089 (ADR accepté le 24/12) affirme que check-semantic-retrieval-consistency.py n'est lancé que par les run-final M23/M24 et qu'aucun workflow ne l'exécute ; la CI le joue sur le dépôt à chaque PR |
+| AUD-QUA-35 | Faible | S | – | Ouvert · **nouveau 25/12** | L'index des dossiers de capacité donne un nombre de diagrammes périmé après les sprints 21 et 22 (controles-de-fusion 10 au lieu de 15, persistance-snapshots 11 au lieu de 12) ; aucun gate ne lit cette colonne |
 
 ## Constats Info, hors sprint
 
