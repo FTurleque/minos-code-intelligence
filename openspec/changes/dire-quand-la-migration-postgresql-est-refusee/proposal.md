@@ -20,6 +20,7 @@ Aucune.
 ### Modified Capabilities
 
 - `distribution-docker` : « La migration d'une racine unique stockée dans PostgreSQL est refusée » distingue les deux cas
+- `distribution-docker` : « Une racine unique migre vers un montage par projet inscrit » dit ce qu'une inscription illisible laisse en place
 
 ## Hors périmètre
 

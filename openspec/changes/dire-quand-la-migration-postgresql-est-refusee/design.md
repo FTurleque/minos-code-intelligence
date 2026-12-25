@@ -110,6 +110,7 @@ Un Install direct refusé tard laisse les fichiers de la nouvelle version : la p
 | `distribution-docker` › La migration d'une racine unique stockée dans PostgreSQL est refusée | Runtime PostgreSQL à racine unique | D1 | 1.2 | `test_mcp_lifecycle_query_image.py#test_the_refusal_comes_before_any_modification`, `test_docker_script_contexts.py#test_the_migration_is_refused_before_any_change_with_the_remedy` |
 | idem | Autre forme de la syntaxe Properties | D1 | 1.1, 1.2 | `test_mcp_lifecycle_query_image.py#test_the_format_is_read_as_the_java_store_reads_it`, `#test_the_storage_is_read_as_the_java_settings_read_it`, `test_docker_script_contexts.py#test_another_form_of_the_properties_syntax_is_refused_before_the_settings_are_rewritten` |
 | idem | Racine de données illisible par l'hôte | D2, vue d'activité | 1.3, 2.1, 2.2 | `test_mcp_lifecycle_query_image.py#test_a_data_root_the_host_may_not_read_is_refused_by_the_migration_itself` |
+| `distribution-docker` › Une racine unique migre vers un montage par projet inscrit | Inscription illisible | D2 | 2.1 | ordre lu dans `docker/scripts/mcp-lifecycle.ps1#Invoke-ProjectMountMigration` : les fichiers du runtime sont copiés avant la migration |
 
 ## Questions ouvertes
 
