@@ -20,7 +20,7 @@ Sous `## Vues`, chaque dossier s'ouvre par un tableau de couverture : les dix vu
 | [client-intellij.md](client-intellij.md) | `client-intellij` | 5 | composants, séquence, activité, packages, cas d'utilisation, déploiement |
 | [confinement-code-non-fiable.md](confinement-code-non-fiable.md) | `confinement-code-non-fiable` | 8 | composants, séquence, activité, états, déploiement |
 | [controle-tenant-heberge.md](controle-tenant-heberge.md) | `controle-tenant-heberge` | 6 | composants, séquence, activité, classes, persistance, cas d'utilisation |
-| [controles-de-fusion.md](controles-de-fusion.md) | `controles-de-fusion` | 10 | composants, activité, contexte |
+| [controles-de-fusion.md](controles-de-fusion.md) | `controles-de-fusion` | 16 | composants, activité, contexte |
 | [decouverte-et-negociation.md](decouverte-et-negociation.md) | `decouverte-et-negociation` | 6 | composants, séquence, activité, classes, états |
 | [distribution-docker.md](distribution-docker.md) | `distribution-docker` | 13 | composants, séquence, activité, classes, états, déploiement, contexte |
 | [exploration-semantique.md](exploration-semantique.md) | `exploration-semantique` | 10 | composants, séquence, activité, classes, états, persistance, déploiement |
@@ -30,7 +30,7 @@ Sous `## Vues`, chaque dossier s'ouvre par un tableau de couverture : les dix vu
 | [installation-des-providers.md](installation-des-providers.md) | `installation-des-providers` | 6 | composants, séquence, activité, états, contexte |
 | [installeur-windows.md](installeur-windows.md) | `installeur-windows` | 6 | composants, séquence, activité, états, contexte |
 | [journalisation.md](journalisation.md) | `journalisation` | 6 | composants, séquence, activité, états, persistance |
-| [persistance-snapshots.md](persistance-snapshots.md) | `persistance-snapshots` | 11 | composants, séquence, activité, classes, états, persistance, packages |
+| [persistance-snapshots.md](persistance-snapshots.md) | `persistance-snapshots` | 12 | composants, séquence, activité, classes, états, persistance, packages |
 | [program-graph-et-architecture.md](program-graph-et-architecture.md) | `program-graph-et-architecture` | 7 | composants, séquence, activité, classes |
 | [recherche-semantique.md](recherche-semantique.md) | `recherche-semantique` | 7 | composants, séquence, classes, états, persistance, contexte |
 | [socle-d-execution.md](socle-d-execution.md) | `socle-d-execution` | 5 | composants, activité, déploiement |
