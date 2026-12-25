@@ -7,18 +7,21 @@ Motivation : `proposal.md` (Why). Partie touchée : « Surfaces et contrats » (
 
 ## État vérifié au HEAD
 
-[Existant vérifié] au commit `d1eae9cc1` (code identique à `origin/main` `641f638a2` : aucun fichier de `minos-*`, `openspec/specs`, `scripts` ni `.claude` ne diffère). Lecture du code ; aucun test lancé.
+[Existant vérifié] au commit `26840f07f`, avant ce changement : `lister-les-projets-par-le-mcp` y est intégré et le catalogue compte 32 outils (`MinosMcpTools.java:53`).
 
 | Fait | Preuve |
 |---|---|
-| `minos_module_context` : « Read the compact M6 architecture context for one module. » | `minos-mcp/src/main/java/com/minos/mcp/MinosMcpTools.java:131` |
-| `minos_architecture` : « … composed M6 architecture intelligence view … » | même fichier, `:134` |
-| `minos_program_graph` : « … bounded M19 program graph … » | `:140` |
-| `minos_impact_v2` : « Enrich M8 impact … » | `:142` |
-| `minos_semantic_index_status` : « Read optional M20 semantic index state … » | `:146` |
-| `minos_hybrid_context` : « Build bounded M20 hybrid context … » | `:152` |
+| `minos_module_context` : « Read the compact M6 architecture context for one module. » | `minos-mcp/src/main/java/com/minos/mcp/MinosMcpTools.java:135` |
+| `minos_architecture` : « … composed M6 architecture intelligence view … » | même fichier, `:138` |
+| `minos_program_graph` : « … bounded M19 program graph … » | `:144` |
+| `minos_impact_v2` : « Enrich M8 impact … » | `:146` |
+| `minos_semantic_index_status` : « Read optional M20 semantic index state … » | `:150` |
+| `minos_hybrid_context` : « Build bounded M20 hybrid context … » | `:156` |
 | `symbolId` est requis par trois schémas, employés par dix outils | `minos-mcp/src/main/java/com/minos/mcp/McpToolSchemas.java:23-28` (relations, sept outils), `:60-66` (impact, deux outils), `:123-128` (observation d'un symbole) |
-| Aucune de ces dix descriptions ne cite `minos_find_symbols` | `MinosMcpTools.java:115-128`, `:138`, `:142`, `:158` |
+| Aucune de ces dix descriptions ne cite `minos_find_symbols` | `MinosMcpTools.java:119-131`, `:142`, `:146`, `:162` |
+| `minos_architecture_graph` annonce le voisinage d'un module pour les trois formats ; en `json`, il rend le contexte du module, sans arête ni limitation | `MinosMcpTools.java:140` ; `minos-mcp/src/main/java/com/minos/mcp/MinosApplicationMcpBackend.java#architectureGraph` ; `minos-application/src/main/java/com/minos/output/ArchitectureResultRenderer.java#renderModule` |
+| `minos_runtime_report` annonce des « coverage ratios » ; la réponse porte un ratio de symboles observés, déclaré non exhaustif, et un nombre de lignes | `MinosMcpTools.java:160` ; `minos-application/src/main/java/com/minos/output/RuntimeIntelligenceRenderer.java#renderReport` |
+| Les instructions disent « bounded JSON » ; `minos_architecture_graph` rend aussi du Mermaid et du DOT | `MinosMcpServer.java:58` ; `minos-mcp/src/main/java/com/minos/mcp/MinosApplicationMcpBackend.java#architectureGraph` |
 | Instructions du serveur : une phrase, sans nom d'outil | `minos-mcp/src/main/java/com/minos/mcp/MinosMcpServer.java:58` |
 | Un test d'intégration initialise déjà une session réelle | `minos-app/src/test/java/com/minos/app/mcp/MinosMcpServerIntegrationTest.java:42` |
 
@@ -27,6 +30,9 @@ Motivation : `proposal.md` (Why). Partie touchée : « Surfaces et contrats » (
 | Écart | Source A | Source B | Suite proposée |
 |---|---|---|---|
 | Des jalons subsistent dans des textes publiés | `.claude/rules/java-production.md:33-34` (ni identifiant ni commentaire) | six descriptions d'outils | Ce changement ; la règle de rédaction n'est pas modifiée |
+| Trois textes promettent plus que la réponse (graphe d'un module en `json`, « coverage ratios », « bounded JSON ») | descriptions et instructions | code cité ci-dessus | Ce changement : textes corrigés, réponses inchangées |
+| `minos_impact_v2` ne rend pas les limitations de l'impact de base, dont `OCCURRENCE_REFERENCES_NOT_PROJECTED` | `docs/user/mcp.md` disait le contraire | `minos-application/src/main/java/com/minos/program/analysis/AdvancedImpactService.java#analyze`, `minos-application/src/main/java/com/minos/output/AdvancedAnalysisResultRenderer.java#renderAdvancedImpact` | Texte et page corrigés ici ; compléter la réponse est un changement à part |
+| `minos_module_context` rend des nombres de dépendances sans limitation | `ArchitectureResultRenderer.java#renderModule` | `ArchitectureResultRenderer.java#render` les déclare | Texte corrigé ici ; compléter la réponse est un changement à part |
 
 ## Exigences couvertes
 
@@ -56,17 +62,60 @@ Non applicable : aucun état.
 
 ## Contrats d'interface
 
-`tools/list` : champ `description` de chaque outil, en anglais, une à deux phrases. Forme retenue (D2) : ce que l'outil
-rend, puis sa condition d'emploi. Exemples cibles, à relire par le propriétaire :
+`tools/list` : champ `description` de chaque outil, en anglais, une à trois phrases. Forme retenue : ce que l'outil rend,
+puis sa condition d'emploi. **S** désigne la phrase commune aux dix outils qui publient `symbolId` :
+« The symbolId argument is the id of a symbol returned by minos_find_symbols. » (la réponse de `minos_find_symbols`
+nomme ce champ `id`, `minos-application/src/main/java/com/minos/output/SymbolResultRenderer.java`).
 
-| Outil | Description cible |
+Descriptions changées, chacune relue contre le code qui l'exécute :
+
+| Outil | Avant | Après | Preuve |
+|---|---|---|---|
+| `minos_projects` | … The other tools take a listed identifier or name as their project argument. | … Every tool with a project argument takes a listed identifier, or a listed name when it is unique. | `minos-application/src/main/java/com/minos/application/resolution/ProjectResolver.java#resolveByName` (un nom partagé est refusé) ; les cinq outils `minos_team_*` n'ont pas d'argument `project` (`McpToolSchemas.java#teamWorkspaceSchema`) |
+| `minos_find_usages` | Find resolved usages of a normalized symbol. | inchangée, plus **S** | `minos-engine/src/main/java/com/minos/store/InMemoryCodeKnowledgeStore.java#findUsages` (occurrences résolues, hors définitions) |
+| `minos_find_implementations` | Find implementations of a normalized symbol. | inchangée, plus **S** | `minos-mcp/src/main/java/com/minos/mcp/MinosApplicationMcpBackend.java#findRelationships` (`IMPLEMENTS`, entrant) |
+| `minos_find_callers`, `minos_find_callees` | Find incoming (outgoing) CALLS relations when the provider exposes them. | inchangées, plus **S** | même membre (`CALLS`) ; `minos-engine/src/main/java/com/minos/query/SnapshotCoverageLimitations.java#relationshipLimitations` |
+| `minos_dependencies`, `minos_dependents` | Find outgoing (incoming) derived DEPENDS_ON relations. | inchangées, plus **S** | même membre (`DEPENDS_ON`) |
+| `minos_related_tests` | Find tests related to a production symbol with MINOS evidence and confidence. | inchangée, plus **S** | même membre (`RELATED_TEST`, entrant) |
+| `minos_module_context` | Read the compact M6 architecture context for one module. | Read the compact architecture context of one module: its identity, languages, build systems and technologies, with counts and ranks of its incoming and outgoing dependencies. The dependency edges are in minos_architecture. | `minos-application/src/main/java/com/minos/output/ArchitectureResultRenderer.java#renderModule` : des nombres et des rangs, aucune liste de dépendances |
+| `minos_architecture` | Read the composed M6 architecture intelligence view for a project, including explicit module dependency edges. | Read the composed architecture view of a project: modules, technologies, dependency counts, explicit module dependency edges and limitations. | `minos-application/src/main/java/com/minos/output/ArchitectureResultRenderer.java#render` |
+| `minos_architecture_graph` | … as JSON, Mermaid or Graphviz DOT; optionally focus on one module and its direct neighbours. | … as JSON, Mermaid or Graphviz DOT. With a module, Mermaid and DOT keep that module and its direct neighbours, while JSON is the minos_module_context answer, without edges or limitations. | `minos-mcp/src/main/java/com/minos/mcp/MinosApplicationMcpBackend.java#architectureGraph` ; `minos-application/src/main/java/com/minos/output/ArchitectureResultRenderer.java#selectGraph` |
+| `minos_impact` | Estimate direct and indirect potential impact with deterministic explanatory paths and explicit limitations. | inchangée, plus **S** | `minos-application/src/main/java/com/minos/output/ImpactResultRenderer.java#render` |
+| `minos_program_graph` | Read the bounded M19 program graph with explicit capabilities, nature, provenance and limitations. | Read the bounded program graph (call, control-flow and data-flow edges, where a provider supplies them) with explicit capabilities, nature, provenance and limitations. | `minos-domain/src/main/java/com/minos/program/ProgramEdgeKind.java` ; `minos-application/src/main/java/com/minos/program/analysis/ProgramGraphService.java#withCapabilityLimitations` (une capacité absente est une limitation) |
+| `minos_impact_v2` | Enrich M8 impact with bounded call/data-flow paths while reporting baseline and advanced additions separately. | Enrich minos_impact with bounded call/data-flow paths while reporting baseline and advanced additions separately: the baseline as counts, the additions as a list. The baseline items and their limitations are in minos_impact. Plus **S** | `minos-application/src/main/java/com/minos/program/analysis/AdvancedImpactService.java#analyze` ; `minos-application/src/main/java/com/minos/output/AdvancedAnalysisResultRenderer.java#renderAdvancedImpact` |
+| `minos_semantic_index_status` | Read optional M20 semantic index state, … | Read optional semantic index state, … (suite inchangée) | `minos-application/src/main/java/com/minos/output/SemanticAnalysisResultRenderer.java#renderIndexStatus` |
+| `minos_hybrid_context` | Build bounded M20 hybrid context under explicit document and token budgets. | Build bounded context from the documents ranked by hybrid search, under explicit document and token budgets. | `minos-application/src/main/java/com/minos/application/semantic/HybridContextBuilder.java#build` |
+| `minos_runtime_report` | Read observed runtime coverage ratios, hot paths and calls; absence never proves non-execution. | Read the observed symbol ratio, covered line count, hot paths and calls of the imported runtime sessions; absence never proves non-execution. | `minos-application/src/main/java/com/minos/application/dynamic/RuntimeIntelligenceService.java#report` |
+| `minos_runtime_symbol` | Read partial runtime observations for one static symbol without claiming exhaustive execution. | inchangée, plus **S** | même classe, `#symbolReport` |
+
+Descriptions relues et gardées mot pour mot :
+
+| Outil | Preuve |
 |---|---|
-| `minos_module_context` | Read one module's architecture context: its technologies, dependencies and dependents. |
-| `minos_program_graph` | Read the bounded program graph (calls, control flow, data flow) with its capabilities and limitations. |
-| `minos_impact_v2` | Extend minos_impact with call and data-flow paths, reported separately. Get symbolId from minos_find_symbols. |
-| `minos_find_usages` | Find resolved usages of a symbol. Get symbolId from minos_find_symbols. |
+| `minos_project_structure` | `minos-mcp/src/main/java/com/minos/mcp/MinosApplicationMcpBackend.java#projectStructure` |
+| `minos_index_status` | `minos-mcp/src/main/java/com/minos/mcp/MinosApplicationMcpBackend.java#indexStatus` |
+| `minos_search_code` | `minos-mcp/src/main/java/com/minos/mcp/MinosApplicationMcpBackend.java#searchCode` |
+| `minos_find_symbols` | `minos-mcp/src/main/java/com/minos/mcp/MinosApplicationMcpBackend.java#findSymbols` |
+| `minos_symbol_context` | `minos-mcp/src/main/java/com/minos/mcp/MinosApplicationMcpBackend.java#symbolContext` |
+| `minos_security_paths` | `minos-application/src/main/java/com/minos/program/analysis/SecurityAnalysisService.java#analyze` |
+| `minos_semantic_search` | `minos-application/src/main/java/com/minos/output/SemanticAnalysisResultRenderer.java#renderSemantic` |
+| `minos_hybrid_search` | `minos-application/src/main/java/com/minos/application/semantic/HybridSearchService.java#search` |
+| `minos_runtime_sessions` | `minos-application/src/main/java/com/minos/application/dynamic/RuntimeIntelligenceService.java#listSessions` |
+| `minos_team_tenant` | `minos-mcp/src/main/java/com/minos/mcp/MinosApplicationMcpBackend.java#hostedToken` |
+| `minos_team_workspaces` | `minos-application/src/main/java/com/minos/output/HostedControlPlaneRenderer.java#renderWorkspaces` |
+| `minos_team_workspace` | `minos-application/src/main/java/com/minos/output/HostedControlPlaneRenderer.java#renderWorkspace` |
+| `minos_team_members` | `minos-application/src/main/java/com/minos/output/HostedControlPlaneRenderer.java#renderMembers` |
+| `minos_team_audit` | `minos-engine/src/main/java/com/minos/hosted/HostedTenantService.java#audit` |
 
-`initialize` : champ `instructions`, texte fixe, sans donnée du poste.
+Les bornes et les valeurs par défaut ne sont pas recopiées dans les descriptions : les bornes sont publiées par les
+schémas (`McpToolSchemas`) ; les valeurs par défaut (constantes `DEFAULT_*` de `MinosApplicationMcpBackend`) ne le sont
+nulle part dans `tools/list`, et les publier relève des schémas, hors de ce changement.
+
+`initialize` : champ `instructions`, texte fixe, sans donnée du poste :
+
+> MINOS answers questions about locally registered code projects. Start with minos_projects: it lists the identifiers and
+> names that a project argument accepts. Every tool is read-only and every result is bounded. An empty list returned with
+> limitations is not proof of absence.
 
 ## Persistance et intégrité
 
@@ -201,17 +250,20 @@ Qualifiée sur les deux systèmes : textes constants.
 
 ## Documentation durable à mettre à jour
 
-`docs/user/mcp.md` (colonne « Usage » du catalogue alignée sur les descriptions), dossier
-`docs/architecture/diagrams/capacites/surfaces-publiques.md`.
+`docs/user/mcp.md` (colonne « Usage » du catalogue alignée sur les descriptions, tableau d'un seul tenant),
+`docs/user/release-notes/unreleased.md`, `docs/developer/public-surfaces.md`, dossier
+`docs/architecture/diagrams/capacites/surfaces-publiques.md` (V14 et V15) et son index
+`docs/architecture/diagrams/capacites/README.md`. Reste à l'archivage : la ligne de traçabilité de chaque exigence.
 
 ## Traçabilité
 
 | Exigence (capacité › titre) | Scénario | Conception ou diagramme | Tâche | Test ou preuve |
 |---|---|---|---|---|
-| surfaces-publiques › La description d'un outil MCP ne cite aucun jalon interne | Catalogue complet | D1, D2 | 1.1, 1.2 | à écrire |
-| idem | Jalon réintroduit ; Mot qui n'est pas un jalon | D2 | 1.1 | à écrire |
-| surfaces-publiques › Un outil MCP qui exige un identifiant de symbole dit d'où il vient | Outils de relation, d'impact et d'observation ; Outil sans identifiant de symbole | D3 | 1.1, 1.2 | à écrire |
-| surfaces-publiques › Les instructions du serveur MCP nomment l'outil d'entrée | Initialisation d'une session ; Outil d'entrée présent au catalogue | D4, séquence | 2.1, 2.2 | à écrire |
+| surfaces-publiques › La description d'un outil MCP ne cite aucun jalon interne | Catalogue complet | D1, D2, composants | 1.1, 1.2 | `MinosMcpToolsTest#noToolDescriptionIsBlankOrCitesAnInternalMilestone` (rouge : six outils) |
+| idem | Jalon réintroduit | D2 | 1.1 | `MinosMcpToolsTest#theMilestoneCheckNamesTheToolThatCitesOne` |
+| idem | Mot qui n'est pas un jalon | D2 | 1.1 | `MinosMcpToolsTest#theMilestoneCheckAcceptsWordsThatAreNotMilestones` |
+| surfaces-publiques › Un outil MCP qui exige un identifiant de symbole dit d'où il vient | Outils de relation, d'impact et d'observation ; Outil sans identifiant de symbole | D3 | 1.1, 1.2 | `MinosMcpToolsTest#everyToolThatPublishesASymbolIdNamesTheToolThatProvidesIt` (rouge : dix outils) |
+| surfaces-publiques › Les instructions du serveur MCP nomment l'outil d'entrée | Initialisation d'une session ; Outil d'entrée présent au catalogue | D4, séquence | 2.1, 2.2 | `MinosMcpServerIntegrationTest#theServerInstructionsNameAListedEntryToolTheReadOnlyRuleAndTheLimitations` (rouge : `minos_projects` absent) |
 
 ## Questions ouvertes
 
