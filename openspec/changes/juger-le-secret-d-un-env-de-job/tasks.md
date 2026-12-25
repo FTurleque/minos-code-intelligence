@@ -25,7 +25,7 @@
 ## 5. Clôture
 
 - [x] 5.1 Remplir la matrice de traçabilité du design avec les preuves obtenues
-- [ ] 5.2 Rejouer `python .claude/scripts/run_gates.py` et `openspec validate --all --strict` ; vérifier qu'ils passent
+- [x] 5.2 Rejouer `python .claude/scripts/run_gates.py` et `openspec validate --all --strict` ; vérifier qu'ils passent
 
 ## Workflow follow-up
 
