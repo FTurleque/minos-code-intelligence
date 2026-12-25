@@ -19,8 +19,8 @@ capacité qu'il protège.
 | Vue | Où, ou pourquoi non applicable |
 |---|---|
 | Composants | V2, V11, V14 |
-| Séquence nominale et refus | Non applicable : la capacité est faite de gates et de workflows ; l'activité de chaque famille (V3 à V10, V12, V13, V15) remplace la séquence, refus compris |
-| Activité ou décision | V1, V3, V4, V5, V6, V7, V8, V9, V10, V12, V13, V15 |
+| Séquence nominale et refus | Non applicable : la capacité est faite de gates et de workflows ; l'activité de chaque famille (V3 à V10, V12, V13, V15, V16) remplace la séquence, refus compris |
+| Activité ou décision | V1, V3, V4, V5, V6, V7, V8, V9, V10, V12, V13, V15, V16 |
 | Domaine | Non applicable : les gates échangent des listes de messages d'échec ; le seul type partagé, `Fact` de `scripts/quality/literal_gate.py`, est décrit sous V7 |
 | États | Non applicable : un gate rend un verdict en une exécution et ne garde aucun état d'une pull request à l'autre |
 | Persistance | Non applicable : aucun schéma ; les fichiers écrits (`jacoco-gate.json`, preuve de mise à niveau) sont des artefacts d'un run |
@@ -246,7 +246,7 @@ flowchart TD
   C -->|"non"| KO
   C -->|"oui"| P{"lancé par pull_request ?"}
   P -->|"non"| R
-  P -->|"oui"| S{"secret dans l'env du job ou du workflow, ou à côté de code du dépôt ?"}
+  P -->|"oui"| S{"env de job ou de workflow refusé (V16), ou secret à côté de code du dépôt ?"}
   S -->|"oui"| KO
   S -->|"non"| T{"job à SONAR_TOKEN : sonar-project.properties refusé avant l'analyse, hôte, organisation et projet écrits ?"}
   T -->|"non"| KO
@@ -527,6 +527,27 @@ flowchart TD
 
 Une version, une étiquette d'image ou une adresse IP avec port n'est pas un nom de fichier. Une ligne citée sans accents
 graves, en toutes lettres ou sans son fichier (`:12`) et un membre cité sans son chemin ne sont pas lus : la revue les relève.
+
+### Quand une ligne d'un env de job est-elle refusée ?
+
+Type : flowchart (adaptation d'un diagramme d'activité UML) · Portée : existant vérifié · Règle : un env de job ou de
+workflow ne référence que l'identifiant Docker Hub
+
+```mermaid
+flowchart TD
+  L(["Ligne d'un env de job ou de workflow, lancé par pull_request"]) --> E{"Entrée lisible, clé et valeur sur la ligne ?"}
+  E -->|"non"| KO(["Refusée, fichier et ligne"])
+  E -->|"oui"| S{"Référence un secret ?"}
+  S -->|"non"| OK(["Acceptée"])
+  S -->|"oui"| D{"Seul secret DOCKERHUB_USERNAME, sous ce nom ?"}
+  D -->|"oui"| OK
+  D -->|"non"| KO
+```
+
+La décision est celle de `scripts/quality/check-workflow-pins.py#_shared_env_violations`. La lecture d'un `env:` s'arrête
+à sa première ligne illisible : ce qui la suit n'est rattaché à aucune entrée. L'`env:` d'une étape n'est pas jugé ici.
+Les formes lues et refusées sont décrites dans
+[la page supply-chain](../../../developer/supply-chain.md#jeton-sonarcloud-et-code-dune-pull-request-aud-dep-05).
 
 ## Traçabilité
 

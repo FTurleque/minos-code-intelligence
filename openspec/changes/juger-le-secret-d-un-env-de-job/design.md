@@ -73,7 +73,7 @@ flowchart TD
 ## Décisions
 
 - **D1.** [Décision] Juger la référence et le nom ensemble : la variable `DOCKERHUB_USERNAME` ne porte que `secrets.DOCKERHUB_USERNAME`. Toutes les références de la ligne sont lues, pas la première seule. Écarté : la référence seule, qui laisserait donner l'identifiant sous un nom trompeur.
-- **D2.** [Décision] Refuser toute ligne qui n'est pas une entrée lisible : clé hors lettres, chiffres, `_` et `-`, clé complexe `?`, échappement, valeur sur plusieurs lignes, `env:` écrit en ligne ou tenu par une expression quand il référence un secret, accès `secrets['NOM']`. Écarté : un lecteur YAML, la bibliothèque standard n'en a pas.
+- **D2.** [Décision] Refuser toute ligne qui n'est pas une entrée lisible : clé hors lettres, chiffres, `_` et `-`, clé complexe `?`, échappement, valeur sur plusieurs lignes, ancre, alias, étiquette ou collection, `env:` écrit en ligne (hors `{}`) ou tenu par une expression, qu'un secret y soit visible ou non. Un accès `secrets['NOM']` ou au contexte `secrets` entier est lu comme une référence autre que l'identifiant, donc refusé. Écarté : un lecteur YAML, la bibliothèque standard n'en a pas.
 
 ## Qualification des capacités
 
@@ -81,7 +81,7 @@ Qualifié quand l'auto-test est vert sous Windows et Linux.
 
 ## Risques et compromis
 
-Une valeur multi-ligne sans secret dans un `env:` de job est refusée : aucun workflow n'en contient, et le message dit quoi écrire.
+Une valeur multi-ligne ou un `env:` en ligne sans secret est refusé au niveau d'un job ou d'un workflow : aucun workflow n'en contient, et le message dit quoi écrire.
 
 ## Vérification
 
@@ -95,7 +95,7 @@ Une valeur multi-ligne sans secret dans un `env:` de job est refusée : aucun wo
 
 | Exigence (capacité › titre) | Scénario | Conception ou diagramme | Tâche | Test ou preuve |
 |---|---|---|---|---|
-| `controles-de-fusion` › Un env de job ou de workflow ne référence que l'identifiant Docker Hub | les quatre scénarios | D1, D2 | 1.1 à 1.3 | à écrire |
+| `controles-de-fusion` › Un env de job ou de workflow ne référence que l'identifiant Docker Hub | les quatre scénarios | D1, D2 | 1.1 à 1.3 | `scripts/quality/test_check_workflow_pins.py` : `test_a_token_under_the_name_of_the_identifier_is_refused`, `test_the_identifier_under_another_name_is_refused`, `test_a_line_the_gate_cannot_read_after_the_identifier_is_refused`, `test_an_env_that_is_not_a_block_of_entries_is_refused`, `test_the_docker_hub_identifier_of_each_real_job_env_is_judged_by_its_reference` |
 
 ## Questions ouvertes
 
