@@ -7,13 +7,13 @@ rules: false
 
 # Port de connaissance et persistance des snapshots : format V3, plafonds de taille, budget de mémoire des vues, compatibilité, dédoublonnage
 
-> **Archivé le 2026-12-22** : Superseded by [DATA-0085](../../../architecture/adr/DATA-0085-port-de-connaissance-et-persistance-des-snapshots-vues-comptees.md), qui consolide la décision. Ce document est conservé pour l'historique ; il n'est plus lu par Archgate.
+> **Archivé le 2026-12-22** : Superseded by [DATA-0085](DATA-0085-port-de-connaissance-et-persistance-des-snapshots-vues-comptees.md), qui consolide la décision. Ce document est conservé pour l'historique ; il n'est plus lu par Archgate.
 
 - **Statut** : Superseded
 - **Date** : 2026-11-10
 - **Origine** : changements OpenSpec `supporter-les-gros-snapshots` (plafonds, 2026-11-07) et `borner-les-gros-snapshots-au-tas` (budget de mémoire des vues, constat AUD-PERF-15) ; valeurs retenues par le propriétaire le 2026-11-10
 - **Remplace** : [DATA-0078](DATA-0078-port-de-connaissance-et-persistance-des-snapshots-plafonds-de-taille.md) (décision consolidée : points 14 et 15 à 17), [DATA-0066](DATA-0066-port-de-connaissance-et-persistance-des-snapshots.md), [ADR-0003](0003-glean-behind-code-knowledge-store.md), [ADR-0023](0023-decomposed-local-snapshot-persistence.md), [ADR-0046](0046-format-de-snapshot-v3-chaines-utf8.md) ; reprend les règles durables de l'[ADR-0047](0047-snapshot-pagine-ou-mappe-et-table-de-chaines.md) (archivé sans successeur direct)
-- **Remplacé par** : [DATA-0085](../../../architecture/adr/DATA-0085-port-de-connaissance-et-persistance-des-snapshots-vues-comptees.md)
+- **Remplacé par** : [DATA-0085](DATA-0085-port-de-connaissance-et-persistance-des-snapshots-vues-comptees.md)
 
 ## Context
 

@@ -7,7 +7,7 @@ package com.minos.store.cache;
  * a view leave free.
  *
  * <p>The shares were fixed on a measurement of the retained heap of each cache (design of
- * {@code borner-les-caches-applicatifs-par-le-tas}, ADR DATA-0085): the view budget keeps 50 percent of the heap, the
+ * {@code borner-les-caches-applicatifs-par-le-tas}, ADR DATA-0090): the view budget keeps 50 percent of the heap, the
  * decoding of a view that fills it uses up to 34 percent more, 3 percent is left to the work of the requests, and
  * {@value #CACHES_PERCENT} percent goes to the caches below. Every estimate of these caches was measured above the
  * heap it retains, so a ceiling taken from a share bounds what they retain.</p>

@@ -7,9 +7,11 @@ rules: false
 
 # Garder lisible tout snapshot publié, derrière le port de connaissance, et borner sa taille et sa mémoire
 
+> **Archivé le 2026-12-25** : remplacé par [DATA-0090](../../../architecture/adr/DATA-0090-port-de-connaissance-et-persistance-des-snapshots-etendue-des-declarations.md), qui consolide la décision et ajoute le format V4. Ce document est conservé pour l'historique ; il n'est plus lu par Archgate.
+
 ## Context
 
-MINOS garde ce qu'il sait d'un projet (symboles, occurrences, relations, preuves) dans un *snapshot*, un fichier binaire versionné. Un pointeur désigne le snapshot actif. Ce fichier est la source de vérité ; la *vue de requête* et ses index sont reconstruits en mémoire à partir de lui ([ARCH-0056](ARCH-0056-ports-de-lecture-des-snapshots.md)). Le stockage est local, sous Windows, Linux et macOS, dans des fichiers ou dans PostgreSQL. Aucun backend spécialisé ne peut donc être imposé sans validation opérationnelle.
+MINOS garde ce qu'il sait d'un projet (symboles, occurrences, relations, preuves) dans un *snapshot*, un fichier binaire versionné. Un pointeur désigne le snapshot actif. Ce fichier est la source de vérité ; la *vue de requête* et ses index sont reconstruits en mémoire à partir de lui ([ARCH-0056](../../../architecture/adr/ARCH-0056-ports-de-lecture-des-snapshots.md)). Le stockage est local, sous Windows, Linux et macOS, dans des fichiers ou dans PostgreSQL. Aucun backend spécialisé ne peut donc être imposé sans validation opérationnelle.
 
 Trois problèmes se posent.
 
@@ -17,7 +19,7 @@ Trois problèmes se posent.
 - **Taille.** Les chaînes font 97 % d'un snapshot. Un projet Java d'environ 1 500 fichiers donne plus de 300 Mio.
 - **Mémoire.** Une vue retient en tas 1,05 à 1,47 fois la taille de son fichier. Charger deux grosses vues en même temps peut finir en `OutOfMemoryError`, qui laisse le processus dans un état incertain. En Docker, chaque client MCP lance sa propre JVM dans le même conteneur, et le pilote PostgreSQL rapatrie une ligne entière en mémoire.
 
-Les mesures datées sont dans la [fiche DATA-0085](../../project/history/adr/mise-en-oeuvre/DATA-0085.md) et dans [`indexing-and-storage.md`](../../developer/indexing-and-storage.md).
+Les mesures datées sont dans la [fiche DATA-0085](mise-en-oeuvre/DATA-0085.md) et dans [`indexing-and-storage.md`](../../../developer/indexing-and-storage.md).
 
 ### Critères de décision
 
@@ -29,7 +31,7 @@ Les mesures datées sont dans la [fiche DATA-0085](../../project/history/adr/mis
 
 ### Alternatives
 
-Format et représentation en mémoire, étudiés en septembre et octobre 2026 ([ADR 0046](../../project/history/adr/0046-format-de-snapshot-v3-chaines-utf8.md), [ADR 0047](../../project/history/adr/0047-snapshot-pagine-ou-mappe-et-table-de-chaines.md)) :
+Format et représentation en mémoire, étudiés en septembre et octobre 2026 ([ADR 0046](0046-format-de-snapshot-v3-chaines-utf8.md), [ADR 0047](0047-snapshot-pagine-ou-mappe-et-table-de-chaines.md)) :
 
 | Critère | V2 (UTF-16), sans dédoublonnage | V3 et chaînes dédoublonnées (retenu) | Option B : format V4, table de chaînes | Option C : snapshot paginé ou mappé |
 |---|---|---|---|---|
@@ -48,7 +50,7 @@ Autres options, toutes écartées entre le 2026-11-07 et le 2026-11-17 :
 - **Vue au-dessus du plafond (point 18)** : suivre sa libération par le ramasse-miettes rendrait le budget imprévisible ; la refuser rendrait illisibles des snapshots V1 et V2 ; relever le plafond au budget laisserait une grande JVM retenir la moitié de son tas.
 - **Caches applicatifs (point 19)** : les loger dans le budget des vues les viderait à chaque chargement ; réduire ce budget à 40 % refuserait des snapshots V3 admis aujourd'hui.
 
-Glean, étudié en juillet 2026 comme backend avancé optionnel, est sans suite. Seule la frontière du point 1 en est retenue ([ADR 0003](../../project/history/adr/0003-glean-behind-code-knowledge-store.md)).
+Glean, étudié en juillet 2026 comme backend avancé optionnel, est sans suite. Seule la frontière du point 1 en est retenue ([ADR 0003](0003-glean-behind-code-knowledge-store.md)).
 
 ## Decision
 
@@ -246,7 +248,7 @@ Aucune donnée existante n'est convertie : les snapshots V1 et V2 restent lisibl
 
 ### Automated Enforcement
 
-Les tests se lancent par `./mvnw verify`. Sans autre mention, ils sont dans `minos-storage`. La [fiche DATA-0085](../../project/history/adr/mise-en-oeuvre/DATA-0085.md) détaille ce que prouve chacun.
+Les tests se lancent par `./mvnw verify`. Sans autre mention, ils sont dans `minos-storage`. La [fiche DATA-0085](mise-en-oeuvre/DATA-0085.md) détaille ce que prouve chacun.
 
 | Points | Contrôle |
 |---|---|
@@ -285,16 +287,16 @@ Aucune règle Archgate n'accompagne cet ADR : la compatibilité d'un format et l
 ### Écarts constatés
 
 - **Point 11, relevé le 2026-10-23, preuves relues le 2026-12-22.** Une rétention automatique s'applique par défaut : au plus 2 snapshots historiques et l'actif par projet, avec une compaction à chaque chemin terminal d'indexation et après chaque import SCIP publié. Le point 11 dit qu'aucune politique automatique n'est adoptée, alors que la feuille de route M16 la donne comme livrée dans le profil par défaut.
-  - Preuves : `minos-storage/src/main/java/com/minos/storage/local/store/SnapshotRetentionPolicy.java:10`, `minos-storage/src/main/java/com/minos/storage/local/store/SnapshotRetentionService.java:175`, `minos-engine/src/main/java/com/minos/storage/PersistentRetentionPolicy.java:9`, `minos-application/src/main/java/com/minos/application/indexing/ProjectIndexingUseCase.java:282`, `:302` et `:359`, `minos-application/src/main/java/com/minos/application/LocalProjectOperations.java:177` ; [`M16_EXECUTION.md`](../../project/roadmap/M16_EXECUTION.md), lignes 114 et 140.
+  - Preuves : `minos-storage/src/main/java/com/minos/storage/local/store/SnapshotRetentionPolicy.java:10`, `minos-storage/src/main/java/com/minos/storage/local/store/SnapshotRetentionService.java:175`, `minos-engine/src/main/java/com/minos/storage/PersistentRetentionPolicy.java:9`, `minos-application/src/main/java/com/minos/application/indexing/ProjectIndexingUseCase.java:282`, `:302` et `:359`, `minos-application/src/main/java/com/minos/application/LocalProjectOperations.java:177` ; [`M16_EXECUTION.md`](../../roadmap/M16_EXECUTION.md), lignes 114 et 140.
   - Suite prévue : le propriétaire n'a pas tranché.
 
 ## References
 
 - Changements OpenSpec : `supporter-les-gros-snapshots` (points 12 à 14), `borner-les-gros-snapshots-au-tas` (points 15 à 17, constat AUD-PERF-15), `compter-toute-vue-admise-et-lier-le-rapatriement-postgresql` (points 14, 16 et 18, AUD-PERF-05 et AUD-PERF-06), `dimensionner-la-zone-de-travail-postgresql-du-plan-de-requete` (point 17, AUD-PERF-09), `borner-les-caches-applicatifs-par-le-tas` (point 19, AUD-PERF-04).
-- Spécification : [`persistance-snapshots`](../../../openspec/specs/persistance-snapshots/spec.md).
-- Vues : [persistance des snapshots](../diagrams/capacites/persistance-snapshots.md), [distribution Docker](../diagrams/capacites/distribution-docker.md) ; [section 8](../arc42/08-concepts-transverses.md).
-- Développeur : [`indexing-and-storage.md`](../../developer/indexing-and-storage.md) (mesures, messages, étapes du budget et plafonds en octets) ; utilisateur : [`docker-runtime.md`](../../user/docker-runtime.md) (« Limites de ressources ») ; banc : [`benchmarks/scalability`](../../../benchmarks/scalability/README.md).
-- Mise en œuvre et mesures datées : [fiche DATA-0085](../../project/history/adr/mise-en-oeuvre/DATA-0085.md) ; audit d'origine : [`AUDIT-2026-09.md`](../../project/audits/archive/2026-09/AUDIT-2026-09.md) (constat A6), [`ARCHI-SUIVI.md`](../../project/audits/archive/2026-09/ARCHI-SUIVI.md) (lot 3).
-- Décisions liées : [ARCH-0056](ARCH-0056-ports-de-lecture-des-snapshots.md) (vue de requête et ports de lecture), [BE-0039](BE-0039-reprise-indexation-apres-interruption.md) (reprise et temporaires orphelins), [SEC-0061](SEC-0061-deux-niveaux-de-confidentialite-pour-l-ecriture-de-fichiers-prives.md) (E/S privées), [ARCH-0064](ARCH-0064-coeur-agnostique-du-langage-et-de-l-indexeur.md) (cœur agnostique de l'indexeur).
-- Étude Glean : [`RAPPORT_GLEAN_C1.md`](../../project/history/milestones/m0/RAPPORT_GLEAN_C1.md), [`COMPARATIF_BACKENDS.md`](../../project/history/milestones/m0/COMPARATIF_BACKENDS.md) ; évolution de backend sur mesure : [ADR 0025](../../project/history/adr/0025-measurement-gated-storage-backend-evolution.md).
-- Remplace : [DATA-0081](../../project/history/adr/DATA-0081-port-de-connaissance-et-persistance-des-snapshots-budget-memoire-des-vues.md), qui a remplacé [DATA-0078](../../project/history/adr/DATA-0078-port-de-connaissance-et-persistance-des-snapshots-plafonds-de-taille.md), [DATA-0066](../../project/history/adr/DATA-0066-port-de-connaissance-et-persistance-des-snapshots.md), [ADR 0003](../../project/history/adr/0003-glean-behind-code-knowledge-store.md), [ADR 0023](../../project/history/adr/0023-decomposed-local-snapshot-persistence.md) et [ADR 0046](../../project/history/adr/0046-format-de-snapshot-v3-chaines-utf8.md). Reprend aussi les règles durables de l'[ADR 0047](../../project/history/adr/0047-snapshot-pagine-ou-mappe-et-table-de-chaines.md).
+- Spécification : [`persistance-snapshots`](../../../../openspec/specs/persistance-snapshots/spec.md).
+- Vues : [persistance des snapshots](../../../architecture/diagrams/capacites/persistance-snapshots.md), [distribution Docker](../../../architecture/diagrams/capacites/distribution-docker.md) ; [section 8](../../../architecture/arc42/08-concepts-transverses.md).
+- Développeur : [`indexing-and-storage.md`](../../../developer/indexing-and-storage.md) (mesures, messages, étapes du budget et plafonds en octets) ; utilisateur : [`docker-runtime.md`](../../../user/docker-runtime.md) (« Limites de ressources ») ; banc : [`benchmarks/scalability`](../../../../benchmarks/scalability/README.md).
+- Mise en œuvre et mesures datées : [fiche DATA-0085](mise-en-oeuvre/DATA-0085.md) ; audit d'origine : [`AUDIT-2026-09.md`](../../audits/archive/2026-09/AUDIT-2026-09.md) (constat A6), [`ARCHI-SUIVI.md`](../../audits/archive/2026-09/ARCHI-SUIVI.md) (lot 3).
+- Décisions liées : [ARCH-0056](../../../architecture/adr/ARCH-0056-ports-de-lecture-des-snapshots.md) (vue de requête et ports de lecture), [BE-0039](../../../architecture/adr/BE-0039-reprise-indexation-apres-interruption.md) (reprise et temporaires orphelins), [SEC-0061](../../../architecture/adr/SEC-0061-deux-niveaux-de-confidentialite-pour-l-ecriture-de-fichiers-prives.md) (E/S privées), [ARCH-0064](../../../architecture/adr/ARCH-0064-coeur-agnostique-du-langage-et-de-l-indexeur.md) (cœur agnostique de l'indexeur).
+- Étude Glean : [`RAPPORT_GLEAN_C1.md`](../milestones/m0/RAPPORT_GLEAN_C1.md), [`COMPARATIF_BACKENDS.md`](../milestones/m0/COMPARATIF_BACKENDS.md) ; évolution de backend sur mesure : [ADR 0025](0025-measurement-gated-storage-backend-evolution.md).
+- Remplace : [DATA-0081](DATA-0081-port-de-connaissance-et-persistance-des-snapshots-budget-memoire-des-vues.md), qui a remplacé [DATA-0078](DATA-0078-port-de-connaissance-et-persistance-des-snapshots-plafonds-de-taille.md), [DATA-0066](DATA-0066-port-de-connaissance-et-persistance-des-snapshots.md), [ADR 0003](0003-glean-behind-code-knowledge-store.md), [ADR 0023](0023-decomposed-local-snapshot-persistence.md) et [ADR 0046](0046-format-de-snapshot-v3-chaines-utf8.md). Reprend aussi les règles durables de l'[ADR 0047](0047-snapshot-pagine-ou-mappe-et-table-de-chaines.md).

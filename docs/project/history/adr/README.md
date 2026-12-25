@@ -48,6 +48,7 @@ Un ADR archivé garde le texte de son époque : seuls ses liens et son bandeau d
 | [GEN-0073](GEN-0073-tenir-le-registre-d-adr-au-format-archgate.md) | Tenir le registre d'ADR au format Archgate, à l'emplacement arc42 | remplacé par GEN-0088 |
 | [DATA-0078](DATA-0078-port-de-connaissance-et-persistance-des-snapshots-plafonds-de-taille.md) | Port de connaissance et persistance des snapshots : format V3, plafonds de taille, compatibilité, dédoublonnage | remplacé par DATA-0081 |
 | [DATA-0081](DATA-0081-port-de-connaissance-et-persistance-des-snapshots-budget-memoire-des-vues.md) | Port de connaissance et persistance des snapshots : format V3, plafonds de taille, budget de mémoire des vues, compatibilité, dédoublonnage | remplacé par DATA-0085 |
+| [DATA-0085](DATA-0085-port-de-connaissance-et-persistance-des-snapshots-vues-comptees.md) | Garder lisible tout snapshot publié, derrière le port de connaissance, et borner sa taille et sa mémoire | remplacé par DATA-0090 |
 | [ARCH-0008](ARCH-0008-negocier-indexeurs-par-capacites-explicites.md) | Négocier les indexeurs par capacités explicites | remplacé par ARCH-0064 (points 9 à 13) |
 | [ARCH-0018](ARCH-0018-versioned-public-java-api.md) | Versionner une API Java publique indépendante des modèles internes | remplacé par ARCH-0016 (points 4 à 6) |
 | [ARCH-0057](ARCH-0057-finaliser-les-frontieres-hexagonales.md) | Tenir les frontières hexagonales du monolithe par des cas d'usage partagés et des ports injectés | remplacé par ARCH-0042 (points 8 à 14) |

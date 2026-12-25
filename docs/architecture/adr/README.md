@@ -82,7 +82,7 @@ Archgate lit ce dossier (`.archgate/config.json`, `paths.adrs`) ; une règle Arc
 | [DATA-0010](DATA-0010-normalized-relationship-semantics.md) | Ne jamais présenter une déduction comme un fait : symboles, relations, tests liés et impact | acceptée | 2026-07-24 |
 | [DATA-0019](DATA-0019-cross-repository-identity-and-git-facts.md) | Résoudre les relations entre dépôts uniquement par identité exacte et séparer les faits Git | acceptée | 2026-07-24 |
 | [DATA-0034](DATA-0034-partial-runtime-observations-with-explicit-static-correlation.md) | Conserver les observations runtime partielles séparées des faits statiques et corrélées à un snapshot exact | acceptée | 2026-07-29 |
-| [DATA-0085](DATA-0085-port-de-connaissance-et-persistance-des-snapshots-vues-comptees.md) | Garder lisible tout snapshot publié, derrière le port de connaissance, et borner sa taille et sa mémoire | acceptée | 2026-12-22 |
+| [DATA-0090](DATA-0090-port-de-connaissance-et-persistance-des-snapshots-etendue-des-declarations.md) | Garder lisible tout snapshot publié, y persister l'étendue des déclarations, et borner sa taille et sa mémoire | acceptée | 2026-12-25 |
 
 ### Sécurité (`SEC`)
 
