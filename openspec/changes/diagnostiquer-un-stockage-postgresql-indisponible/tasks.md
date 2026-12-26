@@ -3,7 +3,7 @@
 - [ ] 1.1 Rouge : tests de `minos-storage` pour le classement (scénarios « Classement de chaque état de la liste », « État hors liste », « Cause chaînée », « Message du serveur non recopié ») et adaptation de `PostgresStorageBackendProviderTest` au scénario « Serveur injoignable » (persistance-snapshots › Un échec d'ouverture PostgreSQL nomme la classe de sa cause) ; vérifier qu'ils échouent parce que le code n'existe pas, le test existant échouant sur le suffixe attendu
 - [ ] 1.2 Correction selon D1 et D2 : type et liste des codes dans `minos-domain` (`com.minos.diagnostics`), classement dans `minos-storage` en réutilisant le parcours de `PostgresConnectionFactory.isConnectionFailure` ; lister les autres constructeurs et lecteurs du message (`minos-api`, tests) ; vérifier par `./mvnw -B -ntp -pl minos-storage -am test`, `python scripts/architecture/check-module-boundaries.py` et `python scripts/quality/check-private-io.py`
 - [ ] 1.3 Test du scénario « Mot de passe refusé par un serveur réel » sur le serveur fourni par `scripts/dev/start-test-postgres` ; compté comme sauté sans serveur, jamais comme réussi ; vérifier le décompte des tests sautés
-- [ ] 1.4 **(manuelle)** Relever le résultat de 1.3 dans le job `Verify (ubuntu-24.04)`
+- [ ] 1.4 Exécuter le test de 1.3 sur le poste avec le serveur de `scripts/dev/start-test-postgres.ps1`, puis arrêter ce serveur ; vérifier dans le rapport Surefire que le test est passé et non sauté
 
 ## 2. doctor
 
@@ -23,7 +23,7 @@
 - [ ] 4.3 Rejouer `python .claude/scripts/run_gates.py` ; vérifier qu'il passe
 - [ ] 4.4 Valider les spécifications ; vérifier par `openspec validate --all --strict`
 - [ ] 4.5 Lister les documents à mettre à jour avant archivage (notes de version, STATUS) ; vérifier que chacun est fait ou nommé comme reste
-- [ ] 4.6 **(manuelle)** Sur le poste du mainteneur, exécuter le `doctor` du candidat contre l'installation actuelle et noter le code rendu
+- [ ] 4.6 Exécuter le `doctor` du candidat avec un `MINOS_HOME` temporaire, contre le serveur de test arrêté puis démarré, et noter les deux codes rendus dans le design ; ne jamais viser l'installation réelle
 
 ## Workflow follow-up
 
