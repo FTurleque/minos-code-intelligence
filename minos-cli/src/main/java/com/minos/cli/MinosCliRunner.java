@@ -23,6 +23,7 @@ import com.minos.application.MinosApplication;
 import com.minos.application.MinosHome;
 import com.minos.application.ProjectInspectionService;
 import com.minos.application.ProviderPlatformService;
+import com.minos.architecture.ProjectArchitectureCheckQuery;
 import com.minos.architecture.ProjectArchitectureQuery;
 import com.minos.impact.ProjectChangeImpactQuery;
 import com.minos.impact.ProjectImpactQuery;
@@ -117,6 +118,8 @@ public final class MinosCliRunner {
                         LazyApplication.lazy(ProjectOperations.class, application.deferred(LocalProjectOperations::new)))
                 .architectureQuery(LazyApplication.lazy(ProjectArchitectureQuery.class,
                         application.deferred(MinosApplication::architectureQuery)))
+                .architectureCheckQuery(LazyApplication.lazy(ProjectArchitectureCheckQuery.class,
+                        application.deferred(MinosApplication::architectureCheckQuery)))
                 .impactQuery(LazyApplication.lazy(ProjectImpactQuery.class,
                         application.deferred(MinosApplication::impactQuery)))
                 .changeImpactQuery(LazyApplication.lazy(ProjectChangeImpactQuery.class,

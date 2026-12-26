@@ -8,7 +8,7 @@ public final class CliExitCodes {
 
     /** The command completed. */
     public static final int SUCCESS = 0;
-    /** The command was valid but could not be carried out. */
+    /** The command was valid but could not be carried out, or its verdict is negative (its report says so). */
     public static final int EXECUTION_ERROR = 1;
     /** The arguments or options were invalid. */
     public static final int USAGE_ERROR = 2;

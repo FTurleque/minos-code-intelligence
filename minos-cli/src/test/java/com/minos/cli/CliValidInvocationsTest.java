@@ -7,6 +7,8 @@ import com.minos.application.MinosApplication;
 import com.minos.application.ProjectGitQuery;
 import com.minos.application.ProjectOperations;
 import com.minos.application.ProjectSymbolQuery;
+import com.minos.architecture.ArchitectureRules;
+import com.minos.architecture.ProjectArchitectureCheckQuery;
 import com.minos.architecture.ProjectArchitectureQuery;
 import com.minos.domain.git.ActivityQuery;
 import com.minos.domain.git.ActivityReport;
@@ -79,6 +81,7 @@ class CliValidInvocationsTest {
         return MinosCli.builder(recorder(ProjectSymbolQuery.class))
                 .projectOperations(projects)
                 .architectureQuery(recorder(ProjectArchitectureQuery.class))
+                .architectureCheckQuery(recorder(ProjectArchitectureCheckQuery.class))
                 .impactQuery(recorder(ProjectImpactQuery.class))
                 .changeImpactQuery(recorder(ProjectChangeImpactQuery.class))
                 .autonomousOperations(recorder(AutonomousIndexOperations.class))
@@ -108,6 +111,14 @@ class CliValidInvocationsTest {
         assertReaches("architecture p --format mermaid --module core", "getArchitectureIntelligenceForModule[p, core]");
         assertReaches("architecture p --module core --format dot", "getArchitectureIntelligenceForModule[p, core]");
         assertReaches("architecture p --format dot", "getArchitectureIntelligence[p]");
+    }
+
+    @Test
+    void architectureCheck() throws Exception {
+        String reached = "checkArchitecture[p, " + new ArchitectureRules(List.of(), true) + "]";
+        String rules = "--rules minos-cli/src/test/resources/architecture-rules/acyclic.json";
+        assertReaches("architecture-check p " + rules, reached);
+        assertReaches("architecture-check p --format JSON " + rules, reached);
     }
 
     @Test

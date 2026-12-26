@@ -76,6 +76,7 @@ Nombre de tools : **36**
 - `dependents`
 - `related-tests`
 - `architecture`
+- `architecture-check`
 - `impact`
 - `change-impact`
 - `semantic status`

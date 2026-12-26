@@ -61,6 +61,7 @@ class MinosCliSurfaceTest {
         Map<String, String> expected = new TreeMap<>(Map.ofEntries(
                 Map.entry("projectOperations", "public"),
                 Map.entry("architectureQuery", "public"),
+                Map.entry("architectureCheckQuery", "package"),
                 Map.entry("impactQuery", "public"),
                 Map.entry("changeImpactQuery", "package"),
                 Map.entry("build", "public"),

@@ -1,5 +1,6 @@
 package com.minos.cli;
 
+import com.minos.cli.command.ArchitectureCheckCommand;
 import com.minos.cli.command.ArchitectureCommand;
 import com.minos.cli.command.ChangeImpactCommand;
 import com.minos.cli.command.DoctorCommand;
@@ -31,6 +32,7 @@ import com.minos.application.ProjectOperations;
 import com.minos.application.ProjectSymbolQuery;
 import com.minos.application.ProviderPlatformService;
 import com.minos.application.ResumableRunInventory;
+import com.minos.architecture.ProjectArchitectureCheckQuery;
 import com.minos.architecture.ProjectArchitectureQuery;
 import com.minos.application.dynamic.RuntimeIntelligenceService;
 import com.minos.application.team.TeamControlPlane;
@@ -84,6 +86,7 @@ public final class MinosCli {
               dependents         Find incoming DEPENDS_ON relations
               related-tests      Find explained tests related to a production symbol
               architecture       Inspect project or module architecture intelligence
+              architecture-check  Check the module graph against your architecture rules
               impact             Analyze potential impact from a symbol
               change-impact      Analyze potential impact of changed files
               semantic status    Show semantic vector-index readiness
@@ -100,7 +103,7 @@ public final class MinosCli {
 
             Exit codes:
               0  success
-              1  execution failure / doctor action required
+              1  execution failure / doctor action required / architecture rule broken
               2  usage error
               3  partial result: valid for what was read, unreadable registry entries were counted and ignored
 
@@ -135,6 +138,7 @@ public final class MinosCli {
         ProjectSymbolQuery symbolQuery = builder.symbolQuery;
         ProjectOperations projectOperations = builder.projectOperations;
         ProjectArchitectureQuery architectureQuery = builder.architectureQuery;
+        ProjectArchitectureCheckQuery architectureCheckQuery = builder.architectureCheckQuery;
         ProjectImpactQuery impactQuery = builder.impactQuery;
         ProjectChangeImpactQuery changeImpactQuery = builder.changeImpactQuery;
         NexusExportCommand nexusExportCommand = builder.nexusExportCommand;
@@ -159,6 +163,8 @@ public final class MinosCli {
                 ? null : new ProviderCommand(providerPlatformService);
         ArchitectureCommand architectureCommand = architectureQuery == null
                 ? null : new ArchitectureCommand(architectureQuery);
+        ArchitectureCheckCommand architectureCheckCommand = architectureCheckQuery == null
+                ? null : new ArchitectureCheckCommand(architectureCheckQuery);
         ImpactCommand impactCommand = impactQuery == null ? null : new ImpactCommand(impactQuery);
         ChangeImpactCommand changeImpactCommand = changeImpactQuery == null
                 ? null : new ChangeImpactCommand(changeImpactQuery);
@@ -195,6 +201,8 @@ public final class MinosCli {
                 (arguments, output, error) -> providerCommand.run(arguments, output, error));
         register(ArchitectureCommand.NAME, ArchitectureCommand.usage(), architectureCommand != null,
                 (arguments, output, error) -> architectureCommand.run(arguments, output, error));
+        register(ArchitectureCheckCommand.NAME, ArchitectureCheckCommand.usage(), architectureCheckCommand != null,
+                (arguments, output, error) -> architectureCheckCommand.run(arguments, output, error));
         register(ImpactCommand.NAME, ImpactCommand.usage(), impactCommand != null,
                 (arguments, output, error) -> impactCommand.run(arguments, output, error));
         register(ChangeImpactCommand.NAME, ChangeImpactCommand.usage(), changeImpactCommand != null,
@@ -298,6 +306,7 @@ public final class MinosCli {
         private final ProjectSymbolQuery symbolQuery;
         private ProjectOperations projectOperations;
         private ProjectArchitectureQuery architectureQuery;
+        private ProjectArchitectureCheckQuery architectureCheckQuery;
         private ProjectImpactQuery impactQuery;
         private ProjectChangeImpactQuery changeImpactQuery;
         private NexusExportCommand nexusExportCommand;
@@ -327,6 +336,11 @@ public final class MinosCli {
 
         public Builder impactQuery(ProjectImpactQuery value) {
             this.impactQuery = Objects.requireNonNull(value);
+            return this;
+        }
+
+        Builder architectureCheckQuery(ProjectArchitectureCheckQuery value) {
+            this.architectureCheckQuery = Objects.requireNonNull(value);
             return this;
         }
 

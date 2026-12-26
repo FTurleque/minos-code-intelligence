@@ -351,6 +351,41 @@ class A2SurfaceCharacterizationTest {
         Golden.assertMatches("cli-runtime.golden", transcript.text());
     }
 
+    /** Règles d'architecture : refus d'un snapshot sans module, puis violation, observation et fichier refusé. */
+    @Test
+    void cliArchitectureCheckOutputsAreUnchanged(@TempDir Path temp) throws Exception {
+        Path home = temp.resolve("home");
+        Transcript transcript = new Transcript(new CharacterizationNormalizer(temp, REPOSITORY));
+        transcript.cli(home, "project", "add", FIXTURE.toString(), "--name", PROJECT, "--format", "json");
+        pinProjectIdentity(home);
+        transcript.cli(home, "index", PROJECT, "--scip", SCIP.toString(),
+                "--provider", "scip-typescript", "--provider-version", "0.4.0", "--format", "json");
+        String broken = architectureRules(temp, "broken.json",
+                "{\"version\":1,\"forbidden\":[{\"from\":\"packages/app\",\"to\":\"packages/api\"}],\"acyclic\":true}");
+        transcript.cli(home, "architecture-check", PROJECT, "--rules", broken, "--format", "json");
+        transcript.cli(home, "import-scip", PROJECT, "--file", SCIP.toString(), "--provider", "scip-typescript",
+                "--provider-version", "0.4.0", "--module", "a2-module", "--format", "json");
+        String kept = architectureRules(temp, "kept.json",
+                "{\"version\":1,\"forbidden\":[{\"from\":\"packages/api\",\"to\":\"packages/app\"}]}");
+        String none = architectureRules(temp, "none.json", "{\"version\":1}");
+        for (String format : List.of("text", "json")) {
+            transcript.cli(home, "architecture-check", PROJECT, "--rules", broken, "--format", format);
+            transcript.cli(home, "architecture-check", PROJECT, "--rules", kept, "--format", format);
+            transcript.cli(home, "architecture-check", PROJECT, "--rules", none, "--format", format);
+        }
+        transcript.cli(home, "architecture-check", PROJECT, "--rules", architectureRules(temp, "unknown-module.json",
+                "{\"version\":1,\"forbidden\":[{\"from\":\"packages/web\",\"to\":\"packages/api\"}]}"));
+        transcript.cli(home, "architecture-check", PROJECT, "--rules", architectureRules(temp, "unknown-key.json",
+                "{\"version\":1,\"forbiden\":[]}"));
+        transcript.cli(home, "architecture-check", PROJECT, "--rules", temp.resolve("absent.json").toString());
+        transcript.cli(home, "architecture-check", PROJECT);
+        Golden.assertMatches("cli-architecture-check.golden", transcript.text());
+    }
+
+    private static String architectureRules(Path directory, String name, String content) throws IOException {
+        return Files.writeString(directory.resolve(name), content).toString();
+    }
+
     /** NEXUS export contract v1 (minos nexus-export): the full JSON of the active snapshot, and the refusals. */
     @Test
     void cliNexusExportOutputsAreUnchanged(@TempDir Path temp) throws Exception {
