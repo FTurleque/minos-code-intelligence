@@ -19,7 +19,7 @@
   },
   "outOfLanguageMaximum": {
     "minos-app": 1,
-    "minos-application": 46,
+    "minos-application": 45,
     "minos-bootstrap": 4,
     "minos-cli": 11,
     "minos-domain": 20,
@@ -31,7 +31,7 @@
   "milestoneCommentMaximum": {
     "minos-api": 10,
     "minos-app": 2,
-    "minos-application": 28,
+    "minos-application": 27,
     "minos-bootstrap": 1,
     "minos-cli": 8,
     "minos-domain": 3,

@@ -21,7 +21,9 @@ import com.minos.dynamic.RuntimeObservationStore;
 import com.minos.git.GitIntelligence;
 import com.minos.hosted.HostedControlPlaneService;
 import com.minos.hosted.HostedTenantKeyProvider;
+import com.minos.impact.ChangeImpactService;
 import com.minos.impact.LocalProjectImpactQuery;
+import com.minos.impact.ProjectChangeImpactQuery;
 import com.minos.impact.ProjectImpactQuery;
 import com.minos.incremental.ProjectFingerprintService;
 import com.minos.incremental.ProjectFingerprintSnapshotStore;
@@ -142,7 +144,8 @@ public final class MinosApplication implements AutoCloseable {
             SecurityAnalysisService securityAnalysisService,
             WorkspaceIntelligenceService workspaceIntelligence,
             RuntimeIntelligenceService runtimeIntelligenceService,
-            SnapshotFreshnessService snapshotFreshnessService
+            SnapshotFreshnessService snapshotFreshnessService,
+            ProjectChangeImpactQuery changeImpactQuery
     ) {
     }
 
@@ -222,10 +225,13 @@ public final class MinosApplication implements AutoCloseable {
         WorkspaceIntelligenceService workspaceIntelligence = new WorkspaceIntelligenceService(projectRegistry, snapshotStore);
         RuntimeIntelligenceService runtimeIntelligenceService = new RuntimeIntelligenceService(
                 projectRegistry, snapshotStore, runtimeObservationStore);
+        SnapshotFreshnessService snapshotFreshnessService =
+                new SnapshotFreshnessService(projectRegistry, snapshotStore, fingerprintStore, fingerprintService);
+        ProjectChangeImpactQuery changeImpactQuery =
+                new ChangeImpactService(projectRegistry, snapshotStore, snapshotFreshnessService::changedSince);
         this.queries = new Queries(projectInspectionService, projectQueryService, architectureQuery, impactQuery,
                 programGraphService, advancedImpactService, securityAnalysisService, workspaceIntelligence,
-                runtimeIntelligenceService,
-                new SnapshotFreshnessService(projectRegistry, snapshotStore, fingerprintStore, fingerprintService));
+                runtimeIntelligenceService, snapshotFreshnessService, changeImpactQuery);
         this.semantic = new Semantic(
                 semanticIndexService, semanticSearchService, hybridSearchService, hybridContextBuilder,
                 new SemanticCorpusQueryService(projectRegistry, resolver, snapshotStore, semanticIndexService,
@@ -330,6 +336,7 @@ public final class MinosApplication implements AutoCloseable {
     public ProjectQueryService projectQueryService() { return queries.projectQueryService(); }
     public ProjectArchitectureQuery architectureQuery() { return queries.architectureQuery(); }
     public ProjectImpactQuery impactQuery() { return queries.impactQuery(); }
+    public ProjectChangeImpactQuery changeImpactQuery() { return queries.changeImpactQuery(); }
     public ProgramGraphService programGraphService() { return queries.programGraphService(); }
     public AdvancedImpactService advancedImpactService() { return queries.advancedImpactService(); }
     public SecurityAnalysisService securityAnalysisService() { return queries.securityAnalysisService(); }

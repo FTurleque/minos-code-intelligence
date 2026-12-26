@@ -156,7 +156,7 @@ public final class CodeIntelligenceResultRenderer {
                 ORIGIN, JsonShapes.origin(usage.origin()));
     }
 
-    private static Map<String, Object> relationshipMap(RelationshipResult relationship) {
+    static Map<String, Object> relationshipMap(RelationshipResult relationship) {
         return object(
                 "id", relationship.id(),
                 "projectId", relationship.projectId(),
