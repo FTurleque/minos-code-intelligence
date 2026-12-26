@@ -180,7 +180,7 @@ class SemanticHybridIntelligenceTest {
                 application.semanticIndexService().status("semantic-fixture").state());
     }
 
-    private static Fixture fixture(Path temp) throws Exception {
+    static Fixture fixture(Path temp) throws Exception {
         Path home = temp.resolve("minos-home");
         Path project = Files.createDirectories(temp.resolve("project"));
         Path src = Files.createDirectories(project.resolve("src"));
@@ -201,7 +201,7 @@ class SemanticHybridIntelligenceTest {
         return new Fixture(home, project);
     }
 
-    private static List<Symbol> symbols(java.util.UUID projectId, String jwtSignature) {
+    static List<Symbol> symbols(java.util.UUID projectId, String jwtSignature) {
         return List.of(
                 symbol(projectId, "jwt", "fixture:jwt", "JwtGuard", "fixture.JwtGuard.verify", jwtSignature,
                         "src/Auth.java", 1, 5),
@@ -227,11 +227,11 @@ class SemanticHybridIntelligenceTest {
                 ResolutionStatus.RESOLVED, ORIGIN, false, false, Set.of());
     }
 
-    private record Fixture(Path home, Path projectRoot) {
+    record Fixture(Path home, Path projectRoot) {
     }
 
     /** Controlled concept space used only as a ground truth for M20 relevance qualification. */
-    private static final class ConceptEmbeddingProvider implements EmbeddingProvider {
+    static final class ConceptEmbeddingProvider implements EmbeddingProvider {
         @Override public String id() { return "fixture-concepts"; }
         @Override public String modelId() { return "fixture-concepts-v1"; }
         @Override public int dimensions() { return 3; }

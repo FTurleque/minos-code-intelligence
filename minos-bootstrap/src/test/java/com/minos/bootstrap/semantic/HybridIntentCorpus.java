@@ -3,9 +3,14 @@ package com.minos.bootstrap.semantic;
 import com.minos.application.MinosApplication;
 import com.minos.application.MinosApplicationTestAccess;
 import com.minos.application.semantic.HybridSearchService;
+import com.minos.domain.CodeEntityRef;
+import com.minos.domain.CodeEntityType;
+import com.minos.domain.InformationNature;
 import com.minos.domain.Origin;
 import com.minos.domain.OriginType;
 import com.minos.domain.PositionEncoding;
+import com.minos.domain.Relationship;
+import com.minos.domain.RelationshipKind;
 import com.minos.domain.ResolutionStatus;
 import com.minos.domain.Symbol;
 import com.minos.domain.SymbolIdentityQuality;
@@ -61,6 +66,15 @@ final class HybridIntentCorpus {
     }
 
     static void install(MinosApplication application, Path root) throws IOException {
+        install(application, root, false);
+    }
+
+    /** The same corpus, where the class of each file also contains its member: every symbol has a degree of one. */
+    static void installWithContainment(MinosApplication application, Path root) throws IOException {
+        install(application, root, true);
+    }
+
+    private static void install(MinosApplication application, Path root, boolean containment) throws IOException {
         RegisteredProject project = MinosApplicationTestAccess.projectRegistry(application).registerProject(root, PROJECT);
         List<Symbol> symbols = new ArrayList<>();
         write(root, project, symbols, "src/AuthenticationPolicy.java", "AuthenticationPolicy", "enforceTokenExpiry", """
@@ -119,7 +133,20 @@ final class HybridIntentCorpus {
                 }
                 """);
         MinosApplicationTestAccess.snapshotStore(application)
-                .publish(project.id(), "hybrid-intents-snapshot", symbols, List.of(), List.of());
+                .publish(project.id(), "hybrid-intents-snapshot", symbols, List.of(),
+                        containment ? containment(project, symbols) : List.of());
+    }
+
+    /** {@link #write} adds the class of a file, then its member. */
+    private static List<Relationship> containment(RegisteredProject project, List<Symbol> symbols) {
+        List<Relationship> relationships = new ArrayList<>();
+        for (int index = 0; index < symbols.size(); index += 2) {
+            relationships.add(new Relationship("rel-" + index, project.id().toString(),
+                    new CodeEntityRef(CodeEntityType.SYMBOL, symbols.get(index).id()),
+                    new CodeEntityRef(CodeEntityType.SYMBOL, symbols.get(index + 1).id()), null, RelationshipKind.CONTAINS,
+                    null, ResolutionStatus.RESOLVED, InformationNature.FACTUAL, null, ORIGIN, List.of()));
+        }
+        return relationships;
     }
 
     /** One line per query, then the means: recall at {@link #TOP} and reciprocal rank of the relevant file. */
