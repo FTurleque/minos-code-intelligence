@@ -123,6 +123,30 @@ class SemanticHybridIntelligenceTest {
         assertTrue(context.items().stream().allMatch(item -> item.estimatedTokens() <= 80));
     }
 
+    /** Recall at 3 and reciprocal rank of the relevant file, query by query, for the lexical baseline. */
+    @Test
+    void lexicalBaselineOnQueriesInPlainWordsIsMeasured(@TempDir Path temp) throws Exception {
+        MinosApplication application = MinosApplication.builder(temp.resolve("minos-home")).build();
+        HybridIntentCorpus.install(application, Files.createDirectories(temp.resolve("project")));
+
+        assertEquals("""
+                authentication policy | 0.000 | 0.000
+                where is the authentication policy enforced | 0.000 | 0.000
+                token expiry | 1.000 | 1.000
+                snapshot repository | 1.000 | 0.500
+                http server config | 0.000 | 0.000
+                retry backoff | 0.000 | 0.000
+                impact analysis | 0.000 | 0.000
+                HTTPServerConfig | 1.000 | 1.000
+                retry_with_backoff | 1.000 | 1.000
+                SnapshotRepository persistActive | 1.000 | 1.000
+                nightly archive | 1.000 | 1.000
+                the server policy | 1.000 | 1.000
+                snapshot report | 1.000 | 1.000
+                mean | 0.615 | 0.577
+                """, HybridIntentCorpus.evaluate(application));
+    }
+
     @Test
     void semanticIndexReusesUnchangedDocumentsAndTargetsChangedEmbeddings(@TempDir Path temp) throws Exception {
         Fixture fixture = fixture(temp);
