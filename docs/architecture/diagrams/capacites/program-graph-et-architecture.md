@@ -1,15 +1,17 @@
 # Capacité `program-graph-et-architecture` — dossier durable
 
 Spec de référence : [openspec/specs/program-graph-et-architecture/spec.md](../../../../openspec/specs/program-graph-et-architecture/spec.md)
-· Relevé au commit `3b516b1e` (2026-11-03) ; vues complétées et relues au commit `1a8223318` (2026-12-23).
+· Relevé au commit `3b516b1e` (2026-11-03) ; vues complétées et relues au commit `1a8223318` (2026-12-23) ; vues V8 à V10
+relevées au commit `47f7c05b4` (2026-12-26).
 
 ## Objet et périmètre
 
 [Exigence] Les vues d'architecture, les requêtes de relations et le graphe de programme déclarent ce qu'ils ne
 couvrent pas (références par occurrence non agrégées, absence de relations d'appel, graphe construit sans
 empreinte exacte, règles de sécurité fournies par le dépôt analysé), refusent explicitement un filtre par module
-inapplicable, servent le graphe depuis un cache borné dans le temps et échappent leurs sorties Mermaid. Acteurs :
-l'utilisateur de la CLI (`architecture`, `ide program-graph`, `impact-v2`, `security-paths`), un agent par MCP
+inapplicable, servent le graphe depuis un cache borné dans le temps et échappent leurs sorties Mermaid. Le graphe de
+modules se compare aux règles d'un fichier de l'opérateur, sans que l'absence de violation vaille preuve. Acteurs :
+l'utilisateur de la CLI (`architecture`, `architecture-check`, `ide program-graph`, `impact-v2`, `security-paths`), un agent par MCP
 (`minos_architecture`, `minos_architecture_graph`, `minos_program_graph`, `minos_security_paths`), l'API Java.
 Hors périmètre : la précision des providers de graphe eux-mêmes.
 
@@ -17,10 +19,10 @@ Hors périmètre : la précision des providers de graphe eux-mêmes.
 
 | Vue | Où, ou pourquoi non applicable |
 |---|---|
-| Composants | V3 |
-| Séquence nominale et refus | V1 |
+| Composants | V3, V8 (règles d'architecture) |
+| Séquence nominale et refus | V1, V9 (règles d'architecture) |
 | Activité ou décision | V4 (limites et filtre par module), V6 (chemins de sécurité), V7 (attribution du module) |
-| Domaine | V2 (architecture), V5 (graphe de programme) |
+| Domaine | V2 (architecture), V5 (graphe de programme), V10 (règles et violations) |
 | États | Non applicable : graphes et vues d'architecture sont des records immuables ; une entrée de cache est remplacée, jamais modifiée (V1) |
 | Persistance | Non applicable : graphe et vue sont calculés depuis le snapshot actif et gardés en mémoire ; la capacité n'écrit aucune table |
 | Packages | Couvert par [module-dependencies.md](../module-dependencies.md) : modèle dans `minos-domain`, règles dans `minos-engine`, services dans `minos-application` |
@@ -316,6 +318,137 @@ flowchart TD
 `minos-provider-scip/src/main/java/com/minos/adapter/scip/runtime/ScipProjectSnapshotLifecycle.java#withModule` l'applique
 avant l'écriture du snapshot. Les séparateurs Windows et POSIX donnent le même identifiant. Un symbole sans module n'est
 pas une erreur : c'est ce que `lacksModuleAttribution` constate quand aucun symbole n'en porte (V4).
+
+### Qui calcule le graphe de modules, et qui le juge ?
+
+Type : flowchart (vue de composants, adaptation UML) · Portée : existant vérifié · Exigences : « Une dépendance interdite
+entre modules est rapportée comme violation », « Un cycle entre modules est rapporté quand la règle le demande »
+
+```mermaid
+flowchart LR
+  op(["Fichier de règles de l'opérateur"])
+  subgraph surf["Surfaces et contrats"]
+    view["ArchitectureCommand (minos-cli)"]
+    chk["ArchitectureCheckCommand (minos-cli)"]
+  end
+  subgraph intel["Intelligence de code (minos-application)"]
+    read["ArchitectureRulesReader"]
+    query["LocalProjectArchitectureQuery"]
+    dep["ArchitectureDependencyService"]
+    judge["ArchitectureRuleChecker"]
+    cyc["ModuleCycles"]
+    ren["ArchitectureCheckResultRenderer"]
+  end
+  subgraph pers["Persistance et secrets"]
+    store["Snapshot actif"]
+  end
+  op --> read
+  chk --> read
+  chk --> query
+  chk --> ren
+  view --> query
+  query --> dep
+  query --> store
+  query --> judge
+  judge --> cyc
+```
+
+Le vérificateur ne dérive aucune dépendance : il juge les arêtes que `minos architecture` rend
+(`minos-application/src/main/java/com/minos/architecture/ArchitectureRuleChecker.java#check`). Le fichier vient de la ligne de
+commande ; aucun n'est cherché dans le dépôt analysé
+(`minos-application/src/test/java/com/minos/architecture/ProjectArchitectureCheckTest.java#aFileOfTheRepositoryNamedLikeRulesChangesNothing`).
+
+### Dans quel ordre les règles et le graphe sont-ils lus, et où tombent les refus ?
+
+Type : sequenceDiagram (UML, séquence) · Portée : existant vérifié · Exigences : « Un fichier de règles d'architecture
+invalide est refusé avant toute analyse », « Une vérification sans violation ne prouve pas la conformité »
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor U as Opérateur ou script
+  participant C as "ArchitectureCheckCommand"
+  participant R as "ArchitectureRulesReader"
+  participant Q as "LocalProjectArchitectureQuery"
+  participant V as "ArchitectureRuleChecker"
+  U->>C: projet, --rules fichier
+  alt --rules absent
+    C-->>U: erreur d'usage, code 2
+  else
+    C->>R: read(fichier)
+    alt illisible, trop grand, mal formé, autre version, clé inconnue ou en double
+      R-->>U: défaut nommé sans chemin, code 1, MINOS_HOME non ouvert
+    else forme valide
+      C->>Q: checkArchitecture(projet, règles)
+      alt aucun symbole du snapshot ne porte de module
+        Q-->>U: refus du filtre par module, code 1
+      else
+        Q->>V: modules, graphe, règles
+        alt module d'une règle inconnu du projet
+          V-->>U: module nommé, code 1
+        else
+          V-->>C: ArchitectureCheckReport
+          C-->>U: rapport, code 0, ou 1 avec violation
+        end
+      end
+    end
+  end
+```
+
+Un refus ne rend aucun rapport : la sortie standard est vide. `minos architecture` calcule son graphe par la découverte, même
+quand aucun symbole ne porte de module ; la vérification refuse ce snapshot par `ModuleFilterGuard`, comme le filtre (V4).
+
+### Quels types portent les règles, les violations et le verdict ?
+
+Type : classDiagram (UML, classes) · Portée : existant vérifié · Exigences : « Une dépendance interdite entre modules est
+rapportée comme violation », « Un cycle entre modules est rapporté quand la règle le demande », « Une vérification sans
+violation ne prouve pas la conformité »
+
+```mermaid
+classDiagram
+  direction LR
+  class ProjectArchitectureCheckQuery {
+    <<interface>>
+    checkArchitecture()
+  }
+  class ArchitectureRules {
+    <<record>>
+    +boolean acyclic
+    +count() int
+  }
+  class ForbiddenDependency {
+    <<record>>
+    +String from
+    +String to
+  }
+  class ArchitectureCheckReport {
+    <<record>>
+    +int rulesChecked
+    +int unassignedDependencyCount
+    +List~String~ limitations
+    +verdict() Verdict
+  }
+  class ArchitectureViolation {
+    <<record>>
+    +Type type
+    +List~String~ modules
+    +int dependencyCount
+    +List~String~ sampleDependencyIds
+  }
+  class ArchitectureRulesException {
+    +publicMessage() String
+  }
+  ProjectArchitectureCheckQuery ..> ArchitectureRules : reçoit
+  ProjectArchitectureCheckQuery ..> ArchitectureCheckReport : rend
+  ProjectArchitectureCheckQuery ..> ArchitectureRulesException : module inconnu
+  ArchitectureRules "1" *-- "0..1000" ForbiddenDependency : forbidden
+  ArchitectureCheckReport "1" *-- "0..*" ArchitectureViolation : violations
+```
+
+Le verdict se déduit des violations : `VIOLATIONS`, ou `NO_VIOLATION_OBSERVED`
+(`minos-application/src/main/java/com/minos/architecture/ArchitectureCheckReport.java#verdict`). Une violation `MODULE_CYCLE`
+correspond à une composante fortement connexe de plus d'un module, trouvée en temps linéaire et sans récursion
+(`minos-application/src/main/java/com/minos/architecture/ModuleCycles.java#find`).
 
 ## Traçabilité
 

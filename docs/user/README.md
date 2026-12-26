@@ -255,6 +255,7 @@ Le plugin IntelliJ est distinct du MCP : il fonctionne sans LLM et ajoute une UX
 | Lire l'architecture | `architecture` |
 | Voir l'architecture dans l'IDE | [Plugin IntelliJ](intellij-plugin.md) |
 | **Voir/exporter le graphe** | `architecture --format json|mermaid|dot` — [guide](architecture-graph.md) |
+| Vérifier des règles d'architecture | `architecture-check` — [guide](architecture-graph.md#vérifier-des-règles-darchitecture) |
 | Estimer un impact baseline | `impact` / action IntelliJ |
 | Estimer l'impact de fichiers modifiés | `change-impact` / MCP |
 | Program Graph / Impact v2 / security paths | API Java avancée / MCP / IntelliJ selon capability |

@@ -175,6 +175,80 @@ minos.cmd architecture my-project --module packages/api --format json
 
 Attention : `--module ... --format json` renvoie le **contexte compact du module**. Pour récupérer la liste complète `moduleDependencies`, utiliser `architecture my-project --format json` sans `--module`.
 
+## Vérifier des règles d'architecture
+
+`architecture-check` compare ce même graphe à des règles que vous écrivez, et rend un verdict qu'un script peut lire :
+
+```powershell
+minos.cmd architecture-check my-project --rules .\architecture-rules.json
+```
+
+### Fichier de règles
+
+```json
+{
+  "version": 1,
+  "forbidden": [
+    { "from": "packages/api", "to": "packages/db" }
+  ],
+  "acyclic": true
+}
+```
+
+| Clé | Valeur |
+|---|---|
+| `version` | obligatoire, l'entier `1` |
+| `forbidden` | facultative : de 1 à 1000 dépendances interdites, chacune avec `from` et `to`, deux modules différents |
+| `acyclic` | facultative : `true` interdit les cycles entre modules ; `false` vaut l'absence de la clé |
+
+- **Nom d'un module.** `from` et `to` reprennent exactement le `relativePath` rendu par `architecture --format json`, avec `/` et
+  la même casse. Le module racine a un chemin vide : `""`. Une autre écriture (`./packages/api`, `packages\api`, le nom du
+  module) est un module inconnu.
+- **Format fermé.** Une clé inconnue ou en double, un type faux, une autre version, une liste `forbidden` vide, une règle répétée
+  ou un module inconnu du projet : le fichier entier est refusé et l'erreur nomme le défaut. Une faute de frappe ne désactive
+  donc jamais une règle en silence.
+- **Fichier.** JSON en UTF-8 sans marque d'ordre des octets, 1 Mio au plus, fichier ordinaire : un lien symbolique est refusé.
+- **Origine des règles.** MINOS ne lit que le fichier que vous désignez. Il n'en cherche aucun dans le projet analysé, qui
+  pourrait sinon s'autoriser lui-même. Si votre fichier de règles est versionné dans ce projet, relisez ses changements comme
+  ceux d'un contrôle.
+
+`{"version": 1}` est accepté : rien n'est vérifié, `rulesChecked` vaut `0` et le texte finit par
+`verdict: NO_VIOLATION_OBSERVED (no rule checked)`.
+
+### Rapport et code de sortie
+
+```text
+rulesChecked: 2
+violations: 1
+- FORBIDDEN_DEPENDENCY "packages/api" -> "packages/db" dependencies=7 samples=[…]
+unassignedDependencies: 0
+limitations: [OCCURRENCE_REFERENCES_NOT_PROJECTED]
+verdict: VIOLATIONS
+```
+
+| Violation | Quand | `modules` |
+|---|---|---|
+| `FORBIDDEN_DEPENDENCY` | une arête du graphe va de `from` vers `to` | la source, puis la cible |
+| `MODULE_CYCLE` | des modules dépendent les uns des autres en boucle ; une violation par groupe de modules qui s'atteignent tous | tous les modules du groupe, triés |
+
+`dependencyCount` compte les dépendances entre ces modules et `sampleDependencyIds` en nomme 5 au plus.
+
+| Code | Sens | Sortie standard |
+|---|---|---|
+| `0` | aucune violation observée | rapport |
+| `1` | au moins une violation | rapport, `verdict` vaut `VIOLATIONS` |
+| `1` | règles refusées, projet inconnu ou sans snapshot utilisable | vide ; l'erreur est sur stderr |
+| `2` | erreur d'usage, dont `--rules` absent | vide |
+
+### Ce que le verdict ne dit pas
+
+`NO_VIOLATION_OBSERVED` n'est pas une preuve de conformité. Le rapport répète les `limitations` du graphe et
+`unassignedDependencyCount`, le nombre de dépendances dont une extrémité n'appartient à aucun module. Avec
+`OCCURRENCE_REFERENCES_NOT_PROJECTED`, des références existent dans l'index sans être des arêtes : elles ne sont pas jugées.
+
+Un snapshot dont aucun symbole ne porte de module est refusé, sans verdict. C'est le cas d'un artefact importé tel quel par `import-scip`
+ou `index --scip`, même si `architecture` en rend un graphe : indexer le projet avec `minos index`.
+
 ## Avec Copilot, Claude ou Codex via MCP
 
 Le serveur MCP MINOS expose :
@@ -257,6 +331,7 @@ Cela permet aussi de récupérer la valeur exacte à fournir à `--module`.
 | Exploiter nœuds/arêtes par script | `minos.cmd architecture my-project --format json` |
 | Produire un diagramme Mermaid | `minos.cmd architecture my-project --format mermaid` |
 | Produire un fichier Graphviz | `minos.cmd architecture my-project --format dot` |
+| Vérifier des dépendances interdites et les cycles | `minos.cmd architecture-check my-project --rules <fichier>` |
 | Limiter Mermaid/DOT à un voisinage | `--module <id|chemin|nom-unique>` |
 | Interroger depuis un agent MCP | `minos_architecture_graph` |
 

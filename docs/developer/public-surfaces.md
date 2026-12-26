@@ -12,6 +12,7 @@ classDiagram
       <<application facade>>
       projectQueryService()
       architectureQuery()
+      architectureCheckQuery()
       impactQuery()
       changeImpactQuery()
       programGraphService()
@@ -245,6 +246,12 @@ Un fichier non indexé, absent, hors racine ou illisible et un projet sans snaps
 `minos_snapshot_freshness` passe par `SnapshotFreshnessService` : projet résolu, identifiant du snapshot actif, référence de `ProjectFingerprintSnapshotStore`, puis lecture de l’arbre par `ProjectFingerprintService.capture` et comparaison. Le service ne reçoit que ces ports de lecture : ni registre d’indexeurs, ni runtimes, ni bail. Une référence dont `indexSnapshotId` n’est pas le snapshot actif ne compte pas, parce qu’un import ou une indexation sur un arbre instable garde la référence précédente.
 
 `SnapshotFreshness` a deux formes, `Compared` et `Unknown` : un état inconnu n’a aucun compteur. Une comparaison est réutilisée 5 secondes par projet et snapshot (64 projets et 1 Mi caractères de chemins au plus, soit 2 Mio, sans part de `HeapShare` : le cache est recensé dans `WeightedCacheInventoryTest`) ; le délai part de la fin de la lecture et les appels concurrents d’un projet partagent une lecture. Un état inconnu n’est jamais réutilisé. Un échec d’entrée-sortie pendant la lecture de l’arbre suit la voie opaque, avec référence.
+
+### Règles d’architecture
+
+`architecture-check` est une commande de la CLI seulement. Elle lit le fichier de l’opérateur (`ArchitectureRulesReader`), puis appelle `ProjectArchitectureCheckQuery`, réalisée par `LocalProjectArchitectureQuery` : un chargement du projet, le graphe d’`ArchitectureDependencyService`, puis `ArchitectureRuleChecker`. Le vérificateur ne dérive aucune dépendance : il juge les arêtes que `architecture` rend, et le rapport reprend leurs limitations.
+
+Le format des règles est une surface publique, version 1 : clés fermées, lues en flux pour refuser une clé en double. L’ordre des refus est fixe : forme du fichier, avant toute ouverture de `MINOS_HOME` ; projet et snapshot ; snapshot dont aucun symbole ne porte de module (`ModuleFilterGuard`, même message que le filtre par module) ; module inconnu. Chaque défaut lève `ArchitectureRulesException`, dont `publicMessage()` retire une valeur qui ressemble à un chemin ou à un secret. Aucun fichier de règles n’est cherché dans le dépôt analysé.
 
 ### Impact de fichiers modifiés
 

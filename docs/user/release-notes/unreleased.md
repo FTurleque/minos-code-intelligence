@@ -128,6 +128,16 @@ Un appelant qui traitait `INVALID_REQUEST` comme « corrigez votre requête » p
 - Tous les symboles d'un fichier sont pris comme modifiés, même si une seule ligne a changé ; chaque réponse le déclare.
 - `minos impact`, `minos_impact` et l'API Java ne changent pas.
 
+## CLI : règles d'architecture
+
+- La commande `minos architecture-check` compare le graphe de modules à un fichier de règles : dépendances interdites et cycles.
+  Elle sort en `1` quand une règle est violée, avec le rapport sur la sortie standard. Voir
+  [Vérifier des règles d'architecture](../architecture-graph.md#vérifier-des-règles-darchitecture).
+- Le fichier de règles est un JSON de version 1 à clés fermées. MINOS n'en cherche aucun dans le projet analysé.
+- Aucune violation observée ne prouve pas la conformité : le rapport répète les limitations du graphe. Un snapshot importé d'un
+  artefact SCIP, dont les symboles ne portent pas de module, est refusé.
+- `minos architecture`, les tools MCP et l'API Java ne changent pas.
+
 ## CLI : chemin refusé par `minos get-source`
 
 Sous Windows, un `file-id` relatif à un lecteur (`C:nom`) est refusé avec `fileId must be a project-relative path` ; il

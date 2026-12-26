@@ -35,7 +35,8 @@ Version de développement courante :
 Une exception imprévue d'une commande rend la ligne `error: <label> failed: <message public>` et le code `1`. Avec
 `MINOS_DIAGNOSTIC_LOG=enabled`, une ligne `diagnostic reference: <référence>` suit sur stderr et la pile est écrite dans
 `MINOS_HOME/logs/internal-failures/` ; sans ce réglage, la sortie est identique. Un projet inconnu, un registre illisible,
-un refus de mémoire et une erreur d'usage (code `2`) ne sont pas tracés. Voir
+un refus de mémoire et une erreur d'usage (code `2`, ou code `1` quand elle n'apparaît qu'à l'exécution, comme un fichier de
+règles d'architecture refusé) ne sont pas tracés. Voir
 [Diagnostiquer un échec interne](diagnostic-d-un-echec-interne.md).
 
 ## Formats de sortie
@@ -327,6 +328,18 @@ minos.cmd architecture my-project --format dot |
 
 Avec `--module`, les formats graphiques bornent la vue au module choisi et à ses voisins directs.
 
+## Règles d'architecture
+
+```text
+architecture-check <project> --rules <file> [--format <text|json>]
+```
+
+`architecture-check` compare le graphe de modules du snapshot actif aux règles du fichier désigné par `--rules` : dépendances interdites et absence de cycle. Le format du fichier, le rapport et le sens du verdict sont décrits dans [Vérifier des règles d'architecture](architecture-graph.md#vérifier-des-règles-darchitecture).
+
+Clés du JSON : `projectId`, `snapshotId`, `rulesChecked`, `violations` (`type`, `modules`, `dependencyCount`, `sampleDependencyIds`), `unassignedDependencyCount`, `limitations`, `verdict` (`VIOLATIONS` ou `NO_VIOLATION_OBSERVED`).
+
+Codes de sortie : `0` sans violation observée ; `1` avec au moins une violation, le rapport étant alors sur la sortie standard, ou en cas d'échec, sortie standard vide ; `2` sans `--rules`. Aucune violation observée ne prouve pas la conformité. `architecture` ne juge rien et garde son code `0`.
+
 ## Impact
 
 ```text
@@ -566,7 +579,7 @@ Toutes les commandes partagent le même analyseur d'arguments :
 
 ```text
 0  succès
-1  erreur d'exécution / diagnostic action requise
+1  erreur d'exécution / diagnostic action requise / règle d'architecture violée
 2  erreur d'usage : rien n'a été ouvert ni modifié
 3  résultat partiel
 ```
