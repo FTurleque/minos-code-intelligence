@@ -6,7 +6,7 @@ citations de ligne relues et converties en membres au commit `f46b6014f` (2026-1
 sur la base `8242bc147` (2026-12-25) ; V14 et V15 ajoutées sur la base `26840f07f` (2026-12-25) ;
 V14 relue, V16 et V17 ajoutées sur la base `561319bb9` (2026-12-25) ; V6 relue, V18 à V20 ajoutées sur la base
 `6fb832e40` (2026-12-26) ; V6 relue, V21 à V23 ajoutées sur la base `ed66e9512` (2026-12-26) ;
-V6 relue sur la base `784b14440` (2026-12-26).
+V6 relue sur la base `784b14440` (2026-12-26) ; V7 relue, V24 ajoutée sur la base `0a664457e` (2026-12-26).
 
 ## Objet et périmètre
 
@@ -21,7 +21,7 @@ plugin IntelliJ via la CLI). Hors périmètre : le contenu fonctionnel de chaque
 | Vue | Où, ou pourquoi non applicable |
 |---|---|
 | Composants | V1, V11 (liste des projets), V14 (textes publiés par le MCP), V16 (symbole désigné par son nom), V18 (lecture d'une source), V21 (fraîcheur du snapshot) |
-| Séquence nominale et refus | V2 (MCP), V7 (CLI), V8 (API Java), V12 (liste des projets), V15 (textes publiés par le MCP), V19 (lecture d'une source), V22 (fraîcheur du snapshot) |
+| Séquence nominale et refus | V2 (MCP), V7 (CLI), V8 (API Java), V12 (liste des projets), V15 (textes publiés par le MCP), V19 (lecture d'une source), V22 (fraîcheur du snapshot), V24 (`doctor`, stockage indisponible) |
 | Activité ou décision | V3, V10, V17 (symbole désigné par son nom), V20 (lecture d'une source) |
 | Domaine | V9 (contrat Java) |
 | États | V23 (fraîcheur du snapshot : états constatés, non gérés) ; pour le reste, une requête ne laisse aucun état propre à la surface |
@@ -269,7 +269,7 @@ sequenceDiagram
     K->>A: get, au premier besoin
     alt ouverture impossible
       A-->>L: OpenFailure
-      L-->>U: stderr MINOS bootstrap failed, code 1
+      L-->>U: stderr MINOS bootstrap failed et renvoi à doctor, code 1
     else application ouverte
       A-->>K: MinosApplication
       alt échec pendant l'exécution
@@ -288,7 +288,8 @@ L'ordre « arguments d'abord, application ensuite » vient de
 `minos-cli/src/main/java/com/minos/cli/support/CliCommandSupport.java` et de
 `minos-cli/src/main/java/com/minos/cli/support/LazyApplication.java`. Une erreur publique connue (référence de projet,
 registre illisible, mémoire ou espace de travail insuffisants) ne laisse pas de trace. `mcp`, `explorer` et le
-worker WSL prennent un autre chemin dans `MinosLauncher`.
+worker WSL prennent un autre chemin dans `MinosLauncher`. `doctor` ne laisse pas l'échec d'ouverture au lanceur : il le rend
+dans son rapport (V24).
 
 ### Comment l'API Java ouvre-t-elle l'application et classe-t-elle un échec ?
 
@@ -815,6 +816,41 @@ stateDiagram-v2
 MINOS ne gère aucune de ces transitions : il les constate à chaque lecture. `UNKNOWN` n'est jamais rendu comme `FRESH`
 (`minos-application/src/test/java/com/minos/application/SnapshotFreshnessServiceTest.java#theReferenceOfAnotherSnapshotIsNeverCompared`,
 `minos-mcp/src/test/java/com/minos/mcp/MinosMcpSnapshotFreshnessTest.java#anUnknownStateCarriesAReasonAndNoCount`).
+
+### Que fait `doctor` quand le stockage ne s'ouvre pas ?
+
+Type : sequenceDiagram (UML, séquence) · Portée : existant vérifié · Exigences : changement
+`diagnostiquer-un-stockage-postgresql-indisponible` › « doctor rend son diagnostic quand le stockage ne s'ouvre pas », « Un échec d'amorçage du stockage renvoie à doctor »
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor U as Utilisateur
+  participant D as DoctorCommand
+  participant L as LazyApplication
+  participant S as stockage
+  participant H as HostDiagnosticsService
+  U->>D: minos doctor
+  D->>L: providers()
+  L->>S: ouverture
+  alt ouverture réussie
+    S-->>L: backend
+    L-->>D: providers, puis runs à reprendre
+    D->>H: commandes, permissions, bac à sable
+    D-->>U: rapport, storage AVAILABLE, verdict selon les providers
+  else ouverture en échec
+    S-->>L: échec, avec ou sans code
+    L-->>D: OpenFailure
+    D->>H: commandes, permissions, bac à sable
+    D-->>U: rapport, storage UNAVAILABLE (code), sections non inspectées, ACTION_REQUIRED, code 1
+  end
+```
+
+Les sondes de l'hôte ne dépendent pas de l'application : elles sont rendues dans les deux branches
+(`minos-cli/src/test/java/com/minos/cli/StorageUnavailableCliTest.java#doctorRendersTheSectionsOfTheHostAsWithAnOpenStorage`).
+Un échec sans code rend `STORAGE_OPEN_FAILED`, et son message public sort sur stderr
+(`minos-cli/src/test/java/com/minos/cli/StorageUnavailableCliTest.java#doctorKeepsThePublicMessageOfAFailureWithoutACode`).
+Toute autre commande laisse l'échec au lanceur, qui renvoie à `doctor` (V7).
 
 ## Traçabilité
 
