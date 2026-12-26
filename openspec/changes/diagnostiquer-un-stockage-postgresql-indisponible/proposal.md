@@ -65,10 +65,10 @@ Aucune.
 - **Modules du reactor** : `minos-storage` (classement), `minos-domain` (type d'échec public, package `diagnostics`),
   `minos-cli` (`doctor`, lanceur), `minos-app` (golden `cli-doctor.golden`).
 - **Surfaces publiques** (CLI, API Java, MCP, IntelliJ, NEXUS) : CLI, additif — clé JSON `storage` et lignes texte de
-  `doctor`, suffixe du message d'amorçage. API Java : le message d'ouverture gagne le code, sa classe d'erreur publique
-  ne change pas. MCP, plugin, NEXUS : inchangés ; le plugin affiche le texte de `doctor` tel quel.
+  `doctor`, suffixe du message d'amorçage. API Java : inchangée, `MinosApiSupport` remplace déjà le message d'un
+  échec d'entrée-sortie à l'ouverture par celui de la façade. MCP, plugin, NEXUS : inchangés ; le plugin affiche le texte de `doctor` tel quel.
 - **ADR** : aucun.
-- **Gates à rejouer** : `scripts/quality/check-private-io.py` (messages sans chemin), `scripts/architecture/check-module-boundaries.py`,
+- **Gates à rejouer** : `scripts/architecture/check-private-io.py` (messages sans chemin), `scripts/architecture/check-module-boundaries.py`,
   `scripts/quality/check-comment-language.py`, scopes JaCoCo de `minos-storage` et `minos-cli`.
 - **Plateformes** : Windows et Linux — même classement ; les scénarios qui exigent un serveur PostgreSQL réel ne
   s'exécutent que là où il est fourni (job Linux de la CI, `scripts/dev/start-test-postgres`).
