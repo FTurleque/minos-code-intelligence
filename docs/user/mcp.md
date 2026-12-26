@@ -704,6 +704,8 @@ hybrid      = combinaison de signaux de ranking sans promotion en fait structure
 
 `minos_hybrid_search` expose séparément ses signaux lexicaux, graphe et sémantiques. Sans provider/index sémantique READY, le fallback structuré reste explicite.
 
+Le signal lexical rapproche les mots d'une requête de ceux d'un nom de code : « authentication policy » trouve `AuthenticationPolicy` et `authentication_policy`, et inversement. Il ne connaît ni les synonymes, ni les pluriels, ni une autre langue que celle du code. Un nom écrit tout en minuscules (`authenticationpolicy`) et le passage d'une lettre à un chiffre (`sha256`) ne sont pas découpés.
+
 `minos_hybrid_context` applique des bornes strictes au nombre de documents et au budget de contexte.
 
 ### Runtime et Team/Hosted

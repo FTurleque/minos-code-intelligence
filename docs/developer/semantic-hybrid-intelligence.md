@@ -155,6 +155,27 @@ Sans index sémantique READY, la recherche reste fonctionnelle en `LEXICAL_GRAPH
 
 Avec index READY, le mode devient `LEXICAL_GRAPH_SEMANTIC`. La combinaison reste une décision de ranking, jamais un fait de code.
 
+### Signal lexical et identifiants composés
+
+`LexicalTextReader` lit de la même façon le contenu d'un document et la requête. Un terme est un identifiant entier, en
+minuscules, d'au moins deux caractères ; un identifiant composé donne aussi ses mots :
+
+| Frontière lue | Exemple | Termes |
+|---|---|---|
+| `_` | `greeting_service` | `greeting_service`, `greeting`, `service` |
+| minuscule ou chiffre, puis majuscule | `sha256Hex` | `sha256hex`, `sha256`, `hex` |
+| fin d'une suite de majuscules suivie d'une minuscule | `HTTPServerConfig` | `httpserverconfig`, `http`, `server`, `config` |
+
+Le signal est la part des termes de la requête que porte le document, plus 0,25 quand son texte contient la requête
+entière, dans la limite de 1. Ce bonus compare des caractères, pas des termes : un fragment de mot (« greet » dans
+`GreetingService`) reçoit donc 0,25, sans compter comme terme.
+
+Limites : le passage d'une lettre à un chiffre n'est pas une frontière (« sha » ne trouve pas `sha256` comme terme), une
+écriture sans casse n'en a aucune, et un nom écrit tout en minuscules (`greetingservice`) reste un seul terme. Les mots
+ne sont ni racinisés ni pondérés : « service » compte autant que « authentication ». La lecture du corpus est linéaire
+en la longueur des textes ; `LexicalCorpus` la garde avec le corpus en cache, et son poids compte dans le plafond du
+cache.
+
 ## Mesures de pertinence
 
 `SemanticSearchEvaluator`, outil de test des sources de test de `minos-bootstrap` (`com.minos.bootstrap.semantic`, hors de la production depuis le changement `retirer-les-services-sans-appelant-de-production`), fournit :

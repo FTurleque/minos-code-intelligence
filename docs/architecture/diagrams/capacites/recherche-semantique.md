@@ -15,9 +15,9 @@ qualité des embeddings du modèle.
 
 | Vue | Où, ou pourquoi non applicable |
 |---|---|
-| Composants | V3 |
-| Séquence nominale et refus | V1, V4, V7 |
-| Activité ou décision | Non applicable : les seules décisions (repli structurel, réutilisation d'un vecteur, refus) sont les `alt` de V1, V4 et V7 |
+| Composants | V3, V8 |
+| Séquence nominale et refus | V1, V4, V7, V9 |
+| Activité ou décision | V10 ; les autres décisions (repli structurel, réutilisation d'un vecteur, refus) sont les `alt` de V1, V4 et V7 |
 | Domaine | V5 |
 | États | V2 |
 | Persistance | V6 |
@@ -364,6 +364,95 @@ sequenceDiagram
 L'extrait d'erreur lit au plus 4 Kio, garde 512 caractères et passe par `PublicErrorMessages.sanitize`, qui retire un
 texte sensible (`minos-application/src/main/java/com/minos/application/semantic/OllamaEmbeddingProvider.java#readErrorExcerpt`).
 La limitation est `OLLAMA_MANAGED_SERVICE_UNREACHABLE_OUTSIDE_DOCKER` : l'application s'ouvre et le statut l'annonce.
+
+### Où les identifiants composés sont-ils lus, et qui reçoit le résultat ?
+
+Type : flowchart (vue de composants, non UML) · Portée : existant vérifié · Exigences : segmentation des identifiants
+composés, texte sans identifiant composé inchangé
+
+```mermaid
+flowchart LR
+  subgraph SURF["lecteurs du signal lexical"]
+    CLI["minos-cli : ide hybrid-search, hybrid-context"]
+    MCP["minos-mcp : minos_hybrid_search, minos_hybrid_context"]
+    API["minos-api : LocalSemanticCodeIntelligenceApi"]
+    NEX["minos-nexus : NexusSemanticSignalService"]
+    EXP["SemanticCorpusQueryService : mode hybride de l'explorateur"]
+  end
+  subgraph APP["minos-application"]
+    CB["HybridContextBuilder"]
+    HS["HybridSearchService : combine les signaux, garde les meilleurs documents"]
+    LC["LexicalCorpus : textes normalisés et termes par document"]
+    LR["LexicalTextReader : texte normalisé, identifiants et mots"]
+    DF["SemanticDocumentFactory : contenu non segmenté"]
+  end
+  CLI --> HS
+  MCP --> HS
+  API --> HS
+  NEX --> HS
+  EXP --> HS
+  CLI --> CB
+  MCP --> CB
+  API --> CB
+  CB --> HS
+  HS --> DF
+  HS --> LC
+  LC --> LR
+```
+
+Le contenu des documents n'est pas segmenté : l'index sémantique et `DOCUMENT_VERSION` n'en dépendent pas. Seule la
+lecture en mémoire l'est, par une classe unique pour le contenu et pour la requête
+(`minos-application/src/main/java/com/minos/application/semantic/LexicalTextReader.java#read`).
+
+### Quand le contenu et la requête sont-ils lus en termes ?
+
+Type : sequenceDiagram (UML, séquence) · Portée : existant vérifié · Exigences : segmentation des identifiants composés
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant S as Surface
+  participant H as HybridSearchService
+  participant C as "corpus en cache"
+  participant L as LexicalCorpus
+  S->>H: search(projet, requête)
+  alt corpus absent du cache ou d'une autre identité
+    H->>L: of(contenus), une passe par texte
+    H->>C: ranger documents et termes, poids compté
+  else corpus en cache
+    C-->>H: documents et termes
+  end
+  H->>L: query(requête), lue comme un contenu
+  loop chaque document
+    L-->>H: part des termes présents, bonus de phrase
+  end
+  H-->>S: meilleurs résultats, signal LEXICAL
+```
+
+Le contenu est lu une fois par corpus, la requête une fois par appel. Les termes comptent dans le poids du corpus
+(`minos-application/src/main/java/com/minos/application/semantic/LexicalCorpus.java#weight`), donc dans le plafond du cache.
+
+### Comment un identifiant devient-il des termes ?
+
+Type : flowchart (activité, adaptation UML) · Portée : existant vérifié · Exigences : segmentation des identifiants
+composés, texte sans identifiant composé inchangé
+
+```mermaid
+flowchart TD
+  jeton(["Identifiant : suite de lettres, chiffres et _"]) --> entier["Terme : l'identifiant en minuscules"]
+  entier --> frontiere{"Une frontière : _ , minuscule ou chiffre puis majuscule, fin d'une suite de majuscules avant une minuscule ?"}
+  frontiere -->|"non"| un(["Un seul terme"])
+  frontiere -->|"oui"| mots["Couper à chaque frontière, mettre en minuscules"]
+  mots --> court{"Mot de moins de deux caractères ?"}
+  court -->|"oui"| ecarte["Mot écarté"]
+  court -->|"non"| garde["Mot ajouté aux termes"]
+  ecarte --> fin(["Termes : l'identifiant entier et ses mots"])
+  garde --> fin
+```
+
+Une lettre suivie d'un chiffre n'est pas une frontière : `sha256Hex` donne `sha256` et `hex`. Un fragment (« greet »)
+n'est pas un terme ; le document `GreetingService` reste rendu avec 0,25, car le bonus de phrase cherche la requête
+entière comme suite de caractères (`minos-application/src/main/java/com/minos/application/semantic/LexicalCorpus.java#Query.score`).
 
 ## Traçabilité
 
