@@ -4,6 +4,12 @@ import com.minos.application.MinosApplication;
 import com.minos.application.MinosApplicationTestAccess;
 import com.minos.application.semantic.HybridSearchService;
 import com.minos.application.semantic.SemanticDocumentFactory;
+import com.minos.domain.Origin;
+import com.minos.domain.OriginType;
+import com.minos.domain.ResolutionStatus;
+import com.minos.domain.Symbol;
+import com.minos.domain.SymbolIdentityQuality;
+import com.minos.domain.SymbolKind;
 import com.minos.registry.RegisteredProject;
 import com.minos.semantic.SemanticDocument;
 import com.minos.store.CodeKnowledgeSnapshot;
@@ -18,6 +24,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Predicate;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -63,6 +70,44 @@ class HybridSegmentationEquivalenceTest {
             }
         }
         assertTrue(higher > 500, "documents that gained from the segmentation: " + higher);
+    }
+
+    /** A fragment is no term: it keeps the signal of the reference, and the words around it earn strictly more. */
+    @Test
+    void aFragmentOfAWordKeepsItsSignalAndAWordEarnsMore(@TempDir Path root) throws IOException {
+        RegisteredProject project = MinosApplicationTestAccess.projectRegistry(application)
+                .registerProject(root, "hybrid-fragments");
+        MinosApplicationTestAccess.snapshotStore(application).publish(project.id(), "hybrid-fragments-snapshot",
+                List.of(symbol(project, "GreetingService"), symbol(project, "sha256Hex")), List.of(), List.of());
+
+        assertFragment(project, "GreetingService", "greet", "greeting");
+        assertFragment(project, "sha256Hex", "256", "sha256", "hex");
+    }
+
+    private static void assertFragment(RegisteredProject project, String name, String fragment, String... words)
+            throws IOException {
+        HybridSearchService.HybridHit hit = onlyHit(project, fragment);
+        assertTrue(hit.document().content().contains(name), fragment);
+        double reference = UnsegmentedLexicalScore.score(fragment, hit.document().content());
+        assertEquals(Double.doubleToRawLongBits(reference), Double.doubleToRawLongBits(hit.lexicalScore()), fragment);
+        for (String word : words) {
+            HybridSearchService.HybridHit found = onlyHit(project, word);
+            assertEquals(hit.document().stableKey(), found.document().stableKey(), word);
+            assertTrue(found.lexicalScore() > reference, word + " scores " + found.lexicalScore());
+        }
+    }
+
+    private static HybridSearchService.HybridHit onlyHit(RegisteredProject project, String query) throws IOException {
+        List<HybridSearchService.HybridHit> hits = application.hybridSearchService()
+                .lexicalBaseline(project.displayName(), query, 10);
+        assertEquals(1, hits.size(), query);
+        return hits.getFirst();
+    }
+
+    private static Symbol symbol(RegisteredProject project, String name) {
+        return new Symbol("sym-" + name, "key-" + name, SymbolIdentityQuality.CANONICAL, project.id().toString(), null,
+                null, null, SymbolKind.CLASS, name, name, null, "java", null, ResolutionStatus.RESOLVED,
+                new Origin("fixture", "TEST", "1", "run-fragments", OriginType.OTHER), false, false, Set.of());
     }
 
     /** The service keeps only the best documents while it reads the corpus: a limit cuts the ranking, nothing else. */
