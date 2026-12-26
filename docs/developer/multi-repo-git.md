@@ -206,6 +206,10 @@ UNRESOLVED_CROSS_REPOSITORY_TARGETS
 RELATIONSHIPS_TRUNCATED
 ```
 
+## Outil MCP
+
+`minos_git_activity` rend cette activité sans `authorName`, `authorEmail` ni `workTree`, et masque les adresses et les lignes d’identité écrites dans un sujet de commit : voir [`public-surfaces.md`](public-surfaces.md). Le contrôle du propriétaire crée son fichier-sonde dans le répertoire privé de MINOS, une fois par processus ; quand ce répertoire est en lecture seule (service `minos-mcp` de Docker), le propriétaire attendu est inconnu et l’analyse est refusée (fail-closed).
+
 ## API publique
 
 `MinosMultiRepositoryApi` expose ces vues sans JGit dans ses signatures. Aucun type `org.eclipse.jgit` ne doit traverser le contrat public.

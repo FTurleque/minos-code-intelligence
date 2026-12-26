@@ -475,12 +475,13 @@ minos mcp
 
 La session MCP STDIO reste read-only et appelle les services applicatifs partagés.
 
-Le catalogue courant contient **34 tools read-only**, notamment :
+Le catalogue courant contient **35 tools read-only**, notamment :
 
 ```text
 minos_projects
 minos_snapshot_freshness
 minos_source
+minos_git_activity
 minos_program_graph
 minos_impact_v2
 minos_security_paths

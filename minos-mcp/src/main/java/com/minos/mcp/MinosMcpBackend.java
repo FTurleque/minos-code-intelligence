@@ -19,6 +19,7 @@ interface MinosMcpBackend {
     String findRelationships(RelationshipOperation operation, RelationRequest request) throws Exception;
     String symbolContext(SymbolContextRequest request) throws Exception;
     String source(SourceRequest request) throws Exception;
+    String gitActivity(GitActivityRequest request) throws Exception;
     String moduleContext(String project, String module) throws Exception;
     String architecture(String project) throws Exception;
     String architectureGraph(ArchitectureGraphRequest request) throws Exception;
@@ -70,6 +71,9 @@ interface MinosMcpBackend {
     }
 
     record SourceRequest(String project, String fileId, int startLine, int endLine, int maxTokens) {
+    }
+
+    record GitActivityRequest(String project, int days, int maxCommits, int maxFiles, int zoneDepth) {
     }
 
     record ArchitectureGraphRequest(String project, String module, String format) {

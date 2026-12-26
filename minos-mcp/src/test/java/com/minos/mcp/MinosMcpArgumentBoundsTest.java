@@ -217,6 +217,7 @@ class MinosMcpArgumentBoundsTest {
         @Override public String symbolContext(SymbolContextRequest request) { return "{}"; }
         @Override public String snapshotFreshness(SnapshotFreshnessRequest request) { return "{}"; }
         @Override public String source(SourceRequest request) { return "{}"; }
+        @Override public String gitActivity(GitActivityRequest request) { return "{}"; }
         @Override public String moduleContext(String project, String module) { return "{}"; }
         @Override public String architecture(String project) { return "{}"; }
         @Override public String architectureGraph(ArchitectureGraphRequest request) { return "flowchart LR\n  m0 --> m1\n"; }

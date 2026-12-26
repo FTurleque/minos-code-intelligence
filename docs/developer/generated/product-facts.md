@@ -10,7 +10,7 @@
 
 ## Catalogue MCP
 
-Nombre de tools : **34**
+Nombre de tools : **35**
 
 - `minos_projects`
 - `minos_project_structure`
@@ -27,6 +27,7 @@ Nombre de tools : **34**
 - `minos_related_tests`
 - `minos_symbol_context`
 - `minos_source`
+- `minos_git_activity`
 - `minos_module_context`
 - `minos_architecture`
 - `minos_architecture_graph`

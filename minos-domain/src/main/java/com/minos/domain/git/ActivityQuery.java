@@ -11,9 +11,9 @@ import java.util.Objects;
  *                            distinct authors still relies on it)
  */
 public record ActivityQuery(Instant since, int maxCommits, int maxFiles, int zoneDepth, boolean includeAuthorEmails) {
-    private static final int MAX_COMMITS = 10_000;
-    private static final int MAX_FILES = 10_000;
-    private static final int MAX_ZONE_DEPTH = 8;
+    public static final int MAX_COMMITS = 10_000;
+    public static final int MAX_FILES = 10_000;
+    public static final int MAX_ZONE_DEPTH = 8;
 
     /** Query without author addresses, the default. */
     public ActivityQuery(Instant since, int maxCommits, int maxFiles, int zoneDepth) {

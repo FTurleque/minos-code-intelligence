@@ -5,7 +5,8 @@ Spec de référence : [openspec/specs/surfaces-publiques/spec.md](../../../../op
 citations de ligne relues et converties en membres au commit `f46b6014f` (2026-12-24) ; V6 relue et V11 à V13 ajoutées
 sur la base `8242bc147` (2026-12-25) ; V14 et V15 ajoutées sur la base `26840f07f` (2026-12-25) ;
 V14 relue, V16 et V17 ajoutées sur la base `561319bb9` (2026-12-25) ; V6 relue, V18 à V20 ajoutées sur la base
-`6fb832e40` (2026-12-26) ; V6 relue, V21 à V23 ajoutées sur la base `ed66e9512` (2026-12-26).
+`6fb832e40` (2026-12-26) ; V6 relue, V21 à V23 ajoutées sur la base `ed66e9512` (2026-12-26) ;
+V6 relue sur la base `784b14440` (2026-12-26).
 
 ## Objet et périmètre
 
@@ -217,8 +218,8 @@ qu'il ne peut pas écrire »
 flowchart LR
   C(["Client MCP (agent IA)"])
   O(["Membre d'un tenant (MINOS_TEAM_TOKEN)"])
-  subgraph mcp["MCP STDIO : 34 outils, lecture seule"]
-    P(["Situer un projet : minos_projects, minos_project_structure, minos_index_status, minos_snapshot_freshness"])
+  subgraph mcp["MCP STDIO : 35 outils, lecture seule"]
+    P(["Situer un projet : minos_projects, minos_project_structure, minos_index_status, minos_snapshot_freshness, minos_git_activity"])
     Q(["Lire le code : minos_search_code, minos_find_symbols, minos_find_usages, minos_symbol_context, minos_source"])
     R(["Suivre les relations : minos_find_callers, minos_find_callees, minos_dependencies, minos_dependents"])
     A(["Lire l'architecture : minos_architecture, minos_architecture_graph, minos_module_context"])
@@ -241,7 +242,8 @@ Le catalogue est déclaré par `minos-mcp/src/main/java/com/minos/mcp/MinosMcpTo
 `minos_find_implementations`, `minos_related_tests`, `minos_semantic_index_status` et les deux outils
 d'espaces de travail. Aucun outil n'indexe ni ne modifie : la mutation passe par la CLI ou l'API Java.
 `minos_index_status` rend l'état des runtimes comme non inspecté et ne lance pas la découverte du dépôt, ce que
-fait `minos_project_structure` ; `minos_snapshot_freshness` est le seul outil de ce groupe qui lit tous les fichiers du projet
+fait `minos_project_structure` ; `minos_snapshot_freshness` est le seul outil de ce groupe qui lit tous les fichiers du projet, et
+`minos_git_activity` le seul qui ouvre son dépôt Git (voir [analyse-git](analyse-git.md))
 (`minos-bootstrap/src/test/java/com/minos/bootstrap/application/ProjectStatusWithoutDiscoveryTest.java#theStatusNeverCallsTheDiscoveryWhereTheStructureViewDoes`).
 
 ### Comment une commande de la CLI aboutit-elle à un code de sortie ?

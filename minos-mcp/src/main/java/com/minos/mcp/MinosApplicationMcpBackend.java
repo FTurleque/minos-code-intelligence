@@ -1,5 +1,7 @@
 package com.minos.mcp;
 
+import com.minos.application.GitActivityLimits;
+import com.minos.application.LocalProjectGitQuery;
 import com.minos.application.MinosApplication;
 import com.minos.application.ProjectInspectionService;
 import com.minos.application.ProjectQueryService;
@@ -17,11 +19,14 @@ import com.minos.domain.RelationshipKind;
 import com.minos.domain.RelationshipSearchCriteria;
 import com.minos.domain.SymbolKind;
 import com.minos.domain.SymbolSearchCriteria;
+import com.minos.domain.git.ActivityQuery;
+import com.minos.domain.git.ActivityReport;
 import com.minos.impact.ImpactAnalysisRequest;
 import com.minos.output.AdvancedAnalysisResultRenderer;
 import com.minos.output.ArchitectureResultRenderer;
 import com.minos.output.CodeIntelligenceResultRenderer;
 import com.minos.output.CodeSearchRenderer;
+import com.minos.output.GitActivityRenderer;
 import com.minos.output.HostedControlPlaneRenderer;
 import com.minos.output.ImpactResultRenderer;
 import com.minos.output.ProjectJson;
@@ -35,6 +40,8 @@ import com.minos.program.analysis.SecurityAnalysisService;
 import com.minos.diagnostics.UsageException;
 
 import java.io.IOException;
+import java.nio.file.Path;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -242,6 +249,25 @@ final class MinosApplicationMcpBackend implements MinosMcpBackend {
     public String source(SourceRequest request) throws Exception {
         return CodeSearchRenderer.renderIndexedSource(queries.readIndexedSource(
                 request.project(), request.fileId(), request.startLine(), request.endLine(), request.maxTokens()));
+    }
+
+    /** The root comes from the registry: the project is not walked, only its Git repository is opened. */
+    @Override
+    public String gitActivity(GitActivityRequest request) throws Exception {
+        Path root = Path.of(projects.inspectStatus(request.project()).rootPath());
+        ActivityQuery query = new ActivityQuery(Instant.now().minus(Duration.ofDays(request.days())),
+                request.maxCommits(), request.maxFiles(), request.zoneDepth());
+        return GitActivityRenderer.renderWithoutIdentity(analyzed(root, query));
+    }
+
+    private ActivityReport analyzed(Path root, ActivityQuery query) throws Exception {
+        try {
+            return new LocalProjectGitQuery(application).analyze(root, query);
+        } catch (IOException | IllegalArgumentException failure) {
+            // The two types the Git adapter refuses a repository with; any other failure stays an internal one.
+            if (Thread.currentThread().isInterrupted()) throw failure;
+            throw new McpClientFailure.GitActivityUnreadable(failure);
+        }
     }
 
     @Override
@@ -485,6 +511,17 @@ final class MinosApplicationMcpBackend implements MinosMcpBackend {
                 startLine == null ? 1 : startLine,
                 endLine == null ? Integer.MAX_VALUE : endLine,
                 maxTokens == null ? DEFAULT_MAX_TOKENS : maxTokens);
+    }
+
+    static GitActivityRequest gitActivityDefaults(
+            String project, Integer days, Integer maxCommits, Integer maxFiles, Integer zoneDepth
+    ) {
+        return new GitActivityRequest(
+                project,
+                days == null ? GitActivityLimits.DEFAULT_DAYS : days,
+                maxCommits == null ? GitActivityLimits.DEFAULT_COMMITS : maxCommits,
+                maxFiles == null ? GitActivityLimits.DEFAULT_FILES : maxFiles,
+                zoneDepth == null ? GitActivityLimits.DEFAULT_ZONE_DEPTH : zoneDepth);
     }
 
     static ImpactRequest impactDefaults(String project, String symbolId, Integer depth, Integer limit) {

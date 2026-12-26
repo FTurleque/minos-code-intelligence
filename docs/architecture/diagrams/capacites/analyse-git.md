@@ -2,19 +2,20 @@
 
 Spec de référence : [openspec/specs/analyse-git/spec.md](../../../../openspec/specs/analyse-git/spec.md)
 · Relevé au commit `3b516b1e` (2026-11-03) ; vues complétées et relues au commit `1a8223318` (2026-12-23) ;
-citations de ligne relues et converties en membres au commit `f46b6014f` (2026-12-24).
+citations de ligne relues et converties en membres au commit `f46b6014f` (2026-12-24) ; V1, V3 et V7 relues, V8 et V9
+ajoutées sur la base `784b14440` (2026-12-26).
 
 ## Objet et périmètre
 
 [Exigence] MINOS lit l'état et l'historique d'un dépôt Git analysé (commande `git-activity`, API Java
-`inspectGit` / `analyzeGitActivity`) sans exécuter de code fourni par ce dépôt, sans révéler d'identifiant ni de
+`inspectGit` / `analyzeGitActivity`, outil MCP `minos_git_activity`) sans exécuter de code fourni par ce dépôt, sans révéler d'identifiant ni de
 chemin local, et en déclarant ce que la neutralisation des filtres change. Acteurs : l'utilisateur de la CLI ou
-de l'API ; le dépôt analysé est **non fiable** (`.claude/rules/securite.md`, point 5). Le clone d'un dépôt distant
-passe par la même ouverture, sans exécuter aucun pilote de filtre (ADR SEC-0083). Hors périmètre : MCP (aucun
-outil Git n'est exposé).
+de l'API, l'agent connecté par MCP, à qui aucune identité d'auteur n'est rendue ; le dépôt analysé est **non fiable** (`.claude/rules/securite.md`, point 5). Le clone d'un dépôt distant
+passe par la même ouverture, sans exécuter aucun pilote de filtre (ADR SEC-0083). Hors périmètre : le
+diff entre deux révisions.
 
 Composants : `GitActivityCommand` (`minos-cli`), `LocalMinosMultiRepositoryApi` (`minos-api`),
-`LocalProjectGitQuery` (`minos-application`), port `GitIntelligence` (`minos-engine`), implémentation
+`MinosApplicationMcpBackend` (`minos-mcp`), `LocalProjectGitQuery`, `GitActivityRenderer` et `IdentityMask` (`minos-application`), port `GitIntelligence` (`minos-engine`), implémentation
 `GitIntelligenceService`, ouverture de confiance `TrustedRepositoryOpening` et `PassThroughFilter`
 (`minos-integration-git`), clone distant `JGitRemoteGitClient` et `JGitRemoteRepositoryMaterializer`, résultat `RepositoryView`
 (`minos-domain`), câblage par `DefaultMinosApplicationComposer` (`minos-bootstrap`).
@@ -23,14 +24,14 @@ Composants : `GitActivityCommand` (`minos-cli`), `LocalMinosMultiRepositoryApi` 
 
 | Vue | Où, ou pourquoi non applicable |
 |---|---|
-| Composants | V3 |
-| Séquence nominale et refus | V1 (dépôt local), V2 (dépôt distant) |
+| Composants | V3, V8 (rendu partagé par la CLI et le MCP) |
+| Séquence nominale et refus | V1 (dépôt local), V2 (dépôt distant), V9 (outil MCP) |
 | Activité ou décision | V4 (remote rendu), V5 (mesure du budget) |
 | Domaine | V7 |
 | États | V6 (entrée du cache distant) |
 | Persistance | Non applicable : aucune table ; le cache distant est une arborescence privée `remote-cache` (`repositories`, `locks`, `leases`) décrite avec V6 |
 | Packages | Couvert par [module-dependencies.md](../module-dependencies.md) : `minos-integration-git` dépend de `minos-domain` et `minos-engine` |
-| Cas d'utilisation | Non applicable : un seul acteur (utilisateur de la CLI ou de l'API), trois usages : état, activité, matérialisation ; V3 les montre |
+| Cas d'utilisation | Non applicable : un seul acteur (utilisateur de la CLI, de l'API ou du MCP), trois usages : état, activité, matérialisation ; V3 les montre |
 | Déploiement | Non applicable : JGit s'exécute dans le processus MINOS, sans service ni processus fils |
 | Contexte externe | V3 (hôtes `github.com` et `gitlab.com`) |
 
@@ -44,7 +45,7 @@ n'est rendu que sur demande explicite »
 ```mermaid
 sequenceDiagram
   autonumber
-  participant C as "GitActivityCommand / LocalMinosMultiRepositoryApi"
+  participant C as "GitActivityCommand / LocalMinosMultiRepositoryApi / MinosApplicationMcpBackend"
   participant Q as "LocalProjectGitQuery"
   participant S as "GitIntelligenceService"
   participant O as "TrustedRepositoryOpening"
@@ -123,10 +124,11 @@ ouvert hors de l'ouverture de confiance », « La matérialisation d'un dépôt 
 
 ```mermaid
 flowchart LR
-  user["Utilisateur CLI ou API"]
+  user["Utilisateur CLI, API ou MCP"]
   subgraph surf["Surfaces et contrats"]
     cli["GitActivityCommand (minos-cli)"]
     api["LocalMinosMultiRepositoryApi (minos-api)"]
+    mcp["MinosApplicationMcpBackend (minos-mcp)"]
     rem["RemoteIndexCommand (minos-cli)"]
   end
   subgraph git["Git et indexation distante"]
@@ -142,6 +144,7 @@ flowchart LR
   hosts["github.com, gitlab.com (HTTPS)"]
   user --> cli --> lq
   user --> api --> lq
+  user --> mcp --> lq
   user --> rem --> uc
   lq --> p1
   uc --> p2
@@ -156,8 +159,8 @@ flowchart LR
 
 Les deux adaptateurs, dans `minos-integration-git`, partagent l'ouverture `TrustedRepositoryOpening` : aucune surface ni
 aucun service d'application n'appelle JGit. `DefaultMinosApplicationComposer`
-(`minos-bootstrap/src/main/java/com/minos/bootstrap/DefaultMinosApplicationComposer.java`) les crée. Aucun outil MCP
-n'expose Git. `remote materialize` est disponible ; `remote index` est refusé avant tout effet de bord.
+(`minos-bootstrap/src/main/java/com/minos/bootstrap/DefaultMinosApplicationComposer.java`) les crée. Un seul
+outil MCP, `minos_git_activity`, lit Git. `remote materialize` est disponible ; `remote index` est refusé avant tout effet de bord.
 
 ### Que devient l'adresse du remote avant d'être rendue ?
 
@@ -311,6 +314,76 @@ abrégés. `RepositoryView.limitations` porte `REPOSITORY_FILTERS_NOT_APPLIED` e
 `CommitActivity.authorEmail` vaut `[masked]` sauf si `includeAuthorEmails` est vrai ; le nombre d'auteurs distincts reste
 calculé.
 
+### Où vit le rendu de l'activité, et qui l'appelle ?
+
+Type : flowchart (vue de composants, adaptation UML) · Portée : existant vérifié · Exigences : « L'e-mail d'un auteur
+n'est rendu que sur demande explicite »
+
+```mermaid
+flowchart TB
+  subgraph surfaces["Surfaces et contrats"]
+    cli["minos-cli : GitActivityCommand"]
+    mcp["minos-mcp : minos_git_activity"]
+  end
+  subgraph application["minos-application"]
+    limits["GitActivityLimits : bornes et défauts"]
+    query["ProjectGitQuery"]
+    render["GitActivityRenderer"]
+    mask["IdentityMask"]
+  end
+  cli --> limits
+  mcp --> limits
+  cli --> query
+  mcp --> query
+  cli -->|"render : tout"| render
+  mcp -->|"renderWithoutIdentity"| render
+  render -->|"sujet, branche, remote"| mask
+```
+
+La forme complète reste celle de la CLI, octet pour octet
+(`minos-cli/src/test/java/com/minos/cli/command/GitActivityCommandTest.java#theCompleteOutputIsRenderedAsItAlwaysWas`,
+`minos-app/src/test/resources/characterization/cli-git.golden`). `minos-mcp` ne dépend pas de `minos-cli`
+(`minos-application/src/main/java/com/minos/output/GitActivityRenderer.java#renderWithoutIdentity`).
+
+### Qu'est-ce qui est retiré avant la réponse du MCP ?
+
+Type : sequenceDiagram (UML, séquence) · Portée : existant vérifié · Exigences : « L'e-mail d'un auteur n'est rendu que
+sur demande explicite »
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor A as Agent IA
+  participant T as MinosMcpTools
+  participant B as MinosApplicationMcpBackend
+  participant G as ProjectGitQuery
+  participant R as GitActivityRenderer
+  A->>T: minos_git_activity(project, bornes)
+  alt argument inconnu ou hors bornes
+    T-->>A: erreur d'argument
+  else arguments valides
+    T->>B: gitActivity
+    B->>G: analyze(racine enregistrée), sans demander les adresses
+    alt pas de dépôt, propriétaire non confirmé ou lecture en échec
+      G-->>B: IOException ou IllegalArgumentException
+      B-->>T: GitActivityUnreadable
+      T-->>A: refus au texte fixe et référence, sans compte ni chemin
+    else rapport
+      G-->>B: ActivityReport
+      B->>R: renderWithoutIdentity
+      R-->>B: JSON sans authorName, authorEmail, workTree, adresses et lignes d'identité masquées
+      B-->>T: JSON
+      T-->>A: résultat d'outil
+    end
+  end
+```
+
+Le sujet d'un commit reste un texte libre : un nom écrit dans une phrase est rendu
+(`minos-application/src/main/java/com/minos/output/IdentityMask.java#subject`,
+`minos-application/src/test/java/com/minos/output/IdentityMaskTest.java#aTextWithoutIdentityFormIsUnchanged`,
+`minos-app/src/test/java/com/minos/app/mcp/McpGitActivityTest.java#anIdentityLineOrAnAddressOfAMessageIsNotRendered`,
+`minos-mcp/src/test/java/com/minos/mcp/MinosMcpGitActivityTest.java#aRepositoryThatIsNotReadGetsOneAnswerWithoutTheReason`).
+
 ## Traçabilité
 
 | Exigence | Scénarios couverts | Vue | Preuves | Statut |
@@ -341,6 +414,7 @@ autres preuves sont des tests Java, exécutés par les jobs `Verify` de `pr-ci.y
 | E4 | Une configuration de dépôt invalide est refusée (`IOException`), cas fail-closed non spécifié | `minos-integration-git/src/main/java/com/minos/integration/git/TrustedRepositoryOpening.java#adopt` | [Proposition] Scénario de refus à ajouter par un changement |
 | E5 | Un pilote déclaré par le dépôt est neutralisé même si l'utilisateur définit un pilote du même nom | `minos-integration-git/src/main/java/com/minos/integration/git/TrustedRepositoryOpening.java#declaredByTheRepository` | [Question] Comportement voulu ? Non spécifié et non testé |
 | E6 | L'exigence sur la mesure du budget exclut un chemin absolu du message d'échec ; une erreur d'accès rencontrée par le parcours est relancée telle quelle, avec le chemin du système. Les sorties publiques passent par `PublicErrorMessages.sanitize` | `minos-integration-git/src/main/java/com/minos/integration/git/RemoteCloneBudget.java` (`tolerateVanishedEntry`) | [Question] Donner un message fixe à ces erreurs, ou limiter l'exigence aux refus portant sur la racine |
+| E7 | Le contrôle du propriétaire crée un fichier-sonde sous `MINOS_HOME`. Sur un répertoire en lecture seule, dont celui du service Docker `minos-mcp`, l'outil `minos_git_activity` refuse de répondre, alors que « Tout outil MCP répond sur un répertoire de données qu'il ne peut pas écrire » (`surfaces-publiques`) demande la même réponse que sur un répertoire inscriptible | `minos-integration-git/src/main/java/com/minos/integration/git/TrustedRepositoryOpening.java#processOwner` | [Question] Lire le compte du processus sans écrire là où le système le permet, ou borner l'exigence |
 
 ## Questions ouvertes
 

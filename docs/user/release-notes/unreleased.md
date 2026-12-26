@@ -87,12 +87,23 @@ Un appelant qui traitait `INVALID_REQUEST` comme « corrigez votre requête » p
 
 - Le tool `minos_snapshot_freshness` dit si les fichiers du projet ont changé depuis l'indexation du snapshot actif :
   `FRESH`, `STALE` avec les nombres de fichiers ajoutés, modifiés et supprimés et une liste bornée de chemins relatifs, ou
-  `UNKNOWN` avec une raison. Le catalogue compte 34 tools. Voir [Serveur MCP](../mcp.md#catalogue-des-tools).
+  `UNKNOWN` avec une raison. Voir [Serveur MCP](../mcp.md#catalogue-des-tools).
 - Il lit et hache tout l'arbre du projet, ce qui peut prendre plusieurs dizaines de secondes sous Windows sur quelques
   milliers de fichiers. Un résultat est réutilisé 5 secondes au plus, ce que déclare `FRESHNESS_FROM_DISK_READ_ENDED_AT_MOST_5_SECONDS_AGO`.
 - Un snapshot importé, ou produit pendant qu'un fichier changeait, n'a pas d'empreinte de référence : la réponse est
   `UNKNOWN`.
 - `minos_index_status` ne change pas et ne parcourt toujours aucun dépôt.
+
+## MCP : activité Git
+
+- Le tool `minos_git_activity` rend les commits récents, les fichiers et les zones les plus modifiés du dépôt d'un projet,
+  avec les bornes de `minos git-activity`. Le catalogue compte 35 tools. Voir
+  [Serveur MCP](../mcp.md#catalogue-des-tools).
+- Aucun nom ni adresse d'auteur n'est rendu, ni le chemin du dépôt. Les adresses et les lignes d'identité
+  (`Signed-off-by:`…) écrites dans le sujet d'un commit sont remplacées par `[masked]` ; le reste du sujet est un texte
+  libre, rendu tel quel au modèle connecté.
+- Le tool n'est pas disponible sur le serveur MCP en Docker, dont le répertoire de données est en lecture seule.
+- La sortie de `minos git-activity` et l'API Java ne changent pas.
 
 ## CLI : chemin refusé par `minos get-source`
 

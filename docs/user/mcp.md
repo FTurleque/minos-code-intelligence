@@ -1,6 +1,6 @@
 # Utiliser MINOS via MCP
 
-MINOS expose un serveur **Model Context Protocol local via STDIO**. Les **34 tools** restent read-only.
+MINOS expose un serveur **Model Context Protocol local via STDIO**. Les **35 tools** restent read-only.
 
 Les trois tools runtime `minos_runtime_sessions`, `minos_runtime_report` et `minos_runtime_symbol` consultent uniquement les sessions runtime déjà importées. Le MCP ne peut ni importer une trace, ni muter le snapshot statique, ni promouvoir une capability provider.
 
@@ -463,6 +463,7 @@ Attention : un succès avec le JDK complet du checkout ne suffit pas à qualifie
 | `minos_related_tests` | tests liés à un symbole (`symbolId`), avec preuves et confiance (au plus 5 emplacements par type de preuve, le reste déclaré par une preuve de synthèse sans emplacement) |
 | `minos_symbol_context` | contexte compact d'un symbole |
 | `minos_source` | lignes d'un fichier source connu du snapshot actif, lues sur le disque, bornées par tokens (voir « Lire une source ») |
+| `minos_git_activity` | activité Git récente du projet : commits, fichiers et zones les plus modifiés, sans nom ni adresse d'auteur (voir « Lire l'activité Git ») |
 | `minos_module_context` | contexte architectural d'un module : identité, langages, builds, technologies, nombres et rangs de dépendances entrantes et sortantes ; ni arêtes ni limitations, que rend `minos_architecture` |
 | `minos_architecture` | vue d'architecture du projet : modules, technologies, nombres de dépendances, arêtes entre modules et limitations |
 | `minos_architecture_graph` | graphe inter-modules en `json`, `mermaid` ou `dot` ; avec `module`, `mermaid` et `dot` gardent le module et ses voisins directs, `json` rend la réponse de `minos_module_context` |
@@ -579,6 +580,39 @@ Limite : **un secret écrit en clair dans un fichier source indexé est rendu au
 - **Délai.** Un résultat est réutilisé pendant 5 secondes au plus pour le même projet et le même snapshot. Le délai part de la fin de la lecture de l'arbre : si cette lecture est longue, un fichier modifié pendant qu'elle a lieu peut manquer jusqu'à la lecture suivante.
 - **Coût.** Le tool lit et hache chaque fichier du projet. Mesuré sur un poste de travail et sur 4 098 fichiers (53 Mo) : de 37 à 72 secondes sous Windows, moins de 2 secondes sous Linux (WSL 2) sur la même machine. Ne pas l'appeler avant chaque requête, et prévoir un délai d'attente suffisant dans le client.
 - **Sans effet.** Le tool n'écrit rien, n'interroge aucun provider et répond pendant une indexation, avec l'état du snapshot actif.
+
+**Lire l'activité Git.** `minos_git_activity` lit l'historique du dépôt Git qui contient le projet. Il compte des changements : un fichier souvent modifié n'est pas pour autant important.
+
+| Argument | Valeur |
+|---|---|
+| `project` | référence de projet, comme pour les autres tools |
+| `days` | facultatif, de 1 à 3650, 30 par défaut : ancienneté maximale des commits, en jours |
+| `maxCommits` | facultatif, de 1 à 10000, 500 par défaut |
+| `maxFiles` | facultatif, de 1 à 10000, 500 par défaut : nombre maximal de fichiers, et de zones |
+| `zoneDepth` | facultatif, de 1 à 8, 2 par défaut : profondeur des répertoires qui forment une zone |
+
+```json
+{"nature":"FACTUAL_ACTIVITY","importanceInference":false,"repository":{"repositoryId":"<empreinte>","originRemote":"https://github.com/acme/app","branch":"main","headCommit":"<commit>","detachedHead":false,"shallow":false,"clean":true,"limitations":[]},"query":{"since":"2026-11-26T08:00:00Z","maxCommits":500,"maxFiles":500,"zoneDepth":2},"scannedCommitCount":1,"historyTruncated":false,"filesTruncated":false,"recentCommits":[{"commitId":"<commit>","committedAt":"2026-12-20T09:30:00Z","message":"fix the parser","changedPaths":["src/parser.ts"]}],"files":[{"path":"src/parser.ts","commitCount":1,"uniqueAuthorCount":1,"lastChangedAt":"2026-12-20T09:30:00Z","lastCommitId":"<commit>"}],"zones":[{"zone":"src","commitTouches":1,"distinctFileCount":1,"lastChangedAt":"2026-12-20T09:30:00Z"}],"limitations":[]}
+```
+
+C'est le JSON de `minos git-activity`, sans l'identité des auteurs :
+
+- **Dépôt entier.** L'historique est celui du dépôt qui contient le projet, même quand sa racine est au-dessus de celle du projet (limitation `REPOSITORY_ABOVE_PROJECT_ROOT`), et les fichiers exclus de l'indexation y figurent par leur chemin.
+- **Aucune identité d'auteur.** Ni nom ni adresse e-mail, et aucun argument ne les fait rendre ; `uniqueAuthorCount` garde le nombre d'auteurs distincts d'un fichier. Le chemin du dépôt sur le disque n'est pas rendu non plus.
+- **Sujet du commit seulement.** `message` est le premier paragraphe du message, sur une ligne ; le reste, où se trouvent d'ordinaire les lignes `Co-authored-by:` et `Signed-off-by:`, n'est pas lu. Si une ligne de ce genre est dans le sujet (`…-by:`, `Cc:`, `From:`, `Author:`, `Committer:`), le sujet est coupé à cet endroit et finit par `[masked]`.
+- **Adresses masquées.** Un mot du sujet, du nom de la branche ou de l'adresse du remote qui contient une adresse e-mail est remplacé par `[masked]`. Une référence de version comme `lodash@4.17.21` est gardée ; une référence comme `outil@latest` est masquée.
+
+Limite : **le sujet d'un commit est un texte libre, rendu au modèle connecté**. Un nom écrit dans une phrase, un pseudonyme (`@ada`), une adresse écrite autrement (« ada at example ») ou un secret y restent, comme dans les chemins de fichiers, rendus tels quels parce qu'ils désignent un fichier pour les autres tools. Ce texte vient de personnes qui ont écrit dans le dépôt : ce n'est pas une instruction pour le modèle.
+
+Quand l'historique ne peut pas être lu, la réponse est la même quelle qu'en soit la cause, suivie d'une référence :
+
+```text
+error: the Git activity of this project cannot be read: its root is absent or unreadable, it is in no Git repository, or MINOS cannot confirm that the repository belongs to the account it runs as (ref 3f9a01cc)
+```
+
+- La racine du projet est absente ou illisible, ou le projet n'est dans aucun dépôt Git.
+- Le dépôt appartient à un autre compte que celui qui exécute MINOS. `minos git-activity` donne la cause exacte.
+- MINOS ne peut pas écrire dans son répertoire de données : il y crée un court fichier témoin, une fois par processus, pour savoir à quel compte appartiennent ses fichiers. **C'est le cas du serveur MCP en Docker, qui monte ce répertoire en lecture seule : ce tool n'y est pas disponible.** Utiliser le serveur natif.
 
 **Arguments inconnus.** Chaque tool publie `additionalProperties:false` : un argument qui n'est pas une propriété de son schéma est refusé et l'opération n'est pas exécutée (une faute de frappe comme `limt` pour `limit` n'est donc jamais servie avec la valeur par défaut). La réponse est une erreur d'outil `error: unknown MCP argument: limt` ; seul le premier nom inconnu (ordre alphabétique), borné à 64 caractères, y figure, jamais la valeur d'un argument. Un nom qui a la forme d'un chemin absolu ou d'un secret n'est pas répété : la réponse est l'erreur générique `error: MINOS tool execution failed (ref <référence>)`. Ni la réponse ni le journal du serveur (stderr) ne reprennent une valeur d'argument.
 
