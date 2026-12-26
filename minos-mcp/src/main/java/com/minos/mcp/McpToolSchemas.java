@@ -1,6 +1,7 @@
 package com.minos.mcp;
 
 import com.minos.application.GitActivityLimits;
+import com.minos.impact.ChangeImpactRequest;
 
 /** JSON Schema catalogue for the public MINOS MCP tools. */
 final class McpToolSchemas {
@@ -94,6 +95,19 @@ final class McpToolSchemas {
                 projectProperty() + "," + symbolProperties() + "," +
                         "\"depth\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":32}," +
                         "\"limit\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":10000}",
+                "\"project\"");
+    }
+
+    static String changeImpactSchema() {
+        return objectSchema(
+                projectProperty() + "," +
+                        "\"files\":{\"type\":\"array\",\"minItems\":1,\"maxItems\":" + ChangeImpactRequest.MAX_FILES + "," +
+                        "\"description\":\"Changed files, relative to the project root with forward slashes, as a fileId "
+                        + "returned by another tool. Omit it to analyze the files changed since the active snapshot was "
+                        + "indexed.\"," +
+                        "\"items\":" + stringType(McpArgumentBounds.QUALIFIED_NAME_MAX_UTF8_BYTES, null, "") + "}," +
+                        integerProperty("depth", 32) + "," +
+                        integerProperty("limit", 10_000),
                 "\"project\"");
     }
 
@@ -225,7 +239,12 @@ final class McpToolSchemas {
     }
 
     private static String stringProperty(String name, int maxUtf8Bytes, String extraKeywords, String usage) {
-        return "\"" + name + "\":{\"type\":\"string\","
+        return "\"" + name + "\":" + stringType(maxUtf8Bytes, extraKeywords, usage);
+    }
+
+    /** The schema of one bounded string, as a property or as an element of an array. */
+    private static String stringType(int maxUtf8Bytes, String extraKeywords, String usage) {
+        return "{\"type\":\"string\","
                 + (extraKeywords == null || extraKeywords.isBlank() ? "" : extraKeywords + ",")
                 + "\"minLength\":1,"
                 + "\"maxLength\":" + McpArgumentBounds.schemaMaxCharacters(maxUtf8Bytes) + ","

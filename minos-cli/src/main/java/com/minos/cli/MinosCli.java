@@ -1,11 +1,14 @@
 package com.minos.cli;
 
+import com.minos.cli.command.ArchitectureCheckCommand;
 import com.minos.cli.command.ArchitectureCommand;
+import com.minos.cli.command.ChangeImpactCommand;
 import com.minos.cli.command.DoctorCommand;
 import com.minos.cli.command.FindSymbolCommand;
 import com.minos.cli.command.FindUsagesCommand;
 import com.minos.cli.command.GetSourceCommand;
 import com.minos.cli.command.GitActivityCommand;
+import com.minos.cli.command.HotspotsCommand;
 import com.minos.cli.command.IdeCommand;
 import com.minos.cli.command.IdeIntelligenceCommand;
 import com.minos.cli.command.ImpactCommand;
@@ -26,14 +29,17 @@ import com.minos.cli.operations.ResumableRunsSource;
 import com.minos.cli.operations.RemoteIndexOperations;
 import com.minos.cli.support.CliCommandSupport;
 import com.minos.application.ProjectGitQuery;
+import com.minos.application.ProjectHotspotQuery;
 import com.minos.application.ProjectOperations;
 import com.minos.application.ProjectSymbolQuery;
 import com.minos.application.ProviderPlatformService;
 import com.minos.application.ResumableRunInventory;
+import com.minos.architecture.ProjectArchitectureCheckQuery;
 import com.minos.architecture.ProjectArchitectureQuery;
 import com.minos.application.dynamic.RuntimeIntelligenceService;
 import com.minos.application.team.TeamControlPlane;
 import com.minos.cli.support.CliExitCodes;
+import com.minos.impact.ProjectChangeImpactQuery;
 import com.minos.impact.ProjectImpactQuery;
 
 import java.io.IOException;
@@ -82,7 +88,10 @@ public final class MinosCli {
               dependents         Find incoming DEPENDS_ON relations
               related-tests      Find explained tests related to a production symbol
               architecture       Inspect project or module architecture intelligence
+              architecture-check  Check the module graph against your architecture rules
+              hotspots           Show the Git activity of each module next to its centrality
               impact             Analyze potential impact from a symbol
+              change-impact      Analyze potential impact of changed files
               semantic status    Show semantic vector-index readiness
               hybrid status      Show hybrid readiness and structured fallback mode
 
@@ -97,7 +106,7 @@ public final class MinosCli {
 
             Exit codes:
               0  success
-              1  execution failure / doctor action required
+              1  execution failure / doctor action required / architecture rule broken
               2  usage error
               3  partial result: valid for what was read, unreadable registry entries were counted and ignored
 
@@ -132,7 +141,10 @@ public final class MinosCli {
         ProjectSymbolQuery symbolQuery = builder.symbolQuery;
         ProjectOperations projectOperations = builder.projectOperations;
         ProjectArchitectureQuery architectureQuery = builder.architectureQuery;
+        ProjectArchitectureCheckQuery architectureCheckQuery = builder.architectureCheckQuery;
+        ProjectHotspotQuery hotspotQuery = builder.hotspotQuery;
         ProjectImpactQuery impactQuery = builder.impactQuery;
+        ProjectChangeImpactQuery changeImpactQuery = builder.changeImpactQuery;
         NexusExportCommand nexusExportCommand = builder.nexusExportCommand;
         AutonomousIndexOperations autonomousOperations = builder.autonomousOperations;
         Path home = builder.home;
@@ -155,7 +167,12 @@ public final class MinosCli {
                 ? null : new ProviderCommand(providerPlatformService);
         ArchitectureCommand architectureCommand = architectureQuery == null
                 ? null : new ArchitectureCommand(architectureQuery);
+        ArchitectureCheckCommand architectureCheckCommand = architectureCheckQuery == null
+                ? null : new ArchitectureCheckCommand(architectureCheckQuery);
+        HotspotsCommand hotspotsCommand = hotspotQuery == null ? null : new HotspotsCommand(hotspotQuery);
         ImpactCommand impactCommand = impactQuery == null ? null : new ImpactCommand(impactQuery);
+        ChangeImpactCommand changeImpactCommand = changeImpactQuery == null
+                ? null : new ChangeImpactCommand(changeImpactQuery);
         GitActivityCommand gitActivityCommand = projectOperations == null || gitQuery == null
                 ? null : new GitActivityCommand(projectOperations, gitQuery);
         RemoteIndexCommand remoteIndexCommand = remoteIndexOperations == null
@@ -189,8 +206,14 @@ public final class MinosCli {
                 (arguments, output, error) -> providerCommand.run(arguments, output, error));
         register(ArchitectureCommand.NAME, ArchitectureCommand.usage(), architectureCommand != null,
                 (arguments, output, error) -> architectureCommand.run(arguments, output, error));
+        register(ArchitectureCheckCommand.NAME, ArchitectureCheckCommand.usage(), architectureCheckCommand != null,
+                (arguments, output, error) -> architectureCheckCommand.run(arguments, output, error));
+        register(HotspotsCommand.NAME, HotspotsCommand.usage(), hotspotsCommand != null,
+                (arguments, output, error) -> hotspotsCommand.run(arguments, output, error));
         register(ImpactCommand.NAME, ImpactCommand.usage(), impactCommand != null,
                 (arguments, output, error) -> impactCommand.run(arguments, output, error));
+        register(ChangeImpactCommand.NAME, ChangeImpactCommand.usage(), changeImpactCommand != null,
+                (arguments, output, error) -> changeImpactCommand.run(arguments, output, error));
         register(GitActivityCommand.NAME, GitActivityCommand.usage(), gitActivityCommand != null,
                 (arguments, output, error) -> gitActivityCommand.run(arguments, output, error));
         register(NexusExportCommand.NAME, NexusExportCommand.usage(), nexusExportCommand != null,
@@ -290,7 +313,10 @@ public final class MinosCli {
         private final ProjectSymbolQuery symbolQuery;
         private ProjectOperations projectOperations;
         private ProjectArchitectureQuery architectureQuery;
+        private ProjectArchitectureCheckQuery architectureCheckQuery;
+        private ProjectHotspotQuery hotspotQuery;
         private ProjectImpactQuery impactQuery;
+        private ProjectChangeImpactQuery changeImpactQuery;
         private NexusExportCommand nexusExportCommand;
         private AutonomousIndexOperations autonomousOperations;
         private Path home;
@@ -318,6 +344,21 @@ public final class MinosCli {
 
         public Builder impactQuery(ProjectImpactQuery value) {
             this.impactQuery = Objects.requireNonNull(value);
+            return this;
+        }
+
+        Builder architectureCheckQuery(ProjectArchitectureCheckQuery value) {
+            this.architectureCheckQuery = Objects.requireNonNull(value);
+            return this;
+        }
+
+        Builder hotspotQuery(ProjectHotspotQuery value) {
+            this.hotspotQuery = Objects.requireNonNull(value);
+            return this;
+        }
+
+        Builder changeImpactQuery(ProjectChangeImpactQuery value) {
+            this.changeImpactQuery = Objects.requireNonNull(value);
             return this;
         }
 

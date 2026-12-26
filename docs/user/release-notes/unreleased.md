@@ -109,7 +109,7 @@ Un appelant qui traitait `INVALID_REQUEST` comme « corrigez votre requête » p
 ## MCP : activité Git
 
 - Le tool `minos_git_activity` rend les commits récents, les fichiers et les zones les plus modifiés du dépôt d'un projet,
-  avec les bornes de `minos git-activity`. Le catalogue compte 35 tools. Voir
+  avec les bornes de `minos git-activity`. Voir
   [Serveur MCP](../mcp.md#catalogue-des-tools).
 - Aucun nom ni adresse d'auteur n'est rendu, ni le chemin du dépôt. Les adresses et les lignes d'identité
   (`Signed-off-by:`…) écrites dans le sujet d'un commit sont remplacées par `[masked]` ; le reste du sujet est un texte
@@ -117,6 +117,36 @@ Un appelant qui traitait `INVALID_REQUEST` comme « corrigez votre requête » p
 - Le tool répond sur un répertoire de données en lecture seule. Un dépôt qui appartient à un autre compte que celui de MINOS
   reste refusé ; c'est le cas courant du serveur MCP en Docker, qui a son propre compte.
 - La sortie de `minos git-activity` et l'API Java ne changent pas.
+
+## CLI et MCP : impact de fichiers modifiés
+
+- La commande `minos change-impact` et le tool `minos_change_impact` estiment l'impact potentiel d'un ensemble de fichiers et
+  nomment les tests liés à ces fichiers. Les deux rendent le même JSON. Le catalogue compte 36 tools. Voir
+  [Référence CLI](../cli.md#impact-de-fichiers-modifiés) et [Serveur MCP](../mcp.md#catalogue-des-tools).
+- Sans liste de fichiers, l'analyse porte sur les fichiers changés depuis l'indexation. Elle lit et hache alors tout l'arbre du
+  projet, ce qui peut prendre plusieurs dizaines de secondes sous Windows sur quelques milliers de fichiers.
+- Tous les symboles d'un fichier sont pris comme modifiés, même si une seule ligne a changé ; chaque réponse le déclare.
+- `minos impact`, `minos_impact` et l'API Java ne changent pas.
+
+## CLI : règles d'architecture
+
+- La commande `minos architecture-check` compare le graphe de modules à un fichier de règles : dépendances interdites et cycles.
+  Elle sort en `1` quand une règle est violée, avec le rapport sur la sortie standard. Voir
+  [Vérifier des règles d'architecture](../architecture-graph.md#vérifier-des-règles-darchitecture).
+- Le fichier de règles est un JSON de version 1 à clés fermées. MINOS n'en cherche aucun dans le projet analysé.
+- Aucune violation observée ne prouve pas la conformité : le rapport répète les limitations du graphe. Un snapshot importé d'un
+  artefact SCIP, dont les symboles ne portent pas de module, est refusé.
+- `minos architecture`, les tools MCP et l'API Java ne changent pas.
+
+## CLI : activité et centralité par module
+
+- La commande `minos hotspots` rend, pour chaque module, son activité Git sur une fenêtre et sa centralité dans le graphe
+  d'architecture. Voir [Rapprocher activité et centralité](../architecture-graph.md#rapprocher-activité-et-centralité).
+- Les deux signaux sont séparés : aucun score n'est calculé, et chaque rapport déclare que l'activité n'est pas l'importance.
+- Les fichiers modifiés hors de tout module sont comptés à part. Aucun nom ni adresse d'auteur n'est rendu.
+- Un snapshot importé d'un artefact SCIP, dont les symboles ne portent pas de module, rend une liste vide et la limitation
+  `NO_MODULE_IN_SNAPSHOT`.
+- `minos git-activity`, `minos architecture`, les tools MCP et l'API Java ne changent pas.
 
 ## CLI : chemin refusé par `minos get-source`
 

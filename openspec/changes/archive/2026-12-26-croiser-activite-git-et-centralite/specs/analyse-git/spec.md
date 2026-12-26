@@ -7,7 +7,7 @@
 - **GIVEN** un projet de modules `packages/api` et `packages/db`, dont trois commits de la fenêtre modifient chacun un fichier de `packages/api`
 - **WHEN** `minos hotspots <projet> --format json` est exécuté
 - **THEN** la première ligne est `packages/api` avec `commitTouches` à 3, la seconde `packages/db` avec `commitTouches` à 0
-- **AND** chaque ligne porte les compteurs de centralité rendus par `minos architecture --format json`
+- **AND** les compteurs de centralité de chaque ligne s'accordent avec les arêtes `moduleDependencies` que rend `minos architecture --format json`
 
 #### Scenario: Modules imbriqués
 - **GIVEN** des modules `app` et `app/plugins/x`, et un commit qui modifie `app/plugins/x/src/a.ts`

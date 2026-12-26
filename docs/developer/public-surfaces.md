@@ -12,7 +12,10 @@ classDiagram
       <<application facade>>
       projectQueryService()
       architectureQuery()
+      architectureCheckQuery()
+      hotspotQuery()
       impactQuery()
+      changeImpactQuery()
       programGraphService()
       advancedImpactService()
       securityAnalysisService()
@@ -217,7 +220,7 @@ service typé MinosApplication
 renderer JSON déterministe
 ```
 
-Catalogue courant : **35 tools**.
+Catalogue courant : **36 tools**.
 
 ### Liste des projets
 
@@ -244,6 +247,24 @@ Un fichier non indexé, absent, hors racine ou illisible et un projet sans snaps
 `minos_snapshot_freshness` passe par `SnapshotFreshnessService` : projet résolu, identifiant du snapshot actif, référence de `ProjectFingerprintSnapshotStore`, puis lecture de l’arbre par `ProjectFingerprintService.capture` et comparaison. Le service ne reçoit que ces ports de lecture : ni registre d’indexeurs, ni runtimes, ni bail. Une référence dont `indexSnapshotId` n’est pas le snapshot actif ne compte pas, parce qu’un import ou une indexation sur un arbre instable garde la référence précédente.
 
 `SnapshotFreshness` a deux formes, `Compared` et `Unknown` : un état inconnu n’a aucun compteur. Une comparaison est réutilisée 5 secondes par projet et snapshot (64 projets et 1 Mi caractères de chemins au plus, soit 2 Mio, sans part de `HeapShare` : le cache est recensé dans `WeightedCacheInventoryTest`) ; le délai part de la fin de la lecture et les appels concurrents d’un projet partagent une lecture. Un état inconnu n’est jamais réutilisé. Un échec d’entrée-sortie pendant la lecture de l’arbre suit la voie opaque, avec référence.
+
+### Règles d’architecture
+
+`architecture-check` est une commande de la CLI seulement. Elle lit le fichier de l’opérateur (`ArchitectureRulesReader`), puis appelle `ProjectArchitectureCheckQuery`, réalisée par `LocalProjectArchitectureQuery` : un chargement du projet, le graphe d’`ArchitectureDependencyService`, puis `ArchitectureRuleChecker`. Le vérificateur ne dérive aucune dépendance : il juge les arêtes que `architecture` rend, et le rapport reprend leurs limitations.
+
+Le format des règles est une surface publique, version 1 : clés fermées, lues en flux pour refuser une clé en double. L’ordre des refus est fixe : forme du fichier, avant toute ouverture de `MINOS_HOME` ; projet et snapshot ; snapshot dont aucun symbole ne porte de module (`ModuleFilterGuard`, même message que le filtre par module) ; module inconnu. Chaque défaut lève `ArchitectureRulesException`, dont `publicMessage()` retire une valeur qui ressemble à un chemin ou à un secret. Aucun fichier de règles n’est cherché dans le dépôt analysé.
+
+### Activité et centralité par module
+
+`hotspots` est une commande de la CLI seulement. Elle appelle `ProjectHotspotQuery`, réalisée par `ProjectHotspotService`, qui compose deux lectures : `ProjectArchitectureViewQuery` (vue de `architecture`, racine du projet et présence de modules dans le snapshot, en un seul chargement), puis `ProjectGitQuery.analyze`, avec les bornes et défauts de `GitActivityLimits` et sans jamais demander les adresses. `HotspotResultRenderer` ne rend rien du dépôt ni de ses auteurs.
+
+Le rattachement des fichiers est décrit dans [`multi-repo-git.md`](multi-repo-git.md#activité-par-module). `ModuleHotspot` n’a aucun composant qui combine les deux signaux ; chacun porte sa nature. Une vue sans module se juge comme le filtre par module (`ModuleFilterGuard.recordsModules`), mais elle donne ici un rapport et non un refus : l’activité reste vraie, sans module à qui l’attribuer.
+
+### Impact de fichiers modifiés
+
+`change-impact` et `minos_change_impact` appellent la même requête (`ProjectChangeImpactQuery`, réalisée par `ChangeImpactService`), avec les mêmes bornes et défauts (`ChangeImpactRequest`) et le même rendu (`ChangeImpactResultRenderer`). Le service charge une vue du snapshot actif et y lit tout : symboles non externes des fichiers, parcours unique depuis tous les symboles de départ (`ImpactAnalysisService`), relations `RELATED_TEST` entrantes. Un chemin reçu est une clé du snapshot, jamais un fichier à ouvrir.
+
+Sans liste, le port `ChangedFilesSource` rend les fichiers changés depuis l’indexation de cette vue. `MinosApplication` le câble sur `SnapshotFreshnessService`, qui partage la lecture de l’arbre et sa réutilisation avec `minos_snapshot_freshness`. Le port garde `com.minos.impact` sans dépendance vers `com.minos.application`. L’absence de référence lève `ChangedFilesUnavailableException` : la CLI y ajoute `--files`, le MCP l’argument `files` (`McpClientFailure.ChangedFilesRequired`). Elle ne devient jamais une liste vide.
 
 ### Activité Git
 

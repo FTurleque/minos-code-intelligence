@@ -1,0 +1,132 @@
+$ minos project add <FIXTURE> --name a2-char --format json
+exit: 0
+--- stdout
+{"id":"<uuid-1>","name":"a2-char","rootPath":"<REPO>/fixtures/typescript/typescript-modules","rootAvailable":true,"languages":["TYPESCRIPT"],"buildSystems":["NPM"],"moduleCount":3,"indexState":"NEVER_INDEXED","activeSnapshotId":null,"lastSuccessfulIndexAt":null,"providerId":null,"providerVersion":null}
+
+--- stderr
+
+$ minos index a2-char --scip <SCIP> --provider scip-typescript --provider-version 0.4.0 --format json
+exit: 0
+--- stdout
+{"projectId":"<uuid-2>","snapshotId":"scip-7f41649a3cdad442a3235c0a","providerId":"scip-typescript","providerVersion":"0.4.0","normalizedSymbolCount":19,"occurrenceCount":67,"relationshipCount":6,"relatedTestRelationshipCount":4,"unresolvedOccurrenceCount":23,"unresolvedRelationshipCount":0,"completedAt":"<instant>","commitStatus":"COMMITTED","diagnostic":null}
+
+--- stderr
+warning: `minos index --scip` is deprecated; use `minos import-scip`
+
+$ minos architecture-check a2-char --rules <TEMP>/broken.json --format json
+exit: 1
+--- stdout
+
+--- stderr
+error: architecture-check failed: module filter is unavailable on this snapshot: none of its symbols records a module; reindex the project or search without a module
+
+$ minos import-scip a2-char --file <SCIP> --provider scip-typescript --provider-version 0.4.0 --module a2-module --format json
+exit: 0
+--- stdout
+{"projectId":"<uuid-2>","snapshotId":"scip-7f41649a3cdad442a3235c0a","providerId":"scip-typescript","providerVersion":"0.4.0","normalizedSymbolCount":19,"occurrenceCount":67,"relationshipCount":6,"relatedTestRelationshipCount":4,"unresolvedOccurrenceCount":23,"unresolvedRelationshipCount":0,"completedAt":"<instant>","commitStatus":"COMMITTED","diagnostic":null}
+
+--- stderr
+
+$ minos architecture-check a2-char --rules <TEMP>/broken.json --format text
+exit: 1
+--- stdout
+project: <uuid-2>
+snapshot: scip-7f41649a3cdad442a3235c0a
+rulesChecked: 2
+violations: 1
+- FORBIDDEN_DEPENDENCY "packages/app" -> "packages/api" dependencies=4 samples=[rel:43d320176ac55b07e8c354d919af940f67cea5130dc1be9880e41e2717b903b8, rel:7f6a976892a91b38900320fc15782fd014ea90da625302d00e975e4356218a81, rel:bfc6624ba84a602912f5535796bf83f46cf1ca1a9412b2d4df88847b05d99d60, rel:fa66d7d5818673732c1a4c0ec6ef5ffd9d238fd8ce4194004e64e168549ab406]
+unassignedDependencies: 0
+limitations: [OCCURRENCE_REFERENCES_NOT_PROJECTED]
+verdict: VIOLATIONS
+
+--- stderr
+
+$ minos architecture-check a2-char --rules <TEMP>/kept.json --format text
+exit: 0
+--- stdout
+project: <uuid-2>
+snapshot: scip-7f41649a3cdad442a3235c0a
+rulesChecked: 1
+violations: 0
+unassignedDependencies: 0
+limitations: [OCCURRENCE_REFERENCES_NOT_PROJECTED]
+verdict: NO_VIOLATION_OBSERVED
+
+--- stderr
+
+$ minos architecture-check a2-char --rules <TEMP>/none.json --format text
+exit: 0
+--- stdout
+project: <uuid-2>
+snapshot: scip-7f41649a3cdad442a3235c0a
+rulesChecked: 0
+violations: 0
+unassignedDependencies: 0
+limitations: [OCCURRENCE_REFERENCES_NOT_PROJECTED]
+verdict: NO_VIOLATION_OBSERVED (no rule checked)
+
+--- stderr
+
+$ minos architecture-check a2-char --rules <TEMP>/broken.json --format json
+exit: 1
+--- stdout
+{"projectId":"<uuid-2>","snapshotId":"scip-7f41649a3cdad442a3235c0a","rulesChecked":2,"violations":[{"type":"FORBIDDEN_DEPENDENCY","modules":["packages/app","packages/api"],"dependencyCount":4,"sampleDependencyIds":["rel:43d320176ac55b07e8c354d919af940f67cea5130dc1be9880e41e2717b903b8","rel:7f6a976892a91b38900320fc15782fd014ea90da625302d00e975e4356218a81","rel:bfc6624ba84a602912f5535796bf83f46cf1ca1a9412b2d4df88847b05d99d60","rel:fa66d7d5818673732c1a4c0ec6ef5ffd9d238fd8ce4194004e64e168549ab406"]}],"unassignedDependencyCount":0,"limitations":["OCCURRENCE_REFERENCES_NOT_PROJECTED"],"verdict":"VIOLATIONS"}
+
+--- stderr
+
+$ minos architecture-check a2-char --rules <TEMP>/kept.json --format json
+exit: 0
+--- stdout
+{"projectId":"<uuid-2>","snapshotId":"scip-7f41649a3cdad442a3235c0a","rulesChecked":1,"violations":[],"unassignedDependencyCount":0,"limitations":["OCCURRENCE_REFERENCES_NOT_PROJECTED"],"verdict":"NO_VIOLATION_OBSERVED"}
+
+--- stderr
+
+$ minos architecture-check a2-char --rules <TEMP>/none.json --format json
+exit: 0
+--- stdout
+{"projectId":"<uuid-2>","snapshotId":"scip-7f41649a3cdad442a3235c0a","rulesChecked":0,"violations":[],"unassignedDependencyCount":0,"limitations":["OCCURRENCE_REFERENCES_NOT_PROJECTED"],"verdict":"NO_VIOLATION_OBSERVED"}
+
+--- stderr
+
+$ minos architecture-check a2-char --rules <TEMP>/unknown-module.json
+exit: 1
+--- stdout
+
+--- stderr
+error: architecture-check failed: no module of the project has this relative path: "packages/web"
+
+$ minos architecture-check a2-char --rules <TEMP>/unknown-key.json
+exit: 1
+--- stdout
+
+--- stderr
+error: architecture-check failed: unknown key: "forbiden"
+
+$ minos architecture-check a2-char --rules <TEMP>/absent.json
+exit: 1
+--- stdout
+
+--- stderr
+error: architecture-check failed: the rules file does not exist
+
+$ minos architecture-check a2-char
+exit: 2
+--- stdout
+
+--- stderr
+error: missing required option --rules
+Usage: minos architecture-check <project> --rules <file> [options]
+
+Checks the module graph of the active index against the rules that you give. MINOS looks for no rules
+file by itself. Exits with 1 when a rule is broken: the report is then on the standard output.
+No violation observed is not a proof: the report repeats the limitations of the graph.
+
+Rules file (JSON, version 1; any other key is refused):
+  {"version": 1, "forbidden": [{"from": "<module path>", "to": "<module path>"}], "acyclic": true}
+  A module path is the relativePath of `minos architecture <project> --format json`.
+
+Options:
+  --rules <file>            Rules file (required)
+  --format <text|json>      Output format (default: text)
+  -h, --help                Show this help
+

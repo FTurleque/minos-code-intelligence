@@ -8,6 +8,7 @@ import com.minos.diagnostics.InternalFailureTrace;
 import com.minos.diagnostics.PublicErrorMessages;
 import com.minos.diagnostics.SnapshotMemoryExhaustedException;
 import com.minos.diagnostics.SnapshotScratchSpaceExhaustedException;
+import com.minos.impact.ChangeImpactRequest;
 import com.minos.output.json.DeterministicJson;
 import com.minos.domain.registry.UnreadableRegistryException;
 import com.minos.diagnostics.UsageException;
@@ -25,10 +26,12 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
 import static com.minos.mcp.McpToolSchemas.architectureGraphSchema;
+import static com.minos.mcp.McpToolSchemas.changeImpactSchema;
 import static com.minos.mcp.McpToolSchemas.emptySchema;
 import static com.minos.mcp.McpToolSchemas.gitActivitySchema;
 import static com.minos.mcp.McpToolSchemas.hybridContextSchema;
@@ -54,7 +57,7 @@ import static com.minos.mcp.McpToolSchemas.teamWorkspaceSchema;
 /** MCP catalogue mapping protocol arguments directly to shared application services. */
 public final class MinosMcpTools implements AutoCloseable {
 
-    public static final int TOOL_COUNT = 35;
+    public static final int TOOL_COUNT = 36;
     public static final int MAX_RESULT_BYTES = 8 * 1024 * 1024;
     private static final Set<String> ARCHITECTURE_GRAPH_FORMATS = Set.of("json", "mermaid", "dot");
     private static final String GENERIC_TOOL_ERROR = "error: MINOS tool execution failed";
@@ -156,6 +159,8 @@ public final class MinosMcpTools implements AutoCloseable {
                         backend.architectureGraph(architectureGraphRequest(args))),
                 tool("minos_impact", "Estimate direct and indirect potential impact with deterministic explanatory paths and explicit limitations." + SYMBOL_ID_SOURCE, impactSchema(), args ->
                         backend.impact(impactRequest(args))),
+                tool("minos_change_impact", "Estimate the potential impact of changed files, and name the tests related to them. Every symbol of a file is a starting point: the changed lines are not mapped to declarations. Without files, it analyzes the files changed since the active snapshot was indexed, for which it reads and hashes the whole project tree; that can take tens of seconds on a large project.", changeImpactSchema(), args ->
+                        backend.changeImpact(changeImpactRequest(args))),
                 tool("minos_program_graph", "Read the bounded program graph (call, control-flow and data-flow edges, where a provider supplies them) with explicit capabilities, nature, provenance and limitations.", programGraphSchema(), args ->
                         backend.programGraph(programGraphRequest(args))),
                 tool("minos_impact_v2", "Enrich minos_impact with bounded call/data-flow paths while reporting baseline and advanced additions separately: the baseline as counts, the additions as a list. The baseline items and their limitations are in minos_impact." + SYMBOL_ID_SOURCE, impactSchema(), args ->
@@ -406,6 +411,16 @@ public final class MinosMcpTools implements AutoCloseable {
         return MinosApplicationMcpBackend.impactDefaults(project, symbolId(project, symbol), depth, limit);
     }
 
+    private static MinosMcpBackend.ChangeImpactToolRequest changeImpactRequest(Map<String, Object> args) {
+        Integer depth = optionalInteger(args, "depth", 1, 32);
+        Integer limit = optionalInteger(args, ARG_LIMIT, 1, 10_000);
+        return new MinosMcpBackend.ChangeImpactToolRequest(requiredProject(args), new ChangeImpactRequest(
+                Optional.ofNullable(optionalStrings(args, "files", ChangeImpactRequest.MAX_FILES,
+                        McpArgumentBounds.QUALIFIED_NAME_MAX_UTF8_BYTES)),
+                depth == null ? ChangeImpactRequest.DEFAULT_MAX_DEPTH : depth,
+                limit == null ? ChangeImpactRequest.DEFAULT_MAX_RESULTS : limit));
+    }
+
     private static MinosMcpBackend.ProgramGraphRequest programGraphRequest(Map<String, Object> args) {
         return MinosApplicationMcpBackend.programGraphDefaults(
                 requiredProject(args), optionalInteger(args, "maxNodes", 1, 10000),
@@ -512,6 +527,22 @@ public final class MinosMcpTools implements AutoCloseable {
             throw new UsageException("MCP argument " + key + " must be a non-blank string");
         }
         return bounded(key, text, maxUtf8Bytes);
+    }
+
+    /** A list bounded in number and in length of each element; the number is checked first, before any element is read. */
+    private static List<String> optionalStrings(
+            Map<String, Object> args, String key, int maxElements, int maxUtf8Bytes) {
+        Object value = args.get(key);
+        if (value == null) return null;
+        String shape = "MCP argument " + key + " must be an array of non-blank strings";
+        if (!(value instanceof List<?> elements)) throw new UsageException(shape);
+        if (elements.isEmpty() || elements.size() > maxElements) {
+            throw new UsageException("MCP argument " + key + " must hold between 1 and " + maxElements + " elements");
+        }
+        return elements.stream().map(element -> {
+            if (!(element instanceof String text) || text.isBlank()) throw new UsageException(shape);
+            return bounded(key, text, maxUtf8Bytes);
+        }).toList();
     }
 
     /**

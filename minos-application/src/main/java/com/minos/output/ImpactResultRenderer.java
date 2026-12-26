@@ -10,7 +10,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
 
-/** Deterministic transport-neutral rendering of M8 impact analysis. */
+/** Deterministic transport-neutral rendering of an impact analysis. */
 public final class ImpactResultRenderer {
 
     private ImpactResultRenderer() {
@@ -42,15 +42,7 @@ public final class ImpactResultRenderer {
         builder.append("potentiallyImpactedTests: ").append(report.potentiallyImpactedTests().size()).append('\n');
         builder.append("limitations: ").append(report.limitations()).append('\n');
         for (ImpactedSymbol impact : report.impacts()) {
-            builder.append("- ")
-                    .append(impact.level()).append(" depth=").append(impact.depth())
-                    .append(" confidence=").append(impact.confidence())
-                    .append(" test=").append(impact.testImpact())
-                    .append(" ").append(TerminalText.value(display(impact.symbol())))
-                    .append(" path=").append(TerminalText.value(impact.path().stream()
-                            .map(step -> step.relationshipKind() + ":" + step.relationshipId())
-                            .toList()))
-                    .append('\n');
+            builder.append(impactLine(impact)).append('\n');
         }
         if (!builder.isEmpty()) {
             builder.setLength(builder.length() - 1);
@@ -58,7 +50,16 @@ public final class ImpactResultRenderer {
         return builder.toString();
     }
 
-    private static Map<String, Object> impactMap(ImpactedSymbol impact) {
+    /** One impacted symbol as a line of the text output. */
+    static String impactLine(ImpactedSymbol impact) {
+        return "- " + impact.level() + " depth=" + impact.depth() + " confidence=" + impact.confidence()
+                + " test=" + impact.testImpact() + " " + TerminalText.value(display(impact.symbol()))
+                + " path=" + TerminalText.value(impact.path().stream()
+                        .map(step -> step.relationshipKind() + ":" + step.relationshipId())
+                        .toList());
+    }
+
+    static Map<String, Object> impactMap(ImpactedSymbol impact) {
         Map<String, Object> map = new LinkedHashMap<>();
         map.put("symbol", symbolMap(impact.symbol()));
         map.put("level", impact.level().name());
@@ -81,7 +82,7 @@ public final class ImpactResultRenderer {
         return map;
     }
 
-    private static Map<String, Object> symbolMap(Symbol symbol) {
+    static Map<String, Object> symbolMap(Symbol symbol) {
         Map<String, Object> map = new LinkedHashMap<>();
         map.put("id", symbol.id());
         map.put("name", symbol.name());
@@ -93,7 +94,7 @@ public final class ImpactResultRenderer {
         return map;
     }
 
-    private static String display(Symbol symbol) {
+    static String display(Symbol symbol) {
         return (symbol.qualifiedName() == null ? symbol.name() : symbol.qualifiedName())
                 + " [" + symbol.id() + "]";
     }

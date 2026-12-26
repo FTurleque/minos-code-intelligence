@@ -28,11 +28,11 @@ import java.util.Set;
 import java.util.function.Function;
 
 /**
- * Analyse d'impact potentiel par traversée inverse, bornée et explicable, du graphe MINOS.
+ * Potential impact, by a bounded and explainable reverse traversal of the MINOS graph.
  *
- * <p>Sur une vue de lecture, la table des symboles et l'index des arêtes entrantes sont ceux de la vue, construits
- * une fois pour elle et partagés par toutes les analyses (AUD-PERF-11) ; sur un snapshot seul, ils sont construits
- * pour l'appel. Les deux chemins rendent le même rapport, ordre compris.</p>
+ * <p>On a read view, the symbol table and the index of the incoming edges are those of the view, built once for it
+ * and shared by every analysis; on a snapshot alone, they are built for the call. Both ways give the same report,
+ * order included.</p>
  */
 public final class ImpactAnalysisService {
 
@@ -59,28 +59,47 @@ public final class ImpactAnalysisService {
             .thenComparing(Candidate::pathSignature)
             .thenComparing(Candidate::symbolId);
 
-    /** Analyse sur une vue de lecture : index et recherche de symbole de la vue, sans parcours du snapshot. */
+    /** Analysis on a read view: its index and its symbol lookup, without a scan of the snapshot. */
     public ImpactAnalysisReport analyze(SnapshotReadView view, ImpactAnalysisRequest request) {
         Objects.requireNonNull(view, "view");
         Objects.requireNonNull(request, "request");
-        CodeKnowledgeSnapshot snapshot = view.snapshot();
-        String projectId = snapshot.projectId().toString();
-        CodeKnowledgeReader reader = view.reader();
-        return analyze(snapshot, view.incomingRelationships(),
-                symbolId -> reader.findSymbolById(projectId, symbolId).orElse(null), request);
+        return analyze(view.snapshot(), view.incomingRelationships(), symbolsOf(view), request);
+    }
+
+    /** The impact of several roots: what one traversal reaches from any of them, and what bounds it. */
+    record ImpactOfRoots(List<ImpactedSymbol> impacts, Set<ImpactLimitation> limitations) {
     }
 
     /**
-     * Analyse sur l'ancienne vue de requête : même rapport, par sa vue de lecture (même index, rien n'est reconstruit).
+     * Analysis from several known roots, whatever their nature: a root is part of the change, so it is never reported
+     * as impacted. One traversal serves them all: a symbol reached from several roots keeps its best path only.
+     */
+    ImpactOfRoots analyzeRoots(SnapshotReadView view, Set<String> rootIds, int maxDepth, int maxResults) {
+        IncomingRelationships edges = view.incomingRelationships();
+        Function<String, Symbol> symbolsById = symbolsOf(view);
+        EnumSet<ImpactLimitation> limitations = baselineLimitations(view.snapshot(), edges);
+        Traversal traversal = traverse(rootIds, edges, symbolsById, maxDepth, limitations);
+        List<Candidate> ordered = rankWithinLimit(traversal.selected, rootIds, maxResults, limitations);
+        return new ImpactOfRoots(impactedSymbols(ordered, traversal.testCandidates, symbolsById), limitations);
+    }
+
+    private static Function<String, Symbol> symbolsOf(SnapshotReadView view) {
+        String projectId = view.snapshot().projectId().toString();
+        CodeKnowledgeReader reader = view.reader();
+        return symbolId -> reader.findSymbolById(projectId, symbolId).orElse(null);
+    }
+
+    /**
+     * Analysis on the former query view: the same report, through its read view (same index, nothing is rebuilt).
      *
-     * @deprecated depuis 1.3.0 : appeler {@link #analyze(SnapshotReadView, ImpactAnalysisRequest)}.
+     * @deprecated since 1.3.0: call {@link #analyze(SnapshotReadView, ImpactAnalysisRequest)}.
      */
     @Deprecated(since = "1.3.0")
     public ImpactAnalysisReport analyze(SnapshotQueryView view, ImpactAnalysisRequest request) {
         return analyze(Objects.requireNonNull(view, "view").readView(), request);
     }
 
-    /** Analyse sur un snapshot seul : la table des symboles et l'index sont construits pour cet appel. */
+    /** Analysis on a snapshot alone: the symbol table and the index are built for this call. */
     public ImpactAnalysisReport analyze(CodeKnowledgeSnapshot snapshot, ImpactAnalysisRequest request) {
         Objects.requireNonNull(snapshot, "snapshot");
         Objects.requireNonNull(request, "request");
@@ -95,8 +114,8 @@ public final class ImpactAnalysisService {
     }
 
     /**
-     * Analyse commune aux surcharges publiques : refus de la racine, parcours inverse borné, sélection dans la limite
-     * de résultats, puis assemblage du rapport. Les limitations s'accumulent dans cet ordre.
+     * Analysis shared by the public overloads: refusal of the root, bounded reverse traversal, selection within the
+     * limit of results, then the report. The limitations accumulate in this order.
      */
     private ImpactAnalysisReport analyze(
             CodeKnowledgeSnapshot snapshot,
@@ -105,9 +124,10 @@ public final class ImpactAnalysisService {
             ImpactAnalysisRequest request
     ) {
         Symbol root = requireLocalRoot(symbolsById, request.symbolId());
+        Set<String> rootIds = Set.of(root.id());
         EnumSet<ImpactLimitation> limitations = baselineLimitations(snapshot, edges);
-        Traversal traversal = traverse(root, edges, symbolsById, request.maxDepth(), limitations);
-        List<Candidate> ordered = rankWithinLimit(traversal.selected, root.id(), request.maxResults(), limitations);
+        Traversal traversal = traverse(rootIds, edges, symbolsById, request.maxDepth(), limitations);
+        List<Candidate> ordered = rankWithinLimit(traversal.selected, rootIds, request.maxResults(), limitations);
         return new ImpactAnalysisReport(
                 snapshot.projectId(),
                 snapshot.snapshotId(),
@@ -119,7 +139,7 @@ public final class ImpactAnalysisService {
         );
     }
 
-    /** Racine connue du snapshot, locale et non générée ; sinon refus. */
+    /** A root known to the snapshot, local and not generated; refused otherwise. */
     private static Symbol requireLocalRoot(Function<String, Symbol> symbolsById, String symbolId) {
         Symbol root = symbolsById.apply(symbolId);
         if (root == null) {
@@ -133,21 +153,23 @@ public final class ImpactAnalysisService {
     }
 
     /**
-     * Parcours inverse par file de priorité ({@link #CANDIDATE_ORDER}) : un candidat dépassé par un meilleur chemin
-     * déjà retenu est ignoré ; à la profondeur maximale, un impact encore possible est déclaré, pas suivi.
+     * Reverse traversal by a priority queue ({@link #CANDIDATE_ORDER}): a candidate overtaken by a better path already
+     * retained is ignored; at the maximum depth, an impact that is still possible is declared, not followed.
      */
     private static Traversal traverse(
-            Symbol root,
+            Set<String> rootIds,
             IncomingRelationships edges,
             Function<String, Symbol> symbolsById,
             int maxDepth,
             EnumSet<ImpactLimitation> limitations
     ) {
-        Candidate rootCandidate = Candidate.root(root.id());
         PriorityQueue<Candidate> queue = new PriorityQueue<>(CANDIDATE_ORDER);
-        queue.add(rootCandidate);
         Traversal traversal = new Traversal();
-        traversal.selected.put(root.id(), rootCandidate);
+        for (String rootId : rootIds) {
+            Candidate rootCandidate = Candidate.root(rootId);
+            queue.add(rootCandidate);
+            traversal.selected.put(rootId, rootCandidate);
+        }
 
         while (!queue.isEmpty()) {
             Candidate current = queue.poll();
@@ -165,7 +187,7 @@ public final class ImpactAnalysisService {
             }
 
             for (Relationship relationship : incoming) {
-                follow(current, relationship, root.id(), symbolsById, limitations)
+                follow(current, relationship, rootIds, symbolsById, limitations)
                         .ifPresent(candidate -> traversal.retain(candidate, relationship.kind(), queue));
             }
         }
@@ -173,18 +195,18 @@ public final class ImpactAnalysisService {
     }
 
     /**
-     * Candidat atteint depuis {@code current} par {@code relationship} ; aucun pour la racine elle-même, ni pour un
-     * symbole externe ou généré, qui ne sont pas traversés et le déclarent.
+     * The candidate reached from {@code current} by {@code relationship}; none for a root, nor for an external or
+     * generated symbol, which is not traversed and declares it.
      */
     private static Optional<Candidate> follow(
             Candidate current,
             Relationship relationship,
-            String rootId,
+            Set<String> rootIds,
             Function<String, Symbol> symbolsById,
             EnumSet<ImpactLimitation> limitations
     ) {
         String impactedId = relationship.source().id();
-        if (impactedId.equals(rootId)) {
+        if (rootIds.contains(impactedId)) {
             return Optional.empty();
         }
         Symbol impacted = symbolsById.apply(impactedId);
@@ -219,14 +241,14 @@ public final class ImpactAnalysisService {
         ));
     }
 
-    /** Candidats retenus hors racine, triés, coupés à {@code maxResults} (coupure déclarée). */
+    /** The retained candidates but the roots, sorted, cut at {@code maxResults} (a declared cut). */
     private static List<Candidate> rankWithinLimit(
             Map<String, Candidate> selected,
-            String rootId,
+            Set<String> rootIds,
             int maxResults,
             EnumSet<ImpactLimitation> limitations
     ) {
-        selected.remove(rootId);
+        rootIds.forEach(selected::remove);
         List<Candidate> ordered = selected.values().stream()
                 .sorted(CANDIDATE_ORDER)
                 .toList();
@@ -253,7 +275,7 @@ public final class ImpactAnalysisService {
         return impacts;
     }
 
-    /** Meilleur chemin de test de chaque symbole retenu dans la limite de résultats. */
+    /** The best test path of each symbol retained within the limit of results. */
     private static List<ImpactedSymbol> impactedTests(
             List<Candidate> ordered,
             Map<String, Candidate> testCandidates,
@@ -282,8 +304,8 @@ public final class ImpactAnalysisService {
     }
 
     /**
-     * Relations que la traversée suit vers {@code symbolId}, dans l'ordre de l'index (source, sorte, identifiant) :
-     * le filtrage d'une liste triée la garde triée. La cible est {@code symbolId}, symbole connu du snapshot.
+     * The relationships the traversal follows to {@code symbolId}, in the order of the index (source, kind,
+     * identifier): a filtered sorted list stays sorted. The target is {@code symbolId}, a symbol of the snapshot.
      */
     private static List<Relationship> incomingRelationships(
             IncomingRelationships edges,
@@ -333,7 +355,7 @@ public final class ImpactAnalysisService {
         return incoming.stream().map(relationship -> relationship.source().id()).anyMatch(id -> !selected.containsKey(id));
     }
 
-    private static double relationshipConfidence(Relationship relationship) {
+    static double relationshipConfidence(Relationship relationship) {
         if (relationship.confidence() != null) {
             return relationship.confidence();
         }
@@ -358,13 +380,13 @@ public final class ImpactAnalysisService {
         return path.stream().map(ImpactPathStep::relationshipId).reduce((left, right) -> left + "\u0000" + right).orElse("");
     }
 
-    /** État du parcours : meilleur candidat par symbole atteint, et meilleur chemin de test par symbole de test. */
+    /** State of the traversal: the best candidate of each reached symbol, and the best test path of each test symbol. */
     private static final class Traversal {
 
         private final Map<String, Candidate> selected = new HashMap<>();
         private final Map<String, Candidate> testCandidates = new HashMap<>();
 
-        /** Retient {@code candidate} s'il améliore le meilleur connu, et le remet alors dans la file. */
+        /** Retains {@code candidate} when it improves the best known one, and then queues it. */
         private void retain(Candidate candidate, RelationshipKind kind, PriorityQueue<Candidate> queue) {
             String impactedId = candidate.symbolId();
             if (kind == RelationshipKind.RELATED_TEST) {

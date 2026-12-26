@@ -4,6 +4,8 @@ import com.minos.application.SnapshotFreshness.Compared;
 import com.minos.application.SnapshotFreshness.Unknown;
 import com.minos.application.SnapshotFreshness.UnknownReason;
 import com.minos.application.resolution.ProjectResolver;
+import com.minos.impact.ChangedFilesSource.ChangedFiles;
+import com.minos.impact.ChangedFilesUnavailableException;
 import com.minos.incremental.ProjectChangeSet;
 import com.minos.incremental.ProjectFingerprint;
 import com.minos.incremental.ProjectFingerprintService;
@@ -109,13 +111,31 @@ public final class SnapshotFreshnessService {
         RegisteredProject registered = resolver.resolve(project);
         Optional<String> snapshotId = snapshotStore.activeSnapshotId(registered.id());
         if (snapshotId.isEmpty()) return new Unknown(UnknownReason.NO_ACTIVE_SNAPSHOT);
-        SnapshotFreshness freshness = rememberedOrCompared(registered, snapshotId.get());
+        SnapshotFreshness freshness = rememberedOrCompared(registered, snapshotId.get()).freshness();
         return freshness instanceof Compared compared ? compared.limitedTo(limit) : freshness;
     }
 
+    /**
+     * The files of {@code project} changed since {@code snapshotId} was indexed, the indexed ones apart from the added
+     * ones, each list cut at {@link #MAX_CHANGED_FILES}. It shares the read of the tree with {@link #freshness}.
+     *
+     * @throws ChangedFilesUnavailableException when the tree cannot be compared with that snapshot
+     * @throws IOException                      when the tree cannot be read
+     */
+    ChangedFiles changedSince(RegisteredProject project, String snapshotId) throws IOException {
+        Comparison comparison = rememberedOrCompared(project, snapshotId);
+        return switch (comparison.freshness()) {
+            case Unknown unknown -> throw new ChangedFilesUnavailableException(unknown.reason().name());
+            case Compared compared -> new ChangedFiles(comparison.indexedFiles(), comparison.addedFiles(),
+                    compared.modifiedCount() + compared.removedCount() <= MAX_CHANGED_FILES
+                            && compared.addedCount() <= MAX_CHANGED_FILES,
+                    compared.limitations());
+        };
+    }
+
     /** Concurrent callers of one project share a single read of its tree instead of reading it once each. */
-    private SnapshotFreshness rememberedOrCompared(RegisteredProject project, String snapshotId) throws IOException {
-        Optional<Compared> reusable = reusable(project.id(), snapshotId);
+    private Comparison rememberedOrCompared(RegisteredProject project, String snapshotId) throws IOException {
+        Optional<Comparison> reusable = reusable(project.id(), snapshotId);
         if (reusable.isPresent()) return reusable.get();
 
         ReentrantLock lock = compareLocks[Math.floorMod(project.id().hashCode(), compareLocks.length)];
@@ -123,35 +143,35 @@ public final class SnapshotFreshnessService {
         try {
             reusable = reusable(project.id(), snapshotId);
             if (reusable.isPresent()) return reusable.get();
-            SnapshotFreshness freshness = compare(project, snapshotId);
-            if (freshness instanceof Compared compared) {
-                remembered.put(project.id(), new Remembered(compared, monotonicNanoClock.getAsLong()),
-                        weightOf(compared.changedFiles()));
+            Comparison comparison = compare(project, snapshotId);
+            if (comparison.freshness() instanceof Compared) {
+                remembered.put(project.id(), new Remembered(snapshotId, comparison, monotonicNanoClock.getAsLong()),
+                        weightOf(comparison.indexedFiles()) + weightOf(comparison.addedFiles()));
             }
-            return freshness;
+            return comparison;
         } finally {
             lock.unlock();
         }
     }
 
-    private Optional<Compared> reusable(UUID projectId, String snapshotId) {
+    private Optional<Comparison> reusable(UUID projectId, String snapshotId) {
         Remembered entry = remembered.get(projectId);
-        if (entry == null || !entry.compared().snapshotId().equals(snapshotId)) return Optional.empty();
+        if (entry == null || !entry.snapshotId().equals(snapshotId)) return Optional.empty();
         long age = monotonicNanoClock.getAsLong() - entry.comparedAtNanos();
-        return age >= 0L && age < REUSE_DELAY.toNanos() ? Optional.of(entry.compared()) : Optional.empty();
+        return age >= 0L && age < REUSE_DELAY.toNanos() ? Optional.of(entry.comparison()) : Optional.empty();
     }
 
-    private SnapshotFreshness compare(RegisteredProject project, String snapshotId) throws IOException {
+    private Comparison compare(RegisteredProject project, String snapshotId) throws IOException {
         Optional<ProjectFingerprintSnapshot> baseline;
         try {
             baseline = activeBaseline(project.id(), snapshotId);
         } catch (IOException failure) {
             // An interrupted read says nothing about the reference.
             if (Thread.currentThread().isInterrupted()) throw failure;
-            return new Unknown(UnknownReason.FINGERPRINT_BASELINE_UNREADABLE);
+            return unknown(UnknownReason.FINGERPRINT_BASELINE_UNREADABLE);
         }
-        if (baseline.isEmpty()) return new Unknown(UnknownReason.NO_FINGERPRINT_BASELINE);
-        if (!Files.isDirectory(project.rootPath())) return new Unknown(UnknownReason.PROJECT_ROOT_UNAVAILABLE);
+        if (baseline.isEmpty()) return unknown(UnknownReason.NO_FINGERPRINT_BASELINE);
+        if (!Files.isDirectory(project.rootPath())) return unknown(UnknownReason.PROJECT_ROOT_UNAVAILABLE);
         return compared(snapshotId, fingerprintService.compare(
                 baseline.get().fingerprint(), treeCapture.capture(project.rootPath())));
     }
@@ -162,14 +182,23 @@ public final class SnapshotFreshnessService {
                 .filter(baseline -> baseline.indexSnapshotId().equals(snapshotId));
     }
 
-    private static Compared compared(String snapshotId, ProjectChangeSet changes) {
-        List<String> changedFiles = Stream.of(changes.addedFiles(), changes.modifiedFiles(), changes.deletedFiles())
-                .flatMap(List::stream).sorted().limit(MAX_CHANGED_FILES).toList();
+    private static Comparison unknown(UnknownReason reason) {
+        return new Comparison(new Unknown(reason), List.of(), List.of());
+    }
+
+    private static Comparison compared(String snapshotId, ProjectChangeSet changes) {
+        List<String> indexedFiles = sample(changes.modifiedFiles(), changes.deletedFiles());
+        List<String> addedFiles = sample(changes.addedFiles(), List.of());
         // A reference kept under another build descriptor policy has another build hash for the very same files.
         boolean buildDefinitionChanged = changes.projectChanged() && changes.buildDefinitionChanged();
-        return new Compared(snapshotId, changes.addedFiles().size(), changes.modifiedFiles().size(),
-                changes.deletedFiles().size(), buildDefinitionChanged, changedFiles,
-                changes.changedFileCount() > MAX_CHANGED_FILES);
+        return new Comparison(new Compared(snapshotId, changes.addedFiles().size(), changes.modifiedFiles().size(),
+                changes.deletedFiles().size(), buildDefinitionChanged, sample(indexedFiles, addedFiles),
+                changes.changedFileCount() > MAX_CHANGED_FILES), indexedFiles, addedFiles);
+    }
+
+    /** The first paths of two lists, in path order. */
+    private static List<String> sample(List<String> first, List<String> second) {
+        return Stream.concat(first.stream(), second.stream()).sorted().limit(MAX_CHANGED_FILES).toList();
     }
 
     /** An upper bound of the heap the paths retain: two bytes for each character, and their overhead. */
@@ -177,6 +206,10 @@ public final class SnapshotFreshnessService {
         return paths.stream().mapToLong(path -> PATH_OVERHEAD_BYTES + 2L * path.length()).sum();
     }
 
-    private record Remembered(Compared compared, long comparedAtNanos) {
+    /** A comparison and its paths by kind; the paths of the answer are among them, so they weigh nothing more. */
+    private record Comparison(SnapshotFreshness freshness, List<String> indexedFiles, List<String> addedFiles) {
+    }
+
+    private record Remembered(String snapshotId, Comparison comparison, long comparedAtNanos) {
     }
 }

@@ -6,6 +6,7 @@ import com.minos.application.resolution.ProjectResolver;
 import com.minos.diagnostics.PublicErrorMessages;
 import com.minos.diagnostics.SnapshotMemoryExhaustedException;
 import com.minos.diagnostics.SnapshotScratchSpaceExhaustedException;
+import com.minos.diagnostics.UsageException;
 import com.minos.domain.SymbolKind;
 import com.minos.domain.registry.DegradedEntry;
 import com.minos.domain.registry.UnreadableRegistryException;
@@ -66,7 +67,8 @@ public final class CliCommandSupport {
     /**
      * Traces an execution failure when the private diagnostic journal is on and returns the line that gives the
      * reference of its entry, or {@code null}: with the journal off, or for an error that is public and expected (an
-     * unknown project, an unreadable registry, a memory refusal), nothing is traced and the output is unchanged.
+     * unknown project, an unreadable registry, a usage error found while running, a memory refusal), nothing is traced and
+     * the output is unchanged.
      */
     public static String traceExecutionFailure(String operation, Throwable failure) {
         InternalFailureReporter reporter = INTERNAL_FAILURE_REPORTER.get();
@@ -78,6 +80,7 @@ public final class CliCommandSupport {
         Throwable current = failure;
         for (int depth = 0; depth <= MAX_CAUSE_DEPTH && current != null; depth++) {
             if (current instanceof ProjectResolver.ResolutionException
+                    || current instanceof UsageException
                     || current instanceof UnreadableRegistryException
                     || current instanceof SnapshotMemoryExhaustedException
                     || current instanceof SnapshotScratchSpaceExhaustedException) {

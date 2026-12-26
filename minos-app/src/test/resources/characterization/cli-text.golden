@@ -809,6 +809,31 @@ limitations: [DYNAMIC_DISPATCH_NOT_PROVEN, REFLECTION_NOT_PROVEN, RUNTIME_CONFIG
 
 --- stderr
 
+$ minos change-impact a2-char --files packages/app/src/greeting-service.ts --format text
+exit: 0
+--- stdout
+source: FILES_GIVEN
+snapshot: scip-7f41649a3cdad442a3235c0a
+changedFiles: 1
+- packages/app/src/greeting-service.ts
+filesWithoutSymbols: 0
+rootSymbols: 7
+impacted: 1
+- DIRECT depth=1 confidence=0.858 test=true verifiesCrossProjectOverloads [sym:6afa28638b56c6add7dc26bea0c93139ef80aa38dfc04817ae5a94a7a3a19e80] path=[RELATED_TEST:rel:c4833eaf3fb1371d9cde801e36101f38ebf727832c0c5bf8d97a6280093f917f]
+relatedTests: 1
+- verifiesCrossProjectOverloads [sym:6afa28638b56c6add7dc26bea0c93139ef80aa38dfc04817ae5a94a7a3a19e80] file=packages/app/test/greeting-service.spec.ts confidence=0.858
+truncated: false
+limitations: [DYNAMIC_DISPATCH_NOT_PROVEN, REFLECTION_NOT_PROVEN, RUNTIME_CONFIGURATION_NOT_PROVEN, OCCURRENCE_REFERENCES_NOT_PROJECTED, ALL_SYMBOLS_OF_A_CHANGED_FILE_ARE_ROOTS_CHANGED_LINES_NOT_MAPPED]
+
+--- stderr
+
+$ minos change-impact a2-char --format text
+exit: 1
+--- stdout
+
+--- stderr
+error: change-impact failed: the files changed since the index cannot be determined: NO_FINGERPRINT_BASELINE; name the changed files with --files
+
 $ minos architecture a2-char --format text
 exit: 0
 --- stdout

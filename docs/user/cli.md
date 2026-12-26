@@ -35,7 +35,8 @@ Version de développement courante :
 Une exception imprévue d'une commande rend la ligne `error: <label> failed: <message public>` et le code `1`. Avec
 `MINOS_DIAGNOSTIC_LOG=enabled`, une ligne `diagnostic reference: <référence>` suit sur stderr et la pile est écrite dans
 `MINOS_HOME/logs/internal-failures/` ; sans ce réglage, la sortie est identique. Un projet inconnu, un registre illisible,
-un refus de mémoire et une erreur d'usage (code `2`) ne sont pas tracés. Voir
+un refus de mémoire et une erreur d'usage (code `2`, ou code `1` quand elle n'apparaît qu'à l'exécution, comme un fichier de
+règles d'architecture refusé) ne sont pas tracés. Voir
 [Diagnostiquer un échec interne](diagnostic-d-un-echec-interne.md).
 
 ## Formats de sortie
@@ -327,6 +328,32 @@ minos.cmd architecture my-project --format dot |
 
 Avec `--module`, les formats graphiques bornent la vue au module choisi et à ses voisins directs.
 
+## Règles d'architecture
+
+```text
+architecture-check <project> --rules <file> [--format <text|json>]
+```
+
+`architecture-check` compare le graphe de modules du snapshot actif aux règles du fichier désigné par `--rules` : dépendances interdites et absence de cycle. Le format du fichier, le rapport et le sens du verdict sont décrits dans [Vérifier des règles d'architecture](architecture-graph.md#vérifier-des-règles-darchitecture).
+
+Clés du JSON : `projectId`, `snapshotId`, `rulesChecked`, `violations` (`type`, `modules`, `dependencyCount`, `sampleDependencyIds`), `unassignedDependencyCount`, `limitations`, `verdict` (`VIOLATIONS` ou `NO_VIOLATION_OBSERVED`).
+
+Codes de sortie : `0` sans violation observée ; `1` avec au moins une violation, le rapport étant alors sur la sortie standard, ou en cas d'échec, sortie standard vide ; `2` sans `--rules`. Aucune violation observée ne prouve pas la conformité. `architecture` ne juge rien et garde son code `0`.
+
+## Activité et centralité par module
+
+```text
+hotspots <project> [--days <1..3650>] [--max-commits <1..10000>] [--max-files <1..10000>] [--format <text|json>]
+```
+
+`hotspots` rend une ligne par module du projet : combien de fois ses fichiers ont changé dans l'historique Git, et combien les autres modules dépendent de lui. Les deux signaux restent séparés ; aucun score ne les combine. La lecture du rapport est décrite dans [Rapprocher activité et centralité](architecture-graph.md#rapprocher-activité-et-centralité).
+
+Défauts : 30 jours, 500 commits, 500 fichiers, comme `git-activity`.
+
+Clés du JSON : `projectId`, `snapshotId`, `query` (`since`, `maxCommits`, `maxFiles`), `historyTruncated`, `filesTruncated`, `modules` (`module`, `relativePath`, `commitTouches`, `changedFileCount`, `lastChangedAt`, `incomingModuleCount`, `outgoingModuleCount`, `incomingDependencyCount`, `activityNature`, `centralityNature`), `unassigned` (`commitTouches`, `changedFileCount`), `limitations`. `lastChangedAt` est `null` pour un module sans changement dans la fenêtre.
+
+Codes de sortie : `0` avec le rapport ; `1` pour un projet inconnu, sans snapshot actif ou hors d'un dépôt Git lisible ; `2` pour une erreur d'usage. Aucun nom ni adresse d'auteur n'est rendu, et aucune option ne les demande.
+
 ## Impact
 
 ```text
@@ -336,6 +363,31 @@ impact <project> <symbol-id> [--depth <1..32>] [--limit <1..10000>] [--format <t
 L'impact reste une estimation potentielle fondée sur le graphe observé et les capabilities réellement disponibles.
 
 Un impact vide n'est pas une preuve d'absence d'impact. Sur un snapshot SCIP, les références restent des occurrences : le rapport déclare `OCCURRENCE_REFERENCES_NOT_PROJECTED` parmi ses `limitations`, après les trois limitations de base (`DYNAMIC_DISPATCH_NOT_PROVEN`, `REFLECTION_NOT_PROVEN`, `RUNTIME_CONFIGURATION_NOT_PROVEN`). La même limitation est portée par `architecture` (clé JSON `limitations`, ligne texte, commentaire `%% limitation:` en Mermaid et `// limitation:` en DOT) : le graphe agrège les dépendances persistées, pas les occurrences.
+
+## Impact de fichiers modifiés
+
+```text
+change-impact <project> [--files <id[,id...]>] [--depth <1..32>] [--limit <1..10000>] [--format <text|json>]
+```
+
+`change-impact` répond en un appel à « que peut toucher ce changement, et quels tests lancer ». Il part des symboles que le snapshot actif situe dans les fichiers donnés, et rend les symboles potentiellement impactés et les tests liés à ces fichiers.
+
+- **Fichiers.** `--files` prend de 1 à 500 chemins séparés par des virgules, relatifs à la racine du projet et écrits avec `/`, comme les `fileId` des autres commandes. Un fichier dont le nom contient une virgule se passe par le tool MCP `minos_change_impact`. Aucun fichier de la liste n'est ouvert.
+- **Sans `--files`.** L'analyse porte sur les fichiers modifiés ou supprimés depuis l'indexation du snapshot actif ; les fichiers ajoutés sont listés dans `filesWithoutSymbols`. La commande lit et hache alors **tout l'arbre du projet** : plusieurs dizaines de secondes sous Windows pour quelques milliers de fichiers (mesure : « Coût » de `minos_snapshot_freshness`, dans [Serveur MCP](mcp.md#catalogue-des-tools)). Avec `--files`, l'arbre n'est pas lu.
+- **Granularité.** Tous les symboles d'un fichier donné sont pris comme modifiés, même si une seule ligne a changé : le résultat surestime l'impact. Chaque réponse le déclare (`ALL_SYMBOLS_OF_A_CHANGED_FILE_ARE_ROOTS_CHANGED_LINES_NOT_MAPPED`), avec les limitations de `impact`.
+- **Tests liés.** `relatedTests` nomme une seule fois chaque test lié à un symbole des fichiers donnés, avec sa relation la mieux prouvée. Cette liste ne remplace pas la suite de tests : elle dépend des relations que l'index contient.
+- **Bornes.** L'analyse part de 1000 symboles au plus ; `--limit` borne les symboles impactés et, séparément, les tests liés. `truncated` vaut `true` quand une borne a coupé la réponse (fichiers, symboles de départ, profondeur, impactés ou tests), et `limitations` nomme laquelle.
+
+Pour les fichiers d'une branche, depuis la racine du projet :
+
+```powershell
+$files = (git -c core.quotePath=false diff --name-only --relative main...HEAD) -join ','
+minos.cmd change-impact my-project --files $files --format json
+```
+
+Sous Windows, `minos.cmd` hérite de la limite de 8 191 caractères par ligne de `cmd.exe` : au-delà, passer la liste par le tool MCP `minos_change_impact`.
+
+Codes de sortie : `0`, même quand rien n'a changé ; `2` pour une liste vide, plus de 500 fichiers ou une valeur hors borne. Un snapshot sans empreinte de référence (artefact importé, ou fichier modifié pendant l'indexation) ne permet pas de savoir ce qui a changé : sans `--files`, la commande sort en `1` et demande la liste.
 
 ## ProgramGraph et intelligence avancée
 
@@ -489,13 +541,14 @@ minos mcp
 
 La session MCP STDIO reste read-only et appelle les services applicatifs partagés.
 
-Le catalogue courant contient **35 tools read-only**, notamment :
+Le catalogue courant contient **36 tools read-only**, notamment :
 
 ```text
 minos_projects
 minos_snapshot_freshness
 minos_source
 minos_git_activity
+minos_change_impact
 minos_program_graph
 minos_impact_v2
 minos_security_paths
@@ -540,7 +593,7 @@ Toutes les commandes partagent le même analyseur d'arguments :
 
 ```text
 0  succès
-1  erreur d'exécution / diagnostic action requise
+1  erreur d'exécution / diagnostic action requise / règle d'architecture violée
 2  erreur d'usage : rien n'a été ouvert ni modifié
 3  résultat partiel
 ```

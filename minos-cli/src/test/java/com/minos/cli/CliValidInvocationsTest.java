@@ -5,13 +5,18 @@ import com.minos.cli.operations.AutonomousIndexOperations;
 import com.minos.cli.operations.RemoteIndexOperations;
 import com.minos.application.MinosApplication;
 import com.minos.application.ProjectGitQuery;
+import com.minos.application.ProjectHotspotQuery;
 import com.minos.application.ProjectOperations;
 import com.minos.application.ProjectSymbolQuery;
+import com.minos.architecture.ArchitectureRules;
+import com.minos.architecture.ProjectArchitectureCheckQuery;
 import com.minos.architecture.ProjectArchitectureQuery;
 import com.minos.domain.git.ActivityQuery;
 import com.minos.domain.git.ActivityReport;
 import com.minos.domain.git.RepositoryView;
+import com.minos.impact.ChangeImpactRequest;
 import com.minos.impact.ImpactAnalysisRequest;
+import com.minos.impact.ProjectChangeImpactQuery;
 import com.minos.impact.ProjectImpactQuery;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -77,7 +82,10 @@ class CliValidInvocationsTest {
         return MinosCli.builder(recorder(ProjectSymbolQuery.class))
                 .projectOperations(projects)
                 .architectureQuery(recorder(ProjectArchitectureQuery.class))
+                .architectureCheckQuery(recorder(ProjectArchitectureCheckQuery.class))
+                .hotspotQuery(recorder(ProjectHotspotQuery.class))
                 .impactQuery(recorder(ProjectImpactQuery.class))
+                .changeImpactQuery(recorder(ProjectChangeImpactQuery.class))
                 .autonomousOperations(recorder(AutonomousIndexOperations.class))
                 .remoteIndexOperations(recorder(RemoteIndexOperations.class))
                 .nexusExportCommand(new NexusExportCommand(root -> {
@@ -108,6 +116,25 @@ class CliValidInvocationsTest {
     }
 
     @Test
+    void architectureCheck() throws Exception {
+        String reached = "checkArchitecture[p, " + new ArchitectureRules(List.of(), true) + "]";
+        String rules = "--rules minos-cli/src/test/resources/architecture-rules/acyclic.json";
+        assertReaches("architecture-check p " + rules, reached);
+        assertReaches("architecture-check p --format JSON " + rules, reached);
+    }
+
+    @Test
+    void hotspots() throws Exception {
+        for (String invocation : List.of("hotspots p", "hotspots p --format JSON",
+                "hotspots p --days 3650 --max-commits 10000 --max-files 10000")) {
+            calls.clear();
+            assertEquals(1, cli().run(invocation.split(" "), new StringBuilder(), new StringBuilder()), invocation);
+            assertEquals(1, calls.size(), invocation);
+            assertTrue(calls.getFirst().startsWith("analyzeHotspots[p, ActivityQuery["), calls.toString());
+        }
+    }
+
+    @Test
     void impact() throws Exception {
         assertReaches("impact p S", "analyzeImpact[p, " + new ImpactAnalysisRequest("S", 4, 200) + "]");
         assertReaches("impact p S --depth 2 --limit 5 --format json",
@@ -115,6 +142,17 @@ class CliValidInvocationsTest {
         assertReaches("impact p S --limit 10000 --depth 32",
                 "analyzeImpact[p, " + new ImpactAnalysisRequest("S", 32, 10_000) + "]");
         assertReaches("impact p S --format Text", "analyzeImpact[p, " + new ImpactAnalysisRequest("S", 4, 200) + "]");
+    }
+
+    @Test
+    void changeImpact() throws Exception {
+        assertReaches("change-impact p",
+                "analyzeChangeImpact[p, " + ChangeImpactRequest.changedSinceIndex(4, 200) + "]");
+        assertReaches("change-impact p --files src/a.ts,./b.ts,../c.ts --depth 2 --limit 5 --format json",
+                "analyzeChangeImpact[p, "
+                        + ChangeImpactRequest.ofFiles(List.of("src/a.ts", "./b.ts", "../c.ts"), 2, 5) + "]");
+        assertReaches("change-impact p --limit 10000 --depth 32",
+                "analyzeChangeImpact[p, " + ChangeImpactRequest.changedSinceIndex(32, 10_000) + "]");
     }
 
     @Test

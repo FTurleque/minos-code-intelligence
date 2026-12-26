@@ -2,28 +2,29 @@
 
 Spec de référence : [openspec/specs/tests-lies-et-impact/spec.md](../../../../openspec/specs/tests-lies-et-impact/spec.md)
 · Relevé au commit `3b516b1e` (2026-11-03) ; vues complétées et relues au commit `1a8223318` (2026-12-23) ;
-citations de ligne relues et converties en membres au commit `f46b6014f` (2026-12-24).
+citations de ligne relues et converties en membres au commit `f46b6014f` (2026-12-24) ; vues V7 à V9 relevées au commit
+`e0a1f8854` (2026-12-26).
 
 ## Objet et périmètre
 
 [Exigence] L'analyse d'impact (base et avancée) et la dérivation des tests liés rendent un résultat borné,
 reproductible et honnête : une réponse vide ou courte n'est jamais présentée comme preuve d'absence de chemin
-quand des références ne sont pas projetées. Acteurs : l'utilisateur de la CLI (`impact`, `related-tests`), un
-agent par MCP (`minos_impact`, `minos_impact_v2`, `minos_related_tests`), l'API Java. Hors périmètre : la
-qualité des index SCIP produits par les providers.
+quand des références ne sont pas projetées. Acteurs : l'utilisateur de la CLI (`impact`, `change-impact`,
+`related-tests`), un agent par MCP (`minos_impact`, `minos_change_impact`, `minos_impact_v2`,
+`minos_related_tests`), l'API Java. Hors périmètre : la qualité des index SCIP produits par les providers.
 
 ## Vues
 
 | Vue | Où, ou pourquoi non applicable |
 |---|---|
-| Composants | V3 |
-| Séquence nominale et refus | V1 (impact de base), V6 (impact avancé) |
-| Activité ou décision | V4 (fichier de test), V5 (dérivation d'un test lié) |
+| Composants | V3, V7 (impact de fichiers modifiés) |
+| Séquence nominale et refus | V1 (impact de base), V6 (impact avancé), V8 (impact de fichiers modifiés) |
+| Activité ou décision | V4 (fichier de test), V5 (dérivation d'un test lié), V9 (origine des fichiers modifiés) |
 | Domaine | V2 |
 | États | Non applicable : un rapport d'impact et une relation `RELATED_TEST` sont immuables, sans cycle de vie |
 | Persistance | Non applicable : les relations dérivées sont enregistrées avec les autres relations du snapshot, sans table ni format propres |
 | Packages | Couvert par [module-dependencies.md](../module-dependencies.md) : dérivation dans `minos-engine`, impact dans `minos-application` |
-| Cas d'utilisation | Non applicable : deux lectures (impact, tests liés) pour un seul rôle, sur trois surfaces (V3) |
+| Cas d'utilisation | Non applicable : trois lectures (impact d'un symbole, impact de fichiers, tests liés) pour un seul rôle (V3, V7) |
 | Déploiement | Non applicable : calcul dans le processus de la surface ou de l'indexation |
 | Contexte externe | Non applicable : aucun système externe ; la seule entrée est le snapshot |
 
@@ -251,6 +252,113 @@ symboles que la base n'a pas trouvés
 (`minos-application/src/main/java/com/minos/program/analysis/AdvancedImpactService.java`). `DYNAMIC_DISPATCH_NOT_PROVEN` et
 `RUNTIME_CONFIGURATION_NOT_PROVEN` sont toujours déclarées.
 
+### Quelles parties l'impact de fichiers modifiés assemble-t-il ?
+
+Type : flowchart (vue de composants, adaptation UML) · Portée : existant vérifié · Exigences : « L'impact d'un ensemble de
+fichiers agrège leurs symboles »
+
+```mermaid
+flowchart LR
+  subgraph surf["Surfaces et contrats"]
+    cli["ChangeImpactCommand (minos-cli)"]
+    mcp["MinosApplicationMcpBackend (minos-mcp)"]
+  end
+  subgraph intel["Intelligence de code (minos-application)"]
+    ren["ChangeImpactResultRenderer"]
+    chg["ChangeImpactService"]
+    port["ChangedFilesSource (port)"]
+    ana["ImpactAnalysisService"]
+    fresh["SnapshotFreshnessService"]
+  end
+  subgraph pers["Persistance et secrets"]
+    store["Snapshot actif : symboles, relations"]
+    ref["Empreinte de référence du snapshot"]
+  end
+  tree["Fichiers du projet"]
+  cli --> chg
+  mcp --> chg
+  cli --> ren
+  mcp --> ren
+  chg --> ana
+  chg --> store
+  ana --> store
+  chg -->|"sans liste"| port
+  fresh -.->|"réalise"| port
+  fresh --> ref
+  fresh -->|"lit et hache"| tree
+```
+
+Les deux surfaces appellent la même requête et le même rendu : leur JSON est identique
+(`minos-app/src/test/java/com/minos/app/impact/ChangeImpactSurfacesTest.java#bothSurfacesGiveTheSameAnswer`). Avec une liste,
+aucun fichier du projet n'est lu : un chemin reçu est une clé du snapshot. `MinosApplication` câble le port sur la comparaison
+qui sert aussi `minos_snapshot_freshness`.
+
+### Dans quel ordre l'impact de fichiers modifiés est-il calculé, et quand est-il refusé ?
+
+Type : sequenceDiagram (UML, séquence) · Portée : existant vérifié · Exigences : « L'impact d'un ensemble de fichiers agrège
+leurs symboles », « Sans liste, l'impact porte sur les fichiers changés depuis l'indexation », « L'impact d'un ensemble de
+fichiers est borné et déclare sa granularité »
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant S as "ChangeImpactCommand / MinosApplicationMcpBackend"
+  participant C as "ChangeImpactService"
+  participant F as "ChangedFilesSource"
+  participant V as "SnapshotReadView"
+  participant I as "ImpactAnalysisService"
+  S->>S: ChangeImpactRequest : liste vide, plus de 500 fichiers ou borne invalide, erreur d'usage
+  S->>C: analyzeChangeImpact(projet, requête)
+  C->>V: vue du snapshot actif, lue une seule fois
+  opt sans liste
+    C->>F: changedSince(projet, snapshot de cette vue)
+    alt rien à comparer
+      F-->>S: ChangedFilesUnavailableException, la surface demande la liste
+    else arbre comparé
+      F-->>C: fichiers indexés changés, fichiers ajoutés
+    end
+  end
+  C->>V: symboles non externes des fichiers, 1000 au plus
+  C->>I: analyzeRoots(racines, profondeur, limite)
+  I-->>C: impactés hors racines, limitations
+  C->>V: relations RELATED_TEST entrantes des racines
+  C-->>S: ChangeImpactReport
+```
+
+Un seul parcours part de toutes les racines : un symbole atteint depuis plusieurs d'entre elles garde son meilleur chemin
+(`minos-application/src/main/java/com/minos/impact/ImpactAnalysisService.java#analyzeRoots`). Un test lié à plusieurs racines
+est rendu une fois, avec sa relation la mieux prouvée. `truncated` vaut vrai dès qu'une borne coupe la réponse, et
+`limitations` nomme laquelle.
+
+### D'où viennent les fichiers modifiés, et que devient un fichier inconnu du snapshot ?
+
+Type : flowchart (diagramme d'activité, adaptation UML) · Portée : existant vérifié · Exigences : « Sans liste, l'impact porte
+sur les fichiers changés depuis l'indexation », « L'impact d'un ensemble de fichiers est borné et déclare sa granularité »
+
+```mermaid
+flowchart TD
+  a(["Demande d'impact"]) --> b{"liste de fichiers donnée ?"}
+  b -->|"oui"| g["FILES_GIVEN : chemins tels quels, triés, sans doublon"]
+  b -->|"non"| r{"empreinte du snapshot actif et racine lisibles ?"}
+  r -->|"non"| x(["Refus : demander la liste"])
+  r -->|"oui"| c["CHANGED_SINCE_INDEX : modifiés et supprimés, puis ajoutés"]
+  c --> m{"plus de 500 fichiers ?"}
+  m -->|"oui"| k["500 premiers, MAX_CHANGED_FILES_REACHED"]
+  m -->|"non"| q
+  k --> q
+  g --> q{"symbole non externe du snapshot dans ce fichier ?"}
+  q -->|"oui"| s["tous ses symboles sont des racines"]
+  q -->|"non"| w["filesWithoutSymbols"]
+  s --> z(["Parcours et tests liés"])
+  w --> z
+```
+
+Un fichier ajouté depuis l'indexation, un chemin hors du projet et un chemin écrit autrement suivent la même voie : aucun
+n'est ouvert, tous sont listés
+(`minos-application/src/test/java/com/minos/impact/ChangeImpactServiceTest.java#anIdentifierOutsideTheRootMatchesNothing`). Le
+snapshot ne dit pas à quelle déclaration appartient une ligne : tout le fichier est pris, ce que chaque réponse déclare
+(`minos-application/src/main/java/com/minos/impact/ChangeImpactLimitation.java`).
+
 ## Traçabilité
 
 | Exigence | Scénarios couverts | Vue | Preuves | Statut |
@@ -264,6 +372,9 @@ symboles que la base n'a pas trouvés
 | Les preuves d'une relation de test lié sont bornées et l'omission est déclarée | 3/3 | V5 | `minos-engine/src/test/java/com/minos/query/RelatedTestDerivationServiceTest.java#keepsFirstLocationsUpToTheCapAndDeclaresTheOmittedCount`, `minos-engine/src/test/java/com/minos/query/RelatedTestDerivationServiceTest.java#capChangesNeitherPairsNorConfidencesNorOrder`, `minos-engine/src/test/java/com/minos/query/RelatedTestDerivationServiceTest.java#keepsTheSameLocationsWhateverTheOccurrenceOrder` | couverte |
 | Sous le plafond, les sorties de tests liés sont inchangées | 3/3 (format de snapshot vérifié en lecture seulement) | V5 | `minos-engine/src/test/java/com/minos/query/RelatedTestDerivationServiceTest.java#keepsExactlyCapLocationsWithoutSummary`, `minos-storage/src/test/java/com/minos/storage/codec/SnapshotCodecV3Test.java#readsBackEveryEvidenceOfARelatedTestBeyondTheDerivationCap` | couverte |
 | Les noms comparés par la dérivation des tests liés sont normalisés par une règle stable | 5/5 | V5 | `minos-engine/src/test/java/com/minos/query/RelatedTestDerivationServiceTest.java#linksAMixedCaseProductionNameWithASeparatorByNamingConvention`, `minos-engine/src/test/java/com/minos/query/RelatedTestDerivationServiceTest.java#keepsANonAsciiCharacterWhoseRootLowerCaseIsAsciiLetter`, `minos-engine/src/test/java/com/minos/query/RelatedTestDerivationServiceTest.java#normalisesNamesIndependentlyOfTheHostDefaultLocale`, `minos-engine/src/test/java/com/minos/query/RelatedTestDerivationServiceTest.java#createsNoNamingLinkWhenNoAsciiLetterOrDigitRemains` (« Sorties inchangées » : les autres tests de la classe, inchangés) | couverte |
+| L'impact d'un ensemble de fichiers agrège leurs symboles | 5/5 | V7, V8 | `minos-application/src/test/java/com/minos/impact/ChangeImpactServiceTest.java#theSymbolsOfAChangedFileAreTheRootsAndNeverImpacted`, `minos-app/src/test/java/com/minos/app/impact/ChangeImpactSurfacesTest.java#aChangedFileReachesItsDependentsAndItsTestsButNeverItself`, `minos-application/src/test/java/com/minos/impact/ChangeImpactServiceTest.java#aTestOfTwoChangedFilesIsNamedOnceWithItsStrongestProof`, `minos-application/src/test/java/com/minos/impact/ChangeImpactServiceTest.java#aFileUnknownToTheSnapshotIsListedAndTheOthersAreAnalyzed`, `minos-app/src/test/java/com/minos/app/impact/ChangeImpactSurfacesTest.java#bothSurfacesGiveTheSameAnswer`, `minos-application/src/test/java/com/minos/impact/ChangeImpactServiceTest.java#everyAnswerKeepsTheLimitationsOfTheImpactAndDeclaresItsGranularity` | couverte |
+| Sans liste, l'impact porte sur les fichiers changés depuis l'indexation | 3/3 | V8, V9 | `minos-application/src/test/java/com/minos/application/SnapshotFreshnessServiceTest.java#theChangedFilesTellTheIndexedOnesFromTheAddedOnes`, `minos-app/src/test/java/com/minos/app/impact/ChangeImpactSurfacesTest.java#withoutAListTheCommandAnalyzesTheFilesChangedOnTheDisk`, `minos-application/src/test/java/com/minos/application/SnapshotFreshnessServiceTest.java#anUnchangedTreeHasNoChangedFile`, `minos-application/src/test/java/com/minos/application/SnapshotFreshnessServiceTest.java#theChangesOfASnapshotWithoutAReadableReferenceAreUnavailable`, `minos-app/src/test/java/com/minos/app/impact/ChangeImpactSurfacesTest.java#withoutAReferenceBothSurfacesAskForTheFiles` | couverte |
+| L'impact d'un ensemble de fichiers est borné et déclare sa granularité | 5/5 | V8, V9 | `minos-application/src/test/java/com/minos/impact/ChangeImpactServiceTest.java#fiveHundredFilesAreAcceptedAndOneMoreIsAUsageError`, `minos-cli/src/test/java/com/minos/cli/command/ChangeImpactCommandTest.java#fiveHundredFilesAreAcceptedAndOneMoreIsAUsageError`, `minos-mcp/src/test/java/com/minos/mcp/MinosMcpChangeImpactTest.java#aListOutsideItsBoundsIsAnArgumentError`, `minos-application/src/test/java/com/minos/impact/ChangeImpactServiceTest.java#theRootsBeyondTheBoundAreCutAndDeclared`, `minos-application/src/test/java/com/minos/impact/ChangeImpactServiceTest.java#oneThousandRootsAreNotACut`, `minos-application/src/test/java/com/minos/impact/ChangeImpactServiceTest.java#everyAnswerKeepsTheLimitationsOfTheImpactAndDeclaresItsGranularity`, `minos-application/src/test/java/com/minos/impact/ChangeImpactServiceTest.java#anIdentifierOutsideTheRootMatchesNothing`, `minos-mcp/src/test/java/com/minos/mcp/MinosMcpChangeImpactTest.java#theGivenFilesAreAnalyzed`, `minos-cli/src/test/java/com/minos/cli/command/ChangeImpactCommandTest.java#anotherFailureKeepsItsOwnMessageWithoutAPath` | couverte |
 
 Aucun gate `scripts/**/check-*.py` ne garde cette capacité.
 

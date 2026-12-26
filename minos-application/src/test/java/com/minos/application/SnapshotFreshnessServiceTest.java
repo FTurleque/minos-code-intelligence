@@ -3,6 +3,8 @@ package com.minos.application;
 import com.minos.application.SnapshotFreshness.Compared;
 import com.minos.application.SnapshotFreshness.Unknown;
 import com.minos.application.SnapshotFreshness.UnknownReason;
+import com.minos.impact.ChangedFilesSource.ChangedFiles;
+import com.minos.impact.ChangedFilesUnavailableException;
 import com.minos.incremental.FileFingerprint;
 import com.minos.incremental.ProjectFingerprint;
 import com.minos.incremental.ProjectFingerprintService;
@@ -38,6 +40,7 @@ import java.util.stream.IntStream;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -303,6 +306,65 @@ class SnapshotFreshnessServiceTest {
         assertEquals(2, treeReads.get(), "nothing was remembered: the tree is read again");
     }
 
+    /** The impact of the changes starts from what the index knows: an added file is told apart. */
+    @Test
+    void theChangedFilesTellTheIndexedOnesFromTheAddedOnes() throws IOException {
+        write("src/New.java", "class New {}");
+        write("src/Other.java", "class Other { int added; }");
+        Files.delete(root.resolve("src/App.java"));
+
+        assertEquals(new ChangedFiles(List.of("src/App.java", "src/Other.java"), List.of("src/New.java"), true,
+                        List.of(SnapshotFreshness.REUSE_LIMITATION)),
+                service().changedSince(project, "snapshot-1"));
+    }
+
+    @Test
+    void anUnchangedTreeHasNoChangedFile() throws IOException {
+        ChangedFiles changes = service().changedSince(project, "snapshot-1");
+
+        assertEquals(List.of(), changes.indexed());
+        assertEquals(List.of(), changes.added());
+        assertTrue(changes.complete());
+    }
+
+    /** The added files of a large change never hide the indexed ones, and the cut is declared. */
+    @Test
+    void theChangedFilesAreBoundedApart() throws IOException {
+        syntheticTree = treeOfLongPaths(20);
+        SnapshotFreshnessService service = service();
+        ChangedFiles atTheBound = service.changedSince(project, "snapshot-1");
+        assertEquals(1_000, atTheBound.added().size());
+        assertTrue(atTheBound.complete());
+
+        List<FileFingerprint> files = new ArrayList<>(syntheticTree.files());
+        files.removeIf(file -> file.relativePath().equals("src/App.java"));
+        files.add(new FileFingerprint("zz-one-more", 1L, "a".repeat(64)));
+        syntheticTree = new ProjectFingerprint(syntheticTree.projectSha256(), syntheticTree.buildSha256(), files);
+        ChangedFiles beyond = service().changedSince(project, "snapshot-1");
+
+        assertEquals(List.of("src/App.java"), beyond.indexed());
+        assertEquals(1_000, beyond.added().size());
+        assertFalse(beyond.complete());
+    }
+
+    @Test
+    void theFreshnessAndTheChangedFilesShareOneReadOfTheTree() throws IOException {
+        SnapshotFreshnessService service = service();
+        service.changedSince(project, "snapshot-1");
+        service.freshness("demo", LIMIT);
+        service.changedSince(project, "snapshot-1");
+
+        assertEquals(1, treeReads.get());
+    }
+
+    /** Nothing to compare with is a failure, never an empty list of changes; it says neither a path nor a cause. */
+    @Test
+    void theChangesOfASnapshotWithoutAReadableReferenceAreUnavailable() {
+        assertUnavailable("snapshot-2", "NO_FINGERPRINT_BASELINE");
+        baselineFailure = new IOException("damaged " + root);
+        assertUnavailable("snapshot-1", "FINGERPRINT_BASELINE_UNREADABLE");
+    }
+
     @RepeatedTest(50)
     void concurrentCallersShareOneReadOfTheTree() throws Exception {
         int callers = 8;
@@ -327,6 +389,14 @@ class SnapshotFreshnessServiceTest {
             assertTrue(executor.awaitTermination(30, TimeUnit.SECONDS));
         }
         assertEquals(1, treeReads.get(), "the tree is read once, not once per concurrent caller");
+    }
+
+    private void assertUnavailable(String snapshotId, String reason) {
+        ChangedFilesUnavailableException failure = assertThrows(ChangedFilesUnavailableException.class,
+                () -> service().changedSince(project, snapshotId));
+        assertEquals(reason, failure.reason());
+        assertEquals("the files changed since the index cannot be determined: " + reason, failure.getMessage());
+        assertNull(failure.getCause());
     }
 
     private void assertUnknown(UnknownReason reason) throws IOException {

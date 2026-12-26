@@ -3,11 +3,11 @@
 Spec de référence : [openspec/specs/analyse-git/spec.md](../../../../openspec/specs/analyse-git/spec.md)
 · Relevé au commit `3b516b1e` (2026-11-03) ; vues complétées et relues au commit `1a8223318` (2026-12-23) ;
 citations de ligne relues et converties en membres au commit `f46b6014f` (2026-12-24) ; V1, V3 et V7 relues, V8 et V9
-ajoutées sur la base `784b14440` (2026-12-26).
+ajoutées sur la base `784b14440` (2026-12-26) ; V10 à V12 relevées au commit `12266ac42` (2026-12-26).
 
 ## Objet et périmètre
 
-[Exigence] MINOS lit l'état et l'historique d'un dépôt Git analysé (commande `git-activity`, API Java
+[Exigence] MINOS lit l'état et l'historique d'un dépôt Git analysé (commandes `git-activity` et `hotspots`, API Java
 `inspectGit` / `analyzeGitActivity`, outil MCP `minos_git_activity`) sans exécuter de code fourni par ce dépôt, sans révéler d'identifiant ni de
 chemin local, et en déclarant ce que la neutralisation des filtres change. Acteurs : l'utilisateur de la CLI ou
 de l'API, l'agent connecté par MCP, à qui aucune identité d'auteur n'est rendue ; le dépôt analysé est **non fiable** (`.claude/rules/securite.md`, point 5). Le clone d'un dépôt distant
@@ -18,15 +18,16 @@ Composants : `GitActivityCommand` (`minos-cli`), `LocalMinosMultiRepositoryApi` 
 `MinosApplicationMcpBackend` (`minos-mcp`), `LocalProjectGitQuery`, `GitActivityRenderer` et `IdentityMask` (`minos-application`), port `GitIntelligence` (`minos-engine`), implémentation
 `GitIntelligenceService`, ouverture de confiance `TrustedRepositoryOpening` et `PassThroughFilter`
 (`minos-integration-git`), clone distant `JGitRemoteGitClient` et `JGitRemoteRepositoryMaterializer`, résultat `RepositoryView`
-(`minos-domain`), câblage par `DefaultMinosApplicationComposer` (`minos-bootstrap`).
+(`minos-domain`), câblage par `DefaultMinosApplicationComposer` (`minos-bootstrap`). Activité par module :
+`HotspotsCommand` (`minos-cli`), `ProjectHotspotService` et `HotspotResultRenderer` (`minos-application`).
 
 ## Vues
 
 | Vue | Où, ou pourquoi non applicable |
 |---|---|
-| Composants | V3, V8 (rendu partagé par la CLI et le MCP) |
-| Séquence nominale et refus | V1 (dépôt local), V2 (dépôt distant), V9 (outil MCP) |
-| Activité ou décision | V4 (remote rendu), V5 (mesure du budget) |
+| Composants | V3, V8 (rendu partagé par la CLI et le MCP), V10 (activité par module) |
+| Séquence nominale et refus | V1 (dépôt local), V2 (dépôt distant), V9 (outil MCP), V11 (activité par module) |
+| Activité ou décision | V4 (remote rendu), V5 (mesure du budget), V12 (module d'un fichier) |
 | Domaine | V7 |
 | États | V6 (entrée du cache distant) |
 | Persistance | Non applicable : aucune table ; le cache distant est une arborescence privée `remote-cache` (`repositories`, `locks`, `leases`) décrite avec V6 |
@@ -394,6 +395,98 @@ Le sujet d'un commit reste un texte libre : un nom écrit dans une phrase est re
 `minos-app/src/test/java/com/minos/app/mcp/McpGitActivityTest.java#anIdentityLineOrAnAddressOfAMessageIsNotRendered`,
 `minos-mcp/src/test/java/com/minos/mcp/MinosMcpGitActivityTest.java#aRepositoryThatIsNotReadGetsOneAnswerWithoutTheReason`).
 
+### Quelles lectures l'activité par module compose-t-elle ?
+
+Type : flowchart (vue de composants, adaptation UML) · Portée : existant vérifié · Exigences : « L'activité Git est rendue par
+module d'architecture », « Les signaux d'activité et de centralité restent séparés »
+
+```mermaid
+flowchart LR
+  cmd["HotspotsCommand (minos-cli)"]
+  subgraph application["minos-application"]
+    svc["ProjectHotspotService"]
+    arch["LocalProjectArchitectureQuery"]
+    git["LocalProjectGitQuery"]
+    ren["HotspotResultRenderer"]
+  end
+  port["GitIntelligence (port, minos-engine)"]
+  snap["Snapshot actif et découverte du projet"]
+  cmd --> svc
+  cmd --> ren
+  svc -->|"modules, centralité, racine"| arch
+  svc -->|"fichiers actifs"| git
+  arch --> snap
+  git --> port
+```
+
+Le service n'ouvre ni dépôt ni snapshot
+(`minos-application/src/main/java/com/minos/application/ProjectHotspotService.java#analyzeHotspots`) : le dépôt passe par l'ouverture
+de confiance de V1. La vue d'architecture est celle de `minos architecture`, lue avec la racine du projet en un seul chargement
+(`minos-application/src/test/java/com/minos/architecture/ProjectArchitectureCheckTest.java#theProjectViewIsReadInOneLoad`).
+
+### Dans quel ordre l'activité et la centralité sont-elles lues, et où tombent les refus ?
+
+Type : sequenceDiagram (UML, séquence) · Portée : existant vérifié · Exigences : « L'activité Git est rendue par module
+d'architecture », « Les signaux d'activité et de centralité restent séparés », « L'activité hors de tout module est comptée à part »
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor U as Développeur
+  participant C as HotspotsCommand
+  participant S as ProjectHotspotService
+  participant A as LocalProjectArchitectureQuery
+  participant G as LocalProjectGitQuery
+  U->>C: projet, fenêtre, bornes
+  alt option hors bornes ou inconnue
+    C-->>U: erreur d'usage, code 2, MINOS_HOME non ouvert
+  else
+    C->>S: analyzeHotspots
+    S->>A: getArchitectureProjectView(projet)
+    alt projet inconnu ou sans snapshot actif
+      A-->>U: message de la lecture, code 1
+    else
+      A-->>S: racine, modules, centralité, limitations
+      S->>G: analyze(racine, fenêtre), sans demander les adresses
+      alt hors dépôt, ou dépôt refusé
+        G-->>U: message de la lecture, code 1
+      else
+        G-->>S: fichiers actifs, troncatures, limitations
+        S-->>C: ProjectHotspotReport
+        C-->>U: texte ou JSON, code 0
+      end
+    end
+  end
+```
+
+La requête ne demande pas les adresses, même si l'appelant le fait
+(`minos-application/src/test/java/com/minos/application/ProjectHotspotServiceTest.java#theAddressesOfTheAuthorsAreNeverAskedFor`), et
+le rapport n'a aucun champ d'auteur
+(`minos-app/src/test/java/com/minos/app/architecture/HotspotsSurfaceTest.java#theAuthorIsNamedInNoFormat`).
+
+### À quel module un fichier actif est-il rattaché ?
+
+Type : flowchart (diagramme d'activité, adaptation UML) · Portée : existant vérifié · Exigences : « L'activité Git est rendue par
+module d'architecture », « L'activité hors de tout module est comptée à part »
+
+```mermaid
+flowchart TD
+  f(["Fichier du rapport Git, chemin depuis la racine du dépôt"]) --> s{"Un symbole du snapshot porte-t-il un module ?"}
+  s -->|"non : NO_MODULE_IN_SNAPSHOT"| u["Compté dans unassigned"]
+  s -->|"oui"| p{"Le fichier est-il sous la racine du projet ?"}
+  p -->|"non"| u
+  p -->|"oui : préfixe du projet retiré"| c{"Un répertoire du fichier est-il un module ?"}
+  c -->|"oui"| l["Compté dans le module le plus profond"]
+  c -->|"non"| r{"Le projet a-t-il un module racine ?"}
+  r -->|"oui"| m["Compté dans le module racine"]
+  r -->|"non"| u
+```
+
+La comparaison se fait par répertoire : `core` ne contient pas `core-utils/a.ts`
+(`minos-application/src/test/java/com/minos/application/ProjectHotspotServiceTest.java#aSharedNamePrefixIsNotADirectory`). Le préfixe du
+projet évite d'attribuer à un module un fichier d'un autre projet du même dépôt
+(`minos-app/src/test/java/com/minos/app/architecture/HotspotsSurfaceTest.java#aProjectBelowTheRootOfItsRepositoryKeepsItsModules`).
+
 ## Traçabilité
 
 | Exigence | Scénarios couverts | Vue | Preuves | Statut |
@@ -416,6 +509,9 @@ Le sujet d'un commit reste un texte libre : un nom écrit dans une phrase est re
 | Le propriétaire attendu d'un dépôt se lit sans écrire quand le fichier témoin est impossible | tous (autre compte simulé dans le test) | V1 | `minos-mcp/src/test/java/com/minos/mcp/MinosMcpWriteProtectedHomeTest.java#theGitActivityIsReadOnAWriteProtectedHome`, `minos-integration-git/src/test/java/com/minos/integration/git/NewFileOwnerTest.java#aFileThatCanBeCreatedDecidesAndTheAccountIsNotAsked`, `minos-integration-git/src/test/java/com/minos/integration/git/NewFileOwnerTest.java#aRepositoryOfAnotherAccountIsStillRefusedWhenTheAccountStandsIn`, `minos-integration-git/src/test/java/com/minos/integration/git/NewFileOwnerTest.java#anUnknownAccountIsAFailureThatIsNotKept`, `minos-integration-git/src/test/java/com/minos/integration/git/ProcessAccountTest.java#theAccountIsTheOwnerOfTheFilesOfTheProcessOrIsNotTold`, `minos-integration-git/src/test/java/com/minos/integration/git/ProcessAccountTest.java#anElevatedAdministratorIsNotTold` | couverte |
 | L'outil Git du MCP a les bornes de la commande et aucune option d'e-mail | tous | V9 | `minos-mcp/src/test/java/com/minos/mcp/MinosMcpGitActivityTest.java#eachBoundIsInclusiveAndTheNextValueIsAnArgumentError`, `minos-mcp/src/test/java/com/minos/mcp/MinosMcpGitActivityTest.java#theSchemaPublishesTheBoundsAndNoArgumentAboutAuthors`, `minos-mcp/src/test/java/com/minos/mcp/MinosMcpGitActivityTest.java#askingForTheAddressesIsRefused`, `minos-app/src/test/java/com/minos/app/mcp/McpGitActivityTest.java#theDefaultsAreThoseOfTheCommand` | couverte |
 | Le rendu partagé de l'activité Git laisse la sortie de la CLI inchangée | tous | V8 | `minos-cli/src/test/java/com/minos/cli/command/GitActivityCommandTest.java#theCompleteOutputIsRenderedAsItAlwaysWas`, `minos-app/src/test/java/com/minos/characterization/A2SurfaceCharacterizationTest.java#cliGitActivityOutputsAreUnchanged` | couverte |
+| L'activité Git est rendue par module d'architecture | 4/4 | V10, V11, V12 | `minos-app/src/test/java/com/minos/app/architecture/HotspotsSurfaceTest.java#theModuleThatChangedComesFirstAndTheSumIsThatOfTheGitActivity`, `minos-app/src/test/java/com/minos/app/architecture/HotspotsSurfaceTest.java#theCentralityIsThatOfTheArchitectureView`, `minos-app/src/test/java/com/minos/app/architecture/HotspotsSurfaceTest.java#aProjectBelowTheRootOfItsRepositoryKeepsItsModules`, `minos-application/src/test/java/com/minos/application/ProjectHotspotServiceTest.java#theMostChangedModuleComesFirstWithItsCentrality`, `minos-application/src/test/java/com/minos/application/ProjectHotspotServiceTest.java#aFileBelongsToTheDeepestModuleThatContainsIt`, `minos-application/src/test/java/com/minos/application/ProjectHotspotServiceTest.java#aSharedNamePrefixIsNotADirectory`, `minos-cli/src/test/java/com/minos/cli/command/HotspotsCommandTest.java#theWindowGoesFromOneDayToTenYears`, `minos-app/src/test/java/com/minos/characterization/A2SurfaceCharacterizationTest.java#cliHotspotsOutputsAreUnchanged` | couverte |
+| Les signaux d'activité et de centralité restent séparés | 3/3 | V10, V11 | `minos-application/src/test/java/com/minos/application/ProjectHotspotServiceTest.java#aLineHasNoCombinedScore`, `minos-application/src/test/java/com/minos/output/HotspotResultRendererTest.java#theJsonCarriesBothSignalsWithTheirNature`, `minos-application/src/test/java/com/minos/output/HotspotResultRendererTest.java#theTextKeepsTheSignalsApartAndSaysWhatTheActivityIsNot`, `minos-app/src/test/java/com/minos/app/architecture/HotspotsSurfaceTest.java#theModuleThatChangedComesFirstAndTheSumIsThatOfTheGitActivity`, `minos-application/src/test/java/com/minos/application/ProjectHotspotServiceTest.java#theTruncationsAreThoseOfTheActivityReport`, `minos-app/src/test/java/com/minos/app/architecture/HotspotsSurfaceTest.java#aTruncatedReportSaysSoAndKeepsItsOwnSum`, `minos-application/src/test/java/com/minos/application/ProjectHotspotServiceTest.java#theAddressesOfTheAuthorsAreNeverAskedFor`, `minos-app/src/test/java/com/minos/app/architecture/HotspotsSurfaceTest.java#theAuthorIsNamedInNoFormat` | couverte |
+| L'activité hors de tout module est comptée à part | 3/3 | V11, V12 | `minos-application/src/test/java/com/minos/application/ProjectHotspotServiceTest.java#aFileOutsideEveryModuleIsCountedApartAndTheSumIsKept`, `minos-app/src/test/java/com/minos/app/architecture/HotspotsSurfaceTest.java#theModuleThatChangedComesFirstAndTheSumIsThatOfTheGitActivity`, `minos-application/src/test/java/com/minos/application/ProjectHotspotServiceTest.java#aSnapshotThatRecordsNoModuleLeavesTheWholeActivityUnassigned`, `minos-app/src/test/java/com/minos/app/architecture/HotspotsSurfaceTest.java#anIndexWhoseSymbolsRecordNoModuleGivesNoModule`, `minos-app/src/test/java/com/minos/app/architecture/HotspotsSurfaceTest.java#aRenameAndADeletionCountWhereTheGitReportPutsThem` | couverte |
 
 Le gate `scripts/quality/check-remote-distributed-consistency.py` garde l'ouverture unique du clone distant ; les
 autres preuves sont des tests Java, exécutés par les jobs `Verify` de `pr-ci.yml`.

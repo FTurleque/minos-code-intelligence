@@ -203,6 +203,9 @@ Changements de l'[étude d'amélioration](ROADMAP.md#étude-damélioration-du-25
 | 25 | `dire-la-fraicheur-du-snapshot-par-le-mcp` | outil MCP `minos_snapshot_freshness` : `FRESH`, `STALE` ou `UNKNOWN`, sans écrire ni interroger un provider ; lent sous Windows sur un grand projet |
 | 25 | `rendre-l-activite-git-par-le-mcp` | outil MCP `minos_git_activity`, sans nom ni adresse d'auteur ; répond sur un répertoire de données en lecture seule, sauf processus Windows élevé |
 | 26 | `diagnostiquer-un-stockage-postgresql-indisponible` | un échec d'ouverture PostgreSQL porte un code de cause sans donnée de connexion ; `doctor` rend son rapport, les autres commandes y renvoient |
+| 28 | `estimer-l-impact-de-fichiers-modifies` | commande `change-impact` et outil MCP `minos_change_impact` : symboles potentiellement touchés et tests liés de 500 fichiers au plus ; tous les symboles d'un fichier comptent comme modifiés |
+| 28 | `verifier-des-regles-d-architecture` | commande `architecture-check` : dépendances interdites et cycles entre modules, code 1 en cas de violation ; l'absence de violation n'est pas une preuve de conformité ; index importé refusé |
+| 28 | `croiser-activite-git-et-centralite` | commande `hotspots` : activité Git et centralité de chaque module, sans score ni identité d'auteur |
 
 ## État produit
 

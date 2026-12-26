@@ -239,6 +239,9 @@ class A2SurfaceCharacterizationTest {
             transcript.mcp(specifications, "minos_architecture_graph",
                     Map.of("project", PROJECT, "module", "packages/app", "format", "mermaid"));
             transcript.mcp(specifications, "minos_impact", Map.of("project", PROJECT, "symbolId", port));
+            transcript.mcp(specifications, "minos_change_impact",
+                    Map.of("project", PROJECT, "files", List.of(SOURCE_FILE)));
+            transcript.mcp(specifications, "minos_change_impact", project);
             transcript.mcp(specifications, "minos_program_graph", project);
             transcript.mcp(specifications, "minos_impact_v2", Map.of("project", PROJECT, "symbolId", port));
             transcript.mcp(specifications, "minos_security_paths", project);
@@ -348,6 +351,41 @@ class A2SurfaceCharacterizationTest {
         Golden.assertMatches("cli-runtime.golden", transcript.text());
     }
 
+    /** Règles d'architecture : refus d'un snapshot sans module, puis violation, observation et fichier refusé. */
+    @Test
+    void cliArchitectureCheckOutputsAreUnchanged(@TempDir Path temp) throws Exception {
+        Path home = temp.resolve("home");
+        Transcript transcript = new Transcript(new CharacterizationNormalizer(temp, REPOSITORY));
+        transcript.cli(home, "project", "add", FIXTURE.toString(), "--name", PROJECT, "--format", "json");
+        pinProjectIdentity(home);
+        transcript.cli(home, "index", PROJECT, "--scip", SCIP.toString(),
+                "--provider", "scip-typescript", "--provider-version", "0.4.0", "--format", "json");
+        String broken = architectureRules(temp, "broken.json",
+                "{\"version\":1,\"forbidden\":[{\"from\":\"packages/app\",\"to\":\"packages/api\"}],\"acyclic\":true}");
+        transcript.cli(home, "architecture-check", PROJECT, "--rules", broken, "--format", "json");
+        transcript.cli(home, "import-scip", PROJECT, "--file", SCIP.toString(), "--provider", "scip-typescript",
+                "--provider-version", "0.4.0", "--module", "a2-module", "--format", "json");
+        String kept = architectureRules(temp, "kept.json",
+                "{\"version\":1,\"forbidden\":[{\"from\":\"packages/api\",\"to\":\"packages/app\"}]}");
+        String none = architectureRules(temp, "none.json", "{\"version\":1}");
+        for (String format : List.of("text", "json")) {
+            transcript.cli(home, "architecture-check", PROJECT, "--rules", broken, "--format", format);
+            transcript.cli(home, "architecture-check", PROJECT, "--rules", kept, "--format", format);
+            transcript.cli(home, "architecture-check", PROJECT, "--rules", none, "--format", format);
+        }
+        transcript.cli(home, "architecture-check", PROJECT, "--rules", architectureRules(temp, "unknown-module.json",
+                "{\"version\":1,\"forbidden\":[{\"from\":\"packages/web\",\"to\":\"packages/api\"}]}"));
+        transcript.cli(home, "architecture-check", PROJECT, "--rules", architectureRules(temp, "unknown-key.json",
+                "{\"version\":1,\"forbiden\":[]}"));
+        transcript.cli(home, "architecture-check", PROJECT, "--rules", temp.resolve("absent.json").toString());
+        transcript.cli(home, "architecture-check", PROJECT);
+        Golden.assertMatches("cli-architecture-check.golden", transcript.text());
+    }
+
+    private static String architectureRules(Path directory, String name, String content) throws IOException {
+        return Files.writeString(directory.resolve(name), content).toString();
+    }
+
     /** NEXUS export contract v1 (minos nexus-export): the full JSON of the active snapshot, and the refusals. */
     @Test
     void cliNexusExportOutputsAreUnchanged(@TempDir Path temp) throws Exception {
@@ -395,6 +433,44 @@ class A2SurfaceCharacterizationTest {
         // AUD-SEC-10: the address is masked above and rendered only on this explicit request.
         transcript.cli(home, "git-activity", "a2-git", "--days", "3650", "--include-author-emails", "--format", "json");
         Golden.assertMatches("cli-git.golden", transcript.text());
+    }
+
+    /** Activité et centralité par module : projet sous la racine de son dépôt, index sans module puis avec. */
+    @Test
+    void cliHotspotsOutputsAreUnchanged(@TempDir Path temp) throws Exception {
+        Path home = temp.resolve("home");
+        Path repository = Files.createDirectories(temp.resolve("hotspots"));
+        Path project = repository.resolve("shop");
+        for (String file : List.of("package.json", "packages/api/package.json", "packages/api/src/greeting-contract.ts",
+                "packages/app/package.json", "packages/app/src/default-greeting-port.ts", SOURCE_FILE)) {
+            write(project.resolve(file), Files.readString(FIXTURE.resolve(file)));
+        }
+        try (Git git = Git.init().setDirectory(repository.toFile()).setInitialBranch("main").call()) {
+            for (int day = 1; day <= 3; day++) {
+                PersonIdent author = new PersonIdent("A2 Characterization", "a2@example.invalid",
+                        java.time.Instant.parse("2026-09-0" + day + "T08:00:00Z"), java.time.ZoneOffset.UTC);
+                write(project.resolve(SOURCE_FILE), "// " + day + "\n");
+                write(repository.resolve("NOTES.md"), day + "\n");
+                git.add().addFilepattern(".").call();
+                git.commit().setMessage("day " + day).setAuthor(author).setCommitter(author).setSign(false).call();
+            }
+        }
+        Transcript transcript = new Transcript(new CharacterizationNormalizer(temp, REPOSITORY));
+        transcript.cli(home, "project", "add", project.toString(), "--name", PROJECT, "--format", "json");
+        pinProjectIdentity(home);
+        transcript.cli(home, "hotspots", PROJECT, "--days", "3650");
+        transcript.cli(home, "import-scip", PROJECT, "--file", SCIP.toString(), "--provider", "scip-typescript",
+                "--provider-version", "0.4.0", "--format", "json");
+        transcript.cli(home, "hotspots", PROJECT, "--days", "3650", "--format", "json");
+        transcript.cli(home, "import-scip", PROJECT, "--file", SCIP.toString(), "--provider", "scip-typescript",
+                "--provider-version", "0.4.0", "--module", "a2-module", "--format", "json");
+        for (String format : List.of("text", "json")) {
+            transcript.cli(home, "hotspots", PROJECT, "--days", "3650", "--format", format);
+            transcript.cli(home, "hotspots", PROJECT, "--days", "3650", "--max-files", "1", "--max-commits", "2",
+                    "--format", format);
+        }
+        transcript.cli(home, "hotspots", PROJECT, "--days", "3651");
+        Golden.assertMatches("cli-hotspots.golden", transcript.text());
     }
 
     /** V38 — plan de contrôle hébergé (FileHostedControlPlaneStore) : API team, CLI team, MCP team. */
@@ -545,6 +621,8 @@ class A2SurfaceCharacterizationTest {
         transcript.cli(home, "find-usages", PROJECT, symbolId, "--format", format);
         transcript.cli(home, "dependencies", PROJECT, symbolId, "--format", format);
         transcript.cli(home, "impact", PROJECT, symbolId, "--format", format);
+        transcript.cli(home, "change-impact", PROJECT, "--files", SOURCE_FILE, "--format", format);
+        transcript.cli(home, "change-impact", PROJECT, "--format", format);
         transcript.cli(home, "architecture", PROJECT, "--format", format);
         transcript.cli(home, "providers", "--format", format);
         transcript.cli(home, "providers", "scip-typescript", "--format", format);

@@ -17,13 +17,16 @@ import com.minos.application.LocalProjectGitQuery;
 import com.minos.application.LocalProjectOperations;
 import com.minos.application.LocalProjectSymbolQuery;
 import com.minos.application.ProjectGitQuery;
+import com.minos.application.ProjectHotspotQuery;
 import com.minos.application.ProjectOperations;
 import com.minos.application.ProjectSymbolQuery;
 import com.minos.application.MinosApplication;
 import com.minos.application.MinosHome;
 import com.minos.application.ProjectInspectionService;
 import com.minos.application.ProviderPlatformService;
+import com.minos.architecture.ProjectArchitectureCheckQuery;
 import com.minos.architecture.ProjectArchitectureQuery;
+import com.minos.impact.ProjectChangeImpactQuery;
 import com.minos.impact.ProjectImpactQuery;
 import com.minos.nexus.NexusExportService;
 
@@ -116,8 +119,14 @@ public final class MinosCliRunner {
                         LazyApplication.lazy(ProjectOperations.class, application.deferred(LocalProjectOperations::new)))
                 .architectureQuery(LazyApplication.lazy(ProjectArchitectureQuery.class,
                         application.deferred(MinosApplication::architectureQuery)))
+                .architectureCheckQuery(LazyApplication.lazy(ProjectArchitectureCheckQuery.class,
+                        application.deferred(MinosApplication::architectureCheckQuery)))
+                .hotspotQuery(LazyApplication.lazy(ProjectHotspotQuery.class,
+                        application.deferred(MinosApplication::hotspotQuery)))
                 .impactQuery(LazyApplication.lazy(ProjectImpactQuery.class,
                         application.deferred(MinosApplication::impactQuery)))
+                .changeImpactQuery(LazyApplication.lazy(ProjectChangeImpactQuery.class,
+                        application.deferred(MinosApplication::changeImpactQuery)))
                 .nexusExportCommand(new NexusExportCommand(
                         projectRoot -> new NexusExportService(application.get()).export(projectRoot)))
                 .autonomousOperations(LazyApplication.lazy(AutonomousIndexOperations.class, autonomousIndex))

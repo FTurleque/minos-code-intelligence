@@ -15,13 +15,16 @@ import com.minos.application.semantic.SemanticProjectionService;
 import com.minos.application.semantic.SemanticSearchService;
 import com.minos.application.team.TeamControlPlane;
 import com.minos.architecture.LocalProjectArchitectureQuery;
+import com.minos.architecture.ProjectArchitectureCheckQuery;
 import com.minos.architecture.ProjectArchitectureQuery;
 import com.minos.discovery.ProjectDiscoveryService;
 import com.minos.dynamic.RuntimeObservationStore;
 import com.minos.git.GitIntelligence;
 import com.minos.hosted.HostedControlPlaneService;
 import com.minos.hosted.HostedTenantKeyProvider;
+import com.minos.impact.ChangeImpactService;
 import com.minos.impact.LocalProjectImpactQuery;
+import com.minos.impact.ProjectChangeImpactQuery;
 import com.minos.impact.ProjectImpactQuery;
 import com.minos.incremental.ProjectFingerprintService;
 import com.minos.incremental.ProjectFingerprintSnapshotStore;
@@ -142,7 +145,10 @@ public final class MinosApplication implements AutoCloseable {
             SecurityAnalysisService securityAnalysisService,
             WorkspaceIntelligenceService workspaceIntelligence,
             RuntimeIntelligenceService runtimeIntelligenceService,
-            SnapshotFreshnessService snapshotFreshnessService
+            SnapshotFreshnessService snapshotFreshnessService,
+            ProjectChangeImpactQuery changeImpactQuery,
+            ProjectArchitectureCheckQuery architectureCheckQuery,
+            ProjectHotspotQuery hotspotQuery
     ) {
     }
 
@@ -206,7 +212,7 @@ public final class MinosApplication implements AutoCloseable {
         ProjectInspectionService projectInspectionService = new ProjectInspectionService(
                 indexImportHistoryStore, projectRegistry, snapshotStore, indexStateStore, discoveryService, this.indexerDescriptors);
         ProjectQueryService projectQueryService = new ProjectQueryService(projectRegistry, snapshotStore);
-        ProjectArchitectureQuery architectureQuery =
+        LocalProjectArchitectureQuery architectureQuery =
                 LocalProjectArchitectureQuery.defaults(projectRegistry, snapshotStore, discoveryService);
         ProjectImpactQuery impactQuery = new LocalProjectImpactQuery(projectRegistry, snapshotStore);
         ProgramGraphService programGraphService = new ProgramGraphService(projectRegistry, snapshotStore, graphProviders);
@@ -222,10 +228,14 @@ public final class MinosApplication implements AutoCloseable {
         WorkspaceIntelligenceService workspaceIntelligence = new WorkspaceIntelligenceService(projectRegistry, snapshotStore);
         RuntimeIntelligenceService runtimeIntelligenceService = new RuntimeIntelligenceService(
                 projectRegistry, snapshotStore, runtimeObservationStore);
+        SnapshotFreshnessService snapshotFreshnessService =
+                new SnapshotFreshnessService(projectRegistry, snapshotStore, fingerprintStore, fingerprintService);
+        ProjectChangeImpactQuery changeImpactQuery =
+                new ChangeImpactService(projectRegistry, snapshotStore, snapshotFreshnessService::changedSince);
         this.queries = new Queries(projectInspectionService, projectQueryService, architectureQuery, impactQuery,
                 programGraphService, advancedImpactService, securityAnalysisService, workspaceIntelligence,
-                runtimeIntelligenceService,
-                new SnapshotFreshnessService(projectRegistry, snapshotStore, fingerprintStore, fingerprintService));
+                runtimeIntelligenceService, snapshotFreshnessService, changeImpactQuery, architectureQuery,
+                new ProjectHotspotService(architectureQuery, gitQuery()));
         this.semantic = new Semantic(
                 semanticIndexService, semanticSearchService, hybridSearchService, hybridContextBuilder,
                 new SemanticCorpusQueryService(projectRegistry, resolver, snapshotStore, semanticIndexService,
@@ -329,7 +339,10 @@ public final class MinosApplication implements AutoCloseable {
     public ProjectInspectionService projectInspectionService() { return queries.projectInspectionService(); }
     public ProjectQueryService projectQueryService() { return queries.projectQueryService(); }
     public ProjectArchitectureQuery architectureQuery() { return queries.architectureQuery(); }
+    public ProjectArchitectureCheckQuery architectureCheckQuery() { return queries.architectureCheckQuery(); }
+    public ProjectHotspotQuery hotspotQuery() { return queries.hotspotQuery(); }
     public ProjectImpactQuery impactQuery() { return queries.impactQuery(); }
+    public ProjectChangeImpactQuery changeImpactQuery() { return queries.changeImpactQuery(); }
     public ProgramGraphService programGraphService() { return queries.programGraphService(); }
     public AdvancedImpactService advancedImpactService() { return queries.advancedImpactService(); }
     public SecurityAnalysisService securityAnalysisService() { return queries.securityAnalysisService(); }
