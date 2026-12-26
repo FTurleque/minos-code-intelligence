@@ -7,7 +7,7 @@ Motivation : `proposal.md` (Why). Parties touchées : « Intelligence de code »
 
 ## État vérifié au HEAD
 
-[Existant vérifié] au commit `641f638a2` (`origin/main`). Lecture du code ; aucun build ni test lancé pour ce relevé.
+[Existant vérifié] au commit `d3a4cd0de` (base `origin/main` `29975f807`). Les fichiers cités et leurs lignes sont ceux de ce commit.
 
 | Fait | Preuve |
 |---|---|
@@ -15,8 +15,9 @@ Motivation : `proposal.md` (Why). Parties touchées : « Intelligence de code »
 | Une arête porte modules source et cible, un compte et un échantillon d'identifiants | `minos-application/src/main/java/com/minos/architecture/ArchitectureModuleDependency.java:16-23` |
 | Un module a un identifiant, un nom et un chemin relatif | `minos-application/src/main/java/com/minos/architecture/ArchitectureModule.java:14-17` |
 | L'identifiant d'un module se déduit du projet et du chemin relatif | `minos-application/src/main/java/com/minos/architecture/ArchitectureTopologyService.java:162` |
-| `minos architecture` rend et sort toujours 0 | `minos-cli/src/main/java/com/minos/cli/command/ArchitectureCommand.java:38-41` |
+| `minos architecture` rend et sort toujours 0 | `minos-cli/src/main/java/com/minos/cli/command/ArchitectureCommand.java:37-43` |
 | Un snapshot sans module est déjà refusé explicitement par le filtre | spec `program-graph-et-architecture`, « Le filtre par module refuse explicitement un snapshot sans module » |
+| Cette absence de module se juge sur les symboles : aucun ne porte d'identifiant. Le graphe, lui, vient de la découverte et existe quand même | `minos-engine/src/main/java/com/minos/query/ModuleFilterGuard.java:25-31`, `minos-application/src/main/java/com/minos/architecture/ArchitectureModuleResolver.java:29-39` |
 | La CLI lit déjà un fichier désigné par l'opérateur | `docs/user/cli.md` : `runtime import --file`, `import-scip --file` |
 
 ## Écarts
@@ -38,8 +39,10 @@ Objectif : un verdict exploitable par un script sur des règles simples de modul
 
 - `minos-application` (package `architecture`) gagne un vérificateur : il reçoit le graphe déjà calculé par
   `ArchitectureDependencyService` et des règles validées, et rend un rapport. La détection de cycle vit dans ce package.
-- La lecture et la validation du fichier de règles vivent dans `minos-application` (l'analyse JSON est à calquer sur celle
-  de l'import d'observations, `RuntimeObservationEnvelopeCodec`, ce que la tâche 1.3 confirme en lisant ce code) ; `minos-cli` ne fait que désigner le fichier.
+- La lecture et la validation du fichier de règles vivent dans `minos-application` (`ArchitectureRulesReader`) ; `minos-cli`
+  ne fait que désigner le fichier. L'import d'observations (`RuntimeObservationEnvelopeCodec`) lit un format TSV : il ne sert
+  de modèle que pour l'ouverture par `ConfinedFileOpener`. Le JSON est lu en flux, pour voir une clé en double.
+- Le port `ProjectArchitectureCheckQuery` est séparé de `ProjectArchitectureQuery`, que l'API Java et le MCP emploient.
 - `minos-cli` : nouvelle commande, enregistrée comme les autres.
 
 ## Modèle de domaine et invariants
@@ -68,7 +71,15 @@ Fichier de règles :
  "acyclic":true}
 ```
 
-`from` et `to` désignent un module par son chemin relatif, tel que rendu par `minos architecture --format json`.
+`from` et `to` désignent un module par son chemin relatif, tel que rendu par `minos architecture --format json`. La comparaison
+est exacte ; le module racine est `""`.
+
+Cas que la spec ne nomme pas, tranchés par le refus du fichier : clé en double, type faux, `version` absente ou non entière,
+`forbidden` vide, règle répétée, plus de 1000 règles, texte après l'objet, encodage autre qu'UTF-8 sans marque d'ordre des
+octets, fichier de plus de 1 Mio, lien symbolique. `acyclic` à `false` et `forbidden` absent sont acceptés.
+
+Pour un cycle, `dependencyCount` compte les dépendances entre les modules du cycle, et l'échantillon en prend une par arête, 5
+au plus.
 
 Rapport JSON : `projectId`, `snapshotId`, `rulesChecked`, `violations` (`type`, `modules`, `dependencyCount`,
 `sampleDependencyIds`), `unassignedDependencyCount`, `limitations`, `verdict` (`VIOLATIONS` ou `NO_VIOLATION_OBSERVED`).
@@ -91,11 +102,13 @@ Non applicable.
 
 ## Erreurs et reprise
 
-Voir la troisième exigence. Une erreur de règles ne rend aucun rapport partiel.
+Voir la troisième exigence. Une erreur de règles ne rend aucun rapport partiel. `ArchitectureRulesException` porte un message
+public : une valeur qui ressemble à un chemin ou à un secret en est retirée, le défaut reste nommé.
 
 ## Observabilité
 
-Non applicable.
+Un fichier de règles refusé est une erreur publique attendue : il ne laisse aucune entrée au journal des échecs internes
+(SEC-0084).
 
 ## Performance et mesure
 
@@ -130,12 +143,12 @@ Type : flowchart (vue de composants, adaptation UML) · Portée : existant et ci
 flowchart TB
   subgraph surfaces["Surfaces et contrats : minos-cli"]
     arch["ArchitectureCommand"]
-    check["architecture-check (cible)"]
+    check["ArchitectureCheckCommand (cible)"]
   end
   subgraph application["Intelligence de code : minos-application, package architecture"]
     dep["ArchitectureDependencyService"]
-    rules["lecture et validation des règles (cible)"]
-    verifier["vérificateur : interdits et cycles (cible)"]
+    rules["ArchitectureRulesReader (cible)"]
+    verifier["ArchitectureRuleChecker : interdits et cycles (cible)"]
   end
   arch --> dep
   check -.-> rules
@@ -153,10 +166,10 @@ Type : sequenceDiagram (UML, séquence) · Portée : cible · Exigences : progra
 sequenceDiagram
   autonumber
   actor U as Opérateur ou script
-  participant C as architecture-check
-  participant R as lecture des règles
-  participant D as ArchitectureDependencyService
-  participant V as vérificateur
+  participant C as ArchitectureCheckCommand
+  participant R as ArchitectureRulesReader
+  participant D as LocalProjectArchitectureQuery
+  participant V as ArchitectureRuleChecker
   U->>C: projet, --rules fichier
   alt --rules absent
     C-->>U: erreur d'usage, code 2
@@ -166,9 +179,12 @@ sequenceDiagram
       R-->>C: défaut nommé
       C-->>U: erreur, code 1, sans rapport
     else forme valide
-      C->>D: graphe du snapshot actif
-      D-->>C: modules, arêtes, limitations
-      C->>V: règles, graphe
+      C->>D: projet, règles
+      opt aucun symbole ne porte de module
+        D-->>C: message du filtre par module
+        C-->>U: erreur, code 1, sans rapport
+      end
+      D->>V: modules, arêtes, limitations, règles
       alt module de règle absent du graphe
         V-->>C: module nommé
         C-->>U: erreur, code 1, sans rapport
@@ -188,24 +204,26 @@ Type : classDiagram (UML, classes) · Portée : cible · Exigences : les quatre 
 classDiagram
   class ArchitectureRules {
     <<record, cible>>
-    +int version
     +boolean acyclic
+    +count() int
   }
   class ForbiddenDependency {
     <<record, cible>>
-    +String fromModule
-    +String toModule
+    +String from
+    +String to
   }
   class ArchitectureViolation {
     <<record, cible>>
-    +ViolationType type
+    +Type type
     +List~String~ modules
     +int dependencyCount
+    +List~String~ sampleDependencyIds
   }
   class ArchitectureCheckReport {
     <<record, cible>>
     +int rulesChecked
-    +Verdict verdict
+    +int unassignedDependencyCount
+    +verdict() Verdict
     +List~String~ limitations
   }
   class ArchitectureDependencyGraph
@@ -214,7 +232,8 @@ classDiagram
   ArchitectureCheckReport ..> ArchitectureDependencyGraph : juge
 ```
 
-Les noms sont proposés. `ArchitectureDependencyGraph` existe et n'est pas modifié.
+`ArchitectureDependencyGraph` existe et n'est pas modifié. La version n'est pas un composant : une seule est lue, le lecteur la
+vérifie.
 
 ## Décisions
 
@@ -225,7 +244,7 @@ dépendre le code de sortie d'une commande de rendu.
 
 ### D2 — Règles en JSON, version 1, clés fermées
 
-[Proposition — à confirmer par le propriétaire] JSON est déjà lu et écrit partout dans le produit ; une clé inconnue est
+[Décision du propriétaire, 2026-12-25] JSON est déjà lu et écrit partout dans le produit ; une clé inconnue est
 refusée pour qu'une faute de frappe ne désactive pas une règle en silence.
 
 ### D3 — Les règles viennent de l'opérateur, pas du dépôt
@@ -243,6 +262,15 @@ le dépôt jugé n'aurait aucune valeur.
 [Décision de conception] Le graphe ne voit pas les références restées en occurrences : « aucune violation observée »
 est tout ce qui peut être affirmé.
 
+### D6 — Un snapshot sans module est celui que le filtre par module refuse
+
+[Décision de conception — conséquence à confirmer par le propriétaire] Le scénario « Projet sans module » demande le message
+existant du filtre. La commande reprend donc sa définition : aucun symbole du snapshot ne porte d'identifiant de module. Un
+snapshot sans aucun symbole est refusé aussi, alors que le filtre y rend une liste vide : un graphe vide ne se juge pas. Un
+artefact importé par `import-scip` ou `index --scip`, sans module lui non plus, n'est pas jugé, alors que `minos architecture` en rend
+un graphe. Écarté : ne refuser que l'absence de module découvert, parce que la découverte rend toujours au moins un module et
+que le scénario serait inatteignable.
+
 ## Qualification des capacités
 
 Qualifiée pour un snapshot qui porte des modules et des dépendances agrégées. Partielle : les dépendances qui ne sont que des occurrences ne sont pas jugées (limitation reprise) ; les dépendances non rattachées à un module sont comptées, pas jugées.
@@ -254,7 +282,7 @@ Qualifiée pour un snapshot qui porte des modules et des dépendances agrégées
 
 ## Vérification
 
-`./mvnw -B -ntp -pl minos-application,minos-cli,minos-app -am test` ; `python scripts/quality/check-private-io.py` ; `python .claude/scripts/run_gates.py`.
+`./mvnw -B -ntp -pl minos-application,minos-cli,minos-app -am test` ; `python scripts/architecture/check-private-io.py` ; `python .claude/scripts/run_gates.py`.
 
 ## Documentation durable à mettre à jour
 
@@ -264,11 +292,24 @@ Qualifiée pour un snapshot qui porte des modules et des dépendances agrégées
 
 | Exigence (capacité › titre) | Scénario | Conception ou diagramme | Tâche | Test ou preuve |
 |---|---|---|---|---|
-| program-graph-et-architecture › Une dépendance interdite entre modules est rapportée comme violation | les quatre scénarios | D1, D3, composants | 1.1, 1.2, 2.1 | à écrire |
-| program-graph-et-architecture › Un cycle entre modules est rapporté quand la règle le demande | les quatre scénarios | D4 | 1.1, 1.2 | à écrire |
-| program-graph-et-architecture › Un fichier de règles d'architecture invalide est refusé avant toute analyse | les cinq scénarios | D2, séquence, classes | 1.3, 2.1 | à écrire |
-| program-graph-et-architecture › Une vérification sans violation ne prouve pas la conformité | les trois scénarios | D5 | 1.1, 1.2 | à écrire |
+| program-graph-et-architecture › Une dépendance interdite entre modules est rapportée comme violation | Dépendance interdite présente | D1, D3, composants | 1.1, 1.2, 2.1 | `minos-application/src/test/java/com/minos/architecture/ArchitectureRuleCheckerTest.java#aForbiddenDependencyOfTheGraphIsAViolationWithItsCountAndItsSample`, `minos-app/src/test/java/com/minos/app/architecture/ArchitectureCheckSurfaceTest.java#aRuleWrittenFromTheArchitectureViewFindsTheDependencyOfItsGraph` |
+| idem | Dépendance interdite absente | composants | 1.1, 1.2, 2.1 | `minos-application/src/test/java/com/minos/architecture/ArchitectureRuleCheckerTest.java#aForbiddenDependencyInTheOtherDirectionIsNotAViolation`, `minos-app/src/test/java/com/minos/app/architecture/ArchitectureCheckSurfaceTest.java#aGraphThatKeepsTheRulesIsNotAProofOfConformity` |
+| idem | Dépendance interne à un module | D2 | 1.3 | `minos-application/src/test/java/com/minos/architecture/ArchitectureRulesReaderTest.java#everythingElseIsRefusedByItsName` |
+| idem | Sortie texte | composants | 2.1 | `minos-application/src/test/java/com/minos/output/ArchitectureCheckResultRendererTest.java#theTextNamesEachRuleAndEndsWithTheVerdict`, `minos-app/src/test/java/com/minos/characterization/A2SurfaceCharacterizationTest.java#cliArchitectureCheckOutputsAreUnchanged` |
+| program-graph-et-architecture › Un cycle entre modules est rapporté quand la règle le demande | Deux modules en cycle | D4 | 1.1, 1.2 | `minos-application/src/test/java/com/minos/architecture/ArchitectureRuleCheckerTest.java#twoModulesInACycleAreOneViolationWithTheirDependencies` |
+| idem | Graphe sans cycle | D4 | 1.1, 1.2 | `minos-application/src/test/java/com/minos/architecture/ArchitectureRuleCheckerTest.java#anAcyclicGraphHasNoCycleViolation` |
+| idem | Règle absente | D4 | 1.1, 1.2 | `minos-application/src/test/java/com/minos/architecture/ArchitectureRuleCheckerTest.java#aCycleIsNotReportedWithoutTheRule` |
+| idem | Cycle de trois modules | D4 | 1.1, 1.2 | `minos-application/src/test/java/com/minos/architecture/ArchitectureRuleCheckerTest.java#aCycleOfThreeModulesIsOneViolation` |
+| program-graph-et-architecture › Un fichier de règles d'architecture invalide est refusé avant toute analyse | Clé inconnue | D2, séquence | 1.3, 2.1 | `minos-application/src/test/java/com/minos/architecture/ArchitectureRulesReaderTest.java#everythingElseIsRefusedByItsName`, `minos-cli/src/test/java/com/minos/cli/command/ArchitectureCheckCommandTest.java#invalidRulesNameTheirDefectAndNeverReachTheProject` |
+| idem | Module inconnu | séquence | 1.1, 1.2, 2.1 | `minos-application/src/test/java/com/minos/architecture/ArchitectureRuleCheckerTest.java#aRuleOnAModuleThatTheProjectDoesNotHaveIsRefusedAndNamed`, `minos-app/src/test/java/com/minos/characterization/A2SurfaceCharacterizationTest.java#cliArchitectureCheckOutputsAreUnchanged` |
+| idem | Version non prise en charge | D2 | 1.3, 2.1 | `minos-application/src/test/java/com/minos/architecture/ArchitectureRulesReaderTest.java#everythingElseIsRefusedByItsName`, `minos-app/src/test/java/com/minos/app/architecture/ArchitectureCheckSurfaceTest.java#withoutValidRulesTheStorageIsNotOpened` |
+| idem | Option manquante | séquence | 2.1 | `minos-cli/src/test/java/com/minos/cli/command/ArchitectureCheckCommandTest.java#theRulesAreRequired`, `minos-app/src/test/java/com/minos/app/architecture/ArchitectureCheckSurfaceTest.java#withoutValidRulesTheStorageIsNotOpened` |
+| idem | Fichier de règles vide de règles | D5 | 1.3, 2.1 | `minos-application/src/test/java/com/minos/architecture/ArchitectureRulesReaderTest.java#theRulesAreOptionalAndTheOrderOfTheKeysIsFree`, `minos-application/src/test/java/com/minos/output/ArchitectureCheckResultRendererTest.java#theVerdictWithoutAViolationIsAnObservationAndSaysWhenNothingWasChecked`, `minos-app/src/test/java/com/minos/characterization/A2SurfaceCharacterizationTest.java#cliArchitectureCheckOutputsAreUnchanged` |
+| program-graph-et-architecture › Une vérification sans violation ne prouve pas la conformité | Snapshot aux références par occurrence | D5 | 1.1, 1.2, 2.1 | `minos-application/src/test/java/com/minos/architecture/ArchitectureRuleCheckerTest.java#theLimitationsAndTheUnassignedDependenciesOfTheGraphAreRepeated`, `minos-app/src/test/java/com/minos/app/architecture/ArchitectureCheckSurfaceTest.java#aGraphThatKeepsTheRulesIsNotAProofOfConformity` |
+| idem | Dépendances non rattachées | D5 | 1.1, 1.2 | `minos-application/src/test/java/com/minos/architecture/ArchitectureRuleCheckerTest.java#theLimitationsAndTheUnassignedDependenciesOfTheGraphAreRepeated` |
+| idem | Projet sans module | D6, séquence | 1.3, 2.1 | `minos-application/src/test/java/com/minos/architecture/ProjectArchitectureCheckTest.java#aSnapshotWithoutModulesIsRefusedBeforeTheRules`, `minos-app/src/test/java/com/minos/app/architecture/ArchitectureCheckSurfaceTest.java#anIndexWhoseSymbolsRecordNoModuleGivesNoVerdict` |
 
 ## Questions ouvertes
 
-Aucune question bloquante. Le format des règles (D2) est à confirmer par le propriétaire avant l'application.
+- Non bloquante : refuser aussi un index importé, dont les symboles ne portent pas de module (D6). Recommandation : garder le
+  refus, et faire porter le module aux symboles par l'import dans un changement à part.
