@@ -1,7 +1,7 @@
 ## 1. Mesure
 
 - [x] 1.1 Mesurer un parcours d'impact depuis 1, 100 et 1000 racines sur le corpus de `benchmarks/scalability` (prototype dans un test, non livré) ; consigner commande, machine, commit et temps dans le design ; ne cocher qu'avec les trois valeurs
-  - Preuve : 0,09 ms, 6,15 ms et 14,15 ms de médiane aux bornes par défaut ; commande, machine, commit et corpus dans la section « Performance » du design.
+  - Preuve : 0,09 ms, 6,15 ms et 14,15 ms de médiane aux bornes par défaut ; commande, machine, commit et corpus dans la section « Performance et mesure » du design.
 
 ## 2. Service
 
@@ -10,14 +10,14 @@
 - [x] 2.2 Correction selon D1, D2, D4 et D5 : analyse à plusieurs racines dans `ImpactAnalysisService`, service d'impact de changement, rendu JSON dans `minos-application/output` ; vérifier que les tests existants de l'impact à une racine passent sans modification ; `./mvnw -B -ntp -pl minos-application -am test`
   - Preuve : `ChangeImpactServiceTest`, `ChangeImpactResultRendererTest`, et `ImpactAnalysisServiceTest` (12 tests, fichier inchangé) passent.
 - [x] 2.3 Rouge puis correction : tests des trois scénarios de « Sans liste, l'impact porte sur les fichiers changés depuis l'indexation » ; câblage des ports d'empreinte dans `minos-bootstrap` ; vérifier par `./mvnw -B -ntp -pl minos-application,minos-bootstrap -am test` et `python scripts/architecture/check-module-boundaries.py`
-  - Rouge constaté : `SnapshotFreshnessServiceTest` ne compile pas, `changedSince` n'existe pas. Le câblage est dans `MinosApplication` : `minos-bootstrap` n'a rien à fournir de plus, voir « Architecture et responsabilités » du design.
+  - Rouge constaté : `SnapshotFreshnessServiceTest` ne compile pas, `changedSince` n'existe pas. Le câblage est dans `MinosApplication` : `minos-bootstrap` n'a rien à fournir de plus, voir « Responsabilités et frontières des composants » du design.
 
 ## 3. Surfaces
 
 - [x] 3.1 Rouge : tests de `minos-cli` (usage, codes 0, 1 et 2, `--files` à virgules) et de `minos-mcp` (schéma, tableau `files`, argument inconnu) ; test d'égalité des deux sorties JSON ; vérifier qu'ils échouent
   - Rouge constaté : les tests de `minos-cli` et de `minos-mcp` ne compilent pas, `ChangeImpactCommand`, `changeImpactQuery` et `ChangeImpactToolRequest` n'existent pas. Égalité des sorties : `ChangeImpactSurfacesTest#bothSurfacesGiveTheSameAnswer`.
 - [x] 3.2 Correction : commande `change-impact`, outil `minos_change_impact` avec `TOOL_COUNT` incrémenté ; goldens de `minos-app` étendus après relecture ; vérifier par `./mvnw -B -ntp -pl minos-cli,minos-mcp,minos-app -am test` et `python scripts/quality/check-partial-result-consumers.py`
-  - Preuve : tests des trois modules passés ; trois goldens échouent d'abord (`cli-text`, `cli-json`, `mcp-all-tools`), puis sont régénérés : deux appels ajoutés à chacun et le nom de l'outil dans la liste, aucune ligne existante modifiée ailleurs.
+  - Preuve : `./mvnw -B -ntp verify` passe sur les 15 modules ; trois goldens échouent d'abord (`cli-text`, `cli-json`, `mcp-all-tools`), puis sont régénérés : deux appels ajoutés à chacun et le nom de l'outil dans la liste, aucune ligne existante modifiée ailleurs.
 - [x] 3.3 Documentation : `docs/user/cli.md`, `docs/user/mcp.md`, `docs/developer/public-surfaces.md`, notes de version, `product-facts.md` régénéré ; vérifier par `python scripts/docs/check-current-docs.py`
   - Aussi `docs/user/README.md` et le dossier de capacité `surfaces-publiques.md`, qui nomment le nombre d'outils.
 
