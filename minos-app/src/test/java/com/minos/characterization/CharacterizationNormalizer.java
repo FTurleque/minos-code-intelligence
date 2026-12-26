@@ -156,7 +156,8 @@ final class CharacterizationNormalizer {
         // Rendu JSON.
         result = result.replaceAll("(\"(?:javaRuntime|javaHome)\":)\"[^\"]*\"", "$1\"<host>\"");
         result = result.replaceAll("(\"commands\":)\\{[^}]*\\}", "$1<host>");
-        result = result.replaceAll("(\"state\":)\"[A-Z_]+\"", "$1\"<host>\"");
+        // L'état du stockage ne dépend pas de l'hôte : il reste comparé.
+        result = result.replaceAll("(?<!\"storage\":\\{)(\"state\":)\"[A-Z_]+\"", "$1\"<host>\"");
         result = result.replaceAll("(\"executable\":)(?:null|\"[^\"]*\")", "$1\"<host>\"");
         result = result.replaceAll("(\"diagnostics\":)\\[[^\\]]*\\]", "$1<host>");
         result = result.replaceAll("(\"privateStoragePermissions\":)\\{[^}]*\\}", "$1<host>");

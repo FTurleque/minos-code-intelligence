@@ -300,6 +300,8 @@ error: MINOS bootstrap failed: managed PostgreSQL storage is reachable only from
 
 MINOS ne bascule pas de lui-même sur le stockage local. Remède : relancer l'installateur MINOS (il réécrit la configuration native), ou remplacer `minos.storage.backend=postgresql` par `minos.storage.backend=local` et retirer `minos.postgres.managed` dans `config\minos.properties` du dossier natif.
 
+`minos doctor` rend son rapport même quand le stockage ne s'ouvre pas : il affiche `storage: UNAVAILABLE` et un code de cause. Un PostgreSQL configuré mais injoignable, un mot de passe refusé ou une base absente ont chacun le leur : [Le stockage ne s'ouvre pas](troubleshooting.md#le-stockage-ne-souvre-pas).
+
 ## `minos-ollama` : réservé au runtime Docker
 
 Le nom `minos-ollama` n'existe que sur le réseau Docker géré par MINOS. Le fournisseur d'embeddings ne l'utilise que si l'emplacement d'exécution est Docker : `MINOS_RUNTIME_LOCATION=docker`, posé par les images (`ENV`) et par les services `minos-mcp`, `minos-admin` et `minos-bootstrap` des fichiers `docker/compose-mcp.*.yaml`. Hors Docker, ce nom serait résolu par le DNS du réseau local, LLMNR ou NBT-NS : une autre machine pourrait y répondre et recevoir en clair le code envoyé pour l'embedding.

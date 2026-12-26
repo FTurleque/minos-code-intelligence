@@ -1,7 +1,8 @@
 # Capacité `persistance-snapshots` — dossier durable
 
 Spec de référence : [openspec/specs/persistance-snapshots/spec.md](../../../../openspec/specs/persistance-snapshots/spec.md)
-· Relevé au commit `64d131e4` (2026-11-04) ; vues complétées et relues au commit `1a8223318` (2026-12-23).
+· Relevé au commit `64d131e4` (2026-11-04) ; vues complétées et relues au commit `1a8223318` (2026-12-23) ;
+V12 relue, V13 à V15 ajoutées sur la base `0a664457e` (2026-12-26).
 
 ## Objet et périmètre
 
@@ -20,10 +21,10 @@ production des faits par les providers.
 
 | Vue | Où, ou pourquoi non applicable |
 |---|---|
-| Composants | V10 |
+| Composants | V10, V13 (échec d'ouverture PostgreSQL) |
 | Séquence nominale et refus | V1, V4, V5, V6, V8, V9 |
-| Activité ou décision | V3, V12 |
-| Domaine | V11 |
+| Activité ou décision | V3, V12, V14 (échec d'ouverture PostgreSQL) |
+| Domaine | V11, V15 (échec d'ouverture PostgreSQL) |
 | États | V7 |
 | Persistance | V2 |
 | Packages | V10 (les packages de `minos-storage` y sont nommés) |
@@ -490,9 +491,98 @@ flowchart TD
 ```
 
 Le message porte le nom de l'objet, jamais un chemin, un identifiant de tenant ni un texte SQL : le détail reste dans la
-cause. L'objet refusé n'est ni réparé ni remplacé. Un serveur PostgreSQL injoignable, qui n'atteint aucune étape, garde le
-message `unable to initialize MINOS PostgreSQL backend`
+cause. L'objet refusé n'est ni réparé ni remplacé. Un serveur PostgreSQL injoignable n'atteint aucune étape : son message,
+`unable to initialize MINOS PostgreSQL backend`, finit par le code de sa cause (V13 à V15)
 (`minos-storage/src/main/java/com/minos/storage/postgresql/support/PostgresSchemaMigrator.java#migrate`).
+
+### Qui classe la cause d'une ouverture PostgreSQL en échec, et qui la rend ?
+
+Type : flowchart (vue de composants, adaptation UML) · Portée : existant vérifié · Exigences :
+« Un échec d'ouverture PostgreSQL nomme la classe de sa cause »
+
+```mermaid
+flowchart TB
+  subgraph surfaces["minos-cli"]
+    launcher["MinosLauncher"]
+    doctor["DoctorCommand"]
+    lazy["LazyApplication : OpenFailure"]
+  end
+  subgraph persistance["minos-storage"]
+    migrator["PostgresSchemaMigrator"]
+    classifier["PostgresOpenFailures"]
+  end
+  subgraph domaine["minos-domain : com.minos.diagnostics"]
+    failure["StorageOpenFailure et StorageOpenCause"]
+  end
+  doctor --> lazy
+  launcher --> lazy
+  lazy -->|"ouvre, par la racine de composition"| migrator
+  migrator -->|"SQLException"| classifier
+  classifier -->|"construit"| failure
+  doctor -->|"lit le code"| failure
+  launcher -->|"rend le message, qui porte le code"| failure
+```
+
+Le classement reste dans l'adaptateur PostgreSQL : les surfaces ne connaissent que le type du domaine
+(`minos-storage/src/main/java/com/minos/storage/postgresql/support/PostgresSchemaMigrator.java#migrate`,
+`minos-storage/src/main/java/com/minos/storage/postgresql/support/PostgresOpenFailures.java#of`,
+`minos-cli/src/main/java/com/minos/cli/command/DoctorCommand.java#readStorage`). Rien n'est tenté sur un autre stockage.
+
+### Comment un état SQL devient-il un code de cause ?
+
+Type : flowchart (activité, adaptation UML) · Portée : existant vérifié · Exigences :
+« Un échec d'ouverture PostgreSQL nomme la classe de sa cause »
+
+```mermaid
+flowchart TD
+  debut(["SQLException de l'ouverture"]) --> chaine["Parcourir l'exception et ses suivantes"]
+  chaine --> c08{"un état commence par 08 ?"}
+  c08 -->|"oui"| unreachable(["POSTGRES_UNREACHABLE"])
+  c08 -->|"non"| c28{"un état commence par 28 ?"}
+  c28 -->|"oui"| auth(["POSTGRES_AUTHENTICATION_REFUSED"])
+  c28 -->|"non"| c3d{"un état vaut 3D000 ?"}
+  c3d -->|"oui"| base(["POSTGRES_DATABASE_NOT_FOUND"])
+  c3d -->|"non"| c42{"un état vaut 42501 ?"}
+  c42 -->|"oui"| droit(["POSTGRES_PRIVILEGE_REFUSED"])
+  c42 -->|"non"| autre(["POSTGRES_OPEN_FAILED"])
+```
+
+L'ordre fixe la réponse quand la chaîne porte plusieurs états. Tout état hors liste, ou absent, rend le code général
+(`minos-storage/src/test/java/com/minos/storage/postgresql/support/PostgresOpenFailureTest.java#everyListedStateHasItsOwnCode`,
+`minos-storage/src/test/java/com/minos/storage/postgresql/support/PostgresOpenFailureTest.java#anUnreachableServerPrevailsOverTheOtherStatesOfTheChain`).
+Une étape de migration en échec et un schéma plus récent que MINOS n'entrent pas dans ce classement : ils gardent leur
+message propre. Le code rendu pour une extension `vector` que le serveur ne peut pas installer n'est pas mesuré.
+
+### Quel type porte le code de cause jusqu'à la surface ?
+
+Type : classDiagram (UML, classes) · Portée : existant vérifié · Exigences :
+« Un échec d'ouverture PostgreSQL nomme la classe de sa cause »
+
+```mermaid
+classDiagram
+  class StorageOpenFailure {
+    <<exception>>
+    +StorageOpenCause openCause()
+    +String getMessage()
+  }
+  class StorageOpenCause {
+    <<enumeration>>
+    POSTGRES_UNREACHABLE
+    POSTGRES_AUTHENTICATION_REFUSED
+    POSTGRES_DATABASE_NOT_FOUND
+    POSTGRES_PRIVILEGE_REFUSED
+    POSTGRES_OPEN_FAILED
+  }
+  class IOException
+  IOException <|-- StorageOpenFailure
+  StorageOpenFailure --> "1" StorageOpenCause
+```
+
+Le message public est construit à partir du code seul
+(`minos-domain/src/test/java/com/minos/diagnostics/StorageOpenFailureTest.java#theMessageIsBuiltFromTheCodeAloneAndIsPublic`) ;
+celui du serveur, qui peut nommer l'utilisateur, la base ou l'hôte, reste dans la cause chaînée
+(`minos-storage/src/test/java/com/minos/storage/postgresql/support/PostgresOpenFailureTest.java#theMessageOfTheServerStaysInTheCause`). Le type étend
+`IOException` : le contrat de `StorageBackendProvider.open` ne change pas.
 
 ## Traçabilité
 
@@ -557,6 +647,7 @@ message `unable to initialize MINOS PostgreSQL backend`
 | Une zone de travail PostgreSQL insuffisante donne un refus explicite | 4/4 (serveur PostgreSQL de test requis ; espace injecté) | V9 | `minos-storage/src/test/java/com/minos/storage/postgresql/snapshot/PostgresCodeKnowledgeSnapshotStoreScratchSpaceTest.java#aScratchAreaSmallerThanThePayloadRefusesItBeforeItIsFetched`, `minos-storage/src/test/java/com/minos/storage/postgresql/snapshot/PostgresCodeKnowledgeSnapshotStoreScratchSpaceTest.java#aScratchAreaFilledDuringTheCopyGivesTheSameRefusalAndRemovesThePartialFile`, `minos-storage/src/test/java/com/minos/storage/postgresql/snapshot/PostgresCodeKnowledgeSnapshotStoreScratchSpaceTest.java#theRefusalMessageCarriesNoPath`, `minos-storage/src/test/java/com/minos/storage/postgresql/snapshot/PostgresCodeKnowledgeSnapshotStoreScratchSpaceTest.java#aWriteFailureThatIsNotALackOfSpaceKeepsItsOwnError` | couverte |
 | Un refus de zone de travail est rendu par la CLI et le MCP avec son message | 2/2 | V9 | `minos-mcp/src/test/java/com/minos/mcp/MinosMcpSnapshotMemoryRefusalTest.java#aScratchSpaceRefusalIsRenderedWithItsMessage`, `minos-cli/src/test/java/com/minos/cli/command/SnapshotMemoryRefusalCliTest.java#aScratchSpaceRefusalIsPrintedOnTheErrorOutputWithExitCodeOne` | couverte |
 | La mesure du tas retenu par une vue ne dépend d'aucun délai fixe | 2/2 | — | `minos-storage/src/test/java/com/minos/storage/local/store/QueryViewWeightTest.java#aSettledHeapIsTheCommonValueOfTwoConsecutiveReadings`, `minos-storage/src/test/java/com/minos/storage/local/store/QueryViewWeightTest.java#aHeapThatNeverSettlesFailsTheMeasure` | couverte |
+| Un échec d'ouverture PostgreSQL nomme la classe de sa cause | tous (serveur réel : sauté sans serveur fourni) | V13, V14, V15 | `minos-storage/src/test/java/com/minos/storage/postgresql/support/PostgresOpenFailureTest.java#everyListedStateHasItsOwnCode`, `minos-storage/src/test/java/com/minos/storage/postgresql/support/PostgresOpenFailureTest.java#anyOtherStateHasTheGeneralCode`, `minos-storage/src/test/java/com/minos/storage/postgresql/support/PostgresOpenFailureTest.java#theStateOfAFollowingExceptionIsRead`, `minos-storage/src/test/java/com/minos/storage/postgresql/support/PostgresOpenFailureTest.java#theMessageOfTheServerStaysInTheCause`, `minos-storage/src/test/java/com/minos/storage/postgresql/PostgresStorageBackendProviderTest.java#anUnreachableServerFailsOpeningWithoutLeakingTheSecret`, `minos-storage/src/test/java/com/minos/storage/postgresql/PostgresOpenFailureServerTest.java#aRefusedPasswordIsAnAuthenticationRefusal`, `minos-storage/src/test/java/com/minos/storage/postgresql/PostgresOpenFailureServerTest.java#anAbsentDatabaseIsNamedByItsCode`, `minos-storage/src/test/java/com/minos/storage/postgresql/PostgresOpenFailureServerTest.java#aUserWithoutTheRightToCreateTheSchemaIsAPrivilegeRefusal` | couverte |
 
 Les tests PostgreSQL se connectent à un serveur fourni de l'extérieur (`minos.postgresql.test.url`, `.user`,
 `.password`, repli sur `MINOS_TEST_POSTGRES_*`) ; sans serveur, ils se sautent et sont comptés, sauf avec

@@ -455,6 +455,21 @@ Cause : le `MINOS_HOME` a été configuré pour le backend Docker (l'installatio
 
 Remède : utiliser la recherche sémantique par le backend Docker, ou, pour un usage natif, fixer `minos.semantic.endpoint` (ou `MINOS_SEMANTIC_ENDPOINT`) sur un endpoint de bouclage, par exemple `http://127.0.0.1:11434/api/embed`. Les autres commandes ne sont pas concernées. Détail : `docs/user/docker-runtime.md`, « `minos-ollama` : réservé au runtime Docker ».
 
+## Le stockage ne s'ouvre pas
+
+Symptôme : une commande sort en code 1 sur ``error: MINOS bootstrap failed: unable to initialize MINOS PostgreSQL backend (<code>); run `minos doctor` ``, et `minos doctor` affiche `storage: UNAVAILABLE (<code>)`.
+
+Le code nomme la famille de la cause. Ni l'hôte, ni l'utilisateur, ni le message du serveur ne sont affichés. MINOS n'écrit rien et ne bascule pas sur le stockage local : corriger la cause, puis relancer la commande.
+
+| Code | Cause | Vérifier |
+|---|---|---|
+| `POSTGRES_UNREACHABLE` | aucune connexion n'aboutit, ou elle est perdue pendant l'ouverture | le serveur est démarré ; l'hôte et le port de `minos.postgres.url` ; le pare-feu ; le certificat, pour un serveur externe (`sslmode=verify-full`) |
+| `POSTGRES_AUTHENTICATION_REFUSED` | le serveur refuse l'utilisateur ou son mot de passe | `minos.postgres.user` ; le contenu du fichier désigné par `minos.postgres.passwordFile` ; les règles d'accès du serveur |
+| `POSTGRES_DATABASE_NOT_FOUND` | la base demandée n'existe pas sur le serveur | le nom de la base à la fin de `minos.postgres.url` ; créer la base si elle manque |
+| `POSTGRES_PRIVILEGE_REFUSED` | l'utilisateur est connecté, mais il lui manque un droit | le droit de créer le schéma de MINOS et l'extension `vector` dans la base, ou leur création par un administrateur |
+| `POSTGRES_OPEN_FAILED` | toute autre cause, dont une extension `vector` que le serveur ne peut pas installer | les journaux du serveur PostgreSQL ; le [journal privé des échecs internes](diagnostic-d-un-echec-interne.md), en relançant une autre commande que `doctor` |
+| `STORAGE_OPEN_FAILED` | échec sans code : configuration refusée, schéma plus récent que MINOS, étape de migration en échec | le message que `doctor` écrit sur stderr après `warning: storage could not be opened:` |
+
 ## La commande native refuse un PostgreSQL géré par Docker
 
 Symptôme : toute commande `minos` native sort en code 1 sur `error: MINOS bootstrap failed: managed PostgreSQL storage is reachable only from the MINOS Docker runtime (MINOS_RUNTIME_LOCATION=docker) …`.

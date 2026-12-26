@@ -150,6 +150,19 @@ public abstract class PostgresTestSupport {
         return createFactory(schema, server.urlForDatabase(database));
     }
 
+    /**
+     * The configuration of an opening on the test server; {@code null} stands for the database of the class, the user
+     * of the server and its password.
+     */
+    protected static StorageBackendConfiguration configuration(Path home, String database, String user,
+                                                               String password) {
+        return new StorageBackendConfiguration("postgresql", home,
+                server.urlForDatabase(database == null ? classDatabase : database),
+                user == null ? server.user() : user,
+                password == null ? server.password() : password,
+                null);
+    }
+
     private PostgresConnectionFactory createFactory(String schema, String jdbcUrl) throws IOException {
         Path home = Files.createTempDirectory("minos-pg-test-home");
         return new PostgresConnectionFactory(new StorageBackendConfiguration(

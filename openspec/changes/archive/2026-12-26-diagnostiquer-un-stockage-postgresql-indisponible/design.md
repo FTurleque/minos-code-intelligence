@@ -36,6 +36,25 @@ réelle sur ce poste, et le comportement du HEAD exécuté (seul le chemin de co
 | `doctor` ne diagnostique pas la panne la plus bloquante | `docs/user/cli.md`, « `doctor` vérifie l'environnement MINOS » | `DoctorCommand.java:166` : échec avant tout rendu | Ce changement |
 | Le remède documenté suppose de connaître la cause | `docs/user/troubleshooting.md:453` (PostgreSQL géré sans URL) | message unique pour les autres causes | Ce changement, puis page de dépannage |
 
+| Le scénario « Aucune fuite » exclut tout chemin absolu de toute la sortie | spec `surfaces-publiques` du changement | `doctor` rend déjà `MINOS_HOME`, `Java home` et `command[…]`, que le scénario « Sections indépendantes » garde | Lecture retenue : aucun chemin absolu dans les lignes ajoutées ; reformuler le scénario avant l'archivage (décision du pilote) |
+| Une route qui ouvre elle-même le stockage (`explorer`, `mcp`) n'échoue pas par `OpenFailure` | D5 | second `catch` de `MinosLauncher#launch` | Le renvoi à `doctor` y est ajouté pour le seul `StorageOpenFailure` |
+| Un échec sans code perdait son message dans `doctor` | D3, D4 | `StorageBackendConfiguration#requireManagedPostgresqlReachable` : le remède est dans le message | `doctor` écrit ce message public sur stderr : `warning: storage could not be opened: …` |
+
+## Exécution du candidat
+
+[Existant vérifié] Le 26 décembre 2026, sous Windows, JAR `-all` construit sur la base `0a664457e` avec ce changement,
+`MINOS_HOME` temporaire, PostgreSQL du script `scripts/dev/start-test-postgres.ps1` :
+
+| Serveur de test | Commande | Résultat |
+|---|---|---|
+| arrêté | `doctor`, texte et JSON | `UNAVAILABLE`, `POSTGRES_UNREACHABLE`, code 1 |
+| arrêté | `project list` | ligne `MINOS bootstrap failed` avec `POSTGRES_UNREACHABLE` et le renvoi à `doctor`, stdout vide, code 1 |
+| démarré | `doctor`, texte et JSON | `AVAILABLE`, sans `cause` ni `notInspected` (code 1 : aucun provider installé dans ce `MINOS_HOME`) |
+| démarré, mot de passe faux | `doctor`, texte et JSON | `UNAVAILABLE`, `POSTGRES_AUTHENTICATION_REFUSED`, code 1 |
+| démarré, base inexistante | `doctor`, texte | `UNAVAILABLE`, `POSTGRES_DATABASE_NOT_FOUND`, code 1 |
+
+Aucune de ces sorties ne contient l'hôte ni le mot de passe.
+
 ## Exigences couvertes
 
 - persistance-snapshots › Un échec d'ouverture PostgreSQL nomme la classe de sa cause : D1, D2.
@@ -230,7 +249,7 @@ Type : classDiagram (UML, classes) · Portée : cible · Exigences : persistance
 classDiagram
   class StorageOpenFailure {
     <<exception, cible>>
-    +StorageOpenCause cause
+    +StorageOpenCause openCause()
     +String getMessage()
   }
   class StorageOpenCause {
@@ -246,7 +265,7 @@ classDiagram
   StorageOpenFailure --> "1" StorageOpenCause
 ```
 
-Les noms `StorageOpenFailure` et `StorageOpenCause` sont proposés. Le type étend `IOException` pour que le contrat de
+Le type étend `IOException` pour que le contrat de
 `StorageBackendProvider.open` ne change pas.
 
 ## Décisions
@@ -291,7 +310,7 @@ là où le serveur de test est fourni.
 
 ## Vérification
 
-`./mvnw -B -ntp -pl minos-storage,minos-cli,minos-app -am test` ; `python scripts/quality/check-private-io.py` ;
+`./mvnw -B -ntp -pl minos-storage,minos-cli,minos-app -am test` ; `python scripts/architecture/check-private-io.py` ;
 `python .claude/scripts/run_gates.py`. Sur le poste Windows : un seul build Maven à la fois. Non vérifiable hors CI
 Linux sans serveur : les scénarios à serveur réel.
 
@@ -305,13 +324,13 @@ Linux sans serveur : les scénarios à serveur réel.
 
 | Exigence (capacité › titre) | Scénario | Conception ou diagramme | Tâche | Test ou preuve |
 |---|---|---|---|---|
-| persistance-snapshots › Un échec d'ouverture PostgreSQL nomme la classe de sa cause | Serveur injoignable | D1, composants | 1.1, 1.2 | à écrire (`PostgresStorageBackendProviderTest`, existant à adapter) |
-| idem | Classement de chaque état de la liste ; État hors liste ; Cause chaînée | D1, activité | 1.1, 1.2 | à écrire |
-| idem | Message du serveur non recopié | « Sécurité et isolation », classes | 1.1, 1.2 | à écrire |
-| idem | Mot de passe refusé par un serveur réel | « Qualification » | 1.3 | à écrire (serveur fourni) |
-| surfaces-publiques › doctor rend son diagnostic quand le stockage ne s'ouvre pas | PostgreSQL injoignable, texte et JSON | D3, D4, séquence | 2.1, 2.2 | à écrire |
-| idem | Sections indépendantes ; Stockage disponible ; Aucune fuite | D3, D4 | 2.1, 2.2 | à écrire, golden |
-| surfaces-publiques › Un échec d'amorçage du stockage renvoie à doctor | les trois scénarios | D5 | 3.1, 3.2 | à écrire |
+| persistance-snapshots › Un échec d'ouverture PostgreSQL nomme la classe de sa cause | Serveur injoignable | D1, composants | 1.1, 1.2 | `PostgresStorageBackendProviderTest#anUnreachableServerFailsOpeningWithoutLeakingTheSecret` ; assemblage : `PostgresUnavailableDoctorTest#anotherCommandFailsWithTheClassifiedCause` |
+| idem | Classement de chaque état de la liste ; État hors liste ; Cause chaînée | D1, activité | 1.1, 1.2 | `PostgresOpenFailureTest#everyListedStateHasItsOwnCode`, `#anyOtherStateHasTheGeneralCode`, `#theStateOfAFollowingExceptionIsRead`, `#anUnreachableServerPrevailsOverTheOtherStatesOfTheChain` |
+| idem | Message du serveur non recopié | « Sécurité et isolation », classes | 1.1, 1.2 | `PostgresOpenFailureTest#theMessageOfTheServerStaysInTheCause`, `StorageOpenFailureTest#theMessageIsBuiltFromTheCodeAloneAndIsPublic` |
+| idem | Mot de passe refusé par un serveur réel | « Qualification » | 1.3, 1.4 | `PostgresOpenFailureServerTest#aRefusedPasswordIsAnAuthenticationRefusal` (sauté sans serveur) ; base absente et droit refusé dans la même classe |
+| surfaces-publiques › doctor rend son diagnostic quand le stockage ne s'ouvre pas | PostgreSQL injoignable, texte et JSON | D3, D4, séquence | 2.1, 2.2 | `StorageUnavailableCliTest#doctorRendersItsTextReportWithTheCodeOfTheCause`, `#doctorRendersItsJsonReportWithTheCodeOfTheCause` ; assemblage : `PostgresUnavailableDoctorTest#doctorNamesTheCauseInBothFormatsAndPublishesNoConnectionSetting` |
+| idem | Sections indépendantes ; Stockage disponible ; Aucune fuite | D3, D4 | 2.1, 2.2 | `StorageUnavailableCliTest#doctorRendersTheSectionsOfTheHostAsWithAnOpenStorage`, `#doctorSaysThatAnOpenStorageIsAvailable`, `#doctorPublishesNothingOfTheCause` (chemin absolu : lignes ajoutées seulement, voir « Écarts ») ; `cli-doctor.golden` |
+| surfaces-publiques › Un échec d'amorçage du stockage renvoie à doctor | les trois scénarios | D5 | 3.1, 3.2 | `StorageUnavailableCliTest#anotherCommandNamesTheCauseAndRefersToDoctor`, `#anotherCommandKeepsThePublicMessageOfAFailureWithoutACode`, `#helpAndAUsageErrorDoNotOpenTheStorage` ; toutes les commandes de lecture : `LazyWiringGuardTest#anOpenFailureIsStillReportedAsABootstrapFailureByEveryCommandThatNeedsTheApplication` |
 
 ## Questions ouvertes
 

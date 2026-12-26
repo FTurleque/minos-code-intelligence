@@ -25,6 +25,18 @@ Statut : **EN PRÉPARATION** — ces notes rejoignent le fichier `<version>.md` 
 - Un tenant dont la chaîne d'audit est altérée est refusé par `altered hosted audit chain`, au lieu de
   `invalid hosted tenant payload`.
 
+## Diagnostic d'un stockage indisponible
+
+- Un PostgreSQL qui ne s'ouvre pas nomme la famille de sa cause : le message
+  `unable to initialize MINOS PostgreSQL backend` finit par un code entre parenthèses (`POSTGRES_UNREACHABLE`,
+  `POSTGRES_AUTHENTICATION_REFUSED`, `POSTGRES_DATABASE_NOT_FOUND`, `POSTGRES_PRIVILEGE_REFUSED` ou
+  `POSTGRES_OPEN_FAILED`). Un script qui le comparait à l'égalité doit comparer son préfixe.
+- `minos doctor` rend son rapport quand le stockage ne s'ouvre pas, au lieu d'échouer : section `storage` à l'état
+  `UNAVAILABLE` avec le code, sections non inspectées nommées (`notInspected` en JSON), verdict `ACTION_REQUIRED`,
+  code 1. Stockage ouvert, la section vaut `AVAILABLE`.
+- Les autres commandes gardent `error: MINOS bootstrap failed: …`, suivi de ``; run `minos doctor` ``.
+- Codes et remèdes : [Le stockage ne s'ouvre pas](../troubleshooting.md#le-stockage-ne-souvre-pas).
+
 ## Diagnostic des échecs internes
 
 - Un échec interne du serveur MCP répond `error: MINOS tool execution failed (ref <référence>)` : la référence figure

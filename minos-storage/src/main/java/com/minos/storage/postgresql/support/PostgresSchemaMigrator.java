@@ -66,7 +66,7 @@ public final class PostgresSchemaMigrator {
                 }
             });
         } catch (SQLException exception) {
-            throw new IOException("unable to initialize MINOS PostgreSQL backend", exception);
+            throw PostgresOpenFailures.of(exception);
         }
     }
 

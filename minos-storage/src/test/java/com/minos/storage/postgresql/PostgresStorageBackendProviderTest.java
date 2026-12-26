@@ -1,5 +1,7 @@
 package com.minos.storage.postgresql;
 
+import com.minos.diagnostics.StorageOpenCause;
+import com.minos.diagnostics.StorageOpenFailure;
 import com.minos.storage.StorageBackendConfiguration;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -62,9 +64,10 @@ class PostgresStorageBackendProviderTest {
                 "jdbc:postgresql://127.0.0.1:1/minos", "minos", PASSWORD, null);
         PostgresStorageBackendProvider provider = new PostgresStorageBackendProvider();
 
-        IOException failure = assertThrows(IOException.class, () -> provider.open(unreachable));
+        StorageOpenFailure failure = assertThrows(StorageOpenFailure.class, () -> provider.open(unreachable));
 
-        assertEquals("unable to initialize MINOS PostgreSQL backend", failure.getMessage());
+        assertEquals(StorageOpenCause.POSTGRES_UNREACHABLE, failure.openCause());
+        assertEquals("unable to initialize MINOS PostgreSQL backend (POSTGRES_UNREACHABLE)", failure.getMessage());
         for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
             String message = String.valueOf(cause.getMessage());
             assertFalse(message.contains(PASSWORD), "the password leaked into " + cause);

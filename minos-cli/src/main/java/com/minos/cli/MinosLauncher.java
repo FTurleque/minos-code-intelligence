@@ -7,6 +7,7 @@ import com.minos.application.MinosApplication;
 import com.minos.application.diagnostics.InternalFailureReporter;
 import com.minos.application.WslIndexingWorker;
 import com.minos.diagnostics.PublicErrorMessages;
+import com.minos.diagnostics.StorageOpenFailure;
 import com.minos.output.TerminalText;
 import com.minos.runtime.MinosVersion;
 
@@ -22,6 +23,9 @@ public final class MinosLauncher {
     public static final String VERSION = MinosVersion.current();
     public static final String HOME_ENVIRONMENT_VARIABLE = MinosCliRunner.HOME_ENVIRONMENT_VARIABLE;
     public static final String HOME_SYSTEM_PROPERTY = MinosCliRunner.HOME_SYSTEM_PROPERTY;
+
+    /** Ends the line of a storage that does not open: {@code doctor} renders its report without the storage. */
+    private static final String DOCTOR_REFERRAL = "; run `minos doctor`";
 
     private MinosLauncher() {
     }
@@ -84,11 +88,13 @@ public final class MinosLauncher {
             Thread.currentThread().interrupt();
             exitCode = CliExitCodes.EXECUTION_ERROR;
         } catch (LazyApplication.OpenFailure openFailure) {
-            err.println("error: MINOS bootstrap failed: " + failureMessage(openFailure.failure()));
+            err.println("error: MINOS bootstrap failed: " + failureMessage(openFailure.failure()) + DOCTOR_REFERRAL);
             printReference(err, CliCommandSupport.traceExecutionFailure("launch", openFailure.failure()));
             exitCode = CliExitCodes.EXECUTION_ERROR;
         } catch (Exception exception) {
-            err.println("error: MINOS bootstrap failed: " + failureMessage(exception));
+            // A route that opens the storage itself (explorer, mcp) fails here with the classified cause.
+            String referral = exception instanceof StorageOpenFailure ? DOCTOR_REFERRAL : "";
+            err.println("error: MINOS bootstrap failed: " + failureMessage(exception) + referral);
             printReference(err, CliCommandSupport.traceExecutionFailure("launch", exception));
             exitCode = CliExitCodes.EXECUTION_ERROR;
         } finally {

@@ -16,6 +16,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.LongSupplier;
+import java.util.function.Predicate;
 
 /** Small bounded JDBC pool owned by one PostgreSQL storage backend. */
 public final class PostgresConnectionFactory implements AutoCloseable {
@@ -596,9 +597,14 @@ public final class PostgresConnectionFactory implements AutoCloseable {
     }
 
     static boolean isConnectionFailure(SQLException exception) {
+        return anySqlState(exception, state -> state.startsWith("08"));
+    }
+
+    /** Whether the SQL state of {@code exception}, or of one that follows it, satisfies {@code expected}. */
+    static boolean anySqlState(SQLException exception, Predicate<String> expected) {
         for (SQLException current = exception; current != null; current = current.getNextException()) {
             String state = current.getSQLState();
-            if (state != null && state.startsWith("08")) return true;
+            if (state != null && expected.test(state)) return true;
         }
         return false;
     }

@@ -106,8 +106,22 @@ Il distingue notamment :
 - la sandbox worker (section `workerSandbox`, texte et JSON) : backend retenu pour les providers locaux gérés, disponibilité de l'indexation distante de code non fiable (`remoteIndexing: AVAILABLE|UNAVAILABLE`) et, si elle est indisponible, la **cause** — `NO_OS_BACKEND_AVAILABLE` (prérequis opérateur manquant, nommé par code) ou `REJECTED_BY_DECISION` (backend OS écarté, dimensions non OS-enforced, décision `ADR 0041`). Cette section ne contient jamais de chemin. Une indexation distante indisponible ne change pas le verdict `READY` : ce n'est pas une action requise.
 - sous Windows seulement, la voie WSL2 de l'indexation Java (section `wslJava`, texte et JSON, absente sous Linux) : distribution WSL par défaut (`null` ou `NONE` si aucune n'est trouvée) puis, pour chaque prérequis (`wsl-version`, `systemd`, `cgroup-delegation`, `bubblewrap`, `minos-jvm`, `maven`, `project-jdk`, `maven-repository`), un état `OK`, `MISSING` ou `UNKNOWN` et, s'il n'est pas `OK`, l'action attendue. La sonde ne lance ni Maven ni provider, mais elle démarre la distribution par défaut : sous Windows, `doctor` peut donc attendre ce démarrage (délais bornés : 30 s pour lister les distributions, 90 s pour les contrôles dans la distribution) ; les trois derniers contrôles sont faits dans la distribution par le jar de l'installation (délai borné : 90 s), et restent `UNKNOWN` si le jar ne répond pas. La voie est facultative : la section ne change pas le verdict et ne contient jamais de chemin.
 - les runs d'indexation interrompus que `minos index` peut reprendre (section `resumableRuns` en JSON, une ligne `resumableRun[<run>]` par projet en texte), absente si aucun projet n'en offre. En JSON, chaque entrée porte `projectId`, `projectName` et les champs de reprise de `index-status` : `resumableRunId`, `resumableRunPhase`, `resumableCheckpointAgeSeconds`, `resumableTargets`. Un run à reprendre ne change pas le verdict. Un projet dont l'état est illisible est compté dans un avertissement sur stderr (`warning: resumable runs could not be read for N project(s)`).
+- l'ouverture du stockage (section `storage`, texte et JSON) : `AVAILABLE`, ou `UNAVAILABLE` avec un code de cause.
 
-Le verdict de `doctor` (`READY` ou `ACTION_REQUIRED`, code 0 ou 1) est le même que celui de `minos tools verify` : un provider requis qui n'est ni `READY` ni `UNSUPPORTED_BY_BACKEND` bloque ; `UNSUPPORTED_BY_BACKEND` (capacité volontairement absente du backend sélectionné, par exemple le plan Docker) est affiché tel quel, jamais présenté comme `READY`, mais ne rend pas l'installation « action requise » ([disposition des sandboxes](../developer/remote-worker-sandbox-disposition.md)).
+Quand le stockage ne s'ouvre pas, `doctor` rend quand même son rapport : les sections qui lisent le stockage, `providers` et `resumableRuns`, ne sont pas inspectées et sont nommées comme telles, les autres sont inchangées, le verdict est `ACTION_REQUIRED` et le code de sortie 1.
+
+```text
+storage: UNAVAILABLE (POSTGRES_UNREACHABLE)
+providers: NOT_INSPECTED (storage unavailable)
+resumableRuns: NOT_INSPECTED (storage unavailable)
+verdict: ACTION_REQUIRED
+```
+
+En JSON, `storage` vaut `{"state":"AVAILABLE"}` ou `{"state":"UNAVAILABLE","cause":"<code>"}`. La clé `notInspected`, présente seulement dans le second cas, liste les sections non inspectées ; `providers` est alors une liste vide, qui ne signifie pas « aucun provider ». Le code est l'un des cinq codes `POSTGRES_*`, ou `STORAGE_OPEN_FAILED` pour un échec sans code : son message est alors écrit sur stderr (`warning: storage could not be opened: …`). Causes et remèdes : [Le stockage ne s'ouvre pas](troubleshooting.md#le-stockage-ne-souvre-pas).
+
+Les autres commandes qui ouvrent le stockage sortent en code 1, sans rien écrire sur stdout, sur une ligne qui renvoie à `doctor` : ``error: MINOS bootstrap failed: <message>; run `minos doctor` ``.
+
+Le verdict de `doctor` (`READY` ou `ACTION_REQUIRED`, code 0 ou 1), stockage ouvert, est le même que celui de `minos tools verify` : un provider requis qui n'est ni `READY` ni `UNSUPPORTED_BY_BACKEND` bloque ; `UNSUPPORTED_BY_BACKEND` (capacité volontairement absente du backend sélectionné, par exemple le plan Docker) est affiché tel quel, jamais présenté comme `READY`, mais ne rend pas l'installation « action requise » ([disposition des sandboxes](../developer/remote-worker-sandbox-disposition.md)).
 
 Depuis la maintenance 1.0.1, le runtime Windows packagé est également contrôlé lors de la construction par `jdeps`, `java --list-modules` et un vrai handshake MCP. Le fait que `doctor` ou `--version` fonctionne ne remplace donc pas les gates spécifiques du binaire de release.
 

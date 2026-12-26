@@ -11,6 +11,8 @@ import com.minos.cli.support.CliCommandSupport;
 import com.minos.cli.support.CliExitCodes;
 import com.minos.cli.support.CliJson;
 import com.minos.cli.support.CliOptions;
+import com.minos.cli.support.LazyApplication;
+import com.minos.diagnostics.StorageOpenFailure;
 import com.minos.output.SymbolOutputFormat;
 import com.minos.output.TerminalText;
 
@@ -47,10 +49,19 @@ import java.util.function.Supplier;
  * sec. 6), gives the run, its phase, the age of its last checkpoint and its reusable targets. It never changes the
  * verdict: {@code minos index} resumes the run by default. Projects that could not be read are counted in a warning
  * on the error stream.</p>
+ *
+ * <p>The {@code storage} section says whether the storage opens and, when it does not, the code of the cause. The
+ * sections that read the storage are then left empty and named as not inspected, the sections of the host are rendered
+ * as usual and the verdict is {@code ACTION_REQUIRED}: no other storage is tried. Only the code is published; the
+ * public message of a failure that carries no code goes to the error stream as a warning.</p>
  */
 public final class DoctorCommand {
     public static final String NAME = "doctor";
     private static final String DECISION = "ADR 0041";
+    private static final String STORAGE_OPEN_FAILED = "STORAGE_OPEN_FAILED";
+    private static final String PROVIDERS = "providers";
+    private static final String RESUMABLE_RUNS = "resumableRuns";
+    private static final List<String> STORAGE_SECTIONS = List.of(PROVIDERS, RESUMABLE_RUNS);
     private static final String USAGE = "Usage: minos doctor [--format <text|json>]";
     private static final CliOptions.Spec OPTIONS = CliOptions.spec().text("--format");
 
@@ -128,15 +139,25 @@ public final class DoctorCommand {
 
     /** Everything one run of {@code doctor} observed, rendered as text or as JSON. */
     private record Report(
-            List<AutonomousIndexOperations.ProviderView> providers,
+            StorageReading storage,
             Map<String, String> commands,
             Map<String, String> privateStorage,
             WorkerSandboxReport sandbox,
             Optional<WslJavaDiagnosis> wslJava,
-            List<ResumableRunInventory.ProjectRun> resumableRuns,
             Instant observedAt,
             boolean ready
     ) {
+    }
+
+    /** The sections read from the storage; both are empty, and say nothing, when {@code unavailableCause} is present. */
+    private record StorageReading(
+            List<AutonomousIndexOperations.ProviderView> providers,
+            List<ResumableRunInventory.ProjectRun> resumableRuns,
+            Optional<String> unavailableCause
+    ) {
+        boolean available() {
+            return unavailableCause.isEmpty();
+        }
     }
 
     /** Real host probe (managed-local first, then untrusted code), through the host diagnostics service. */
@@ -163,7 +184,7 @@ public final class DoctorCommand {
 
     public int run(String[] arguments, Appendable output, Appendable error) throws IOException {
         return CliCommandSupport.run(arguments, output, error, USAGE, DoctorCommand::parse, NAME, format -> {
-            List<AutonomousIndexOperations.ProviderView> providers = operations.providers();
+            StorageReading storage = readStorage(error);
             Map<String, String> commands = new LinkedHashMap<>();
             for (String command : List.of("java", "javac", "mvn", "node", "npm", "python", "docker")) {
                 commands.put(command, commandLocator.apply(command).map(Path::toString).orElse(null));
@@ -172,11 +193,10 @@ public final class DoctorCommand {
             WorkerSandboxReport sandbox = Objects.requireNonNull(sandboxProbe.apply(home), "worker sandbox report");
             Optional<WslJavaDiagnosis> wslJava = Objects.requireNonNull(wslJavaProbe.get(), "wslJava report");
             // Remote indexing being closed by decision (ADR 0041) is a fact to expose, not an action to require.
-            boolean ready = providers.stream()
+            boolean ready = storage.available() && storage.providers().stream()
                     .filter(AutonomousIndexOperations.ProviderView::requiredByDefault)
                     .noneMatch(ToolsCommand::blocksReadiness);
-            Report report = new Report(providers, commands, privateStorage, sandbox, wslJava,
-                    readResumableRuns(error), Instant.now(), ready);
+            Report report = new Report(storage, commands, privateStorage, sandbox, wslJava, Instant.now(), ready);
             if (format == SymbolOutputFormat.JSON) {
                 renderJson(output, report);
             } else {
@@ -190,11 +210,30 @@ public final class DoctorCommand {
         return USAGE;
     }
 
+    /** The sections that need the application; a storage that does not open is a finding of the diagnosis. */
+    private StorageReading readStorage(Appendable error) throws IOException {
+        try {
+            return new StorageReading(operations.providers(), readResumableRuns(error), Optional.empty());
+        } catch (LazyApplication.OpenFailure notOpened) {
+            return new StorageReading(List.of(), List.of(),
+                    Optional.of(unavailableCause(notOpened.failure(), error)));
+        }
+    }
+
+    private static String unavailableCause(Exception failure, Appendable error) throws IOException {
+        if (failure instanceof StorageOpenFailure classified) return classified.openCause().name();
+        error.append("warning: storage could not be opened: ")
+                .append(CliCommandSupport.failureMessage(failure)).append('\n');
+        return STORAGE_OPEN_FAILED;
+    }
+
     /** The offered runs; what could not be read is a warning, since a diagnosis reports damage instead of failing on it. */
     private List<ResumableRunInventory.ProjectRun> readResumableRuns(Appendable error) throws IOException {
         ResumableRunInventory inventory;
         try {
             inventory = resumableRuns.resumableRuns();
+        } catch (LazyApplication.OpenFailure notOpened) {
+            throw notOpened;
         } catch (IOException | RuntimeException unreadableRegistry) {
             if (Thread.currentThread().isInterrupted()) throw unreadableRegistry;
             error.append("warning: resumable runs could not be read\n");
@@ -214,7 +253,7 @@ public final class DoctorCommand {
         map.put("javaHome", System.getProperty("java.home"));
         map.put("commands", report.commands());
         List<Map<String, Object>> values = new ArrayList<>();
-        for (var provider : report.providers()) {
+        for (var provider : report.storage().providers()) {
             Map<String, Object> value = new LinkedHashMap<>();
             value.put("id", provider.id());
             value.put("version", provider.version());
@@ -224,15 +263,38 @@ public final class DoctorCommand {
             value.put("diagnostics", CliCommandSupport.publicDiagnostics(provider.diagnostics()));
             values.add(value);
         }
-        map.put("providers", values);
+        map.put(PROVIDERS, values);
         map.put("privateStoragePermissions", report.privateStorage());
         map.put("workerSandbox", sandboxJson(report.sandbox()));
         report.wslJava().ifPresent(diagnosis -> map.put("wslJava", wslJavaJson(diagnosis)));
-        if (!report.resumableRuns().isEmpty()) {
-            map.put("resumableRuns", resumableRunsJson(report));
+        map.put("storage", storageJson(report.storage()));
+        if (!report.storage().available()) {
+            map.put("notInspected", STORAGE_SECTIONS);
+        }
+        if (!report.storage().resumableRuns().isEmpty()) {
+            map.put(RESUMABLE_RUNS, resumableRunsJson(report));
         }
         map.put("ready", report.ready());
         output.append(CliJson.render(map)).append('\n');
+    }
+
+    private static Map<String, Object> storageJson(StorageReading storage) {
+        Map<String, Object> map = new LinkedHashMap<>();
+        map.put("state", availability(storage.available()));
+        storage.unavailableCause().ifPresent(cause -> map.put("cause", cause));
+        return map;
+    }
+
+    private static void renderStorageText(Appendable output, StorageReading storage) throws IOException {
+        output.append("storage: ").append(availability(storage.available()));
+        if (storage.available()) {
+            output.append('\n');
+            return;
+        }
+        output.append(" (").append(storage.unavailableCause().orElseThrow()).append(")\n");
+        for (String section : STORAGE_SECTIONS) {
+            output.append(section).append(": NOT_INSPECTED (storage unavailable)\n");
+        }
     }
 
     private static Map<String, Object> sandboxJson(WorkerSandboxReport sandbox) {
@@ -286,7 +348,7 @@ public final class DoctorCommand {
     /** Same keys and same meaning as {@code minos index-status --format json}. */
     private static List<Map<String, Object>> resumableRunsJson(Report report) {
         List<Map<String, Object>> values = new ArrayList<>();
-        for (ResumableRunInventory.ProjectRun offered : report.resumableRuns()) {
+        for (ResumableRunInventory.ProjectRun offered : report.storage().resumableRuns()) {
             ResumableRunStatus run = offered.run();
             Map<String, Object> value = new LinkedHashMap<>();
             value.put("projectId", offered.projectId());
@@ -301,7 +363,7 @@ public final class DoctorCommand {
     }
 
     private static void renderResumableRunsText(Appendable output, Report report) throws IOException {
-        for (ResumableRunInventory.ProjectRun offered : report.resumableRuns()) {
+        for (ResumableRunInventory.ProjectRun offered : report.storage().resumableRuns()) {
             ResumableRunStatus run = offered.run();
             output.append("resumableRun[").append(run.runId().toString()).append("]: project ")
                     .append(offered.projectId()).append(" (")
@@ -326,7 +388,9 @@ public final class DoctorCommand {
             output.append("command[").append(entry.getKey()).append("]: ")
                     .append(entry.getValue() == null ? "NOT_FOUND" : entry.getValue()).append('\n');
         }
-        output.append(ToolsCommand.render(report.providers(), SymbolOutputFormat.TEXT)).append('\n');
+        if (report.storage().available()) {
+            output.append(ToolsCommand.render(report.storage().providers(), SymbolOutputFormat.TEXT)).append('\n');
+        }
         for (Map.Entry<String, String> entry : report.privateStorage().entrySet()) {
             output.append("privateStorage[").append(entry.getKey()).append("]: ")
                     .append(entry.getValue()).append('\n');
@@ -344,6 +408,7 @@ public final class DoctorCommand {
         if (report.wslJava().isPresent()) {
             renderWslJavaText(output, report.wslJava().get());
         }
+        renderStorageText(output, report.storage());
         renderResumableRunsText(output, report);
         output.append("verdict: ").append(report.ready() ? "READY" : "ACTION_REQUIRED").append('\n');
     }
