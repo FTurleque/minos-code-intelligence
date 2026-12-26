@@ -7,7 +7,8 @@ Motivation : `proposal.md` (Why). Partie touchée : « Sémantique et explorateu
 
 ## État vérifié au HEAD
 
-[Existant vérifié] au commit `d1eae9cc1` (code identique à `origin/main` `641f638a2` : aucun fichier de `minos-*`, `openspec/specs`, `scripts` ni `.claude` ne diffère). Lecture du code ; la fréquence des doublons n'a pas été mesurée.
+[Existant vérifié] au commit `27e6780fb`, avant ce changement et après la segmentation des identifiants. Les lignes citées
+de `HybridContextBuilder` sont celles de ce commit.
 
 | Fait | Preuve |
 |---|---|
@@ -17,14 +18,32 @@ Motivation : `proposal.md` (Why). Partie touchée : « Sémantique et explorateu
 | Le `CHUNK` est l'extrait de source à deux lignes de contexte autour de la déclaration | même fichier, `:134-139` |
 | Le contexte parcourt les résultats classés et s'arrête aux budgets, sans autre filtre | `minos-application/src/main/java/com/minos/application/semantic/HybridContextBuilder.java:34-51` |
 | Il demande au classement `maxDocuments` × 3 résultats | même fichier, `:27` |
-| Le classement est trié par score décroissant puis par clé stable | `minos-application/src/main/java/com/minos/application/semantic/HybridSearchService.java:99` |
+| Le classement est trié par score décroissant puis par clé stable | `minos-application/src/main/java/com/minos/application/semantic/HybridSearchService.java:100`, `:264-265` |
+| Seul un document `SYMBOL` porte le signal `GRAPH` : un `CHUNK` ou un `FILE` vaut 0 | même fichier, `:87-88` |
+| Sans index sémantique, le score vaut 0,70 × lexical + 0,30 × graphe ; avec, 0,50 × sémantique + 0,35 × lexical + 0,15 × graphe | même fichier, `:89-91` |
 | La réponse reprend les limitations du classement | `HybridContextBuilder.java:52-54` |
+
+### Doublons avant sélection
+
+[Existant vérifié] Relevé au commit `5d37715e8` (code de production de `27e6780fb`), par
+`./mvnw -B -ntp -pl minos-bootstrap -am test -Dtest=HybridContextSelectionTest -Dsurefire.failIfNoSpecifiedTests=false`.
+Éléments rendus avec les bornes par défaut (dix au plus) qui répètent le `sourceId` d'un élément déjà rendu :
+
+| Corpus | Requête | Éléments | Doublons |
+|---|---|---|---|
+| `SemanticHybridIntelligenceTest`, sans index sémantique | where is access enforced | 1 | 0 |
+| idem | JwtGuard | 3 | 1 |
+| idem, avec index sémantique | where is access enforced | 3 | 1 |
+| idem | JwtGuard | 3 | 1 |
+
+`HybridContextSelectionTest` garde le relevé requête par requête des autres corpus (« Performance et mesure »).
 
 ## Écarts
 
 | Écart | Source A | Source B | Suite proposée |
 |---|---|---|---|
 | Le budget de documents ne mesure pas des déclarations distinctes | `docs/user/mcp.md`, « bornes strictes au nombre de documents » | `HybridContextBuilder.java:34-51` | Ce changement |
+| « Un élément par déclaration » ne dit pas lequel : dès qu'un symbole a une relation, le mieux classé est souvent le `SYMBOL`, sans ligne de source | D1, qui raisonne à score égal | `HybridSearchService.java:87-91` ; relevé de « Performance et mesure » | Règle conservée ; alternative mesurée, en « Questions ouvertes » |
 
 ## Exigences couvertes
 
@@ -57,7 +76,8 @@ Non applicable.
 ## Contrats d'interface
 
 Aucun champ nouveau. `limitations` peut contenir `HYBRID_CONTEXT_DUPLICATE_SYMBOL_DOCUMENTS_OMITTED`, à la suite des
-limitations du classement. Surfaces : `minos_hybrid_context`, `minos ide hybrid-context`,
+limitations du classement. `truncated` vaut vrai quand un budget arrête la lecture ou coupe un contenu, pas quand seuls
+des doublons manquent. Surfaces : `minos_hybrid_context`, `minos ide hybrid-context`,
 `SemanticCodeIntelligenceApi.buildHybridContext`. Compatibilité : additive (une valeur de plus dans une liste ouverte).
 
 ## Persistance et intégrité
@@ -82,8 +102,46 @@ La limitation est le signal : un appelant sait que le classement contenait des d
 
 ## Performance et mesure
 
-Un ensemble de chaînes borné par `maxDocuments` (100 au plus). Mesure demandée en tâche 1.1 : nombre de doublons parmi
-les dix premiers éléments, sur le corpus de test, avant correction. Aucun seuil.
+Un ensemble de chaînes borné par `maxDocuments` (100 au plus). Aucun seuil.
+
+Relevé par `HybridContextSelectionTest` (`minos-bootstrap`), bornes par défaut : 10 documents, 4 000 tokens, 800 par
+document. Trois règles s'appliquent au même classement : **avant** (chaque document classé), **après** (la règle livrée,
+comparée à la réponse réelle), **alternative** (le rang du mieux classé, mais le `CHUNK` pour contenu quand il est classé
+aussi ; calculée dans le test seulement). « Source écartée » compte les déclarations rendues par leur seul `SYMBOL` alors
+que leur `CHUNK` est parmi les trente résultats lus.
+
+| Corpus (somme des requêtes) | Règle | Éléments | Déclarations distinctes | `CHUNK` | `usedTokens` | Source écartée |
+|---|---|---|---|---|---|---|
+| `HybridIntentCorpus`, 13 requêtes, sans relation | avant | 105 | 59 | 59 | 3 062 | 0 sur 59 |
+| | après | 80 | 60 | 60 | 2 395 | 0 sur 60 |
+| | alternative | 80 | 60 | 60 | 2 395 | 0 sur 60 |
+| `HybridIntentCorpus`, une relation par fichier | avant | 105 | 57 | 52 | 3 070 | 5 sur 57 (9 %) |
+| | **après** | 80 | 60 | **20** | 2 577 | **40 sur 60 (67 %)** |
+| | alternative | 80 | 60 | 60 | 2 395 | 0 sur 60 |
+| `SemanticHybridIntelligenceTest`, 2 requêtes, sans index sémantique | avant | 4 | 2 | 2 | 167 | 0 sur 2 |
+| | après | 3 | 2 | 2 | 142 | 0 sur 2 |
+| | alternative | 3 | 2 | 2 | 142 | 0 sur 2 |
+| idem, avec index sémantique | avant | 6 | 2 | 2 | 206 | 0 sur 2 |
+| | après | 4 | 2 | 2 | 156 | 0 sur 2 |
+| | alternative | 4 | 2 | 2 | 156 | 0 sur 2 |
+| `HybridRankingCorpus`, 38 requêtes, degrés inégaux | avant | 310 | 310 | 60 | 13 132 | 2 sur 310 |
+| | après | 310 | 310 | 60 | 13 132 | 2 sur 310 |
+| | alternative | 310 | 310 | 62 | 13 283 | 0 sur 310 |
+| Index SCIP TypeScript du golden `mcp-all-tools`, requête « greeting » | avant | 10 | 9 | 1 | 267 | au moins 6 sur 9 |
+| | **après** | 10 | 10 | **1** | 306 | **au moins 7 sur 10** |
+| | alternative | non calculée | | | | |
+
+Pour le golden, « source écartée » se lit sur les vingt premiers résultats de `minos_hybrid_search`, d'où « au moins ».
+L'unique `CHUNK` rendu après sélection est celui d'un symbole dont le `SYMBOL` ne figure pas parmi ces vingt résultats.
+
+Les deux corpus demandés n'ont aucune relation : le signal `GRAPH` y vaut 0 et la clé stable place le `CHUNK` devant. La
+ligne « une relation par fichier » ajoute au premier une relation `CONTAINS` de chaque classe vers son membre : chaque
+symbole a le degré maximal, le cas le plus favorable au `SYMBOL`. Dans ce cas la règle fait passer les extraits de source
+de 52 à 20, et trois requêtes sur treize ne rendent plus aucune ligne de source (`retry backoff`, `impact analysis`,
+`retry_with_backoff`).
+
+Ce que ces mesures ne prouvent pas : les corpus sont écrits à la main ou tirés au hasard, leurs extraits font quelques
+lignes, et aucun projet réel de taille courante n'est mesuré.
 
 ## Compatibilité, migration et retour arrière
 
@@ -158,7 +216,8 @@ ce que fixe le scénario « Doublon au-delà du budget ».
 ### D1 — Garder le mieux classé
 
 [Proposition] Le classement décide déjà. À score égal, la clé stable place le `CHUNK` (lignes de source) avant le
-`SYMBOL` (`HybridSearchService.java:99`). Écarté : préférer toujours le `CHUNK`, qui ajouterait une règle de contenu.
+`SYMBOL` (`HybridSearchService.java:264-265`). Le score n'est égal que si le symbole n'a aucune relation : sinon `GRAPH`
+s'ajoute au seul `SYMBOL` (`:87-88`). Écarté : préférer toujours le `CHUNK`, qui ajouterait une règle de contenu.
 
 ### D2 — La règle porte sur `sourceId`, pour les genres `SYMBOL` et `CHUNK`
 
@@ -181,8 +240,12 @@ Qualifiée sur les deux systèmes. Partielle : seuls les doublons exacts par sym
 
 ## Risques et compromis
 
-- [Risque] Le document gardé est le `SYMBOL` (métadonnées) quand il est mieux classé que le `CHUNK` → l'agent a le nom
-  et l'emplacement ; le changement `lire-une-source-indexee-par-le-mcp` lui donne les lignes.
+- [Risque] Le document gardé est le `SYMBOL` (métadonnées) quand il est mieux classé que le `CHUNK`. Quand chaque
+  symbole du corpus d'intentions a une relation, 40 déclarations sur 60 sont rendues sans leur source, et les extraits
+  passent de 52 à 20. L'agent garde le nom et l'emplacement ; `minos_source` donne les lignes, au prix d'un appel par déclaration.
+- [Compromis] L'alternative « rang du mieux classé, contenu du `CHUNK` » rend 60 extraits sur 60 dans le même cas, avec
+  moins de tokens que la règle livrée (2 395 contre 2 577), car les extraits du corpus sont courts. Sur des déclarations
+  longues, un `CHUNK` peut coûter plus qu'un `SYMBOL` ; ce coût n'est pas mesuré.
 - [Risque] La sonde de trois fois `maxDocuments` devient juste quand les doublons abondent → au pire deux documents
   par symbole, donc une fois et demie le budget en déclarations distinctes : suffisant.
 
@@ -194,18 +257,22 @@ Qualifiée sur les deux systèmes. Partielle : seuls les doublons exacts par sym
 ## Documentation durable à mettre à jour
 
 `docs/developer/semantic-hybrid-intelligence.md`, `docs/user/mcp.md` (limitation nouvelle), dossier
-`recherche-semantique.md`, `docs/user/release-notes/unreleased.md`.
+`recherche-semantique.md`, `docs/user/release-notes/unreleased.md`, `docs/project/governance/ROADMAP.md` (état du
+changement). Tous sont à jour ; reste, à l'archivage, la ligne de chaque exigence dans la traçabilité du dossier
+`recherche-semantique.md`.
 
 ## Traçabilité
 
 | Exigence (capacité › titre) | Scénario | Conception ou diagramme | Tâche | Test ou preuve |
 |---|---|---|---|---|
-| recherche-semantique › Le contexte hybride ne rend qu'un document par symbole | Déclaration rendue une fois ; Budget rendu au document suivant | D1, D2, activité | 1.2, 1.3 | à écrire |
-| idem | Document de fichier conservé | D2 | 1.2, 1.3 | à écrire |
-| idem | Recherche hybride inchangée | D3, composants | 1.2 | à écrire |
-| idem | Ordre déterministe | D1 | 1.2, 1.3 | à écrire |
-| recherche-semantique › Une omission de doublon dans le contexte hybride est déclarée | Doublon écarté ; Aucun doublon ; Doublon au-delà du budget | D4, activité | 1.2, 1.3 | à écrire |
+| recherche-semantique › Le contexte hybride ne rend qu'un document par symbole | Déclaration rendue une fois ; Budget rendu au document suivant | D1, D2, activité | 1.2, 1.3 | `HybridContextDeduplicationTest.aDeclarationIsReturnedOnceByItsBestRankedDocument`, `theSymbolDocumentIsKeptWhenTheGraphRanksItFirst`, `theBudgetOfTheDocumentLeftOutGoesToTheNextOne` |
+| idem | Document de fichier conservé | D2 | 1.2, 1.3 | `HybridContextDeduplicationTest.theDocumentOfAFileIsKeptNextToTheChunkOfItsSymbol` |
+| idem | Recherche hybride inchangée | D3, composants | 1.2 | `HybridContextDeduplicationTest.theHybridSearchStillReturnsBothDocuments` |
+| idem | Ordre déterministe | D1 | 1.2, 1.3 | `HybridContextDeduplicationTest.theSameRequestGivesTheSameContext` |
+| recherche-semantique › Une omission de doublon dans le contexte hybride est déclarée | Doublon écarté ; Aucun doublon ; Doublon au-delà du budget | D4, activité | 1.2, 1.3 | `HybridContextDeduplicationTest.theOmissionFollowsTheLimitationsOfTheRanking`, `withoutDuplicateTheContextIsTheOneOfTheRanking`, `aDuplicateBeyondTheBudgetIsNotDeclared` |
 
 ## Questions ouvertes
 
-Aucune.
+[Question] Faut-il rendre le `CHUNK` au rang du mieux classé quand il est classé aussi ? La règle livrée est celle que la
+spécification fixe ; l'alternative change l'exigence « ne garder que le mieux classé ». Les chiffres sont en « Performance
+et mesure ». Non bloquante.
