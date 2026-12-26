@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Le MCP rend l'activité Git sans identité d'auteur
-L'outil `minos_git_activity` SHALL rendre, pour un projet, le dépôt (`repositoryId`, `originRemote`, `branch`, `headCommit`, `detachedHead`, `shallow`, `clean`), les commits récents (`commitId`, `committedAt`, `message`, `changedPaths`), les fichiers, les zones et les limitations. La réponse SHALL NOT contenir de clé `authorName`, `authorEmail` ni `workTree`, ni la valeur d'un nom ou d'un e-mail d'auteur.
+L'outil `minos_git_activity` SHALL rendre, pour un projet, le dépôt (`repositoryId`, `originRemote`, `branch`, `headCommit`, `detachedHead`, `shallow`, `clean`), les commits récents (`commitId`, `committedAt`, `message`, `changedPaths`), les fichiers, les zones et les limitations. La réponse SHALL NOT contenir de clé `authorName`, `authorEmail` ni `workTree`, ni recopier la valeur du champ auteur d'un commit.
 
 #### Scenario: Commit d'un auteur connu
 - **GIVEN** un dépôt de test dont l'unique commit a pour auteur « Ada Test » et l'e-mail `ada@example.invalid`
@@ -28,6 +28,52 @@ L'outil `minos_git_activity` SHALL rendre, pour un projet, le dépôt (`reposito
 - **GIVEN** le catalogue complet, nouvel outil compris
 - **WHEN** `McpAuthorEmailGuardTest` appelle chaque outil sur son dépôt d'épreuve
 - **THEN** aucune réponse ne contient l'adresse de l'auteur, et le nombre d'outils appelés vaut `MinosMcpTools.TOOL_COUNT`
+
+### Requirement: Le MCP retire du sujet d'un commit les adresses et les lignes d'identité
+`minos_git_activity` SHALL rendre dans `message` le seul sujet du commit. Il SHALL couper ce sujet à sa première ligne d'identité (étiquette finissant par `-by`, ou `Cc`, `From`, `Author`, `Committer`) et remplacer par `[masked]` chaque mot du sujet, de la branche et du remote qui contient une adresse e-mail. Un nom écrit sans l'une de ces formes et les chemins de fichiers restent rendus ; la documentation SHALL le dire.
+
+#### Scenario: Ligne d'identité dans le corps du message
+- **GIVEN** un commit dont le message finit, après une ligne vide, par `Co-authored-by: Grace Test <grace@example.invalid>`
+- **WHEN** `minos_git_activity` est appelé
+- **THEN** `message` est le sujet seul, et la réponse ne contient ni « Grace Test » ni `example.invalid`
+
+#### Scenario: Ligne d'identité repliée dans le sujet
+- **GIVEN** un commit dont le message est `fix the lexer`, suivi sans ligne vide de `Signed-off-by: Grace Test <grace@example.invalid>`
+- **WHEN** `minos_git_activity` est appelé
+- **THEN** `message` vaut `fix the lexer [masked]`
+
+#### Scenario: Adresse dans le sujet ou dans la branche
+- **GIVEN** un sujet qui contient `ada@example.invalid` et une branche nommée `ada@example.invalid/fix`
+- **WHEN** `minos_git_activity` est appelé
+- **THEN** l'adresse est remplacée par `[masked]` dans le sujet, et `branch` vaut `[masked]`
+
+#### Scenario: Identifiants dans l'adresse du remote
+- **GIVEN** un remote `origin` dont l'URL porte un utilisateur, un mot de passe et un jeton
+- **WHEN** `minos_git_activity` est appelé
+- **THEN** `originRemote` est rendu sans aucune de ces valeurs
+
+#### Scenario: Référence de version conservée
+- **GIVEN** le sujet `bump lodash@4.17.21`
+- **WHEN** le sujet est rendu pour le MCP
+- **THEN** il est inchangé
+
+### Requirement: Un dépôt que le MCP ne peut pas lire reçoit un refus sans cause
+Quand la racine est absente, qu'aucun dépôt ne la contient ou que le propriétaire du dépôt n'est pas confirmé, `minos_git_activity` SHALL rendre une erreur d'outil au texte fixe, la même pour toutes ces causes, suivie de la référence de trace. Elle SHALL NOT contenir de chemin ni de nom de compte. Un échec imprévu SHALL rester l'erreur générique.
+
+#### Scenario: Projet hors de tout dépôt Git
+- **GIVEN** un projet enregistré dont la racine n'est dans aucun dépôt Git
+- **WHEN** `minos_git_activity` est appelé
+- **THEN** la réponse est une erreur qui commence par `error: the Git activity of this project cannot be read`, sans le nom du répertoire
+
+#### Scenario: Dépôt d'un autre compte
+- **GIVEN** une ouverture refusée par un message qui nomme les deux comptes
+- **WHEN** `minos_git_activity` est appelé
+- **THEN** la réponse est la même erreur, sans aucun des deux noms, et le journal de l'opérateur porte la même référence sans ce message
+
+#### Scenario: Échec imprévu
+- **GIVEN** une analyse qui échoue par une exception imprévue
+- **WHEN** `minos_git_activity` est appelé
+- **THEN** la réponse est l'erreur générique d'exécution d'outil
 
 ### Requirement: L'outil Git du MCP a les bornes de la commande et aucune option d'e-mail
 `minos_git_activity` SHALL accepter `days` (1 à 3650, défaut 30), `maxCommits` et `maxFiles` (1 à 10000, défaut 500) et `zoneDepth` (1 à 8, défaut 2), comme `minos git-activity`. Il SHALL NOT accepter d'argument qui rende une identité d'auteur.

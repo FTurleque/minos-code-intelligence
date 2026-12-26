@@ -13,7 +13,7 @@ chaque auteur ainsi que le chemin absolu du dépôt, que le MCP ne doit pas envo
 ## What Changes
 
 - Nouvel outil MCP en lecture seule `minos_git_activity` : dépôt, commits récents, fichiers et zones actifs, limitations.
-- L'outil ne rend ni nom ni e-mail d'auteur, ni chemin absolu du dépôt ; il garde `uniqueAuthorCount`.
+- L'outil ne rend ni nom ni e-mail d'auteur, ni chemin absolu du dépôt ; il garde `uniqueAuthorCount`. Les adresses et les lignes d'identité écrites dans le sujet d'un commit sont masquées.
 - Le rendu JSON de l'activité Git passe de `minos-cli` à `minos-application` ; la sortie de `minos git-activity` ne change pas d'un octet.
 
 ## Capabilities
@@ -24,7 +24,7 @@ Aucune.
 
 ### Modified Capabilities
 
-- `analyse-git` : trois exigences ajoutées (outil MCP sans identité d'auteur, bornes de l'outil, sortie de la CLI inchangée).
+- `analyse-git` : cinq exigences ajoutées (outil MCP sans identité d'auteur, sujet d'un commit sans adresse ni ligne d'identité, refus sans cause, bornes de l'outil, sortie de la CLI inchangée).
 
 ## Hors périmètre
 
@@ -42,7 +42,7 @@ Aucune.
 | Bornes de la CLI : jours 1 à 3650, commits et fichiers 1 à 10000, profondeur 1 à 8 | [Existant vérifié] | `GitActivityCommand.java:39-42`, `:50-53` |
 | Aucun outil MCP ne doit rendre l'e-mail d'un auteur | [Existant vérifié] | spec `analyse-git`, « L'e-mail d'un auteur n'est rendu que sur demande explicite » |
 | Le garde appelle chaque outil du catalogue sur un dépôt réel | [Existant vérifié] | `McpAuthorEmailGuardTest.java:44-56` |
-| Le nom d'auteur est lui aussi retiré de la réponse MCP | [Proposition] | design, D2 |
+| Le nom d'auteur est lui aussi retiré de la réponse MCP | [Décision] | design, D2, confirmé par le propriétaire |
 
 ## Impact
 
@@ -55,4 +55,4 @@ Aucune.
 
 ## Questions ouvertes
 
-Aucune question bloquante. Le retrait du nom d'auteur (D2) est à confirmer par le propriétaire.
+Le contrôle du propriétaire du dépôt écrit sous `MINOS_HOME` : voir le design, « Questions ouvertes ».
