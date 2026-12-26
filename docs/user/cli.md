@@ -358,6 +358,8 @@ $files = (git -c core.quotePath=false diff --name-only --relative main...HEAD) -
 minos.cmd change-impact my-project --files $files --format json
 ```
 
+Sous Windows, `minos.cmd` hérite de la limite de 8 191 caractères par ligne de `cmd.exe` : au-delà, passer la liste par le tool MCP `minos_change_impact`.
+
 Codes de sortie : `0`, même quand rien n'a changé ; `2` pour une liste vide, plus de 500 fichiers ou une valeur hors borne. Un snapshot sans empreinte de référence (artefact importé, ou fichier modifié pendant l'indexation) ne permet pas de savoir ce qui a changé : sans `--files`, la commande sort en `1` et demande la liste.
 
 ## ProgramGraph et intelligence avancée
