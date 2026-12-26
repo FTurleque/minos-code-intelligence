@@ -435,6 +435,44 @@ class A2SurfaceCharacterizationTest {
         Golden.assertMatches("cli-git.golden", transcript.text());
     }
 
+    /** Activité et centralité par module : projet sous la racine de son dépôt, index sans module puis avec. */
+    @Test
+    void cliHotspotsOutputsAreUnchanged(@TempDir Path temp) throws Exception {
+        Path home = temp.resolve("home");
+        Path repository = Files.createDirectories(temp.resolve("hotspots"));
+        Path project = repository.resolve("shop");
+        for (String file : List.of("package.json", "packages/api/package.json", "packages/api/src/greeting-contract.ts",
+                "packages/app/package.json", "packages/app/src/default-greeting-port.ts", SOURCE_FILE)) {
+            write(project.resolve(file), Files.readString(FIXTURE.resolve(file)));
+        }
+        try (Git git = Git.init().setDirectory(repository.toFile()).setInitialBranch("main").call()) {
+            for (int day = 1; day <= 3; day++) {
+                PersonIdent author = new PersonIdent("A2 Characterization", "a2@example.invalid",
+                        java.time.Instant.parse("2026-09-0" + day + "T08:00:00Z"), java.time.ZoneOffset.UTC);
+                write(project.resolve(SOURCE_FILE), "// " + day + "\n");
+                write(repository.resolve("NOTES.md"), day + "\n");
+                git.add().addFilepattern(".").call();
+                git.commit().setMessage("day " + day).setAuthor(author).setCommitter(author).setSign(false).call();
+            }
+        }
+        Transcript transcript = new Transcript(new CharacterizationNormalizer(temp, REPOSITORY));
+        transcript.cli(home, "project", "add", project.toString(), "--name", PROJECT, "--format", "json");
+        pinProjectIdentity(home);
+        transcript.cli(home, "hotspots", PROJECT, "--days", "3650");
+        transcript.cli(home, "import-scip", PROJECT, "--file", SCIP.toString(), "--provider", "scip-typescript",
+                "--provider-version", "0.4.0", "--format", "json");
+        transcript.cli(home, "hotspots", PROJECT, "--days", "3650", "--format", "json");
+        transcript.cli(home, "import-scip", PROJECT, "--file", SCIP.toString(), "--provider", "scip-typescript",
+                "--provider-version", "0.4.0", "--module", "a2-module", "--format", "json");
+        for (String format : List.of("text", "json")) {
+            transcript.cli(home, "hotspots", PROJECT, "--days", "3650", "--format", format);
+            transcript.cli(home, "hotspots", PROJECT, "--days", "3650", "--max-files", "1", "--max-commits", "2",
+                    "--format", format);
+        }
+        transcript.cli(home, "hotspots", PROJECT, "--days", "3651");
+        Golden.assertMatches("cli-hotspots.golden", transcript.text());
+    }
+
     /** V38 — plan de contrôle hébergé (FileHostedControlPlaneStore) : API team, CLI team, MCP team. */
     @Test
     void teamControlPlaneOutputsAreUnchanged(@TempDir Path temp) throws Exception {

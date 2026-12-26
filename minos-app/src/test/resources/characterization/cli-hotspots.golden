@@ -1,0 +1,104 @@
+$ minos project add <TEMP>/hotspots/shop --name a2-char --format json
+exit: 0
+--- stdout
+{"id":"<uuid-1>","name":"a2-char","rootPath":"<TEMP>/hotspots/shop","rootAvailable":true,"languages":["TYPESCRIPT"],"buildSystems":[],"moduleCount":3,"indexState":"NEVER_INDEXED","activeSnapshotId":null,"lastSuccessfulIndexAt":null,"providerId":null,"providerVersion":null}
+
+--- stderr
+
+$ minos hotspots a2-char --days 3650
+exit: 1
+--- stdout
+
+--- stderr
+error: hotspots failed: project has no active code knowledge snapshot: <uuid-2>
+
+$ minos import-scip a2-char --file <SCIP> --provider scip-typescript --provider-version 0.4.0 --format json
+exit: 0
+--- stdout
+{"projectId":"<uuid-2>","snapshotId":"scip-7f41649a3cdad442a3235c0a","providerId":"scip-typescript","providerVersion":"0.4.0","normalizedSymbolCount":19,"occurrenceCount":67,"relationshipCount":6,"relatedTestRelationshipCount":4,"unresolvedOccurrenceCount":23,"unresolvedRelationshipCount":0,"completedAt":"<instant>","commitStatus":"COMMITTED","diagnostic":null}
+
+--- stderr
+
+$ minos hotspots a2-char --days 3650 --format json
+exit: 0
+--- stdout
+{"projectId":"<uuid-2>","snapshotId":"scip-7f41649a3cdad442a3235c0a","query":{"since":"<instant>","maxCommits":500,"maxFiles":500},"historyTruncated":false,"filesTruncated":false,"modules":[],"unassigned":{"commitTouches":11,"changedFileCount":7},"limitations":["ACTIVITY_IS_NOT_ARCHITECTURAL_OR_BUSINESS_IMPORTANCE","NO_MODULE_IN_SNAPSHOT","NO_ORIGIN_REMOTE","REPOSITORY_ABOVE_PROJECT_ROOT","OCCURRENCE_REFERENCES_NOT_PROJECTED"]}
+
+--- stderr
+
+$ minos import-scip a2-char --file <SCIP> --provider scip-typescript --provider-version 0.4.0 --module a2-module --format json
+exit: 0
+--- stdout
+{"projectId":"<uuid-2>","snapshotId":"scip-7f41649a3cdad442a3235c0a","providerId":"scip-typescript","providerVersion":"0.4.0","normalizedSymbolCount":19,"occurrenceCount":67,"relationshipCount":6,"relatedTestRelationshipCount":4,"unresolvedOccurrenceCount":23,"unresolvedRelationshipCount":0,"completedAt":"<instant>","commitStatus":"COMMITTED","diagnostic":null}
+
+--- stderr
+
+$ minos hotspots a2-char --days 3650 --format text
+exit: 0
+--- stdout
+project: <uuid-2>
+snapshot: scip-7f41649a3cdad442a3235c0a
+since: <instant>
+historyTruncated: false
+filesTruncated: false
+modules: 3
+- "packages/app" activity(FACTUAL): commitTouches=5 changedFiles=3 lastChangedAt=<instant> | centrality(DERIVED): incomingModules=0 outgoingModules=1 incomingDependencies=0
+- "packages/api" activity(FACTUAL): commitTouches=2 changedFiles=2 lastChangedAt=<instant> | centrality(DERIVED): incomingModules=1 outgoingModules=0 incomingDependencies=4
+- "" activity(FACTUAL): commitTouches=1 changedFiles=1 lastChangedAt=<instant> | centrality(DERIVED): incomingModules=0 outgoingModules=0 incomingDependencies=0
+unassigned: commitTouches=3 changedFiles=1
+limitations: [ACTIVITY_IS_NOT_ARCHITECTURAL_OR_BUSINESS_IMPORTANCE, NO_ORIGIN_REMOTE, REPOSITORY_ABOVE_PROJECT_ROOT, OCCURRENCE_REFERENCES_NOT_PROJECTED]
+note: activity is factual and is not architectural or business importance
+
+--- stderr
+
+$ minos hotspots a2-char --days 3650 --max-files 1 --max-commits 2 --format text
+exit: 0
+--- stdout
+project: <uuid-2>
+snapshot: scip-7f41649a3cdad442a3235c0a
+since: <instant>
+historyTruncated: true (the counts are lower bounds)
+filesTruncated: true (the counts are lower bounds)
+modules: 3
+- "" activity(FACTUAL): commitTouches=0 changedFiles=0 lastChangedAt=- | centrality(DERIVED): incomingModules=0 outgoingModules=0 incomingDependencies=0
+- "packages/api" activity(FACTUAL): commitTouches=0 changedFiles=0 lastChangedAt=- | centrality(DERIVED): incomingModules=1 outgoingModules=0 incomingDependencies=4
+- "packages/app" activity(FACTUAL): commitTouches=0 changedFiles=0 lastChangedAt=- | centrality(DERIVED): incomingModules=0 outgoingModules=1 incomingDependencies=0
+unassigned: commitTouches=2 changedFiles=1
+limitations: [ACTIVITY_IS_NOT_ARCHITECTURAL_OR_BUSINESS_IMPORTANCE, NO_ORIGIN_REMOTE, REPOSITORY_ABOVE_PROJECT_ROOT, HISTORY_TRUNCATED, FILES_TRUNCATED, OCCURRENCE_REFERENCES_NOT_PROJECTED]
+note: activity is factual and is not architectural or business importance
+
+--- stderr
+
+$ minos hotspots a2-char --days 3650 --format json
+exit: 0
+--- stdout
+{"projectId":"<uuid-2>","snapshotId":"scip-7f41649a3cdad442a3235c0a","query":{"since":"<instant>","maxCommits":500,"maxFiles":500},"historyTruncated":false,"filesTruncated":false,"modules":[{"module":"app","relativePath":"packages/app","commitTouches":5,"changedFileCount":3,"lastChangedAt":"<instant>","incomingModuleCount":0,"outgoingModuleCount":1,"incomingDependencyCount":0,"activityNature":"FACTUAL","centralityNature":"DERIVED"},{"module":"api","relativePath":"packages/api","commitTouches":2,"changedFileCount":2,"lastChangedAt":"<instant>","incomingModuleCount":1,"outgoingModuleCount":0,"incomingDependencyCount":4,"activityNature":"FACTUAL","centralityNature":"DERIVED"},{"module":"shop","relativePath":"","commitTouches":1,"changedFileCount":1,"lastChangedAt":"<instant>","incomingModuleCount":0,"outgoingModuleCount":0,"incomingDependencyCount":0,"activityNature":"FACTUAL","centralityNature":"DERIVED"}],"unassigned":{"commitTouches":3,"changedFileCount":1},"limitations":["ACTIVITY_IS_NOT_ARCHITECTURAL_OR_BUSINESS_IMPORTANCE","NO_ORIGIN_REMOTE","REPOSITORY_ABOVE_PROJECT_ROOT","OCCURRENCE_REFERENCES_NOT_PROJECTED"]}
+
+--- stderr
+
+$ minos hotspots a2-char --days 3650 --max-files 1 --max-commits 2 --format json
+exit: 0
+--- stdout
+{"projectId":"<uuid-2>","snapshotId":"scip-7f41649a3cdad442a3235c0a","query":{"since":"<instant>","maxCommits":2,"maxFiles":1},"historyTruncated":true,"filesTruncated":true,"modules":[{"module":"shop","relativePath":"","commitTouches":0,"changedFileCount":0,"lastChangedAt":null,"incomingModuleCount":0,"outgoingModuleCount":0,"incomingDependencyCount":0,"activityNature":"FACTUAL","centralityNature":"DERIVED"},{"module":"api","relativePath":"packages/api","commitTouches":0,"changedFileCount":0,"lastChangedAt":null,"incomingModuleCount":1,"outgoingModuleCount":0,"incomingDependencyCount":4,"activityNature":"FACTUAL","centralityNature":"DERIVED"},{"module":"app","relativePath":"packages/app","commitTouches":0,"changedFileCount":0,"lastChangedAt":null,"incomingModuleCount":0,"outgoingModuleCount":1,"incomingDependencyCount":0,"activityNature":"FACTUAL","centralityNature":"DERIVED"}],"unassigned":{"commitTouches":2,"changedFileCount":1},"limitations":["ACTIVITY_IS_NOT_ARCHITECTURAL_OR_BUSINESS_IMPORTANCE","NO_ORIGIN_REMOTE","REPOSITORY_ABOVE_PROJECT_ROOT","HISTORY_TRUNCATED","FILES_TRUNCATED","OCCURRENCE_REFERENCES_NOT_PROJECTED"]}
+
+--- stderr
+
+$ minos hotspots a2-char --days 3651
+exit: 2
+--- stdout
+
+--- stderr
+error: --days must be between 1 and 3650
+Usage: minos hotspots <project> [options]
+
+Shows, for each module, how often its files changed (a Git fact) next to how much the other modules
+depend on it (a derivation). Activity is not importance: the two are never combined into a score.
+The files that no module contains are counted apart, and no author is named.
+
+Options:
+  --days <1..3650>          History window in days (default: 30)
+  --max-commits <1..10000>  Maximum commits scanned (default: 500)
+  --max-files <1..10000>    Maximum changed files counted, the most changed first (default: 500)
+  --format <text|json>      Output format (default: text)
+  -h, --help                Show this help
+

@@ -8,6 +8,7 @@ import com.minos.cli.command.FindSymbolCommand;
 import com.minos.cli.command.FindUsagesCommand;
 import com.minos.cli.command.GetSourceCommand;
 import com.minos.cli.command.GitActivityCommand;
+import com.minos.cli.command.HotspotsCommand;
 import com.minos.cli.command.IdeCommand;
 import com.minos.cli.command.IdeIntelligenceCommand;
 import com.minos.cli.command.ImpactCommand;
@@ -28,6 +29,7 @@ import com.minos.cli.operations.ResumableRunsSource;
 import com.minos.cli.operations.RemoteIndexOperations;
 import com.minos.cli.support.CliCommandSupport;
 import com.minos.application.ProjectGitQuery;
+import com.minos.application.ProjectHotspotQuery;
 import com.minos.application.ProjectOperations;
 import com.minos.application.ProjectSymbolQuery;
 import com.minos.application.ProviderPlatformService;
@@ -87,6 +89,7 @@ public final class MinosCli {
               related-tests      Find explained tests related to a production symbol
               architecture       Inspect project or module architecture intelligence
               architecture-check  Check the module graph against your architecture rules
+              hotspots           Show the Git activity of each module next to its centrality
               impact             Analyze potential impact from a symbol
               change-impact      Analyze potential impact of changed files
               semantic status    Show semantic vector-index readiness
@@ -139,6 +142,7 @@ public final class MinosCli {
         ProjectOperations projectOperations = builder.projectOperations;
         ProjectArchitectureQuery architectureQuery = builder.architectureQuery;
         ProjectArchitectureCheckQuery architectureCheckQuery = builder.architectureCheckQuery;
+        ProjectHotspotQuery hotspotQuery = builder.hotspotQuery;
         ProjectImpactQuery impactQuery = builder.impactQuery;
         ProjectChangeImpactQuery changeImpactQuery = builder.changeImpactQuery;
         NexusExportCommand nexusExportCommand = builder.nexusExportCommand;
@@ -165,6 +169,7 @@ public final class MinosCli {
                 ? null : new ArchitectureCommand(architectureQuery);
         ArchitectureCheckCommand architectureCheckCommand = architectureCheckQuery == null
                 ? null : new ArchitectureCheckCommand(architectureCheckQuery);
+        HotspotsCommand hotspotsCommand = hotspotQuery == null ? null : new HotspotsCommand(hotspotQuery);
         ImpactCommand impactCommand = impactQuery == null ? null : new ImpactCommand(impactQuery);
         ChangeImpactCommand changeImpactCommand = changeImpactQuery == null
                 ? null : new ChangeImpactCommand(changeImpactQuery);
@@ -203,6 +208,8 @@ public final class MinosCli {
                 (arguments, output, error) -> architectureCommand.run(arguments, output, error));
         register(ArchitectureCheckCommand.NAME, ArchitectureCheckCommand.usage(), architectureCheckCommand != null,
                 (arguments, output, error) -> architectureCheckCommand.run(arguments, output, error));
+        register(HotspotsCommand.NAME, HotspotsCommand.usage(), hotspotsCommand != null,
+                (arguments, output, error) -> hotspotsCommand.run(arguments, output, error));
         register(ImpactCommand.NAME, ImpactCommand.usage(), impactCommand != null,
                 (arguments, output, error) -> impactCommand.run(arguments, output, error));
         register(ChangeImpactCommand.NAME, ChangeImpactCommand.usage(), changeImpactCommand != null,
@@ -307,6 +314,7 @@ public final class MinosCli {
         private ProjectOperations projectOperations;
         private ProjectArchitectureQuery architectureQuery;
         private ProjectArchitectureCheckQuery architectureCheckQuery;
+        private ProjectHotspotQuery hotspotQuery;
         private ProjectImpactQuery impactQuery;
         private ProjectChangeImpactQuery changeImpactQuery;
         private NexusExportCommand nexusExportCommand;
@@ -341,6 +349,11 @@ public final class MinosCli {
 
         Builder architectureCheckQuery(ProjectArchitectureCheckQuery value) {
             this.architectureCheckQuery = Objects.requireNonNull(value);
+            return this;
+        }
+
+        Builder hotspotQuery(ProjectHotspotQuery value) {
+            this.hotspotQuery = Objects.requireNonNull(value);
             return this;
         }
 

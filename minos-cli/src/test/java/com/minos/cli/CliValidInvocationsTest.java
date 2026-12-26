@@ -5,6 +5,7 @@ import com.minos.cli.operations.AutonomousIndexOperations;
 import com.minos.cli.operations.RemoteIndexOperations;
 import com.minos.application.MinosApplication;
 import com.minos.application.ProjectGitQuery;
+import com.minos.application.ProjectHotspotQuery;
 import com.minos.application.ProjectOperations;
 import com.minos.application.ProjectSymbolQuery;
 import com.minos.architecture.ArchitectureRules;
@@ -82,6 +83,7 @@ class CliValidInvocationsTest {
                 .projectOperations(projects)
                 .architectureQuery(recorder(ProjectArchitectureQuery.class))
                 .architectureCheckQuery(recorder(ProjectArchitectureCheckQuery.class))
+                .hotspotQuery(recorder(ProjectHotspotQuery.class))
                 .impactQuery(recorder(ProjectImpactQuery.class))
                 .changeImpactQuery(recorder(ProjectChangeImpactQuery.class))
                 .autonomousOperations(recorder(AutonomousIndexOperations.class))
@@ -119,6 +121,17 @@ class CliValidInvocationsTest {
         String rules = "--rules minos-cli/src/test/resources/architecture-rules/acyclic.json";
         assertReaches("architecture-check p " + rules, reached);
         assertReaches("architecture-check p --format JSON " + rules, reached);
+    }
+
+    @Test
+    void hotspots() throws Exception {
+        for (String invocation : List.of("hotspots p", "hotspots p --format JSON",
+                "hotspots p --days 3650 --max-commits 10000 --max-files 10000")) {
+            calls.clear();
+            assertEquals(1, cli().run(invocation.split(" "), new StringBuilder(), new StringBuilder()), invocation);
+            assertEquals(1, calls.size(), invocation);
+            assertTrue(calls.getFirst().startsWith("analyzeHotspots[p, ActivityQuery["), calls.toString());
+        }
     }
 
     @Test
