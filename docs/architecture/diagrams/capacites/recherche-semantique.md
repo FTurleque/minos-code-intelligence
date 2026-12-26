@@ -1,7 +1,7 @@
 # Capacité `recherche-semantique` — dossier durable
 
 Spec de référence : [openspec/specs/recherche-semantique/spec.md](../../../../openspec/specs/recherche-semantique/spec.md)
-· Relevé au commit `3b516b1e` (2026-11-03) ; vues complétées et relues au commit `1a8223318` (2026-12-23).
+· Relevé au commit `3b516b1e` (2026-11-03) ; vues complétées et relues au commit `1a8223318` (2026-12-23) ; vues du signal lexical relevées au commit `9bcd854aa` (2026-12-26).
 
 ## Objet et périmètre
 
