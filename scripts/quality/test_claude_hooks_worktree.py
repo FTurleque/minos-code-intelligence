@@ -175,6 +175,63 @@ class GuardPathsTest(HookCase):
         self.assertEqual("ask", self.judge(self.tree / "openspec/specs/a.ipynb", field="notebook_path")[0])
 
 
+class CampaignTest(HookCase):
+    """Une campagne FURY approuvée ouvre les ADR qu'elle liste, et rien d'autre."""
+
+    MANIFEST = "docs/project/sprints/campaigns/x.json"
+    ARCHIVED = "docs/project/history/adr/mise-en-oeuvre/DATA-0001-exemple.md"
+
+    def campaign_tree(self, name: str = "fury-x", **changes: object) -> Path:
+        tree = self.root / ".claude" / "worktrees" / name
+        write(tree, ".git", "gitdir: ailleurs\n")
+        plan = {"campaign": "x", "approved": True,
+                "authorized_files": [ADR, self.ARCHIVED, "LICENSE", ".claude/settings.json"], **changes}
+        write(tree, self.MANIFEST, json.dumps(plan))
+        for relative in (ADR, self.ARCHIVED, "docs/architecture/adr/ARCH-9998-autre.md"):
+            write(tree, relative)
+        return tree
+
+    def decision(self, path: Path, **tool_input: str) -> tuple[str, str]:
+        event = {"tool_name": "Edit", "tool_input": {"file_path": str(path), **(tool_input or {"content": "x"})},
+                 "cwd": str(self.root)}
+        out = self.run_hook("guard_paths.py", event)
+        return out.get("permissionDecision", "passe"), out.get("permissionDecisionReason", "")
+
+    def test_the_listed_decisions_pass_in_the_trees_of_the_campaign(self) -> None:
+        for name in ("fury-x", "fury-x-c2"):
+            tree = self.campaign_tree(name)
+            for relative in (ADR, self.ARCHIVED):
+                with self.subTest(tree=name, relative=relative):
+                    self.assertEqual("passe", self.decision(tree / relative)[0])
+
+    def test_anything_else_still_asks(self) -> None:
+        tree = self.campaign_tree()
+        write(self.root, ADR)
+        for path in (tree / "docs/architecture/adr/ARCH-9998-autre.md", tree / "LICENSE",
+                     tree / ".claude/settings.json", self.root / ADR):
+            with self.subTest(path=path.name):
+                self.assertEqual("ask", self.decision(path)[0])
+
+    def test_another_campaign_or_a_plan_without_approval_opens_nothing(self) -> None:
+        for name, changes in (("fury-y", {}), ("autre", {}), ("fury-x", {"approved": False}),
+                              ("fury-x", {"authorized_files": ADR})):
+            with self.subTest(tree=name, changes=changes):
+                self.assertEqual("ask", self.decision(self.campaign_tree(name, **changes) / ADR)[0])
+
+    def test_opening_a_decision_is_confirmed_once_with_its_name(self) -> None:
+        tree = self.campaign_tree(approved=False)
+        manifest = tree / self.MANIFEST
+        decision, reason = self.decision(manifest, old_string="false", new_string="true")
+        self.assertEqual("ask", decision)
+        self.assertIn(ADR, reason)
+        self.campaign_tree()
+        self.assertEqual("passe", self.decision(manifest, old_string='"campaign"', new_string='"note": 1, "campaign"')[0])
+        self.assertEqual("ask", self.decision(manifest, old_string="absent", new_string="x")[0])
+
+    def test_a_plan_that_opens_nothing_is_written_freely(self) -> None:
+        self.assertEqual("passe", self.decision(self.root / self.MANIFEST, content='{"approved": true}')[0])
+
+
 class PostEditTest(HookCase):
     def notes(self, base: Path, relative: str) -> str:
         event = {"tool_name": "Edit", "tool_input": {"file_path": str(base / relative)}, "cwd": str(base)}

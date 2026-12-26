@@ -9,6 +9,10 @@
   `.claude/settings.local.json`).
   Les écritures par le shell ou par un outil MCP ne passent pas par ce hook : elles ne sont pas suivies.
 
+Une campagne FURY approuvée lève la demande pour les seuls ADR que son manifeste liste dans `authorized_files`, dans
+ses propres arbres de travail. Écrire un manifeste approuvé qui liste des fichiers demande confirmation : c'est là
+que le propriétaire donne cet accord.
+
 Les motifs s'appliquent au chemin du fichier dans son arbre de travail (dossier principal ou
 `.claude/worktrees/<nom>`).
 
@@ -16,9 +20,11 @@ Voir docs/developer/ai-configuration.md.
 """
 from __future__ import annotations
 
+import json
 import re
+from pathlib import Path
 
-from _common import locate, permission, read_event
+from _common import locate, permission, project_root, read_event
 
 DENY_PREFIXES = (
     ("target/", "fichier généré par Maven : le régénérer par le build"),
@@ -63,6 +69,11 @@ ASK_RULES = (
 CREATED_FREELY = re.compile(
     r"^(?:docs/architecture/adr/.+|docs/project/audits/(?!archive/)[^/]+/versions/\d{4}-\d{2}-\d{2}(?=/))")
 
+CAMPAIGNS = "docs/project/sprints/campaigns"
+CAMPAIGN_TREE = re.compile(r"fury-(?P<campaign>.+?)(?:-c\d+)?")
+# What a campaign may open: the decisions, current or archived. Never the guards, the workflows or the specifications.
+OPENED_BY_A_CAMPAIGN = re.compile(r"^docs/(?:architecture|project/history)/adr/.+\.md$")
+
 SECRET_PATTERNS = (
     (re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH |DSA |PGP )?PRIVATE KEY-----"), "clé privée"),
     (re.compile(r"\bAKIA[0-9A-Z]{16}\b"), "identifiant d'accès AWS"),
@@ -78,6 +89,68 @@ def content_of(tool_input: dict) -> str:
     for edit in tool_input.get("edits") or []:
         parts.append(edit.get("new_string"))
     return "\n".join(part for part in parts if isinstance(part, str))
+
+
+def opened_files(plan: object) -> list[str]:
+    """Les ADR que le manifeste d'une campagne approuvée ouvre à la modification (chemins exacts)."""
+    if not isinstance(plan, dict) or plan.get("approved") is not True:
+        return []
+    listed = plan.get("authorized_files")
+    return [name for name in listed if isinstance(name, str) and OPENED_BY_A_CAMPAIGN.match(name)] \
+        if isinstance(listed, list) else []
+
+
+def opened_by_the_campaign(tree: Path, relative: str) -> bool:
+    """Vrai si l'arbre est celui d'une campagne FURY (`fury-<campagne>`, `fury-<campagne>-c<rang>`) dont le
+    manifeste approuvé liste ce fichier."""
+    named = CAMPAIGN_TREE.fullmatch(tree.name)
+    if named is None or tree.parent != project_root().resolve() / ".claude" / "worktrees":
+        return False
+    for manifest in (tree / CAMPAIGNS).glob("*.json"):
+        try:
+            plan = json.loads(manifest.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue  # manifeste illisible : il n'ouvre rien
+        if relative in opened_files(plan) and plan.get("campaign") == named["campaign"]:
+            return True
+    return False
+
+
+def text_after(tool_input: dict, target: Path) -> str | None:
+    """Le contenu du fichier après l'écriture, ou None s'il ne peut pas être calculé."""
+    if isinstance(tool_input.get("content"), str):
+        return tool_input["content"]
+    try:
+        text = target.read_text(encoding="utf-8")
+    except (OSError, ValueError):
+        return None
+    for edit in tool_input.get("edits") or [tool_input]:
+        old, new = edit.get("old_string"), edit.get("new_string")
+        if not isinstance(old, str) or not isinstance(new, str) or old not in text:
+            return None
+        text = text.replace(old, new, -1 if edit.get("replace_all") else 1)
+    return text
+
+
+def judge_campaign(tool_input: dict, tree: Path, relative: str) -> None:
+    """Demande confirmation quand l'écriture d'un manifeste ouvre des fichiers qu'il n'ouvrait pas encore."""
+    if not (relative.startswith(CAMPAIGNS + "/") and relative.endswith(".json")):
+        return
+    text = text_after(tool_input, tree / relative)
+    if text is None:
+        permission("ask", f"{relative} : contenu final illisible ; il peut ouvrir des ADR à la modification.")
+    try:
+        opened = opened_files(json.loads(text))
+    except ValueError:
+        return  # JSON invalide : le manifeste n'ouvre rien
+    try:
+        before = opened_files(json.loads((tree / relative).read_text(encoding="utf-8")))
+    except (OSError, ValueError):
+        before = []
+    added = [name for name in opened if name not in before]
+    if added:
+        permission("ask", f"{relative} : cet accord de campagne FURY autorise, sans autre demande, la modification de "
+                          f"{', '.join(added)}. Confirmer que le propriétaire l'a donné.")
 
 
 def main() -> None:
@@ -98,6 +171,9 @@ def main() -> None:
         if pattern.search(text):
             permission("deny", f"Secret apparent ({label}) dans le contenu à écrire dans {relative} : "
                                "ne jamais versionner de secret (Gitleaks est un check exigé).")
+    judge_campaign(tool_input, tree, relative)
+    if OPENED_BY_A_CAMPAIGN.match(relative) and opened_by_the_campaign(tree, relative):
+        return
     for pattern, reason in ASK_RULES:
         if pattern.search(relative):
             created = CREATED_FREELY.match(relative)
