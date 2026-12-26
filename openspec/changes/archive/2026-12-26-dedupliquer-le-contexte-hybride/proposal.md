@@ -9,7 +9,7 @@ les résultats dans l'ordre du classement sans regarder ce qu'ils décrivent
 dix documents, une déclaration peut en occuper deux, et la réponse en couvrir cinq au lieu de dix.
 
 `minos_hybrid_context` est l'outil prévu pour fournir un contexte borné à un agent
-(`docs/user/mcp.md`, « contexte hybride borné par documents et tokens ») : chaque doublon est du budget perdu.
+(`docs/user/mcp.md`, « contexte tiré des documents classés par la recherche hybride, borné par documents et tokens ») : chaque doublon est du budget perdu.
 
 ## What Changes
 
@@ -44,10 +44,11 @@ Aucune.
 | Un symbole situé produit un document `SYMBOL` et un `CHUNK` de même `sourceId` | [Existant vérifié] | `SemanticDocumentFactory.java:87-90`, `:104-111` |
 | Les deux contenus portent le nom du symbole | [Existant vérifié] | même fichier, `symbolText`, `:194-202` ; l'extrait de source contient la ligne de déclaration (`:134-139`) |
 | Le contexte ne déduplique pas | [Existant vérifié] | `HybridContextBuilder.java:34-51` |
-| À score égal, la clé stable départage : `chunk:` précède `symbol:` | [Existant vérifié] | `minos-application/src/main/java/com/minos/application/semantic/HybridSearchService.java:99` |
+| À score égal, la clé stable départage : `chunk:` précède `symbol:` | [Existant vérifié] | `minos-application/src/main/java/com/minos/application/semantic/HybridSearchService.java:264-265` |
+| Un document `SYMBOL` porte le signal `GRAPH`, un `CHUNK` jamais | [Existant vérifié] | même fichier, `:87-88` |
 | Le contexte sonde trois fois le nombre de documents demandés | [Existant vérifié] | `HybridContextBuilder.java:27` |
 | `limitations` est une liste de chaînes déjà rendue par toutes les surfaces | [Existant vérifié] | `HybridContextBuilder.java:84-86`, `minos-application/src/main/java/com/minos/output/SemanticAnalysisResultRenderer.java` |
-| Fréquence réelle des doublons dans une réponse | [Question] | non mesurée ; tâche 1.1 |
+| Fréquence réelle des doublons dans une réponse | Mesurée sur les corpus de test ; [Question] sur un projet réel | `design.md`, « Performance et mesure » |
 
 ## Impact
 

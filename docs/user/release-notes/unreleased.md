@@ -148,6 +148,32 @@ Un appelant qui traitait `INVALID_REQUEST` comme « corrigez votre requête » p
   `NO_MODULE_IN_SNAPSHOT`.
 - `minos git-activity`, `minos architecture`, les tools MCP et l'API Java ne changent pas.
 
+## Recherche hybride : mots d'un identifiant composé
+
+- Le signal lexical reconnaît les mots d'un nom de code composé : « greeting service » trouve `GreetingService`,
+  `greeting_service` et l'inverse. `minos_hybrid_search`, `minos_hybrid_context`, `minos ide hybrid-search`,
+  `minos ide hybrid-context`, le mode hybride de l'explorateur, l'API Java et les candidats exportés vers NEXUS
+  suivent cette règle. Il n'y a pas de réglage.
+- **Les scores et l'ordre des résultats changent** quand un document ou la requête contient un nom composé : le signal
+  `LEXICAL` d'un document monte, jamais il ne baisse pour une requête sans nom composé. Un client qui filtre par un
+  score minimal reçoit plus de résultats ; un seuil choisi sur les anciens scores est à revoir.
+- Sur une requête d'un mot, un symbole dont le nom contient ce mot passe devant l'extrait de code qui le contient seul.
+  `minos_hybrid_context`, à nombre de documents égal, peut donc rendre plus de symboles et moins d'extraits.
+- Aucun champ ni argument ne change, et l'index sémantique n'est pas à reconstruire. Voir
+  [Serveur MCP](../mcp.md#recherche-sémantique-et-hybride).
+
+## Contexte hybride : un élément par symbole
+
+- `minos_hybrid_context`, `minos ide hybrid-context` et l'API Java ne rendent plus deux fois le même symbole, une fois par
+  ses métadonnées (`SYMBOL`) et une fois par ses lignes de source (`CHUNK`). Les lignes de source sont rendues quand
+  elles figurent parmi les résultats lus, sinon les métadonnées ; le budget libéré va aux symboles suivants.
+- `limitations` porte `HYBRID_CONTEXT_DUPLICATE_SYMBOL_DOCUMENTS_OMITTED` quand un document est écarté pour cette raison.
+- `rankingScore` et `signals` sont ceux du mieux classé des deux documents : un élément `CHUNK` peut porter le signal
+  `GRAPH`.
+- Un extrait long coûte plus de tokens que des métadonnées : le budget de tokens peut être atteint avec moins de symboles.
+- `minos_hybrid_search` et la recherche sémantique rendent toujours chaque document classé. Voir
+  [Serveur MCP](../mcp.md#recherche-sémantique-et-hybride).
+
 ## CLI : chemin refusé par `minos get-source`
 
 Sous Windows, un `file-id` relatif à un lecteur (`C:nom`) est refusé avec `fileId must be a project-relative path` ; il

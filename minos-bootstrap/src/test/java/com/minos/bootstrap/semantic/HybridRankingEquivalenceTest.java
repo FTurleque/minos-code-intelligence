@@ -15,19 +15,20 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Le classement hybride est identique, à l'octet près, à celui du code de {@code d9ae1005} (lot A6, étape 4) :
- * mêmes documents, même ordre, mêmes bits de score, même départage par {@code stableKey}, en mode structuré et
- * en mode sémantique. La référence {@code hybrid-ranking-d9ae1005.tsv} a été produite par ce même test avec le
- * {@code minos-application} de {@code d9ae1005}, avant la mise en cache de la normalisation.
+ * Le classement hybride est identique, à l'octet près, à la référence {@code hybrid-ranking.tsv} : mêmes documents,
+ * même ordre, mêmes bits de score, même départage par {@code stableKey}, en mode structuré et en mode sémantique. La
+ * référence est écrite par ce même test ; elle ne se régénère que pour un changement voulu du classement, après
+ * lecture des différences. {@link HybridSegmentationEquivalenceTest} garde, sans elle, le classement des textes sans
+ * identifiant composé.
  */
 class HybridRankingEquivalenceTest {
 
-    static final String REFERENCE = "/hybrid-ranking/hybrid-ranking-d9ae1005.tsv";
-    /** {@code -Dminos.hybridRanking.write=<fichier>} écrit la référence au lieu de la comparer (production initiale). */
+    static final String REFERENCE = "/hybrid-ranking/hybrid-ranking.tsv";
+    /** {@code -Dminos.hybridRanking.write=<fichier>} écrit la référence au lieu de la comparer (régénération voulue). */
     static final String WRITE_PROPERTY = "minos.hybridRanking.write";
 
     @Test
-    void rankingIsByteIdenticalToTheBaseInStructuredAndSemanticModes(@TempDir Path temp) throws Exception {
+    void rankingIsByteIdenticalToTheReferenceInStructuredAndSemanticModes(@TempDir Path temp) throws Exception {
         MinosApplication structured = MinosApplication.builder(temp.resolve("home")).build();
         HybridRankingCorpus.install(structured, Files.createDirectories(temp.resolve("project")));
         String actual = HybridRankingCorpus.rankings(structured, "structured");

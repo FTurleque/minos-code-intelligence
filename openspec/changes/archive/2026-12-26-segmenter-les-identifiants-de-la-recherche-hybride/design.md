@@ -22,13 +22,40 @@ Motivation : `proposal.md` (Why). Partie touchée : « Sémantique et explorateu
 | Un corpus de test fige le classement à l'octet près | `minos-bootstrap/src/test/java/com/minos/bootstrap/semantic/HybridRankingCorpus.java:129-151` |
 | Deux gates exigent des littéraux de ce fichier | `scripts/remediation/check-mne.py:132-133`, `scripts/remediation/check-mnd.py:107-109` |
 
-Non mesuré : la part des requêtes réelles touchées, et le rappel avant ou après. La tâche 1.1 le mesure sur le corpus
-de test avant toute correction.
+### Rappel et rang réciproque avant segmentation
+
+[Existant vérifié] Relevé au code de production du commit `29975f807` (aucun fichier de `minos-*/src/main` modifié), par
+`./mvnw -B -ntp -pl minos-bootstrap -am test -Dtest=SemanticHybridIntelligenceTest -Dsurefire.failIfNoSpecifiedTests=false`
+(`lexicalBaselineOnQueriesInPlainWordsIsMeasured`, corpus `HybridIntentCorpus`). La pertinence se juge par fichier : les
+documents d'un même fichier comptent une fois, au rang du premier.
+
+| Requête | Rappel à 3 | Rang réciproque |
+|---|---|---|
+| authentication policy | 0 | 0 |
+| where is the authentication policy enforced | 0 | 0 |
+| token expiry | 1 | 1 |
+| snapshot repository | 1 | 0,5 |
+| http server config | 0 | 0 |
+| retry backoff | 0 | 0 |
+| impact analysis | 0 | 0 |
+| `HTTPServerConfig` | 1 | 1 |
+| `retry_with_backoff` | 1 | 1 |
+| `SnapshotRepository persistActive` | 1 | 1 |
+| nightly archive | 1 | 1 |
+| the server policy | 1 | 1 |
+| snapshot report | 1 | 1 |
+| Moyenne | 0,615 | 0,577 |
+
+Le corpus est écrit à la main : il montre la réaction du classement, pas le rappel sur un projet réel. La part des
+requêtes réelles touchées reste non mesurée.
 
 ## Écarts
 
 | Écart | Source A | Source B | Suite proposée |
 |---|---|---|---|
+| Le scénario « Mot partiel refusé » veut que « greet » ne rende pas `GreetingService`, et « Passage d'une lettre à un chiffre non lu » que « 256 » ne rende pas `sha256Hex` ; le code antérieur les rend déjà avec 0,25, par le bonus de phrase, qui cherche la requête comme suite de caractères | delta, première exigence | `HybridIdentifierSegmentationTest.aFragmentOfAWordIsNoTermAndEarnsNothingMoreThanThePhraseBonus` et `aLetterFollowedByADigitIsNoBoundary` : 0,25 avant et après ; la seconde exigence fige ce bonus pour les textes sans identifiant composé | Les deux scénarios disent « aucun terme, signal du calcul sans segmentation » ; le bonus existant est conservé |
+| Aucun golden ne montre l'effet du calcul sur les candidats exportés vers NEXUS | `nexus-export.golden` | `minos-nexus/src/main/java/com/minos/nexus/NexusSemanticSignalService.java`, qui appelle `HybridSearchService.search` ; l'explorateur aussi, en mode hybride | Les candidats sémantiques exportés vers NEXUS changent de score ; `nexus-export.golden` ne les porte pas et ne change pas |
+| Le banc `run-semantic-benchmark.ps1` n'appelle ni `HybridSearchService` ni la synchronisation | tâche 2.2 | `com.minos.explorer.SemanticExplorerBenchmark`, mode `semantic` seul | `HybridSearchBenchmark` (`minos-bootstrap`, sources de test) mesure la recherche hybride et la synchronisation |
 | L'outil est présenté pour des questions en mots courants et ne peut pas les rapprocher d'un nom de code | `docs/user/mcp.md`, exemple de `minos_hybrid_search` | `HybridSearchService.java:251-284` | Ce changement |
 
 ## Exigences couvertes
@@ -43,9 +70,10 @@ raciniser, changer les coefficients du score final.
 
 ## Responsabilités et frontières des composants
 
-Tout se passe dans `HybridSearchService` : la normalisation du contenu (à la construction du corpus) et celle de la
-requête (`LexicalQuery.compile`) appellent la même fonction de segmentation. Si elle dépasse une trentaine de lignes,
-elle devient une classe du même package, sans visibilité publique.
+Deux classes du package, sans visibilité publique : `LexicalTextReader` lit un texte (forme normalisée, identifiants,
+mots), pour le contenu comme pour la requête ; `LexicalCorpus` garde les textes normalisés et, pour chaque terme, les
+documents qui le portent, puis donne le signal d'une requête. `HybridSearchService` combine les signaux et ne garde que
+les meilleurs documents pendant le parcours.
 
 ## Modèle de domaine et invariants
 
@@ -91,10 +119,54 @@ Non applicable : les signaux rendus (`LEXICAL`, `GRAPH`, `SEMANTIC`) restent sé
 
 ## Performance et mesure
 
-Le texte normalisé grossit : chaque identifiant composé y figure entier, puis par mots. Stratégie de mesure, sans seuil
-inventé : `HybridCorpusWeightTest` (poids estimé contre poids réel) et le banc
-`benchmarks/scalability/run-semantic-benchmark.ps1` avant et après, sur le même corpus. [Question] : le surcoût mesuré
-est-il acceptable ? Décision du propriétaire sur les chiffres de la tâche 2.2.
+Le texte normalisé ne grossit pas ; les termes de chaque document s'y ajoutent. Seuils du propriétaire (`decisions` de
+la campagne AUDIT-S23-S29) : rappel et rang réciproque non dégradés, corpus hybride +50 % au plus, temps de requête et de
+synchronisation +25 % au plus ; un seuil dépassé arrête le change.
+
+### Résultats
+
+Avant : commit `00ba47c63` (code de production de `29975f807`). Après : `LexicalTextReader` et `LexicalCorpus`. Même
+poste Windows, même corpus : les sources Java de `minos-*` à `29975f807`, 15 904 symboles, 33 491 documents, fournisseur
+`local-hash` à 64 dimensions. `HybridSearchBenchmark`, dix paires de processus alternées, trois répétitions et trente
+itérations chacune ; médiane des dix processus, étendue entre crochets. Le poste porte d'autres applications, dont la
+charge varie.
+
+| Mesure | Avant | Après | Écart | Seuil | Verdict |
+|---|---|---|---|---|---|
+| Rappel à 3, rang réciproque (moyenne, `HybridIntentCorpus`) | 0,615 ; 0,577 | 1,000 ; 1,000 | aucune requête dégradée | non dégradés | tenu |
+| Poids du corpus hybride | 64 625 034 octets | 74 430 066 octets | +15,2 % | +50 % | tenu |
+| Requête sur corpus en cache, sans index sémantique (8 requêtes) | 9,9 à 22,9 ms | 4,3 à 7,0 ms | −70 à −49 % | +25 % | tenu |
+| Requête sur corpus en cache, avec index sémantique (8 requêtes) | 25,6 à 39,1 ms | 24,7 à 25,4 ms | −36 à −2 % | +25 % | tenu |
+| Synchronisation | 19,07 s [18,91-21,24] | 19,22 s [18,82-22,01] | +0,8 % | +25 % | tenu |
+| Première requête, sans index sémantique | 17,19 s [16,97-19,61] | 17,34 s [17,09-19,82] | +0,8 % | +25 % | tenu |
+| **Première requête, avec index sémantique** | 0,350 s [0,314-0,422] | 0,481 s [0,475-0,577] | **+37,4 %** (+16 à +62 % selon la paire) | +25 % | **dépassé** |
+
+La première requête construit le corpus : elle suit l'ouverture d'un processus, un nouveau snapshot, un nouvel index ou
+une éviction. Le surcoût, environ 0,13 s ici, croît avec la taille du corpus ; sans index sémantique, la relecture des
+sources le masque.
+
+**Verdict : tous les seuils qui s'appliquent sont tenus.** [Décision] du propriétaire, 2026-12-26 : le seuil de +25 % ne
+vaut que pour les requêtes sur corpus en cache ; le surcoût de la première requête est accepté.
+
+Le banc prescrit (`run-semantic-benchmark.ps1 -Only local:25000`, deux exécutions de chaque côté) donne des valeurs
+équivalentes : `search` 421 et 426 ms avant, 416 et 444 ms après. Il n'exécute pas le code modifié (« Écarts »).
+
+Variantes écartées pour leur coût, sur le même banc :
+
+| Variante | Requêtes sur corpus en cache | Première requête, avec index |
+|---|---|---|
+| Mots ajoutés au texte normalisé, parcours du texte | jusqu'à +93 % | +149 % |
+| Empreintes de termes par document | jusqu'à +66 % | non relevée |
+| Termes triés par document, chaînes par mot | jusqu'à +27 % | +68 à +120 % |
+| Termes triés par document, une passe sans chaîne | −41 à +21 % | +65 % |
+| Documents par terme, tampon neuf à chaque texte | −62 à +10 % | +47 % |
+| Documents par terme, tampon réutilisé (retenue) | −70 à −2 % | +37 % |
+
+Un cache des identifiants composés déjà lus et une copie groupée des minuscules n'apportent aucun gain mesurable.
+
+Ce que ces mesures ne prouvent pas : le corpus d'intentions est écrit à la main, donc le rappel sur des requêtes réelles
+reste inconnu ; le corpus de charge est un seul projet Java, sans relation, donc sans signal de graphe ; un
+corpus à écriture non latine, PostgreSQL et Linux ne sont pas mesurés.
 
 ## Compatibilité, migration et retour arrière
 
@@ -127,17 +199,21 @@ flowchart TB
     mcp["minos-mcp : minos_hybrid_search, minos_hybrid_context"]
     ide["minos-cli : ide hybrid-search, hybrid-context"]
     api["minos-api : SemanticCodeIntelligenceApi"]
+    nexus["minos-nexus : NexusSemanticSignalService"]
+    explorateur["SemanticCorpusQueryService : mode hybride de l'explorateur"]
   end
   subgraph semantique["Sémantique : minos-application"]
     context["HybridContextBuilder"]
     hybrid["HybridSearchService"]
-    normalize["normalize et LexicalQuery"]
-    segment["segmentation des identifiants (cible)"]
+    normalize["LexicalCorpus (cible)"]
+    segment["LexicalTextReader : segmentation (cible)"]
     factory["SemanticDocumentFactory"]
   end
   mcp --> hybrid
   ide --> hybrid
   api --> hybrid
+  nexus --> hybrid
+  explorateur --> hybrid
   mcp --> context
   context --> hybrid
   hybrid --> normalize
@@ -161,9 +237,9 @@ sequenceDiagram
   alt corpus absent du cache ou d'une autre identité
     H->>H: construire les documents
     H->>H: normaliser et segmenter chaque contenu
-    H->>C: ranger documents et textes segmentés, poids compté
+    H->>C: ranger documents, textes normalisés et termes, poids compté
   else corpus en cache
-    C-->>H: textes segmentés
+    C-->>H: textes normalisés et termes
   end
   H->>H: normaliser et segmenter la requête
   H->>H: part des termes présents, par document
@@ -196,7 +272,7 @@ jeton entier garde ses soulignés, comme aujourd'hui.
 
 ### D1 — Segmentation par défaut, sans réglage
 
-[Proposition — décision du propriétaire attendue] Aucun mécanisme de profil n'existe, et l'ADR proposé qui en
+[Décision] Propriétaire, 2026-12-25 (`decisions` de la campagne AUDIT-S23-S29). Aucun mécanisme de profil n'existe, et l'ADR proposé qui en
 prévoyait un (0049) a été archivé sans suite. Alternative : un réglage `MINOS_HYBRID_LEXICAL` à deux valeurs, qui double
 les chemins à tester et les goldens. Compromis du défaut : les scores changent pour tous dès la mise à jour.
 
@@ -219,13 +295,15 @@ oblique sont déjà des séparateurs.
 ### D5 — Le calcul d'origine reste dans les tests, comme oracle
 
 [Proposition] La seconde exigence compare le calcul livré à une copie du calcul actuel, tenue dans le test. Sans cet
-oracle, « inchangé » ne serait pas vérifiable.
+oracle, « inchangé » ne serait pas vérifiable. L'oracle (`UnsegmentedLexicalScore`) et sa comparaison
+(`HybridSegmentationEquivalenceTest`) vivent dans `minos-bootstrap`, avec le corpus de classement : `minos-application`
+ne voit pas ce module, et son test-jar ne porte que `MinosApplicationTestAccess`.
 
 ## Qualification des capacités
 
-Qualifiée pour les identifiants en écriture latine à casse, sur les deux systèmes. Partielle : aucun gain pour les
-écritures sans casse ni pour les frontières lettre-chiffre. Le gain de rappel n'est pas qualifié tant que la tâche 1.1
-n'a pas produit sa mesure.
+Qualifiée par les tests pour les identifiants en écriture latine à casse ; le calcul ne dépend pas du système. Partielle : aucun gain pour les
+écritures sans casse ni pour les frontières lettre-chiffre. Le gain de rappel n'est mesuré que sur un corpus
+écrit à la main.
 
 ## Risques et compromis
 
@@ -245,18 +323,20 @@ n'a pas produit sa mesure.
 
 `docs/developer/semantic-hybrid-intelligence.md` (règle de segmentation, formes non lues),
 `docs/user/mcp.md` (ce que la recherche hybride rapproche), dossier `recherche-semantique.md`,
-`docs/user/release-notes/unreleased.md` (scores modifiés).
+`docs/user/release-notes/unreleased.md` (scores modifiés),
+`docs/project/governance/ROADMAP.md` (état du changement). Tous sont à jour ; reste, à l'archivage, la ligne de chaque
+exigence dans la traçabilité du dossier `recherche-semantique.md`.
 
 ## Traçabilité
 
 | Exigence (capacité › titre) | Scénario | Conception ou diagramme | Tâche | Test ou preuve |
 |---|---|---|---|---|
-| recherche-semantique › Le signal lexical hybride reconnaît les mots d'un identifiant composé | Identifiant en casse mixte ; à soulignés ; Suite de majuscules | D2, D4, activité | 2.1 | à écrire |
-| idem | Identifiant entier conservé | D3 | 2.1 | à écrire |
-| idem | Mot partiel refusé ; Passage d'une lettre à un chiffre non lu | D4 | 2.1 | à écrire |
-| recherche-semantique › La segmentation ne change pas le signal d'un texte sans identifiant composé | Corpus sans identifiant composé | D5 | 1.2, 2.1 | à écrire |
-| idem | Mot d'un caractère ; Accents et écritures sans casse | activité | 2.1 | à écrire |
+| recherche-semantique › Le signal lexical hybride reconnaît les mots d'un identifiant composé | Identifiant en casse mixte ; à soulignés ; Suite de majuscules | D2, D4, activité | 2.1 | `HybridIdentifierSegmentationTest`, `LexicalTextReaderTest` |
+| idem | Identifiant entier conservé | D3 | 2.1 | `HybridIdentifierSegmentationTest.theWholeIdentifierStaysATermAndRanksFirst` |
+| idem | Mot partiel refusé ; Passage d'une lettre à un chiffre non lu | D4 | 2.1 | `HybridSegmentationEquivalenceTest.aFragmentOfAWordKeepsItsSignalAndAWordEarnsMore` (égal à l'oracle au bit près) ; `HybridIdentifierSegmentationTest.aFragmentOfAWordIsNoTermAndEarnsNothingMoreThanThePhraseBonus`, `aLetterFollowedByADigitIsNoBoundary` |
+| recherche-semantique › La segmentation ne change pas le signal d'un texte sans identifiant composé | Corpus sans identifiant composé | D5 | 1.3, 2.1 | `HybridSegmentationEquivalenceTest.aTextWithoutCompoundIdentifierKeepsItsRankingBitForBit` |
+| idem | Mot d'un caractère ; Accents et écritures sans casse | activité | 2.1 | `HybridIdentifierSegmentationTest.aWordOfOneCharacterIsNoTerm`, `accentedWordsAndScriptsWithoutCaseKeepTheirSignal` |
 
 ## Questions ouvertes
 
-- Surcoût mémoire et temps mesurés en tâche 2.2 : acceptable ou non, au jugement du propriétaire.
+Aucune.

@@ -19,12 +19,10 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
+import java.util.PriorityQueue;
 import java.util.UUID;
 
 /** Hybrid lexical + graph + optional semantic ranking. Structural facts remain authoritative. */
@@ -76,33 +74,46 @@ public final class HybridSearchService {
                 : semanticCorpusIdentity(snapshot, activeSemanticIndex);
         CachedCorpus corpus = corpus(project, snapshot, semanticAvailable, corpusIdentity);
         Map<String, Double> semanticScores = semanticScores(projectReference, request, corpus.documents().size(), semanticAvailable);
-        LexicalQuery lexicalQuery = LexicalQuery.compile(request.query());
+        LexicalCorpus.Query lexicalQuery = corpus.lexical().query(request.query());
 
-        List<HybridHit> hits = new ArrayList<>();
+        // Only the best documents are kept while the corpus is read: a common word matches a large part of it.
+        PriorityQueue<ScoredDocument> best = new PriorityQueue<>(ScoredDocument.BEST_FIRST.reversed());
         for (int index = 0; index < corpus.documents().size(); index++) {
+            double lexical = lexicalQuery.score(index);
+            if (lexical <= 0.0 && !semanticAvailable) continue;
             SemanticDocument document = corpus.documents().get(index);
-            double lexical = lexicalQuery.scoreNormalized(corpus.normalizedContents().get(index));
-            double semantic = semanticScores.getOrDefault(document.stableKey(), 0.0);
+            double semantic = semanticAvailable ? semanticScores.getOrDefault(document.stableKey(), 0.0) : 0.0;
+            if (lexical <= 0.0 && semantic <= 0.0) continue;
             double graph = document.kind() == SemanticDocumentKind.SYMBOL && corpus.maxDegree() > 0
                     ? corpus.graphDegree().getOrDefault(document.sourceId(), 0) / (double) corpus.maxDegree() : 0.0;
-            if (lexical <= 0.0 && semantic <= 0.0) continue;
-            List<RankingSignal> signals = new ArrayList<>();
-            if (lexical > 0.0) signals.add(new RankingSignal(LEXICAL_SIGNAL, lexical, InformationNature.DERIVED));
-            if (graph > 0.0) signals.add(new RankingSignal("GRAPH", graph, InformationNature.DERIVED));
-            if (semanticAvailable) signals.add(new RankingSignal("SEMANTIC", semantic, InformationNature.HEURISTIC));
             double score = semanticAvailable
                     ? clamp01(0.50 * normalizedSemantic(semantic) + 0.35 * lexical + 0.15 * graph)
                     : clamp01(0.70 * lexical + 0.30 * graph);
-            if (score >= request.minimumScore()) hits.add(new HybridHit(document, score, lexical, graph, semantic,
-                    semanticAvailable ? "LEXICAL_GRAPH_SEMANTIC" : "LEXICAL_GRAPH", signals));
+            if (score < request.minimumScore()) continue;
+            ScoredDocument scored = new ScoredDocument(document, score, lexical, graph, semantic);
+            if (best.size() == request.limit()) {
+                if (ScoredDocument.BEST_FIRST.compare(scored, best.element()) > 0) continue;
+                best.remove();
+            }
+            best.add(scored);
         }
-        hits.sort(Comparator.comparingDouble(HybridHit::score).reversed().thenComparing(hit -> hit.document().stableKey()));
+        List<HybridHit> hits = best.stream().sorted(ScoredDocument.BEST_FIRST)
+                .map(scored -> hit(scored, semanticAvailable)).toList();
         List<String> limitations = new ArrayList<>();
         limitations.add("HYBRID_RANKING_IS_DERIVED_SELECTION_NOT_CODE_FACT");
         limitations.add(semanticAvailable ? "SEMANTIC_SIGNAL_IS_HEURISTIC_NOT_STRUCTURAL_FACT"
                 : "SEMANTIC_SIGNAL_UNAVAILABLE_STRUCTURED_FALLBACK_USED");
         return new HybridResponse(project.id().toString(), snapshot.snapshotId(), request.query(), semanticAvailable,
-                hits.stream().limit(request.limit()).toList(), List.copyOf(limitations), elapsedMillis(started));
+                hits, List.copyOf(limitations), elapsedMillis(started));
+    }
+
+    private static HybridHit hit(ScoredDocument scored, boolean semanticAvailable) {
+        List<RankingSignal> signals = new ArrayList<>();
+        if (scored.lexical() > 0.0) signals.add(new RankingSignal(LEXICAL_SIGNAL, scored.lexical(), InformationNature.DERIVED));
+        if (scored.graph() > 0.0) signals.add(new RankingSignal("GRAPH", scored.graph(), InformationNature.DERIVED));
+        if (semanticAvailable) signals.add(new RankingSignal("SEMANTIC", scored.semantic(), InformationNature.HEURISTIC));
+        return new HybridHit(scored.document(), scored.score(), scored.lexical(), scored.graph(), scored.semantic(),
+                semanticAvailable ? "LEXICAL_GRAPH_SEMANTIC" : "LEXICAL_GRAPH", signals);
     }
 
     public List<HybridHit> lexicalBaseline(String projectReference, String query, int limit) throws IOException {
@@ -111,11 +122,11 @@ public final class HybridSearchService {
         CodeKnowledgeSnapshot snapshot = snapshots.loadActiveKnowledge(project.id())
                 .orElseThrow(() -> new IllegalStateException("project has no active knowledge snapshot: " + project.displayName()));
         CachedCorpus corpus = corpus(project, snapshot, false, snapshot.snapshotId() + ":structured");
-        LexicalQuery lexicalQuery = LexicalQuery.compile(query);
+        LexicalCorpus.Query lexicalQuery = corpus.lexical().query(query);
         List<HybridHit> hits = new ArrayList<>();
         for (int index = 0; index < corpus.documents().size(); index++) {
             SemanticDocument document = corpus.documents().get(index);
-            double lexical = lexicalQuery.scoreNormalized(corpus.normalizedContents().get(index));
+            double lexical = lexicalQuery.score(index);
             if (lexical > 0.0) hits.add(new HybridHit(document, lexical, lexical, 0.0, 0.0, LEXICAL_SIGNAL,
                     List.of(new RankingSignal(LEXICAL_SIGNAL, lexical, InformationNature.DERIVED))));
         }
@@ -158,11 +169,10 @@ public final class HybridSearchService {
         }
         Map<String, Integer> graphDegree = Map.copyOf(symbolGraphDegree(snapshot.relationships()));
         int maxDegree = graphDegree.values().stream().mapToInt(Integer::intValue).max().orElse(0);
-        // Each document is normalized once, when its corpus is built, with the very function the scoring used
-        // to call on every query: the normalized text lives and dies with the corpus (same identity, same
-        // eviction), so ranking is unchanged by construction (A6).
-        List<String> normalizedContents = documents.stream().map(document -> normalize(document.content())).toList();
-        CachedCorpus next = new CachedCorpus(corpusIdentity, documents, normalizedContents, graphDegree, maxDegree);
+        // The documents are normalized and segmented once, when their corpus is built: what the queries are matched
+        // against lives and dies with the corpus (same identity, same eviction).
+        LexicalCorpus lexical = LexicalCorpus.of(documents.stream().map(SemanticDocument::content).toList());
+        CachedCorpus next = new CachedCorpus(corpusIdentity, documents, lexical, graphDegree, maxDegree);
         long weight = estimateCorpusWeight(next);
         synchronized (corpusCache) {
             CachedCorpus raced = corpusCache.get(project.id());
@@ -193,15 +203,14 @@ public final class HybridSearchService {
     }
 
     /**
-     * Upper bound of the heap a cached corpus retains; it decides cache admission. Every string counts, the
-     * normalized contents included, at the width the JVM actually stores: one byte per character when the
+     * Upper bound of the heap a cached corpus retains; it decides cache admission. Every string counts, those
+     * of the lexical corpus included, at the width the JVM actually stores: one byte per character when the
      * string is Latin-1 (compact strings), two otherwise. An ASCII corpus therefore never weighs more than it
      * did when every character counted two bytes, and a CJK or accented one is no longer under-estimated (A6).
      */
     private static long estimateCorpusWeight(CachedCorpus corpus) {
-        long weight = 4_096L;
-        for (int index = 0; index < corpus.documents().size(); index++) {
-            SemanticDocument document = corpus.documents().get(index);
+        long weight = saturatingAdd(4_096L, corpus.lexical().weight(HybridSearchService::stringWeight));
+        for (SemanticDocument document : corpus.documents()) {
             weight = saturatingAdd(weight, 256L);
             weight = saturatingAdd(weight, stringWeight(document.id()));
             weight = saturatingAdd(weight, stringWeight(document.stableKey()));
@@ -209,7 +218,6 @@ public final class HybridSearchService {
             weight = saturatingAdd(weight, stringWeight(document.fileId()));
             weight = saturatingAdd(weight, stringWeight(document.content()));
             weight = saturatingAdd(weight, stringWeight(document.checksum()));
-            weight = saturatingAdd(weight, stringWeight(corpus.normalizedContents().get(index)));
         }
         for (String key : corpus.graphDegree().keySet()) {
             weight = saturatingAdd(weight, 64L);
@@ -229,59 +237,16 @@ public final class HybridSearchService {
     }
 
     private static boolean isLatin1(String value) {
-        for (int index = 0; index < value.length(); index++) {
-            if (value.charAt(index) > 0xFF) return false;
-        }
-        return true;
+        // No early exit: the JIT reads several characters at once, and nearly every source is read to its end anyway.
+        int union = 0;
+        for (int index = 0; index < value.length(); index++) union |= value.charAt(index);
+        return union <= 0xFF;
     }
 
     private static long saturatingAdd(long left, long right) {
         return right > Long.MAX_VALUE - left ? Long.MAX_VALUE : left + right;
     }
 
-    static double lexicalScore(String query, String content) { requireQuery(query); return LexicalQuery.compile(query).score(content); }
-    private static Set<String> terms(String normalized) {
-        Set<String> terms = new HashSet<>();
-        if (normalized.isBlank()) return terms;
-        for (String term : normalized.split("\\s+")) {
-            if (term.length() >= 2) terms.add(term);
-        }
-        return terms;
-    }
-    private static String normalize(String value) {
-        if (value == null) return "";
-        String lower = value.toLowerCase(Locale.ROOT);
-        StringBuilder normalized = new StringBuilder(lower.length());
-        boolean separating = false;
-        int offset = 0;
-        while (offset < lower.length()) {
-            int codePoint = lower.codePointAt(offset);
-            offset += Character.charCount(codePoint);
-            if (isTermCodePoint(codePoint)) { normalized.appendCodePoint(codePoint); separating = false; }
-            else if (!separating && !normalized.isEmpty()) { normalized.append(' '); separating = true; }
-        }
-        int length = normalized.length();
-        if (length > 0 && normalized.charAt(length - 1) == ' ') normalized.setLength(length - 1);
-        return normalized.toString();
-    }
-    private static boolean isTermCodePoint(int codePoint) {
-        if (codePoint == '_' || Character.isLetter(codePoint)) return true;
-        int type = Character.getType(codePoint);
-        return type == Character.DECIMAL_DIGIT_NUMBER || type == Character.LETTER_NUMBER || type == Character.OTHER_NUMBER;
-    }
-    private static boolean containsTerm(String normalizedContent, String term) {
-        int from = 0;
-        while (from <= normalizedContent.length() - term.length()) {
-            int index = normalizedContent.indexOf(term, from);
-            if (index < 0) return false;
-            int end = index + term.length();
-            boolean leftBoundary = index == 0 || normalizedContent.charAt(index - 1) == ' ';
-            boolean rightBoundary = end == normalizedContent.length() || normalizedContent.charAt(end) == ' ';
-            if (leftBoundary && rightBoundary) return true;
-            from = index + 1;
-        }
-        return false;
-    }
     private static double normalizedSemantic(double score) { return clamp01(score); }
     private static double clamp01(double value) { return Math.clamp(value, 0.0, 1.0); }
     private static long elapsedMillis(long started) { return (System.nanoTime() - started) / 1_000_000L; }
@@ -294,31 +259,16 @@ public final class HybridSearchService {
         return query;
     }
 
-    private record CachedCorpus(String identity, List<SemanticDocument> documents, List<String> normalizedContents,
+    /** A document that matches a query; the order is total, since a corpus never holds two equal stable keys. */
+    private record ScoredDocument(SemanticDocument document, double score, double lexical, double graph, double semantic) {
+        private static final Comparator<ScoredDocument> BEST_FIRST = Comparator.comparingDouble(ScoredDocument::score)
+                .reversed().thenComparing(scored -> scored.document().stableKey());
+    }
+    private record CachedCorpus(String identity, List<SemanticDocument> documents, LexicalCorpus lexical,
                                 Map<String, Integer> graphDegree, int maxDegree) {
         CachedCorpus {
             documents = List.copyOf(documents);
-            normalizedContents = List.copyOf(normalizedContents);
-            if (normalizedContents.size() != documents.size()) {
-                throw new IllegalArgumentException("one normalized content per document is required");
-            }
             graphDegree = Map.copyOf(graphDegree);
-        }
-    }
-    private record LexicalQuery(Set<String> terms, String normalizedQuery) {
-        static LexicalQuery compile(String query) { String normalized = normalize(requireQuery(query)); return new LexicalQuery(Set.copyOf(HybridSearchService.terms(normalized)), normalized); }
-        double score(String content) {
-            return scoreNormalized(normalize(content));
-        }
-
-        /** Score of a content already passed through {@link HybridSearchService#normalize}. */
-        double scoreNormalized(String normalizedContent) {
-            if (terms.isEmpty()) return 0.0;
-            int matched = 0;
-            for (String term : terms) if (containsTerm(normalizedContent, term)) matched++;
-            double overlap = matched / (double) terms.size();
-            double phraseBonus = !normalizedQuery.isBlank() && normalizedContent.contains(normalizedQuery) ? 0.25 : 0.0;
-            return clamp01(overlap + phraseBonus);
         }
     }
 
