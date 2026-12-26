@@ -26,12 +26,14 @@ Le signal lexical d'une recherche hybride SHALL compter comme présent un terme 
 #### Scenario: Mot partiel refusé
 - **GIVEN** un document qui contient `GreetingService`
 - **WHEN** la base lexicale est interrogée par « greet », puis par « greeting »
-- **THEN** la première requête ne rend pas le document et la seconde le rend
+- **THEN** la première requête ne compte aucun terme et garde le signal du calcul sans segmentation
+- **AND** la seconde a un signal strictement supérieur
 
 #### Scenario: Passage d'une lettre à un chiffre non lu
 - **GIVEN** un document qui contient `sha256Hex`
 - **WHEN** la base lexicale est interrogée par « 256 », puis par « sha256 », puis par « hex »
-- **THEN** la première requête ne rend pas le document et les deux suivantes le rendent
+- **THEN** la première requête ne compte aucun terme et garde le signal du calcul sans segmentation
+- **AND** les deux suivantes ont un signal strictement supérieur
 
 ### Requirement: La segmentation ne change pas le signal d'un texte sans identifiant composé
 Pour un document et une requête qui ne contiennent aucun identifiant composé, le signal lexical SHALL être égal, au bit près, à celui que rend le calcul sans segmentation. Un mot d'un seul caractère issu de la segmentation SHALL NOT devenir un terme.
