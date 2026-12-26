@@ -3,7 +3,9 @@ package com.minos.cli;
 import com.minos.application.MinosApplication;
 import com.minos.application.MinosApplicationTestAccess;
 import com.minos.application.resolution.ProjectResolver;
+import com.minos.architecture.ArchitectureRulesReader;
 import com.minos.cli.support.CliCommandSupport;
+import com.minos.diagnostics.UsageException;
 import com.minos.io.InternalFailureJournal;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -74,6 +76,31 @@ class CliInternalFailureTraceTest {
         assertEquals(1, launch.exit());
         assertTrue(launch.error().startsWith("error: probe failed: "), launch.error());
         assertFalse(launch.error().contains("diagnostic reference:"), launch.error());
+        assertEquals(List.of(), entries());
+    }
+
+    /** The rules file belongs to the caller: a defect of its content is not an internal failure. */
+    @Test
+    void invalidArchitectureRulesAreAPublicErrorAndLeaveNoEntry() throws Exception {
+        Path rules = Files.writeString(home.resolve("rules.json"), "{}");
+        Launch launch = launch(true, (application, arguments, out, err) ->
+                CliCommandSupport.<String[]>run(arguments, out, err, USAGE, options -> options, "probe", options -> {
+                    ArchitectureRulesReader.read(rules);
+                    return 0;
+                }));
+
+        assertEquals(1, launch.exit());
+        assertEquals("error: probe failed: version is missing: only version 1 is read\n", launch.error());
+        assertEquals(List.of(), entries());
+    }
+
+    /** SEC-0084: a usage error that only the active snapshot can reveal is not an internal failure either. */
+    @Test
+    void aUsageErrorFoundDuringTheExecutionLeavesNoEntry() throws Exception {
+        Launch launch = launch(true, failingCommand(new UsageException("module filter is unavailable")));
+
+        assertEquals(1, launch.exit());
+        assertEquals("error: probe failed: module filter is unavailable\n", launch.error());
         assertEquals(List.of(), entries());
     }
 
