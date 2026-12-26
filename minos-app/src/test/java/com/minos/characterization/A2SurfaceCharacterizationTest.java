@@ -54,6 +54,7 @@ class A2SurfaceCharacterizationTest {
     private static final Path FIXTURE = Path.of("fixtures", "typescript", "typescript-modules");
     private static final Path SCIP = FIXTURE.resolve(Path.of(".minos-m0", "scip-typescript", "index.scip"));
     private static final String PROJECT = "a2-char";
+    private static final String SOURCE_FILE = "packages/app/src/greeting-service.ts";
     private static final Pattern FIRST_ID = Pattern.compile("\"id\":\"([^\"]+)\"");
     /**
      * Identité de projet figée. Les identifiants de symbole, d'occurrence et de relation hachent
@@ -225,6 +226,10 @@ class A2SurfaceCharacterizationTest {
             }
             transcript.mcp(specifications, "minos_symbol_context", Map.of("project", PROJECT, "query", "GreetingPort",
                     "includeSource", true));
+            transcript.mcp(specifications, "minos_source", Map.of("project", PROJECT, "fileId", SOURCE_FILE));
+            transcript.mcp(specifications, "minos_source", Map.of("project", PROJECT, "fileId", SOURCE_FILE,
+                    "startLine", 2, "endLine", 3));
+            transcript.mcp(specifications, "minos_source", Map.of("project", PROJECT, "fileId", "package.json"));
             transcript.mcp(specifications, "minos_module_context", Map.of("project", PROJECT, "module", "packages/api"));
             transcript.mcp(specifications, "minos_architecture", project);
             for (String format : List.of("json", "mermaid", "dot")) {

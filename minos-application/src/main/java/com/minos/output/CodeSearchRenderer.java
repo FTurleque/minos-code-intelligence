@@ -3,6 +3,7 @@ package com.minos.output;
 import com.minos.context.CodeContextResult;
 import com.minos.context.CodeSearchResponse;
 import com.minos.context.ContextRelationshipResult;
+import com.minos.context.IndexedSource;
 import com.minos.context.SourceExcerpt;
 import com.minos.domain.Evidence;
 import com.minos.output.json.DeterministicJson;
@@ -52,6 +53,14 @@ public final class CodeSearchRenderer {
         field(lines, 2, "totalFileTokens", source.totalFileTokens());
         field(lines, 2, "content", quote(source.content()));
         return lines.toString();
+    }
+
+    public static String renderIndexedSource(IndexedSource indexed) {
+        Objects.requireNonNull(indexed, "indexed");
+        return DeterministicJson.render(object(
+                "source", sourceMap(indexed.source()),
+                "snapshotId", indexed.snapshotId(),
+                "limitations", indexed.limitations()));
     }
 
     private static String renderText(CodeSearchResponse response) {

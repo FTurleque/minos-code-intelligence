@@ -59,6 +59,17 @@ final class McpToolSchemas {
                 "\"project\",\"query\"");
     }
 
+    static String sourceSchema() {
+        return objectSchema(
+                projectProperty() + "," +
+                        describedProperty("fileId", McpArgumentBounds.QUALIFIED_NAME_MAX_UTF8_BYTES,
+                                "The fileId of a location returned by another tool, unchanged. ") + "," +
+                        "\"startLine\":{\"type\":\"integer\",\"minimum\":1}," +
+                        "\"endLine\":{\"type\":\"integer\",\"minimum\":1}," +
+                        "\"maxTokens\":{\"type\":\"integer\",\"minimum\":256,\"maximum\":32768}",
+                "\"project\",\"fileId\"");
+    }
+
     static String impactSchema() {
         return objectSchema(
                 projectProperty() + "," + symbolProperties() + "," +

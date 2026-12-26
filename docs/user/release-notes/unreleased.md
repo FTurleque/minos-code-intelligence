@@ -46,7 +46,7 @@ Un appelant qui traitait `INVALID_REQUEST` comme « corrigez votre requête » p
 ## MCP : liste des projets enregistrés
 
 - Le tool `minos_projects` liste les projets enregistrés (identifiant, nom, nom du répertoire racine, état d'index,
-  snapshot actif), sans argument, au plus 1000, sans chemin absolu. Le catalogue compte 32 tools. Voir
+  snapshot actif), sans argument, au plus 1000, sans chemin absolu. Voir
   [Serveur MCP](../mcp.md#catalogue-des-tools).
 - Sur le MCP, l'erreur d'un projet inconnu ou ambigu finit par
   `; call the minos_projects tool to list the registered projects` et ne cite plus `minos project list`. Un client qui
@@ -71,6 +71,17 @@ Un appelant qui traitait `INVALID_REQUEST` comme « corrigez votre requête » p
   ces descriptions.
 - Les appels avec `symbolId` ne changent pas. Un appel sans aucun des deux répond
   `error: pass exactly one of symbolId and qualifiedName` au lieu de `error: missing required MCP argument: symbolId`.
+
+## MCP : lecture d'une source indexée
+
+- Le tool `minos_source` rend une plage de lignes d'un fichier à partir du `fileId` rendu par un autre tool, sous un
+  budget de 256 à 32768 tokens. Le contenu vient du disque, ce que déclare la limitation
+  `SOURCE_READ_FROM_DISK_NOT_FROM_INDEXED_STATE`. Le catalogue compte 33 tools.
+- Seul un fichier qui porte au moins un symbole dans le snapshot actif est lu. Tout autre fichier, présent ou non, reçoit
+  `error: no readable source of the active snapshot has this fileId` et n'est pas ouvert.
+- Un secret écrit en clair dans une source indexée est rendu au modèle connecté. Voir
+  [Serveur MCP](../mcp.md#catalogue-des-tools).
+- `minos get-source` et l'API Java ne changent pas.
 
 ## MCP : genre de symbole inconnu
 

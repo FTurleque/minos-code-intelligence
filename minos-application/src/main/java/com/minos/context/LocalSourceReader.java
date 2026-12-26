@@ -1,5 +1,7 @@
 package com.minos.context;
 
+import com.minos.diagnostics.UsageException;
+import com.minos.domain.PositionEncoding;
 import com.minos.domain.SymbolLocation;
 import com.minos.io.BoundedInputStream;
 import com.minos.io.ConfinedFileOpener;
@@ -130,6 +132,34 @@ public final class LocalSourceReader implements SourceReader {
                     lines.size(),
                     totalFileTokens
             ));
+        }
+
+        /**
+         * The lines {@code startLine} to {@code endLine}, the latter lowered to the last line of the file, cut at
+         * {@code maxTokens}. The answer is marked as the full file when it holds every line.
+         *
+         * @throws UsageException when the range ends before it starts, or starts after the last line
+         */
+        public SourceExcerpt range(int startLine, int endLine, int maxTokens) {
+            requireOrderedRange(startLine, endLine);
+            int totalLines = loaded.lines().size();
+            if (totalLines == 0 && startLine == 1) {
+                return new SourceExcerpt(fileId, 1, 1, "", true, false, 0, 0, 0);
+            }
+            SourceExcerpt lines = excerpt(new SymbolLocation(
+                    fileId, startLine, 0, endLine, 0, PositionEncoding.UTF16_CODE_UNITS), 0, maxTokens)
+                    .orElseThrow(() -> new UsageException(
+                            "startLine is after the last line of the file: " + totalLines));
+            boolean everyLine = lines.startLine() == 1 && lines.endLine() == totalLines && !lines.truncated();
+            return new SourceExcerpt(lines.fileId(), lines.startLine(), lines.endLine(), lines.content(), everyLine,
+                    lines.truncated(), lines.estimatedTokens(), lines.totalFileLines(), lines.totalFileTokens());
+        }
+    }
+
+    /** Refuses a line range that ends before it starts; a caller may check it before any read. */
+    public static void requireOrderedRange(int startLine, int endLine) {
+        if (endLine < startLine) {
+            throw new UsageException("endLine must not be before startLine");
         }
     }
 

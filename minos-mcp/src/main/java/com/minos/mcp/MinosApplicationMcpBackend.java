@@ -231,6 +231,12 @@ final class MinosApplicationMcpBackend implements MinosMcpBackend {
     }
 
     @Override
+    public String source(SourceRequest request) throws Exception {
+        return CodeSearchRenderer.renderIndexedSource(queries.readIndexedSource(
+                request.project(), request.fileId(), request.startLine(), request.endLine(), request.maxTokens()));
+    }
+
+    @Override
     public String moduleContext(String project, String module) throws Exception {
         return ArchitectureResultRenderer.renderModule(
                 application.architectureQuery().getModuleContext(project, module), SymbolOutputFormat.JSON);
@@ -457,6 +463,16 @@ final class MinosApplicationMcpBackend implements MinosMcpBackend {
                 contextLines == null ? DEFAULT_CONTEXT_LINES : contextLines,
                 maxTokens == null ? DEFAULT_MAX_TOKENS : maxTokens,
                 includeSource);
+    }
+
+    static SourceRequest sourceDefaults(
+            String project, String fileId, Integer startLine, Integer endLine, Integer maxTokens
+    ) {
+        return new SourceRequest(
+                project, fileId,
+                startLine == null ? 1 : startLine,
+                endLine == null ? Integer.MAX_VALUE : endLine,
+                maxTokens == null ? DEFAULT_MAX_TOKENS : maxTokens);
     }
 
     static ImpactRequest impactDefaults(String project, String symbolId, Integer depth, Integer limit) {

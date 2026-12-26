@@ -1,6 +1,6 @@
 # Utiliser MINOS via MCP
 
-MINOS expose un serveur **Model Context Protocol local via STDIO**. Les **32 tools** restent read-only.
+MINOS expose un serveur **Model Context Protocol local via STDIO**. Les **33 tools** restent read-only.
 
 Les trois tools runtime `minos_runtime_sessions`, `minos_runtime_report` et `minos_runtime_symbol` consultent uniquement les sessions runtime déjà importées. Le MCP ne peut ni importer une trace, ni muter le snapshot statique, ni promouvoir une capability provider.
 
@@ -461,6 +461,7 @@ Attention : un succès avec le JDK complet du checkout ne suffit pas à qualifie
 | `minos_dependents` | dépendances entrantes dérivées d'un symbole (`symbolId`) |
 | `minos_related_tests` | tests liés à un symbole (`symbolId`), avec preuves et confiance (au plus 5 emplacements par type de preuve, le reste déclaré par une preuve de synthèse sans emplacement) |
 | `minos_symbol_context` | contexte compact d'un symbole |
+| `minos_source` | lignes d'un fichier source connu du snapshot actif, lues sur le disque, bornées par tokens (voir « Lire une source ») |
 | `minos_module_context` | contexte architectural d'un module : identité, langages, builds, technologies, nombres et rangs de dépendances entrantes et sortantes ; ni arêtes ni limitations, que rend `minos_architecture` |
 | `minos_architecture` | vue d'architecture du projet : modules, technologies, nombres de dépendances, arêtes entre modules et limitations |
 | `minos_architecture_graph` | graphe inter-modules en `json`, `mermaid` ou `dot` ; avec `module`, `mermaid` et `dot` gardent le module et ses voisins directs, `json` rend la réponse de `minos_module_context` |
@@ -520,6 +521,34 @@ Aucun choix n'est fait à la place de l'appelant, et le tool n'est pas exécuté
 | nom porté par plusieurs symboles du projet, par exemple des surcharges | `error: 2 symbols have this qualified name; use minos_find_symbols and pass a symbolId` |
 
 Limite : un symbole pour lequel le provider ne produit pas de nom qualifié ne se désigne que par `symbolId`. Le schéma publié ne liste ni `symbolId` ni `qualifiedName` dans `required` ; la description des deux arguments dit la règle, que le serveur vérifie.
+
+**Lire une source.** `minos_source` rend les lignes d'un fichier à partir du `fileId` qu'un autre tool a rendu : la suite d'un extrait, ou le corps d'une déclaration dont l'emplacement est connu.
+
+| Argument | Valeur |
+|---|---|
+| `project` | référence de projet, comme pour les autres tools |
+| `fileId` | celui d'un emplacement rendu par un autre tool, sans le modifier (casse et séparateurs compris) |
+| `startLine`, `endLine` | facultatifs, à partir de 1 ; sans eux, tout le fichier ; une fin au-delà du fichier est ramenée à la dernière ligne |
+| `maxTokens` | facultatif, de 256 à 32768, 4000 par défaut |
+
+```json
+{"source":{"fileId":"src/greeting.ts","startLine":3,"endLine":4,"fullFile":false,"truncated":false,"estimatedTokens":4,"totalFileLines":14,"totalFileTokens":26,"content":"line 3\nline 4"},"snapshotId":"<id>","limitations":["SOURCE_READ_FROM_DISK_NOT_FROM_INDEXED_STATE"]}
+```
+
+- **Contenu du disque.** Le contenu est celui du fichier au moment de l'appel, pas celui de l'indexation : les lignes peuvent avoir bougé depuis `snapshotId`. La limitation `SOURCE_READ_FROM_DISK_NOT_FROM_INDEXED_STATE` accompagne chaque réponse, même si le fichier n'a pas changé.
+- **Budget.** Un contenu trop long est coupé, parfois au milieu d'une ligne : `truncated` vaut `true` et `endLine` est la dernière ligne rendue, peut-être incomplète. Reprendre à cette ligne. Une ligne plus longue que le budget maximal ne se lit pas en entier.
+- **Fins de ligne.** `content` sépare les lignes par `\n`, sans fin de ligne finale, quelle que soit la forme du fichier. `fullFile` vaut `true` quand toutes les lignes sont rendues.
+- **Plage refusée.** `error: endLine must not be before startLine`, ou `error: startLine is after the last line of the file: 14`.
+
+Le tool ne lit qu'un fichier qui porte **au moins un symbole dans le snapshot actif**. Tout autre fichier reçoit la même réponse, qu'il existe ou non, et n'est pas ouvert :
+
+```text
+error: no readable source of the active snapshot has this fileId
+```
+
+C'est aussi la réponse pour un chemin absolu ou qui sort du projet, pour un projet sans snapshot actif, et pour un fichier indexé devenu absent, illisible, remplacé par un lien symbolique ou plus grand que 16 Mio. Un fichier source sans déclaration, un document ou un fichier de configuration ne se lisent donc pas par ce tool.
+
+Limite : **un secret écrit en clair dans un fichier source indexé est rendu au modèle connecté**, comme il l'est par `minos_search_code` avec `includeSource`. Le tool ne cherche pas les secrets dans le contenu.
 
 **Arguments inconnus.** Chaque tool publie `additionalProperties:false` : un argument qui n'est pas une propriété de son schéma est refusé et l'opération n'est pas exécutée (une faute de frappe comme `limt` pour `limit` n'est donc jamais servie avec la valeur par défaut). La réponse est une erreur d'outil `error: unknown MCP argument: limt` ; seul le premier nom inconnu (ordre alphabétique), borné à 64 caractères, y figure, jamais la valeur d'un argument. Un nom qui a la forme d'un chemin absolu ou d'un secret n'est pas répété : la réponse est l'erreur générique `error: MINOS tool execution failed (ref <référence>)`. Ni la réponse ni le journal du serveur (stderr) ne reprennent une valeur d'argument.
 

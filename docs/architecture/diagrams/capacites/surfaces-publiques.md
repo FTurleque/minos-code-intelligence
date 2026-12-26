@@ -4,7 +4,8 @@ Spec de référence : [openspec/specs/surfaces-publiques/spec.md](../../../../op
 · Relevé au commit `64d131e4` (2026-11-03) ; vues complétées et relues au commit `1a8223318` (2026-12-23) ;
 citations de ligne relues et converties en membres au commit `f46b6014f` (2026-12-24) ; V6 relue et V11 à V13 ajoutées
 sur la base `8242bc147` (2026-12-25) ; V14 et V15 ajoutées sur la base `26840f07f` (2026-12-25) ;
-V14 relue, V16 et V17 ajoutées sur la base `561319bb9` (2026-12-25).
+V14 relue, V16 et V17 ajoutées sur la base `561319bb9` (2026-12-25) ; V6 relue, V18 à V20 ajoutées sur la base
+`6fb832e40` (2026-12-26).
 
 ## Objet et périmètre
 
@@ -18,9 +19,9 @@ plugin IntelliJ via la CLI). Hors périmètre : le contenu fonctionnel de chaque
 
 | Vue | Où, ou pourquoi non applicable |
 |---|---|
-| Composants | V1, V11 (liste des projets), V14 (textes publiés par le MCP), V16 (symbole désigné par son nom) |
-| Séquence nominale et refus | V2 (MCP), V7 (CLI), V8 (API Java), V12 (liste des projets), V15 (textes publiés par le MCP) |
-| Activité ou décision | V3, V10, V17 (symbole désigné par son nom) |
+| Composants | V1, V11 (liste des projets), V14 (textes publiés par le MCP), V16 (symbole désigné par son nom), V18 (lecture d'une source) |
+| Séquence nominale et refus | V2 (MCP), V7 (CLI), V8 (API Java), V12 (liste des projets), V15 (textes publiés par le MCP), V19 (lecture d'une source) |
+| Activité ou décision | V3, V10, V17 (symbole désigné par son nom), V20 (lecture d'une source) |
 | Domaine | V9 (contrat Java) |
 | États | Non applicable : une requête ne laisse aucun état propre à la surface, de l'appel à la réponse |
 | Persistance | Non applicable : les surfaces ne possèdent aucun magasin ; le journal privé relève de [journalisation](journalisation.md) |
@@ -216,9 +217,9 @@ qu'il ne peut pas écrire »
 flowchart LR
   C(["Client MCP (agent IA)"])
   O(["Membre d'un tenant (MINOS_TEAM_TOKEN)"])
-  subgraph mcp["MCP STDIO : 32 outils, lecture seule"]
+  subgraph mcp["MCP STDIO : 33 outils, lecture seule"]
     P(["Situer un projet : minos_projects, minos_project_structure, minos_index_status"])
-    Q(["Lire le code : minos_search_code, minos_find_symbols, minos_find_usages, minos_symbol_context"])
+    Q(["Lire le code : minos_search_code, minos_find_symbols, minos_find_usages, minos_symbol_context, minos_source"])
     R(["Suivre les relations : minos_find_callers, minos_find_callees, minos_dependencies, minos_dependents"])
     A(["Lire l'architecture : minos_architecture, minos_architecture_graph, minos_module_context"])
     I(["Mesurer un impact : minos_impact, minos_impact_v2, minos_program_graph, minos_security_paths"])
@@ -623,6 +624,104 @@ flowchart TD
 Aucune branche d'erreur n'exécute l'opération, et aucune ne recopie le nom reçu
 (`minos-mcp/src/test/java/com/minos/mcp/MinosMcpQualifiedNameTest.java#anUnknownNameIsRefusedWithoutItsValue`,
 `minos-mcp/src/test/java/com/minos/mcp/MinosMcpQualifiedNameTest.java#anOverloadedNameIsRefusedWithTheNumberOfSymbols`).
+
+### Par quelles parties passe une lecture de source ?
+
+Type : flowchart (vue de composants, adaptation UML) · Portée : existant vérifié · Exigences :
+« Le MCP rend une plage bornée d'une source du snapshot actif »
+
+```mermaid
+flowchart TB
+  subgraph surfaces["Surfaces et contrats"]
+    tools["minos-mcp : MinosMcpTools, minos_source"]
+    cli["minos-cli : GetSourceCommand"]
+  end
+  subgraph intelligence["Intelligence de code : minos-application"]
+    full["ProjectQueryService.getSource : fichier entier"]
+    range["ProjectQueryService.readIndexedSource : appartenance, puis plage"]
+    reader["LocalSourceReader"]
+  end
+  subgraph persistance["Persistance et secrets : minos-engine"]
+    view["CodeKnowledgeReader.findFileSymbols"]
+    opener["ConfinedFileOpener"]
+  end
+  cli --> full
+  full --> reader
+  tools --> range
+  range -->|"1. fichier connu ?"| view
+  range -->|"2. lecture"| reader
+  reader --> opener
+```
+
+La voie de la CLI lit sans consulter le snapshot ; celle du MCP passe d'abord par lui
+(`minos-application/src/main/java/com/minos/application/ProjectQueryService.java#readIndexedSource`,
+`minos-application/src/main/java/com/minos/context/LocalSourceReader.java#range`). Les deux voies gardent la même ouverture confinée
+(`minos-engine/src/main/java/com/minos/io/ConfinedFileOpener.java#openConfinedRegularFile`).
+
+### Qu'est-ce qui est lu, et dans quel ordre ?
+
+Type : sequenceDiagram (UML, séquence) · Portée : existant vérifié · Exigences :
+« Le MCP rend une plage bornée d'une source du snapshot actif », « Le MCP ne lit que les fichiers connus du snapshot
+actif », « Une source rendue par le MCP déclare qu'elle vient du disque »
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor A as Agent IA
+  participant T as MinosMcpTools
+  participant Q as ProjectQueryService
+  participant V as CodeKnowledgeReader
+  participant R as LocalSourceReader
+  A->>T: minos_source(project, fileId, plage, maxTokens)
+  T->>Q: readIndexedSource
+  Q->>V: findFileSymbols(fileId, 1)
+  alt aucun symbole dans ce fichier
+    V-->>Q: liste vide
+    Q-->>T: UsageException, texte fixe
+    T-->>A: erreur d'argument, sans fileId
+  else fichier connu du snapshot
+    V-->>Q: un symbole
+    Q->>R: read(fileId)
+    alt fichier absent, lien ou illisible
+      R-->>Q: vide ou refus
+      Q-->>T: UsageException, même texte fixe
+      T-->>A: erreur d'argument
+    else fichier lu
+      R-->>Q: lignes du disque
+      Q-->>T: plage, snapshotId, limitation de provenance
+      T-->>A: résultat d'outil
+    end
+  end
+```
+
+Le fichier n'est ouvert qu'après la réponse du snapshot
+(`minos-application/src/test/java/com/minos/application/ProjectQueryServiceIndexedSourceTest.java#aFileWithoutAnIndexedSymbolIsRefusedLikeAnAbsentOneAndNeverOpened`).
+
+### Dans quel ordre les refus d'une lecture de source tombent-ils ?
+
+Type : flowchart (activité, adaptation UML) · Portée : existant vérifié · Exigences :
+« Le MCP ne lit que les fichiers connus du snapshot actif »
+
+```mermaid
+flowchart TD
+  debut(["Appel de minos_source"]) --> bornes{"maxTokens et plage cohérents ?"}
+  bornes -->|"non"| usage["Erreur d'argument : borne nommée"]
+  bornes -->|"oui"| snapshot{"Snapshot actif présent ?"}
+  snapshot -->|"non"| fixe["Erreur d'argument : texte fixe"]
+  snapshot -->|"oui"| connu{"fileId, tel quel, porte un symbole ?"}
+  connu -->|"non"| fixe
+  connu -->|"oui"| ouvre["Ouverture confinée du fichier"]
+  ouvre --> lu{"Fichier physique lu sous la racine ?"}
+  lu -->|"non"| fixe
+  lu -->|"oui"| debutPlage{"startLine dans le fichier ?"}
+  debutPlage -->|"non"| usage
+  debutPlage -->|"oui"| rend(["Plage, snapshotId, limitation"])
+```
+
+Les causes différentes d'un même texte ne se distinguent pas : la réponse ne dit pas si un fichier non indexé existe
+(`minos-application/src/test/java/com/minos/application/ProjectQueryServiceIndexedSourceTest.java#anotherSpellingOfAFileIsRefusedAndNeverOpened`,
+`minos-application/src/test/java/com/minos/application/ProjectQueryServiceIndexedSourceTest.java#anIndexedFileReplacedByALinkToAnUnindexedFileOfTheProjectIsRefused`,
+`minos-mcp/src/test/java/com/minos/mcp/MinosMcpSourceTest.java#everyFileThatIsNotServedGetsTheSameAnswer`).
 
 ## Traçabilité
 

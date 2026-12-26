@@ -217,7 +217,7 @@ service typé MinosApplication
 renderer JSON déterministe
 ```
 
-Catalogue courant : **32 tools**.
+Catalogue courant : **33 tools**.
 
 ### Liste des projets
 
@@ -232,6 +232,12 @@ Les descriptions de `MinosMcpTools` et les instructions de `MinosMcpServer` sont
 ### Désignation d’un symbole
 
 Les dix tools dont le schéma publie `symbolId` publient aussi `qualifiedName`. `MinosMcpTools` lit exactement un des deux, valide les autres arguments, puis demande l’identifiant à `MinosMcpBackend.symbolIdOf` : les requêtes du backend ne portent qu’un `symbolId`. `ProjectQueryService.localSymbolIds` rend les identifiants des symboles non externes qui portent ce nom exact ; `MinosApplicationMcpBackend` refuse zéro ou plusieurs candidats par une `UsageException` à texte fixe, qui donne leur nombre et jamais le nom reçu. La résolution et l’opération lisent chacune le snapshot actif : si une indexation s’intercale, le tool répond comme pour un identifiant inconnu.
+
+### Lecture d’une source
+
+`minos_source` passe par `ProjectQueryService.readIndexedSource`, dans cet ordre : plage cohérente, projet résolu, snapshot actif, `CodeKnowledgeReader.findFileSymbols` borné à un symbole, puis seulement ouverture du fichier par `LocalSourceReader`. Le `fileId` reçu est comparé tel quel à ceux du snapshot : une autre écriture du même chemin (`./`, `..`, antislash, casse, flux NTFS) n’est pas un fichier connu. L’ouverture reste celle de `ConfinedFileOpener`, qui refuse tout lien symbolique, même vers un fichier du projet.
+
+Un fichier non indexé, absent, hors racine ou illisible et un projet sans snapshot actif lèvent la même `UsageException` : la réponse n’apprend pas si un fichier non indexé existe. Le contenu vient du disque, ce que `IndexedSource.limitations()` déclare à chaque réponse. `get-source` (CLI) garde sa propre lecture, sans contrôle d’appartenance : son appelant a déjà accès au disque.
 
 ### Journalisation du serveur MCP
 

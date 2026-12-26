@@ -42,6 +42,7 @@ import static com.minos.mcp.McpToolSchemas.runtimeSymbolSchema;
 import static com.minos.mcp.McpToolSchemas.searchSchema;
 import static com.minos.mcp.McpToolSchemas.securitySchema;
 import static com.minos.mcp.McpToolSchemas.semanticSearchSchema;
+import static com.minos.mcp.McpToolSchemas.sourceSchema;
 import static com.minos.mcp.McpToolSchemas.symbolContextSchema;
 import static com.minos.mcp.McpToolSchemas.symbolSearchSchema;
 import static com.minos.mcp.McpToolSchemas.teamAuditSchema;
@@ -50,7 +51,7 @@ import static com.minos.mcp.McpToolSchemas.teamWorkspaceSchema;
 /** MCP catalogue mapping protocol arguments directly to shared application services. */
 public final class MinosMcpTools implements AutoCloseable {
 
-    public static final int TOOL_COUNT = 32;
+    public static final int TOOL_COUNT = 33;
     public static final int MAX_RESULT_BYTES = 8 * 1024 * 1024;
     private static final Set<String> ARCHITECTURE_GRAPH_FORMATS = Set.of("json", "mermaid", "dot");
     private static final String GENERIC_TOOL_ERROR = "error: MINOS tool execution failed";
@@ -137,6 +138,8 @@ public final class MinosMcpTools implements AutoCloseable {
                         backend.findRelationships(MinosMcpBackend.RelationshipOperation.RELATED_TESTS, relationRequest(args))),
                 tool("minos_symbol_context", "Build one-root compact context for a symbol query, including bounded usages, relationships and relevant source.", symbolContextSchema(), args ->
                         backend.symbolContext(symbolContextRequest(args))),
+                tool("minos_source", "Read lines of one source file that has at least one symbol in the active snapshot, by the fileId another tool returned. The content is the file on the disk now, cut at a token budget: truncated and endLine tell where it stops. Any other file is refused, whether it exists or not.", sourceSchema(), args ->
+                        backend.source(sourceRequest(args))),
                 tool("minos_module_context", "Read the compact architecture context of one module: its identity, languages, build systems and technologies, with counts and ranks of its incoming and outgoing dependencies. The dependency edges are in minos_architecture.", moduleSchema(), args ->
                         backend.moduleContext(requiredProject(args),
                                 required(args, ARG_MODULE, McpArgumentBounds.MODULE_NAME_MAX_UTF8_BYTES))),
@@ -356,6 +359,14 @@ public final class MinosMcpTools implements AutoCloseable {
                 optionalKind(args), optionalModule(args), optionalInteger(args, "depth", 0, 3),
                 optionalInteger(args, "contextLines", 0, 50), optionalInteger(args, "maxTokens", 256, 32768),
                 optionalBoolean(args, "includeSource", true));
+    }
+
+    private static MinosMcpBackend.SourceRequest sourceRequest(Map<String, Object> args) {
+        return MinosApplicationMcpBackend.sourceDefaults(
+                requiredProject(args), required(args, "fileId", McpArgumentBounds.QUALIFIED_NAME_MAX_UTF8_BYTES),
+                optionalInteger(args, "startLine", 1, Integer.MAX_VALUE),
+                optionalInteger(args, "endLine", 1, Integer.MAX_VALUE),
+                optionalInteger(args, "maxTokens", 256, 32768));
     }
 
     private static MinosMcpBackend.ArchitectureGraphRequest architectureGraphRequest(Map<String, Object> args) {
