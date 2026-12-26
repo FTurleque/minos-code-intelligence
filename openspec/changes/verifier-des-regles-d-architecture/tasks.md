@@ -8,7 +8,7 @@
 
 - [ ] 2.1 Rouge puis correction : tests de `minos-cli` (usage, codes 0, 1 et 2, sorties texte et JSON, aucune ouverture de `MINOS_HOME` sur erreur d'usage), commande enregistrée, golden de `minos-app` ajouté après relecture ; vérifier par `./mvnw -B -ntp -pl minos-cli,minos-app -am test` et `python scripts/quality/check-partial-result-consumers.py`
 - [ ] 2.2 Documentation : `docs/user/architecture-graph.md`, `docs/user/cli.md`, `docs/developer/public-surfaces.md`, notes de version, `product-facts.md` régénéré ; vérifier par `python scripts/docs/check-current-docs.py`
-- [ ] 2.3 **(manuelle)** Le propriétaire confirme le format des règles (D2)
+- [ ] 2.3 Vérifier que le format livré est celui de D2, confirmé par le propriétaire (`decisions` de la campagne)
 
 ## 3. Clôture
 
