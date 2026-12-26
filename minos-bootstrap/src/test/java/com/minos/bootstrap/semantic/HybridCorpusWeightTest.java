@@ -30,7 +30,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Le poids estimé d'un corpus hybride majore le tas qu'il retient réellement, quel que soit l'alphabet (lot A6,
- * V-A6-11), et un corpus ASCII ne pèse pas plus qu'au code de {@code d9ae1005}, ce qui garde la même limite
+ * V-A6-11), identifiants composés compris, et un corpus ASCII ne pèse pas plus qu'au code de {@code d9ae1005}, ce qui garde la même limite
  * d'admission dans le cache.
  *
  * <p>Tas retenu : tas utilisé après ramasse-miettes, avant et après la première recherche, une fois le snapshot
@@ -45,6 +45,8 @@ class HybridCorpusWeightTest {
     private static final String[] ASCII = {"snapshot", "store", "query", "normalize", "hybrid", "search", "pointer"};
     private static final String[] LATIN1 = {"été", "naïve", "façade", "cœur", "straße", "àéîõü", "déjà"};
     private static final String[] CJK = {"漢字", "検索", "索引", "快照", "查询", "规范化", "指针"};
+    private static final String[] COMPOUND = {"SnapshotStore", "normalizeQuery", "HTTPServerConfig", "hybrid_search",
+            "activePointerReader", "MAX_QUERY_BYTES", "store"};
     /** Poids du même corpus ASCII au code de d9ae1005 (propriété {@value #PRINT_PROPERTY}). */
     private static final Map<String, Long> BASE_ASCII_WEIGHTS = Map.of(
             "ascii-short", 3_268_704L,
@@ -60,6 +62,8 @@ class HybridCorpusWeightTest {
         measure(temp, "cjk-short", List.<String[]>of(CJK), 6, failures);
         measure(temp, "cjk-long", List.<String[]>of(CJK), 120, failures);
         measure(temp, "mixed-long", List.<String[]>of(ASCII, LATIN1, CJK), 120, failures);
+        measure(temp, "compound-short", List.<String[]>of(COMPOUND), 6, failures);
+        measure(temp, "compound-long", List.<String[]>of(COMPOUND), 120, failures);
         assertTrue(failures.isEmpty(), String.join("\n", failures));
     }
 

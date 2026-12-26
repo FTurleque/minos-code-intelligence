@@ -17,8 +17,10 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Predicate;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -45,11 +47,37 @@ class HybridSegmentationEquivalenceTest {
         documents = new SemanticDocumentFactory().build(project, snapshot);
     }
 
+    /** The words of compound identifiers only add matches: whatever the document, a plain query loses none. */
     @Test
-    void theReferenceIsTheScoreOfTheServiceOnTheWholeCorpus() throws IOException {
-        for (String query : HybridRankingCorpus.QUERIES) {
-            assertEquals(reference(query, document -> true), delivered(query, document -> true), query);
+    void aQueryWithoutCompoundIdentifierNeverScoresLessThanWithoutSegmentation() throws IOException {
+        int higher = 0;
+        for (String query : HybridRankingCorpus.QUERIES.stream().filter(query -> !isCompound(query)).toList()) {
+            Map<String, Double> delivered = application.hybridSearchService()
+                    .lexicalBaseline(HybridRankingCorpus.PROJECT, query, Integer.MAX_VALUE).stream()
+                    .collect(Collectors.toMap(hit -> hit.document().stableKey(), HybridSearchService.HybridHit::lexicalScore));
+            for (SemanticDocument document : documents) {
+                double reference = UnsegmentedLexicalScore.score(query, document.content());
+                double score = delivered.getOrDefault(document.stableKey(), 0.0);
+                assertTrue(score >= reference, query + " on " + document.stableKey());
+                if (score > reference) higher++;
+            }
         }
+        assertTrue(higher > 500, "documents that gained from the segmentation: " + higher);
+    }
+
+    /** The service keeps only the best documents while it reads the corpus: a limit cuts the ranking, nothing else. */
+    @Test
+    void aLimitedSearchIsTheHeadOfALongerOne() throws IOException {
+        for (String query : List.of("store", "Snapshot_Store", "napsho", "user query method")) {
+            List<HybridSearchService.HybridHit> longer = search(query, HybridSearchService.MAX_RESULTS);
+            assertEquals(HybridSearchService.MAX_RESULTS, longer.size(), query);
+            for (int limit : List.of(1, 7, 60)) assertEquals(longer.subList(0, limit), search(query, limit), query);
+        }
+    }
+
+    private static List<HybridSearchService.HybridHit> search(String query, int limit) throws IOException {
+        return application.hybridSearchService().search(HybridRankingCorpus.PROJECT,
+                new HybridSearchService.HybridRequest(query, limit, 0.0)).hits();
     }
 
     @Test

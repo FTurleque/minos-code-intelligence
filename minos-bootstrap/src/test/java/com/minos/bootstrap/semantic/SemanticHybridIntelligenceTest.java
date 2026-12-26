@@ -130,20 +130,20 @@ class SemanticHybridIntelligenceTest {
         HybridIntentCorpus.install(application, Files.createDirectories(temp.resolve("project")));
 
         assertEquals("""
-                authentication policy | 0.000 | 0.000
-                where is the authentication policy enforced | 0.000 | 0.000
+                authentication policy | 1.000 | 1.000
+                where is the authentication policy enforced | 1.000 | 1.000
                 token expiry | 1.000 | 1.000
-                snapshot repository | 1.000 | 0.500
-                http server config | 0.000 | 0.000
-                retry backoff | 0.000 | 0.000
-                impact analysis | 0.000 | 0.000
+                snapshot repository | 1.000 | 1.000
+                http server config | 1.000 | 1.000
+                retry backoff | 1.000 | 1.000
+                impact analysis | 1.000 | 1.000
                 HTTPServerConfig | 1.000 | 1.000
                 retry_with_backoff | 1.000 | 1.000
                 SnapshotRepository persistActive | 1.000 | 1.000
                 nightly archive | 1.000 | 1.000
                 the server policy | 1.000 | 1.000
                 snapshot report | 1.000 | 1.000
-                mean | 0.615 | 0.577
+                mean | 1.000 | 1.000
                 """, HybridIntentCorpus.evaluate(application));
     }
 
