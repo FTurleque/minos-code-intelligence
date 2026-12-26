@@ -11,7 +11,9 @@ import com.minos.architecture.ProjectArchitectureQuery;
 import com.minos.domain.git.ActivityQuery;
 import com.minos.domain.git.ActivityReport;
 import com.minos.domain.git.RepositoryView;
+import com.minos.impact.ChangeImpactRequest;
 import com.minos.impact.ImpactAnalysisRequest;
+import com.minos.impact.ProjectChangeImpactQuery;
 import com.minos.impact.ProjectImpactQuery;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -78,6 +80,7 @@ class CliValidInvocationsTest {
                 .projectOperations(projects)
                 .architectureQuery(recorder(ProjectArchitectureQuery.class))
                 .impactQuery(recorder(ProjectImpactQuery.class))
+                .changeImpactQuery(recorder(ProjectChangeImpactQuery.class))
                 .autonomousOperations(recorder(AutonomousIndexOperations.class))
                 .remoteIndexOperations(recorder(RemoteIndexOperations.class))
                 .nexusExportCommand(new NexusExportCommand(root -> {
@@ -115,6 +118,17 @@ class CliValidInvocationsTest {
         assertReaches("impact p S --limit 10000 --depth 32",
                 "analyzeImpact[p, " + new ImpactAnalysisRequest("S", 32, 10_000) + "]");
         assertReaches("impact p S --format Text", "analyzeImpact[p, " + new ImpactAnalysisRequest("S", 4, 200) + "]");
+    }
+
+    @Test
+    void changeImpact() throws Exception {
+        assertReaches("change-impact p",
+                "analyzeChangeImpact[p, " + ChangeImpactRequest.changedSinceIndex(4, 200) + "]");
+        assertReaches("change-impact p --files src/a.ts,./b.ts,../c.ts --depth 2 --limit 5 --format json",
+                "analyzeChangeImpact[p, "
+                        + ChangeImpactRequest.ofFiles(List.of("src/a.ts", "./b.ts", "../c.ts"), 2, 5) + "]");
+        assertReaches("change-impact p --limit 10000 --depth 32",
+                "analyzeChangeImpact[p, " + ChangeImpactRequest.changedSinceIndex(32, 10_000) + "]");
     }
 
     @Test

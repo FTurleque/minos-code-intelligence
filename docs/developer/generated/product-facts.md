@@ -10,7 +10,7 @@
 
 ## Catalogue MCP
 
-Nombre de tools : **35**
+Nombre de tools : **36**
 
 - `minos_projects`
 - `minos_project_structure`
@@ -32,6 +32,7 @@ Nombre de tools : **35**
 - `minos_architecture`
 - `minos_architecture_graph`
 - `minos_impact`
+- `minos_change_impact`
 - `minos_program_graph`
 - `minos_impact_v2`
 - `minos_security_paths`
@@ -76,6 +77,7 @@ Nombre de tools : **35**
 - `related-tests`
 - `architecture`
 - `impact`
+- `change-impact`
 - `semantic status`
 - `hybrid status`
 - `ide handshake`

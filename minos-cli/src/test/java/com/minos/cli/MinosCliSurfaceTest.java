@@ -62,6 +62,7 @@ class MinosCliSurfaceTest {
                 Map.entry("projectOperations", "public"),
                 Map.entry("architectureQuery", "public"),
                 Map.entry("impactQuery", "public"),
+                Map.entry("changeImpactQuery", "package"),
                 Map.entry("build", "public"),
                 Map.entry("nexusExportCommand", "package"),
                 Map.entry("autonomousOperations", "package"),

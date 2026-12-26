@@ -1,6 +1,7 @@
 package com.minos.cli;
 
 import com.minos.cli.command.ArchitectureCommand;
+import com.minos.cli.command.ChangeImpactCommand;
 import com.minos.cli.command.DoctorCommand;
 import com.minos.cli.command.FindSymbolCommand;
 import com.minos.cli.command.FindUsagesCommand;
@@ -34,6 +35,7 @@ import com.minos.architecture.ProjectArchitectureQuery;
 import com.minos.application.dynamic.RuntimeIntelligenceService;
 import com.minos.application.team.TeamControlPlane;
 import com.minos.cli.support.CliExitCodes;
+import com.minos.impact.ProjectChangeImpactQuery;
 import com.minos.impact.ProjectImpactQuery;
 
 import java.io.IOException;
@@ -83,6 +85,7 @@ public final class MinosCli {
               related-tests      Find explained tests related to a production symbol
               architecture       Inspect project or module architecture intelligence
               impact             Analyze potential impact from a symbol
+              change-impact      Analyze potential impact of changed files
               semantic status    Show semantic vector-index readiness
               hybrid status      Show hybrid readiness and structured fallback mode
 
@@ -133,6 +136,7 @@ public final class MinosCli {
         ProjectOperations projectOperations = builder.projectOperations;
         ProjectArchitectureQuery architectureQuery = builder.architectureQuery;
         ProjectImpactQuery impactQuery = builder.impactQuery;
+        ProjectChangeImpactQuery changeImpactQuery = builder.changeImpactQuery;
         NexusExportCommand nexusExportCommand = builder.nexusExportCommand;
         AutonomousIndexOperations autonomousOperations = builder.autonomousOperations;
         Path home = builder.home;
@@ -156,6 +160,8 @@ public final class MinosCli {
         ArchitectureCommand architectureCommand = architectureQuery == null
                 ? null : new ArchitectureCommand(architectureQuery);
         ImpactCommand impactCommand = impactQuery == null ? null : new ImpactCommand(impactQuery);
+        ChangeImpactCommand changeImpactCommand = changeImpactQuery == null
+                ? null : new ChangeImpactCommand(changeImpactQuery);
         GitActivityCommand gitActivityCommand = projectOperations == null || gitQuery == null
                 ? null : new GitActivityCommand(projectOperations, gitQuery);
         RemoteIndexCommand remoteIndexCommand = remoteIndexOperations == null
@@ -191,6 +197,8 @@ public final class MinosCli {
                 (arguments, output, error) -> architectureCommand.run(arguments, output, error));
         register(ImpactCommand.NAME, ImpactCommand.usage(), impactCommand != null,
                 (arguments, output, error) -> impactCommand.run(arguments, output, error));
+        register(ChangeImpactCommand.NAME, ChangeImpactCommand.usage(), changeImpactCommand != null,
+                (arguments, output, error) -> changeImpactCommand.run(arguments, output, error));
         register(GitActivityCommand.NAME, GitActivityCommand.usage(), gitActivityCommand != null,
                 (arguments, output, error) -> gitActivityCommand.run(arguments, output, error));
         register(NexusExportCommand.NAME, NexusExportCommand.usage(), nexusExportCommand != null,
@@ -291,6 +299,7 @@ public final class MinosCli {
         private ProjectOperations projectOperations;
         private ProjectArchitectureQuery architectureQuery;
         private ProjectImpactQuery impactQuery;
+        private ProjectChangeImpactQuery changeImpactQuery;
         private NexusExportCommand nexusExportCommand;
         private AutonomousIndexOperations autonomousOperations;
         private Path home;
@@ -318,6 +327,11 @@ public final class MinosCli {
 
         public Builder impactQuery(ProjectImpactQuery value) {
             this.impactQuery = Objects.requireNonNull(value);
+            return this;
+        }
+
+        Builder changeImpactQuery(ProjectChangeImpactQuery value) {
+            this.changeImpactQuery = Objects.requireNonNull(value);
             return this;
         }
 

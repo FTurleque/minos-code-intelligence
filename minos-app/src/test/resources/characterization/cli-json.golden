@@ -83,6 +83,20 @@ exit: 0
 
 --- stderr
 
+$ minos change-impact a2-char --files packages/app/src/greeting-service.ts --format json
+exit: 0
+--- stdout
+{"projectId":"<uuid-2>","snapshotId":"scip-7f41649a3cdad442a3235c0a","nature":"DERIVED","source":"FILES_GIVEN","changedFiles":["packages/app/src/greeting-service.ts"],"filesWithoutSymbols":[],"rootSymbolCount":7,"impacted":[{"symbol":{"id":"sym:6afa28638b56c6add7dc26bea0c93139ef80aa38dfc04817ae5a94a7a3a19e80","name":"verifiesCrossProjectOverloads","qualifiedName":"verifiesCrossProjectOverloads","kind":"FUNCTION","signature":null,"fileId":"packages/app/test/greeting-service.spec.ts","moduleId":null},"level":"DIRECT","depth":1,"confidence":0.858,"nature":"DERIVED","testImpact":true,"path":[{"changedSymbolId":"sym:dab5aeb56e799843264c719064c17fbb73e63eaa3429e30a615e923cac114b8f","impactedSymbolId":"sym:6afa28638b56c6add7dc26bea0c93139ef80aa38dfc04817ae5a94a7a3a19e80","relationshipId":"rel:c4833eaf3fb1371d9cde801e36101f38ebf727832c0c5bf8d97a6280093f917f","relationshipKind":"RELATED_TEST","relationshipNature":"DERIVED","confidence":0.858}]}],"relatedTests":[{"symbol":{"id":"sym:6afa28638b56c6add7dc26bea0c93139ef80aa38dfc04817ae5a94a7a3a19e80","name":"verifiesCrossProjectOverloads","qualifiedName":"verifiesCrossProjectOverloads","kind":"FUNCTION","signature":null,"fileId":"packages/app/test/greeting-service.spec.ts","moduleId":null},"relationship":{"id":"rel:c4833eaf3fb1371d9cde801e36101f38ebf727832c0c5bf8d97a6280093f917f","projectId":"<uuid-2>","source":{"type":"SYMBOL","id":"sym:6afa28638b56c6add7dc26bea0c93139ef80aa38dfc04817ae5a94a7a3a19e80"},"target":{"type":"SYMBOL","id":"sym:dab5aeb56e799843264c719064c17fbb73e63eaa3429e30a615e923cac114b8f"},"unresolvedTarget":null,"kind":"RELATED_TEST","location":{"fileId":"packages/app/test/greeting-service.spec.ts","startLine":4,"startColumn":16,"endLine":4,"endColumn":45,"positionEncoding":"UNKNOWN"},"resolutionStatus":"RESOLVED","nature":"DERIVED","confidence":0.858,"origin":{"providerId":"minos","providerType":"RELATED_TEST_DERIVATION","providerVersion":"M5","indexRunId":"application-scip-7f41649a3cdad442a3235c0a","sourceType":"DERIVED_BY_MINOS"},"evidence":[{"type":"DIRECT_REFERENCE","description":"Resolved reference from test file to GreetingService","source":{"type":"SYMBOL","id":"sym:6afa28638b56c6add7dc26bea0c93139ef80aa38dfc04817ae5a94a7a3a19e80"},"target":{"type":"SYMBOL","id":"sym:dab5aeb56e799843264c719064c17fbb73e63eaa3429e30a615e923cac114b8f"},"location":{"fileId":"packages/app/test/greeting-service.spec.ts","startLine":2,"startColumn":9,"endLine":2,"endColumn":24,"positionEncoding":"UNKNOWN"},"weight":0.65},{"type":"NAMING_CONVENTION","description":"Test name or file stem matches production symbol GreetingService","source":{"type":"SYMBOL","id":"sym:6afa28638b56c6add7dc26bea0c93139ef80aa38dfc04817ae5a94a7a3a19e80"},"target":{"type":"SYMBOL","id":"sym:dab5aeb56e799843264c719064c17fbb73e63eaa3429e30a615e923cac114b8f"},"location":{"fileId":"packages/app/test/greeting-service.spec.ts","startLine":4,"startColumn":16,"endLine":4,"endColumn":45,"positionEncoding":"UNKNOWN"},"weight":0.55},{"type":"TEST_LOCATION","description":"Test symbol is declared in packages/app/test/greeting-service.spec.ts","source":{"type":"SYMBOL","id":"sym:6afa28638b56c6add7dc26bea0c93139ef80aa38dfc04817ae5a94a7a3a19e80"},"target":{"type":"SYMBOL","id":"sym:dab5aeb56e799843264c719064c17fbb73e63eaa3429e30a615e923cac114b8f"},"location":{"fileId":"packages/app/test/greeting-service.spec.ts","startLine":4,"startColumn":16,"endLine":4,"endColumn":45,"positionEncoding":"UNKNOWN"},"weight":0.1}]}}],"truncated":false,"limitations":["DYNAMIC_DISPATCH_NOT_PROVEN","REFLECTION_NOT_PROVEN","RUNTIME_CONFIGURATION_NOT_PROVEN","OCCURRENCE_REFERENCES_NOT_PROJECTED","ALL_SYMBOLS_OF_A_CHANGED_FILE_ARE_ROOTS_CHANGED_LINES_NOT_MAPPED"]}
+
+--- stderr
+
+$ minos change-impact a2-char --format json
+exit: 1
+--- stdout
+
+--- stderr
+error: change-impact failed: the files changed since the index cannot be determined: NO_FINGERPRINT_BASELINE; name the changed files with --files
+
 $ minos architecture a2-char --format json
 exit: 0
 --- stdout

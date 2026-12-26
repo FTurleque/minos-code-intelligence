@@ -239,6 +239,9 @@ class A2SurfaceCharacterizationTest {
             transcript.mcp(specifications, "minos_architecture_graph",
                     Map.of("project", PROJECT, "module", "packages/app", "format", "mermaid"));
             transcript.mcp(specifications, "minos_impact", Map.of("project", PROJECT, "symbolId", port));
+            transcript.mcp(specifications, "minos_change_impact",
+                    Map.of("project", PROJECT, "files", List.of(SOURCE_FILE)));
+            transcript.mcp(specifications, "minos_change_impact", project);
             transcript.mcp(specifications, "minos_program_graph", project);
             transcript.mcp(specifications, "minos_impact_v2", Map.of("project", PROJECT, "symbolId", port));
             transcript.mcp(specifications, "minos_security_paths", project);
@@ -545,6 +548,8 @@ class A2SurfaceCharacterizationTest {
         transcript.cli(home, "find-usages", PROJECT, symbolId, "--format", format);
         transcript.cli(home, "dependencies", PROJECT, symbolId, "--format", format);
         transcript.cli(home, "impact", PROJECT, symbolId, "--format", format);
+        transcript.cli(home, "change-impact", PROJECT, "--files", SOURCE_FILE, "--format", format);
+        transcript.cli(home, "change-impact", PROJECT, "--format", format);
         transcript.cli(home, "architecture", PROJECT, "--format", format);
         transcript.cli(home, "providers", "--format", format);
         transcript.cli(home, "providers", "scip-typescript", "--format", format);

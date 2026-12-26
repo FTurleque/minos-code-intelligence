@@ -1,5 +1,7 @@
 package com.minos.mcp;
 
+import com.minos.impact.ChangedFilesUnavailableException;
+
 import java.io.IOException;
 
 /**
@@ -32,6 +34,20 @@ interface McpClientFailure {
 
         TeamTokenRequired(String fixedMessage) {
             super(fixedMessage);
+        }
+
+        @Override
+        public String clientMessage() {
+            return getMessage();
+        }
+    }
+
+    /** The files changed since the index cannot be determined; the text names the missing reference, never a path. */
+    final class ChangedFilesRequired extends IllegalStateException implements McpClientFailure {
+        private static final long serialVersionUID = 1L;
+
+        ChangedFilesRequired(ChangedFilesUnavailableException unavailable) {
+            super(unavailable.getMessage() + "; name the changed files in the files argument", unavailable);
         }
 
         @Override

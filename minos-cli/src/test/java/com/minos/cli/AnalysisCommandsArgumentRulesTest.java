@@ -25,6 +25,13 @@ class AnalysisCommandsArgumentRulesTest {
     }
 
     @Test
+    void changeImpact() throws Exception {
+        new CliArgumentRules(home).check(command("change-impact", "change-impact p")
+                .text("--files", "src/a.ts").integer("--depth", 1, 32, 2).integer("--limit", 1, 10_000, 5)
+                .choice("--format", "json"));
+    }
+
+    @Test
     void gitActivity() throws Exception {
         new CliArgumentRules(home).check(command("git-activity", "git-activity p")
                 .integer("--days", 1, 3650, 5).integer("--max-commits", 1, 10_000, 5)

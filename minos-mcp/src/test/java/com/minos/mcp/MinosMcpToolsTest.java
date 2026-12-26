@@ -1,5 +1,6 @@
 package com.minos.mcp;
 
+import com.minos.impact.ChangeImpactRequest;
 import io.modelcontextprotocol.server.McpServerFeatures.SyncToolSpecification;
 import io.modelcontextprotocol.spec.McpSchema.CallToolRequest;
 import io.modelcontextprotocol.spec.McpSchema.TextContent;
@@ -29,7 +30,7 @@ class MinosMcpToolsTest {
         MinosMcpTools tools = new MinosMcpTools(backend);
 
         List<SyncToolSpecification> specs = tools.specifications();
-        assertEquals(35, MinosMcpTools.TOOL_COUNT);
+        assertEquals(36, MinosMcpTools.TOOL_COUNT);
         assertEquals(MinosMcpTools.TOOL_COUNT, specs.size());
         assertEquals(MinosMcpTools.TOOL_COUNT,
                 specs.stream().map(spec -> spec.tool().name()).distinct().count());
@@ -118,6 +119,14 @@ class MinosMcpToolsTest {
         assertEquals(new MinosMcpBackend.GitActivityRequest("demo", 7, 20, 30, 4), backend.gitActivityRequest);
         assertSuccess(call(specs, "minos_git_activity", Map.of("project", "demo")));
         assertEquals(new MinosMcpBackend.GitActivityRequest("demo", 30, 500, 500, 2), backend.gitActivityRequest);
+
+        assertSuccess(call(specs, "minos_change_impact", Map.of(
+                "project", "demo", "files", List.of("src/a.ts", "src/b.ts"), "depth", 2, "limit", 5)));
+        assertEquals(new MinosMcpBackend.ChangeImpactToolRequest("demo",
+                ChangeImpactRequest.ofFiles(List.of("src/a.ts", "src/b.ts"), 2, 5)), backend.changeImpactRequest);
+        assertSuccess(call(specs, "minos_change_impact", Map.of("project", "demo")));
+        assertEquals(new MinosMcpBackend.ChangeImpactToolRequest("demo",
+                ChangeImpactRequest.changedSinceIndex(4, 200)), backend.changeImpactRequest);
 
         assertSuccess(call(specs, "minos_module_context", Map.of("project", "demo", "module", "api")));
         assertEquals("demo", backend.moduleProject);
@@ -362,6 +371,7 @@ class MinosMcpToolsTest {
         private final List<RelationshipOperation> relationshipOperations = new ArrayList<>();
         private SymbolContextRequest symbolContextRequest;
         private SnapshotFreshnessRequest snapshotFreshnessRequest;
+        private ChangeImpactToolRequest changeImpactRequest;
         private SourceRequest sourceRequest;
         private GitActivityRequest gitActivityRequest;
         private String moduleProject;
@@ -400,6 +410,7 @@ class MinosMcpToolsTest {
         @Override public String architecture(String project) { architectureProject = project; return "{}"; }
         @Override public String architectureGraph(ArchitectureGraphRequest request) { architectureGraphRequest = request; return "flowchart LR\n  m0 --> m1\n"; }
         @Override public String impact(ImpactRequest request) { impactRequest = request; return "{}"; }
+        @Override public String changeImpact(ChangeImpactToolRequest request) { changeImpactRequest = request; return "{}"; }
         @Override public String programGraph(ProgramGraphRequest request) { programGraphRequest = request; return "{}"; }
         @Override public String impactV2(ImpactRequest request) { impactV2Request = request; return "{}"; }
         @Override public String securityPaths(SecurityRequest request) { securityRequest = request; return "{}"; }

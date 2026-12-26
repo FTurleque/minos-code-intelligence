@@ -1,5 +1,7 @@
 package com.minos.mcp;
 
+import com.minos.impact.ChangeImpactRequest;
+
 /** Typed read-only backend consumed by MCP request mappings. */
 interface MinosMcpBackend {
 
@@ -24,6 +26,7 @@ interface MinosMcpBackend {
     String architecture(String project) throws Exception;
     String architectureGraph(ArchitectureGraphRequest request) throws Exception;
     String impact(ImpactRequest request) throws Exception;
+    String changeImpact(ChangeImpactToolRequest request) throws Exception;
     String programGraph(ProgramGraphRequest request) throws Exception;
     String impactV2(ImpactRequest request) throws Exception;
     String securityPaths(SecurityRequest request) throws Exception;
@@ -77,6 +80,9 @@ interface MinosMcpBackend {
     }
 
     record ArchitectureGraphRequest(String project, String module, String format) {
+    }
+
+    record ChangeImpactToolRequest(String project, ChangeImpactRequest bounds) {
     }
 
     record ImpactRequest(String project, String symbolId, int depth, int limit) {

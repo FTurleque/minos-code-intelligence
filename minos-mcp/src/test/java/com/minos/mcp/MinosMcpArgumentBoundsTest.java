@@ -222,6 +222,7 @@ class MinosMcpArgumentBoundsTest {
         @Override public String architecture(String project) { return "{}"; }
         @Override public String architectureGraph(ArchitectureGraphRequest request) { return "flowchart LR\n  m0 --> m1\n"; }
         @Override public String impact(ImpactRequest request) { return "{}"; }
+        @Override public String changeImpact(ChangeImpactToolRequest request) { return "{}"; }
         @Override public String programGraph(ProgramGraphRequest request) { return "{}"; }
         @Override public String impactV2(ImpactRequest request) { return "{}"; }
         @Override public String securityPaths(SecurityRequest request) { return "{}"; }

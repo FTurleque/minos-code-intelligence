@@ -21,11 +21,13 @@ import com.minos.domain.SymbolKind;
 import com.minos.domain.SymbolSearchCriteria;
 import com.minos.domain.git.ActivityQuery;
 import com.minos.domain.git.ActivityReport;
+import com.minos.impact.ChangedFilesUnavailableException;
 import com.minos.impact.ImpactAnalysisRequest;
 import com.minos.output.AdvancedAnalysisResultRenderer;
 import com.minos.output.ArchitectureResultRenderer;
 import com.minos.output.CodeIntelligenceResultRenderer;
 import com.minos.output.CodeSearchRenderer;
+import com.minos.output.ChangeImpactResultRenderer;
 import com.minos.output.GitActivityRenderer;
 import com.minos.output.HostedControlPlaneRenderer;
 import com.minos.output.ImpactResultRenderer;
@@ -316,6 +318,17 @@ final class MinosApplicationMcpBackend implements MinosMcpBackend {
         return AdvancedAnalysisResultRenderer.renderProgramGraph(
                 application.programGraphService().getGraph(request.project(), request.maxNodes(), request.maxEdges()),
                 MinosMcpTools.MAX_RESULT_BYTES);
+    }
+
+    @Override
+    public String changeImpact(ChangeImpactToolRequest request) throws Exception {
+        try {
+            return ChangeImpactResultRenderer.render(
+                    application.changeImpactQuery().analyzeChangeImpact(request.project(), request.bounds()),
+                    SymbolOutputFormat.JSON);
+        } catch (ChangedFilesUnavailableException unavailable) {
+            throw new McpClientFailure.ChangedFilesRequired(unavailable);
+        }
     }
 
     @Override

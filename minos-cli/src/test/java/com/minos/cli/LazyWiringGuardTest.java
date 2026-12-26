@@ -59,6 +59,7 @@ class LazyWiringGuardTest {
         reads.put("providers", List.of("providers", "providers --format json"));
         reads.put("architecture", List.of("architecture " + PROJECT));
         reads.put("impact", List.of("impact " + PROJECT + " S"));
+        reads.put("change-impact", List.of("change-impact " + PROJECT, "change-impact " + PROJECT + " --files a.ts"));
         reads.put("git-activity", List.of("git-activity " + PROJECT));
         reads.put("nexus-export", List.of("nexus-export --root " + ROOT));
         reads.put("runtime", List.of("runtime sessions " + PROJECT, "runtime report " + PROJECT));
