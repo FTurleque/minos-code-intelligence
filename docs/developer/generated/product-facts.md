@@ -10,11 +10,12 @@
 
 ## Catalogue MCP
 
-Nombre de tools : **33**
+Nombre de tools : **34**
 
 - `minos_projects`
 - `minos_project_structure`
 - `minos_index_status`
+- `minos_snapshot_freshness`
 - `minos_search_code`
 - `minos_find_symbols`
 - `minos_find_usages`

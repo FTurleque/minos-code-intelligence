@@ -217,7 +217,7 @@ service typé MinosApplication
 renderer JSON déterministe
 ```
 
-Catalogue courant : **33 tools**.
+Catalogue courant : **34 tools**.
 
 ### Liste des projets
 
@@ -238,6 +238,12 @@ Les dix tools dont le schéma publie `symbolId` publient aussi `qualifiedName`. 
 `minos_source` passe par `ProjectQueryService.readIndexedSource`, dans cet ordre : plage cohérente, projet résolu, snapshot actif, `CodeKnowledgeReader.findFileSymbols` borné à un symbole, puis seulement ouverture du fichier par `LocalSourceReader`. Le `fileId` reçu est comparé tel quel à ceux du snapshot : une autre écriture du même chemin (`./`, `..`, antislash, casse, flux NTFS) n’est pas un fichier connu. L’ouverture reste celle de `ConfinedFileOpener`, qui refuse tout lien symbolique, même vers un fichier du projet.
 
 Un fichier non indexé, absent, hors racine ou illisible et un projet sans snapshot actif lèvent la même `UsageException` : la réponse n’apprend pas si un fichier non indexé existe. Le contenu vient du disque, ce que `IndexedSource.limitations()` déclare à chaque réponse. `get-source` (CLI) garde sa propre lecture, sans contrôle d’appartenance : son appelant a déjà accès au disque.
+
+### Fraîcheur du snapshot
+
+`minos_snapshot_freshness` passe par `SnapshotFreshnessService` : projet résolu, identifiant du snapshot actif, référence de `ProjectFingerprintSnapshotStore`, puis lecture de l’arbre par `ProjectFingerprintService.capture` et comparaison. Le service ne reçoit que ces ports de lecture : ni registre d’indexeurs, ni runtimes, ni bail. Une référence dont `indexSnapshotId` n’est pas le snapshot actif ne compte pas, parce qu’un import ou une indexation sur un arbre instable garde la référence précédente.
+
+`SnapshotFreshness` a deux formes, `Compared` et `Unknown` : un état inconnu n’a aucun compteur. Une comparaison est réutilisée 5 secondes par projet et snapshot (64 projets et 1 Mi caractères de chemins au plus, soit 2 Mio, sans part de `HeapShare` : le cache est recensé dans `WeightedCacheInventoryTest`) ; le délai part de la fin de la lecture et les appels concurrents d’un projet partagent une lecture. Un état inconnu n’est jamais réutilisé. Un échec d’entrée-sortie pendant la lecture de l’arbre suit la voie opaque, avec référence.
 
 ### Journalisation du serveur MCP
 

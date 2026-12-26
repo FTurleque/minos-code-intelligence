@@ -179,6 +179,10 @@ Si le projet a changé pendant l'indexation :
 - le run signale explicitement le diagnostic ;
 - le prochain `index` retombera conservativement sur une nouvelle indexation.
 
+Le tool MCP `minos_snapshot_freshness` compare les fichiers du disque à ce fingerprint baseline sans rien indexer. Pour un
+snapshot qui n'en a pas, il répond `UNKNOWN` avec `NO_FINGERPRINT_BASELINE`, jamais `FRESH` : voir
+[Serveur MCP](mcp.md#catalogue-des-tools).
+
 ## Import manuel
 
 L'import d'un artefact externe reste disponible :

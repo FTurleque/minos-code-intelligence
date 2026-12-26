@@ -76,12 +76,23 @@ Un appelant qui traitait `INVALID_REQUEST` comme « corrigez votre requête » p
 
 - Le tool `minos_source` rend une plage de lignes d'un fichier à partir du `fileId` rendu par un autre tool, sous un
   budget de 256 à 32768 tokens. Le contenu vient du disque, ce que déclare la limitation
-  `SOURCE_READ_FROM_DISK_NOT_FROM_INDEXED_STATE`. Le catalogue compte 33 tools.
+  `SOURCE_READ_FROM_DISK_NOT_FROM_INDEXED_STATE`.
 - Seul un fichier qui porte au moins un symbole dans le snapshot actif est lu. Tout autre fichier, présent ou non, reçoit
   `error: no readable source of the active snapshot has this fileId` et n'est pas ouvert.
 - Un secret écrit en clair dans une source indexée est rendu au modèle connecté. Voir
   [Serveur MCP](../mcp.md#catalogue-des-tools).
 - `minos get-source` et l'API Java ne changent pas.
+
+## MCP : fraîcheur du snapshot
+
+- Le tool `minos_snapshot_freshness` dit si les fichiers du projet ont changé depuis l'indexation du snapshot actif :
+  `FRESH`, `STALE` avec les nombres de fichiers ajoutés, modifiés et supprimés et une liste bornée de chemins relatifs, ou
+  `UNKNOWN` avec une raison. Le catalogue compte 34 tools. Voir [Serveur MCP](../mcp.md#catalogue-des-tools).
+- Il lit et hache tout l'arbre du projet, ce qui peut prendre plusieurs dizaines de secondes sous Windows sur quelques
+  milliers de fichiers. Un résultat est réutilisé 5 secondes au plus, ce que déclare `FRESHNESS_REFLECTS_DISK_AS_OF_AT_MOST_5_SECONDS_AGO`.
+- Un snapshot importé, ou produit pendant qu'un fichier changeait, n'a pas d'empreinte de référence : la réponse est
+  `UNKNOWN`.
+- `minos_index_status` ne change pas et ne parcourt toujours aucun dépôt.
 
 ## CLI : chemin refusé par `minos get-source`
 

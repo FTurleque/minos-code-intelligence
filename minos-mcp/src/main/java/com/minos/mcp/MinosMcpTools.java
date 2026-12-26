@@ -42,6 +42,7 @@ import static com.minos.mcp.McpToolSchemas.runtimeSymbolSchema;
 import static com.minos.mcp.McpToolSchemas.searchSchema;
 import static com.minos.mcp.McpToolSchemas.securitySchema;
 import static com.minos.mcp.McpToolSchemas.semanticSearchSchema;
+import static com.minos.mcp.McpToolSchemas.snapshotFreshnessSchema;
 import static com.minos.mcp.McpToolSchemas.sourceSchema;
 import static com.minos.mcp.McpToolSchemas.symbolContextSchema;
 import static com.minos.mcp.McpToolSchemas.symbolSearchSchema;
@@ -51,7 +52,7 @@ import static com.minos.mcp.McpToolSchemas.teamWorkspaceSchema;
 /** MCP catalogue mapping protocol arguments directly to shared application services. */
 public final class MinosMcpTools implements AutoCloseable {
 
-    public static final int TOOL_COUNT = 33;
+    public static final int TOOL_COUNT = 34;
     public static final int MAX_RESULT_BYTES = 8 * 1024 * 1024;
     private static final Set<String> ARCHITECTURE_GRAPH_FORMATS = Set.of("json", "mermaid", "dot");
     private static final String GENERIC_TOOL_ERROR = "error: MINOS tool execution failed";
@@ -118,6 +119,8 @@ public final class MinosMcpTools implements AutoCloseable {
                         backend.projectStructure(requiredProject(args))),
                 tool("minos_index_status", "Read the active index status and factual last-success metadata known by MINOS.", projectSchema(), args ->
                         backend.indexStatus(requiredProject(args))),
+                tool("minos_snapshot_freshness", "Tell whether the files of a project changed on the disk since its active snapshot was indexed: FRESH, STALE with the counts and a sample of the changed files, or UNKNOWN with a reason when they cannot be compared. It reads and hashes the whole project tree, which can take tens of seconds on a large project.", snapshotFreshnessSchema(), args ->
+                        backend.snapshotFreshness(snapshotFreshnessRequest(args))),
                 tool("minos_search_code", "Build bounded compact code context from normalized MINOS knowledge.", searchSchema(), args ->
                         backend.searchCode(searchRequest(args))),
                 tool("minos_find_symbols", "Find normalized symbols in the active project snapshot.", symbolSearchSchema(), args ->
@@ -359,6 +362,11 @@ public final class MinosMcpTools implements AutoCloseable {
                 optionalKind(args), optionalModule(args), optionalInteger(args, "depth", 0, 3),
                 optionalInteger(args, "contextLines", 0, 50), optionalInteger(args, "maxTokens", 256, 32768),
                 optionalBoolean(args, "includeSource", true));
+    }
+
+    private static MinosMcpBackend.SnapshotFreshnessRequest snapshotFreshnessRequest(Map<String, Object> args) {
+        return MinosApplicationMcpBackend.snapshotFreshnessDefaults(
+                requiredProject(args), optionalInteger(args, ARG_LIMIT, 1, 1000));
     }
 
     private static MinosMcpBackend.SourceRequest sourceRequest(Map<String, Object> args) {

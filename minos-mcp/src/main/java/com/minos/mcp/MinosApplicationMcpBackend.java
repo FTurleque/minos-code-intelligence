@@ -27,6 +27,7 @@ import com.minos.output.ImpactResultRenderer;
 import com.minos.output.ProjectJson;
 import com.minos.output.RuntimeIntelligenceRenderer;
 import com.minos.output.SemanticAnalysisResultRenderer;
+import com.minos.output.SnapshotFreshnessRenderer;
 import com.minos.output.SymbolOutputFormat;
 import com.minos.output.SymbolResultRenderer;
 import com.minos.output.json.DeterministicJson;
@@ -47,6 +48,7 @@ import java.util.function.Supplier;
 /** Production MCP backend that calls shared application services directly. */
 final class MinosApplicationMcpBackend implements MinosMcpBackend {
 
+    private static final int DEFAULT_CHANGED_FILES = 100;
     private static final int DEFAULT_SYMBOL_LIMIT = 20;
     private static final int DEFAULT_SEARCH_LIMIT = 5;
     private static final int DEFAULT_SEARCH_DEPTH = 1;
@@ -228,6 +230,12 @@ final class MinosApplicationMcpBackend implements MinosMcpBackend {
                 request.project(), request.query(), request.qualifiedName(), request.kind(), request.module(), 1,
                 request.depth(), DEFAULT_SEARCH_USAGES, DEFAULT_SEARCH_RELATIONSHIPS,
                 request.contextLines(), request.maxTokens(), request.includeSource()));
+    }
+
+    @Override
+    public String snapshotFreshness(SnapshotFreshnessRequest request) throws Exception {
+        return SnapshotFreshnessRenderer.render(
+                application.snapshotFreshnessService().freshness(request.project(), request.limit()));
     }
 
     @Override
@@ -463,6 +471,10 @@ final class MinosApplicationMcpBackend implements MinosMcpBackend {
                 contextLines == null ? DEFAULT_CONTEXT_LINES : contextLines,
                 maxTokens == null ? DEFAULT_MAX_TOKENS : maxTokens,
                 includeSource);
+    }
+
+    static SnapshotFreshnessRequest snapshotFreshnessDefaults(String project, Integer limit) {
+        return new SnapshotFreshnessRequest(project, limit == null ? DEFAULT_CHANGED_FILES : limit);
     }
 
     static SourceRequest sourceDefaults(

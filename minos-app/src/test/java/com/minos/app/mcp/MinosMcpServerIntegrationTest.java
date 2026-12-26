@@ -79,6 +79,14 @@ class MinosMcpServerIntegrationTest {
             assertFalse(Boolean.TRUE.equals(impactByName.isError()));
             assertEquals(impactJson, ((TextContent) impactByName.content().getFirst()).text());
 
+            var freshness = client.callTool(CallToolRequest.builder("minos_snapshot_freshness")
+                    .arguments(Map.of("project", "m10-typescript"))
+                    .build());
+            assertFalse(Boolean.TRUE.equals(freshness.isError()));
+            assertEquals("{\"state\":\"UNKNOWN\",\"reason\":\"NO_FINGERPRINT_BASELINE\",\"limitations\":"
+                            + "[\"FRESHNESS_REFLECTS_DISK_AS_OF_AT_MOST_5_SECONDS_AGO\"]}",
+                    ((TextContent) freshness.content().getFirst()).text());
+
             var source = client.callTool(CallToolRequest.builder("minos_source")
                     .arguments(Map.of("project", "m10-typescript", "fileId", greetingPort.fileId(), "startLine", 1,
                             "endLine", 1))

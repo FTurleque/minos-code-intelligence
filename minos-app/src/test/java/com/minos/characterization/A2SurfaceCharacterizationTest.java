@@ -216,6 +216,7 @@ class A2SurfaceCharacterizationTest {
             Map<String, Object> project = Map.of("project", PROJECT);
             transcript.mcp(specifications, "minos_project_structure", project);
             transcript.mcp(specifications, "minos_index_status", project);
+            transcript.mcp(specifications, "minos_snapshot_freshness", project);
             transcript.mcp(specifications, "minos_search_code", Map.of("project", PROJECT, "query", "Greeting",
                     "includeSource", true, "contextLines", 2));
             transcript.mcp(specifications, "minos_find_symbols", Map.of("project", PROJECT, "query", "greet", "limit", 50));

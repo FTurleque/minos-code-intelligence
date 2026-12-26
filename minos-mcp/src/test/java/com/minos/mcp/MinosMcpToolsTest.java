@@ -29,7 +29,7 @@ class MinosMcpToolsTest {
         MinosMcpTools tools = new MinosMcpTools(backend);
 
         List<SyncToolSpecification> specs = tools.specifications();
-        assertEquals(33, MinosMcpTools.TOOL_COUNT);
+        assertEquals(34, MinosMcpTools.TOOL_COUNT);
         assertEquals(MinosMcpTools.TOOL_COUNT, specs.size());
         assertEquals(MinosMcpTools.TOOL_COUNT,
                 specs.stream().map(spec -> spec.tool().name()).distinct().count());
@@ -100,6 +100,11 @@ class MinosMcpToolsTest {
         assertEquals(new MinosMcpBackend.SymbolContextRequest(
                 "demo", "Greeting", "demo.Greeting", "CLASS", "api", 2, 4, 2048, false),
                 backend.symbolContextRequest);
+
+        assertSuccess(call(specs, "minos_snapshot_freshness", Map.of("project", "demo", "limit", 7)));
+        assertEquals(new MinosMcpBackend.SnapshotFreshnessRequest("demo", 7), backend.snapshotFreshnessRequest);
+        assertSuccess(call(specs, "minos_snapshot_freshness", Map.of("project", "demo")));
+        assertEquals(new MinosMcpBackend.SnapshotFreshnessRequest("demo", 100), backend.snapshotFreshnessRequest);
 
         assertSuccess(call(specs, "minos_source", Map.of(
                 "project", "demo", "fileId", "src/a.ts", "startLine", 3, "endLine", 9, "maxTokens", 512)));
@@ -350,6 +355,7 @@ class MinosMcpToolsTest {
         private RelationRequest usageRequest;
         private final List<RelationshipOperation> relationshipOperations = new ArrayList<>();
         private SymbolContextRequest symbolContextRequest;
+        private SnapshotFreshnessRequest snapshotFreshnessRequest;
         private SourceRequest sourceRequest;
         private String moduleProject;
         private String moduleIdentifier;
@@ -380,6 +386,7 @@ class MinosMcpToolsTest {
         @Override public String findUsages(RelationRequest request) { usageRequest = request; return "{}"; }
         @Override public String findRelationships(RelationshipOperation operation, RelationRequest request) { relationshipOperations.add(operation); return "{}"; }
         @Override public String symbolContext(SymbolContextRequest request) { symbolContextRequest = request; return "{}"; }
+        @Override public String snapshotFreshness(SnapshotFreshnessRequest request) { snapshotFreshnessRequest = request; return "{}"; }
         @Override public String source(SourceRequest request) { sourceRequest = request; return "{}"; }
         @Override public String moduleContext(String project, String module) { moduleProject = project; moduleIdentifier = module; return "{}"; }
         @Override public String architecture(String project) { architectureProject = project; return "{}"; }

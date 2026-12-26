@@ -6,6 +6,7 @@ interface MinosMcpBackend {
     String projects() throws Exception;
     String projectStructure(String project) throws Exception;
     String indexStatus(String project) throws Exception;
+    String snapshotFreshness(SnapshotFreshnessRequest request) throws Exception;
     String searchCode(SearchRequest request) throws Exception;
     String findSymbols(SymbolSearchRequest request) throws Exception;
     /**
@@ -38,6 +39,9 @@ interface MinosMcpBackend {
     default String teamWorkspace(String workspaceId) throws Exception { throw new UnsupportedOperationException("team mode is unavailable"); }
     default String teamMembers() throws Exception { throw new UnsupportedOperationException("team mode is unavailable"); }
     default String teamAudit(int limit) throws Exception { throw new UnsupportedOperationException("team mode is unavailable"); }
+
+    record SnapshotFreshnessRequest(String project, int limit) {
+    }
 
     record SearchRequest(
             String project, String query, String qualifiedName, String kind, String module,

@@ -11,6 +11,13 @@ final class McpToolSchemas {
         return objectSchema(projectProperty(), "\"project\"");
     }
 
+    static String snapshotFreshnessSchema() {
+        return objectSchema(
+                projectProperty() + "," +
+                        "\"limit\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":1000}",
+                "\"project\"");
+    }
+
     static String moduleSchema() {
         return objectSchema(projectProperty() + "," + moduleProperty(), "\"project\",\"module\"");
     }

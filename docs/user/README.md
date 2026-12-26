@@ -228,7 +228,7 @@ Le `setup.exe` peut aussi **configurer, construire, démarrer et valider le MCP 
 
 MINOS n'installe pas Docker Desktop lui-même. Si Docker n'est pas disponible pendant le setup, l'installation native reste valide.
 
-Le MCP expose **33 tools read-only**. Le catalogue courant inclut notamment `minos_projects` (la liste des projets enregistrés), `minos_source` (les lignes d'un fichier source indexé), `minos_architecture_graph`, `minos_program_graph`, `minos_impact_v2`, `minos_security_paths`, `minos_semantic_search`, `minos_hybrid_search`, `minos_hybrid_context`, `minos_runtime_sessions`, `minos_runtime_report`, `minos_runtime_symbol` et les cinq vues `minos_team_*`. La liste exacte est générée dans [`product-facts.md`](../developer/generated/product-facts.md).
+Le MCP expose **34 tools read-only**. Le catalogue courant inclut notamment `minos_projects` (la liste des projets enregistrés), `minos_snapshot_freshness` (l'index est-il à jour avec les fichiers du disque), `minos_source` (les lignes d'un fichier source indexé), `minos_architecture_graph`, `minos_program_graph`, `minos_impact_v2`, `minos_security_paths`, `minos_semantic_search`, `minos_hybrid_search`, `minos_hybrid_context`, `minos_runtime_sessions`, `minos_runtime_report`, `minos_runtime_symbol` et les cinq vues `minos_team_*`. La liste exacte est générée dans [`product-facts.md`](../developer/generated/product-facts.md).
 
 Le plugin IntelliJ est distinct du MCP : il fonctionne sans LLM et ajoute une UX native, de la navigation et des actions locales d'administration. Les deux intégrations peuvent être installées simultanément.
 

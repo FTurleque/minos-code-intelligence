@@ -1,6 +1,6 @@
 # Utiliser MINOS via MCP
 
-MINOS expose un serveur **Model Context Protocol local via STDIO**. Les **33 tools** restent read-only.
+MINOS expose un serveur **Model Context Protocol local via STDIO**. Les **34 tools** restent read-only.
 
 Les trois tools runtime `minos_runtime_sessions`, `minos_runtime_report` et `minos_runtime_symbol` consultent uniquement les sessions runtime déjà importées. Le MCP ne peut ni importer une trace, ni muter le snapshot statique, ni promouvoir une capability provider.
 
@@ -450,6 +450,7 @@ Attention : un succès avec le JDK complet du checkout ne suffit pas à qualifie
 |---|---|
 | `minos_projects` | projets enregistrés (au plus 1000) : identifiant, nom, nom du répertoire racine, disponibilité de la racine, état d'index et snapshot actif ; aucun argument |
 | `minos_project_structure` | structure, langages, builds, état et snapshot |
+| `minos_snapshot_freshness` | dit si les fichiers du projet ont changé depuis l'indexation du snapshot actif : `FRESH`, `STALE` ou `UNKNOWN` ; relit tout l'arbre (voir « Savoir si l'index est à jour ») |
 | `minos_index_status` | état d'index et métadonnées ; `providerProfiles` y est un profil **statique** : l'état d'exécution des runtimes vaut `NOT_INSPECTED` (le MCP n'interroge jamais les runtimes, voir ci-dessous) |
 | `minos_search_code` | contexte de code compact structuré |
 | `minos_find_symbols` | recherche de symboles ; l'`id` rendu est l'argument `symbolId` des autres tools, qui prennent aussi `qualifiedName` (voir « Désigner un symbole ») |
@@ -549,6 +550,35 @@ error: no readable source of the active snapshot has this fileId
 C'est aussi la réponse pour un chemin absolu ou qui sort du projet, pour un projet sans snapshot actif, et pour un fichier indexé devenu absent, illisible, remplacé par un lien symbolique ou plus grand que 16 Mio. Un fichier source sans déclaration, un document ou un fichier de configuration ne se lisent donc pas par ce tool.
 
 Limite : **un secret écrit en clair dans un fichier source indexé est rendu au modèle connecté**, comme il l'est par `minos_search_code` avec `includeSource`. Le tool ne cherche pas les secrets dans le contenu.
+
+**Savoir si l'index est à jour.** `minos_snapshot_freshness` compare les fichiers du disque à l'empreinte gardée lors de l'indexation du snapshot actif.
+
+| Argument | Valeur |
+|---|---|
+| `project` | référence de projet, comme pour les autres tools |
+| `limit` | facultatif, de 1 à 1000, 100 par défaut : nombre maximal de chemins dans `changedFiles` |
+
+```json
+{"state":"STALE","snapshotId":"<id>","addedCount":0,"modifiedCount":1,"removedCount":0,"buildDefinitionChanged":false,"changedFiles":["src/App.java"],"truncated":false,"limitations":["FRESHNESS_REFLECTS_DISK_AS_OF_AT_MOST_5_SECONDS_AGO"]}
+```
+
+| `state` | Sens |
+|---|---|
+| `FRESH` | aucun fichier comparé n'a changé |
+| `STALE` | au moins un fichier a été ajouté, modifié ou supprimé. Les compteurs sont complets ; `changedFiles` mêle les trois genres, en chemins relatifs triés, et `truncated` vaut `true` quand `limit` l'a coupée. Relancer `minos index` pour mettre l'index à jour |
+| `UNKNOWN` | la comparaison est impossible : la réponse porte `reason`, sans compteur. **Ce n'est pas un index à jour** |
+
+| `reason` | Cause |
+|---|---|
+| `NO_ACTIVE_SNAPSHOT` | le projet n'a jamais été indexé |
+| `NO_FINGERPRINT_BASELINE` | le snapshot actif n'a pas d'empreinte : artefact importé, ou fichier modifié pendant l'indexation |
+| `FINGERPRINT_BASELINE_UNREADABLE` | l'empreinte gardée est endommagée ou illisible ; la prochaine indexation la remplace |
+| `PROJECT_ROOT_UNAVAILABLE` | le répertoire du projet est absent |
+
+- **Fichiers comparés.** Tous les fichiers du projet, documentation et configuration comprises : `STALE` ne dit pas que du code a changé. Les fichiers exclus de l'indexation (`.gitignore`, `.minosignore`, répertoires de build et de dépendances) ne sont pas comparés. `buildDefinitionChanged` vaut `true` quand un descripteur de build fait partie des changements.
+- **Délai.** Un résultat est réutilisé pendant 5 secondes au plus pour le même projet et le même snapshot. Le délai part de la fin de la lecture de l'arbre : si cette lecture est longue, un fichier modifié pendant qu'elle a lieu peut manquer jusqu'à la lecture suivante.
+- **Coût.** Le tool lit et hache chaque fichier du projet. Mesuré sur un poste de travail et sur 4 098 fichiers (53 Mo) : de 37 à 72 secondes sous Windows, moins de 2 secondes sous Linux (WSL 2) sur la même machine. Ne pas l'appeler avant chaque requête, et prévoir un délai d'attente suffisant dans le client.
+- **Sans effet.** Le tool n'écrit rien, n'interroge aucun provider et répond pendant une indexation, avec l'état du snapshot actif.
 
 **Arguments inconnus.** Chaque tool publie `additionalProperties:false` : un argument qui n'est pas une propriété de son schéma est refusé et l'opération n'est pas exécutée (une faute de frappe comme `limt` pour `limit` n'est donc jamais servie avec la valeur par défaut). La réponse est une erreur d'outil `error: unknown MCP argument: limt` ; seul le premier nom inconnu (ordre alphabétique), borné à 64 caractères, y figure, jamais la valeur d'un argument. Un nom qui a la forme d'un chemin absolu ou d'un secret n'est pas répété : la réponse est l'erreur générique `error: MINOS tool execution failed (ref <référence>)`. Ni la réponse ni le journal du serveur (stderr) ne reprennent une valeur d'argument.
 

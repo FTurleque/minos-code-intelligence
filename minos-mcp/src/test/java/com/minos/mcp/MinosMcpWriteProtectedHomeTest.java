@@ -166,6 +166,31 @@ class MinosMcpWriteProtectedHomeTest {
         }
     }
 
+    @Test
+    void theFreshnessIsReadOnAWriteProtectedHome() throws Exception {
+        Path home = temp.resolve("home");
+        try (MinosApplication application = MinosApplication.open(home)) {
+            seed(application);
+            var project = MinosApplicationTestAccess.projectRegistry(application).listProjects().getFirst();
+            var fingerprints = MinosApplicationTestAccess.fingerprintStore(application);
+            fingerprints.publish(project.id(), "snapshot-read-only",
+                    MinosApplicationTestAccess.fingerprintService(application).capture(project.rootPath()));
+            fingerprints.promote(project.id(), "snapshot-read-only");
+            MinosMcpTools tools = new MinosMcpTools(new MinosApplicationMcpBackend(application));
+
+            try (WriteProtectedTree protectedHome = WriteProtectedTree.protect(home)) {
+                Map<String, String> before = protectedHome.state();
+
+                var result = McpToolCalls.call(tools, "minos_snapshot_freshness", Map.of("project", "fixture"));
+
+                assertFalse(McpToolCalls.isError(result), McpToolCalls.text(result));
+                assertTrue(McpToolCalls.text(result).startsWith(
+                        "{\"state\":\"FRESH\",\"snapshotId\":\"snapshot-read-only\""), McpToolCalls.text(result));
+                assertEquals(before, protectedHome.state(), "comparing the tree must not write anything");
+            }
+        }
+    }
+
     /**
      * With the private diagnostic journal switched on, a failing tool still answers the opaque error, the directory
      * is left as found and the unavailability is said once: the journal is never a state of a read-only home.
