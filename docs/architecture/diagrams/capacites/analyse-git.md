@@ -63,6 +63,10 @@ sequenceDiagram
     O-->>C: refus, message sans chemin
   end
   O->>FS: Files.getOwner(gitDir) puis (commonDir)
+  O->>FS: propriétaire attendu : fichier témoin (NewFileOwner)
+  opt fichier témoin impossible à créer
+    O->>FS: compte du processus, sans écrire (ProcessAccount)
+  end
   alt propriétaire illisible
     O-->>C: refus fail-closed, message sans chemin
   else autre propriétaire
@@ -79,7 +83,11 @@ L'ouverture se fait dans `TrustedRepositoryOpening.openContaining`
 dépôt après `adopt`
 (`minos-integration-git/src/main/java/com/minos/integration/git/TrustedRepositoryOpening.java#adopt`). Le contrôle du propriétaire porte sur le répertoire Git **et** sur le répertoire
 commun d'un worktree lié : `adopt` appelle deux fois
-`minos-integration-git/src/main/java/com/minos/integration/git/TrustedRepositoryOpening.java#requireExpectedOwner`. Les pilotes `filter.<nom>.clean|smudge`
+`minos-integration-git/src/main/java/com/minos/integration/git/TrustedRepositoryOpening.java#requireExpectedOwner`. Le propriétaire attendu
+est celui d'un fichier témoin de `MINOS_HOME`
+(`minos-integration-git/src/main/java/com/minos/integration/git/NewFileOwner.java#get`) ; si ce répertoire est en lecture seule, c'est le
+compte du processus, demandé au système
+(`minos-integration-git/src/main/java/com/minos/integration/git/ProcessAccount.java#read`). Les pilotes `filter.<nom>.clean|smudge`
 déclarés par la configuration du dépôt sont redirigés en mémoire vers le filtre neutre avant tout `status()`, avec
 `useJGitBuiltin` forcé à faux ; la limitation `REPOSITORY_FILTERS_NOT_APPLIED` le déclare. L'appel `build()`
 précède le contrôle du propriétaire : voir l'écart E1.
@@ -414,7 +422,7 @@ autres preuves sont des tests Java, exécutés par les jobs `Verify` de `pr-ci.y
 | E4 | Une configuration de dépôt invalide est refusée (`IOException`), cas fail-closed non spécifié | `minos-integration-git/src/main/java/com/minos/integration/git/TrustedRepositoryOpening.java#adopt` | [Proposition] Scénario de refus à ajouter par un changement |
 | E5 | Un pilote déclaré par le dépôt est neutralisé même si l'utilisateur définit un pilote du même nom | `minos-integration-git/src/main/java/com/minos/integration/git/TrustedRepositoryOpening.java#declaredByTheRepository` | [Question] Comportement voulu ? Non spécifié et non testé |
 | E6 | L'exigence sur la mesure du budget exclut un chemin absolu du message d'échec ; une erreur d'accès rencontrée par le parcours est relancée telle quelle, avec le chemin du système. Les sorties publiques passent par `PublicErrorMessages.sanitize` | `minos-integration-git/src/main/java/com/minos/integration/git/RemoteCloneBudget.java` (`tolerateVanishedEntry`) | [Question] Donner un message fixe à ces erreurs, ou limiter l'exigence aux refus portant sur la racine |
-| E7 | Le contrôle du propriétaire crée un fichier-sonde sous `MINOS_HOME`. Sur un répertoire en lecture seule, dont celui du service Docker `minos-mcp`, l'outil `minos_git_activity` refuse de répondre, alors que « Tout outil MCP répond sur un répertoire de données qu'il ne peut pas écrire » (`surfaces-publiques`) demande la même réponse que sur un répertoire inscriptible | `minos-integration-git/src/main/java/com/minos/integration/git/TrustedRepositoryOpening.java#processOwner` | [Question] Lire le compte du processus sans écrire là où le système le permet, ou borner l'exigence |
+| E7 | Un processus Windows élevé dont le `MINOS_HOME` est en lecture seule ne connaît pas le propriétaire de ses fichiers sans écrire : `minos_git_activity` refuse, alors que « Tout outil MCP répond sur un répertoire de données qu'il ne peut pas écrire » (`surfaces-publiques`) demande la même réponse que sur un répertoire inscriptible. Un processus non élevé et Linux répondent | `minos-integration-git/src/main/java/com/minos/integration/git/ProcessAccount.java#ownerOfNewFiles` | [Proposition] Lire le propriétaire par défaut du jeton quand la baseline Java offrira l'appel natif (`java.lang.foreign`) |
 
 ## Questions ouvertes
 

@@ -102,7 +102,8 @@ Un appelant qui traitait `INVALID_REQUEST` comme « corrigez votre requête » p
 - Aucun nom ni adresse d'auteur n'est rendu, ni le chemin du dépôt. Les adresses et les lignes d'identité
   (`Signed-off-by:`…) écrites dans le sujet d'un commit sont remplacées par `[masked]` ; le reste du sujet est un texte
   libre, rendu tel quel au modèle connecté.
-- Le tool n'est pas disponible sur le serveur MCP en Docker, dont le répertoire de données est en lecture seule.
+- Le tool répond sur un répertoire de données en lecture seule. Un dépôt qui appartient à un autre compte que celui de MINOS
+  reste refusé ; c'est le cas courant du serveur MCP en Docker, qui a son propre compte.
 - La sortie de `minos git-activity` et l'API Java ne changent pas.
 
 ## CLI : chemin refusé par `minos get-source`

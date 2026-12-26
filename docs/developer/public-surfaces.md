@@ -251,7 +251,7 @@ Un fichier non indexé, absent, hors racine ou illisible et un projet sans snaps
 
 `IdentityMask` retire du sujet d’un commit la première ligne d’identité et ce qui la suit (Git replie le premier paragraphe sur une ligne, sa fin n’est donc plus connue), puis chaque mot qui contient une adresse ; la branche et le remote ne perdent que leurs adresses. Le texte vient d’un dépôt non fiable et n’a pas de borne de longueur : chaque motif le lit une seule fois. Les chemins ne sont pas filtrés.
 
-Un `IOException` ou un `IllegalArgumentException` de la requête devient `McpClientFailure.GitActivityUnreadable` : un texte fixe et la référence de trace, parce que le message d’origine nomme des comptes du poste. Toute autre exception suit la voie opaque. L’ouverture du dépôt écrit un fichier témoin sous `MINOS_HOME` pour connaître le compte du processus : sur un répertoire en lecture seule, le tool refuse donc de répondre (voir [`multi-repo-git.md`](multi-repo-git.md)).
+Un `IOException` ou un `IllegalArgumentException` de la requête devient `McpClientFailure.GitActivityUnreadable` : un texte fixe et la référence de trace, parce que le message d’origine nomme des comptes du poste. Toute autre exception suit la voie opaque. Le compte attendu du dépôt se lit sur un fichier témoin de `MINOS_HOME` ou, si ce répertoire est en lecture seule, auprès du système sans rien écrire (voir [`multi-repo-git.md`](multi-repo-git.md)).
 
 ### Journalisation du serveur MCP
 

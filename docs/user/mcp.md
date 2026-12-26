@@ -612,7 +612,9 @@ error: the Git activity of this project cannot be read: its root is absent or un
 
 - La racine du projet est absente ou illisible, ou le projet n'est dans aucun dépôt Git.
 - Le dépôt appartient à un autre compte que celui qui exécute MINOS. `minos git-activity` donne la cause exacte.
-- MINOS ne peut pas écrire dans son répertoire de données : il y crée un court fichier témoin, une fois par processus, pour savoir à quel compte appartiennent ses fichiers. **C'est le cas du serveur MCP en Docker, qui monte ce répertoire en lecture seule : ce tool n'y est pas disponible.** Utiliser le serveur natif.
+- MINOS ne sait pas quel est son compte. Il le lit sur un court fichier témoin créé dans son répertoire de données ; si ce répertoire est en lecture seule, il le demande au système. Sous Windows, un serveur lancé en tant qu'administrateur sur un répertoire en lecture seule ne l'obtient pas : le lancer sans élévation.
+
+Le serveur MCP en Docker monte le répertoire de données en lecture seule, et cela ne bloque pas ce tool. Mais il s'exécute sous son propre compte (identifiant 10001) : **un dépôt monté qui appartient à un autre compte est refusé**, ce qui est le cas courant d'un dépôt de l'utilisateur sous Linux. Utiliser alors le serveur natif.
 
 **Arguments inconnus.** Chaque tool publie `additionalProperties:false` : un argument qui n'est pas une propriété de son schéma est refusé et l'opération n'est pas exécutée (une faute de frappe comme `limt` pour `limit` n'est donc jamais servie avec la valeur par défaut). La réponse est une erreur d'outil `error: unknown MCP argument: limt` ; seul le premier nom inconnu (ordre alphabétique), borné à 64 caractères, y figure, jamais la valeur d'un argument. Un nom qui a la forme d'un chemin absolu ou d'un secret n'est pas répété : la réponse est l'erreur générique `error: MINOS tool execution failed (ref <référence>)`. Ni la réponse ni le journal du serveur (stderr) ne reprennent une valeur d'argument.
 
