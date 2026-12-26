@@ -8,19 +8,21 @@ plage demandée et un contrôle d'appartenance au snapshot.
 
 ## État vérifié au HEAD
 
-[Existant vérifié] au commit `d1eae9cc1` (code identique à `origin/main` `641f638a2` : aucun fichier de `minos-*`, `openspec/specs`, `scripts` ni `.claude` ne diffère). Lecture du code ; aucun test lancé.
+[Existant vérifié] au commit `6fb832e40`, avant toute modification de code : catalogue de 32 outils.
 
 | Fait | Preuve |
 |---|---|
-| `getSource` résout le projet puis lit le fichier entier, sans consulter le snapshot | `minos-application/src/main/java/com/minos/application/ProjectQueryService.java:79-82` |
+| `getSource` résout le projet puis lit le fichier entier, sans consulter le snapshot | `minos-application/src/main/java/com/minos/application/ProjectQueryService.java:92-95` |
 | `readFull` accepte tout fichier régulier sous la racine | `minos-application/src/main/java/com/minos/context/LocalSourceReader.java:146-166`, `:231-257` |
 | Un `fileId` absolu ou qui sort de la racine lève `IllegalArgumentException` | même fichier, `:245-252` |
 | La lecture passe par l'ouverture confinée et un plafond de 16 Mio | même fichier, `:29`, `:175-195` |
 | Un extrait se coupe au budget de tokens et dit s'il est tronqué | même fichier, `SourceFile.excerpt`, `:81-133` |
 | Le snapshot rend les symboles d'un fichier | `minos-engine/src/main/java/com/minos/store/CodeKnowledgeReader.java:35` |
-| Le MCP ne classe en erreur d'argument que `UsageException` | `minos-mcp/src/main/java/com/minos/mcp/MinosMcpTools.java:212-215`, exigence « Le MCP ne rend comme erreur d'argument que l'erreur d'usage explicite » |
-| Le contexte de source des outils existants est borné à 50 lignes autour du nom | `minos-mcp/src/main/java/com/minos/mcp/McpToolSchemas.java:44`, `:54` |
-| Le golden montre un extrait de cinq lignes pour une classe | `minos-app/src/test/resources/characterization/mcp-all-tools.golden:13` (`GreetingService`, lignes 1 à 5) |
+| Le MCP ne classe en erreur d'argument que `UsageException` | `minos-mcp/src/main/java/com/minos/mcp/MinosMcpTools.java:219-222`, exigence « Le MCP ne rend comme erreur d'argument que l'erreur d'usage explicite » |
+| Le contexte de source des outils existants est borné à 50 lignes autour du nom | `minos-mcp/src/main/java/com/minos/mcp/McpToolSchemas.java:46`, `:56` |
+| L'ouverture confinée refuse tout lien, même vers un fichier de la racine, et un répertoire lié | `minos-engine/src/main/java/com/minos/io/ConfinedFileOpener.java:240-263`, `:306-319` ; `LocalSourceReaderConfinementTest` |
+| Les `fileId` d'une ingestion SCIP sont des chemins relatifs normalisés, ou `file:<empreinte>` | `minos-provider-scip/src/main/java/com/minos/adapter/scip/ingestion/ScipIngestionRequest.java:73-92`, `ScipIngestionAdapter.java:387-393` |
+| Le golden montre un extrait de cinq lignes pour une classe | `minos-app/src/test/resources/characterization/mcp-all-tools.golden:17` (`GreetingService`, lignes 1 à 5) |
 
 ## Écarts
 
@@ -41,16 +43,17 @@ Objectif : lire la suite d'un emplacement rendu par un autre outil. Non-objectif
 ## Responsabilités et frontières des composants
 
 - `ProjectQueryService` (`minos-application`) gagne une lecture de plage : résout le projet, charge le lecteur du
-  snapshot actif (`loadReader`, déjà présent), vérifie l'appartenance, puis délègue à `LocalSourceReader`.
+  snapshot actif, vérifie l'appartenance, puis délègue à `LocalSourceReader` (`readIndexedSource`).
 - `LocalSourceReader` ne change pas de rôle : confinement et budget. La plage demandée réutilise `SourceFile.excerpt`
-  avec un contexte nul.
+  avec un contexte nul (`SourceFile.range`).
 - `MinosMcpBackend` et `MinosMcpTools` portent l'outil et son schéma.
 
 Direction : surface → application → moteur. Aucune dépendance ajoutée (ARCH-0068).
 
 ## Modèle de domaine et invariants
 
-Non applicable : la réponse reprend `SourceExcerpt` ; aucun type nouveau.
+`IndexedSource` associe un `SourceExcerpt` inchangé et l'identifiant du snapshot qui a servi au contrôle ; sa limitation
+est fixe, donc aucune réponse ne peut l'omettre.
 
 ## Traitements et interactions
 
@@ -74,8 +77,9 @@ Outil MCP `minos_source`, lecture seule.
 
 Réponse : `{"source":{…},"snapshotId":…,"limitations":[…]}`, où `source` a la forme de `CodeSearchRenderer.renderSource`
 (`fileId`, `startLine`, `endLine`, `fullFile`, `truncated`, `estimatedTokens`, `totalFileLines`, `totalFileTokens`,
-`content`). Erreurs d'argument : texte fixe `error: file is not part of the active snapshot of this project`, plage
-invalide, budget hors bornes. Compatibilité : additive. Idempotent ; sans effet.
+`content`). Erreurs d'argument : texte fixe `error: no readable source of the active snapshot has this fileId`, plage
+invalide, budget hors bornes. `fullFile` vaut vrai quand toutes les lignes sont rendues ; `endLine` au-delà du fichier est
+ramenée à la dernière ligne ; les lignes sont séparées par `\n`, sans fin de ligne finale. Compatibilité : additive. Idempotent ; sans effet.
 
 ## Persistance et intégrité
 
@@ -90,17 +94,21 @@ l'identifiant du snapshot qui a servi au contrôle.
 
 - Le contrôle d'appartenance précède toute ouverture : un fichier non indexé n'est jamais ouvert, et la réponse est la
   même qu'il existe ou non (pas d'oracle d'existence).
+- Le `fileId` est comparé tel quel à ceux du snapshot : `./`, `..`, antislash, autre casse, `::$DATA`, chemin absolu ou
+  relatif à un lecteur (`C:.env`) ne sont pas des fichiers connus, sans liste de formes à tenir.
 - Le `fileId` reçu n'est jamais recopié dans une erreur : il peut avoir la forme d'un chemin.
 - Le contenu d'un dépôt analysé est une donnée hostile : rendu comme chaîne JSON échappée, jamais interprété.
-- La lecture garde `ConfinedFileOpener` : un lien posé après l'indexation n'est pas suivi hors de la racine. Sous
-  Windows, la garantie est celle du repli décrit par le risque R-20.
+- La lecture garde `ConfinedFileOpener` : un lien posé après l'indexation n'est pas suivi, ni hors de la racine
+  ni vers un autre fichier de la racine. Un lien physique ne se distingue pas d'une copie : il rend le contenu que le
+  fichier indexé porte sur le disque. Sous Windows, la garantie est celle du repli décrit par le risque R-20.
 - Limite assumée : un fichier indexé qui contient un secret en clair (une constante dans une source) est rendu, comme il
   l'est déjà par `includeSource` de `minos_search_code`.
 
 ## Erreurs et reprise
 
-Refus d'appartenance, plage et budget : `UsageException`, donc erreur d'argument. Fichier indexé devenu illisible ou
-disparu : même texte fixe que le refus d'appartenance. Tout autre échec : voie opaque avec référence.
+Refus d'appartenance, plage et budget : `UsageException`, donc erreur d'argument. Fichier indexé devenu illisible,
+disparu ou plus grand que 16 Mio : même texte fixe que le refus d'appartenance. Un échec du chargement du snapshot
+garde la voie des autres outils (refus de mémoire nommé, sinon erreur opaque avec référence).
 
 ## Observabilité
 
@@ -124,7 +132,7 @@ Additif. Retour arrière : retirer l'outil.
 | Composants | flowchart (composants) | Par quelles parties passe une lecture de source ? | Surfaces et contrats, Intelligence de code, Persistance et secrets | surfaces-publiques › Le MCP rend une plage bornée d'une source du snapshot actif | `docs/architecture/diagrams/capacites/surfaces-publiques.md` |
 | Séquence nominale et refus | sequenceDiagram (UML) | Qu'est-ce qui est lu, et dans quel ordre ? | les mêmes | les trois exigences | même dossier |
 | Activité ou décision | flowchart (activité) | Dans quel ordre les refus tombent-ils, et lequel précède l'ouverture du fichier ? | Intelligence de code | surfaces-publiques › Le MCP ne lit que les fichiers connus du snapshot actif | même dossier |
-| Domaine | classDiagram (UML) | Non applicable : `SourceExcerpt` inchangé | | | |
+| Domaine | classDiagram (UML) | Non applicable : un couple immuable, `IndexedSource`, sans cycle de vie | | | |
 | États | stateDiagram-v2 (UML) | Non applicable : aucun état | | | |
 | Persistance | erDiagram (entité-relation) | Non applicable : aucune écriture | | | |
 | Packages | flowchart (packages) | Non applicable : aucune dépendance ajoutée | | | |
@@ -244,10 +252,23 @@ demande une plage à partir de l'emplacement qu'il a reçu.
 tous les snapshots. La limitation est donc rendue à chaque réponse, sur le modèle de
 `PROGRAM_GRAPH_REFLECTS_DISK_AS_OF_AT_MOST_5_SECONDS_AGO_NOT_INDEXED_STATE` (`docs/user/mcp.md`).
 
+### D6 — Comparer le `fileId` tel quel
+
+[Décision de conception] L'appartenance se décide par égalité avec un `fileId` du snapshot, sans normaliser la valeur
+reçue. Écarté : normaliser puis comparer, qui demanderait les règles de chemin des deux plateformes et ouvrirait une
+forme oubliée.
+
 ## Qualification des capacités
 
-Qualifiée sous Linux et Windows pour un fichier indexé. Le scénario du lien symbolique ne s'exécute que sous Linux ; sous
-Windows il est compté comme sauté, pas comme réussi.
+Qualifiée sous Linux et Windows pour un fichier indexé, liens symboliques compris. Mesuré le 26 décembre 2026 :
+
+| Hôte | Tests | Résultat |
+|---|---|---|
+| Ubuntu sous WSL 2, OpenJDK 21, copie de l'arbre sur ext4 | `ProjectQueryServiceIndexedSourceTest`, dont les trois scénarios de lien | 15 exécutés, 0 échec, 0 sauté |
+| Windows 10, Java 21, compte qui peut créer un lien | les mêmes | 15 exécutés, 0 échec, 0 sauté |
+
+Un compte Windows sans le droit de créer un lien compte les trois scénarios de lien comme sautés, pas comme réussis
+(`TestSymbolicLinks.createOrSkip`) ; ailleurs, un lien impossible à créer fait échouer le test.
 
 ## Risques et compromis
 
@@ -257,11 +278,12 @@ Windows il est compté comme sauté, pas comme réussi.
 ## Vérification
 
 `./mvnw -B -ntp -pl minos-mcp,minos-application,minos-app -am test`, `python scripts/quality/check-private-io.py`,
-`python .claude/scripts/run_gates.py`. Non vérifié localement sous Windows : le scénario du lien.
+`python .claude/scripts/run_gates.py`. Les scénarios du lien se rejouent sous Linux par WSL, sur une copie de l'arbre.
 
 ## Documentation durable à mettre à jour
 
-`docs/user/mcp.md` (catalogue, périmètre de lecture, limite assumée), `docs/developer/public-surfaces.md`,
+`docs/user/mcp.md` (catalogue, périmètre de lecture, limite assumée), `docs/user/cli.md` et `docs/user/README.md` (nombre
+de tools), `docs/developer/public-surfaces.md`,
 `docs/developer/generated/product-facts.md` (généré), dossier `docs/architecture/diagrams/capacites/surfaces-publiques.md`,
 `docs/user/release-notes/unreleased.md`.
 
@@ -269,12 +291,16 @@ Windows il est compté comme sauté, pas comme réussi.
 
 | Exigence (capacité › titre) | Scénario | Conception ou diagramme | Tâche | Test ou preuve |
 |---|---|---|---|---|
-| surfaces-publiques › Le MCP rend une plage bornée d'une source du snapshot actif | Plage demandée ; Sans plage | D1, D3, séquence | 1.1, 1.2 | à écrire |
-| idem | Budget dépassé ; Budget hors bornes ; Plage invalide | « Contrats d'interface », activité | 1.1, 1.2 | à écrire |
-| surfaces-publiques › Le MCP ne lit que les fichiers connus du snapshot actif | Fichier présent mais non indexé ; Fichier absent ; Chemin qui sort de la racine | D2, D4, activité | 2.1, 2.2 | à écrire |
-| idem | Fichier indexé accepté | D2 | 2.1, 2.2 | à écrire |
-| idem | Lien symbolique à la place d'un fichier indexé | « Sécurité et isolation » | 2.3 | à écrire (Linux) |
-| surfaces-publiques › Une source rendue par le MCP déclare qu'elle vient du disque | Fichier inchangé ; Fichier modifié | D5 | 1.1, 1.2 | à écrire |
+| surfaces-publiques › Le MCP rend une plage bornée d'une source du snapshot actif | Plage demandée ; Sans plage | D1, D3, séquence | 1.1, 1.2 | `ProjectQueryServiceIndexedSourceTest#theRequestedLinesAreReturnedExactly`, `ProjectQueryServiceIndexedSourceTest#aRangeThatCoversTheFileReturnsEveryLine`, `MinosMcpSourceTest#aRequestedRangeIsRenderedWithItsSnapshotAndItsProvenance`, `MinosMcpSourceTest#withoutARangeTheWholeFileIsReturned` |
+| idem | Budget dépassé ; Budget hors bornes ; Plage invalide | « Contrats d'interface », activité | 1.1, 1.2 | `ProjectQueryServiceIndexedSourceTest#contentBeyondTheBudgetIsCutAndTheLastReturnedLineIsStated`, `ProjectQueryServiceIndexedSourceTest#aRangeThatEndsBeforeItStartsIsRefusedWithoutReading`, `ProjectQueryServiceIndexedSourceTest#aRangeThatStartsAfterTheLastLineIsRefused`, `MinosMcpSourceTest#theDefaultBudgetAndTheAcceptedBoundsApply`, `MinosMcpSourceTest#aBudgetOutsideItsBoundsIsAnArgumentError`, `MinosMcpSourceTest#anInvalidRangeIsAnArgumentErrorThatNamesTheBound` |
+| surfaces-publiques › Le MCP ne lit que les fichiers connus du snapshot actif | Fichier présent mais non indexé ; Fichier absent ; Chemin qui sort de la racine ; Autre écriture d'un fichier | D2, D4, D6, activité | 2.1, 2.2 | `ProjectQueryServiceIndexedSourceTest#aFileWithoutAnIndexedSymbolIsRefusedLikeAnAbsentOneAndNeverOpened`, `ProjectQueryServiceIndexedSourceTest#anotherSpellingOfAFileIsRefusedAndNeverOpened`, `ProjectQueryServiceIndexedSourceTest#anIndexedFileThatCannotBeReadGetsTheSameRefusal`, `ProjectQueryServiceIndexedSourceTest#aProjectWithoutAnActiveSnapshotGetsTheSameRefusal`, `MinosMcpSourceTest#everyFileThatIsNotServedGetsTheSameAnswer` |
+| idem | Fichier indexé accepté | D2 | 2.1, 2.2 | `ProjectQueryServiceIndexedSourceTest#anIndexedFileIsReadOnce` |
+| idem | Lien symbolique à la place d'un fichier indexé ; Lien symbolique vers un autre fichier du projet | « Sécurité et isolation » | 2.3, 2.4 | `ProjectQueryServiceIndexedSourceTest#anIndexedFileReplacedByALinkToAnOutsideFileIsRefused`, `ProjectQueryServiceIndexedSourceTest#anIndexedFileReplacedByALinkToAnUnindexedFileOfTheProjectIsRefused`, `ProjectQueryServiceIndexedSourceTest#anIndexedFileReachedThroughALinkedDirectoryOfTheProjectIsRefused` (Linux et Windows) |
+| surfaces-publiques › Une source rendue par le MCP déclare qu'elle vient du disque | Fichier inchangé ; Fichier modifié | D5 | 1.1, 1.2 | `ProjectQueryServiceIndexedSourceTest#theAnswerDeclaresTheDiskAndTheSnapshotEvenWhenTheFileChanged` |
+
+Les tests vivent dans `minos-application` (`ProjectQueryServiceIndexedSourceTest`) et `minos-mcp` (`MinosMcpSourceTest`).
+`minos-app` prouve l'outil sur une session STDIO réelle (`MinosMcpServerIntegrationTest`) et par
+`mcp-all-tools.golden`.
 
 ## Questions ouvertes
 

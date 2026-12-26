@@ -45,6 +45,12 @@ L'outil `minos_source` SHALL rendre les lignes `startLine` à `endLine` du fichi
 - **WHEN** `minos_source` est appelé avec `fileId` à `../autre/secret.txt`, puis avec un chemin absolu
 - **THEN** la réponse est la même erreur fixe et ne recopie pas la valeur reçue
 
+#### Scenario: Autre écriture d'un fichier
+- **GIVEN** le même projet, dont `src/greeting.ts` est indexé
+- **WHEN** `minos_source` est appelé avec `./src/greeting.ts`, `src/../.env`, `src\greeting.ts`, `SRC/greeting.ts`, puis `src/greeting.ts::$DATA`
+- **THEN** chaque réponse est la même erreur fixe
+- **AND** le lecteur de sources du test n'a enregistré aucune ouverture
+
 #### Scenario: Fichier indexé accepté
 - **GIVEN** le même projet et un fichier qui porte au moins un symbole
 - **WHEN** `minos_source` est appelé avec son `fileId`
@@ -53,7 +59,12 @@ L'outil `minos_source` SHALL rendre les lignes `startLine` à `endLine` du fichi
 #### Scenario: Lien symbolique à la place d'un fichier indexé
 - **GIVEN** sous Linux, un fichier indexé remplacé après l'indexation par un lien vers un fichier extérieur à la racine
 - **WHEN** `minos_source` est appelé avec son `fileId`
-- **THEN** la réponse est une erreur et ne contient aucun octet du fichier extérieur
+- **THEN** la réponse est la même erreur fixe et ne contient aucun octet du fichier extérieur
+
+#### Scenario: Lien symbolique vers un autre fichier du projet
+- **GIVEN** un fichier indexé remplacé après l'indexation par un lien vers le fichier `.env` de la même racine
+- **WHEN** `minos_source` est appelé avec son `fileId`
+- **THEN** la réponse est la même erreur fixe et ne contient aucun octet de `.env`
 
 ### Requirement: Une source rendue par le MCP déclare qu'elle vient du disque
 Toute réponse réussie de `minos_source` SHALL porter la limitation `SOURCE_READ_FROM_DISK_NOT_FROM_INDEXED_STATE` et l'identifiant du snapshot actif dans `snapshotId`. L'outil SHALL NOT présenter le contenu comme celui de l'état indexé.
