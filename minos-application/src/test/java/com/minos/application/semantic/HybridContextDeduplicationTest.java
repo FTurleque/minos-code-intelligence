@@ -37,7 +37,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** The hybrid context returns one document per symbol, the best ranked, and declares the ones it leaves out. */
+/**
+ * The hybrid context returns one document per symbol, at the rank of the best ranked and holding the source lines when
+ * they are ranked, and declares the ones it leaves out.
+ */
 class HybridContextDeduplicationTest {
 
     private static final String OMITTED = "HYBRID_CONTEXT_DUPLICATE_SYMBOL_DOCUMENTS_OMITTED";
@@ -49,12 +52,14 @@ class HybridContextDeduplicationTest {
     private static final Declaration S = new Declaration("S", "alphaBeta", "holder", "alpha beta gamma");
     /** Only its source matches, by one word. */
     private static final Declaration T = new Declaration("T", "other", "holder", "alpha");
+    /** Its metadata and its source match the three words: with a relation, the graph ranks its metadata first. */
+    private static final Declaration RELATED = new Declaration("S", "alphaBetaGamma", "holder", "alpha beta gamma");
 
     @TempDir
     private Path root;
 
     @Test
-    void aDeclarationIsReturnedOnceByItsBestRankedDocument() throws Exception {
+    void aDeclarationIsReturnedOnceByItsSourceLines() throws Exception {
         Services services = services(List.of(S, T), false);
         assertEquals(List.of("CHUNK S", "SYMBOL S", "CHUNK T"), ranking(services));
 
@@ -65,12 +70,42 @@ class HybridContextDeduplicationTest {
     }
 
     @Test
-    void theSymbolDocumentIsKeptWhenTheGraphRanksItFirst() throws Exception {
-        Declaration declaration = new Declaration("S", "alphaBetaGamma", "holder", "alpha beta gamma");
-        Services services = services(List.of(declaration, T), true);
+    void theSourceLinesTakeTheRankOfTheSymbolDocument() throws Exception {
+        Services services = services(List.of(RELATED, T), true);
         assertEquals(List.of("SYMBOL S", "CHUNK S", "CHUNK T"), ranking(services));
+        List<HybridHit> hits = search(services, 30).hits();
 
-        assertEquals(List.of("SYMBOL S", "CHUNK T"), items(context(services, 10)));
+        ContextResponse context = context(services, 10);
+
+        assertEquals(List.of("CHUNK S", "CHUNK T"), items(context));
+        assertTrue(context.limitations().contains(OMITTED));
+        ContextItem item = context.items().getFirst();
+        assertEquals(hits.get(1).document().stableKey(), item.stableKey());
+        assertEquals(hits.get(1).document().content(), item.content());
+        assertEquals(hits.get(0).score(), item.rankingScore());
+        assertEquals(hits.get(0).rankingMode(), item.rankingMode());
+        assertEquals(hits.get(0).signals(), item.signals());
+        assertTrue(item.rankingScore() > hits.get(1).score(), "the rank is not the one of the source lines alone");
+    }
+
+    @Test
+    void theSourceLinesRankedBeyondTheBudgetAreStillReturned() throws Exception {
+        ContextResponse context = context(services(List.of(RELATED, T), true), 1);
+
+        assertEquals(List.of("CHUNK S"), items(context));
+        assertTrue(context.truncated());
+        assertTrue(context.limitations().contains(OMITTED), "the document of the symbol was left out");
+    }
+
+    @Test
+    void theSymbolDocumentIsReturnedWhenItsSourceLinesAreNotRanked() throws Exception {
+        Services services = services(List.of(new Declaration("S", "alphaBetaGamma", "holder", "unrelated"), T), true);
+        assertEquals(List.of("SYMBOL S", "CHUNK T"), ranking(services));
+
+        ContextResponse context = context(services, 10);
+
+        assertEquals(List.of("SYMBOL S", "CHUNK T"), items(context));
+        assertFalse(context.limitations().contains(OMITTED));
     }
 
     @Test

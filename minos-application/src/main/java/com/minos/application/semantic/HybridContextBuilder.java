@@ -2,19 +2,23 @@ package com.minos.application.semantic;
 
 import com.minos.context.TokenEstimator;
 import com.minos.diagnostics.UsageException;
+import com.minos.semantic.SemanticDocument;
 import com.minos.semantic.SemanticDocumentKind;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
 /**
  * Builds bounded context from hybrid-ranked semantic documents without changing ranking authority. A symbol takes one
- * document of the budget: the best ranked of its {@code SYMBOL} and {@code CHUNK} documents.
+ * document of the budget, at the rank, score and signals of the best ranked of its {@code SYMBOL} and {@code CHUNK}
+ * documents. Its content is the {@code CHUNK}, the source lines, whenever that document is ranked too.
  */
 public final class HybridContextBuilder {
 
@@ -34,6 +38,7 @@ public final class HybridContextBuilder {
         int probe = Math.min(HybridSearchService.MAX_RESULTS, Math.max(request.maxDocuments(), request.maxDocuments() * 3));
         HybridSearchService.HybridResponse ranked = hybridSearch.search(projectReference,
                 new HybridSearchService.HybridRequest(request.query(), probe, 0.0));
+        Map<String, SemanticDocument> rankedSources = rankedSources(ranked.hits());
         List<ContextItem> selected = new ArrayList<>();
         Set<String> selectedSymbols = new HashSet<>();
         int usedTokens = RESPONSE_OVERHEAD_TOKENS;
@@ -49,18 +54,21 @@ public final class HybridContextBuilder {
                 duplicatesOmitted = true;
                 continue;
             }
+            SemanticDocument document = describesSymbol
+                    ? rankedSources.getOrDefault(hit.document().sourceId(), hit.document()) : hit.document();
             int itemBudget = Math.min(request.maxTokensPerDocument(), remaining);
-            String content = hit.document().content();
+            String content = document.content();
             boolean itemTruncated = TokenEstimator.estimate(content) > itemBudget;
             if (itemTruncated) content = TokenEstimator.truncate(content, itemBudget);
             int tokens = TokenEstimator.estimate(content);
             if (tokens == 0 && content.isBlank()) continue;
             if (usedTokens + tokens > request.maxTokens()) { truncated = true; break; }
             selected.add(new ContextItem(
-                    hit.document().stableKey(), hit.document().kind().name(), hit.document().sourceId(),
-                    hit.document().fileId(), hit.document().startLine(), hit.document().endLine(), content,
+                    document.stableKey(), document.kind().name(), document.sourceId(),
+                    document.fileId(), document.startLine(), document.endLine(), content,
                     hit.score(), hit.rankingMode(), hit.signals(), tokens, itemTruncated));
-            if (describesSymbol) selectedSymbols.add(hit.document().sourceId());
+            if (describesSymbol) selectedSymbols.add(document.sourceId());
+            duplicatesOmitted |= document != hit.document();
             usedTokens += tokens;
             truncated |= itemTruncated;
         }
@@ -69,6 +77,16 @@ public final class HybridContextBuilder {
         return new ContextResponse(ranked.projectId(), ranked.snapshotId(), request.query(),
                 request.maxTokens(), Math.min(usedTokens, request.maxTokens()), truncated,
                 selected, limitations);
+    }
+
+    private static Map<String, SemanticDocument> rankedSources(List<HybridSearchService.HybridHit> hits) {
+        Map<String, SemanticDocument> sources = new HashMap<>();
+        for (HybridSearchService.HybridHit hit : hits) {
+            if (hit.document().kind() == SemanticDocumentKind.CHUNK) {
+                sources.putIfAbsent(hit.document().sourceId(), hit.document());
+            }
+        }
+        return sources;
     }
 
     public record ContextRequest(String query, int maxDocuments, int maxTokens, int maxTokensPerDocument) {

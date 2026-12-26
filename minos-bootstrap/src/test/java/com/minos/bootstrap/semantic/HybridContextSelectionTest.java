@@ -39,7 +39,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  */
 class HybridContextSelectionTest {
 
-    private static final Rule DELIVERED = Rule.BEST_RANKED;
+    private static final Rule DELIVERED = Rule.SOURCE_AT_BEST_RANK;
 
     /** Tokens the context reserves for its envelope. */
     private static final int OVERHEAD = 32;
