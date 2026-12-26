@@ -190,7 +190,7 @@ Les sprints 1 et 2 sont terminés ; suite ouverte par le sprint 2 : un changemen
 | 6 | `rendre-l-activite-git-par-le-mcp` | activité Git par le MCP, sans identité d'auteur | **fait** (sprint 25) |
 | 7 | `diagnostiquer-un-stockage-postgresql-indisponible` | cause classée d'un échec d'ouverture PostgreSQL ; `doctor` rend son rapport | **fait** (sprint 26) |
 | 8 | `segmenter-les-identifiants-de-la-recherche-hybride` | le signal lexical reconnaît les mots d'un identifiant composé | **fait** (sprint 30) ; surcoût de la première requête (+37,4 %) accepté par le propriétaire |
-| 9 | `dedupliquer-le-contexte-hybride` | un document par symbole dans le contexte hybride | non réalisé : suit le changement 8 |
+| 9 | `dedupliquer-le-contexte-hybride` | un document par symbole dans le contexte hybride | **fait** (sprint 30) ; la réponse peut contenir moins de lignes de source, relevé dans le design du changement |
 | 10 | `estimer-l-impact-de-fichiers-modifies` | impact et tests liés d'un ensemble de fichiers (`minos change-impact`) | **fait** (sprint 28) |
 | 11 | `verifier-des-regles-d-architecture` | `minos architecture-check` : dépendances interdites et cycles entre modules | **fait** (sprint 28) |
 | 12 | `croiser-activite-git-et-centralite` | `minos hotspots` : activité Git et centralité par module, sans score | **fait** (sprint 28) |

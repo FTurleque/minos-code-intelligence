@@ -708,6 +708,8 @@ Le signal lexical rapproche les mots d'une requête de ceux d'un nom de code : �
 
 `minos_hybrid_context` applique des bornes strictes au nombre de documents et au budget de contexte.
 
+Un symbole n'y prend qu'un élément : ses métadonnées (`SYMBOL`) ou ses lignes de source (`CHUNK`), selon le mieux classé des deux. Quand l'autre est écarté, `limitations` porte `HYBRID_CONTEXT_DUPLICATE_SYMBOL_DOCUMENTS_OMITTED`. Un symbole relié à d'autres est souvent rendu par ses métadonnées seules : `minos_source`, avec le `fileId` et les lignes de l'élément, en donne le code. `minos_hybrid_search` rend toujours les deux documents.
+
 ### Runtime et Team/Hosted
 
 Les tools runtime consultent uniquement des observations déjà importées et déclarent leur caractère partiel. Une absence d'observation n'est jamais une preuve de non-exécution.

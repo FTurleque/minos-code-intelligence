@@ -1,7 +1,7 @@
 # Capacité `recherche-semantique` — dossier durable
 
 Spec de référence : [openspec/specs/recherche-semantique/spec.md](../../../../openspec/specs/recherche-semantique/spec.md)
-· Relevé au commit `3b516b1e` (2026-11-03) ; vues complétées et relues au commit `1a8223318` (2026-12-23) ; vues du signal lexical relevées au commit `9bcd854aa` (2026-12-26).
+· Relevé au commit `3b516b1e` (2026-11-03) ; vues complétées et relues au commit `1a8223318` (2026-12-23) ; vues du signal lexical relevées au commit `9bcd854aa` (2026-12-26) ; vues du contexte hybride relevées au commit `177562931` (2026-12-26).
 
 ## Objet et périmètre
 
@@ -15,9 +15,9 @@ qualité des embeddings du modèle.
 
 | Vue | Où, ou pourquoi non applicable |
 |---|---|
-| Composants | V3, V8 |
+| Composants | V3, V8, V11 |
 | Séquence nominale et refus | V1, V4, V7, V9 |
-| Activité ou décision | V10 ; les autres décisions (repli structurel, réutilisation d'un vecteur, refus) sont les `alt` de V1, V4 et V7 |
+| Activité ou décision | V10, V12 ; les autres décisions (repli structurel, réutilisation d'un vecteur, refus) sont les `alt` de V1, V4 et V7 |
 | Domaine | V5 |
 | États | V2 |
 | Persistance | V6 |
@@ -453,6 +453,54 @@ flowchart TD
 Une lettre suivie d'un chiffre n'est pas une frontière : `sha256Hex` donne `sha256` et `hex`. Un fragment (« greet »)
 n'est pas un terme ; le document `GreetingService` reste rendu avec 0,25, car le bonus de phrase cherche la requête
 entière comme suite de caractères (`minos-application/src/main/java/com/minos/application/semantic/LexicalCorpus.java#Query.score`).
+
+### D'où viennent deux documents pour un même symbole, et où l'un est-il écarté ?
+
+Type : flowchart (vue de composants, adaptation UML) · Portée : existant vérifié · Exigences : un document par symbole
+dans le contexte hybride
+
+```mermaid
+flowchart LR
+  subgraph APP["minos-application"]
+    DF["SemanticDocumentFactory"]
+    SD["document SYMBOL : sourceId du symbole"]
+    CD["document CHUNK : même sourceId"]
+    FD["document FILE : sourceId du fichier"]
+    HS["HybridSearchService : classement de tous les documents"]
+    CB["HybridContextBuilder : un document par sourceId de symbole"]
+  end
+  DF --> SD
+  DF --> CD
+  DF --> FD
+  SD --> HS
+  CD --> HS
+  FD --> HS
+  HS --> CB
+```
+
+La sélection vit dans le constructeur de contexte : la recherche hybride rend toujours les deux documents
+(`minos-application/src/main/java/com/minos/application/semantic/HybridContextBuilder.java#build`).
+
+### Comment un résultat classé est-il gardé, écarté ou coupé ?
+
+Type : flowchart (activité, adaptation UML) · Portée : existant vérifié · Exigences : un document par symbole dans le
+contexte hybride, omission d'un doublon déclarée
+
+```mermaid
+flowchart TD
+  suivant(["Résultat suivant du classement"]) --> plein{"maxDocuments atteint ou budget épuisé ?"}
+  plein -->|"oui"| tronque(["truncated vrai, arrêt"])
+  plein -->|"non"| genre{"Document SYMBOL ou CHUNK ?"}
+  genre -->|"non : FILE"| garde["Garder, compter ses tokens"]
+  genre -->|"oui"| vu{"sourceId déjà gardé ?"}
+  vu -->|"oui"| ecarte["Écarter, noter l'omission"]
+  vu -->|"non"| garde
+  garde --> suivant
+  ecarte --> suivant
+```
+
+Le mieux classé n'est pas toujours celui qui porte les lignes de source : le signal `GRAPH` ne s'ajoute qu'aux documents
+`SYMBOL` (`minos-application/src/main/java/com/minos/application/semantic/HybridSearchService.java#search`).
 
 ## Traçabilité
 

@@ -207,6 +207,22 @@ Le corpus est versionné dans `fixtures/m23/semantic-quality-v1.json` et le rapp
 
 Le contexte n'invente aucun score supplémentaire : il consomme le ranking hybride déjà calculé.
 
+### Un document par symbole
+
+Un symbole situé a deux documents de même `sourceId`, `SYMBOL` et `CHUNK`. Le contexte ne garde que le mieux classé des
+deux ; l'autre ne compte ni dans `maxDocuments` ni dans `maxTokens`. Quand il en écarte au moins un, `limitations` finit
+par `HYBRID_CONTEXT_DUPLICATE_SYMBOL_DOCUMENTS_OMITTED`. Un doublon situé au-delà des budgets n'est pas lu, donc pas
+déclaré : `truncated` le couvre. `truncated` reste faux quand seuls des doublons manquent. Les documents `FILE` ne sont
+pas concernés, et `HybridSearchService` rend toujours chaque document classé.
+
+Le classement choisit entre métadonnées et lignes de source. Le signal `GRAPH` ne porte que sur les documents `SYMBOL` :
+à signal lexical égal, un symbole qui a au moins une relation est rendu par son `SYMBOL`, sans ses lignes de source ;
+sans relation, la clé stable place le `CHUNK` devant. `HybridContextSelectionTest` (`minos-bootstrap`) relève les deux
+cas, et compare la règle au contexte sans sélection et à une règle qui rendrait le `CHUNK` au rang du mieux classé.
+
+Recouvrements non traités : les signatures d'un `FILE` et les `CHUNK` du même fichier, et les lignes communes aux
+`CHUNK` de symboles imbriqués ou voisins.
+
 ## API et MCP
 
 API Java additive : `SemanticCodeIntelligenceApi` v1.

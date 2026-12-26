@@ -162,6 +162,18 @@ Un appelant qui traitait `INVALID_REQUEST` comme « corrigez votre requête » p
 - Aucun champ ni argument ne change, et l'index sémantique n'est pas à reconstruire. Voir
   [Serveur MCP](../mcp.md#recherche-sémantique-et-hybride).
 
+## Contexte hybride : un élément par symbole
+
+- `minos_hybrid_context`, `minos ide hybrid-context` et l'API Java ne rendent plus deux fois le même symbole, une fois par
+  ses métadonnées (`SYMBOL`) et une fois par ses lignes de source (`CHUNK`) : seul le mieux classé est gardé, et le
+  budget de documents et de tokens va aux suivants.
+- `limitations` porte `HYBRID_CONTEXT_DUPLICATE_SYMBOL_DOCUMENTS_OMITTED` quand un document est écarté pour cette raison.
+- **La réponse peut contenir moins de lignes de source** : un symbole relié à d'autres est souvent mieux classé par ses
+  métadonnées, qui sont alors seules rendues. `minos_source` donne les lignes à partir du `fileId` et des lignes de
+  l'élément.
+- `minos_hybrid_search` et la recherche sémantique rendent toujours chaque document classé. Voir
+  [Serveur MCP](../mcp.md#recherche-sémantique-et-hybride).
+
 ## CLI : chemin refusé par `minos get-source`
 
 Sous Windows, un `file-id` relatif à un lecteur (`C:nom`) est refusé avec `fileId must be a project-relative path` ; il
