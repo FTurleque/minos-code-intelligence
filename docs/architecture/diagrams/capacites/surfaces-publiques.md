@@ -218,12 +218,12 @@ qu'il ne peut pas écrire »
 flowchart LR
   C(["Client MCP (agent IA)"])
   O(["Membre d'un tenant (MINOS_TEAM_TOKEN)"])
-  subgraph mcp["MCP STDIO : 35 outils, lecture seule"]
+  subgraph mcp["MCP STDIO : 36 outils, lecture seule"]
     P(["Situer un projet : minos_projects, minos_project_structure, minos_index_status, minos_snapshot_freshness, minos_git_activity"])
     Q(["Lire le code : minos_search_code, minos_find_symbols, minos_find_usages, minos_symbol_context, minos_source"])
     R(["Suivre les relations : minos_find_callers, minos_find_callees, minos_dependencies, minos_dependents"])
     A(["Lire l'architecture : minos_architecture, minos_architecture_graph, minos_module_context"])
-    I(["Mesurer un impact : minos_impact, minos_impact_v2, minos_program_graph, minos_security_paths"])
+    I(["Mesurer un impact : minos_impact, minos_change_impact, minos_impact_v2, minos_program_graph, minos_security_paths"])
     S(["Chercher par le sens : minos_semantic_search, minos_hybrid_search, minos_hybrid_context"])
     X(["Lire les traces : minos_runtime_sessions, minos_runtime_report, minos_runtime_symbol"])
     T(["Lire l'équipe : minos_team_tenant, minos_team_members, minos_team_audit"])

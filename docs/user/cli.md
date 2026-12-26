@@ -337,6 +337,29 @@ L'impact reste une estimation potentielle fondée sur le graphe observé et les 
 
 Un impact vide n'est pas une preuve d'absence d'impact. Sur un snapshot SCIP, les références restent des occurrences : le rapport déclare `OCCURRENCE_REFERENCES_NOT_PROJECTED` parmi ses `limitations`, après les trois limitations de base (`DYNAMIC_DISPATCH_NOT_PROVEN`, `REFLECTION_NOT_PROVEN`, `RUNTIME_CONFIGURATION_NOT_PROVEN`). La même limitation est portée par `architecture` (clé JSON `limitations`, ligne texte, commentaire `%% limitation:` en Mermaid et `// limitation:` en DOT) : le graphe agrège les dépendances persistées, pas les occurrences.
 
+## Impact de fichiers modifiés
+
+```text
+change-impact <project> [--files <id[,id...]>] [--depth <1..32>] [--limit <1..10000>] [--format <text|json>]
+```
+
+`change-impact` répond en un appel à « que peut toucher ce changement, et quels tests lancer ». Il part des symboles que le snapshot actif situe dans les fichiers donnés, et rend les symboles potentiellement impactés et les tests liés à ces fichiers.
+
+- **Fichiers.** `--files` prend de 1 à 500 chemins séparés par des virgules, relatifs à la racine du projet et écrits avec `/`, comme les `fileId` des autres commandes. Un fichier dont le nom contient une virgule se passe par le tool MCP `minos_change_impact`. Aucun fichier de la liste n'est ouvert.
+- **Sans `--files`.** L'analyse porte sur les fichiers modifiés ou supprimés depuis l'indexation du snapshot actif ; les fichiers ajoutés sont listés dans `filesWithoutSymbols`. La commande lit et hache alors **tout l'arbre du projet** : plusieurs dizaines de secondes sous Windows pour quelques milliers de fichiers (mesure : « Coût » de `minos_snapshot_freshness`, dans [Serveur MCP](mcp.md#catalogue-des-tools)). Avec `--files`, l'arbre n'est pas lu.
+- **Granularité.** Tous les symboles d'un fichier donné sont pris comme modifiés, même si une seule ligne a changé : le résultat surestime l'impact. Chaque réponse le déclare (`ALL_SYMBOLS_OF_A_CHANGED_FILE_ARE_ROOTS_CHANGED_LINES_NOT_MAPPED`), avec les limitations de `impact`.
+- **Tests liés.** `relatedTests` nomme une seule fois chaque test lié à un symbole des fichiers donnés, avec sa relation la mieux prouvée. Cette liste ne remplace pas la suite de tests : elle dépend des relations que l'index contient.
+- **Bornes.** L'analyse part de 1000 symboles au plus ; `--limit` borne les symboles impactés et, séparément, les tests liés. `truncated` vaut `true` quand une borne a coupé la réponse (fichiers, symboles de départ, profondeur, impactés ou tests), et `limitations` nomme laquelle.
+
+Pour les fichiers d'une branche, depuis la racine du projet :
+
+```powershell
+$files = (git -c core.quotePath=false diff --name-only --relative main...HEAD) -join ','
+minos.cmd change-impact my-project --files $files --format json
+```
+
+Codes de sortie : `0`, même quand rien n'a changé ; `2` pour une liste vide, plus de 500 fichiers ou une valeur hors borne. Un snapshot sans empreinte de référence (artefact importé, ou fichier modifié pendant l'indexation) ne permet pas de savoir ce qui a changé : sans `--files`, la commande sort en `1` et demande la liste.
+
 ## ProgramGraph et intelligence avancée
 
 Les surfaces avancées utilisent le modèle `ProgramGraph` lorsque le provider actif prouve les capabilities correspondantes.
@@ -489,13 +512,14 @@ minos mcp
 
 La session MCP STDIO reste read-only et appelle les services applicatifs partagés.
 
-Le catalogue courant contient **35 tools read-only**, notamment :
+Le catalogue courant contient **36 tools read-only**, notamment :
 
 ```text
 minos_projects
 minos_snapshot_freshness
 minos_source
 minos_git_activity
+minos_change_impact
 minos_program_graph
 minos_impact_v2
 minos_security_paths

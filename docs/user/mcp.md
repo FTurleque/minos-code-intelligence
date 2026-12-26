@@ -1,6 +1,6 @@
 # Utiliser MINOS via MCP
 
-MINOS expose un serveur **Model Context Protocol local via STDIO**. Les **35 tools** restent read-only.
+MINOS expose un serveur **Model Context Protocol local via STDIO**. Les **36 tools** restent read-only.
 
 Les trois tools runtime `minos_runtime_sessions`, `minos_runtime_report` et `minos_runtime_symbol` consultent uniquement les sessions runtime déjà importées. Le MCP ne peut ni importer une trace, ni muter le snapshot statique, ni promouvoir une capability provider.
 
@@ -468,6 +468,7 @@ Attention : un succès avec le JDK complet du checkout ne suffit pas à qualifie
 | `minos_architecture` | vue d'architecture du projet : modules, technologies, nombres de dépendances, arêtes entre modules et limitations |
 | `minos_architecture_graph` | graphe inter-modules en `json`, `mermaid` ou `dot` ; avec `module`, `mermaid` et `dot` gardent le module et ses voisins directs, `json` rend la réponse de `minos_module_context` |
 | `minos_impact` | impact potentiel direct et indirect d'un symbole (`symbolId`), chemins explicatifs et limitations |
+| `minos_change_impact` | impact potentiel d'un ensemble de fichiers modifiés et tests liés à ces fichiers (voir « Estimer l'impact d'un changement ») |
 | `minos_program_graph` | graphe de programme borné (appels, flux de contrôle et de données, là où un provider les fournit), capabilities et limitations explicites |
 | `minos_impact_v2` | ajouts à `minos_impact` par les chemins d'appels et de flux de données d'un symbole (`symbolId`) : l'impact de base est rendu en nombres, les ajouts en liste |
 | `minos_security_paths` | chemins source→sink observés, sanitizers et limitations explicites |
@@ -580,6 +581,36 @@ Limite : **un secret écrit en clair dans un fichier source indexé est rendu au
 - **Délai.** Un résultat est réutilisé pendant 5 secondes au plus pour le même projet et le même snapshot. Le délai part de la fin de la lecture de l'arbre : si cette lecture est longue, un fichier modifié pendant qu'elle a lieu peut manquer jusqu'à la lecture suivante.
 - **Coût.** Le tool lit et hache chaque fichier du projet. Mesuré sur un poste de travail et sur 4 098 fichiers (53 Mo) : de 37 à 72 secondes sous Windows, moins de 2 secondes sous Linux (WSL 2) sur la même machine. Ne pas l'appeler avant chaque requête, et prévoir un délai d'attente suffisant dans le client.
 - **Sans effet.** Le tool n'écrit rien, n'interroge aucun provider et répond pendant une indexation, avec l'état du snapshot actif.
+
+**Estimer l'impact d'un changement.** `minos_change_impact` part des symboles que le snapshot actif situe dans les fichiers modifiés, et rend les symboles potentiellement impactés et les tests liés à ces fichiers. C'est le JSON de `minos change-impact`.
+
+| Argument | Valeur |
+|---|---|
+| `project` | référence de projet, comme pour les autres tools |
+| `files` | facultatif, tableau de 1 à 500 chemins relatifs à la racine du projet, écrits comme les `fileId` des autres tools. Sans lui : les fichiers changés depuis l'indexation du snapshot actif |
+| `depth` | facultatif, de 1 à 32, 4 par défaut : profondeur de propagation |
+| `limit` | facultatif, de 1 à 10000, 200 par défaut : nombre maximal d'impactés et, séparément, de tests liés |
+
+| Clé de la réponse | Sens |
+|---|---|
+| `source` | `FILES_GIVEN` ou `CHANGED_SINCE_INDEX` |
+| `changedFiles` | fichiers analysés, triés et sans doublon |
+| `filesWithoutSymbols` | ceux où le snapshot n'a aucun symbole du projet : fichier ajouté depuis l'indexation, sans déclaration, ou chemin inconnu |
+| `rootSymbolCount` | nombre de symboles de départ, 1000 au plus |
+| `impacted` | symboles potentiellement impactés, dans la forme de `minos_impact` ; aucun symbole de départ n'y figure |
+| `relatedTests` | chaque test lié à un symbole de départ, une seule fois : `symbol`, et `relationship` avec sa confiance et ses preuves |
+| `truncated` | `true` quand une borne a coupé la réponse ; `limitations` nomme laquelle |
+| `limitations` | limitations de `minos_impact`, puis celles du changement |
+
+- **Granularité.** Tous les symboles d'un fichier sont pris comme modifiés, même si une seule ligne a changé : chaque réponse porte `ALL_SYMBOLS_OF_A_CHANGED_FILE_ARE_ROOTS_CHANGED_LINES_NOT_MAPPED`.
+- **Fichiers donnés.** Un chemin est comparé tel quel à ceux du snapshot et n'est jamais ouvert. Un chemin absolu, qui sort du projet ou écrit autrement (`./`, antislash) ne correspond à rien : il est rendu tel que reçu dans `filesWithoutSymbols`.
+- **Sans `files`.** Le tool lit et hache tout l'arbre du projet, avec le coût et le délai de réutilisation de `minos_snapshot_freshness`. Les fichiers ajoutés sont dans `filesWithoutSymbols`. Au-delà de 500 fichiers changés, les fichiers indexés passent avant les ajoutés et `truncated` vaut `true`.
+
+Quand le snapshot actif n'a pas d'empreinte utilisable, l'appel sans `files` échoue et rien n'est analysé ; la raison est celle de `minos_snapshot_freshness` :
+
+```text
+error: the files changed since the index cannot be determined: NO_FINGERPRINT_BASELINE; name the changed files in the files argument
+```
 
 **Lire l'activité Git.** `minos_git_activity` lit l'historique du dépôt Git qui contient le projet. Il compte des changements : un fichier souvent modifié n'est pas pour autant important.
 

@@ -13,6 +13,7 @@ classDiagram
       projectQueryService()
       architectureQuery()
       impactQuery()
+      changeImpactQuery()
       programGraphService()
       advancedImpactService()
       securityAnalysisService()
@@ -217,7 +218,7 @@ service typé MinosApplication
 renderer JSON déterministe
 ```
 
-Catalogue courant : **35 tools**.
+Catalogue courant : **36 tools**.
 
 ### Liste des projets
 
@@ -244,6 +245,12 @@ Un fichier non indexé, absent, hors racine ou illisible et un projet sans snaps
 `minos_snapshot_freshness` passe par `SnapshotFreshnessService` : projet résolu, identifiant du snapshot actif, référence de `ProjectFingerprintSnapshotStore`, puis lecture de l’arbre par `ProjectFingerprintService.capture` et comparaison. Le service ne reçoit que ces ports de lecture : ni registre d’indexeurs, ni runtimes, ni bail. Une référence dont `indexSnapshotId` n’est pas le snapshot actif ne compte pas, parce qu’un import ou une indexation sur un arbre instable garde la référence précédente.
 
 `SnapshotFreshness` a deux formes, `Compared` et `Unknown` : un état inconnu n’a aucun compteur. Une comparaison est réutilisée 5 secondes par projet et snapshot (64 projets et 1 Mi caractères de chemins au plus, soit 2 Mio, sans part de `HeapShare` : le cache est recensé dans `WeightedCacheInventoryTest`) ; le délai part de la fin de la lecture et les appels concurrents d’un projet partagent une lecture. Un état inconnu n’est jamais réutilisé. Un échec d’entrée-sortie pendant la lecture de l’arbre suit la voie opaque, avec référence.
+
+### Impact de fichiers modifiés
+
+`change-impact` et `minos_change_impact` appellent la même requête (`ProjectChangeImpactQuery`, réalisée par `ChangeImpactService`), avec les mêmes bornes et défauts (`ChangeImpactRequest`) et le même rendu (`ChangeImpactResultRenderer`). Le service charge une vue du snapshot actif et y lit tout : symboles non externes des fichiers, parcours unique depuis tous les symboles de départ (`ImpactAnalysisService`), relations `RELATED_TEST` entrantes. Un chemin reçu est une clé du snapshot, jamais un fichier à ouvrir.
+
+Sans liste, le port `ChangedFilesSource` rend les fichiers changés depuis l’indexation de cette vue. `MinosApplication` le câble sur `SnapshotFreshnessService`, qui partage la lecture de l’arbre et sa réutilisation avec `minos_snapshot_freshness`. Le port garde `com.minos.impact` sans dépendance vers `com.minos.application`. L’absence de référence lève `ChangedFilesUnavailableException` : la CLI y ajoute `--files`, le MCP l’argument `files` (`McpClientFailure.ChangedFilesRequired`). Elle ne devient jamais une liste vide.
 
 ### Activité Git
 
