@@ -24,6 +24,7 @@ import com.minos.domain.SymbolIdentityQuality;
 import com.minos.domain.SymbolKind;
 import com.minos.domain.SymbolLocation;
 import com.minos.domain.SymbolOccurrence;
+import com.minos.query.ModuleFilterGuard;
 import com.minos.store.CodeKnowledgeSnapshot;
 
 import java.nio.file.Path;
@@ -33,10 +34,10 @@ import java.util.Set;
 import java.util.UUID;
 
 /** A project of one symbol per module, whose module graph is computed by the production services. */
-final class ModuleGraphFixture {
+public final class ModuleGraphFixture {
 
-    static final UUID PROJECT_ID = UUID.fromString("00000000-0000-0000-0000-000000000a5c");
-    static final String SNAPSHOT_ID = "snapshot-rules";
+    public static final UUID PROJECT_ID = UUID.fromString("00000000-0000-0000-0000-000000000a5c");
+    public static final String SNAPSHOT_ID = "snapshot-rules";
     private static final Origin ORIGIN = new Origin("fixture", "TEST", "1", "run-1", OriginType.DERIVED_BY_MINOS);
 
     private final List<String> modules;
@@ -52,20 +53,20 @@ final class ModuleGraphFixture {
         }
     }
 
-    static ModuleGraphFixture of(String... modules) {
+    public static ModuleGraphFixture of(String... modules) {
         return new ModuleGraphFixture(List.of(modules), true);
     }
 
     /** The snapshot of an imported artifact: its symbols record no module, although the project has some. */
-    static ModuleGraphFixture withoutModuleAttribution(String... modules) {
+    public static ModuleGraphFixture withoutModuleAttribution(String... modules) {
         return new ModuleGraphFixture(List.of(modules), false);
     }
 
-    ModuleGraphFixture dependency(String from, String to) {
+    public ModuleGraphFixture dependency(String from, String to) {
         return dependencies(from, to, 1);
     }
 
-    ModuleGraphFixture dependencies(String from, String to, int count) {
+    public ModuleGraphFixture dependencies(String from, String to, int count) {
         for (int index = 1; index <= count; index++) {
             relationships.add(relationship(from + ">" + to + "#" + index, from, to));
         }
@@ -82,7 +83,7 @@ final class ModuleGraphFixture {
     }
 
     /** A reference that the index keeps as an occurrence: the module graph does not see it. */
-    ModuleGraphFixture occurrenceReference(String from, String to) {
+    public ModuleGraphFixture occurrenceReference(String from, String to) {
         occurrences.add(new SymbolOccurrence("occurrence:" + from + ">" + to, PROJECT_ID.toString(),
                 new ResolvedSymbolReference("sym:" + to),
                 new SymbolLocation(file(from), 5, 0, 5, 3, PositionEncoding.UTF16_CODE_UNITS),
@@ -104,6 +105,17 @@ final class ModuleGraphFixture {
     ArchitectureCheckReport check(ArchitectureRules rules) {
         return new ArchitectureRuleChecker().check(new ArchitectureTopologyService().build(discovery(), snapshot()),
                 new ArchitectureDependencyService().build(discovery(), snapshot()), rules);
+    }
+
+    /** What the architecture reads of a project say about this one, whose root is {@code projectRoot}. */
+    public ArchitectureProjectView view(Path projectRoot) {
+        ArchitectureOverview overview = new ArchitectureTopologyService().build(discovery(), snapshot());
+        ArchitectureDependencyGraph graph = new ArchitectureDependencyService().build(discovery(), snapshot());
+        ArchitectureConcentrationReport concentration = new ArchitectureConcentrationService().analyze(overview, graph);
+        return new ArchitectureProjectView(projectRoot, ModuleFilterGuard.recordsModules(snapshot()),
+                new ArchitectureIntelligenceService().compose(overview, graph, concentration,
+                        new ArchitectureCentralityService().rank(concentration),
+                        new ArchitectureTechnologyService().detect(discovery(), overview)));
     }
 
     private static String sources(String module) {

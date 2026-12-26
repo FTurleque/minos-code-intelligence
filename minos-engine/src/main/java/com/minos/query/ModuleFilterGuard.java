@@ -33,8 +33,13 @@ public final class ModuleFilterGuard {
 
     /** Même refus pour une requête qui juge les modules du snapshot entier ; un snapshot sans symbole est refusé aussi. */
     public static void requireModuleAttribution(CodeKnowledgeSnapshot snapshot) {
-        if (snapshot.symbols().stream().allMatch(symbol -> symbol.moduleId() == null)) {
+        if (!recordsModules(snapshot)) {
             throw new UsageException(REFUSAL);
         }
+    }
+
+    /** Vrai si au moins un symbole du snapshot porte un module ; un snapshot sans symbole n'en porte aucun. */
+    public static boolean recordsModules(CodeKnowledgeSnapshot snapshot) {
+        return snapshot.symbols().stream().anyMatch(symbol -> symbol.moduleId() != null);
     }
 }

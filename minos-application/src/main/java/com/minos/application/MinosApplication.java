@@ -147,7 +147,8 @@ public final class MinosApplication implements AutoCloseable {
             RuntimeIntelligenceService runtimeIntelligenceService,
             SnapshotFreshnessService snapshotFreshnessService,
             ProjectChangeImpactQuery changeImpactQuery,
-            ProjectArchitectureCheckQuery architectureCheckQuery
+            ProjectArchitectureCheckQuery architectureCheckQuery,
+            ProjectHotspotQuery hotspotQuery
     ) {
     }
 
@@ -233,7 +234,8 @@ public final class MinosApplication implements AutoCloseable {
                 new ChangeImpactService(projectRegistry, snapshotStore, snapshotFreshnessService::changedSince);
         this.queries = new Queries(projectInspectionService, projectQueryService, architectureQuery, impactQuery,
                 programGraphService, advancedImpactService, securityAnalysisService, workspaceIntelligence,
-                runtimeIntelligenceService, snapshotFreshnessService, changeImpactQuery, architectureQuery);
+                runtimeIntelligenceService, snapshotFreshnessService, changeImpactQuery, architectureQuery,
+                new ProjectHotspotService(architectureQuery, gitQuery()));
         this.semantic = new Semantic(
                 semanticIndexService, semanticSearchService, hybridSearchService, hybridContextBuilder,
                 new SemanticCorpusQueryService(projectRegistry, resolver, snapshotStore, semanticIndexService,
@@ -338,6 +340,7 @@ public final class MinosApplication implements AutoCloseable {
     public ProjectQueryService projectQueryService() { return queries.projectQueryService(); }
     public ProjectArchitectureQuery architectureQuery() { return queries.architectureQuery(); }
     public ProjectArchitectureCheckQuery architectureCheckQuery() { return queries.architectureCheckQuery(); }
+    public ProjectHotspotQuery hotspotQuery() { return queries.hotspotQuery(); }
     public ProjectImpactQuery impactQuery() { return queries.impactQuery(); }
     public ProjectChangeImpactQuery changeImpactQuery() { return queries.changeImpactQuery(); }
     public ProgramGraphService programGraphService() { return queries.programGraphService(); }

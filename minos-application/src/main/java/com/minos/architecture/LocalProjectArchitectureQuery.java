@@ -13,7 +13,8 @@ import java.io.IOException;
 import java.util.Objects;
 
 /** Bootstrap local M6 : résolution projet + découverte factuelle + snapshot actif. */
-public final class LocalProjectArchitectureQuery implements ProjectArchitectureQuery, ProjectArchitectureCheckQuery {
+public final class LocalProjectArchitectureQuery
+        implements ProjectArchitectureQuery, ProjectArchitectureCheckQuery, ProjectArchitectureViewQuery {
 
     private final ProjectResolver projectResolver;
     private final CodeKnowledgeSnapshotStore snapshotStore;
@@ -77,6 +78,12 @@ public final class LocalProjectArchitectureQuery implements ProjectArchitectureQ
         ModuleFilterGuard.requireModuleAttribution(context.snapshot());
         return ruleChecker.check(topologyService.build(context.discovery(), context.snapshot()),
                 dependencyService.build(context.discovery(), context.snapshot()), rules);
+    }
+
+    @Override public ArchitectureProjectView getArchitectureProjectView(String projectIdentifier) throws IOException {
+        ProjectContext context = loadContext(projectIdentifier);
+        return new ArchitectureProjectView(context.discovery().rootPath(),
+                ModuleFilterGuard.recordsModules(context.snapshot()), intelligence(context));
     }
 
     private ArchitectureIntelligenceView intelligence(ProjectContext context) {

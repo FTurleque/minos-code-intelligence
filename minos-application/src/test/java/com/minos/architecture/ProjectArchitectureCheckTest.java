@@ -22,7 +22,9 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** The check of a registered project: its modules on the disk, and the dependencies of its active snapshot. */
 class ProjectArchitectureCheckTest {
@@ -88,6 +90,20 @@ class ProjectArchitectureCheckTest {
         assertThrows(UsageException.class, () -> query.checkArchitecture("demo", RULES));
     }
 
+    /** The same load also answers with the root of the project, and whether its symbols record a module. */
+    @Test
+    void theProjectViewIsReadInOneLoad() throws IOException {
+        ArchitectureProjectView view = query(ModuleGraphFixture.of("", "api", "db").dependency("api", "db"))
+                .getArchitectureProjectView("demo");
+
+        assertEquals(root.toAbsolutePath().normalize(), view.projectRoot());
+        assertTrue(view.recordsModules());
+        assertEquals(1, view.architecture().dependencies().dependencies().size());
+        assertEquals(1, snapshotLoads);
+        assertFalse(query(ModuleGraphFixture.withoutModuleAttribution("", "api")).getArchitectureProjectView("demo")
+                .recordsModules());
+    }
+
     @Test
     void anUnknownProjectAndAProjectWithoutASnapshotKeepTheirErrors() {
         ProjectArchitectureCheckQuery query = query(null);
@@ -97,7 +113,7 @@ class ProjectArchitectureCheckTest {
                 assertThrows(IllegalStateException.class, () -> query.checkArchitecture("demo", RULES)).getMessage());
     }
 
-    private ProjectArchitectureCheckQuery query(ModuleGraphFixture project) {
+    private LocalProjectArchitectureQuery query(ModuleGraphFixture project) {
         Optional<CodeKnowledgeSnapshot> snapshot = Optional.ofNullable(project).map(ModuleGraphFixture::snapshot);
         ProjectRegistry registry = port(ProjectRegistry.class, "listProjects", List.of(new RegisteredProject(
                 ModuleGraphFixture.PROJECT_ID, root, "demo", Optional.empty(), NOW, NOW)));
