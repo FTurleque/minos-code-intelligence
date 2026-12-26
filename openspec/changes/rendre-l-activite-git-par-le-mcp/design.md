@@ -22,7 +22,7 @@ Motivation : `proposal.md` (Why). Parties touchées : « Surfaces et contrats »
 | Le catalogue n'a pas d'opération Git | `minos-mcp/src/main/java/com/minos/mcp/MinosMcpBackend.java:6-32` |
 | `message` est `RevCommit.getShortMessage()` : le premier paragraphe, ses lignes jointes par une espace ; le corps n'est pas lu | `minos-integration-git/src/main/java/com/minos/integration/git/GitIntelligenceService.java:164` |
 | Le remote est déjà rendu sans identifiants, ou `null` | même fichier, `:445-464` |
-| Le contrôle du propriétaire crée un fichier-sonde sous `MINOS_HOME`, une fois par processus | `minos-integration-git/src/main/java/com/minos/integration/git/TrustedRepositoryOpening.java:167-198` |
+| Avant ce changement, le contrôle du propriétaire crée un fichier témoin sous `MINOS_HOME`, une fois par processus, et refuse si la création échoue | `minos-integration-git/src/main/java/com/minos/integration/git/TrustedRepositoryOpening.java:167-198` |
 | `minos-mcp` monte `MINOS_HOME` en lecture seule en Docker | `docker/compose-mcp.prod.yaml:28-56` |
 
 ## Écarts
@@ -32,13 +32,14 @@ Motivation : `proposal.md` (Why). Parties touchées : « Surfaces et contrats »
 | Le commentaire du garde affirme l'absence d'outil Git | `McpAuthorEmailGuardTest.java:25-26` | cible : un outil Git sans identité | Commentaire réécrit dans ce changement ; le garde reste et couvre l'outil |
 | Une ligne d'identité sans ligne vide avant elle est repliée dans le sujet, donc dans `message` | `GitIntelligenceService.java:164` ; rouge : `"message":"fix the lexer Signed-off-by: Grace Test <grace@example.invalid>"` | exigence : aucune identité d'auteur | D5 |
 | Un projet hors de tout dépôt suivrait la voie opaque | conception initiale, « Erreurs et reprise » | `surfaces-publiques` › « Tout outil MCP répond sur un répertoire de données qu'il ne peut pas écrire » : aucun outil n'y échoue en interne, projet sans dépôt compris (`MinosMcpWriteProtectedHomeTest`) | D6 |
-| Sur un `MINOS_HOME` en lecture seule, l'outil refuse de répondre | `TrustedRepositoryOpening.java:167-198` | même exigence : « la même réponse que sur un répertoire inscriptible » | Non tranché : « Questions ouvertes » |
+| Sur un `MINOS_HOME` en lecture seule, l'outil refuse de répondre | `TrustedRepositoryOpening.java:167-198` | même exigence : « la même réponse que sur un répertoire inscriptible » | D7 |
 
 ## Exigences couvertes
 
 - analyse-git › Le MCP rend l'activité Git sans identité d'auteur : D1, D2, D3.
 - analyse-git › Le MCP retire du sujet d'un commit les adresses et les lignes d'identité : D5.
 - analyse-git › Un dépôt que le MCP ne peut pas lire reçoit un refus sans cause : D6.
+- analyse-git › Le propriétaire attendu d'un dépôt se lit sans écrire quand le fichier témoin est impossible : D7.
 - analyse-git › L'outil Git du MCP a les bornes de la commande et aucune option d'e-mail : D4.
 - analyse-git › Le rendu partagé de l'activité Git laisse la sortie de la CLI inchangée : D1.
 
@@ -54,6 +55,9 @@ Objectif : donner à un agent l'activité récente d'un dépôt sans rien divulg
 - `minos-cli` : `GitActivityCommand` garde l'analyse des options et délègue le rendu.
 - `minos-mcp` : `MinosMcpBackend` gagne `gitActivity`, `MinosApplicationMcpBackend` appelle `ProjectGitQuery` et le rendu
   sans identité ; `McpToolSchemas` porte le schéma.
+- `minos-integration-git` : `NewFileOwner` porte le fichier témoin, sorti de `TrustedRepositoryOpening`, et la voie sans
+  écriture ; `ProcessAccount` demande le compte du processus au système. La comparaison reste dans
+  `TrustedRepositoryOpening`.
 
 Direction inchangée : surface → application → moteur (ARCH-0068) ; `minos-mcp` ne dépend pas de `minos-cli`.
 
@@ -117,7 +121,7 @@ Additif. Retour arrière : retirer l'outil ; le rendu partagé peut rester.
 
 | Vue | Type réel | Question traitée | Parties montrées | Exigences (capacité › titre) | Destination durable |
 |---|---|---|---|---|---|
-| Composants | flowchart (composants) | Où vit le rendu, et qui l'appelle ? | Surfaces et contrats, Analyse Git | les cinq exigences | `docs/architecture/diagrams/capacites/analyse-git.md` |
+| Composants | flowchart (composants) | Où vit le rendu, et qui l'appelle ? | Surfaces et contrats, Analyse Git | les six exigences | `docs/architecture/diagrams/capacites/analyse-git.md` |
 | Séquence nominale et refus | sequenceDiagram (UML) | Qu'est-ce qui est retiré avant la réponse ? | Surfaces et contrats | analyse-git › Le MCP rend l'activité Git sans identité d'auteur | même dossier |
 | Activité ou décision | flowchart (activité) | Non applicable : aucune décision à l'exécution hors le contrôle des bornes, montré par la séquence |  |  |  |
 | Domaine | classDiagram (UML) | Non applicable : aucun type de domaine nouveau |  |  |  |
@@ -125,12 +129,12 @@ Additif. Retour arrière : retirer l'outil ; le rendu partagé peut rester.
 | Persistance | erDiagram (entité-relation) | Non applicable : aucune écriture ni format |  |  |  |
 | Packages | flowchart (packages) | Non applicable : aucune dépendance de module ajoutée |  |  |  |
 | Cas d'utilisation | flowchart (cas d'utilisation) | Non applicable : un seul cas, montré par la séquence |  |  |  |
-| Déploiement | flowchart (déploiement) | Non applicable : même processus ; en Docker l'outil refuse de répondre (« Qualification des capacités ») |  |  |  |
+| Déploiement | flowchart (déploiement) | Non applicable : même processus ; le montage en lecture seule de Docker est traité par D7 |  |  |  |
 | Contexte externe | flowchart (contexte) | Non applicable : aucun système externe nouveau |  |  |  |
 
 ### Où vit le rendu, et qui l'appelle ?
 
-Type : flowchart (vue de composants, adaptation UML) · Portée : existant et cible · Exigences : les cinq exigences du delta
+Type : flowchart (vue de composants, adaptation UML) · Portée : existant et cible · Exigences : les six exigences du delta
 
 ```mermaid
 flowchart TB
@@ -145,6 +149,7 @@ flowchart TB
   subgraph git["Analyse Git : minos-integration-git"]
     service["GitIntelligenceService"]
     trust["TrustedRepositoryOpening"]
+    owner["NewFileOwner, ProcessAccount (cible)"]
   end
   cli --> query
   cli -.->|"cible : délègue"| render
@@ -152,6 +157,7 @@ flowchart TB
   mcp -.->|"cible : sans identité"| render
   query --> service
   service --> trust
+  trust -.->|"cible : propriétaire attendu"| owner
 ```
 
 Le rendu quitte la commande pour le module que les deux surfaces voient déjà.
@@ -225,9 +231,28 @@ sûr.
 un dépôt. Leurs messages nomment un répertoire ou deux comptes du poste : le client reçoit un texte fixe et la référence,
 comme pour un registre illisible. La CLI donne la cause.
 
+### D7 — Le compte du processus remplace le fichier témoin quand il est impossible
+
+[Décision — demandée par le pilote de la campagne] ARCH-0017 veut un serveur qui répond sur un répertoire de données monté
+en lecture seule. Le fichier témoin reste la première voie et garde sa décision. Si sa création échoue, et dans ce cas
+seulement, le compte est demandé au système : propriétaire de `/proc/self` sous Linux, utilisateur du jeton
+(`com.sun.security.auth.module.NTSystem`) sous Windows. Rien n'est écrit, aucun processus n'est lancé, `user.name` n'est pas
+lu. Le nom rendu par le jeton, qualifié par son domaine, est retraduit par le système en un principal, et la comparaison
+porte sur les SID. Cette réponse n'est pas mémorisée : un échec passager ne devient pas une identité.
+
+L'exigence de référence vise « celui que le système attribue aux fichiers que le processus MINOS crée ». Sous Windows, ce
+n'est l'utilisateur du jeton que pour un processus non élevé : élevé, le système attribue d'ordinaire ses fichiers au groupe
+Administrateurs. Java ne lit ni le propriétaire par défaut du jeton ni un principal à partir d'un SID. Un jeton qui porte ce
+groupe avec un niveau d'intégrité élevé, absent ou illisible est donc refusé. Prendre l'utilisateur aurait accepté un dépôt
+que le fichier témoin refuse. SEC-0083 (« refuse en cas de doute ») est respecté.
+
+Le module `jdk.security.auth` entre dans le runtime Windows par `jdeps`, qui calcule la liste passée à `jpackage`. Sous Linux
+la classe n'est pas chargée. Écarté : créer le témoin dans le répertoire temporaire, qui est partagé et que l'exigence
+interdit ; lancer `whoami` ou `icacls` (ARCH-0017).
+
 ## Qualification des capacités
 
-Qualifiée sur les deux systèmes pour un dépôt local dont l'utilisateur est propriétaire. Non supportée : dépôt d'un autre propriétaire (refusé par l'ouverture de confiance, comportement existant) ; serveur MCP en Docker, dont `MINOS_HOME` est en lecture seule et dont le compte n'est pas, d'ordinaire, celui des fichiers montés.
+Qualifiée sur les deux systèmes pour un dépôt local dont l'utilisateur est propriétaire. Non supportée : dépôt d'un autre propriétaire (refusé par l'ouverture de confiance, comportement existant) ; processus Windows élevé dont le répertoire de données est en lecture seule (D7). En Docker, le répertoire en lecture seule n'empêche plus la réponse, mais un dépôt monté qui n'appartient pas au compte du conteneur (10001) reste refusé ; ce cas n'a pas été exécuté dans l'image.
 
 ## Risques et compromis
 
@@ -242,6 +267,9 @@ Qualifiée sur les deux systèmes pour un dépôt local dont l'utilisateur est p
 
 - Rouge : sept scénarios de `McpGitActivityTest` en échec, l'outil étant absent du catalogue ; puis, l'outil présent sans
   `IdentityMask`, deux échecs qui montrent « Grace Test » et `ada@example.invalid` dans la réponse.
+- Rouge de D7 : `MinosMcpWriteProtectedHomeTest#theGitActivityIsReadOnAWriteProtectedHome` en échec, avec le refus
+  « cannot be read » alors que le dépôt appartient au compte. `jdeps` sur les classes du module rend
+  `java.base,jdk.security.auth`.
 - `archgate check` : 14 règles sur 14, aucun avertissement de règle. La règle `mcp-exposes-no-author-email` de DATA-0019
   passe : `minos-mcp/src/main` ne nomme pas l'adresse d'auteur. Elle ne voit pas une adresse écrite dans un texte libre :
   ce cas est tenu par les tests.
@@ -262,19 +290,14 @@ Qualifiée sur les deux systèmes pour un dépôt local dont l'utilisateur est p
 | idem | Remote local non divulgué ; Garde des e-mails toujours tenu | « Sécurité et isolation » | 2.1, 2.2, 2.3 | `McpGitActivityTest#theCredentialsOfARemoteAndALocalRemoteAreNotDisclosed`, `McpAuthorEmailGuardTest#noToolOfTheCatalogueRendersTheAuthorEmailOfAProject` |
 | analyse-git › Le MCP retire du sujet d'un commit les adresses et les lignes d'identité | les cinq scénarios | D5 | 2.1, 2.2 | `McpGitActivityTest#anIdentityLineOrAnAddressOfAMessageIsNotRendered`, `McpGitActivityTest#anAddressInTheBranchNameIsNotRendered`, `McpGitActivityTest#theCredentialsOfARemoteAndALocalRemoteAreNotDisclosed`, `IdentityMaskTest` |
 | analyse-git › Un dépôt que le MCP ne peut pas lire reçoit un refus sans cause | les trois scénarios | D6, séquence | 2.1, 2.2 | `McpGitActivityTest#aProjectOutsideAnyRepositoryIsRefusedWithoutItsPath`, `MinosMcpGitActivityTest#aRepositoryThatIsNotReadGetsOneAnswerWithoutTheReason`, `MinosMcpGitActivityTest#anUnexpectedFailureStaysOpaque` |
+| analyse-git › Le propriétaire attendu d'un dépôt se lit sans écrire quand le fichier témoin est impossible | les quatre scénarios | D7 | 2.5, 2.6 | `MinosMcpWriteProtectedHomeTest#theGitActivityIsReadOnAWriteProtectedHome`, `NewFileOwnerTest`, `ProcessAccountTest` |
 | analyse-git › L'outil Git du MCP a les bornes de la commande et aucune option d'e-mail | les trois scénarios | D4 | 2.1, 2.2 | `MinosMcpGitActivityTest#eachBoundIsInclusiveAndTheNextValueIsAnArgumentError`, `MinosMcpGitActivityTest#theSchemaPublishesTheBoundsAndNoArgumentAboutAuthors`, `MinosMcpGitActivityTest#askingForTheAddressesIsRefused`, `McpGitActivityTest#theDefaultsAreThoseOfTheCommand` |
 | analyse-git › Le rendu partagé de l'activité Git laisse la sortie de la CLI inchangée | Sortie JSON caractérisée ; E-mail masqué par défaut en CLI | D1, composants | 1.1, 1.2 | `GitActivityCommandTest#theCompleteOutputIsRenderedAsItAlwaysWas`, `A2SurfaceCharacterizationTest#cliGitActivityOutputsAreUnchanged` et `cli-git.golden`, inchangés après le déplacement |
 
-Les tests vivent dans `minos-application` (`IdentityMaskTest`, `GitActivityRendererTest`), `minos-cli`
+Les tests vivent dans `minos-integration-git` (`NewFileOwnerTest`, `ProcessAccountTest`), `minos-application` (`IdentityMaskTest`, `GitActivityRendererTest`), `minos-cli`
 (`GitActivityCommandTest`), `minos-mcp` (`MinosMcpGitActivityTest`, `MinosMcpToolsTest`, `MinosMcpWriteProtectedHomeTest`)
 et `minos-app` (`McpGitActivityTest`, `McpAuthorEmailGuardTest`, `cli-git.golden`, `mcp-all-tools.golden`).
 
 ## Questions ouvertes
 
-- [Question] Le contrôle du propriétaire a besoin d'écrire sous `MINOS_HOME`. Le premier appel de l'outil y crée puis
-  supprime un fichier, et l'outil refuse de répondre quand le répertoire est en lecture seule (constaté avec un
-  `minos.home` impossible à créer). L'exigence « Tout outil MCP répond sur un répertoire de données qu'il ne peut pas
-  écrire » n'est donc pas tenue pour lui ; `MinosMcpWriteProtectedHomeTest` ne le voit pas, parce que son projet n'est dans
-  aucun dépôt. Recommandation : un changement suivant qui lit, sous Linux, le propriétaire de `/proc/self` au lieu d'écrire,
-  et borne l'exigence pour Windows. Non fait ici : c'est un contrôle de sécurité que la CLI, l'API et le clone distant
-  partagent.
+Aucune.

@@ -9,6 +9,9 @@
 - [x] 2.2 Correction selon D2 et D3 : `gitActivity` dans `MinosMcpBackend` et `MinosApplicationMcpBackend`, schéma dans `McpToolSchemas`, outil dans `MinosMcpTools` avec `TOOL_COUNT` incrémenté ; vérifier par `./mvnw -B -ntp -pl minos-mcp,minos-app -am test`
 - [x] 2.3 Réécrire le commentaire de `McpAuthorEmailGuardTest` (le MCP a un outil Git, le garde tient son absence d'identité) et vérifier que le garde appelle bien le nouvel outil (nombre d'outils appelés égal à `TOOL_COUNT`)
 - [x] 2.4 Passer `minos-security-checklist` (dépôts analysés, sorties) ; exécuter `archgate check` et consigner dans le design le résultat de la règle e-mail de DATA-0019
+- [x] 2.5 Rouge : dans `MinosMcpWriteProtectedHomeTest`, `minos_git_activity` sur un répertoire de données protégé en écriture et un projet dans un vrai dépôt Git ; vérifier qu'il échoue par le refus du propriétaire illisible
+- [x] 2.6 Correction selon D7 dans `minos-integration-git`, avec les tests du dépôt d'un autre compte, du compte indéterminable et du fichier témoin possible ; vérifier sous Windows par `./mvnw -B -ntp -pl minos-mcp,minos-integration-git -am test`
+- [x] 2.7 Rejouer les tests du changement sous Linux (WSL) : 93 tests, 0 échec, 1 sauté (cas du jeton, propre à Windows)
 
 ## 3. Documentation
 
@@ -21,7 +24,7 @@
 - [x] 4.2 Reporter les vues dessinées du design dans `docs/architecture/diagrams/capacites/analyse-git.md`, preuves par `chemin#membre`, en-tête « Relevé au commit » à jour ; vérifier par `python scripts/docs/check-capability-dossiers.py`
 - [ ] 4.3 Rejouer `python .claude/scripts/run_gates.py` en entier ; vérifier qu'il passe
 - [x] 4.4 Valider les spécifications ; vérifier par `openspec validate --all --strict`
-- [x] 4.5 Lister les documents à mettre à jour avant archivage (STATUS, ROADMAP, notes de version) ; vérifier que chacun est fait ou nommé comme reste. Faits : `docs/user/mcp.md`, `docs/user/cli.md`, `docs/user/README.md`, `docs/user/release-notes/unreleased.md`, `docs/developer/public-surfaces.md`, `docs/developer/multi-repo-git.md`, `docs/developer/generated/product-facts.md`, dossier `analyse-git.md` et son index, vue V6 de `surfaces-publiques.md`. Restes à l'archivage : les cinq lignes de traçabilité du dossier, STATUS et ROADMAP
+- [x] 4.5 Lister les documents à mettre à jour avant archivage (STATUS, ROADMAP, notes de version) ; vérifier que chacun est fait ou nommé comme reste. Faits : `docs/user/mcp.md`, `docs/user/cli.md`, `docs/user/README.md`, `docs/user/release-notes/unreleased.md`, `docs/developer/public-surfaces.md`, `docs/developer/multi-repo-git.md`, `docs/developer/generated/product-facts.md`, dossier `analyse-git.md` et son index, vue V6 de `surfaces-publiques.md`. Restes à l'archivage : les six lignes de traçabilité du dossier, STATUS et ROADMAP
 
 ## Workflow follow-up
 

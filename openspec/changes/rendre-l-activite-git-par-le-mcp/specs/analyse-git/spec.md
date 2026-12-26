@@ -75,6 +75,30 @@ Quand la racine est absente, qu'aucun dépôt ne la contient ou que le propriét
 - **WHEN** `minos_git_activity` est appelé
 - **THEN** la réponse est l'erreur générique d'exécution d'outil
 
+### Requirement: Le propriétaire attendu d'un dépôt se lit sans écrire quand le fichier témoin est impossible
+Quand MINOS ne peut pas créer son fichier témoin, le propriétaire attendu d'un dépôt SHALL être le compte du processus, demandé au système sans rien écrire ni lancer : propriétaire de `/proc/self` sous Linux, utilisateur du jeton sous Windows. Il SHALL NOT venir de `user.name` ni remplacer le témoin dès qu'il redevient possible. Un compte indéterminable, dont celui d'un processus Windows élevé, SHALL faire refuser l'analyse.
+
+#### Scenario: Répertoire de données en lecture seule
+- **GIVEN** un répertoire de données protégé en écriture et un projet dans un dépôt Git du compte qui exécute MINOS, non élevé
+- **WHEN** `minos_git_activity` est appelé (`./mvnw -B -ntp -pl minos-mcp -am test "-Dtest=MinosMcpWriteProtectedHomeTest"`)
+- **THEN** la réponse contient le commit du dépôt et n'est pas une erreur
+- **AND** l'état du répertoire de données est identique avant et après l'appel
+
+#### Scenario: Dépôt d'un autre compte sans fichier témoin
+- **GIVEN** un fichier témoin impossible à créer et un dépôt dont le propriétaire n'est pas le compte du processus
+- **WHEN** le dépôt est analysé
+- **THEN** l'analyse est refusée par le message qui nomme les deux comptes
+
+#### Scenario: Compte indéterminable
+- **GIVEN** un fichier témoin impossible à créer et un jeton Windows élevé, sans nom de compte ou au niveau d'intégrité illisible
+- **WHEN** un dépôt est analysé
+- **THEN** l'analyse est refusée par le message du propriétaire illisible, et l'échec n'est pas gardé pour l'appel suivant
+
+#### Scenario: Fichier témoin possible
+- **GIVEN** un répertoire de données inscriptible
+- **WHEN** un dépôt est analysé
+- **THEN** le propriétaire du fichier témoin décide, comme avant, et le compte du processus n'est pas demandé
+
 ### Requirement: L'outil Git du MCP a les bornes de la commande et aucune option d'e-mail
 `minos_git_activity` SHALL accepter `days` (1 à 3650, défaut 30), `maxCommits` et `maxFiles` (1 à 10000, défaut 500) et `zoneDepth` (1 à 8, défaut 2), comme `minos git-activity`. Il SHALL NOT accepter d'argument qui rende une identité d'auteur.
 
