@@ -3,6 +3,7 @@ package com.minos.query;
 import com.minos.diagnostics.UsageException;
 import com.minos.domain.SymbolSearchCriteria;
 import com.minos.store.CodeKnowledgeReader;
+import com.minos.store.CodeKnowledgeSnapshot;
 
 import java.util.Objects;
 
@@ -26,6 +27,13 @@ public final class ModuleFilterGuard {
         Objects.requireNonNull(store, "store");
         Objects.requireNonNull(criteria, "criteria");
         if (criteria.moduleId() != null && store.lacksModuleAttribution(projectId)) {
+            throw new UsageException(REFUSAL);
+        }
+    }
+
+    /** Même refus pour une requête qui juge les modules du snapshot entier ; un snapshot sans symbole est refusé aussi. */
+    public static void requireModuleAttribution(CodeKnowledgeSnapshot snapshot) {
+        if (snapshot.symbols().stream().allMatch(symbol -> symbol.moduleId() == null)) {
             throw new UsageException(REFUSAL);
         }
     }

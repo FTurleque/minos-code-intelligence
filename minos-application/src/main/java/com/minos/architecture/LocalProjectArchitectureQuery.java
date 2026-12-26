@@ -3,6 +3,7 @@ package com.minos.architecture;
 import com.minos.application.resolution.ProjectResolver;
 import com.minos.discovery.ProjectDiscovery;
 import com.minos.discovery.ProjectDiscoveryService;
+import com.minos.query.ModuleFilterGuard;
 import com.minos.registry.ProjectRegistry;
 import com.minos.registry.RegisteredProject;
 import com.minos.store.CodeKnowledgeSnapshot;
@@ -12,7 +13,7 @@ import java.io.IOException;
 import java.util.Objects;
 
 /** Bootstrap local M6 : résolution projet + découverte factuelle + snapshot actif. */
-public final class LocalProjectArchitectureQuery implements ProjectArchitectureQuery {
+public final class LocalProjectArchitectureQuery implements ProjectArchitectureQuery, ProjectArchitectureCheckQuery {
 
     private final ProjectResolver projectResolver;
     private final CodeKnowledgeSnapshotStore snapshotStore;
@@ -23,6 +24,7 @@ public final class LocalProjectArchitectureQuery implements ProjectArchitectureQ
     private final ArchitectureCentralityService centralityService = new ArchitectureCentralityService();
     private final ArchitectureTechnologyService technologyService = new ArchitectureTechnologyService();
     private final ArchitectureIntelligenceService intelligenceService = new ArchitectureIntelligenceService();
+    private final ArchitectureRuleChecker ruleChecker = new ArchitectureRuleChecker();
 
     /**
      * Point d'entrée unique (ADR 0045) : résolution par le registre, analyseurs par défaut (sans état).
@@ -68,6 +70,13 @@ public final class LocalProjectArchitectureQuery implements ProjectArchitectureQ
             String projectIdentifier, String moduleIdentifier) throws IOException {
         ArchitectureIntelligenceView view = intelligence(loadContext(projectIdentifier));
         return new ArchitectureModuleSelection(view, intelligenceService.moduleContext(view, moduleIdentifier).module().id());
+    }
+
+    @Override public ArchitectureCheckReport checkArchitecture(String projectIdentifier, ArchitectureRules rules) throws IOException {
+        ProjectContext context = loadContext(projectIdentifier);
+        ModuleFilterGuard.requireModuleAttribution(context.snapshot());
+        return ruleChecker.check(topologyService.build(context.discovery(), context.snapshot()),
+                dependencyService.build(context.discovery(), context.snapshot()), rules);
     }
 
     private ArchitectureIntelligenceView intelligence(ProjectContext context) {
