@@ -2,8 +2,8 @@ package com.minos.output;
 
 import com.minos.git.GitIntelligence;
 
+import java.util.List;
 import java.util.Locale;
-import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -18,7 +18,7 @@ final class IdentityMask {
 
     /** A whole word followed by a colon: the lookbehind and the possessive runs forbid any second reading. */
     private static final Pattern LABEL = Pattern.compile("(?<![\\p{L}\\p{N}-])([\\p{L}\\p{N}-]++)\\h*+:");
-    private static final Set<String> IDENTITY_LABELS = Set.of("by", "cc", "from", "author", "co-author", "committer");
+    private static final List<String> IDENTITY_LABELS = List.of("by", "cc", "from", "author", "co-author", "committer");
 
     private static final Pattern WORD = Pattern.compile("[^\\s<>()\\[\\]{},;:]++");
     /** What follows the at sign of a package reference such as {@code name@1.2.3}: it is not a host name. */
