@@ -83,6 +83,11 @@ Un appelant qui traitait `INVALID_REQUEST` comme « corrigez votre requête » p
   [Serveur MCP](../mcp.md#catalogue-des-tools).
 - `minos get-source` et l'API Java ne changent pas.
 
+## CLI : chemin refusé par `minos get-source`
+
+Sous Windows, un `file-id` relatif à un lecteur (`C:nom`) est refusé avec `fileId must be a project-relative path` ; il
+était lu comme le fichier `nom` de la racine du projet.
+
 ## MCP : genre de symbole inconnu
 
 Un genre de symbole inconnu (`kind`) est une erreur d'argument qui nomme l'argument sans recopier la valeur envoyée ; il

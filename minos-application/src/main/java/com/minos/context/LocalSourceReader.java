@@ -272,7 +272,8 @@ public final class LocalSourceReader implements SourceReader {
         } catch (InvalidPathException exception) {
             return Optional.empty();
         }
-        if (relative.isAbsolute() || relative.getNameCount() == 0
+        // On Windows a path may have a root without being absolute: relative to a drive, or to the current one.
+        if (relative.getRoot() != null || relative.getNameCount() == 0
                 || relative.startsWith("..")) {
             throw new IllegalArgumentException("fileId must be a project-relative path");
         }
