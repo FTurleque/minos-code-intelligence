@@ -56,7 +56,8 @@ final class LexicalTextReader {
         start(text.length());
         String lower = null;
         int lowerOffset = 0;
-        for (int offset = 0; offset < text.length(); ) {
+        int offset = 0;
+        while (offset < text.length()) {
             int original = text.codePointAt(offset);
             offset += Character.charCount(original);
             if (original < ASCII_KINDS.length) {
@@ -106,13 +107,17 @@ final class LexicalTextReader {
             } else if (kind == Kind.LOWER && previous == Kind.UPPER && beforePrevious == Kind.UPPER) {
                 endWord(previousStart);
             }
-            if (Character.isBmpCodePoint(codePoint)) normalized[length++] = (char) codePoint;
-            else length += Character.toChars(codePoint, normalized, length);
+            put(codePoint);
             if (kind == Kind.UNDERSCORE) wordStart = length;
         }
         beforePrevious = previous;
         previous = kind;
         previousStart = start;
+    }
+
+    private void put(int codePoint) {
+        if (Character.isBmpCodePoint(codePoint)) normalized[length++] = (char) codePoint;
+        else length += Character.toChars(codePoint, normalized, length);
     }
 
     private void endWord(int end) {

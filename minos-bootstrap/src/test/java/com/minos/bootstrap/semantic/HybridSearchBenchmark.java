@@ -136,7 +136,8 @@ public final class HybridSearchBenchmark {
 
     private static MinosApplication open(Path home, boolean semantic) throws IOException {
         MinosApplication.Builder builder = MinosApplication.builder(home);
-        return semantic ? builder.embeddingProvider(new LocalHashEmbeddingProvider(DIMENSIONS)).build() : builder.build();
+        if (semantic) builder.embeddingProvider(new LocalHashEmbeddingProvider(DIMENSIONS));
+        return builder.build();
     }
 
     private static List<Symbol> symbols(Path root, String projectId) throws IOException {
@@ -187,6 +188,6 @@ public final class HybridSearchBenchmark {
     }
 
     private static void metric(String section, String name, long value) {
-        System.out.println(String.format(Locale.ROOT, "METRIC\t%s\t%s\t%d", section, name, value));
+        System.out.printf(Locale.ROOT, "METRIC\t%s\t%s\t%d%n", section, name, value);
     }
 }
