@@ -27,7 +27,13 @@ Quand le stockage ne s'ouvre pas, `minos doctor` SHALL rendre son rapport avec u
 #### Scenario: Aucune fuite
 - **GIVEN** un PostgreSQL injoignable dont l'URL contient un nom d'hôte et dont le mot de passe est connu du test
 - **WHEN** `minos doctor` est exécuté dans les deux formats
-- **THEN** aucune sortie ne contient ce nom d'hôte, ce mot de passe ni un chemin absolu
+- **THEN** aucune sortie ne contient ce nom d'hôte ni ce mot de passe
+- **AND** ni la section `storage` ni les sections non inspectées ne contiennent un chemin absolu
+
+#### Scenario: Échec d'ouverture sans code
+- **GIVEN** un stockage dont l'ouverture échoue pour une cause sans code
+- **WHEN** `minos doctor` est exécuté
+- **THEN** la cause rendue vaut `STORAGE_OPEN_FAILED` et la sortie d'erreur porte le message public de l'échec
 
 ### Requirement: Un échec d'amorçage du stockage renvoie à doctor
 Une commande de la CLI autre que `doctor` dont l'ouverture du stockage échoue SHALL garder le code de sortie 1 et la ligne `error: MINOS bootstrap failed:`, suivie du message public de l'échec, de son code de cause quand il en porte un, et de la mention `run \`minos doctor\``. La sortie standard SHALL rester vide.
