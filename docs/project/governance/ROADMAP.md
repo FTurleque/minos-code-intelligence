@@ -189,11 +189,11 @@ Les sprints 1 et 2 sont terminés ; suite ouverte par le sprint 2 : un changemen
 | 5 | `dire-la-fraicheur-du-snapshot-par-le-mcp` | état `FRESH`, `STALE` ou `UNKNOWN` du snapshot face au disque | **fait** (sprint 25) |
 | 6 | `rendre-l-activite-git-par-le-mcp` | activité Git par le MCP, sans identité d'auteur | **fait** (sprint 25) |
 | 7 | `diagnostiquer-un-stockage-postgresql-indisponible` | cause classée d'un échec d'ouverture PostgreSQL ; `doctor` rend son rapport | **fait** (sprint 26) |
-| 8 | `segmenter-les-identifiants-de-la-recherche-hybride` | le signal lexical reconnaît les mots d'un identifiant composé | segmentation par défaut ou réglage : décision du propriétaire |
-| 9 | `dedupliquer-le-contexte-hybride` | un document par symbole dans le contexte hybride | — |
-| 10 | `estimer-l-impact-de-fichiers-modifies` | impact et tests liés d'un ensemble de fichiers (`minos change-impact`) | mesure du parcours à plusieurs racines |
-| 11 | `verifier-des-regles-d-architecture` | `minos architecture-check` : dépendances interdites et cycles entre modules | format des règles à confirmer |
-| 12 | `croiser-activite-git-et-centralite` | `minos hotspots` : activité Git et centralité par module, sans score | — |
+| 8 | `segmenter-les-identifiants-de-la-recherche-hybride` | le signal lexical reconnaît les mots d'un identifiant composé | suspendu au sprint 27 : première requête +37,4 % pour un seuil de +25 % |
+| 9 | `dedupliquer-le-contexte-hybride` | un document par symbole dans le contexte hybride | non réalisé : suit le changement 8 |
+| 10 | `estimer-l-impact-de-fichiers-modifies` | impact et tests liés d'un ensemble de fichiers (`minos change-impact`) | **fait** (sprint 28) |
+| 11 | `verifier-des-regles-d-architecture` | `minos architecture-check` : dépendances interdites et cycles entre modules | **fait** (sprint 28) |
+| 12 | `croiser-activite-git-et-centralite` | `minos hotspots` : activité Git et centralité par module, sans score | **fait** (sprint 28) |
 | 13 | `lire-l-etendue-d-une-declaration` | étendue d'une déclaration lue dans l'index SCIP ; **format de snapshot 4** | ADR de données accepté avant tout code |
 
 Pistes de la même étude **sans changement**, parce qu'une décision ou une mesure manque : chercher dans la documentation et la configuration d'un dépôt (change le contenu de tous les index sémantiques) ; comparer deux snapshots (le port du store ne lit que le snapshot actif) ; pondération des termes rares, fusion par rang, profils d'outils MCP et surveillance des fichiers (lots du programme ci-dessous, dont les ADR proposés sont archivés).
