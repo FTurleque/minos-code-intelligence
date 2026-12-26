@@ -22,7 +22,7 @@
 
 - [x] 4.1 Remplir la matrice de traçabilité du design avec les tests obtenus ; vérifier qu'aucune ligne n'affirme une couverture sans preuve
 - [x] 4.2 Reporter les vues dessinées du design dans `docs/architecture/diagrams/capacites/analyse-git.md`, preuves par `chemin#membre`, en-tête « Relevé au commit » à jour ; vérifier par `python scripts/docs/check-capability-dossiers.py`
-- [ ] 4.3 Rejouer `python .claude/scripts/run_gates.py` en entier ; vérifier qu'il passe
+- [x] 4.3 Rejouer `python .claude/scripts/run_gates.py` en entier ; vérifier qu'il passe
 - [x] 4.4 Valider les spécifications ; vérifier par `openspec validate --all --strict`
 - [x] 4.5 Lister les documents à mettre à jour avant archivage (STATUS, ROADMAP, notes de version) ; vérifier que chacun est fait ou nommé comme reste. Faits : `docs/user/mcp.md`, `docs/user/cli.md`, `docs/user/README.md`, `docs/user/release-notes/unreleased.md`, `docs/developer/public-surfaces.md`, `docs/developer/multi-repo-git.md`, `docs/developer/generated/product-facts.md`, dossier `analyse-git.md` et son index, vue V6 de `surfaces-publiques.md`. Restes à l'archivage : les six lignes de traçabilité du dossier, STATUS et ROADMAP
 
