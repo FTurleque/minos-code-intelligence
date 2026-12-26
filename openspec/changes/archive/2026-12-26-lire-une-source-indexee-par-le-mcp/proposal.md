@@ -2,8 +2,8 @@
 
 Un agent connecté par MCP ne peut pas lire le corps d'une déclaration qu'un outil vient de lui désigner. Les réponses
 portent des emplacements (`fileId`, lignes), mais l'extrait rendu par `minos_search_code` et `minos_symbol_context` est
-borné à 50 lignes de contexte autour du nom (`minos-mcp/src/main/java/com/minos/mcp/McpToolSchemas.java:44`,
-`:54`), et aucun outil ne rend une plage de lignes demandée. La commande `minos get-source` existe en CLI
+borné à 50 lignes de contexte autour du nom (`minos-mcp/src/main/java/com/minos/mcp/McpToolSchemas.java:46`,
+`:56`), et aucun outil ne rend une plage de lignes demandée. La commande `minos get-source` existe en CLI
 (`docs/developer/generated/product-facts.md`, « Commandes CLI ») et pas dans le catalogue MCP.
 
 L'opération de la CLI ne peut pas être exposée telle quelle : elle lit **tout fichier régulier sous la racine du projet**
@@ -47,11 +47,11 @@ Aucune.
 | Affirmation | Statut | Source ou preuve |
 |---|---|---|
 | Aucun outil MCP ne rend une plage de lignes demandée | [Existant vérifié] | `minos-mcp/src/main/java/com/minos/mcp/MinosMcpBackend.java:6-32` |
-| `getSource` lit tout fichier régulier sous la racine | [Existant vérifié] | `minos-application/src/main/java/com/minos/application/ProjectQueryService.java:79-82`, `LocalSourceReader.java:146-166`, `:231-257` |
+| `getSource` lit tout fichier régulier sous la racine | [Existant vérifié] | `minos-application/src/main/java/com/minos/application/ProjectQueryService.java:92-95`, `LocalSourceReader.java:146-166`, `:231-257` |
 | La lecture est confinée à la racine et bornée à 16 Mio | [Existant vérifié] | `LocalSourceReader.java:29`, `:245-252` |
 | Le snapshot sait dire si un fichier porte des symboles | [Existant vérifié] | `minos-engine/src/main/java/com/minos/store/CodeKnowledgeReader.java:35` (`findFileSymbols`) |
-| Bornes de `maxTokens` déjà publiées : 256 à 32768 | [Existant vérifié] | `McpToolSchemas.java:45`, `:55` |
-| Nom `minos_source`, périmètre « fichier porteur d'un symbole » | [Proposition] | design, D1 et D2 |
+| Bornes de `maxTokens` déjà publiées : 256 à 32768 | [Existant vérifié] | `McpToolSchemas.java:47`, `:57` |
+| Nom `minos_source`, périmètre « fichier porteur d'un symbole » | [Décision] | design, D1 et D2, confirmés par le propriétaire le 25 décembre 2026 (`docs/project/sprints/campaigns/AUDIT-S23-S29.json`) |
 
 ## Impact
 

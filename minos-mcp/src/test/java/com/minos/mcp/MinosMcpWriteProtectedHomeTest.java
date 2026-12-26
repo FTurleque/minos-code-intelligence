@@ -23,11 +23,18 @@ import com.minos.dynamic.RuntimeSymbolResolution;
 import com.minos.registry.RegisteredProject;
 import com.minos.testsupport.WriteProtectedTree;
 import io.modelcontextprotocol.server.McpServerFeatures.SyncToolSpecification;
+import org.eclipse.jgit.api.Git;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.GroupPrincipal;
+import java.nio.file.attribute.PosixFileAttributeView;
+import java.nio.file.attribute.PosixFilePermission;
+import java.nio.file.attribute.PosixFilePermissions;
+import java.nio.file.attribute.UserPrincipal;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -38,6 +45,7 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -163,6 +171,93 @@ class MinosMcpWriteProtectedHomeTest {
                         McpToolCalls.text(result));
                 assertEquals(before, protectedHome.state(), "listing the projects must not write anything");
             }
+        }
+    }
+
+    @Test
+    void theFreshnessIsReadOnAWriteProtectedHome() throws Exception {
+        Path home = temp.resolve("home");
+        try (MinosApplication application = MinosApplication.open(home)) {
+            seed(application);
+            var project = MinosApplicationTestAccess.projectRegistry(application).listProjects().getFirst();
+            var fingerprints = MinosApplicationTestAccess.fingerprintStore(application);
+            fingerprints.publish(project.id(), "snapshot-read-only",
+                    MinosApplicationTestAccess.fingerprintService(application).capture(project.rootPath()));
+            fingerprints.promote(project.id(), "snapshot-read-only");
+            MinosMcpTools tools = new MinosMcpTools(new MinosApplicationMcpBackend(application));
+
+            try (WriteProtectedTree protectedHome = WriteProtectedTree.protect(home)) {
+                Map<String, String> before = protectedHome.state();
+
+                var result = McpToolCalls.call(tools, "minos_snapshot_freshness", Map.of("project", "fixture"));
+
+                assertFalse(McpToolCalls.isError(result), McpToolCalls.text(result));
+                assertTrue(McpToolCalls.text(result).startsWith(
+                        "{\"state\":\"FRESH\",\"snapshotId\":\"snapshot-read-only\""), McpToolCalls.text(result));
+                assertEquals(before, protectedHome.state(), "comparing the tree must not write anything");
+            }
+        }
+    }
+
+    /**
+     * Le dépôt Git du projet n'est lu que si son propriétaire est le compte du processus. {@code minos.home} désigne ici
+     * le répertoire protégé, celui où le fichier témoin de ce contrôle serait créé : la réponse doit venir sans lui. Un compte Windows élevé
+     * donne ses fichiers à un groupe, que le système ne dit pas sans écrire : il reçoit le refus nommé.
+     */
+    @Test
+    void theGitActivityIsReadOnAWriteProtectedHome() throws Exception {
+        Path home = temp.resolve("home");
+        Path project = Files.createDirectories(temp.resolve("project"));
+        try (Git git = Git.init().setDirectory(project.toFile()).call()) {
+            Files.writeString(project.resolve("Greeting.java"), "class Greeting {}\n");
+            git.add().addFilepattern("Greeting.java").call();
+            git.commit().setMessage("add the greeting").setAuthor("Dev", "dev@example.invalid")
+                    .setCommitter("Dev", "dev@example.invalid").call();
+        }
+        UserPrincipal ownerOfNewFiles = Files.getOwner(project.resolve("Greeting.java"));
+        String declaredHome = System.getProperty("minos.home");
+        try (MinosApplication application = MinosApplication.open(home)) {
+            seed(application);
+            MinosMcpTools tools = new MinosMcpTools(new MinosApplicationMcpBackend(application));
+            System.setProperty("minos.home", home.toString());
+
+            try (WriteProtectedTree protectedHome = WriteProtectedTree.protect(home);
+                 ClosedDirectory closed = ClosedDirectory.close(home)) {
+                assertThrows(IOException.class, () -> Files.createFile(home.resolve("written")),
+                        "the home of this test must refuse a new file");
+                Map<String, String> before = protectedHome.state();
+
+                var result = McpToolCalls.call(tools, "minos_git_activity", Map.of("project", "fixture"));
+
+                if (ownerOfNewFiles instanceof GroupPrincipal) {
+                    assertTrue(McpToolCalls.isError(result), McpToolCalls.text(result));
+                    assertTrue(McpToolCalls.text(result).contains("the Git activity of this project cannot be read"),
+                            McpToolCalls.text(result));
+                } else {
+                    assertFalse(McpToolCalls.isError(result), McpToolCalls.text(result));
+                    assertTrue(McpToolCalls.text(result).contains("add the greeting"), McpToolCalls.text(result));
+                }
+                assertEquals(before, protectedHome.state(), "reading the Git activity must not write anything");
+            }
+        } finally {
+            if (declaredHome == null) System.clearProperty("minos.home");
+            else System.setProperty("minos.home", declaredHome);
+        }
+    }
+
+    /** Sous POSIX, {@link WriteProtectedTree} ne ferme que les fichiers : ceci retire aussi l'écriture du répertoire. */
+    private record ClosedDirectory(Path directory, Set<PosixFilePermission> before) implements AutoCloseable {
+        static ClosedDirectory close(Path directory) throws IOException {
+            PosixFileAttributeView posix = Files.getFileAttributeView(directory, PosixFileAttributeView.class);
+            if (posix == null) return new ClosedDirectory(directory, null);
+            Set<PosixFilePermission> before = posix.readAttributes().permissions();
+            posix.setPermissions(PosixFilePermissions.fromString("r-x------"));
+            return new ClosedDirectory(directory, before);
+        }
+
+        @Override
+        public void close() throws IOException {
+            if (before != null) Files.setPosixFilePermissions(directory, before);
         }
     }
 

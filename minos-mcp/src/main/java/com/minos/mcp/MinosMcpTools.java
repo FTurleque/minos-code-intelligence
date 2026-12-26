@@ -1,5 +1,6 @@
 package com.minos.mcp;
 
+import com.minos.application.GitActivityLimits;
 import com.minos.application.MinosApplication;
 import com.minos.application.diagnostics.InternalFailureReporter;
 import com.minos.application.resolution.ProjectResolver;
@@ -29,6 +30,7 @@ import java.util.stream.Collectors;
 
 import static com.minos.mcp.McpToolSchemas.architectureGraphSchema;
 import static com.minos.mcp.McpToolSchemas.emptySchema;
+import static com.minos.mcp.McpToolSchemas.gitActivitySchema;
 import static com.minos.mcp.McpToolSchemas.hybridContextSchema;
 import static com.minos.mcp.McpToolSchemas.hybridSearchSchema;
 import static com.minos.mcp.McpToolSchemas.impactSchema;
@@ -42,6 +44,8 @@ import static com.minos.mcp.McpToolSchemas.runtimeSymbolSchema;
 import static com.minos.mcp.McpToolSchemas.searchSchema;
 import static com.minos.mcp.McpToolSchemas.securitySchema;
 import static com.minos.mcp.McpToolSchemas.semanticSearchSchema;
+import static com.minos.mcp.McpToolSchemas.snapshotFreshnessSchema;
+import static com.minos.mcp.McpToolSchemas.sourceSchema;
 import static com.minos.mcp.McpToolSchemas.symbolContextSchema;
 import static com.minos.mcp.McpToolSchemas.symbolSearchSchema;
 import static com.minos.mcp.McpToolSchemas.teamAuditSchema;
@@ -50,7 +54,7 @@ import static com.minos.mcp.McpToolSchemas.teamWorkspaceSchema;
 /** MCP catalogue mapping protocol arguments directly to shared application services. */
 public final class MinosMcpTools implements AutoCloseable {
 
-    public static final int TOOL_COUNT = 32;
+    public static final int TOOL_COUNT = 35;
     public static final int MAX_RESULT_BYTES = 8 * 1024 * 1024;
     private static final Set<String> ARCHITECTURE_GRAPH_FORMATS = Set.of("json", "mermaid", "dot");
     private static final String GENERIC_TOOL_ERROR = "error: MINOS tool execution failed";
@@ -117,6 +121,8 @@ public final class MinosMcpTools implements AutoCloseable {
                         backend.projectStructure(requiredProject(args))),
                 tool("minos_index_status", "Read the active index status and factual last-success metadata known by MINOS.", projectSchema(), args ->
                         backend.indexStatus(requiredProject(args))),
+                tool("minos_snapshot_freshness", "Tell whether the files of a project changed on the disk since its active snapshot was indexed: FRESH, STALE with the counts and a sample of the changed files, or UNKNOWN with a reason when they cannot be compared. It reads and hashes the whole project tree, which can take tens of seconds on a large project.", snapshotFreshnessSchema(), args ->
+                        backend.snapshotFreshness(snapshotFreshnessRequest(args))),
                 tool("minos_search_code", "Build bounded compact code context from normalized MINOS knowledge.", searchSchema(), args ->
                         backend.searchCode(searchRequest(args))),
                 tool("minos_find_symbols", "Find normalized symbols in the active project snapshot.", symbolSearchSchema(), args ->
@@ -137,6 +143,10 @@ public final class MinosMcpTools implements AutoCloseable {
                         backend.findRelationships(MinosMcpBackend.RelationshipOperation.RELATED_TESTS, relationRequest(args))),
                 tool("minos_symbol_context", "Build one-root compact context for a symbol query, including bounded usages, relationships and relevant source.", symbolContextSchema(), args ->
                         backend.symbolContext(symbolContextRequest(args))),
+                tool("minos_source", "Read lines of one source file that has at least one symbol in the active snapshot, by the fileId another tool returned. The content is the file on the disk now, cut at a token budget: truncated and endLine tell where it stops. Any other file is refused, whether it exists or not.", sourceSchema(), args ->
+                        backend.source(sourceRequest(args))),
+                tool("minos_git_activity", "Read the recent Git history of a project: its repository, its commits with their subject line and changed paths, and its most changed files and directory zones. These are counts of changes, never an importance. No author name or address is returned, only the number of distinct authors of a file; a subject line is free text written by a contributor.", gitActivitySchema(), args ->
+                        backend.gitActivity(gitActivityRequest(args))),
                 tool("minos_module_context", "Read the compact architecture context of one module: its identity, languages, build systems and technologies, with counts and ranks of its incoming and outgoing dependencies. The dependency edges are in minos_architecture.", moduleSchema(), args ->
                         backend.moduleContext(requiredProject(args),
                                 required(args, ARG_MODULE, McpArgumentBounds.MODULE_NAME_MAX_UTF8_BYTES))),
@@ -220,8 +230,8 @@ public final class MinosMcpTools implements AutoCloseable {
             // Only an error that the caller can correct, raised on purpose, is reported as an argument error: any
             // other IllegalArgumentException is a defect inside a service and takes the internal route below.
             return toolError(clientError(toolName, exception));
-        } catch (McpClientFailure.RegistryUnreadable exception) {
-            // The client learns which store is at fault, the operator finds the cause under the same reference.
+        } catch (McpClientFailure.RegistryUnreadable | McpClientFailure.GitActivityUnreadable exception) {
+            // The client learns what could not be read, the operator finds the cause under the same reference.
             return toolError("error: " + exception.clientMessage()
                     + traceReference(toolName, exception.failure()));
         } catch (Exception exception) {
@@ -356,6 +366,27 @@ public final class MinosMcpTools implements AutoCloseable {
                 optionalKind(args), optionalModule(args), optionalInteger(args, "depth", 0, 3),
                 optionalInteger(args, "contextLines", 0, 50), optionalInteger(args, "maxTokens", 256, 32768),
                 optionalBoolean(args, "includeSource", true));
+    }
+
+    private static MinosMcpBackend.SnapshotFreshnessRequest snapshotFreshnessRequest(Map<String, Object> args) {
+        return MinosApplicationMcpBackend.snapshotFreshnessDefaults(
+                requiredProject(args), optionalInteger(args, ARG_LIMIT, 1, 1000));
+    }
+
+    private static MinosMcpBackend.SourceRequest sourceRequest(Map<String, Object> args) {
+        return MinosApplicationMcpBackend.sourceDefaults(
+                requiredProject(args), required(args, "fileId", McpArgumentBounds.QUALIFIED_NAME_MAX_UTF8_BYTES),
+                optionalInteger(args, "startLine", 1, Integer.MAX_VALUE),
+                optionalInteger(args, "endLine", 1, Integer.MAX_VALUE),
+                optionalInteger(args, "maxTokens", 256, 32768));
+    }
+
+    private static MinosMcpBackend.GitActivityRequest gitActivityRequest(Map<String, Object> args) {
+        return MinosApplicationMcpBackend.gitActivityDefaults(
+                requiredProject(args), optionalInteger(args, "days", 1, GitActivityLimits.MAX_DAYS),
+                optionalInteger(args, "maxCommits", 1, GitActivityLimits.MAX_COMMITS),
+                optionalInteger(args, "maxFiles", 1, GitActivityLimits.MAX_FILES),
+                optionalInteger(args, "zoneDepth", 1, GitActivityLimits.MAX_ZONE_DEPTH));
     }
 
     private static MinosMcpBackend.ArchitectureGraphRequest architectureGraphRequest(Map<String, Object> args) {

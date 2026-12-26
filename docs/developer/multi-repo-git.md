@@ -112,7 +112,7 @@ limitations
 Un dépôt Git analysé n'est pas de confiance (cf. `.claude/rules/securite.md`, point 5).
 
 - **Remontée.** Depuis la racine du projet, JGit remonte jusqu'au premier `.git` (monorepo, worktree, sous-module). `GIT_DIR`, `GIT_WORK_TREE` et `GIT_CEILING_DIRECTORIES` restent ignorés. Si la racine du dépôt n'est pas celle du projet, la limitation `REPOSITORY_ABOVE_PROJECT_ROOT` le dit.
-- **Propriétaire.** Le propriétaire du répertoire Git trouvé (chemin résolu, et répertoire commun d'un worktree lié) doit être celui que le système attribue aux fichiers créés par le processus MINOS (comparé à un fichier-sonde créé dans le répertoire privé de MINOS (`minos.home`, `MINOS_HOME`, sinon `~/.minos`), jamais dans le dépôt ni dans le répertoire temporaire partagé, et non à `user.name`). Sinon l'appel échoue avant toute lecture de l'index, avec un message actionnable ; un propriétaire illisible échoue aussi (fail-closed), par un message distinct. Limite : sous Windows, un dépôt créé par un compte élevé puis analysé par un processus non élevé (ou l'inverse) est refusé, comme le fait git (« dubious ownership »). Aucun contournement n'est proposé.
+- **Propriétaire.** Le propriétaire du répertoire Git trouvé (chemin résolu, et répertoire commun d'un worktree lié) doit être celui que le système attribue aux fichiers créés par le processus MINOS (comparé à un fichier-sonde créé dans le répertoire privé de MINOS (`minos.home`, `MINOS_HOME`, sinon `~/.minos`), jamais dans le dépôt ni dans le répertoire temporaire partagé, et non à `user.name`). Si ce fichier ne peut pas être créé, et seulement alors, `ProcessAccount` demande le compte au système sans rien écrire ni lancer : propriétaire de `/proc/self` sous Linux, utilisateur du jeton sous Windows ; cette réponse n'est pas mémorisée. Un jeton Windows élevé est refusé : ses fichiers reviennent d'ordinaire au groupe Administrateurs, que Java ne sait pas lire sans écrire. Sinon l'appel échoue avant toute lecture de l'index, avec un message actionnable ; un propriétaire illisible échoue aussi (fail-closed), par un message distinct. Limite : sous Windows, un dépôt créé par un compte élevé puis analysé par un processus non élevé (ou l'inverse) est refusé, comme le fait git (« dubious ownership »). Aucun contournement n'est proposé.
 - **Filtres.** Aucune commande déclarée par le dépôt ne s'exécute : les pilotes `filter.*` de sa configuration (celle du répertoire commun pour un worktree lié, fichiers inclus compris) sont redirigés en mémoire vers un filtre intégré transparent ; `.git/config` n'est jamais modifié. Les filtres de la configuration de l'utilisateur et du système restent appliqués. Un dépôt qui déclare lui-même un filtre (`git lfs install --local`) porte `REPOSITORY_FILTERS_NOT_APPLIED` : `clean` est alors calculé sur le contenu brut et peut être `false` à tort.
 
 ## Historique borné
@@ -205,6 +205,10 @@ AMBIGUOUS_PROVIDER_IDENTITY
 UNRESOLVED_CROSS_REPOSITORY_TARGETS
 RELATIONSHIPS_TRUNCATED
 ```
+
+## Outil MCP
+
+`minos_git_activity` rend cette activité sans `authorName`, `authorEmail` ni `workTree`, et masque les adresses et les lignes d’identité écrites dans un sujet de commit : voir [`public-surfaces.md`](public-surfaces.md). Sur un répertoire privé en lecture seule (service `minos-mcp` de Docker), le contrôle du propriétaire passe par le compte du processus ; un dépôt monté qui appartient à un autre compte que celui du conteneur (10001) reste refusé.
 
 ## API publique
 

@@ -217,7 +217,7 @@ service typé MinosApplication
 renderer JSON déterministe
 ```
 
-Catalogue courant : **32 tools**.
+Catalogue courant : **35 tools**.
 
 ### Liste des projets
 
@@ -232,6 +232,26 @@ Les descriptions de `MinosMcpTools` et les instructions de `MinosMcpServer` sont
 ### Désignation d’un symbole
 
 Les dix tools dont le schéma publie `symbolId` publient aussi `qualifiedName`. `MinosMcpTools` lit exactement un des deux, valide les autres arguments, puis demande l’identifiant à `MinosMcpBackend.symbolIdOf` : les requêtes du backend ne portent qu’un `symbolId`. `ProjectQueryService.localSymbolIds` rend les identifiants des symboles non externes qui portent ce nom exact ; `MinosApplicationMcpBackend` refuse zéro ou plusieurs candidats par une `UsageException` à texte fixe, qui donne leur nombre et jamais le nom reçu. La résolution et l’opération lisent chacune le snapshot actif : si une indexation s’intercale, le tool répond comme pour un identifiant inconnu.
+
+### Lecture d’une source
+
+`minos_source` passe par `ProjectQueryService.readIndexedSource`, dans cet ordre : plage cohérente, projet résolu, snapshot actif, `CodeKnowledgeReader.findFileSymbols` borné à un symbole, puis seulement ouverture du fichier par `LocalSourceReader`. Le `fileId` reçu est comparé tel quel à ceux du snapshot : une autre écriture du même chemin (`./`, `..`, antislash, casse, flux NTFS) n’est pas un fichier connu. L’ouverture reste celle de `ConfinedFileOpener`, qui refuse tout lien symbolique, même vers un fichier du projet.
+
+Un fichier non indexé, absent, hors racine ou illisible et un projet sans snapshot actif lèvent la même `UsageException` : la réponse n’apprend pas si un fichier non indexé existe. Le contenu vient du disque, ce que `IndexedSource.limitations()` déclare à chaque réponse. `get-source` (CLI) garde sa propre lecture, sans contrôle d’appartenance : son appelant a déjà accès au disque.
+
+### Fraîcheur du snapshot
+
+`minos_snapshot_freshness` passe par `SnapshotFreshnessService` : projet résolu, identifiant du snapshot actif, référence de `ProjectFingerprintSnapshotStore`, puis lecture de l’arbre par `ProjectFingerprintService.capture` et comparaison. Le service ne reçoit que ces ports de lecture : ni registre d’indexeurs, ni runtimes, ni bail. Une référence dont `indexSnapshotId` n’est pas le snapshot actif ne compte pas, parce qu’un import ou une indexation sur un arbre instable garde la référence précédente.
+
+`SnapshotFreshness` a deux formes, `Compared` et `Unknown` : un état inconnu n’a aucun compteur. Une comparaison est réutilisée 5 secondes par projet et snapshot (64 projets et 1 Mi caractères de chemins au plus, soit 2 Mio, sans part de `HeapShare` : le cache est recensé dans `WeightedCacheInventoryTest`) ; le délai part de la fin de la lecture et les appels concurrents d’un projet partagent une lecture. Un état inconnu n’est jamais réutilisé. Un échec d’entrée-sortie pendant la lecture de l’arbre suit la voie opaque, avec référence.
+
+### Activité Git
+
+`minos_git_activity` et `git-activity` lisent la même requête (`ProjectGitQuery`), les mêmes bornes et défauts (`GitActivityLimits`) et le même rendu (`GitActivityRenderer`, `minos-application`), qui a deux formes : `render` garde tout, pour un appelant local ; `renderWithoutIdentity`, pour le MCP, omet `authorName`, `authorEmail` et `workTree`. Les clés sont absentes, pas masquées. La requête du MCP ne demande jamais les adresses.
+
+`IdentityMask` retire du sujet d’un commit la première ligne d’identité et ce qui la suit (Git replie le premier paragraphe sur une ligne, sa fin n’est donc plus connue), puis chaque mot qui contient une adresse ; la branche et le remote ne perdent que leurs adresses. Le texte vient d’un dépôt non fiable et n’a pas de borne de longueur : chaque motif le lit une seule fois. Les chemins ne sont pas filtrés.
+
+Un `IOException` ou un `IllegalArgumentException` de la requête devient `McpClientFailure.GitActivityUnreadable` : un texte fixe et la référence de trace, parce que le message d’origine nomme des comptes du poste. Toute autre exception suit la voie opaque. Le compte attendu du dépôt se lit sur un fichier témoin de `MINOS_HOME` ou, si ce répertoire est en lecture seule, auprès du système sans rien écrire (voir [`multi-repo-git.md`](multi-repo-git.md)).
 
 ### Journalisation du serveur MCP
 

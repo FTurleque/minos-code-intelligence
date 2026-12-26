@@ -15,7 +15,7 @@ blocs Mermaid de la section, et le même gate refuse un nombre différent.
 
 | Dossier | Capacité | Diagrammes | Vues dessinées |
 |---|---|---|---|
-| [analyse-git.md](analyse-git.md) | `analyse-git` | 7 | composants, séquence, activité, classes, états, contexte |
+| [analyse-git.md](analyse-git.md) | `analyse-git` | 9 | composants, séquence, activité, classes, états, contexte |
 | [audit-qualite-code.md](audit-qualite-code.md) | `audit-qualite-code` | 4 | composants, activité, classes, contexte |
 | [chaine-de-livraison.md](chaine-de-livraison.md) | `chaine-de-livraison` | 5 | composants, séquence, activité, contexte |
 | [client-intellij.md](client-intellij.md) | `client-intellij` | 5 | composants, séquence, activité, packages, cas d'utilisation, déploiement |
@@ -36,7 +36,7 @@ blocs Mermaid de la section, et le même gate refuse un nombre différent.
 | [recherche-semantique.md](recherche-semantique.md) | `recherche-semantique` | 7 | composants, séquence, classes, états, persistance, contexte |
 | [socle-d-execution.md](socle-d-execution.md) | `socle-d-execution` | 5 | composants, activité, déploiement |
 | [stockage-prive-et-secrets.md](stockage-prive-et-secrets.md) | `stockage-prive-et-secrets` | 6 | composants, séquence, activité, classes, packages, contexte |
-| [surfaces-publiques.md](surfaces-publiques.md) | `surfaces-publiques` | 17 | composants, séquence, activité, classes, cas d'utilisation |
+| [surfaces-publiques.md](surfaces-publiques.md) | `surfaces-publiques` | 23 | composants, séquence, activité, classes, états, cas d'utilisation |
 | [tests-lies-et-impact.md](tests-lies-et-impact.md) | `tests-lies-et-impact` | 6 | composants, séquence, activité, classes |
 
 L'avancement et les décisions attendues sont suivis dans

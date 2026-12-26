@@ -1,6 +1,5 @@
 package com.minos.integration.git;
 
-import com.minos.io.PrivateLocalStorage;
 import org.eclipse.jgit.errors.ConfigInvalidException;
 import org.eclipse.jgit.lib.Repository;
 import org.eclipse.jgit.storage.file.FileBasedConfig;
@@ -14,7 +13,6 @@ import java.nio.file.Path;
 import java.nio.file.attribute.UserPrincipal;
 import java.util.Objects;
 import java.util.Set;
-import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
 
 import static com.minos.diagnostics.PublicErrorMessages.leafName;
@@ -48,14 +46,13 @@ final class TrustedRepositoryOpening {
     private static final String FILTER_SECTION = "filter";
     private static final String USE_BUILTIN_KEY = "useJGitBuiltin";
     private static final String INVALID_CONFIGURATION = "The Git repository configuration is invalid";
-    private static final String OWNER_PROBE_DIRECTORY = "owner-probe";
-    private static final AtomicReference<UserPrincipal> PROCESS_OWNER = new AtomicReference<>();
+    private static final Supplier<UserPrincipal> NEW_FILE_OWNER = new NewFileOwner();
 
     private final Supplier<UserPrincipal> expectedOwner;
 
     /** {@code expectedOwner} {@code null} means the owner the system gives a file this process creates. */
     TrustedRepositoryOpening(Supplier<UserPrincipal> expectedOwner) {
-        this.expectedOwner = expectedOwner;
+        this.expectedOwner = expectedOwner != null ? expectedOwner : NEW_FILE_OWNER;
     }
 
     /**
@@ -127,7 +124,7 @@ final class TrustedRepositoryOpening {
         UserPrincipal expected;
         try {
             found = Files.getOwner(gitDirectory.toRealPath());
-            expected = expectedOwner != null ? expectedOwner.get() : processOwner();
+            expected = expectedOwner.get();
         } catch (IOException | UncheckedIOException | UnsupportedOperationException ignored) {
             throw new IOException(
                     "The owner of the Git repository cannot be read; the analysis is refused (fail-closed)");
@@ -137,44 +134,6 @@ final class TrustedRepositoryOpening {
                     + "', not by the account running this process ('" + expected.getName()
                     + "'); change the repository owner before analysing it");
         }
-    }
-
-    /**
-     * The owner the system gives a file this process creates, read once from a throw-away file in the
-     * private MINOS directory (never in the shared system temporary directory, and never inside the
-     * analysed repository: an analysis writes nothing there and may not be allowed to). The owner of a new
-     * file does not depend on the directory that holds it. The directory follows the rule of
-     * {@code MinosHome} ({@code minos.home}, {@code MINOS_HOME}, then {@code ~/.minos}), which an adapter
-     * cannot import from the application layer.
-     */
-    private static UserPrincipal processOwner() {
-        UserPrincipal known = PROCESS_OWNER.get();
-        if (known != null) {
-            return known;
-        }
-        try {
-            Path probe = PrivateLocalStorage.createPrivateTempFile(probeDirectory(), "minos-owner-", ".probe");
-            try {
-                PROCESS_OWNER.compareAndSet(null, Files.getOwner(probe));
-                return PROCESS_OWNER.get();
-            } finally {
-                Files.deleteIfExists(probe);
-            }
-        } catch (IOException failure) {
-            throw new UncheckedIOException(failure);
-        }
-    }
-
-    private static Path probeDirectory() {
-        String property = System.getProperty("minos.home");
-        if (property != null && !property.isBlank()) {
-            return Path.of(property).resolve(OWNER_PROBE_DIRECTORY);
-        }
-        String environment = System.getenv("MINOS_HOME");
-        if (environment != null && !environment.isBlank()) {
-            return Path.of(environment).resolve(OWNER_PROBE_DIRECTORY);
-        }
-        return Path.of(System.getProperty("user.home")).resolve(".minos").resolve(OWNER_PROBE_DIRECTORY);
     }
 
     /**

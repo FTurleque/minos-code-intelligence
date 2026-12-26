@@ -79,6 +79,30 @@ class MinosMcpServerIntegrationTest {
             assertFalse(Boolean.TRUE.equals(impactByName.isError()));
             assertEquals(impactJson, ((TextContent) impactByName.content().getFirst()).text());
 
+            var freshness = client.callTool(CallToolRequest.builder("minos_snapshot_freshness")
+                    .arguments(Map.of("project", "m10-typescript"))
+                    .build());
+            assertFalse(Boolean.TRUE.equals(freshness.isError()));
+            assertEquals("{\"state\":\"UNKNOWN\",\"reason\":\"NO_FINGERPRINT_BASELINE\",\"limitations\":"
+                            + "[\"FRESHNESS_FROM_DISK_READ_ENDED_AT_MOST_5_SECONDS_AGO\"]}",
+                    ((TextContent) freshness.content().getFirst()).text());
+
+            var source = client.callTool(CallToolRequest.builder("minos_source")
+                    .arguments(Map.of("project", "m10-typescript", "fileId", greetingPort.fileId(), "startLine", 1,
+                            "endLine", 1))
+                    .build());
+            assertFalse(Boolean.TRUE.equals(source.isError()));
+            String sourceJson = ((TextContent) source.content().getFirst()).text();
+            assertTrue(sourceJson.contains("\"startLine\":1,\"endLine\":1,"), sourceJson);
+            assertTrue(sourceJson.contains("SOURCE_READ_FROM_DISK_NOT_FROM_INDEXED_STATE"), sourceJson);
+
+            var unindexedSource = client.callTool(CallToolRequest.builder("minos_source")
+                    .arguments(Map.of("project", "m10-typescript", "fileId", "package.json"))
+                    .build());
+            assertTrue(Boolean.TRUE.equals(unindexedSource.isError()));
+            assertEquals("error: no readable source of the active snapshot has this fileId",
+                    ((TextContent) unindexedSource.content().getFirst()).text());
+
             var invalidImpact = client.callTool(CallToolRequest.builder("minos_impact")
                     .arguments(Map.of(
                             "project", "m10-typescript",

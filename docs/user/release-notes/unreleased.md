@@ -46,7 +46,7 @@ Un appelant qui traitait `INVALID_REQUEST` comme « corrigez votre requête » p
 ## MCP : liste des projets enregistrés
 
 - Le tool `minos_projects` liste les projets enregistrés (identifiant, nom, nom du répertoire racine, état d'index,
-  snapshot actif), sans argument, au plus 1000, sans chemin absolu. Le catalogue compte 32 tools. Voir
+  snapshot actif), sans argument, au plus 1000, sans chemin absolu. Voir
   [Serveur MCP](../mcp.md#catalogue-des-tools).
 - Sur le MCP, l'erreur d'un projet inconnu ou ambigu finit par
   `; call the minos_projects tool to list the registered projects` et ne cite plus `minos project list`. Un client qui
@@ -71,6 +71,45 @@ Un appelant qui traitait `INVALID_REQUEST` comme « corrigez votre requête » p
   ces descriptions.
 - Les appels avec `symbolId` ne changent pas. Un appel sans aucun des deux répond
   `error: pass exactly one of symbolId and qualifiedName` au lieu de `error: missing required MCP argument: symbolId`.
+
+## MCP : lecture d'une source indexée
+
+- Le tool `minos_source` rend une plage de lignes d'un fichier à partir du `fileId` rendu par un autre tool, sous un
+  budget de 256 à 32768 tokens. Le contenu vient du disque, ce que déclare la limitation
+  `SOURCE_READ_FROM_DISK_NOT_FROM_INDEXED_STATE`.
+- Seul un fichier qui porte au moins un symbole dans le snapshot actif est lu. Tout autre fichier, présent ou non, reçoit
+  `error: no readable source of the active snapshot has this fileId` et n'est pas ouvert.
+- Un secret écrit en clair dans une source indexée est rendu au modèle connecté. Voir
+  [Serveur MCP](../mcp.md#catalogue-des-tools).
+- `minos get-source` et l'API Java ne changent pas.
+
+## MCP : fraîcheur du snapshot
+
+- Le tool `minos_snapshot_freshness` dit si les fichiers du projet ont changé depuis l'indexation du snapshot actif :
+  `FRESH`, `STALE` avec les nombres de fichiers ajoutés, modifiés et supprimés et une liste bornée de chemins relatifs, ou
+  `UNKNOWN` avec une raison. Voir [Serveur MCP](../mcp.md#catalogue-des-tools).
+- Il lit et hache tout l'arbre du projet, ce qui peut prendre plusieurs dizaines de secondes sous Windows sur quelques
+  milliers de fichiers. Un résultat est réutilisé 5 secondes au plus, ce que déclare `FRESHNESS_FROM_DISK_READ_ENDED_AT_MOST_5_SECONDS_AGO`.
+- Un snapshot importé, ou produit pendant qu'un fichier changeait, n'a pas d'empreinte de référence : la réponse est
+  `UNKNOWN`.
+- `minos_index_status` ne change pas et ne parcourt toujours aucun dépôt.
+
+## MCP : activité Git
+
+- Le tool `minos_git_activity` rend les commits récents, les fichiers et les zones les plus modifiés du dépôt d'un projet,
+  avec les bornes de `minos git-activity`. Le catalogue compte 35 tools. Voir
+  [Serveur MCP](../mcp.md#catalogue-des-tools).
+- Aucun nom ni adresse d'auteur n'est rendu, ni le chemin du dépôt. Les adresses et les lignes d'identité
+  (`Signed-off-by:`…) écrites dans le sujet d'un commit sont remplacées par `[masked]` ; le reste du sujet est un texte
+  libre, rendu tel quel au modèle connecté.
+- Le tool répond sur un répertoire de données en lecture seule. Un dépôt qui appartient à un autre compte que celui de MINOS
+  reste refusé ; c'est le cas courant du serveur MCP en Docker, qui a son propre compte.
+- La sortie de `minos git-activity` et l'API Java ne changent pas.
+
+## CLI : chemin refusé par `minos get-source`
+
+Sous Windows, un `file-id` relatif à un lecteur (`C:nom`) est refusé avec `fileId must be a project-relative path` ; il
+était lu comme le fichier `nom` de la racine du projet.
 
 ## MCP : genre de symbole inconnu
 

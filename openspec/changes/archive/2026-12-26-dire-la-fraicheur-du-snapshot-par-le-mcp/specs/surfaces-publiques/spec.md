@@ -54,7 +54,7 @@ L'outil `minos_snapshot_freshness` SHALL rendre `state` à `FRESH` quand l'empre
 - **THEN** il répond sans attendre le bail
 
 ### Requirement: Une fraîcheur réutilisée est déclarée
-Le résultat d'une lecture de fraîcheur SHALL être réutilisé pour le même projet et le même snapshot pendant au plus 5 secondes, sans relire l'arbre. Toute réponse SHALL porter la limitation `FRESHNESS_REFLECTS_DISK_AS_OF_AT_MOST_5_SECONDS_AGO`.
+Le résultat d'une lecture de fraîcheur SHALL être réutilisé pour le même projet et le même snapshot pendant au plus 5 secondes, sans relire l'arbre. Toute réponse SHALL porter la limitation `FRESHNESS_FROM_DISK_READ_ENDED_AT_MOST_5_SECONDS_AGO`.
 
 #### Scenario: Deux appels dans le délai
 - **GIVEN** un service de fraîcheur dont l'horloge et le compteur de lectures de l'arbre sont ceux du test

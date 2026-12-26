@@ -199,6 +199,9 @@ Changements de l'[étude d'amélioration](ROADMAP.md#étude-damélioration-du-25
 | 24 | `lister-les-projets-par-le-mcp` | outil MCP `minos_projects`, 1000 projets au plus, sans chemin absolu ; l'erreur d'un projet inconnu ou ambigu le nomme |
 | 24 | `decrire-les-outils-mcp-sans-jalon` | descriptions des outils relues contre le code ; instructions du serveur qui nomment le premier outil à appeler |
 | 24 | `designer-un-symbole-par-son-nom-qualifie` | les dix outils qui prennent `symbolId` acceptent `qualifiedName` ; un nom absent ou ambigu est refusé |
+| 25 | `lire-une-source-indexee-par-le-mcp` | outil MCP `minos_source` : plage de lignes d'un fichier qui porte au moins un symbole indexé ; tout autre fichier reçoit le même refus |
+| 25 | `dire-la-fraicheur-du-snapshot-par-le-mcp` | outil MCP `minos_snapshot_freshness` : `FRESH`, `STALE` ou `UNKNOWN`, sans écrire ni interroger un provider ; lent sous Windows sur un grand projet |
+| 25 | `rendre-l-activite-git-par-le-mcp` | outil MCP `minos_git_activity`, sans nom ni adresse d'auteur ; répond sur un répertoire de données en lecture seule, sauf processus Windows élevé |
 
 ## État produit
 

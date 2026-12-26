@@ -40,8 +40,40 @@ interface McpClientFailure {
         }
     }
 
+    /** A client failure whose cause the operator can still find, under the reference the client receives. */
+    interface Traced extends McpClientFailure {
+
+        /** What the operator is told, never the client. */
+        Exception failure();
+    }
+
+    /**
+     * The history of a project was not read. The text covers every cause without telling them apart: the refusal of a
+     * repository names accounts of the machine, and the message of a file system failure holds a path.
+     */
+    final class GitActivityUnreadable extends IOException implements Traced {
+        private static final long serialVersionUID = 1L;
+        private final Exception failure;
+
+        GitActivityUnreadable(Exception failure) {
+            super("the Git activity of this project cannot be read: its root is absent or unreadable, it is in no Git "
+                    + "repository, or MINOS cannot confirm that the repository belongs to the account it runs as", failure);
+            this.failure = failure;
+        }
+
+        @Override
+        public String clientMessage() {
+            return getMessage();
+        }
+
+        @Override
+        public Exception failure() {
+            return failure;
+        }
+    }
+
     /** The project registry cannot be listed at all: there is no entry to report one by one. */
-    final class RegistryUnreadable extends IOException implements McpClientFailure {
+    final class RegistryUnreadable extends IOException implements Traced {
         private static final long serialVersionUID = 1L;
         private final IOException failure;
 
@@ -55,8 +87,8 @@ interface McpClientFailure {
             return getMessage();
         }
 
-        /** What the operator is told, never the client. */
-        IOException failure() {
+        @Override
+        public Exception failure() {
             return failure;
         }
     }

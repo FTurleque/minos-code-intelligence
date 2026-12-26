@@ -4,7 +4,9 @@ Spec de référence : [openspec/specs/surfaces-publiques/spec.md](../../../../op
 · Relevé au commit `64d131e4` (2026-11-03) ; vues complétées et relues au commit `1a8223318` (2026-12-23) ;
 citations de ligne relues et converties en membres au commit `f46b6014f` (2026-12-24) ; V6 relue et V11 à V13 ajoutées
 sur la base `8242bc147` (2026-12-25) ; V14 et V15 ajoutées sur la base `26840f07f` (2026-12-25) ;
-V14 relue, V16 et V17 ajoutées sur la base `561319bb9` (2026-12-25).
+V14 relue, V16 et V17 ajoutées sur la base `561319bb9` (2026-12-25) ; V6 relue, V18 à V20 ajoutées sur la base
+`6fb832e40` (2026-12-26) ; V6 relue, V21 à V23 ajoutées sur la base `ed66e9512` (2026-12-26) ;
+V6 relue sur la base `784b14440` (2026-12-26).
 
 ## Objet et périmètre
 
@@ -18,11 +20,11 @@ plugin IntelliJ via la CLI). Hors périmètre : le contenu fonctionnel de chaque
 
 | Vue | Où, ou pourquoi non applicable |
 |---|---|
-| Composants | V1, V11 (liste des projets), V14 (textes publiés par le MCP), V16 (symbole désigné par son nom) |
-| Séquence nominale et refus | V2 (MCP), V7 (CLI), V8 (API Java), V12 (liste des projets), V15 (textes publiés par le MCP) |
-| Activité ou décision | V3, V10, V17 (symbole désigné par son nom) |
+| Composants | V1, V11 (liste des projets), V14 (textes publiés par le MCP), V16 (symbole désigné par son nom), V18 (lecture d'une source), V21 (fraîcheur du snapshot) |
+| Séquence nominale et refus | V2 (MCP), V7 (CLI), V8 (API Java), V12 (liste des projets), V15 (textes publiés par le MCP), V19 (lecture d'une source), V22 (fraîcheur du snapshot) |
+| Activité ou décision | V3, V10, V17 (symbole désigné par son nom), V20 (lecture d'une source) |
 | Domaine | V9 (contrat Java) |
-| États | Non applicable : une requête ne laisse aucun état propre à la surface, de l'appel à la réponse |
+| États | V23 (fraîcheur du snapshot : états constatés, non gérés) ; pour le reste, une requête ne laisse aucun état propre à la surface |
 | Persistance | Non applicable : les surfaces ne possèdent aucun magasin ; le journal privé relève de [journalisation](journalisation.md) |
 | Packages | Couvert par [`docs/architecture/diagrams/module-dependencies.md`](../module-dependencies.md) (une surface par module) |
 | Cas d'utilisation | V4 (CLI), V5 (API Java), V6 (MCP), V13 (projet inconnu) |
@@ -216,9 +218,9 @@ qu'il ne peut pas écrire »
 flowchart LR
   C(["Client MCP (agent IA)"])
   O(["Membre d'un tenant (MINOS_TEAM_TOKEN)"])
-  subgraph mcp["MCP STDIO : 32 outils, lecture seule"]
-    P(["Situer un projet : minos_projects, minos_project_structure, minos_index_status"])
-    Q(["Lire le code : minos_search_code, minos_find_symbols, minos_find_usages, minos_symbol_context"])
+  subgraph mcp["MCP STDIO : 35 outils, lecture seule"]
+    P(["Situer un projet : minos_projects, minos_project_structure, minos_index_status, minos_snapshot_freshness, minos_git_activity"])
+    Q(["Lire le code : minos_search_code, minos_find_symbols, minos_find_usages, minos_symbol_context, minos_source"])
     R(["Suivre les relations : minos_find_callers, minos_find_callees, minos_dependencies, minos_dependents"])
     A(["Lire l'architecture : minos_architecture, minos_architecture_graph, minos_module_context"])
     I(["Mesurer un impact : minos_impact, minos_impact_v2, minos_program_graph, minos_security_paths"])
@@ -240,7 +242,8 @@ Le catalogue est déclaré par `minos-mcp/src/main/java/com/minos/mcp/MinosMcpTo
 `minos_find_implementations`, `minos_related_tests`, `minos_semantic_index_status` et les deux outils
 d'espaces de travail. Aucun outil n'indexe ni ne modifie : la mutation passe par la CLI ou l'API Java.
 `minos_index_status` rend l'état des runtimes comme non inspecté et ne lance pas la découverte du dépôt, ce que
-fait `minos_project_structure`
+fait `minos_project_structure` ; `minos_snapshot_freshness` est le seul outil de ce groupe qui lit tous les fichiers du projet, et
+`minos_git_activity` le seul qui ouvre son dépôt Git (voir [analyse-git](analyse-git.md))
 (`minos-bootstrap/src/test/java/com/minos/bootstrap/application/ProjectStatusWithoutDiscoveryTest.java#theStatusNeverCallsTheDiscoveryWhereTheStructureViewDoes`).
 
 ### Comment une commande de la CLI aboutit-elle à un code de sortie ?
@@ -624,6 +627,195 @@ Aucune branche d'erreur n'exécute l'opération, et aucune ne recopie le nom re�
 (`minos-mcp/src/test/java/com/minos/mcp/MinosMcpQualifiedNameTest.java#anUnknownNameIsRefusedWithoutItsValue`,
 `minos-mcp/src/test/java/com/minos/mcp/MinosMcpQualifiedNameTest.java#anOverloadedNameIsRefusedWithTheNumberOfSymbols`).
 
+### Par quelles parties passe une lecture de source ?
+
+Type : flowchart (vue de composants, adaptation UML) · Portée : existant vérifié · Exigences :
+« Le MCP rend une plage bornée d'une source du snapshot actif »
+
+```mermaid
+flowchart TB
+  subgraph surfaces["Surfaces et contrats"]
+    tools["minos-mcp : MinosMcpTools, minos_source"]
+    cli["minos-cli : GetSourceCommand"]
+  end
+  subgraph intelligence["Intelligence de code : minos-application"]
+    full["ProjectQueryService.getSource : fichier entier"]
+    range["ProjectQueryService.readIndexedSource : appartenance, puis plage"]
+    reader["LocalSourceReader"]
+  end
+  subgraph persistance["Persistance et secrets : minos-engine"]
+    view["CodeKnowledgeReader.findFileSymbols"]
+    opener["ConfinedFileOpener"]
+  end
+  cli --> full
+  full --> reader
+  tools --> range
+  range -->|"1. fichier connu ?"| view
+  range -->|"2. lecture"| reader
+  reader --> opener
+```
+
+La voie de la CLI lit sans consulter le snapshot ; celle du MCP passe d'abord par lui
+(`minos-application/src/main/java/com/minos/application/ProjectQueryService.java#readIndexedSource`,
+`minos-application/src/main/java/com/minos/context/LocalSourceReader.java#range`). Les deux voies gardent la même ouverture confinée
+(`minos-engine/src/main/java/com/minos/io/ConfinedFileOpener.java#openConfinedRegularFile`).
+
+### Qu'est-ce qui est lu, et dans quel ordre ?
+
+Type : sequenceDiagram (UML, séquence) · Portée : existant vérifié · Exigences :
+« Le MCP rend une plage bornée d'une source du snapshot actif », « Le MCP ne lit que les fichiers connus du snapshot
+actif », « Une source rendue par le MCP déclare qu'elle vient du disque »
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor A as Agent IA
+  participant T as MinosMcpTools
+  participant Q as ProjectQueryService
+  participant V as CodeKnowledgeReader
+  participant R as LocalSourceReader
+  A->>T: minos_source(project, fileId, plage, maxTokens)
+  T->>Q: readIndexedSource
+  Q->>V: findFileSymbols(fileId, 1)
+  alt aucun symbole dans ce fichier
+    V-->>Q: liste vide
+    Q-->>T: UsageException, texte fixe
+    T-->>A: erreur d'argument, sans fileId
+  else fichier connu du snapshot
+    V-->>Q: un symbole
+    Q->>R: read(fileId)
+    alt fichier absent, lien ou illisible
+      R-->>Q: vide ou refus
+      Q-->>T: UsageException, même texte fixe
+      T-->>A: erreur d'argument
+    else fichier lu
+      R-->>Q: lignes du disque
+      Q-->>T: plage, snapshotId, limitation de provenance
+      T-->>A: résultat d'outil
+    end
+  end
+```
+
+Le fichier n'est ouvert qu'après la réponse du snapshot
+(`minos-application/src/test/java/com/minos/application/ProjectQueryServiceIndexedSourceTest.java#aFileWithoutAnIndexedSymbolIsRefusedLikeAnAbsentOneAndNeverOpened`).
+
+### Dans quel ordre les refus d'une lecture de source tombent-ils ?
+
+Type : flowchart (activité, adaptation UML) · Portée : existant vérifié · Exigences :
+« Le MCP ne lit que les fichiers connus du snapshot actif »
+
+```mermaid
+flowchart TD
+  debut(["Appel de minos_source"]) --> bornes{"maxTokens et plage cohérents ?"}
+  bornes -->|"non"| usage["Erreur d'argument : borne nommée"]
+  bornes -->|"oui"| snapshot{"Snapshot actif présent ?"}
+  snapshot -->|"non"| fixe["Erreur d'argument : texte fixe"]
+  snapshot -->|"oui"| connu{"fileId, tel quel, porte un symbole ?"}
+  connu -->|"non"| fixe
+  connu -->|"oui"| ouvre["Ouverture confinée du fichier"]
+  ouvre --> lu{"Fichier physique lu sous la racine ?"}
+  lu -->|"non"| fixe
+  lu -->|"oui"| debutPlage{"startLine dans le fichier ?"}
+  debutPlage -->|"non"| usage
+  debutPlage -->|"oui"| rend(["Plage, snapshotId, limitation"])
+```
+
+Les causes différentes d'un même texte ne se distinguent pas : la réponse ne dit pas si un fichier non indexé existe
+(`minos-application/src/test/java/com/minos/application/ProjectQueryServiceIndexedSourceTest.java#anotherSpellingOfAFileIsRefusedAndNeverOpened`,
+`minos-application/src/test/java/com/minos/application/ProjectQueryServiceIndexedSourceTest.java#anIndexedFileReplacedByALinkToAnUnindexedFileOfTheProjectIsRefused`,
+`minos-mcp/src/test/java/com/minos/mcp/MinosMcpSourceTest.java#everyFileThatIsNotServedGetsTheSameAnswer`).
+
+### Quels ports le service de fraîcheur lit-il, et lesquels n'a-t-il pas ?
+
+Type : flowchart (vue de composants, adaptation UML) · Portée : existant vérifié · Exigences :
+« La lecture de fraîcheur n'écrit rien et n'interroge aucun provider »
+
+```mermaid
+flowchart TB
+  subgraph surfaces["Surfaces et contrats : minos-mcp"]
+    tool["MinosMcpTools, minos_snapshot_freshness"]
+  end
+  subgraph application["minos-application"]
+    fresh["SnapshotFreshnessService"]
+    plan["ProjectIndexingUseCase : plan à blanc"]
+  end
+  subgraph moteur["Indexation : minos-engine"]
+    active["CodeKnowledgeSnapshotStore : identifiant actif"]
+    baseline["ProjectFingerprintSnapshotStore : référence"]
+    capture["ProjectFingerprintService"]
+    registry["IndexerRegistry"]
+  end
+  tool --> fresh
+  fresh --> active
+  fresh --> baseline
+  fresh --> capture
+  plan --> baseline
+  plan --> capture
+  plan --> registry
+```
+
+Seul le plan à blanc touche au registre d'indexeurs ; le service de fraîcheur ne le reçoit pas
+(`minos-application/src/main/java/com/minos/application/SnapshotFreshnessService.java#compare`,
+`minos-mcp/src/test/java/com/minos/mcp/MinosMcpSnapshotFreshnessTest.java#noProviderIsSolicitedAndTheHomeIsLeftUntouched`,
+`minos-mcp/src/test/java/com/minos/mcp/MinosMcpSnapshotFreshnessTest.java#anIndexingInProgressDoesNotDelayTheAnswer`).
+
+### Quand l'arbre est-il lu, et quand le résultat est-il réutilisé ?
+
+Type : sequenceDiagram (UML, séquence) · Portée : existant vérifié · Exigences :
+« Le MCP dit si les sources ont changé depuis l'indexation », « La lecture de fraîcheur n'écrit rien et n'interroge
+aucun provider », « Une fraîcheur réutilisée est déclarée »
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor A as Agent IA
+  participant T as MinosMcpTools
+  participant F as SnapshotFreshnessService
+  participant B as ProjectFingerprintSnapshotStore
+  participant C as ProjectFingerprintService
+  A->>T: minos_snapshot_freshness(project, limit)
+  T->>F: freshness
+  alt aucun snapshot actif
+    F-->>T: UNKNOWN, raison
+  else comparaison de ce snapshot finie depuis moins de 5 secondes
+    F-->>T: la même comparaison, coupée à limit
+  else à comparer
+    F->>B: loadActive
+    alt référence absente, d'un autre snapshot ou illisible, ou racine absente
+      F-->>T: UNKNOWN, raison, arbre non lu
+    else référence du snapshot actif
+      F->>C: capture(racine), puis compare
+      C-->>F: fichiers ajoutés, modifiés, supprimés
+      F-->>T: FRESH ou STALE, compteurs, échantillon
+    end
+  end
+  T-->>A: résultat, limitation de délai
+```
+
+Des appels concurrents d'un même projet partagent une lecture de l'arbre, et le délai part de la fin de cette lecture
+(`minos-application/src/main/java/com/minos/application/SnapshotFreshnessService.java#rememberedOrCompared`,
+`minos-application/src/test/java/com/minos/application/SnapshotFreshnessServiceTest.java#concurrentCallersShareOneReadOfTheTree`,
+`minos-application/src/test/java/com/minos/application/SnapshotFreshnessServiceTest.java#twoCallsWithinTheDelayReadTheTreeOnce`).
+
+### Qu'est-ce qui fait passer un snapshot de FRESH à STALE ou UNKNOWN ?
+
+Type : stateDiagram-v2 (UML, états) · Portée : existant vérifié · Exigences :
+« Le MCP dit si les sources ont changé depuis l'indexation »
+
+```mermaid
+stateDiagram-v2
+  [*] --> UNKNOWN: aucun snapshot actif
+  UNKNOWN --> FRESH: indexation réussie sur un arbre stable
+  FRESH --> STALE: fichier ajouté, modifié ou supprimé
+  STALE --> FRESH: nouvelle indexation, ou modification annulée
+  FRESH --> UNKNOWN: import, référence illisible ou racine absente
+  STALE --> UNKNOWN: import, référence illisible ou racine absente
+```
+
+MINOS ne gère aucune de ces transitions : il les constate à chaque lecture. `UNKNOWN` n'est jamais rendu comme `FRESH`
+(`minos-application/src/test/java/com/minos/application/SnapshotFreshnessServiceTest.java#theReferenceOfAnotherSnapshotIsNeverCompared`,
+`minos-mcp/src/test/java/com/minos/mcp/MinosMcpSnapshotFreshnessTest.java#anUnknownStateCarriesAReasonAndNoCount`).
+
 ## Traçabilité
 
 | Exigence | Scénarios couverts | Vue | Preuves | Statut |
@@ -670,6 +862,12 @@ Aucune branche d'erreur n'exécute l'opération, et aucune ne recopie le nom re�
 | Les instructions du serveur MCP nomment l'outil d'entrée | tous, en STDIO réel | V14, V15 | `minos-app/src/test/java/com/minos/app/mcp/MinosMcpServerIntegrationTest.java#theServerInstructionsNameAListedEntryToolTheReadOnlyRuleAndTheLimitations` | couverte |
 | Un outil MCP qui désigne un symbole accepte son nom qualifié | tous | V16, V17 | `minos-mcp/src/test/java/com/minos/mcp/MinosMcpQualifiedNameTest.java#aUniqueQualifiedNameGivesTheAnswerOfTheIdentifier`, `minos-mcp/src/test/java/com/minos/mcp/MinosMcpQualifiedNameTest.java#everyToolThatPublishesASymbolIdAnswersTheSameByQualifiedName`, `minos-mcp/src/test/java/com/minos/mcp/MinosMcpQualifiedNameTest.java#everyToolThatPublishesASymbolIdPublishesTheQualifiedNameAndRequiresNeither`, `minos-mcp/src/test/java/com/minos/mcp/MinosMcpQualifiedNameTest.java#bothArgumentsAreRefusedWithoutRunningTheTool`, `minos-mcp/src/test/java/com/minos/mcp/MinosMcpQualifiedNameTest.java#noneOfTheTwoArgumentsIsRefusedWithoutRunningTheTool` | couverte |
 | Un nom qualifié absent ou ambigu est refusé sans exécuter l'outil | tous | V16, V17 | `minos-mcp/src/test/java/com/minos/mcp/MinosMcpQualifiedNameTest.java#anUnknownNameIsRefusedWithoutItsValue`, `minos-mcp/src/test/java/com/minos/mcp/MinosMcpQualifiedNameTest.java#anOverloadedNameIsRefusedWithTheNumberOfSymbols`, `minos-mcp/src/test/java/com/minos/mcp/MinosMcpQualifiedNameTest.java#aNameCarriedByAnExternalSymbolOnlyIsRefusedAsUnknown`, `minos-mcp/src/test/java/com/minos/mcp/MinosMcpQualifiedNameTest.java#aNameSharedWithAnExternalSymbolDesignatesTheLocalOne`, `minos-application/src/test/java/com/minos/application/ProjectQueryServiceQualifiedNameTest.java#onlyTheSymbolsOfTheProjectThatCarryTheExactNameAreReturned` | couverte |
+| Le MCP rend une plage bornée d'une source du snapshot actif | tous | V18, V19 | `minos-application/src/test/java/com/minos/application/ProjectQueryServiceIndexedSourceTest.java#theRequestedLinesAreReturnedExactly`, `minos-application/src/test/java/com/minos/application/ProjectQueryServiceIndexedSourceTest.java#aRangeThatCoversTheFileReturnsEveryLine`, `minos-application/src/test/java/com/minos/application/ProjectQueryServiceIndexedSourceTest.java#contentBeyondTheBudgetIsCutAndTheLastReturnedLineIsStated`, `minos-application/src/test/java/com/minos/application/ProjectQueryServiceIndexedSourceTest.java#aRangeThatStartsAfterTheLastLineIsRefused`, `minos-mcp/src/test/java/com/minos/mcp/MinosMcpSourceTest.java#aRequestedRangeIsRenderedWithItsSnapshotAndItsProvenance`, `minos-mcp/src/test/java/com/minos/mcp/MinosMcpSourceTest.java#withoutARangeTheWholeFileIsReturned`, `minos-mcp/src/test/java/com/minos/mcp/MinosMcpSourceTest.java#theDefaultBudgetAndTheAcceptedBoundsApply`, `minos-mcp/src/test/java/com/minos/mcp/MinosMcpSourceTest.java#aBudgetOutsideItsBoundsIsAnArgumentError`, `minos-mcp/src/test/java/com/minos/mcp/MinosMcpSourceTest.java#anInvalidRangeIsAnArgumentErrorThatNamesTheBound` | couverte |
+| Le MCP ne lit que les fichiers connus du snapshot actif | tous | V19, V20 | `minos-application/src/test/java/com/minos/application/ProjectQueryServiceIndexedSourceTest.java#aFileWithoutAnIndexedSymbolIsRefusedLikeAnAbsentOneAndNeverOpened`, `minos-application/src/test/java/com/minos/application/ProjectQueryServiceIndexedSourceTest.java#anotherSpellingOfAFileIsRefusedAndNeverOpened`, `minos-application/src/test/java/com/minos/application/ProjectQueryServiceIndexedSourceTest.java#anIndexedFileIsReadOnce`, `minos-application/src/test/java/com/minos/application/ProjectQueryServiceIndexedSourceTest.java#anIndexedFileReplacedByALinkToAnOutsideFileIsRefused`, `minos-application/src/test/java/com/minos/application/ProjectQueryServiceIndexedSourceTest.java#anIndexedFileReplacedByALinkToAnUnindexedFileOfTheProjectIsRefused`, `minos-mcp/src/test/java/com/minos/mcp/MinosMcpSourceTest.java#everyFileThatIsNotServedGetsTheSameAnswer` | couverte |
+| Une source rendue par le MCP déclare qu'elle vient du disque | tous | V19 | `minos-application/src/test/java/com/minos/application/ProjectQueryServiceIndexedSourceTest.java#theAnswerDeclaresTheDiskAndTheSnapshotEvenWhenTheFileChanged` | couverte |
+| Le MCP dit si les sources ont changé depuis l'indexation | tous | V22, V23 | `minos-application/src/test/java/com/minos/application/SnapshotFreshnessServiceTest.java#anUnchangedTreeIsFresh`, `minos-application/src/test/java/com/minos/application/SnapshotFreshnessServiceTest.java#aModifiedFileIsNamedByItsRelativePath`, `minos-application/src/test/java/com/minos/application/SnapshotFreshnessServiceTest.java#anAddedAndARemovedFileAreCountedApart`, `minos-application/src/test/java/com/minos/application/SnapshotFreshnessServiceTest.java#theSampleIsBoundedAndTheCountsAreNot`, `minos-application/src/test/java/com/minos/application/SnapshotFreshnessServiceTest.java#aSnapshotWithoutAReferenceIsUnknown`, `minos-mcp/src/test/java/com/minos/mcp/MinosMcpSnapshotFreshnessTest.java#changedFilesAreCountedAndNamedWithoutTheRoot` | couverte |
+| La lecture de fraîcheur n'écrit rien et n'interroge aucun provider | tous | V21, V22 | `minos-mcp/src/test/java/com/minos/mcp/MinosMcpWriteProtectedHomeTest.java#theFreshnessIsReadOnAWriteProtectedHome`, `minos-mcp/src/test/java/com/minos/mcp/MinosMcpSnapshotFreshnessTest.java#noProviderIsSolicitedAndTheHomeIsLeftUntouched`, `minos-mcp/src/test/java/com/minos/mcp/MinosMcpSnapshotFreshnessTest.java#anIndexingInProgressDoesNotDelayTheAnswer` | couverte |
+| Une fraîcheur réutilisée est déclarée | tous | V22 | `minos-application/src/test/java/com/minos/application/SnapshotFreshnessServiceTest.java#twoCallsWithinTheDelayReadTheTreeOnce`, `minos-application/src/test/java/com/minos/application/SnapshotFreshnessServiceTest.java#aCallAfterTheDelayReadsTheTreeAgain`, `minos-application/src/test/java/com/minos/application/SnapshotFreshnessServiceTest.java#theAnswerOfAnotherSnapshotIsNeverReused`, `minos-application/src/test/java/com/minos/application/SnapshotFreshnessServiceTest.java#everyAnswerDeclaresTheReuseDelay` | couverte |
 
 ## Écarts
 

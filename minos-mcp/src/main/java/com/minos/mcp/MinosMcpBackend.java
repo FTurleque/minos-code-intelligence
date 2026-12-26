@@ -6,6 +6,7 @@ interface MinosMcpBackend {
     String projects() throws Exception;
     String projectStructure(String project) throws Exception;
     String indexStatus(String project) throws Exception;
+    String snapshotFreshness(SnapshotFreshnessRequest request) throws Exception;
     String searchCode(SearchRequest request) throws Exception;
     String findSymbols(SymbolSearchRequest request) throws Exception;
     /**
@@ -17,6 +18,8 @@ interface MinosMcpBackend {
     String findUsages(RelationRequest request) throws Exception;
     String findRelationships(RelationshipOperation operation, RelationRequest request) throws Exception;
     String symbolContext(SymbolContextRequest request) throws Exception;
+    String source(SourceRequest request) throws Exception;
+    String gitActivity(GitActivityRequest request) throws Exception;
     String moduleContext(String project, String module) throws Exception;
     String architecture(String project) throws Exception;
     String architectureGraph(ArchitectureGraphRequest request) throws Exception;
@@ -37,6 +40,9 @@ interface MinosMcpBackend {
     default String teamWorkspace(String workspaceId) throws Exception { throw new UnsupportedOperationException("team mode is unavailable"); }
     default String teamMembers() throws Exception { throw new UnsupportedOperationException("team mode is unavailable"); }
     default String teamAudit(int limit) throws Exception { throw new UnsupportedOperationException("team mode is unavailable"); }
+
+    record SnapshotFreshnessRequest(String project, int limit) {
+    }
 
     record SearchRequest(
             String project, String query, String qualifiedName, String kind, String module,
@@ -62,6 +68,12 @@ interface MinosMcpBackend {
     record SymbolContextRequest(
             String project, String query, String qualifiedName, String kind, String module,
             int depth, int contextLines, int maxTokens, boolean includeSource) {
+    }
+
+    record SourceRequest(String project, String fileId, int startLine, int endLine, int maxTokens) {
+    }
+
+    record GitActivityRequest(String project, int days, int maxCommits, int maxFiles, int zoneDepth) {
     }
 
     record ArchitectureGraphRequest(String project, String module, String format) {

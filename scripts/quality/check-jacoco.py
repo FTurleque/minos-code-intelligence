@@ -224,6 +224,8 @@ SCOPES = {
             "com/minos/integration/git/RemoteCloneBudget",
             # AUD-SEC-01: the owner check and the filter neutralisation every analysed repository is opened through.
             "com/minos/integration/git/TrustedRepositoryOpening",
+            # The owner that opening expects: the throw-away file, then the account of the process.
+            "com/minos/integration/git/NewFileOwner", "com/minos/integration/git/ProcessAccount",
         ),
         "line": 0.70,
         "branch": 0.50,

@@ -141,7 +141,8 @@ public final class MinosApplication implements AutoCloseable {
             AdvancedImpactService advancedImpactService,
             SecurityAnalysisService securityAnalysisService,
             WorkspaceIntelligenceService workspaceIntelligence,
-            RuntimeIntelligenceService runtimeIntelligenceService
+            RuntimeIntelligenceService runtimeIntelligenceService,
+            SnapshotFreshnessService snapshotFreshnessService
     ) {
     }
 
@@ -173,7 +174,8 @@ public final class MinosApplication implements AutoCloseable {
         ProjectRegistry projectRegistry = Objects.requireNonNull(stores.projectRegistry(), "projectRegistry");
         CodeKnowledgeSnapshotStore snapshotStore = Objects.requireNonNull(stores.snapshotStore(), "snapshotStore");
         IndexStateStore indexStateStore = Objects.requireNonNull(stores.indexStateStore(), "indexStateStore");
-        Objects.requireNonNull(stores.fingerprintStore(), "fingerprintStore");
+        ProjectFingerprintSnapshotStore fingerprintStore =
+                Objects.requireNonNull(stores.fingerprintStore(), "fingerprintStore");
         SemanticVectorStore semanticVectorStore =
                 Objects.requireNonNull(stores.semanticVectorStore(), "semanticVectorStore");
         RuntimeObservationStore runtimeObservationStore =
@@ -182,7 +184,8 @@ public final class MinosApplication implements AutoCloseable {
         this.indexing = Objects.requireNonNull(indexing, "indexing");
         ProjectDiscoveryService discoveryService =
                 Objects.requireNonNull(indexing.discoveryService(), "discoveryService");
-        Objects.requireNonNull(indexing.fingerprintService(), "fingerprintService");
+        ProjectFingerprintService fingerprintService =
+                Objects.requireNonNull(indexing.fingerprintService(), "fingerprintService");
         Objects.requireNonNull(indexing.invalidationService(), "invalidationService");
         Objects.requireNonNull(indexing.incrementalIndexingPlanner(), "incrementalIndexingPlanner");
         Objects.requireNonNull(indexing.providerRuntimeManager(), "providerRuntimeManager");
@@ -221,7 +224,8 @@ public final class MinosApplication implements AutoCloseable {
                 projectRegistry, snapshotStore, runtimeObservationStore);
         this.queries = new Queries(projectInspectionService, projectQueryService, architectureQuery, impactQuery,
                 programGraphService, advancedImpactService, securityAnalysisService, workspaceIntelligence,
-                runtimeIntelligenceService);
+                runtimeIntelligenceService,
+                new SnapshotFreshnessService(projectRegistry, snapshotStore, fingerprintStore, fingerprintService));
         this.semantic = new Semantic(
                 semanticIndexService, semanticSearchService, hybridSearchService, hybridContextBuilder,
                 new SemanticCorpusQueryService(projectRegistry, resolver, snapshotStore, semanticIndexService,
@@ -331,6 +335,7 @@ public final class MinosApplication implements AutoCloseable {
     public SecurityAnalysisService securityAnalysisService() { return queries.securityAnalysisService(); }
     public WorkspaceIntelligenceService workspaceIntelligence() { return queries.workspaceIntelligence(); }
     public RuntimeIntelligenceService runtimeIntelligenceService() { return queries.runtimeIntelligenceService(); }
+    public SnapshotFreshnessService snapshotFreshnessService() { return queries.snapshotFreshnessService(); }
 
     // Semantic and hybrid retrieval (ADR 0045: derived services grouped in Semantic).
     public SemanticIndexService semanticIndexService() { return semantic.semanticIndexService(); }

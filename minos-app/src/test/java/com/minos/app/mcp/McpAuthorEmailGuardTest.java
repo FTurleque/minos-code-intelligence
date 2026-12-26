@@ -15,15 +15,19 @@ import org.junit.jupiter.api.io.TempDir;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * AUD-SEC-10 : aucun outil du catalogue MCP ne rend l'adresse e-mail d'un auteur Git. L'adresse est un fait de
- * l'historique (CLI et API Java, sur demande) ; le MCP n'a pas d'outil Git et ce garde le maintient.
+ * l'historique (CLI et API Java, sur demande) ; {@code minos_git_activity} lit cet historique sans rendre l'identité
+ * d'un auteur, et ce garde le vérifie en appelant chaque outil sur un vrai dépôt.
  */
 class McpAuthorEmailGuardTest {
 
@@ -47,13 +51,18 @@ class McpAuthorEmailGuardTest {
             List<SyncToolSpecification> specifications = MinosMcpApplicationTools.specifications(application);
             assertEquals(com.minos.mcp.MinosMcpTools.TOOL_COUNT, specifications.size());
 
+            Set<String> answered = new HashSet<>();
             for (SyncToolSpecification specification : specifications) {
                 CallToolResult result = specification.callHandler().apply(null,
                         CallToolRequest.builder(specification.tool().name()).arguments(arguments(specification)).build());
                 String text = ((TextContent) result.content().getFirst()).text();
                 assertFalse(text.contains(AUTHOR_EMAIL), specification.tool().name() + " -> " + text);
                 assertFalse(text.contains("example.invalid"), specification.tool().name());
+                assertFalse(text.contains("Guard Author"), specification.tool().name());
+                if (!Boolean.TRUE.equals(result.isError())) answered.add(specification.tool().name());
             }
+            // Un refus ne prouverait rien : l'outil Git a bien lu l'historique de l'épreuve.
+            assertTrue(answered.contains("minos_git_activity"), answered.toString());
         }
     }
 

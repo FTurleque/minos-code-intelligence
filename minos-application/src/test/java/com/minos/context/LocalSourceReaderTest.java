@@ -3,12 +3,16 @@ package com.minos.context;
 import com.minos.domain.PositionEncoding;
 import com.minos.domain.SymbolLocation;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.DisabledOnOs;
+import org.junit.jupiter.api.condition.EnabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -100,6 +104,30 @@ class LocalSourceReaderTest {
         assertThrows(IllegalArgumentException.class, () -> reader.readFull("../outside.java"));
         assertThrows(IllegalArgumentException.class, () ->
                 reader.readFull(root.resolve("absolute.java").toString()));
+    }
+
+    @Test
+    @EnabledOnOs(OS.WINDOWS)
+    void rejectsAPathThatHasARootWithoutBeingAbsolute(@TempDir Path root) throws IOException {
+        Files.writeString(root.resolve(".env"), "SECRET", StandardCharsets.UTF_8);
+        LocalSourceReader reader = new LocalSourceReader(root);
+        String drive = root.toRealPath().getRoot().toString().substring(0, 2);
+
+        for (String fileId : List.of(drive + ".env", "/.env", "\\.env")) {
+            IllegalArgumentException refusal = assertThrows(
+                    IllegalArgumentException.class, () -> reader.readFull(fileId), fileId);
+            assertEquals("fileId must be a project-relative path", refusal.getMessage());
+            assertThrows(IllegalArgumentException.class, () -> reader.read(fileId), fileId);
+        }
+        assertEquals("SECRET", reader.readFull(".env").content());
+    }
+
+    @Test
+    @DisabledOnOs(OS.WINDOWS)
+    void readsAFileWhoseLegalNameLooksLikeADrivePrefix(@TempDir Path root) throws IOException {
+        Files.writeString(root.resolve("C:.env"), "content", StandardCharsets.UTF_8);
+
+        assertEquals("content", new LocalSourceReader(root).readFull("C:.env").content());
     }
 
     @Test

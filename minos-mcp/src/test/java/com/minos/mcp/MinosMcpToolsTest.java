@@ -29,7 +29,7 @@ class MinosMcpToolsTest {
         MinosMcpTools tools = new MinosMcpTools(backend);
 
         List<SyncToolSpecification> specs = tools.specifications();
-        assertEquals(32, MinosMcpTools.TOOL_COUNT);
+        assertEquals(35, MinosMcpTools.TOOL_COUNT);
         assertEquals(MinosMcpTools.TOOL_COUNT, specs.size());
         assertEquals(MinosMcpTools.TOOL_COUNT,
                 specs.stream().map(spec -> spec.tool().name()).distinct().count());
@@ -100,6 +100,24 @@ class MinosMcpToolsTest {
         assertEquals(new MinosMcpBackend.SymbolContextRequest(
                 "demo", "Greeting", "demo.Greeting", "CLASS", "api", 2, 4, 2048, false),
                 backend.symbolContextRequest);
+
+        assertSuccess(call(specs, "minos_snapshot_freshness", Map.of("project", "demo", "limit", 7)));
+        assertEquals(new MinosMcpBackend.SnapshotFreshnessRequest("demo", 7), backend.snapshotFreshnessRequest);
+        assertSuccess(call(specs, "minos_snapshot_freshness", Map.of("project", "demo")));
+        assertEquals(new MinosMcpBackend.SnapshotFreshnessRequest("demo", 100), backend.snapshotFreshnessRequest);
+
+        assertSuccess(call(specs, "minos_source", Map.of(
+                "project", "demo", "fileId", "src/a.ts", "startLine", 3, "endLine", 9, "maxTokens", 512)));
+        assertEquals(new MinosMcpBackend.SourceRequest("demo", "src/a.ts", 3, 9, 512), backend.sourceRequest);
+        assertSuccess(call(specs, "minos_source", Map.of("project", "demo", "fileId", "src/a.ts")));
+        assertEquals(new MinosMcpBackend.SourceRequest("demo", "src/a.ts", 1, Integer.MAX_VALUE, 4000),
+                backend.sourceRequest);
+
+        assertSuccess(call(specs, "minos_git_activity", Map.of(
+                "project", "demo", "days", 7, "maxCommits", 20, "maxFiles", 30, "zoneDepth", 4)));
+        assertEquals(new MinosMcpBackend.GitActivityRequest("demo", 7, 20, 30, 4), backend.gitActivityRequest);
+        assertSuccess(call(specs, "minos_git_activity", Map.of("project", "demo")));
+        assertEquals(new MinosMcpBackend.GitActivityRequest("demo", 30, 500, 500, 2), backend.gitActivityRequest);
 
         assertSuccess(call(specs, "minos_module_context", Map.of("project", "demo", "module", "api")));
         assertEquals("demo", backend.moduleProject);
@@ -343,6 +361,9 @@ class MinosMcpToolsTest {
         private RelationRequest usageRequest;
         private final List<RelationshipOperation> relationshipOperations = new ArrayList<>();
         private SymbolContextRequest symbolContextRequest;
+        private SnapshotFreshnessRequest snapshotFreshnessRequest;
+        private SourceRequest sourceRequest;
+        private GitActivityRequest gitActivityRequest;
         private String moduleProject;
         private String moduleIdentifier;
         private String architectureProject;
@@ -372,6 +393,9 @@ class MinosMcpToolsTest {
         @Override public String findUsages(RelationRequest request) { usageRequest = request; return "{}"; }
         @Override public String findRelationships(RelationshipOperation operation, RelationRequest request) { relationshipOperations.add(operation); return "{}"; }
         @Override public String symbolContext(SymbolContextRequest request) { symbolContextRequest = request; return "{}"; }
+        @Override public String snapshotFreshness(SnapshotFreshnessRequest request) { snapshotFreshnessRequest = request; return "{}"; }
+        @Override public String source(SourceRequest request) { sourceRequest = request; return "{}"; }
+        @Override public String gitActivity(GitActivityRequest request) { gitActivityRequest = request; return "{}"; }
         @Override public String moduleContext(String project, String module) { moduleProject = project; moduleIdentifier = module; return "{}"; }
         @Override public String architecture(String project) { architectureProject = project; return "{}"; }
         @Override public String architectureGraph(ArchitectureGraphRequest request) { architectureGraphRequest = request; return "flowchart LR\n  m0 --> m1\n"; }

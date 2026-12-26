@@ -1,5 +1,7 @@
 package com.minos.mcp;
 
+import com.minos.application.GitActivityLimits;
+
 /** JSON Schema catalogue for the public MINOS MCP tools. */
 final class McpToolSchemas {
     private static final String EXACTLY_ONE_SYMBOL_ARGUMENT = "Pass exactly one of symbolId and qualifiedName. ";
@@ -9,6 +11,13 @@ final class McpToolSchemas {
 
     static String projectSchema() {
         return objectSchema(projectProperty(), "\"project\"");
+    }
+
+    static String snapshotFreshnessSchema() {
+        return objectSchema(
+                projectProperty() + "," +
+                        "\"limit\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":1000}",
+                "\"project\"");
     }
 
     static String moduleSchema() {
@@ -57,6 +66,27 @@ final class McpToolSchemas {
                         "\"maxTokens\":{\"type\":\"integer\",\"minimum\":256,\"maximum\":32768}," +
                         "\"includeSource\":{\"type\":\"boolean\"}",
                 "\"project\",\"query\"");
+    }
+
+    static String sourceSchema() {
+        return objectSchema(
+                projectProperty() + "," +
+                        describedProperty("fileId", McpArgumentBounds.QUALIFIED_NAME_MAX_UTF8_BYTES,
+                                "The fileId of a location returned by another tool, unchanged. ") + "," +
+                        "\"startLine\":{\"type\":\"integer\",\"minimum\":1}," +
+                        "\"endLine\":{\"type\":\"integer\",\"minimum\":1}," +
+                        "\"maxTokens\":{\"type\":\"integer\",\"minimum\":256,\"maximum\":32768}",
+                "\"project\",\"fileId\"");
+    }
+
+    static String gitActivitySchema() {
+        return objectSchema(
+                projectProperty() + "," +
+                        integerProperty("days", GitActivityLimits.MAX_DAYS) + "," +
+                        integerProperty("maxCommits", GitActivityLimits.MAX_COMMITS) + "," +
+                        integerProperty("maxFiles", GitActivityLimits.MAX_FILES) + "," +
+                        integerProperty("zoneDepth", GitActivityLimits.MAX_ZONE_DEPTH),
+                "\"project\"");
     }
 
     static String impactSchema() {
@@ -179,6 +209,10 @@ final class McpToolSchemas {
 
     private static String moduleProperty() {
         return stringProperty("module", McpArgumentBounds.MODULE_NAME_MAX_UTF8_BYTES);
+    }
+
+    private static String integerProperty(String name, int maximum) {
+        return "\"" + name + "\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":" + maximum + "}";
     }
 
     private static String stringProperty(String name, int maxUtf8Bytes) {
