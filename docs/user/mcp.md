@@ -708,7 +708,7 @@ Le signal lexical rapproche les mots d'une requête de ceux d'un nom de code : �
 
 `minos_hybrid_context` applique des bornes strictes au nombre de documents et au budget de contexte.
 
-Un symbole n'y prend qu'un élément : ses métadonnées (`SYMBOL`) ou ses lignes de source (`CHUNK`), selon le mieux classé des deux. Quand l'autre est écarté, `limitations` porte `HYBRID_CONTEXT_DUPLICATE_SYMBOL_DOCUMENTS_OMITTED`. Un symbole relié à d'autres est souvent rendu par ses métadonnées seules : `minos_source`, avec le `fileId` et les lignes de l'élément, en donne le code. `minos_hybrid_search` rend toujours les deux documents.
+Un symbole n'y prend qu'un élément : ses lignes de source (`CHUNK`) quand elles figurent parmi les résultats lus, sinon ses métadonnées (`SYMBOL`). L'élément garde la place, `rankingScore` et `signals` du mieux classé des deux documents. Quand l'autre est écarté, `limitations` porte `HYBRID_CONTEXT_DUPLICATE_SYMBOL_DOCUMENTS_OMITTED`. Pour un élément `SYMBOL`, `minos_source` donne le code à partir de `fileId` et des lignes. `minos_hybrid_search` rend toujours les deux documents.
 
 ### Runtime et Team/Hosted
 

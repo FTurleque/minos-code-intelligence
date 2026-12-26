@@ -209,16 +209,18 @@ Le contexte n'invente aucun score supplémentaire : il consomme le ranking hybri
 
 ### Un document par symbole
 
-Un symbole situé a deux documents de même `sourceId`, `SYMBOL` et `CHUNK`. Le contexte ne garde que le mieux classé des
-deux ; l'autre ne compte ni dans `maxDocuments` ni dans `maxTokens`. Quand il en écarte au moins un, `limitations` finit
+Un symbole situé a deux documents de même `sourceId`, `SYMBOL` et `CHUNK`. Le contexte n'en rend qu'un, à la place du
+mieux classé des deux, avec son score et ses signaux ; l'autre ne compte ni dans `maxDocuments` ni dans `maxTokens`. Le
+contenu, le genre, la clé stable et les lignes sont ceux du `CHUNK` quand il figure parmi les résultats lus
+(`maxDocuments` × 3), sinon ceux du `SYMBOL`. Quand il en écarte au moins un, `limitations` finit
 par `HYBRID_CONTEXT_DUPLICATE_SYMBOL_DOCUMENTS_OMITTED`. Un doublon situé au-delà des budgets n'est pas lu, donc pas
 déclaré : `truncated` le couvre. `truncated` reste faux quand seuls des doublons manquent. Les documents `FILE` ne sont
 pas concernés, et `HybridSearchService` rend toujours chaque document classé.
 
-Le classement choisit entre métadonnées et lignes de source. Le signal `GRAPH` ne porte que sur les documents `SYMBOL` :
-à signal lexical égal, un symbole qui a au moins une relation est rendu par son `SYMBOL`, sans ses lignes de source ;
-sans relation, la clé stable place le `CHUNK` devant. `HybridContextSelectionTest` (`minos-bootstrap`) relève les deux
-cas, et compare la règle au contexte sans sélection et à une règle qui rendrait le `CHUNK` au rang du mieux classé.
+Le classement donne la place, pas le contenu. Le signal `GRAPH` ne porte que sur les documents `SYMBOL` : à signal
+lexical égal, un symbole qui a au moins une relation est mieux classé par son `SYMBOL`, qui n'a aucune ligne de source.
+`HybridContextSelectionTest` (`minos-bootstrap`) compare la règle au contexte sans sélection et à une règle qui rendrait
+le mieux classé tel quel.
 
 Recouvrements non traités : les signatures d'un `FILE` et les `CHUNK` du même fichier, et les lignes communes aux
 `CHUNK` de symboles imbriqués ou voisins.

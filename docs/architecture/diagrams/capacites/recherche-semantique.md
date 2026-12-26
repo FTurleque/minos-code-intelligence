@@ -467,7 +467,7 @@ flowchart LR
     CD["document CHUNK : même sourceId"]
     FD["document FILE : sourceId du fichier"]
     HS["HybridSearchService : classement de tous les documents"]
-    CB["HybridContextBuilder : un document par sourceId de symbole"]
+    CB["HybridContextBuilder : un document par sourceId de symbole, le CHUNK s'il est classé"]
   end
   DF --> SD
   DF --> CD
@@ -481,7 +481,7 @@ flowchart LR
 La sélection vit dans le constructeur de contexte : la recherche hybride rend toujours les deux documents
 (`minos-application/src/main/java/com/minos/application/semantic/HybridContextBuilder.java#build`).
 
-### Comment un résultat classé est-il gardé, écarté ou coupé ?
+### Comment un résultat classé est-il gardé, remplacé, écarté ou coupé ?
 
 Type : flowchart (activité, adaptation UML) · Portée : existant vérifié · Exigences : un document par symbole dans le
 contexte hybride, omission d'un doublon déclarée
@@ -494,12 +494,16 @@ flowchart TD
   genre -->|"non : FILE"| garde["Garder, compter ses tokens"]
   genre -->|"oui"| vu{"sourceId déjà gardé ?"}
   vu -->|"oui"| ecarte["Écarter, noter l'omission"]
-  vu -->|"non"| garde
+  vu -->|"non"| source{"CHUNK du symbole parmi les résultats lus ?"}
+  source -->|"oui"| extrait["Prendre le contenu du CHUNK, au rang et au score du résultat"]
+  source -->|"non"| garde
+  extrait --> garde
   garde --> suivant
   ecarte --> suivant
 ```
 
-Le mieux classé n'est pas toujours celui qui porte les lignes de source : le signal `GRAPH` ne s'ajoute qu'aux documents
+Quand le résultat est le `SYMBOL` et que le `CHUNK` prend sa place, le `SYMBOL` est écarté : l'omission est notée. Le
+mieux classé n'est pas toujours celui qui porte les lignes de source : le signal `GRAPH` ne s'ajoute qu'aux documents
 `SYMBOL` (`minos-application/src/main/java/com/minos/application/semantic/HybridSearchService.java#search`).
 
 ## Traçabilité
@@ -521,7 +525,7 @@ Le mieux classé n'est pas toujours celui qui porte les lignes de source : le si
 | Les caches de la recherche sémantique sont plafonnés par une part du tas | 4/4 | — | `minos-application/src/test/java/com/minos/application/semantic/HybridQueryCostTest.java#underASmallHeapTheCorpusAndQueryCeilingsAreTheirShares`, `minos-application/src/test/java/com/minos/application/semantic/HybridQueryCostTest.java#underALargeHeapTheCorpusAndQueryCeilingsAreTheConfiguredOnes`, `minos-application/src/test/java/com/minos/application/semantic/HybridQueryCostTest.java#aCorpusHeavierThanTheCeilingIsNotKeptAndTheAnswerIsTheSame`, `minos-engine/src/test/java/com/minos/store/cache/HeapShareTest.java#aShareOutsideOneToHundredPercentIsRefusedByName`, `minos-storage/src/test/java/com/minos/storage/local/store/FileSemanticVectorStoreTest.java#underASmallHeapTheIndexCacheCeilingIsItsShare` | couverte |
 | Le signal lexical hybride reconnaît les mots d'un identifiant composé | 6/6 | V8, V9, V10 | `minos-application/src/test/java/com/minos/application/semantic/HybridIdentifierSegmentationTest.java#theWordsOfAMixedCaseIdentifierAreFound`, `minos-application/src/test/java/com/minos/application/semantic/HybridIdentifierSegmentationTest.java#theWordsOfAnIdentifierWithUnderscoresAreFoundByWordsAndByAnotherSpelling`, `minos-application/src/test/java/com/minos/application/semantic/HybridIdentifierSegmentationTest.java#theEndOfARunOfCapitalsIsABoundary`, `minos-application/src/test/java/com/minos/application/semantic/HybridIdentifierSegmentationTest.java#theWholeIdentifierStaysATermAndRanksFirst`, `minos-application/src/test/java/com/minos/application/semantic/HybridIdentifierSegmentationTest.java#aFragmentOfAWordIsNoTermAndEarnsNothingMoreThanThePhraseBonus`, `minos-application/src/test/java/com/minos/application/semantic/HybridIdentifierSegmentationTest.java#aLetterFollowedByADigitIsNoBoundary`, `minos-bootstrap/src/test/java/com/minos/bootstrap/semantic/HybridSegmentationEquivalenceTest.java#aFragmentOfAWordKeepsItsSignalAndAWordEarnsMore` | couverte |
 | La segmentation ne change pas le signal d'un texte sans identifiant composé | 3/3 | V10 | `minos-bootstrap/src/test/java/com/minos/bootstrap/semantic/HybridSegmentationEquivalenceTest.java#aTextWithoutCompoundIdentifierKeepsItsRankingBitForBit`, `minos-application/src/test/java/com/minos/application/semantic/HybridIdentifierSegmentationTest.java#aWordOfOneCharacterIsNoTerm`, `minos-application/src/test/java/com/minos/application/semantic/HybridIdentifierSegmentationTest.java#accentedWordsAndScriptsWithoutCaseKeepTheirSignal` | couverte |
-| Le contexte hybride ne rend qu'un document par symbole | 5/5 | V11, V12 | `minos-application/src/test/java/com/minos/application/semantic/HybridContextDeduplicationTest.java#aDeclarationIsReturnedOnceByItsBestRankedDocument`, `minos-application/src/test/java/com/minos/application/semantic/HybridContextDeduplicationTest.java#theBudgetOfTheDocumentLeftOutGoesToTheNextOne`, `minos-application/src/test/java/com/minos/application/semantic/HybridContextDeduplicationTest.java#theDocumentOfAFileIsKeptNextToTheChunkOfItsSymbol`, `minos-application/src/test/java/com/minos/application/semantic/HybridContextDeduplicationTest.java#theHybridSearchStillReturnsBothDocuments`, `minos-application/src/test/java/com/minos/application/semantic/HybridContextDeduplicationTest.java#theSameRequestGivesTheSameContext` | couverte |
+| Le contexte hybride ne rend qu'un document par symbole | 5/5 | V11, V12 | `minos-application/src/test/java/com/minos/application/semantic/HybridContextDeduplicationTest.java#aDeclarationIsReturnedOnceByItsSourceLines`, `minos-application/src/test/java/com/minos/application/semantic/HybridContextDeduplicationTest.java#theBudgetOfTheDocumentLeftOutGoesToTheNextOne`, `minos-application/src/test/java/com/minos/application/semantic/HybridContextDeduplicationTest.java#theDocumentOfAFileIsKeptNextToTheChunkOfItsSymbol`, `minos-application/src/test/java/com/minos/application/semantic/HybridContextDeduplicationTest.java#theHybridSearchStillReturnsBothDocuments`, `minos-application/src/test/java/com/minos/application/semantic/HybridContextDeduplicationTest.java#theSameRequestGivesTheSameContext` | couverte |
 | Une omission de doublon dans le contexte hybride est déclarée | 3/3 | V12 | `minos-application/src/test/java/com/minos/application/semantic/HybridContextDeduplicationTest.java#theOmissionFollowsTheLimitationsOfTheRanking`, `minos-application/src/test/java/com/minos/application/semantic/HybridContextDeduplicationTest.java#withoutDuplicateTheContextIsTheOneOfTheRanking`, `minos-application/src/test/java/com/minos/application/semantic/HybridContextDeduplicationTest.java#aDuplicateBeyondTheBudgetIsNotDeclared` | couverte |
 
 Les tests PostgreSQL se sautent sans serveur de test (`minos-storage/src/test/java/com/minos/storage/postgresql/PostgresTestSupport.java`) :

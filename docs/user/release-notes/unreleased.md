@@ -165,12 +165,12 @@ Un appelant qui traitait `INVALID_REQUEST` comme « corrigez votre requête » p
 ## Contexte hybride : un élément par symbole
 
 - `minos_hybrid_context`, `minos ide hybrid-context` et l'API Java ne rendent plus deux fois le même symbole, une fois par
-  ses métadonnées (`SYMBOL`) et une fois par ses lignes de source (`CHUNK`) : seul le mieux classé est gardé, et le
-  budget de documents et de tokens va aux suivants.
+  ses métadonnées (`SYMBOL`) et une fois par ses lignes de source (`CHUNK`). Les lignes de source sont rendues quand
+  elles figurent parmi les résultats lus, sinon les métadonnées ; le budget libéré va aux symboles suivants.
 - `limitations` porte `HYBRID_CONTEXT_DUPLICATE_SYMBOL_DOCUMENTS_OMITTED` quand un document est écarté pour cette raison.
-- **La réponse peut contenir moins de lignes de source** : un symbole relié à d'autres est souvent mieux classé par ses
-  métadonnées, qui sont alors seules rendues. `minos_source` donne les lignes à partir du `fileId` et des lignes de
-  l'élément.
+- `rankingScore` et `signals` sont ceux du mieux classé des deux documents : un élément `CHUNK` peut porter le signal
+  `GRAPH`.
+- Un extrait long coûte plus de tokens que des métadonnées : le budget de tokens peut être atteint avec moins de symboles.
 - `minos_hybrid_search` et la recherche sémantique rendent toujours chaque document classé. Voir
   [Serveur MCP](../mcp.md#recherche-sémantique-et-hybride).
 
