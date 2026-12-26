@@ -230,8 +230,12 @@ class LazyWiringGuardTest {
                     throw new IOException("home refused");
                 }, arguments);
                 boolean neededNoApplication = launch.opened().isEmpty() && launch.exit() == 0;
+                // doctor rend son rapport au lieu d'échouer ; toute autre commande renvoie à lui.
+                String expected = invocation.equals("doctor")
+                        ? "warning: storage could not be opened: home refused"
+                        : "error: MINOS bootstrap failed: home refused; run `minos doctor`";
                 boolean reportedAsBefore = !launch.opened().isEmpty() && launch.exit() == 1
-                        && launch.error().strip().equals("error: MINOS bootstrap failed: home refused");
+                        && launch.error().strip().equals(expected);
                 if (!neededNoApplication && !reportedAsBefore) {
                     offenders.add(invocation + " -> code " + launch.exit() + ", " + launch.opened().size()
                             + " tentative(s) d'ouverture, '" + firstLine(launch.error()) + "'");
@@ -239,7 +243,8 @@ class LazyWiringGuardTest {
             }
         }
         assertEquals(List.of(), offenders,
-                "un MINOS_HOME qui ne s'ouvre pas reste « MINOS bootstrap failed » (code 1), jamais un échec de la commande");
+                "un MINOS_HOME qui ne s'ouvre pas reste « MINOS bootstrap failed » (code 1), jamais un échec de la commande ; "
+                        + "doctor seul le rend dans son rapport");
     }
 
     private static String firstLine(String text) {

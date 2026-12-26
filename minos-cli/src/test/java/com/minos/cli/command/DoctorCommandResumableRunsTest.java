@@ -6,6 +6,7 @@ import com.minos.application.ResumableRunStatus;
 import com.minos.cli.operations.AutonomousIndexOperations;
 import com.minos.cli.operations.ResumableRunsSource;
 import com.minos.cli.support.CliExitCodes;
+import com.minos.cli.support.LazyApplication;
 import com.minos.domain.registry.DegradedEntry;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -96,6 +97,23 @@ class DoctorCommandResumableRunsTest {
         for (ResumableRunsSource broken : List.of(checked, unchecked)) {
             assertNoSection(doctor(home, broken, "--format", "json"), "warning: resumable runs could not be read\n");
         }
+    }
+
+    @Test
+    void aStorageThatDoesNotOpenIsNotReportedAsAnUnreadableRegistry(@TempDir Path home) throws Exception {
+        LazyApplication notOpened = LazyApplication.opening(home, () -> {
+            throw new IOException("home refused");
+        });
+        ResumableRunsSource source = () -> {
+            notOpened.get();
+            throw new AssertionError("the application must not open");
+        };
+
+        Outcome outcome = doctor(home, source, "--format", "json");
+
+        assertEquals(CliExitCodes.EXECUTION_ERROR, outcome.exit());
+        assertTrue(outcome.output().contains("\"cause\":\"STORAGE_OPEN_FAILED\""), outcome.output());
+        assertEquals("warning: storage could not be opened: home refused\n", outcome.error());
     }
 
     @Test
