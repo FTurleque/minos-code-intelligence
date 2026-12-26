@@ -222,6 +222,129 @@ Le cache du corpus hybride, le cache des vecteurs de requête et le cache de l'i
 - **WHEN** un plafond effectif est calculé
 - **THEN** le calcul échoue par une erreur d'argument qui nomme la part
 
+### Requirement: Le signal lexical hybride reconnaît les mots d'un identifiant composé
+Le signal lexical d'une recherche hybride SHALL compter comme présent un terme de requête qui est un mot d'un identifiant composé du document. Les frontières lues sont `_`, le passage d'une minuscule ou d'un chiffre à une majuscule, et la fin d'une suite de majuscules suivie d'une minuscule. L'identifiant entier SHALL rester un terme, et la requête SHALL être segmentée comme le contenu. Le passage d'une lettre à un chiffre n'est pas lu.
+
+#### Scenario: Identifiant en casse mixte
+- **GIVEN** un corpus dont un seul document contient `GreetingService`
+- **WHEN** la base lexicale est interrogée par « greeting service »
+- **THEN** ce document est rendu avec un signal `LEXICAL` strictement positif
+
+#### Scenario: Identifiant à soulignés
+- **GIVEN** un corpus dont un seul document contient `greeting_service`
+- **WHEN** la base lexicale est interrogée par « greeting service », puis par `GreetingService`
+- **THEN** ce document est rendu les deux fois avec un signal `LEXICAL` strictement positif
+
+#### Scenario: Suite de majuscules
+- **GIVEN** un document qui contient `HTTPServerConfig`
+- **WHEN** la base lexicale est interrogée par « http », par « server », puis par « config »
+- **THEN** le document est rendu les trois fois
+
+#### Scenario: Identifiant entier conservé
+- **GIVEN** un document qui contient `GreetingService` et un autre qui ne contient que le mot `greeting`
+- **WHEN** la base lexicale est interrogée par `GreetingService`
+- **THEN** le premier a un signal lexical de 1.0 et précède le second
+
+#### Scenario: Mot partiel refusé
+- **GIVEN** un document qui contient `GreetingService`
+- **WHEN** la base lexicale est interrogée par « greet », puis par « greeting »
+- **THEN** la première requête ne compte aucun terme et garde le signal du calcul sans segmentation
+- **AND** la seconde a un signal strictement supérieur
+
+#### Scenario: Passage d'une lettre à un chiffre non lu
+- **GIVEN** un document qui contient `sha256Hex`
+- **WHEN** la base lexicale est interrogée par « 256 », puis par « sha256 », puis par « hex »
+- **THEN** la première requête ne compte aucun terme et garde le signal du calcul sans segmentation
+- **AND** les deux suivantes ont un signal strictement supérieur
+
+### Requirement: La segmentation ne change pas le signal d'un texte sans identifiant composé
+Pour un document et une requête qui ne contiennent aucun identifiant composé, le signal lexical SHALL être égal, au bit près, à celui que rend le calcul sans segmentation. Un mot d'un seul caractère issu de la segmentation SHALL NOT devenir un terme.
+
+#### Scenario: Corpus sans identifiant composé
+- **GIVEN** le corpus de classement des tests, réduit aux documents et requêtes sans `_` ni majuscule interne
+- **WHEN** chaque requête est classée par le calcul de référence sans segmentation, gardé dans le test, puis par le calcul livré
+- **THEN** les deux classements sont identiques octet pour octet, scores compris
+- **AND** le corpus réduit n'est pas vide
+
+#### Scenario: Mot d'un caractère
+- **GIVEN** un document qui contient `xValue`
+- **WHEN** la base lexicale est interrogée par « x », puis par « value »
+- **THEN** la première requête est refusée ou ne rend rien, comme avant ce changement, et la seconde rend le document
+
+#### Scenario: Accents et écritures sans casse
+- **GIVEN** un document qui contient les mots « politique d'authentification » et un identifiant en écriture sans casse
+- **WHEN** la base lexicale est interrogée par « authentification »
+- **THEN** le document est rendu avec le même signal qu'avant ce changement
+
+### Requirement: Le contexte hybride ne rend qu'un document par symbole
+Quand plusieurs documents `SYMBOL` ou `CHUNK` classés portent le même `sourceId`, le contexte hybride SHALL n'en rendre qu'un, à la place et avec le score du mieux classé, et ne compter que lui dans ses budgets. Il SHALL rendre le `CHUNK` s'il figure parmi les résultats lus, sinon le `SYMBOL`. Les documents `FILE` SHALL NOT être écartés par cette règle. La recherche hybride et la recherche sémantique SHALL continuer de rendre chaque document classé.
+
+#### Scenario: Déclaration rendue une fois
+- **GIVEN** un corpus où le symbole `S` a un document `SYMBOL` et un document `CHUNK` qui répondent tous deux à la requête
+- **WHEN** le contexte hybride est construit avec `maxDocuments` à 10
+- **THEN** `items` contient exactement un élément dont `sourceId` est celui de `S`, et c'est le `CHUNK`
+
+#### Scenario: Lignes de source au rang des métadonnées
+- **GIVEN** un classement dont les trois premiers résultats sont le `SYMBOL` de `S`, le `CHUNK` de `S` et le `CHUNK` de `T`
+- **WHEN** le contexte hybride est construit
+- **THEN** le premier élément porte le contenu, le genre et les lignes du `CHUNK` de `S`
+- **AND** son `rankingScore` et ses `signals` sont ceux du `SYMBOL` de `S`
+
+#### Scenario: Lignes de source classées au-delà du budget
+- **GIVEN** le classement du scénario précédent
+- **WHEN** le contexte hybride est construit avec `maxDocuments` à 1
+- **THEN** le seul élément est le `CHUNK` de `S`, et `truncated` vaut vrai
+
+#### Scenario: Lignes de source non classées
+- **GIVEN** un symbole `S` dont seul le document `SYMBOL` répond à la requête
+- **WHEN** le contexte hybride est construit
+- **THEN** l'élément de `S` est son `SYMBOL`
+
+#### Scenario: Budget rendu au document suivant
+- **GIVEN** un classement dont les trois premiers résultats sont le `CHUNK` de `S`, le `SYMBOL` de `S` et le `CHUNK` de `T`
+- **WHEN** le contexte hybride est construit avec `maxDocuments` à 2
+- **THEN** `items` contient un élément pour `S` et un pour `T`
+- **AND** `usedTokens` ne compte pas le document écarté
+
+#### Scenario: Document de fichier conservé
+- **GIVEN** un classement qui contient le document `FILE` d'un fichier et le `CHUNK` d'un symbole de ce fichier
+- **WHEN** le contexte hybride est construit
+- **THEN** les deux figurent dans `items`
+
+#### Scenario: Recherche hybride inchangée
+- **GIVEN** le corpus du premier scénario
+- **WHEN** la recherche hybride est exécutée avec la même requête
+- **THEN** ses résultats contiennent le document `SYMBOL` et le document `CHUNK` de `S`
+
+#### Scenario: Ordre déterministe
+- **GIVEN** le même corpus et la même requête
+- **WHEN** le contexte hybride est construit deux fois
+- **THEN** les deux réponses sont identiques, élément gardé compris
+
+### Requirement: Une omission de doublon dans le contexte hybride est déclarée
+Quand au moins un document classé est écarté parce que l'élément rendu pour le même symbole est un autre document, la réponse du contexte hybride SHALL porter la limitation `HYBRID_CONTEXT_DUPLICATE_SYMBOL_DOCUMENTS_OMITTED`. Sans document écarté, elle SHALL NOT la porter, et `items` SHALL être celui du classement coupé par les seuls budgets.
+
+#### Scenario: Doublon écarté
+- **GIVEN** le corpus où `S` a deux documents classés
+- **WHEN** le contexte hybride est construit
+- **THEN** `limitations` contient `HYBRID_CONTEXT_DUPLICATE_SYMBOL_DOCUMENTS_OMITTED`
+
+#### Scenario: Métadonnées remplacées au dernier rang du budget
+- **GIVEN** un classement dont les deux premiers résultats sont le `SYMBOL` puis le `CHUNK` de `S`
+- **WHEN** le contexte hybride est construit avec `maxDocuments` à 1
+- **THEN** `limitations` contient cette valeur, le `SYMBOL` de `S` ayant été écarté
+
+#### Scenario: Aucun doublon
+- **GIVEN** un corpus où chaque symbole n'a qu'un document qui répond à la requête
+- **WHEN** le contexte hybride est construit
+- **THEN** `limitations` ne contient pas cette valeur
+- **AND** `items` est égal, élément par élément, à celui que rend le calcul de référence sans déduplication, gardé dans le test
+
+#### Scenario: Doublon au-delà du budget
+- **GIVEN** un classement dont le `SYMBOL` de `S` arrive après que `maxDocuments` éléments ont été gardés, dont le `CHUNK` de `S`
+- **WHEN** le contexte hybride est construit
+- **THEN** `truncated` vaut vrai et la limitation de doublon n'est pas rendue, aucun document n'ayant été écarté pour ce motif
+
 ## Documentation liée
 
 - Dossier durable (vues, traçabilité, écarts) : [recherche-semantique](../../../docs/architecture/diagrams/capacites/recherche-semantique.md)

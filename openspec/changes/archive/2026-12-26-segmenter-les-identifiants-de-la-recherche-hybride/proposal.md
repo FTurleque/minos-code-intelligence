@@ -41,7 +41,7 @@ Aucune.
 - La recherche de symboles (`minos_find_symbols`), qui compare déjà par sous-chaîne
   (`minos-engine/src/main/java/com/minos/store/InMemoryCodeKnowledgeStore.java:417-435`).
 - La recherche vectorielle et le contenu des documents sémantiques : inchangés, donc aucun index à reconstruire.
-- La racinisation et les synonymes : `greet` ne trouve pas `GreetingService`.
+- La racinisation et les synonymes : `greet` n'est pas un terme de `GreetingService` ; seul le bonus de phrase existant le rapproche.
 
 ## Statut des informations
 
@@ -53,8 +53,9 @@ Aucune.
 | Le poids du cache compte déjà le texte normalisé | [Existant vérifié] | même fichier, `estimateCorpusWeight`, `:201-218` |
 | Un test fige le classement à l'octet près sur un corpus | [Existant vérifié] | `minos-bootstrap/src/test/java/com/minos/bootstrap/semantic/HybridRankingCorpus.java:129-151`, `HybridRankingEquivalenceTest.java` |
 | Aucun ADR accepté ne fixe la formule lexicale | [Existant vérifié] | `docs/architecture/adr/BE-0089-recherche-semantique-optionnelle-locale-et-heuristique.md:74` (point 15 : nature des signaux seulement) |
-| Segmentation appliquée par défaut, sans profil | [Proposition] | design, D1 — décision du propriétaire attendue |
-| Gain de rappel sur des questions en mots courants | [Question] | non mesuré ; tâche 1.1 |
+| Segmentation appliquée par défaut, sans profil | [Décision] | propriétaire, 2026-12-25 |
+| Surcoût de la première requête accepté | [Décision] | propriétaire, 2026-12-26 |
+| Gain de rappel sur des questions en mots courants | [Existant vérifié] | design, « Performance et mesure » ; corpus écrit à la main |
 
 ## Impact
 
@@ -62,8 +63,8 @@ Aucune.
   et goldens.
 - **Surfaces publiques** (CLI, API Java, MCP, IntelliJ, NEXUS) : aucune option, aucun champ nouveau. Les scores et
   l'ordre rendus par la recherche et le contexte hybrides changent sur les quatre surfaces qui les exposent (MCP,
-  `minos ide hybrid-search`, API Java, plugin par le protocole IDE). NEXUS : les signaux sémantiques exportés ne passent
-  pas par ce calcul, à confirmer en tâche 2.3.
+  `minos ide hybrid-search`, API Java, plugin par le protocole IDE). NEXUS : les candidats sémantiques exportés passent par
+  `HybridSearchService` et changent de score ; `nexus-export.golden` ne les porte pas.
 - **ADR** : aucun nouveau ; la règle est une dérivation lexicale au sens du point 15 de BE-0089. À consigner dans le
   dossier de capacité.
 - **Gates à rejouer** : `scripts/remediation/check-mnd.py` et `scripts/remediation/check-mne.py` (littéraux exigés dans
@@ -75,6 +76,4 @@ Aucune.
 
 ## Questions ouvertes
 
-- À trancher par le propriétaire avant l'application (D1) : segmentation par défaut, ou derrière un réglage. La
-  recommandation est « par défaut » : il n'existe aucun mécanisme de profil, et le défaut actuel rend l'outil muet sur
-  les questions en mots courants.
+Aucune.

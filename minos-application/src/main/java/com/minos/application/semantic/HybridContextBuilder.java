@@ -2,19 +2,30 @@ package com.minos.application.semantic;
 
 import com.minos.context.TokenEstimator;
 import com.minos.diagnostics.UsageException;
+import com.minos.semantic.SemanticDocument;
+import com.minos.semantic.SemanticDocumentKind;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 
-/** Builds bounded context from hybrid-ranked semantic documents without changing ranking authority. */
+/**
+ * Builds bounded context from hybrid-ranked semantic documents without changing ranking authority. A symbol takes one
+ * document of the budget, at the rank, score and signals of the best ranked of its {@code SYMBOL} and {@code CHUNK}
+ * documents. Its content is the {@code CHUNK}, the source lines, whenever that document is ranked too.
+ */
 public final class HybridContextBuilder {
 
     public static final int MAX_TOKENS = 65_536;
     public static final int MAX_DOCUMENTS = 100;
     private static final int RESPONSE_OVERHEAD_TOKENS = 32;
+    private static final String DUPLICATES_OMITTED = "HYBRID_CONTEXT_DUPLICATE_SYMBOL_DOCUMENTS_OMITTED";
 
     private final HybridSearchService hybridSearch;
 
@@ -27,31 +38,69 @@ public final class HybridContextBuilder {
         int probe = Math.min(HybridSearchService.MAX_RESULTS, Math.max(request.maxDocuments(), request.maxDocuments() * 3));
         HybridSearchService.HybridResponse ranked = hybridSearch.search(projectReference,
                 new HybridSearchService.HybridRequest(request.query(), probe, 0.0));
-        List<ContextItem> selected = new ArrayList<>();
-        int usedTokens = RESPONSE_OVERHEAD_TOKENS;
-        boolean truncated = ranked.hits().size() > request.maxDocuments();
-
+        Selection selection = new Selection(request, ranked.hits());
         for (HybridSearchService.HybridHit hit : ranked.hits()) {
-            if (selected.size() >= request.maxDocuments()) { truncated = true; break; }
-            int remaining = request.maxTokens() - usedTokens;
-            if (remaining <= 0) { truncated = true; break; }
-            int itemBudget = Math.min(request.maxTokensPerDocument(), remaining);
-            String content = hit.document().content();
+            if (!selection.accept(hit)) break;
+        }
+        List<String> limitations = new ArrayList<>(ranked.limitations());
+        if (selection.duplicatesOmitted) limitations.add(DUPLICATES_OMITTED);
+        return new ContextResponse(ranked.projectId(), ranked.snapshotId(), request.query(),
+                request.maxTokens(), Math.min(selection.usedTokens, request.maxTokens()), selection.truncated,
+                selection.items, limitations);
+    }
+
+    /** The items selected so far, within the budgets of one request. */
+    private static final class Selection {
+
+        private final ContextRequest request;
+        private final Map<String, SemanticDocument> rankedSources = new HashMap<>();
+        private final Set<String> symbols = new HashSet<>();
+        private final List<ContextItem> items = new ArrayList<>();
+        private int usedTokens = RESPONSE_OVERHEAD_TOKENS;
+        private boolean truncated;
+        private boolean duplicatesOmitted;
+
+        Selection(ContextRequest request, List<HybridSearchService.HybridHit> hits) {
+            this.request = request;
+            for (HybridSearchService.HybridHit hit : hits) {
+                if (hit.document().kind() == SemanticDocumentKind.CHUNK) {
+                    rankedSources.putIfAbsent(hit.document().sourceId(), hit.document());
+                }
+            }
+        }
+
+        /** Reads the next ranked document; false when a budget leaves no room for it. */
+        boolean accept(HybridSearchService.HybridHit hit) {
+            if (items.size() >= request.maxDocuments() || usedTokens >= request.maxTokens()) {
+                truncated = true;
+                return false;
+            }
+            SemanticDocument document = hit.document();
+            if (document.kind() != SemanticDocumentKind.FILE) {
+                if (!symbols.add(document.sourceId())) {
+                    duplicatesOmitted = true;
+                    return true;
+                }
+                document = rankedSources.getOrDefault(document.sourceId(), document);
+                duplicatesOmitted |= document != hit.document();
+            }
+            add(hit, document);
+            return true;
+        }
+
+        private void add(HybridSearchService.HybridHit hit, SemanticDocument document) {
+            int itemBudget = Math.min(request.maxTokensPerDocument(), request.maxTokens() - usedTokens);
+            String content = document.content();
             boolean itemTruncated = TokenEstimator.estimate(content) > itemBudget;
             if (itemTruncated) content = TokenEstimator.truncate(content, itemBudget);
             int tokens = TokenEstimator.estimate(content);
-            if (tokens == 0 && content.isBlank()) continue;
-            if (usedTokens + tokens > request.maxTokens()) { truncated = true; break; }
-            selected.add(new ContextItem(
-                    hit.document().stableKey(), hit.document().kind().name(), hit.document().sourceId(),
-                    hit.document().fileId(), hit.document().startLine(), hit.document().endLine(), content,
+            items.add(new ContextItem(
+                    document.stableKey(), document.kind().name(), document.sourceId(),
+                    document.fileId(), document.startLine(), document.endLine(), content,
                     hit.score(), hit.rankingMode(), hit.signals(), tokens, itemTruncated));
             usedTokens += tokens;
             truncated |= itemTruncated;
         }
-        return new ContextResponse(ranked.projectId(), ranked.snapshotId(), request.query(),
-                request.maxTokens(), Math.min(usedTokens, request.maxTokens()), truncated,
-                selected, ranked.limitations());
     }
 
     public record ContextRequest(String query, int maxDocuments, int maxTokens, int maxTokensPerDocument) {

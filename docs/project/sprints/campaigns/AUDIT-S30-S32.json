@@ -1,0 +1,106 @@
+{
+  "campaign": "AUDIT-S30-S32",
+  "approved": true,
+  "delivery": "merge",
+  "follow_ups": true,
+  "parallel": 3,
+  "parallel_sprints": 3,
+  "decisions": [
+    "2026-12-25 - ADR DATA-0090 accepté par le propriétaire ; il remplace DATA-0085. Son commit a496e32b8 se reporte sur SPR-32. Le format 4 n'est livré que si la mesure du point 13 laisse tenir l'invariant du point 14.",
+    "2026-12-25 - Segmentation de la recherche hybride par défaut, sans réglage.",
+    "2026-12-25 - Seuils des mesures : rappel et rang réciproque non dégradés ; corpus hybride +50 % au plus ; requête et synchronisation +25 % au plus ; snapshot +10 % au plus. Un seuil dépassé suspend le change.",
+    "2026-12-26 - Le seuil de +25 % ne vaut plus que pour les requêtes suivantes : le surcoût de la première requête de la segmentation est accepté. Le code de la branche locale fury/AUDIT-S23-S29-segmenter-les-identifiants-de-la-recherche-hybride est repris.",
+    "2026-12-26 - Quatre suites retenues par le propriétaire : lenteur sous Windows, modules des index importés, sortie Git, petites réparations. Les constats AUD-SEC-23 et AUD-QUA-33 à 35 attendent la prochaine vérification de l'audit.",
+    "2026-12-26 - Choix du pilote, réversibles : identifiant d'import par défaut suffixé par l'attribution et la révision d'ingestion, sans quoi PostgreSQL refuse un réimport (DATA-0085 et DATA-0090, point 8) ; import publié sans module et avec diagnostic quand la découverte échoue ; adresse de dépôt distant rendue par liste d'admission.",
+    "2026-12-26 - Goldens régénérés par -Dminos.characterization.write=true après relecture de chaque différence. Archivage par openspec archive, aucune édition directe d'une spec de référence.",
+    "2026-12-26 - Poste : un seul build Maven à la fois, tous sprints confondus ; aucun pitest du plugin ; conteneurs de production intouchés ; mesures et corpus dans le dossier temporaire de la session.",
+    "2026-12-26 - Relecture de sécurité indépendante avant acceptation de l'ouverture confinée et de la sortie Git. Dépôt public : aucun mode d'emploi d'une faille dans une pull request, une note de version ou un change.",
+    "2026-12-26 - ADR applicables : ARCH-0016 et ARCH-0017 (surfaces et MCP), ARCH-0056, ARCH-0064, ARCH-0068 (ports et modules), BE-0089 (recherche), DATA-0019 (faits Git), DATA-0085 puis DATA-0090 (snapshots), SEC-0061, SEC-0070, SEC-0083, SEC-0084 (E/S, confinement, Git, diagnostics).",
+    "2026-12-26 - Preuve de la mise à jour Docker du format 3 au format 4 : contrôle exigé Docker upgrade evidence gate de la pull request de SPR-32, à relever après la fusion.",
+    "2026-12-26 - Plan approuvé par le propriétaire (« J'approuve le plan », puis « Lance la campagne ») : développement en commits locaux, corrections constatées, archivage, un push et une pull request par sprint, auto-correction, ménage après fusion. Ni tag, ni release, ni suppression Docker.",
+    "2026-12-26 - Aucune fusion automatique pour cette campagne : auto-merge jamais activé. Le pilote s'arrête quand la CI d'une pull request est verte et demande l'accord du propriétaire avant chaque fusion dans main. Une seule pull request ouverte à la fois.",
+    "2026-12-26 - Clarification de SEC-0075, point 5, sans changement de décision, et étape d'auto-test de product-facts.py dans pr-ci.yml : commits à part sur fury/AUDIT-S30-S32, reportés sur SPR-31."
+  ],
+  "sprints": [
+    {
+      "id": "SPR-30",
+      "changes": [
+        {
+          "id": "segmenter-les-identifiants-de-la-recherche-hybride",
+          "after": [],
+          "locks": [
+            "maven-du-poste",
+            "recherche-semantique"
+          ]
+        },
+        {
+          "id": "dedupliquer-le-contexte-hybride",
+          "after": [
+            "segmenter-les-identifiants-de-la-recherche-hybride"
+          ],
+          "locks": [
+            "maven-du-poste",
+            "recherche-semantique"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SPR-31",
+      "changes": [
+        {
+          "id": "accelerer-l-ouverture-confinee-sous-windows",
+          "after": [],
+          "locks": [
+            "maven-du-poste",
+            "stockage-prive"
+          ]
+        },
+        {
+          "id": "rendre-seulement-un-remote-reconnu",
+          "after": [],
+          "locks": [
+            "maven-du-poste",
+            "analyse-git"
+          ]
+        },
+        {
+          "id": "attribuer-les-modules-d-un-index-importe",
+          "after": [],
+          "locks": [
+            "maven-du-poste",
+            "persistance-snapshots",
+            "postgresql-de-test",
+            "program-graph-et-architecture"
+          ]
+        },
+        {
+          "id": "reparer-le-corpus-du-banc-et-le-catalogue-genere",
+          "after": [],
+          "locks": [
+            "maven-du-poste",
+            "controles-de-fusion"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SPR-32",
+      "changes": [
+        {
+          "id": "lire-l-etendue-d-une-declaration",
+          "after": [
+            "dedupliquer-le-contexte-hybride",
+            "attribuer-les-modules-d-un-index-importe"
+          ],
+          "locks": [
+            "maven-du-poste",
+            "persistance-snapshots",
+            "recherche-semantique",
+            "postgresql-de-test"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -160,7 +160,8 @@ SCOPES = {
         "prefixes": (
             "com/minos/application/semantic/SemanticDocumentFactory", "com/minos/application/semantic/SemanticIndexService",
             "com/minos/application/semantic/SemanticSearchService", "com/minos/application/semantic/HybridSearchService",
-            "com/minos/application/semantic/HybridContextBuilder",
+            "com/minos/application/semantic/HybridContextBuilder", "com/minos/application/semantic/LexicalCorpus",
+            "com/minos/application/semantic/LexicalTextReader",
         ), "line": 0.50, "branch": 0.30,
     },
     "advanced-public-api": {

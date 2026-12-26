@@ -1,7 +1,7 @@
 # Capacité `recherche-semantique` — dossier durable
 
 Spec de référence : [openspec/specs/recherche-semantique/spec.md](../../../../openspec/specs/recherche-semantique/spec.md)
-· Relevé au commit `3b516b1e` (2026-11-03) ; vues complétées et relues au commit `1a8223318` (2026-12-23).
+· Relevé au commit `3b516b1e` (2026-11-03) ; vues complétées et relues au commit `1a8223318` (2026-12-23) ; vues du signal lexical relevées au commit `9bcd854aa` (2026-12-26) ; vues du contexte hybride relevées au commit `fb2bf267e` (2026-12-26).
 
 ## Objet et périmètre
 
@@ -15,9 +15,9 @@ qualité des embeddings du modèle.
 
 | Vue | Où, ou pourquoi non applicable |
 |---|---|
-| Composants | V3 |
-| Séquence nominale et refus | V1, V4, V7 |
-| Activité ou décision | Non applicable : les seules décisions (repli structurel, réutilisation d'un vecteur, refus) sont les `alt` de V1, V4 et V7 |
+| Composants | V3, V8, V11 |
+| Séquence nominale et refus | V1, V4, V7, V9 |
+| Activité ou décision | V10, V12 ; les autres décisions (repli structurel, réutilisation d'un vecteur, refus) sont les `alt` de V1, V4 et V7 |
 | Domaine | V5 |
 | États | V2 |
 | Persistance | V6 |
@@ -365,6 +365,147 @@ L'extrait d'erreur lit au plus 4 Kio, garde 512 caractères et passe par `Public
 texte sensible (`minos-application/src/main/java/com/minos/application/semantic/OllamaEmbeddingProvider.java#readErrorExcerpt`).
 La limitation est `OLLAMA_MANAGED_SERVICE_UNREACHABLE_OUTSIDE_DOCKER` : l'application s'ouvre et le statut l'annonce.
 
+### Où les identifiants composés sont-ils lus, et qui reçoit le résultat ?
+
+Type : flowchart (vue de composants, non UML) · Portée : existant vérifié · Exigences : segmentation des identifiants
+composés, texte sans identifiant composé inchangé
+
+```mermaid
+flowchart LR
+  subgraph SURF["lecteurs du signal lexical"]
+    CLI["minos-cli : ide hybrid-search, hybrid-context"]
+    MCP["minos-mcp : minos_hybrid_search, minos_hybrid_context"]
+    API["minos-api : LocalSemanticCodeIntelligenceApi"]
+    NEX["minos-nexus : NexusSemanticSignalService"]
+    EXP["SemanticCorpusQueryService : mode hybride de l'explorateur"]
+  end
+  subgraph APP["minos-application"]
+    CB["HybridContextBuilder"]
+    HS["HybridSearchService : combine les signaux, garde les meilleurs documents"]
+    LC["LexicalCorpus : textes normalisés et termes par document"]
+    LR["LexicalTextReader : texte normalisé, identifiants et mots"]
+    DF["SemanticDocumentFactory : contenu non segmenté"]
+  end
+  CLI --> HS
+  MCP --> HS
+  API --> HS
+  NEX --> HS
+  EXP --> HS
+  CLI --> CB
+  MCP --> CB
+  API --> CB
+  CB --> HS
+  HS --> DF
+  HS --> LC
+  LC --> LR
+```
+
+Le contenu des documents n'est pas segmenté : l'index sémantique et `DOCUMENT_VERSION` n'en dépendent pas. Seule la
+lecture en mémoire l'est, par une classe unique pour le contenu et pour la requête
+(`minos-application/src/main/java/com/minos/application/semantic/LexicalTextReader.java#read`).
+
+### Quand le contenu et la requête sont-ils lus en termes ?
+
+Type : sequenceDiagram (UML, séquence) · Portée : existant vérifié · Exigences : segmentation des identifiants composés
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant S as Surface
+  participant H as HybridSearchService
+  participant C as "corpus en cache"
+  participant L as LexicalCorpus
+  S->>H: search(projet, requête)
+  alt corpus absent du cache ou d'une autre identité
+    H->>L: of(contenus), une passe par texte
+    H->>C: ranger documents et termes, poids compté
+  else corpus en cache
+    C-->>H: documents et termes
+  end
+  H->>L: query(requête), lue comme un contenu
+  loop chaque document
+    L-->>H: part des termes présents, bonus de phrase
+  end
+  H-->>S: meilleurs résultats, signal LEXICAL
+```
+
+Le contenu est lu une fois par corpus, la requête une fois par appel. Les termes comptent dans le poids du corpus
+(`minos-application/src/main/java/com/minos/application/semantic/LexicalCorpus.java#weight`), donc dans le plafond du cache.
+
+### Comment un identifiant devient-il des termes ?
+
+Type : flowchart (activité, adaptation UML) · Portée : existant vérifié · Exigences : segmentation des identifiants
+composés, texte sans identifiant composé inchangé
+
+```mermaid
+flowchart TD
+  jeton(["Identifiant : suite de lettres, chiffres et _"]) --> entier["Terme : l'identifiant en minuscules"]
+  entier --> frontiere{"Une frontière : _ , minuscule ou chiffre puis majuscule, fin d'une suite de majuscules avant une minuscule ?"}
+  frontiere -->|"non"| un(["Un seul terme"])
+  frontiere -->|"oui"| mots["Couper à chaque frontière, mettre en minuscules"]
+  mots --> court{"Mot de moins de deux caractères ?"}
+  court -->|"oui"| ecarte["Mot écarté"]
+  court -->|"non"| garde["Mot ajouté aux termes"]
+  ecarte --> fin(["Termes : l'identifiant entier et ses mots"])
+  garde --> fin
+```
+
+Une lettre suivie d'un chiffre n'est pas une frontière : `sha256Hex` donne `sha256` et `hex`. Un fragment (« greet »)
+n'est pas un terme ; le document `GreetingService` reste rendu avec 0,25, car le bonus de phrase cherche la requête
+entière comme suite de caractères (`minos-application/src/main/java/com/minos/application/semantic/LexicalCorpus.java#Query.score`).
+
+### D'où viennent deux documents pour un même symbole, et où l'un est-il écarté ?
+
+Type : flowchart (vue de composants, adaptation UML) · Portée : existant vérifié · Exigences : un document par symbole
+dans le contexte hybride
+
+```mermaid
+flowchart LR
+  subgraph APP["minos-application"]
+    DF["SemanticDocumentFactory"]
+    SD["document SYMBOL : sourceId du symbole"]
+    CD["document CHUNK : même sourceId"]
+    FD["document FILE : sourceId du fichier"]
+    HS["HybridSearchService : classement de tous les documents"]
+    CB["HybridContextBuilder : un document par sourceId de symbole, le CHUNK s'il est classé"]
+  end
+  DF --> SD
+  DF --> CD
+  DF --> FD
+  SD --> HS
+  CD --> HS
+  FD --> HS
+  HS --> CB
+```
+
+La sélection vit dans le constructeur de contexte : la recherche hybride rend toujours les deux documents
+(`minos-application/src/main/java/com/minos/application/semantic/HybridContextBuilder.java#build`).
+
+### Comment un résultat classé est-il gardé, remplacé, écarté ou coupé ?
+
+Type : flowchart (activité, adaptation UML) · Portée : existant vérifié · Exigences : un document par symbole dans le
+contexte hybride, omission d'un doublon déclarée
+
+```mermaid
+flowchart TD
+  suivant(["Résultat suivant du classement"]) --> plein{"maxDocuments atteint ou budget épuisé ?"}
+  plein -->|"oui"| tronque(["truncated vrai, arrêt"])
+  plein -->|"non"| genre{"Document SYMBOL ou CHUNK ?"}
+  genre -->|"non : FILE"| garde["Garder, compter ses tokens"]
+  genre -->|"oui"| vu{"sourceId déjà gardé ?"}
+  vu -->|"oui"| ecarte["Écarter, noter l'omission"]
+  vu -->|"non"| source{"CHUNK du symbole parmi les résultats lus ?"}
+  source -->|"oui"| extrait["Prendre le contenu du CHUNK, au rang et au score du résultat"]
+  source -->|"non"| garde
+  extrait --> garde
+  garde --> suivant
+  ecarte --> suivant
+```
+
+Quand le résultat est le `SYMBOL` et que le `CHUNK` prend sa place, le `SYMBOL` est écarté : l'omission est notée. Le
+mieux classé n'est pas toujours celui qui porte les lignes de source : le signal `GRAPH` ne s'ajoute qu'aux documents
+`SYMBOL` (`minos-application/src/main/java/com/minos/application/semantic/HybridSearchService.java#search`).
+
 ## Traçabilité
 
 | Exigence | Scénarios couverts | Vue | Preuves | Statut |
@@ -382,6 +523,10 @@ La limitation est `OLLAMA_MANAGED_SERVICE_UNREACHABLE_OUTSIDE_DOCKER` : l'applic
 | Le corps d'une réponse d'erreur Ollama est borné et assaini | 2/2 | V7 | `minos-application/src/test/java/com/minos/application/semantic/OllamaEmbeddingProviderErrorBodyTest.java#aLargeErrorBodyIsBoundedInTheMessage`, `minos-application/src/test/java/com/minos/application/semantic/OllamaEmbeddingProviderErrorBodyTest.java#anErrorBodyNamingAnAbsolutePathIsOmittedButTheStatusRemains` | couverte |
 | La preuve inter-processus du verrou de synchronisation échoue quand son détenteur ne démarre pas | 3/3 | — | `minos-storage/src/test/java/com/minos/storage/local/store/FileSemanticSyncConsistencyTest.java#crossJvmFileLockBlocksConditionalReplaceUntilReleased`, `minos-storage/src/test/java/com/minos/storage/local/store/FileSemanticSyncConsistencyTest.java#lockHolderThatCannotStartFailsTheProofInsteadOfSkippingIt`, `minos-storage/src/test/java/com/minos/storage/local/store/FileSemanticSyncConsistencyTest.java#lockHolderFailureKeepsOnlyTheBoundedTailOfALargeErrorOutput` | couverte |
 | Les caches de la recherche sémantique sont plafonnés par une part du tas | 4/4 | — | `minos-application/src/test/java/com/minos/application/semantic/HybridQueryCostTest.java#underASmallHeapTheCorpusAndQueryCeilingsAreTheirShares`, `minos-application/src/test/java/com/minos/application/semantic/HybridQueryCostTest.java#underALargeHeapTheCorpusAndQueryCeilingsAreTheConfiguredOnes`, `minos-application/src/test/java/com/minos/application/semantic/HybridQueryCostTest.java#aCorpusHeavierThanTheCeilingIsNotKeptAndTheAnswerIsTheSame`, `minos-engine/src/test/java/com/minos/store/cache/HeapShareTest.java#aShareOutsideOneToHundredPercentIsRefusedByName`, `minos-storage/src/test/java/com/minos/storage/local/store/FileSemanticVectorStoreTest.java#underASmallHeapTheIndexCacheCeilingIsItsShare` | couverte |
+| Le signal lexical hybride reconnaît les mots d'un identifiant composé | 6/6 | V8, V9, V10 | `minos-application/src/test/java/com/minos/application/semantic/HybridIdentifierSegmentationTest.java#theWordsOfAMixedCaseIdentifierAreFound`, `minos-application/src/test/java/com/minos/application/semantic/HybridIdentifierSegmentationTest.java#theWordsOfAnIdentifierWithUnderscoresAreFoundByWordsAndByAnotherSpelling`, `minos-application/src/test/java/com/minos/application/semantic/HybridIdentifierSegmentationTest.java#theEndOfARunOfCapitalsIsABoundary`, `minos-application/src/test/java/com/minos/application/semantic/HybridIdentifierSegmentationTest.java#theWholeIdentifierStaysATermAndRanksFirst`, `minos-application/src/test/java/com/minos/application/semantic/HybridIdentifierSegmentationTest.java#aFragmentOfAWordIsNoTermAndEarnsNothingMoreThanThePhraseBonus`, `minos-application/src/test/java/com/minos/application/semantic/HybridIdentifierSegmentationTest.java#aLetterFollowedByADigitIsNoBoundary`, `minos-bootstrap/src/test/java/com/minos/bootstrap/semantic/HybridSegmentationEquivalenceTest.java#aFragmentOfAWordKeepsItsSignalAndAWordEarnsMore` | couverte |
+| La segmentation ne change pas le signal d'un texte sans identifiant composé | 3/3 | V10 | `minos-bootstrap/src/test/java/com/minos/bootstrap/semantic/HybridSegmentationEquivalenceTest.java#aTextWithoutCompoundIdentifierKeepsItsRankingBitForBit`, `minos-application/src/test/java/com/minos/application/semantic/HybridIdentifierSegmentationTest.java#aWordOfOneCharacterIsNoTerm`, `minos-application/src/test/java/com/minos/application/semantic/HybridIdentifierSegmentationTest.java#accentedWordsAndScriptsWithoutCaseKeepTheirSignal` | couverte |
+| Le contexte hybride ne rend qu'un document par symbole | 8/8 | V11, V12 | `minos-application/src/test/java/com/minos/application/semantic/HybridContextDeduplicationTest.java#theSourceLinesTakeTheRankOfTheSymbolDocument`, `minos-application/src/test/java/com/minos/application/semantic/HybridContextDeduplicationTest.java#theSourceLinesRankedBeyondTheBudgetAreStillReturned`, `minos-application/src/test/java/com/minos/application/semantic/HybridContextDeduplicationTest.java#theSymbolDocumentIsReturnedWhenItsSourceLinesAreNotRanked`, `minos-application/src/test/java/com/minos/application/semantic/HybridContextDeduplicationTest.java#aDeclarationIsReturnedOnceByItsSourceLines`, `minos-application/src/test/java/com/minos/application/semantic/HybridContextDeduplicationTest.java#theBudgetOfTheDocumentLeftOutGoesToTheNextOne`, `minos-application/src/test/java/com/minos/application/semantic/HybridContextDeduplicationTest.java#theDocumentOfAFileIsKeptNextToTheChunkOfItsSymbol`, `minos-application/src/test/java/com/minos/application/semantic/HybridContextDeduplicationTest.java#theHybridSearchStillReturnsBothDocuments`, `minos-application/src/test/java/com/minos/application/semantic/HybridContextDeduplicationTest.java#theSameRequestGivesTheSameContext` | couverte |
+| Une omission de doublon dans le contexte hybride est déclarée | 4/4 | V12 | `minos-application/src/test/java/com/minos/application/semantic/HybridContextDeduplicationTest.java#theSourceLinesRankedBeyondTheBudgetAreStillReturned`, `minos-application/src/test/java/com/minos/application/semantic/HybridContextDeduplicationTest.java#theOmissionFollowsTheLimitationsOfTheRanking`, `minos-application/src/test/java/com/minos/application/semantic/HybridContextDeduplicationTest.java#withoutDuplicateTheContextIsTheOneOfTheRanking`, `minos-application/src/test/java/com/minos/application/semantic/HybridContextDeduplicationTest.java#aDuplicateBeyondTheBudgetIsNotDeclared` | couverte |
 
 Les tests PostgreSQL se sautent sans serveur de test (`minos-storage/src/test/java/com/minos/storage/postgresql/PostgresTestSupport.java`) :
 `Verify (ubuntu-24.04)` les exécute en mode requis, `Verify (windows-2022)` les saute.

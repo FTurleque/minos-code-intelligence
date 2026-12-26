@@ -485,11 +485,10 @@ public final class SnapshotScalabilityBenchmark {
                 hybrid.search(reference, new HybridSearchService.HybridRequest(query, HYBRID_LIMIT, 0.0));
             }
         }, List.of(
-                Category.method("normalize", "com.minos.application.semantic.HybridSearchService", "normalize"),
-                Category.method("containsTerm", "com.minos.application.semantic.HybridSearchService", "containsTerm"),
+                Category.classPrefix("normalize", "com.minos.application.semantic.LexicalTextReader"),
+                Category.classPrefix("lexicalScore", "com.minos.application.semantic.LexicalCorpus"),
                 Category.classPrefix("snapshotLoad", "com.minos.storage.local.store."),
                 Category.classPrefix("snapshotLoad", "com.minos.store.InMemoryCodeKnowledgeStore"),
-                Category.classPrefix("scoreOther", "com.minos.application.semantic.HybridSearchService$LexicalQuery"),
                 Category.classPrefix("searchOther", "com.minos.application.semantic.HybridSearchService")));
         profile.emit("hybrid", dataset);
     }
@@ -981,11 +980,6 @@ public final class SnapshotScalabilityBenchmark {
      * donc en dernier.
      */
     record Category(String name, Predicate<RecordedFrame> matcher) {
-        static Category method(String name, String type, String method) {
-            return new Category(name, frame -> type.equals(frame.getMethod().getType().getName())
-                    && method.equals(frame.getMethod().getName()));
-        }
-
         static Category methodContains(String name, String type, String fragment) {
             return new Category(name, frame -> type.equals(frame.getMethod().getType().getName())
                     && frame.getMethod().getName().contains(fragment));

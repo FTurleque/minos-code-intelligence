@@ -155,6 +155,27 @@ Sans index sémantique READY, la recherche reste fonctionnelle en `LEXICAL_GRAPH
 
 Avec index READY, le mode devient `LEXICAL_GRAPH_SEMANTIC`. La combinaison reste une décision de ranking, jamais un fait de code.
 
+### Signal lexical et identifiants composés
+
+`LexicalTextReader` lit de la même façon le contenu d'un document et la requête. Un terme est un identifiant entier, en
+minuscules, d'au moins deux caractères ; un identifiant composé donne aussi ses mots :
+
+| Frontière lue | Exemple | Termes |
+|---|---|---|
+| `_` | `greeting_service` | `greeting_service`, `greeting`, `service` |
+| minuscule ou chiffre, puis majuscule | `sha256Hex` | `sha256hex`, `sha256`, `hex` |
+| fin d'une suite de majuscules suivie d'une minuscule | `HTTPServerConfig` | `httpserverconfig`, `http`, `server`, `config` |
+
+Le signal est la part des termes de la requête que porte le document, plus 0,25 quand son texte contient la requête
+entière, dans la limite de 1. Ce bonus compare des caractères, pas des termes : un fragment de mot (« greet » dans
+`GreetingService`) reçoit donc 0,25, sans compter comme terme.
+
+Limites : le passage d'une lettre à un chiffre n'est pas une frontière (« sha » ne trouve pas `sha256` comme terme), une
+écriture sans casse n'en a aucune, et un nom écrit tout en minuscules (`greetingservice`) reste un seul terme. Les mots
+ne sont ni racinisés ni pondérés : « service » compte autant que « authentication ». La lecture du corpus est linéaire
+en la longueur des textes ; `LexicalCorpus` la garde avec le corpus en cache, et son poids compte dans le plafond du
+cache.
+
 ## Mesures de pertinence
 
 `SemanticSearchEvaluator`, outil de test des sources de test de `minos-bootstrap` (`com.minos.bootstrap.semantic`, hors de la production depuis le changement `retirer-les-services-sans-appelant-de-production`), fournit :
@@ -185,6 +206,24 @@ Le corpus est versionné dans `fixtures/m23/semantic-quality-v1.json` et le rapp
 - invariant `usedTokens <= maxTokens`.
 
 Le contexte n'invente aucun score supplémentaire : il consomme le ranking hybride déjà calculé.
+
+### Un document par symbole
+
+Un symbole situé a deux documents de même `sourceId`, `SYMBOL` et `CHUNK`. Le contexte n'en rend qu'un, à la place du
+mieux classé des deux, avec son score et ses signaux ; l'autre ne compte ni dans `maxDocuments` ni dans `maxTokens`. Le
+contenu, le genre, la clé stable et les lignes sont ceux du `CHUNK` quand il figure parmi les résultats lus
+(`maxDocuments` × 3), sinon ceux du `SYMBOL`. Quand il en écarte au moins un, `limitations` finit
+par `HYBRID_CONTEXT_DUPLICATE_SYMBOL_DOCUMENTS_OMITTED`. Un doublon situé au-delà des budgets n'est pas lu, donc pas
+déclaré : `truncated` le couvre. `truncated` reste faux quand seuls des doublons manquent. Les documents `FILE` ne sont
+pas concernés, et `HybridSearchService` rend toujours chaque document classé.
+
+Le classement donne la place, pas le contenu. Le signal `GRAPH` ne porte que sur les documents `SYMBOL` : à signal
+lexical égal, un symbole qui a au moins une relation est mieux classé par son `SYMBOL`, qui n'a aucune ligne de source.
+`HybridContextSelectionTest` (`minos-bootstrap`) compare la règle au contexte sans sélection et à une règle qui rendrait
+le mieux classé tel quel.
+
+Recouvrements non traités : les signatures d'un `FILE` et les `CHUNK` du même fichier, et les lignes communes aux
+`CHUNK` de symboles imbriqués ou voisins.
 
 ## API et MCP
 
