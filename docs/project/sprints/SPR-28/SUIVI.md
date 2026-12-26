@@ -7,4 +7,4 @@ Suivi local déclaré par le pilote. CI et fusion non vérifiées.
 |---|---:|---:|---|
 | estimer-l-impact-de-fichiers-modifies | 1 | 12/12 | Intégré localement |
 | verifier-des-regles-d-architecture | 2 | 11/11 | Intégré localement |
-| croiser-activite-git-et-centralite | 3 | 0/9 | Prêt |
+| croiser-activite-git-et-centralite | 3 | 9/9 | Intégré localement |
