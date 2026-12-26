@@ -340,6 +340,20 @@ Clés du JSON : `projectId`, `snapshotId`, `rulesChecked`, `violations` (`type`,
 
 Codes de sortie : `0` sans violation observée ; `1` avec au moins une violation, le rapport étant alors sur la sortie standard, ou en cas d'échec, sortie standard vide ; `2` sans `--rules`. Aucune violation observée ne prouve pas la conformité. `architecture` ne juge rien et garde son code `0`.
 
+## Activité et centralité par module
+
+```text
+hotspots <project> [--days <1..3650>] [--max-commits <1..10000>] [--max-files <1..10000>] [--format <text|json>]
+```
+
+`hotspots` rend une ligne par module du projet : combien de fois ses fichiers ont changé dans l'historique Git, et combien les autres modules dépendent de lui. Les deux signaux restent séparés ; aucun score ne les combine. La lecture du rapport est décrite dans [Rapprocher activité et centralité](architecture-graph.md#rapprocher-activité-et-centralité).
+
+Défauts : 30 jours, 500 commits, 500 fichiers, comme `git-activity`.
+
+Clés du JSON : `projectId`, `snapshotId`, `query` (`since`, `maxCommits`, `maxFiles`), `historyTruncated`, `filesTruncated`, `modules` (`module`, `relativePath`, `commitTouches`, `changedFileCount`, `lastChangedAt`, `incomingModuleCount`, `outgoingModuleCount`, `incomingDependencyCount`, `activityNature`, `centralityNature`), `unassigned` (`commitTouches`, `changedFileCount`), `limitations`. `lastChangedAt` est `null` pour un module sans changement dans la fenêtre.
+
+Codes de sortie : `0` avec le rapport ; `1` pour un projet inconnu, sans snapshot actif ou hors d'un dépôt Git lisible ; `2` pour une erreur d'usage. Aucun nom ni adresse d'auteur n'est rendu, et aucune option ne les demande.
+
 ## Impact
 
 ```text

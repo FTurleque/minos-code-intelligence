@@ -138,6 +138,16 @@ Un appelant qui traitait `INVALID_REQUEST` comme « corrigez votre requête » p
   artefact SCIP, dont les symboles ne portent pas de module, est refusé.
 - `minos architecture`, les tools MCP et l'API Java ne changent pas.
 
+## CLI : activité et centralité par module
+
+- La commande `minos hotspots` rend, pour chaque module, son activité Git sur une fenêtre et sa centralité dans le graphe
+  d'architecture. Voir [Rapprocher activité et centralité](../architecture-graph.md#rapprocher-activité-et-centralité).
+- Les deux signaux sont séparés : aucun score n'est calculé, et chaque rapport déclare que l'activité n'est pas l'importance.
+- Les fichiers modifiés hors de tout module sont comptés à part. Aucun nom ni adresse d'auteur n'est rendu.
+- Un snapshot importé d'un artefact SCIP, dont les symboles ne portent pas de module, rend une liste vide et la limitation
+  `NO_MODULE_IN_SNAPSHOT`.
+- `minos git-activity`, `minos architecture`, les tools MCP et l'API Java ne changent pas.
+
 ## CLI : chemin refusé par `minos get-source`
 
 Sous Windows, un `file-id` relatif à un lecteur (`C:nom`) est refusé avec `fileId must be a project-relative path` ; il

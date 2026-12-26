@@ -171,6 +171,17 @@ Une zone correspond à un préfixe de répertoire borné par `zoneDepth`. Les fi
 
 La vue permet d’identifier où se concentre l’activité récente sans conclure automatiquement que cette zone est architecturalement centrale.
 
+## Activité par module
+
+`ProjectHotspotService` replie la vue fichier sur les modules d’architecture, pour `minos hotspots`. Il part des fichiers et non des zones, dont la profondeur fixe ne suit pas les modules.
+
+- **Base des chemins.** Un chemin de `FileActivity` part de la racine du dépôt, un chemin de module de la racine du projet. Le service retire le préfixe du projet, calculé entre la racine réelle du projet et `RepositoryView.workTree`. Un fichier hors du projet n’est rattaché à aucun module, pas même au module racine. Un dossier de travail qui ne contient pas le projet (`core.worktree` d’un dépôt) laisse toute l’activité non rattachée.
+- **Rattachement.** Les répertoires du fichier sont essayés du plus profond à la racine : le premier qui est un module l’emporte. La comparaison est exacte, casse comprise. Un sous-module Git est une entrée au nom de son répertoire, pas un fichier de ce répertoire.
+- **Somme.** `commitTouches` additionne les `commitCount` des fichiers reçus : modules et `unassigned` redonnent toujours le total de ce rapport. Une limite atteinte fait des nombres des minorants ; `historyTruncated`, `filesTruncated` et les limitations du rapport Git sont repris tels quels.
+- **Renommages et suppressions.** Le chemin est celui que le rapport Git donne à chaque commit : nouveau chemin d’un renommage, ancien chemin d’une suppression.
+
+La centralité vient de la vue d’architecture. Aucun des deux signaux n’est déduit de l’autre (DATA-0019).
+
 ## Commits et merges
 
 Le service analyse les chemins modifiés par commit. Les merges sont comparés au premier parent ; le commit racine est comparé à un arbre vide.

@@ -249,6 +249,47 @@ verdict: VIOLATIONS
 Un snapshot dont aucun symbole ne porte de module est refusé, sans verdict. C'est le cas d'un artefact importé tel quel par `import-scip`
 ou `index --scip`, même si `architecture` en rend un graphe : indexer le projet avec `minos index`.
 
+## Rapprocher activité et centralité
+
+`hotspots` met sur une même ligne, pour chaque module, ce qui change et ce dont on dépend :
+
+```powershell
+minos.cmd hotspots my-project --days 90
+```
+
+```text
+historyTruncated: false
+filesTruncated: false
+modules: 2
+- "packages/api" activity(FACTUAL): commitTouches=12 changedFiles=4 lastChangedAt=2026-12-02T08:00:00Z | centrality(DERIVED): incomingModules=3 outgoingModules=0 incomingDependencies=41
+- "packages/db" activity(FACTUAL): commitTouches=0 changedFiles=0 lastChangedAt=- | centrality(DERIVED): incomingModules=1 outgoingModules=0 incomingDependencies=7
+unassigned: commitTouches=2 changedFiles=1
+```
+
+| Valeur | Sens |
+|---|---|
+| `commitTouches` | nombre de couples commit-fichier : un commit qui modifie trois fichiers du module compte pour 3 |
+| `changedFileCount` | fichiers distincts modifiés |
+| `incomingModuleCount`, `outgoingModuleCount` | modules qui dépendent de celui-ci, et dont il dépend |
+| `incomingDependencyCount` | dépendances qui entrent dans le module, sur les arêtes que `architecture` rend |
+
+- **L'activité n'est pas l'importance.** Un module très modifié n'est ni critique, ni central, ni à refactorer pour autant.
+  Chaque rapport porte la limitation `ACTIVITY_IS_NOT_ARCHITECTURAL_OR_BUSINESS_IMPORTANCE`. Les lignes sont triées par activité,
+  puis par chemin ; ce tri ne tient pas compte de la centralité.
+- **Rattachement.** Un fichier compte dans le module dont le chemin est son plus long préfixe de répertoires. Un module racine
+  (`""`) reçoit ce qu'aucun autre module du projet ne contient.
+- **`unassigned`.** Fichiers modifiés qui ne sont dans aucun module. Quand le projet est un sous-répertoire de son dépôt, les
+  fichiers du reste du dépôt y sont comptés aussi, et `REPOSITORY_ABOVE_PROJECT_ROOT` le signale ; `--max-commits` et
+  `--max-files` portent alors sur tout le dépôt.
+- **Chemins de l'historique.** Un fichier supprimé compte à son ancien chemin. Un commit qui renomme un fichier compte au nouveau
+  chemin ; les commits antérieurs restent à l'ancien, donc parfois dans un autre module.
+- **Troncature.** Avec `historyTruncated` ou `filesTruncated` à `true`, les nombres sont des minorants et une ligne à zéro ne prouve
+  pas l'absence de changement. La somme des modules et de `unassigned` reste celle des fichiers comptés. `DIFF_SCAN_TRUNCATED`
+  signale de même un commit trop grand pour être lu en entier.
+- **`NO_MODULE_IN_SNAPSHOT`.** Aucun symbole du snapshot ne porte de module : la liste est vide et toute l'activité est dans
+  `unassigned`. C'est le cas d'un artefact importé tel quel par `import-scip` ou `index --scip`, même si `architecture` en rend un
+  graphe : indexer le projet avec `minos index`.
+
 ## Avec Copilot, Claude ou Codex via MCP
 
 Le serveur MCP MINOS expose :
@@ -332,6 +373,7 @@ Cela permet aussi de récupérer la valeur exacte à fournir à `--module`.
 | Produire un diagramme Mermaid | `minos.cmd architecture my-project --format mermaid` |
 | Produire un fichier Graphviz | `minos.cmd architecture my-project --format dot` |
 | Vérifier des dépendances interdites et les cycles | `minos.cmd architecture-check my-project --rules <fichier>` |
+| Rapprocher activité Git et centralité par module | `minos.cmd hotspots my-project` |
 | Limiter Mermaid/DOT à un voisinage | `--module <id|chemin|nom-unique>` |
 | Interroger depuis un agent MCP | `minos_architecture_graph` |
 

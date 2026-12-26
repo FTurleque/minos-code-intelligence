@@ -13,6 +13,7 @@ classDiagram
       projectQueryService()
       architectureQuery()
       architectureCheckQuery()
+      hotspotQuery()
       impactQuery()
       changeImpactQuery()
       programGraphService()
@@ -252,6 +253,12 @@ Un fichier non indexé, absent, hors racine ou illisible et un projet sans snaps
 `architecture-check` est une commande de la CLI seulement. Elle lit le fichier de l’opérateur (`ArchitectureRulesReader`), puis appelle `ProjectArchitectureCheckQuery`, réalisée par `LocalProjectArchitectureQuery` : un chargement du projet, le graphe d’`ArchitectureDependencyService`, puis `ArchitectureRuleChecker`. Le vérificateur ne dérive aucune dépendance : il juge les arêtes que `architecture` rend, et le rapport reprend leurs limitations.
 
 Le format des règles est une surface publique, version 1 : clés fermées, lues en flux pour refuser une clé en double. L’ordre des refus est fixe : forme du fichier, avant toute ouverture de `MINOS_HOME` ; projet et snapshot ; snapshot dont aucun symbole ne porte de module (`ModuleFilterGuard`, même message que le filtre par module) ; module inconnu. Chaque défaut lève `ArchitectureRulesException`, dont `publicMessage()` retire une valeur qui ressemble à un chemin ou à un secret. Aucun fichier de règles n’est cherché dans le dépôt analysé.
+
+### Activité et centralité par module
+
+`hotspots` est une commande de la CLI seulement. Elle appelle `ProjectHotspotQuery`, réalisée par `ProjectHotspotService`, qui compose deux lectures : `ProjectArchitectureViewQuery` (vue de `architecture`, racine du projet et présence de modules dans le snapshot, en un seul chargement), puis `ProjectGitQuery.analyze`, avec les bornes et défauts de `GitActivityLimits` et sans jamais demander les adresses. `HotspotResultRenderer` ne rend rien du dépôt ni de ses auteurs.
+
+Le rattachement des fichiers est décrit dans [`multi-repo-git.md`](multi-repo-git.md#activité-par-module). `ModuleHotspot` n’a aucun composant qui combine les deux signaux ; chacun porte sa nature. Une vue sans module se juge comme le filtre par module (`ModuleFilterGuard.recordsModules`), mais elle donne ici un rapport et non un refus : l’activité reste vraie, sans module à qui l’attribuer.
 
 ### Impact de fichiers modifiés
 
