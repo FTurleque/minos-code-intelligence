@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class SnapshotFreshnessRendererTest {
 
     private static final String LIMITATIONS =
-            "\"limitations\":[\"FRESHNESS_REFLECTS_DISK_AS_OF_AT_MOST_5_SECONDS_AGO\"]}";
+            "\"limitations\":[\"FRESHNESS_FROM_DISK_READ_ENDED_AT_MOST_5_SECONDS_AGO\"]}";
 
     @Test
     void anUnchangedTreeIsFresh() {

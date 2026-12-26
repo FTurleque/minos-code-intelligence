@@ -9,8 +9,11 @@ import java.util.Objects;
  */
 public sealed interface SnapshotFreshness {
 
-    /** The answer may be reused for a few seconds: it never claims to describe the tree at the time of the call. */
-    String REUSE_LIMITATION = "FRESHNESS_REFLECTS_DISK_AS_OF_AT_MOST_5_SECONDS_AGO";
+    /**
+     * The answer may be reused for a few seconds, counted from the end of the read. A file read at the start of a long
+     * read is older than that: the text dates the end of the read, never the state of every file.
+     */
+    String REUSE_LIMITATION = "FRESHNESS_FROM_DISK_READ_ENDED_AT_MOST_5_SECONDS_AGO";
 
     /** What bounds the answer; the same on every answer. */
     default List<String> limitations() {

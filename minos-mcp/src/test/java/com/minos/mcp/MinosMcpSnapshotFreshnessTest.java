@@ -34,7 +34,7 @@ class MinosMcpSnapshotFreshnessTest {
 
     private static final String TOOL = "minos_snapshot_freshness";
     private static final String LIMITATIONS =
-            "\"limitations\":[\"FRESHNESS_REFLECTS_DISK_AS_OF_AT_MOST_5_SECONDS_AGO\"]}";
+            "\"limitations\":[\"FRESHNESS_FROM_DISK_READ_ENDED_AT_MOST_5_SECONDS_AGO\"]}";
 
     @TempDir
     Path temp;

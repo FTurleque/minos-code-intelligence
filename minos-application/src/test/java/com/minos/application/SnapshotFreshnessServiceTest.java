@@ -182,7 +182,7 @@ class SnapshotFreshnessServiceTest {
 
     @Test
     void everyAnswerDeclaresTheReuseDelay() throws IOException {
-        List<String> declared = List.of("FRESHNESS_REFLECTS_DISK_AS_OF_AT_MOST_5_SECONDS_AGO");
+        List<String> declared = List.of("FRESHNESS_FROM_DISK_READ_ENDED_AT_MOST_5_SECONDS_AGO");
 
         assertEquals(declared, compared(LIMIT).limitations());
         baseline = Optional.empty();

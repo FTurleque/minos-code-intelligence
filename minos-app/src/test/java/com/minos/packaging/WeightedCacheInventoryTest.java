@@ -33,10 +33,6 @@ class WeightedCacheInventoryTest {
     private static final Map<String, String> COUNT_BOUNDED = Map.of(
             "minos-application/src/main/java/com/minos/application/semantic/SemanticCorpusQueryService.java",
             "fingerprints of the explored projects: one SHA-256 string per project, at most 64 projects");
-    /** Caches whose weight has a small fixed ceiling, below the smallest heap share of the default heap. */
-    private static final Map<String, String> SMALL_FIXED_WEIGHT = Map.of(
-            "minos-application/src/main/java/com/minos/application/SnapshotFreshnessService.java",
-            "changed paths of the compared projects: 1 Mi characters (2 MiB) at most, over at most 64 projects");
     /** Weighted caches that are not a WeightedLruCache and must still use their heap share. */
     private static final List<String> OTHER_WEIGHTED_CACHES = List.of(
             "minos-storage/src/main/java/com/minos/storage/local/store/FileSemanticProjectionStore.java");
@@ -58,8 +54,7 @@ class WeightedCacheInventoryTest {
 
     private static boolean isUnboundedWeightedCache(String relative, String text) {
         return text.contains(WEIGHTED_CACHE) && !text.contains(HEAP_SHARE)
-                && !VIEW_BUDGET_TENANTS.containsKey(relative) && !COUNT_BOUNDED.containsKey(relative)
-                && !SMALL_FIXED_WEIGHT.containsKey(relative);
+                && !VIEW_BUDGET_TENANTS.containsKey(relative) && !COUNT_BOUNDED.containsKey(relative);
     }
 
     /** The Java sources of {@code src/main/java} of every {@code minos-*} module. */

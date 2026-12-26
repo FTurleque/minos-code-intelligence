@@ -89,7 +89,7 @@ Un appelant qui traitait `INVALID_REQUEST` comme « corrigez votre requête » p
   `FRESH`, `STALE` avec les nombres de fichiers ajoutés, modifiés et supprimés et une liste bornée de chemins relatifs, ou
   `UNKNOWN` avec une raison. Le catalogue compte 34 tools. Voir [Serveur MCP](../mcp.md#catalogue-des-tools).
 - Il lit et hache tout l'arbre du projet, ce qui peut prendre plusieurs dizaines de secondes sous Windows sur quelques
-  milliers de fichiers. Un résultat est réutilisé 5 secondes au plus, ce que déclare `FRESHNESS_REFLECTS_DISK_AS_OF_AT_MOST_5_SECONDS_AGO`.
+  milliers de fichiers. Un résultat est réutilisé 5 secondes au plus, ce que déclare `FRESHNESS_FROM_DISK_READ_ENDED_AT_MOST_5_SECONDS_AGO`.
 - Un snapshot importé, ou produit pendant qu'un fichier changeait, n'a pas d'empreinte de référence : la réponse est
   `UNKNOWN`.
 - `minos_index_status` ne change pas et ne parcourt toujours aucun dépôt.

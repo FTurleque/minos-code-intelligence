@@ -12,6 +12,7 @@ import com.minos.incremental.ProjectFingerprintSnapshotStore;
 import com.minos.registry.ProjectRegistry;
 import com.minos.registry.RegisteredProject;
 import com.minos.store.CodeKnowledgeSnapshotStore;
+import com.minos.store.cache.HeapShare;
 import com.minos.store.cache.WeightedLruCache;
 
 import java.io.IOException;
@@ -45,8 +46,10 @@ public final class SnapshotFreshnessService {
     /** How long a comparison is reused; {@link SnapshotFreshness#REUSE_LIMITATION} states it. */
     static final Duration REUSE_DELAY = Duration.ofSeconds(5);
     private static final int REMEMBERED_PROJECTS = 64;
-    /** Characters of the remembered paths, all projects together: 2 MiB of heap at most, whatever the heap is. */
-    private static final long REMEMBERED_PATH_CHARACTERS = 1L << 20;
+    /** Heap of the remembered paths, all projects together; a small heap lowers it to the share left to requests. */
+    private static final long REMEMBERED_WEIGHT_BYTES = 2L << 20;
+    /** Object headers, length and reference of one path, above what a string of any encoding uses. */
+    private static final long PATH_OVERHEAD_BYTES = 64L;
     private static final int LOCK_STRIPES = 16;
 
     /** Reads the whole tree of a project. */
@@ -62,7 +65,8 @@ public final class SnapshotFreshnessService {
     private final TreeCapture treeCapture;
     private final LongSupplier monotonicNanoClock;
     private final WeightedLruCache<UUID, Remembered> remembered =
-            new WeightedLruCache<>(REMEMBERED_PROJECTS, REMEMBERED_PATH_CHARACTERS);
+            new WeightedLruCache<>(REMEMBERED_PROJECTS, HeapShare.ceiling(
+                    REMEMBERED_WEIGHT_BYTES, HeapShare.REQUEST_WORK_PERCENT, Runtime.getRuntime().maxMemory()));
     private final ReentrantLock[] compareLocks = new ReentrantLock[LOCK_STRIPES];
 
     SnapshotFreshnessService(
@@ -122,7 +126,7 @@ public final class SnapshotFreshnessService {
             SnapshotFreshness freshness = compare(project, snapshotId);
             if (freshness instanceof Compared compared) {
                 remembered.put(project.id(), new Remembered(compared, monotonicNanoClock.getAsLong()),
-                        compared.changedFiles().stream().mapToLong(String::length).sum());
+                        weightOf(compared.changedFiles()));
             }
             return freshness;
         } finally {
@@ -166,6 +170,11 @@ public final class SnapshotFreshnessService {
         return new Compared(snapshotId, changes.addedFiles().size(), changes.modifiedFiles().size(),
                 changes.deletedFiles().size(), buildDefinitionChanged, changedFiles,
                 changes.changedFileCount() > MAX_CHANGED_FILES);
+    }
+
+    /** An upper bound of the heap the paths retain: two bytes for each character, and their overhead. */
+    private static long weightOf(List<String> paths) {
+        return paths.stream().mapToLong(path -> PATH_OVERHEAD_BYTES + 2L * path.length()).sum();
     }
 
     private record Remembered(Compared compared, long comparedAtNanos) {

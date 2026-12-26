@@ -84,7 +84,7 @@ class MinosMcpServerIntegrationTest {
                     .build());
             assertFalse(Boolean.TRUE.equals(freshness.isError()));
             assertEquals("{\"state\":\"UNKNOWN\",\"reason\":\"NO_FINGERPRINT_BASELINE\",\"limitations\":"
-                            + "[\"FRESHNESS_REFLECTS_DISK_AS_OF_AT_MOST_5_SECONDS_AGO\"]}",
+                            + "[\"FRESHNESS_FROM_DISK_READ_ENDED_AT_MOST_5_SECONDS_AGO\"]}",
                     ((TextContent) freshness.content().getFirst()).text());
 
             var source = client.callTool(CallToolRequest.builder("minos_source")

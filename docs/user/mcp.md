@@ -559,7 +559,7 @@ Limite : **un secret écrit en clair dans un fichier source indexé est rendu au
 | `limit` | facultatif, de 1 à 1000, 100 par défaut : nombre maximal de chemins dans `changedFiles` |
 
 ```json
-{"state":"STALE","snapshotId":"<id>","addedCount":0,"modifiedCount":1,"removedCount":0,"buildDefinitionChanged":false,"changedFiles":["src/App.java"],"truncated":false,"limitations":["FRESHNESS_REFLECTS_DISK_AS_OF_AT_MOST_5_SECONDS_AGO"]}
+{"state":"STALE","snapshotId":"<id>","addedCount":0,"modifiedCount":1,"removedCount":0,"buildDefinitionChanged":false,"changedFiles":["src/App.java"],"truncated":false,"limitations":["FRESHNESS_FROM_DISK_READ_ENDED_AT_MOST_5_SECONDS_AGO"]}
 ```
 
 | `state` | Sens |

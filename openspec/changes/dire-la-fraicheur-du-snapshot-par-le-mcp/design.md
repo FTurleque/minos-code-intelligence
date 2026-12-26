@@ -42,9 +42,9 @@ Objectif : un signal explicite « l'index est en retard sur le disque ». Non-ob
   la référence d'empreinte, capture l'empreinte courante et rend le jeu de changements. Il ne connaît ni registre
   d'indexeurs ni runtime.
 - Le mémo à délai reprend dans le service les règles de `SourceStateKeyMemo` (délai monotone, une entrée par projet,
-  64 au plus, une lecture partagée), sur `WeightedLruCache`. Son poids a un plafond fixe de
-  1 Mi caractères de chemins (2 Mio) : il est recensé avec sa raison dans `WeightedCacheInventoryTest`, comme le permet
-  DATA-0085 (point 19), plutôt que de prendre une part du tas. `SourceStateKeyMemo` ne change pas : la politique de
+  64 au plus, une lecture partagée), sur `WeightedLruCache`. Son poids est plafonné à
+  2 Mio, ou à la part « Travail des requêtes » du tas si elle est plus petite (DATA-0085, point 19) : un résultat gardé
+  5 secondes sert des requêtes, et la somme des parts ne change pas. `SourceStateKeyMemo` ne change pas : la politique de
   frontières et une spécification le nomment.
 - `minos-bootstrap` ne change pas : il fournit déjà les ports, et la façade `MinosApplication` construit le service comme
   ses autres requêtes. `minos-mcp` l'expose.
@@ -230,7 +230,8 @@ solliciter : il n'a pas le registre.
 l'outil avant chaque requête relirait l'arbre à chaque fois.
 
 Le délai se compte depuis la fin de la lecture, comme dans `SourceStateKeyMemo`. Conséquence assumée : quand la lecture
-dure plus longtemps que le délai, le premier fichier lu peut être plus vieux que 5 secondes, dès la première réponse. Écarté :
+dure plus longtemps que le délai, le premier fichier lu peut être plus vieux que 5 secondes, dès la première réponse. La
+limitation `FRESHNESS_FROM_DISK_READ_ENDED_AT_MOST_5_SECONDS_AGO` date donc la fin de la lecture, seul fait vrai. Écarté :
 compter depuis le début, qui ne rendrait pas la première réponse plus récente et ferait relire l'arbre à chaque appelant
 concurrent d'un grand projet.
 

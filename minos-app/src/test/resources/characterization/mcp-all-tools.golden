@@ -14,7 +14,7 @@ isError: false
 @ minos_snapshot_freshness {project=a2-char}
 isError: false
 --- content
-{"state":"UNKNOWN","reason":"NO_FINGERPRINT_BASELINE","limitations":["FRESHNESS_REFLECTS_DISK_AS_OF_AT_MOST_5_SECONDS_AGO"]}
+{"state":"UNKNOWN","reason":"NO_FINGERPRINT_BASELINE","limitations":["FRESHNESS_FROM_DISK_READ_ENDED_AT_MOST_5_SECONDS_AGO"]}
 @ minos_search_code {contextLines=2, includeSource=true, project=a2-char, query=Greeting}
 isError: false
 --- content
