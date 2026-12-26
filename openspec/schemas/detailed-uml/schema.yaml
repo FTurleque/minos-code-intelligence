@@ -1,5 +1,7 @@
 name: detailed-uml
 version: 1
+# Lu par le provider OpenSpec de MORPHEUS : ce schéma garde la structure de spec-driven.
+derives: spec-driven
 description: Spécifications détaillées et traçables - proposition → specs → conception → tâches, avec diagrammes et documentation durable
 artifacts:
   - id: proposal
