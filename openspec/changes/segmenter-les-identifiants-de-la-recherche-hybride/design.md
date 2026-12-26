@@ -323,7 +323,9 @@ Qualifiée par les tests pour les identifiants en écriture latine à casse ; le
 
 `docs/developer/semantic-hybrid-intelligence.md` (règle de segmentation, formes non lues),
 `docs/user/mcp.md` (ce que la recherche hybride rapproche), dossier `recherche-semantique.md`,
-`docs/user/release-notes/unreleased.md` (scores modifiés).
+`docs/user/release-notes/unreleased.md` (scores modifiés),
+`docs/project/governance/ROADMAP.md` (état du changement). Tous sont à jour ; reste, à l'archivage, la ligne de chaque
+exigence dans la traçabilité du dossier `recherche-semantique.md`.
 
 ## Traçabilité
 
@@ -331,7 +333,7 @@ Qualifiée par les tests pour les identifiants en écriture latine à casse ; le
 |---|---|---|---|---|
 | recherche-semantique › Le signal lexical hybride reconnaît les mots d'un identifiant composé | Identifiant en casse mixte ; à soulignés ; Suite de majuscules | D2, D4, activité | 2.1 | `HybridIdentifierSegmentationTest`, `LexicalTextReaderTest` |
 | idem | Identifiant entier conservé | D3 | 2.1 | `HybridIdentifierSegmentationTest.theWholeIdentifierStaysATermAndRanksFirst` |
-| idem | Mot partiel refusé ; Passage d'une lettre à un chiffre non lu | D4 | 2.1 | **non satisfaits à la lettre** : le fragment n'est pas un terme, mais le bonus de phrase antérieur rend le document avec 0,25 (« Écarts ») |
+| idem | Mot partiel refusé ; Passage d'une lettre à un chiffre non lu | D4 | 2.1 | `HybridSegmentationEquivalenceTest.aFragmentOfAWordKeepsItsSignalAndAWordEarnsMore` (égal à l'oracle au bit près) ; `HybridIdentifierSegmentationTest.aFragmentOfAWordIsNoTermAndEarnsNothingMoreThanThePhraseBonus`, `aLetterFollowedByADigitIsNoBoundary` |
 | recherche-semantique › La segmentation ne change pas le signal d'un texte sans identifiant composé | Corpus sans identifiant composé | D5 | 1.3, 2.1 | `HybridSegmentationEquivalenceTest.aTextWithoutCompoundIdentifierKeepsItsRankingBitForBit` |
 | idem | Mot d'un caractère ; Accents et écritures sans casse | activité | 2.1 | `HybridIdentifierSegmentationTest.aWordOfOneCharacterIsNoTerm`, `accentedWordsAndScriptsWithoutCaseKeepTheirSignal` |
 
