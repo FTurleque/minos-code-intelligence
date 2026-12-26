@@ -2,19 +2,26 @@ package com.minos.application.semantic;
 
 import com.minos.context.TokenEstimator;
 import com.minos.diagnostics.UsageException;
+import com.minos.semantic.SemanticDocumentKind;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 
-/** Builds bounded context from hybrid-ranked semantic documents without changing ranking authority. */
+/**
+ * Builds bounded context from hybrid-ranked semantic documents without changing ranking authority. A symbol takes one
+ * document of the budget: the best ranked of its {@code SYMBOL} and {@code CHUNK} documents.
+ */
 public final class HybridContextBuilder {
 
     public static final int MAX_TOKENS = 65_536;
     public static final int MAX_DOCUMENTS = 100;
     private static final int RESPONSE_OVERHEAD_TOKENS = 32;
+    private static final String DUPLICATES_OMITTED = "HYBRID_CONTEXT_DUPLICATE_SYMBOL_DOCUMENTS_OMITTED";
 
     private final HybridSearchService hybridSearch;
 
@@ -28,13 +35,20 @@ public final class HybridContextBuilder {
         HybridSearchService.HybridResponse ranked = hybridSearch.search(projectReference,
                 new HybridSearchService.HybridRequest(request.query(), probe, 0.0));
         List<ContextItem> selected = new ArrayList<>();
+        Set<String> selectedSymbols = new HashSet<>();
         int usedTokens = RESPONSE_OVERHEAD_TOKENS;
-        boolean truncated = ranked.hits().size() > request.maxDocuments();
+        boolean truncated = false;
+        boolean duplicatesOmitted = false;
 
         for (HybridSearchService.HybridHit hit : ranked.hits()) {
             if (selected.size() >= request.maxDocuments()) { truncated = true; break; }
             int remaining = request.maxTokens() - usedTokens;
             if (remaining <= 0) { truncated = true; break; }
+            boolean describesSymbol = hit.document().kind() != SemanticDocumentKind.FILE;
+            if (describesSymbol && selectedSymbols.contains(hit.document().sourceId())) {
+                duplicatesOmitted = true;
+                continue;
+            }
             int itemBudget = Math.min(request.maxTokensPerDocument(), remaining);
             String content = hit.document().content();
             boolean itemTruncated = TokenEstimator.estimate(content) > itemBudget;
@@ -46,12 +60,15 @@ public final class HybridContextBuilder {
                     hit.document().stableKey(), hit.document().kind().name(), hit.document().sourceId(),
                     hit.document().fileId(), hit.document().startLine(), hit.document().endLine(), content,
                     hit.score(), hit.rankingMode(), hit.signals(), tokens, itemTruncated));
+            if (describesSymbol) selectedSymbols.add(hit.document().sourceId());
             usedTokens += tokens;
             truncated |= itemTruncated;
         }
+        List<String> limitations = new ArrayList<>(ranked.limitations());
+        if (duplicatesOmitted) limitations.add(DUPLICATES_OMITTED);
         return new ContextResponse(ranked.projectId(), ranked.snapshotId(), request.query(),
                 request.maxTokens(), Math.min(usedTokens, request.maxTokens()), truncated,
-                selected, ranked.limitations());
+                selected, limitations);
     }
 
     public record ContextRequest(String query, int maxDocuments, int maxTokens, int maxTokensPerDocument) {
