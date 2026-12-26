@@ -188,7 +188,7 @@ Les sprints 1 et 2 sont terminés ; suite ouverte par le sprint 2 : un changemen
 | 4 | `designer-un-symbole-par-son-nom-qualifie` | les outils qui exigent `symbolId` acceptent `qualifiedName` | **fait** (sprint 24) |
 | 5 | `dire-la-fraicheur-du-snapshot-par-le-mcp` | état `FRESH`, `STALE` ou `UNKNOWN` du snapshot face au disque | **fait** (sprint 25) |
 | 6 | `rendre-l-activite-git-par-le-mcp` | activité Git par le MCP, sans identité d'auteur | **fait** (sprint 25) |
-| 7 | `diagnostiquer-un-stockage-postgresql-indisponible` | cause classée d'un échec d'ouverture PostgreSQL ; `doctor` rend son rapport | — |
+| 7 | `diagnostiquer-un-stockage-postgresql-indisponible` | cause classée d'un échec d'ouverture PostgreSQL ; `doctor` rend son rapport | **fait** (sprint 26) |
 | 8 | `segmenter-les-identifiants-de-la-recherche-hybride` | le signal lexical reconnaît les mots d'un identifiant composé | segmentation par défaut ou réglage : décision du propriétaire |
 | 9 | `dedupliquer-le-contexte-hybride` | un document par symbole dans le contexte hybride | — |
 | 10 | `estimer-l-impact-de-fichiers-modifies` | impact et tests liés d'un ensemble de fichiers (`minos change-impact`) | mesure du parcours à plusieurs racines |

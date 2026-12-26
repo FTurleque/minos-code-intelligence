@@ -202,6 +202,7 @@ Changements de l'[étude d'amélioration](ROADMAP.md#étude-damélioration-du-25
 | 25 | `lire-une-source-indexee-par-le-mcp` | outil MCP `minos_source` : plage de lignes d'un fichier qui porte au moins un symbole indexé ; tout autre fichier reçoit le même refus |
 | 25 | `dire-la-fraicheur-du-snapshot-par-le-mcp` | outil MCP `minos_snapshot_freshness` : `FRESH`, `STALE` ou `UNKNOWN`, sans écrire ni interroger un provider ; lent sous Windows sur un grand projet |
 | 25 | `rendre-l-activite-git-par-le-mcp` | outil MCP `minos_git_activity`, sans nom ni adresse d'auteur ; répond sur un répertoire de données en lecture seule, sauf processus Windows élevé |
+| 26 | `diagnostiquer-un-stockage-postgresql-indisponible` | un échec d'ouverture PostgreSQL porte un code de cause sans donnée de connexion ; `doctor` rend son rapport, les autres commandes y renvoient |
 
 ## État produit
 
