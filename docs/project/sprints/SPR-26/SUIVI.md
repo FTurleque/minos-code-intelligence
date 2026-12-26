@@ -5,4 +5,4 @@ Suivi local déclaré par le pilote. CI et fusion non vérifiées.
 
 | Change | Vague | Tâches | État |
 |---|---:|---:|---|
-| diagnostiquer-un-stockage-postgresql-indisponible | 1 | 0/15 | Prêt |
+| diagnostiquer-un-stockage-postgresql-indisponible | 1 | 15/15 | Intégré localement |
