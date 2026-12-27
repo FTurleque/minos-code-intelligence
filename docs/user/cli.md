@@ -229,6 +229,15 @@ Options :
 
 Préférer `import-scip` au parcours historique `index --scip` lorsqu'un fichier SCIP externe doit être fourni explicitement.
 
+Sans `--module`, chaque symbole local reçoit le module découvert qui contient son fichier, comme avec `minos index`. Un symbole
+externe ou hors de tout module reste sans module. Avec `--module`, la valeur donnée vaut pour tous les symboles et rien n'est
+découvert. Si la découverte du projet échoue, l'import réussit sans module et son `diagnostic` le dit
+(`modules were not assigned to the imported symbols`).
+
+Sans `--snapshot`, l'identifiant dépend de l'artefact et de ce que MINOS y ajoute (module imposé, provider et version, modules
+découverts). Réimporter le même artefact dans le même état garde l'identifiant ; un autre découpage en modules en donne un
+nouveau. Un identifiant donné par `--snapshot` et déjà pris par un autre contenu est refusé avec le stockage PostgreSQL.
+
 ## Recherche contextuelle
 
 ```text

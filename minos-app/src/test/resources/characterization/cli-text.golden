@@ -62,7 +62,7 @@ $ minos index a2-char --scip <SCIP> --provider scip-typescript --provider-versio
 exit: 0
 --- stdout
 projectId: <uuid-2>
-snapshotId: scip-7f41649a3cdad442a3235c0a
+snapshotId: scip-7f41649a3cdad442a3235c0a-5ba7cedd3658
 providerId: scip-typescript
 providerVersion: 0.4.0
 normalizedSymbols: 19
@@ -84,7 +84,7 @@ exit: 0
 projectId: <uuid-2>
 projectName: a2-char
 state: READY
-activeSnapshotId: scip-7f41649a3cdad442a3235c0a
+activeSnapshotId: scip-7f41649a3cdad442a3235c0a-5ba7cedd3658
 lastSuccessfulIndexAt: <instant>
 providerId: scip-typescript
 providerVersion: 0.4.0
@@ -106,7 +106,7 @@ languages: [TYPESCRIPT]
 buildSystems: [NPM]
 modules: 3
 indexState: READY
-activeSnapshot: scip-7f41649a3cdad442a3235c0a
+activeSnapshot: scip-7f41649a3cdad442a3235c0a-5ba7cedd3658
 lastSuccessfulIndexAt: <instant>
 provider: scip-typescript
 providerVersion: 0.4.0
@@ -123,7 +123,7 @@ symbol:
   symbolKey: "minos:structural:9a58557e3a318c970a69aebf904d4987b22bf093fb750b270e299713f329e699"
   identityQuality: STRUCTURAL_FALLBACK
   projectId: "<uuid-2>"
-  moduleId: null
+  moduleId: "module:23e0115bdddd2a2f87e6b6a980ebc0a74ba3f5b4ca8db5fe793059159ffd1078"
   fileId: "packages/api/src/greeting-contract.ts"
   kind: TYPE
   name: "GreetingBase"
@@ -142,7 +142,7 @@ symbol:
     providerId: "scip-typescript"
     providerType: "SCIP_INDEXER"
     providerVersion: "0.4.0"
-    indexRunId: "application-scip-7f41649a3cdad442a3235c0a"
+    indexRunId: "application-scip-7f41649a3cdad442a3235c0a-5ba7cedd3658"
     sourceType: SCIP
   external: false
   generated: false
@@ -152,7 +152,7 @@ symbol:
   symbolKey: "minos:structural:e6e53c43d119962a091b761282ba5ea6f2cbce14df2f5f7f11712d0b083a8b10"
   identityQuality: STRUCTURAL_FALLBACK
   projectId: "<uuid-2>"
-  moduleId: null
+  moduleId: "module:23e0115bdddd2a2f87e6b6a980ebc0a74ba3f5b4ca8db5fe793059159ffd1078"
   fileId: "packages/api/src/greeting-contract.ts"
   kind: TYPE
   name: "GreetingPort"
@@ -171,7 +171,7 @@ symbol:
     providerId: "scip-typescript"
     providerType: "SCIP_INDEXER"
     providerVersion: "0.4.0"
-    indexRunId: "application-scip-7f41649a3cdad442a3235c0a"
+    indexRunId: "application-scip-7f41649a3cdad442a3235c0a-5ba7cedd3658"
     sourceType: SCIP
   external: false
   generated: false
@@ -181,7 +181,7 @@ symbol:
   symbolKey: "minos:structural:7218d684e44a9d9e0f3475bb493c993b12aeabb485a063c62103cb0bd70b2eff"
   identityQuality: STRUCTURAL_FALLBACK
   projectId: "<uuid-2>"
-  moduleId: null
+  moduleId: "module:c00a5b16a8fd285b21988cbbacdde73c99e593535dbd859b6da0afc2ee5c2700"
   fileId: "packages/app/src/greeting-service.ts"
   kind: TYPE
   name: "GreetingService"
@@ -200,7 +200,7 @@ symbol:
     providerId: "scip-typescript"
     providerType: "SCIP_INDEXER"
     providerVersion: "0.4.0"
-    indexRunId: "application-scip-7f41649a3cdad442a3235c0a"
+    indexRunId: "application-scip-7f41649a3cdad442a3235c0a-5ba7cedd3658"
     sourceType: SCIP
   external: false
   generated: false
@@ -210,7 +210,7 @@ symbol:
   symbolKey: "minos:structural:9b6c1580a15cd54be0c110728840593c27931e1fd9de70619482c0937e33e5e0"
   identityQuality: STRUCTURAL_FALLBACK
   projectId: "<uuid-2>"
-  moduleId: null
+  moduleId: "module:23e0115bdddd2a2f87e6b6a980ebc0a74ba3f5b4ca8db5fe793059159ffd1078"
   fileId: "packages/api/src/greeting-contract.ts"
   kind: METHOD
   name: "greet"
@@ -229,7 +229,7 @@ symbol:
     providerId: "scip-typescript"
     providerType: "SCIP_INDEXER"
     providerVersion: "0.4.0"
-    indexRunId: "application-scip-7f41649a3cdad442a3235c0a"
+    indexRunId: "application-scip-7f41649a3cdad442a3235c0a-5ba7cedd3658"
     sourceType: SCIP
   external: false
   generated: false
@@ -239,7 +239,7 @@ symbol:
   symbolKey: "minos:structural:407eb21c542872049659d4c89cc1d89afb65bd9b4c12bebc6b42719d99b45d22"
   identityQuality: STRUCTURAL_FALLBACK
   projectId: "<uuid-2>"
-  moduleId: null
+  moduleId: "module:23e0115bdddd2a2f87e6b6a980ebc0a74ba3f5b4ca8db5fe793059159ffd1078"
   fileId: "packages/api/src/greeting-contract.ts"
   kind: OTHER
   name: "name"
@@ -258,7 +258,7 @@ symbol:
     providerId: "scip-typescript"
     providerType: "SCIP_INDEXER"
     providerVersion: "0.4.0"
-    indexRunId: "application-scip-7f41649a3cdad442a3235c0a"
+    indexRunId: "application-scip-7f41649a3cdad442a3235c0a-5ba7cedd3658"
     sourceType: SCIP
   external: false
   generated: false
@@ -268,7 +268,7 @@ symbol:
   symbolKey: "minos:structural:2f54f4a8a8be083d53684f74e668553b1f66229f96d266f59fbecfd8edf087d5"
   identityQuality: STRUCTURAL_FALLBACK
   projectId: "<uuid-2>"
-  moduleId: null
+  moduleId: "module:23e0115bdddd2a2f87e6b6a980ebc0a74ba3f5b4ca8db5fe793059159ffd1078"
   fileId: "packages/api/src/greeting-contract.ts"
   kind: METHOD
   name: "normalize"
@@ -287,7 +287,7 @@ symbol:
     providerId: "scip-typescript"
     providerType: "SCIP_INDEXER"
     providerVersion: "0.4.0"
-    indexRunId: "application-scip-7f41649a3cdad442a3235c0a"
+    indexRunId: "application-scip-7f41649a3cdad442a3235c0a-5ba7cedd3658"
     sourceType: SCIP
   external: false
   generated: false
@@ -297,7 +297,7 @@ symbol:
   symbolKey: "minos:structural:fda8a5f307498946926bd37f0781afe246f2d6e25effe7cd8700672d4a466c90"
   identityQuality: STRUCTURAL_FALLBACK
   projectId: "<uuid-2>"
-  moduleId: null
+  moduleId: "module:23e0115bdddd2a2f87e6b6a980ebc0a74ba3f5b4ca8db5fe793059159ffd1078"
   fileId: "packages/api/src/greeting-contract.ts"
   kind: OTHER
   name: "name"
@@ -316,7 +316,7 @@ symbol:
     providerId: "scip-typescript"
     providerType: "SCIP_INDEXER"
     providerVersion: "0.4.0"
-    indexRunId: "application-scip-7f41649a3cdad442a3235c0a"
+    indexRunId: "application-scip-7f41649a3cdad442a3235c0a-5ba7cedd3658"
     sourceType: SCIP
   external: false
   generated: false
@@ -326,7 +326,7 @@ symbol:
   symbolKey: "minos:structural:13066f1e14f26bc6c5aedfc606f15849801834ae7578605106e113ab5d376c67"
   identityQuality: STRUCTURAL_FALLBACK
   projectId: "<uuid-2>"
-  moduleId: null
+  moduleId: "module:23e0115bdddd2a2f87e6b6a980ebc0a74ba3f5b4ca8db5fe793059159ffd1078"
   fileId: "packages/api/src/greeting-contract.ts"
   kind: METHOD
   name: "greet"
@@ -345,7 +345,7 @@ symbol:
     providerId: "scip-typescript"
     providerType: "SCIP_INDEXER"
     providerVersion: "0.4.0"
-    indexRunId: "application-scip-7f41649a3cdad442a3235c0a"
+    indexRunId: "application-scip-7f41649a3cdad442a3235c0a-5ba7cedd3658"
     sourceType: SCIP
   external: false
   generated: false
@@ -355,7 +355,7 @@ symbol:
   symbolKey: "minos:structural:ae313cf3902b97ca4b95b0894183a254be67e251cbd9cde28ba6d6b02b8c27d1"
   identityQuality: STRUCTURAL_FALLBACK
   projectId: "<uuid-2>"
-  moduleId: null
+  moduleId: "module:23e0115bdddd2a2f87e6b6a980ebc0a74ba3f5b4ca8db5fe793059159ffd1078"
   fileId: "packages/api/src/greeting-contract.ts"
   kind: OTHER
   name: "name"
@@ -374,7 +374,7 @@ symbol:
     providerId: "scip-typescript"
     providerType: "SCIP_INDEXER"
     providerVersion: "0.4.0"
-    indexRunId: "application-scip-7f41649a3cdad442a3235c0a"
+    indexRunId: "application-scip-7f41649a3cdad442a3235c0a-5ba7cedd3658"
     sourceType: SCIP
   external: false
   generated: false
@@ -384,7 +384,7 @@ symbol:
   symbolKey: "minos:structural:1b8e158612da65af601f468b5c8047d2812593ec899bd99ff6a8bf9924bae510"
   identityQuality: STRUCTURAL_FALLBACK
   projectId: "<uuid-2>"
-  moduleId: null
+  moduleId: "module:c00a5b16a8fd285b21988cbbacdde73c99e593535dbd859b6da0afc2ee5c2700"
   fileId: "packages/app/src/greeting-service.ts"
   kind: CONSTRUCTOR
   name: "<constructor>"
@@ -403,7 +403,7 @@ symbol:
     providerId: "scip-typescript"
     providerType: "SCIP_INDEXER"
     providerVersion: "0.4.0"
-    indexRunId: "application-scip-7f41649a3cdad442a3235c0a"
+    indexRunId: "application-scip-7f41649a3cdad442a3235c0a-5ba7cedd3658"
     sourceType: SCIP
   external: false
   generated: false
@@ -413,7 +413,7 @@ symbol:
   symbolKey: "minos:structural:804fa1f123f4fbf21711d2d9e36b49be003f7d54052b895fedfcece55483bf67"
   identityQuality: STRUCTURAL_FALLBACK
   projectId: "<uuid-2>"
-  moduleId: null
+  moduleId: "module:c00a5b16a8fd285b21988cbbacdde73c99e593535dbd859b6da0afc2ee5c2700"
   fileId: "packages/app/src/greeting-service.ts"
   kind: OTHER
   name: "port"
@@ -432,7 +432,7 @@ symbol:
     providerId: "scip-typescript"
     providerType: "SCIP_INDEXER"
     providerVersion: "0.4.0"
-    indexRunId: "application-scip-7f41649a3cdad442a3235c0a"
+    indexRunId: "application-scip-7f41649a3cdad442a3235c0a-5ba7cedd3658"
     sourceType: SCIP
   external: false
   generated: false
@@ -442,7 +442,7 @@ symbol:
   symbolKey: "minos:structural:2ec049852fb327c5f865156ebea0ac388fa2e35f20d7a869f51408b6bfcbdf39"
   identityQuality: STRUCTURAL_FALLBACK
   projectId: "<uuid-2>"
-  moduleId: null
+  moduleId: "module:c00a5b16a8fd285b21988cbbacdde73c99e593535dbd859b6da0afc2ee5c2700"
   fileId: "packages/app/src/greeting-service.ts"
   kind: METHOD
   name: "greet"
@@ -461,7 +461,7 @@ symbol:
     providerId: "scip-typescript"
     providerType: "SCIP_INDEXER"
     providerVersion: "0.4.0"
-    indexRunId: "application-scip-7f41649a3cdad442a3235c0a"
+    indexRunId: "application-scip-7f41649a3cdad442a3235c0a-5ba7cedd3658"
     sourceType: SCIP
   external: false
   generated: false
@@ -471,7 +471,7 @@ symbol:
   symbolKey: "minos:structural:13a8dca19b09386046ba65f78211228fc8a340b607f741c433f12e13858f01d3"
   identityQuality: STRUCTURAL_FALLBACK
   projectId: "<uuid-2>"
-  moduleId: null
+  moduleId: "module:c00a5b16a8fd285b21988cbbacdde73c99e593535dbd859b6da0afc2ee5c2700"
   fileId: "packages/app/src/greeting-service.ts"
   kind: OTHER
   name: "input"
@@ -490,7 +490,7 @@ symbol:
     providerId: "scip-typescript"
     providerType: "SCIP_INDEXER"
     providerVersion: "0.4.0"
-    indexRunId: "application-scip-7f41649a3cdad442a3235c0a"
+    indexRunId: "application-scip-7f41649a3cdad442a3235c0a-5ba7cedd3658"
     sourceType: SCIP
   external: false
   generated: false
@@ -500,7 +500,7 @@ symbol:
   symbolKey: "minos:structural:82e16cfbd69fc1ed6af6b0df28e23c2c09fbf87e1cb50da39d2e431abdf6046b"
   identityQuality: STRUCTURAL_FALLBACK
   projectId: "<uuid-2>"
-  moduleId: null
+  moduleId: "module:c00a5b16a8fd285b21988cbbacdde73c99e593535dbd859b6da0afc2ee5c2700"
   fileId: "packages/app/src/greeting-service.ts"
   kind: OTHER
   name: "name"
@@ -519,7 +519,7 @@ symbol:
     providerId: "scip-typescript"
     providerType: "SCIP_INDEXER"
     providerVersion: "0.4.0"
-    indexRunId: "application-scip-7f41649a3cdad442a3235c0a"
+    indexRunId: "application-scip-7f41649a3cdad442a3235c0a-5ba7cedd3658"
     sourceType: SCIP
   external: false
   generated: false
@@ -529,7 +529,7 @@ symbol:
   symbolKey: "minos:structural:c7a162af7ed1a7084dd69f675f6cc4743fc7f90d03a0631370f18e22d7541890"
   identityQuality: STRUCTURAL_FALLBACK
   projectId: "<uuid-2>"
-  moduleId: null
+  moduleId: "module:c00a5b16a8fd285b21988cbbacdde73c99e593535dbd859b6da0afc2ee5c2700"
   fileId: "packages/app/src/greeting-service.ts"
   kind: OTHER
   name: "names"
@@ -548,7 +548,7 @@ symbol:
     providerId: "scip-typescript"
     providerType: "SCIP_INDEXER"
     providerVersion: "0.4.0"
-    indexRunId: "application-scip-7f41649a3cdad442a3235c0a"
+    indexRunId: "application-scip-7f41649a3cdad442a3235c0a-5ba7cedd3658"
     sourceType: SCIP
   external: false
   generated: false
@@ -558,7 +558,7 @@ symbol:
   symbolKey: "minos:structural:4118407b004fb9d2e61a55462990db346d66c94cd9b90ea1f37b4a25a7db8f67"
   identityQuality: STRUCTURAL_FALLBACK
   projectId: "<uuid-2>"
-  moduleId: null
+  moduleId: "module:c00a5b16a8fd285b21988cbbacdde73c99e593535dbd859b6da0afc2ee5c2700"
   fileId: "packages/app/src/default-greeting-port.ts"
   kind: TYPE
   name: "DefaultGreetingPort"
@@ -577,7 +577,7 @@ symbol:
     providerId: "scip-typescript"
     providerType: "SCIP_INDEXER"
     providerVersion: "0.4.0"
-    indexRunId: "application-scip-7f41649a3cdad442a3235c0a"
+    indexRunId: "application-scip-7f41649a3cdad442a3235c0a-5ba7cedd3658"
     sourceType: SCIP
   external: false
   generated: false
@@ -587,7 +587,7 @@ symbol:
   symbolKey: "minos:structural:8fd826f095dde09773273ba8819fc4fe8812b4d3cc32d59da558f2460c93873a"
   identityQuality: STRUCTURAL_FALLBACK
   projectId: "<uuid-2>"
-  moduleId: null
+  moduleId: "module:c00a5b16a8fd285b21988cbbacdde73c99e593535dbd859b6da0afc2ee5c2700"
   fileId: "packages/app/src/default-greeting-port.ts"
   kind: METHOD
   name: "greet"
@@ -606,7 +606,7 @@ symbol:
     providerId: "scip-typescript"
     providerType: "SCIP_INDEXER"
     providerVersion: "0.4.0"
-    indexRunId: "application-scip-7f41649a3cdad442a3235c0a"
+    indexRunId: "application-scip-7f41649a3cdad442a3235c0a-5ba7cedd3658"
     sourceType: SCIP
   external: false
   generated: false
@@ -616,7 +616,7 @@ symbol:
   symbolKey: "minos:structural:a14d2e27e8d34886f0cefc5f2dc4ebdca02e0c93eeb7814f0c48509c8a32ee19"
   identityQuality: STRUCTURAL_FALLBACK
   projectId: "<uuid-2>"
-  moduleId: null
+  moduleId: "module:c00a5b16a8fd285b21988cbbacdde73c99e593535dbd859b6da0afc2ee5c2700"
   fileId: "packages/app/src/default-greeting-port.ts"
   kind: OTHER
   name: "name"
@@ -635,7 +635,7 @@ symbol:
     providerId: "scip-typescript"
     providerType: "SCIP_INDEXER"
     providerVersion: "0.4.0"
-    indexRunId: "application-scip-7f41649a3cdad442a3235c0a"
+    indexRunId: "application-scip-7f41649a3cdad442a3235c0a-5ba7cedd3658"
     sourceType: SCIP
   external: false
   generated: false
@@ -651,7 +651,7 @@ search:
   count: 5
   maxDepth: 1
   tokenBudget: 4000
-  estimatedTokens: 3256
+  estimatedTokens: 3346
   estimatedTokensAvoided: 132
   truncated: true
 
@@ -661,7 +661,7 @@ context:
   qualifiedName: "GreetingPort"
   signature: null
   kind: TYPE
-  estimatedTokens: 561
+  estimatedTokens: 579
   truncated: true
   sourceRange: "packages/api/src/greeting-contract.ts:1-3"
   source: "export interface GreetingPort {\n  greet(name: string): string\n}"
@@ -679,7 +679,7 @@ context:
   qualifiedName: "GreetingPort.greet"
   signature: null
   kind: METHOD
-  estimatedTokens: 643
+  estimatedTokens: 661
   truncated: false
   sourceRange: "packages/api/src/greeting-contract.ts:1-4"
   source: "export interface GreetingPort {\n  greet(name: string): string\n}\n"
@@ -697,7 +697,7 @@ context:
   qualifiedName: "GreetingPort.greet.name"
   signature: null
   kind: OTHER
-  estimatedTokens: 113
+  estimatedTokens: 131
   truncated: false
   sourceRange: "packages/api/src/greeting-contract.ts:1-4"
   source: "export interface GreetingPort {\n  greet(name: string): string\n}\n"
@@ -710,7 +710,7 @@ context:
   qualifiedName: "DefaultGreetingPort"
   signature: null
   kind: TYPE
-  estimatedTokens: 977
+  estimatedTokens: 995
   truncated: false
   sourceRange: "packages/app/src/default-greeting-port.ts:1-5"
   source: "import { GreetingBase, GreetingPort } from '@minos/greeting-api'\n\nexport class DefaultGreetingPort extends GreetingBase implements GreetingPort {\n  override greet(name: string): string {\n    return `Hello ${this.normalize(name)}`"
@@ -730,7 +730,7 @@ context:
   qualifiedName: "DefaultGreetingPort.greet"
   signature: null
   kind: METHOD
-  estimatedTokens: 938
+  estimatedTokens: 956
   truncated: false
   sourceRange: "packages/app/src/default-greeting-port.ts:2-6"
   source: "\nexport class DefaultGreetingPort extends GreetingBase implements GreetingPort {\n  override greet(name: string): string {\n    return `Hello ${this.normalize(name)}`\n  }"
@@ -800,7 +800,7 @@ $ minos impact a2-char sym:f47d68e1c921cd15502f80f8f1ad8d3cad4683dab97a9279fdfb8
 exit: 0
 --- stdout
 root: GreetingPort [sym:f47d68e1c921cd15502f80f8f1ad8d3cad4683dab97a9279fdfb8da335e06913]
-snapshot: scip-7f41649a3cdad442a3235c0a
+snapshot: scip-7f41649a3cdad442a3235c0a-5ba7cedd3658
 impacts: 2
 potentiallyImpactedTests: 1
 limitations: [DYNAMIC_DISPATCH_NOT_PROVEN, REFLECTION_NOT_PROVEN, RUNTIME_CONFIGURATION_NOT_PROVEN, OCCURRENCE_REFERENCES_NOT_PROJECTED]
@@ -813,7 +813,7 @@ $ minos change-impact a2-char --files packages/app/src/greeting-service.ts --for
 exit: 0
 --- stdout
 source: FILES_GIVEN
-snapshot: scip-7f41649a3cdad442a3235c0a
+snapshot: scip-7f41649a3cdad442a3235c0a-5ba7cedd3658
 changedFiles: 1
 - packages/app/src/greeting-service.ts
 filesWithoutSymbols: 0
@@ -838,7 +838,7 @@ $ minos architecture a2-char --format text
 exit: 0
 --- stdout
 project: typescript-modules (<uuid-2>)
-snapshot: scip-7f41649a3cdad442a3235c0a
+snapshot: scip-7f41649a3cdad442a3235c0a-5ba7cedd3658
 modules: 3
 languages: [TYPESCRIPT]
 buildSystems: [NPM]
@@ -896,7 +896,7 @@ mode: semantic
 projectId: <uuid-2>
 projectName: a2-char
 state: DISABLED
-activeSnapshotId: scip-7f41649a3cdad442a3235c0a
+activeSnapshotId: scip-7f41649a3cdad442a3235c0a-5ba7cedd3658
 semanticState: DISABLED
 semanticAvailable: false
 providerId: null
@@ -915,7 +915,7 @@ mode: hybrid
 projectId: <uuid-2>
 projectName: a2-char
 state: READY_STRUCTURED_FALLBACK
-activeSnapshotId: scip-7f41649a3cdad442a3235c0a
+activeSnapshotId: scip-7f41649a3cdad442a3235c0a-5ba7cedd3658
 semanticState: DISABLED
 semanticAvailable: false
 providerId: null

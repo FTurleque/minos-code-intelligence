@@ -58,9 +58,29 @@ class ArchitectureCheckSurfaceTest {
         assertTrue(report.get("limitations").toString().contains("OCCURRENCE_REFERENCES_NOT_PROJECTED"), clean.output());
     }
 
+    /** An import without --module records the modules of the project: the rules give a verdict. */
+    @Test
+    void anIndexImportedWithoutAModuleOptionGivesAVerdict() throws Exception {
+        importTheFixture();
+
+        Result broken = check("{\"version\":1,\"forbidden\":[{\"from\":\"packages/app\",\"to\":\"packages/api\"}]}");
+
+        assertEquals(1, broken.exit(), broken.error());
+        assertEquals("", broken.error());
+        assertEquals("VIOLATIONS", new ObjectMapper().readTree(broken.output()).get("verdict").asText());
+    }
+
+    /** The project is out of reach during the import: nothing is discovered, and its symbols record no module. */
     @Test
     void anIndexWhoseSymbolsRecordNoModuleGivesNoVerdict() throws Exception {
-        importTheFixture();
+        Path project = Files.createDirectories(temp.resolve("project"));
+        Files.writeString(project.resolve("package.json"), "{}");
+        assertEquals(0, cli("project", "add", project.toString(), "--name", "demo").exit());
+        Path away = Files.move(project, temp.resolve("away"));
+        Result imported = importScip("--format", "json");
+        Files.move(away, project);
+        assertTrue(new ObjectMapper().readTree(imported.output()).get("diagnostic").asText()
+                .contains("modules were not assigned"), imported.output());
 
         Result refused = check("{\"version\":1,\"acyclic\":true}");
 
@@ -80,12 +100,17 @@ class ArchitectureCheckSurfaceTest {
 
     private void importTheFixture(String... options) throws Exception {
         assertEquals(0, cli("project", "add", FIXTURE.toString(), "--name", "demo").exit());
+        importScip(options);
+    }
+
+    private Result importScip(String... options) throws Exception {
         String[] arguments = new String[8 + options.length];
         System.arraycopy(new String[]{"import-scip", "demo", "--file", SCIP.toString(), "--provider", "scip-typescript",
                 "--provider-version", "0.4.0"}, 0, arguments, 0, 8);
         System.arraycopy(options, 0, arguments, 8, options.length);
         Result imported = cli(arguments);
         assertEquals(0, imported.exit(), imported.error());
+        return imported;
     }
 
     private static String relativePath(JsonNode graph, String moduleId) {

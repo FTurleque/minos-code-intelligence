@@ -156,8 +156,8 @@ Un appelant qui traitait `INVALID_REQUEST` comme « corrigez votre requête » p
   Elle sort en `1` quand une règle est violée, avec le rapport sur la sortie standard. Voir
   [Vérifier des règles d'architecture](../architecture-graph.md#vérifier-des-règles-darchitecture).
 - Le fichier de règles est un JSON de version 1 à clés fermées. MINOS n'en cherche aucun dans le projet analysé.
-- Aucune violation observée ne prouve pas la conformité : le rapport répète les limitations du graphe. Un snapshot importé d'un
-  artefact SCIP, dont les symboles ne portent pas de module, est refusé.
+- Aucune violation observée ne prouve pas la conformité : le rapport répète les limitations du graphe. Un snapshot
+  dont aucun symbole ne porte de module est refusé.
 - `minos architecture`, les tools MCP et l'API Java ne changent pas.
 
 ## CLI : activité et centralité par module
@@ -166,9 +166,18 @@ Un appelant qui traitait `INVALID_REQUEST` comme « corrigez votre requête » p
   d'architecture. Voir [Rapprocher activité et centralité](../architecture-graph.md#rapprocher-activité-et-centralité).
 - Les deux signaux sont séparés : aucun score n'est calculé, et chaque rapport déclare que l'activité n'est pas l'importance.
 - Les fichiers modifiés hors de tout module sont comptés à part. Aucun nom ni adresse d'auteur n'est rendu.
-- Un snapshot importé d'un artefact SCIP, dont les symboles ne portent pas de module, rend une liste vide et la limitation
-  `NO_MODULE_IN_SNAPSHOT`.
+- Un snapshot dont aucun symbole ne porte de module rend une liste vide et la limitation `NO_MODULE_IN_SNAPSHOT`.
 - `minos git-activity`, `minos architecture`, les tools MCP et l'API Java ne changent pas.
+
+## Import SCIP : module de chaque symbole
+
+- `import-scip`, `index --scip` et `importScip` de l'API Java rattachent chaque symbole local à son module, comme `minos index`.
+  `architecture-check`, `hotspots` et le filtre par module répondent donc sur un index importé. `--module` garde son sens : sa
+  valeur vaut pour tous les symboles.
+- Un snapshot déjà importé garde son contenu, sans module : importer l'artefact de nouveau pour l'obtenir.
+- Si la découverte du projet échoue, l'import réussit sans module et son `diagnostic` le dit.
+- Le `snapshotId` par défaut d'un import a une nouvelle forme, `scip-<24 hexa>-<12 hexa>`. Une session d'exécution exportée avant le
+  réimport cite l'ancien identifiant et `minos runtime import` la refuse : l'exporter de nouveau.
 
 ## Recherche hybride : mots d'un identifiant composé
 

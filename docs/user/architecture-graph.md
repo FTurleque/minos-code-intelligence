@@ -246,8 +246,9 @@ verdict: VIOLATIONS
 `unassignedDependencyCount`, le nombre de dépendances dont une extrémité n'appartient à aucun module. Avec
 `OCCURRENCE_REFERENCES_NOT_PROJECTED`, des références existent dans l'index sans être des arêtes : elles ne sont pas jugées.
 
-Un snapshot dont aucun symbole ne porte de module est refusé, sans verdict. C'est le cas d'un artefact importé tel quel par `import-scip`
-ou `index --scip`, même si `architecture` en rend un graphe : indexer le projet avec `minos index`.
+Un snapshot dont aucun symbole ne porte de module est refusé, sans verdict, même si `architecture` en rend un graphe. C'est le cas
+d'un artefact importé quand la découverte du projet a échoué, ou par une version de MINOS qui n'attribuait pas les modules :
+importer l'artefact de nouveau, ou indexer le projet avec `minos index`.
 
 ## Rapprocher activité et centralité
 
@@ -287,8 +288,8 @@ unassigned: commitTouches=2 changedFiles=1
   pas l'absence de changement. La somme des modules et de `unassigned` reste celle des fichiers comptés. `DIFF_SCAN_TRUNCATED`
   signale de même un commit trop grand pour être lu en entier.
 - **`NO_MODULE_IN_SNAPSHOT`.** Aucun symbole du snapshot ne porte de module : la liste est vide et toute l'activité est dans
-  `unassigned`. C'est le cas d'un artefact importé tel quel par `import-scip` ou `index --scip`, même si `architecture` en rend un
-  graphe : indexer le projet avec `minos index`.
+  `unassigned`, même si `architecture` rend un graphe. C'est le cas d'un artefact importé quand la découverte du projet a échoué, ou
+  par une version de MINOS qui n'attribuait pas les modules : importer l'artefact de nouveau, ou indexer avec `minos index`.
 
 ## Avec Copilot, Claude ou Codex via MCP
 

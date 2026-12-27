@@ -1,5 +1,7 @@
 package com.minos.orchestration;
 
+import com.minos.discovery.ModuleAssignmentRule;
+
 import java.nio.file.Path;
 import java.util.Map;
 import java.util.Objects;
@@ -8,8 +10,10 @@ import java.util.UUID;
 import static com.minos.domain.Preconditions.requireText;
 
 /**
- * Contexte nécessaire pour publier la connaissance normalisée d'un index SCIP
- * dans un snapshot persistant MINOS.
+ * What a SCIP index needs to be published as a persistent MINOS snapshot.
+ *
+ * @param moduleId         module imposed on every symbol, or null
+ * @param moduleAssignment rule that gives each local symbol the module of its file; empty when a module is imposed
  */
 public record ScipSymbolSnapshotRequest(
         UUID projectId,
@@ -19,7 +23,8 @@ public record ScipSymbolSnapshotRequest(
         String providerVersion,
         String indexRunId,
         Map<String, String> fileIdsByRelativePath,
-        String projectRelativeRoot
+        String projectRelativeRoot,
+        ModuleAssignmentRule moduleAssignment
 ) {
     public ScipSymbolSnapshotRequest {
         Objects.requireNonNull(projectId, "projectId");
@@ -32,6 +37,25 @@ public record ScipSymbolSnapshotRequest(
                 ? Map.of()
                 : Map.copyOf(fileIdsByRelativePath);
         projectRelativeRoot = normalizeRelativeRoot(projectRelativeRoot);
+        moduleAssignment = moduleAssignment == null ? ModuleAssignmentRule.none() : moduleAssignment;
+        if (moduleId != null && !moduleAssignment.isEmpty()) {
+            throw new IllegalArgumentException("an imposed module and a module assignment rule are exclusive");
+        }
+    }
+
+    /** Compatibility constructor: no module attribution. */
+    public ScipSymbolSnapshotRequest(
+            UUID projectId,
+            String snapshotId,
+            String moduleId,
+            String providerId,
+            String providerVersion,
+            String indexRunId,
+            Map<String, String> fileIdsByRelativePath,
+            String projectRelativeRoot
+    ) {
+        this(projectId, snapshotId, moduleId, providerId, providerVersion, indexRunId,
+                fileIdsByRelativePath, projectRelativeRoot, ModuleAssignmentRule.none());
     }
 
     /** Compatibility constructor for historical project-root SCIP imports. */

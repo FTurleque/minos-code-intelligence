@@ -2,7 +2,7 @@
 
 Spec de référence : [openspec/specs/program-graph-et-architecture/spec.md](../../../../openspec/specs/program-graph-et-architecture/spec.md)
 · Relevé au commit `3b516b1e` (2026-11-03) ; vues complétées et relues au commit `1a8223318` (2026-12-23) ; vues V8 à V10
-relevées au commit `47f7c05b4` (2026-12-26).
+relevées au commit `47f7c05b4` (2026-12-26) ; V7 revue, V11 et V12 relevées le 2026-12-27.
 
 ## Objet et périmètre
 
@@ -19,8 +19,8 @@ Hors périmètre : la précision des providers de graphe eux-mêmes.
 
 | Vue | Où, ou pourquoi non applicable |
 |---|---|
-| Composants | V3, V8 (règles d'architecture) |
-| Séquence nominale et refus | V1, V9 (règles d'architecture) |
+| Composants | V3, V8 (règles d'architecture), V11 (attribution du module) |
+| Séquence nominale et refus | V1, V9 (règles d'architecture), V12 (import SCIP) |
 | Activité ou décision | V4 (limites et filtre par module), V6 (chemins de sécurité), V7 (attribution du module) |
 | Domaine | V2 (architecture), V5 (graphe de programme), V10 (règles et violations) |
 | États | Non applicable : graphes et vues d'architecture sont des records immuables ; une entrée de cache est remplacée, jamais modifiée (V1) |
@@ -292,14 +292,14 @@ atteintes ajoutent `MAX_DEPTH_REACHED` ou `MAX_RESULTS_REACHED`. La limitation
 `SECURITY_RULES_SUPPLIED_BY_ANALYZED_REPOSITORY` arrive avec celles du graphe, quand le dépôt analysé fournit ses propres
 règles.
 
-### Comment un symbole reçoit-il son module à l'indexation ?
+### Comment un symbole reçoit-il son module avant sa publication ?
 
 Type : flowchart (diagramme d'activité, adaptation UML) · Portée : existant vérifié · Exigences : « L'indexation autonome
 renseigne le module de chaque symbole local »
 
 ```mermaid
 flowchart TD
-  a(["Symbole mis en attente (staging)"]) --> b{"externe, ou module déjà connu ?"}
+  a(["Symbole normalisé, avant publication"]) --> b{"externe, ou module déjà connu ?"}
   b -->|"oui"| k["Symbole inchangé"]
   b -->|"non"| c{"règle vide ?"}
   c -->|"oui"| k
@@ -314,8 +314,8 @@ flowchart TD
   h --> z
 ```
 
-`IndexingLifecycleService` construit la règle depuis la découverte ;
-`minos-provider-scip/src/main/java/com/minos/adapter/scip/runtime/ScipProjectSnapshotLifecycle.java#withModule` l'applique
+`IndexingLifecycleService` et, pour un import explicite, `LocalProjectOperations` construisent la règle depuis la découverte ;
+`minos-provider-scip/src/main/java/com/minos/adapter/scip/ingestion/ScipSymbolSnapshotImporter.java#withModule` l'applique
 avant l'écriture du snapshot. Les séparateurs Windows et POSIX donnent le même identifiant. Un symbole sans module n'est
 pas une erreur : c'est ce que `lacksModuleAttribution` constate quand aucun symbole n'en porte (V4).
 
@@ -450,6 +450,75 @@ Le verdict se déduit des violations : `VIOLATIONS`, ou `NO_VIOLATION_OBSERVED`
 correspond à une composante fortement connexe de plus d'un module, trouvée en temps linéaire et sans récursion
 (`minos-application/src/main/java/com/minos/architecture/ModuleCycles.java#find`).
 
+### Où la règle de module est-elle appliquée, et par qui est-elle fournie ?
+
+Type : flowchart (vue de composants, adaptation UML) · Portée : existant vérifié · Exigences : « L'indexation autonome renseigne
+le module de chaque symbole local », « Un import SCIP explicite renseigne le module de chaque symbole local »
+
+```mermaid
+flowchart LR
+  subgraph application["minos-application"]
+    ops["LocalProjectOperations"]
+    auto["IndexingLifecycleService"]
+  end
+  subgraph moteur["minos-engine"]
+    disc["ProjectDiscoveryService"]
+    regle["ModuleAssignmentRule"]
+    demande["ScipSymbolSnapshotRequest"]
+  end
+  subgraph scip["minos-provider-scip"]
+    cycle["ScipProjectSnapshotLifecycle"]
+    importeur["ScipSymbolSnapshotImporter"]
+  end
+  ops --> disc
+  auto --> disc
+  disc --> regle
+  regle -->|"import explicite"| demande
+  regle -->|"indexation autonome"| cycle
+  cycle --> demande
+  demande --> importeur
+```
+
+Un seul endroit applique la règle, pour les deux voies. Un module imposé et une règle non vide ne coexistent pas dans une demande
+(`minos-engine/src/main/java/com/minos/orchestration/ScipSymbolSnapshotRequest.java`).
+
+### Que fait un import SCIP explicite, et que devient-il sans découverte ?
+
+Type : sequenceDiagram (UML, séquence) · Portée : existant vérifié · Exigences : « Un import SCIP explicite renseigne le module de
+chaque symbole local », « Un import sans découverte possible reste publié et le dit », « Réimporter un artefact ne crée pas de
+conflit d'identité »
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor U as Utilisateur
+  participant O as LocalProjectOperations
+  participant D as ProjectDiscoveryService
+  participant I as ScipSymbolSnapshotImporter
+  participant S as Stockage de snapshots
+  U->>O: import-scip, sans --module
+  O->>D: découvrir le projet
+  alt modules trouvés
+    D-->>O: modules, d'où la règle
+  else découverte en échec ou sans module
+    D-->>O: règle vide
+    Note over O: diagnostic : modules non attribués
+  end
+  O->>O: identifiant (artefact, règle, révision)
+  O->>I: demande avec la règle
+  alt artefact modifié depuis
+    I-->>U: échec, snapshot actif inchangé
+  else artefact figé conforme
+    I->>S: publier les symboles rattachés
+    S-->>U: snapshot actif, diagnostic
+  end
+```
+
+L'identifiant par défaut suit ce qui est publié
+(`minos-engine/src/main/java/com/minos/orchestration/ImportedSnapshotId.java#of`) : le même artefact avec d'autres modules est un
+autre snapshot, jamais un conflit sous PostgreSQL. L'importeur vérifie la partie qui vient de l'artefact, aussi pour l'ancienne
+forme (`minos-engine/src/main/java/com/minos/orchestration/ImportedSnapshotId.java#accepts`).
+
 ## Traçabilité
 
 | Exigence | Scénarios couverts | Vue | Preuves | Statut |
@@ -473,6 +542,9 @@ correspond à une composante fortement connexe de plus d'un module, trouvée en 
 | Un cycle entre modules est rapporté quand la règle le demande | 4/4 | V8, V10 | `minos-application/src/test/java/com/minos/architecture/ArchitectureRuleCheckerTest.java#twoModulesInACycleAreOneViolationWithTheirDependencies`, `minos-application/src/test/java/com/minos/architecture/ArchitectureRuleCheckerTest.java#anAcyclicGraphHasNoCycleViolation`, `minos-application/src/test/java/com/minos/architecture/ArchitectureRuleCheckerTest.java#aCycleIsNotReportedWithoutTheRule`, `minos-application/src/test/java/com/minos/architecture/ArchitectureRuleCheckerTest.java#aCycleOfThreeModulesIsOneViolation` | couverte |
 | Un fichier de règles d'architecture invalide est refusé avant toute analyse | 5/5 | V9 | `minos-application/src/test/java/com/minos/architecture/ArchitectureRulesReaderTest.java#everythingElseIsRefusedByItsName`, `minos-cli/src/test/java/com/minos/cli/command/ArchitectureCheckCommandTest.java#invalidRulesNameTheirDefectAndNeverReachTheProject`, `minos-application/src/test/java/com/minos/architecture/ArchitectureRuleCheckerTest.java#aRuleOnAModuleThatTheProjectDoesNotHaveIsRefusedAndNamed`, `minos-app/src/test/java/com/minos/characterization/A2SurfaceCharacterizationTest.java#cliArchitectureCheckOutputsAreUnchanged`, `minos-app/src/test/java/com/minos/app/architecture/ArchitectureCheckSurfaceTest.java#withoutValidRulesTheStorageIsNotOpened`, `minos-cli/src/test/java/com/minos/cli/command/ArchitectureCheckCommandTest.java#theRulesAreRequired`, `minos-application/src/test/java/com/minos/architecture/ArchitectureRulesReaderTest.java#theRulesAreOptionalAndTheOrderOfTheKeysIsFree`, `minos-application/src/test/java/com/minos/output/ArchitectureCheckResultRendererTest.java#theVerdictWithoutAViolationIsAnObservationAndSaysWhenNothingWasChecked` | couverte |
 | Une vérification sans violation ne prouve pas la conformité | 3/3 | V9, V10 | `minos-application/src/test/java/com/minos/architecture/ArchitectureRuleCheckerTest.java#theLimitationsAndTheUnassignedDependenciesOfTheGraphAreRepeated`, `minos-app/src/test/java/com/minos/app/architecture/ArchitectureCheckSurfaceTest.java#aGraphThatKeepsTheRulesIsNotAProofOfConformity`, `minos-application/src/test/java/com/minos/architecture/ProjectArchitectureCheckTest.java#aSnapshotWithoutModulesIsRefusedBeforeTheRules`, `minos-app/src/test/java/com/minos/app/architecture/ArchitectureCheckSurfaceTest.java#anIndexWhoseSymbolsRecordNoModuleGivesNoVerdict` | couverte |
+| Un import SCIP explicite renseigne le module de chaque symbole local | 4/4 | V7, V11, V12 | `minos-bootstrap/src/test/java/com/minos/bootstrap/application/ImportedModuleAttributionTest.java#theExplicitImportAttributesTheModulesOfTheAutonomousPath`, `minos-bootstrap/src/test/java/com/minos/bootstrap/application/ImportedModuleAttributionTest.java#anImposedModuleIsThatOfEverySymbolWithoutDiscovery`, `minos-app/src/test/java/com/minos/app/architecture/ArchitectureCheckSurfaceTest.java#anIndexImportedWithoutAModuleOptionGivesAVerdict`, `minos-app/src/test/java/com/minos/app/architecture/HotspotsSurfaceTest.java#theModuleThatChangedComesFirstAndTheSumIsThatOfTheGitActivity`, `minos-provider-scip/src/test/java/com/minos/adapter/scip/ingestion/ScipSymbolSnapshotImporterBehaviorTest.java#aLocalSymbolTakesTheModuleOfItsFileAndTheOthersKeepNone` | couverte |
+| Un import sans découverte possible reste publié et le dit | 1/1 | V12 | `minos-bootstrap/src/test/java/com/minos/bootstrap/application/ImportedModuleAttributionTest.java#aFailedDiscoveryPublishesWithoutModulesAndSaysSoWithoutItsCause`, `minos-application/src/test/java/com/minos/application/LocalProjectOperationsRetentionTest.java#aFailedDiscoveryIsADiagnosticAfterThatOfTheRetention` | couverte |
+| Réimporter un artefact ne crée pas de conflit d'identité | 4/4 (stockages fichier et PostgreSQL) | V12 | `minos-bootstrap/src/test/java/com/minos/bootstrap/application/ImportedSnapshotIdentityPostgresTest.java#anArtifactImportedWithoutModulesIsImportedAgain`, `minos-bootstrap/src/test/java/com/minos/bootstrap/application/ImportedSnapshotIdentityPostgresTest.java#aModuleIsImposedAfterAnImportWithoutDiscovery`, `minos-bootstrap/src/test/java/com/minos/bootstrap/application/ImportedSnapshotIdentityPostgresTest.java#aRepeatedImportKeepsItsIdentifier`, `minos-bootstrap/src/test/java/com/minos/bootstrap/application/ImportedSnapshotIdentityPostgresTest.java#anArtifactReplacedDuringItsImportIsRefused`, `minos-bootstrap/src/test/java/com/minos/bootstrap/application/ImportedSnapshotIdentityLocalTest.java#anArtifactImportedWithoutModulesIsImportedAgain`, `minos-provider-scip/src/test/java/com/minos/adapter/scip/ingestion/ScipSymbolSnapshotImporterIntegrityTest.java#hashDerivedSnapshotIdMustMatchTheFrozenArtifact` | couverte |
 
 ## Écarts
 

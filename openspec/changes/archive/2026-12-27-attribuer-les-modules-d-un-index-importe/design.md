@@ -175,7 +175,7 @@ sequenceDiagram
 
 ### D3 — Un identifiant qui suit ce qui est publié
 
-[Décision de conception] Le suffixe est l'empreinte du module imposé, du provider et de sa version, de la règle (modules, racines de source) et d'une révision d'ingestion, constante augmentée quand l'ingestion produit d'autres faits pour le même artefact. Sans lui, PostgreSQL refuserait le réimport. Écarté : assouplir la comparaison de PostgreSQL, contraire au point 8 de DATA-0085. Un identifiant donné par `--snapshot` garde le refus existant.
+[Décision de conception] Le suffixe est l'empreinte du module imposé, du provider et de sa version, de la règle (modules, racines de source) et d'une révision d'ingestion, constante augmentée quand l'ingestion produit d'autres faits pour le même artefact. Sans lui, PostgreSQL refuserait le réimport. Écarté : assouplir la comparaison de PostgreSQL, contraire au point 8 de DATA-0090. Un identifiant donné par `--snapshot` garde le refus existant.
 
 ### D4 — Publier sans module plutôt que refuser
 
@@ -201,13 +201,16 @@ Qualifiée pour les projets dont les modules sont découverts. Partielle : un ar
 
 `docs/user/cli.md`, `docs/user/architecture-graph.md` (deux passages disent qu'un index importé n'a pas de module), `docs/developer/indexing-and-storage.md`, notes de version, dossier `program-graph-et-architecture.md`.
 
+Fait dans ce changement : les quatre pages, les vues V7, V11 et V12 du dossier et le nombre de vues de son index. Reste pour
+l'archivage : la ligne de traçabilité de chaque exigence nouvelle dans le dossier.
+
 ## Traçabilité
 
 | Exigence (capacité › titre) | Scénario | Conception ou diagramme | Tâche | Test ou preuve |
 |---|---|---|---|---|
-| program-graph-et-architecture › Un import SCIP explicite renseigne le module de chaque symbole local | tous | D1, D2 | 1.1, 1.2 | à remplir |
-| program-graph-et-architecture › Un import sans découverte possible reste publié et le dit | tous | D4 | 1.1, 1.2 | à remplir |
-| program-graph-et-architecture › Réimporter un artefact ne crée pas de conflit d'identité | tous | D3 | 2.1, 2.2 | à remplir |
+| program-graph-et-architecture › Un import SCIP explicite renseigne le module de chaque symbole local | 4/4 | D1, D2 | 1.1, 1.2 | `minos-bootstrap/src/test/java/com/minos/bootstrap/application/ImportedModuleAttributionTest.java#theExplicitImportAttributesTheModulesOfTheAutonomousPath` (même attribution, hors module, externe), `minos-bootstrap/src/test/java/com/minos/bootstrap/application/ImportedModuleAttributionTest.java#anImposedModuleIsThatOfEverySymbolWithoutDiscovery`, `minos-app/src/test/java/com/minos/app/architecture/ArchitectureCheckSurfaceTest.java#anIndexImportedWithoutAModuleOptionGivesAVerdict`, `minos-app/src/test/java/com/minos/app/architecture/HotspotsSurfaceTest.java#theModuleThatChangedComesFirstAndTheSumIsThatOfTheGitActivity`, `minos-provider-scip/src/test/java/com/minos/adapter/scip/ingestion/ScipSymbolSnapshotImporterBehaviorTest.java#aLocalSymbolTakesTheModuleOfItsFileAndTheOthersKeepNone` |
+| program-graph-et-architecture › Un import sans découverte possible reste publié et le dit | 1/1 | D4 | 1.1, 1.2 | `minos-bootstrap/src/test/java/com/minos/bootstrap/application/ImportedModuleAttributionTest.java#aFailedDiscoveryPublishesWithoutModulesAndSaysSoWithoutItsCause`, `minos-application/src/test/java/com/minos/application/LocalProjectOperationsRetentionTest.java#aFailedDiscoveryIsADiagnosticAfterThatOfTheRetention` |
+| program-graph-et-architecture › Réimporter un artefact ne crée pas de conflit d'identité | 4/4, stockages fichier et PostgreSQL | D3 | 2.1, 2.2 | `minos-bootstrap/src/test/java/com/minos/bootstrap/application/ImportedSnapshotIdentityPostgresTest.java#anArtifactImportedWithoutModulesIsImportedAgain`, `minos-bootstrap/src/test/java/com/minos/bootstrap/application/ImportedSnapshotIdentityPostgresTest.java#aModuleIsImposedAfterAnImportWithoutDiscovery`, `minos-bootstrap/src/test/java/com/minos/bootstrap/application/ImportedSnapshotIdentityPostgresTest.java#aRepeatedImportKeepsItsIdentifier`, `minos-bootstrap/src/test/java/com/minos/bootstrap/application/ImportedSnapshotIdentityPostgresTest.java#anArtifactReplacedDuringItsImportIsRefused`, les mêmes dans `minos-bootstrap/src/test/java/com/minos/bootstrap/application/ImportedSnapshotIdentityLocalTest.java`, `minos-engine/src/test/java/com/minos/orchestration/ImportedSnapshotIdTest.java`, `minos-provider-scip/src/test/java/com/minos/adapter/scip/ingestion/ScipSymbolSnapshotImporterIntegrityTest.java#hashDerivedSnapshotIdMustMatchTheFrozenArtifact` |
 
 ## Questions ouvertes
 

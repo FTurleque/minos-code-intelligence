@@ -204,7 +204,8 @@ class A2SurfaceCharacterizationTest {
         pinProjectIdentity(home);
         setup.cli(home, "index", PROJECT, "--scip", SCIP.toString(),
                 "--provider", "scip-typescript", "--provider-version", "0.4.0", "--format", "json");
-        setup.cli(home, "runtime", "import", PROJECT, "--file", runtimeEnvelope(temp).toString(), "--format", "json");
+        setup.cli(home, "runtime", "import", PROJECT, "--file",
+                runtimeEnvelope(temp, activeSnapshotId(home)).toString(), "--format", "json");
         String port = symbolId(home, "GreetingPort");
         String implementation = symbolId(home, "DefaultGreetingPort");
 
@@ -339,7 +340,7 @@ class A2SurfaceCharacterizationTest {
         pinProjectIdentity(home);
         transcript.cli(home, "index", PROJECT, "--scip", SCIP.toString(),
                 "--provider", "scip-typescript", "--provider-version", "0.4.0", "--format", "json");
-        Path envelope = runtimeEnvelope(temp);
+        Path envelope = runtimeEnvelope(temp, activeSnapshotId(home));
         String port = symbolId(home, "GreetingPort");
         for (String format : List.of("text", "json")) {
             transcript.cli(home, "runtime", "import", PROJECT, "--file", envelope.toString(), "--format", format);
@@ -351,7 +352,7 @@ class A2SurfaceCharacterizationTest {
         Golden.assertMatches("cli-runtime.golden", transcript.text());
     }
 
-    /** Règles d'architecture : refus d'un snapshot sans module, puis violation, observation et fichier refusé. */
+    /** Règles d'architecture : verdict sur un import sans --module, puis avec, observation et fichier refusé. */
     @Test
     void cliArchitectureCheckOutputsAreUnchanged(@TempDir Path temp) throws Exception {
         Path home = temp.resolve("home");
@@ -435,7 +436,7 @@ class A2SurfaceCharacterizationTest {
         Golden.assertMatches("cli-git.golden", transcript.text());
     }
 
-    /** Activité et centralité par module : projet sous la racine de son dépôt, index sans module puis avec. */
+    /** Activité et centralité par module : projet sous la racine de son dépôt, index sans module (dossier absent pendant l'import) puis avec. */
     @Test
     void cliHotspotsOutputsAreUnchanged(@TempDir Path temp) throws Exception {
         Path home = temp.resolve("home");
@@ -459,8 +460,10 @@ class A2SurfaceCharacterizationTest {
         transcript.cli(home, "project", "add", project.toString(), "--name", PROJECT, "--format", "json");
         pinProjectIdentity(home);
         transcript.cli(home, "hotspots", PROJECT, "--days", "3650");
+        Path moved = Files.move(project, repository.resolve("moved"));
         transcript.cli(home, "import-scip", PROJECT, "--file", SCIP.toString(), "--provider", "scip-typescript",
                 "--provider-version", "0.4.0", "--format", "json");
+        Files.move(moved, project);
         transcript.cli(home, "hotspots", PROJECT, "--days", "3650", "--format", "json");
         transcript.cli(home, "import-scip", PROJECT, "--file", SCIP.toString(), "--provider", "scip-typescript",
                 "--provider-version", "0.4.0", "--module", "a2-module", "--format", "json");
@@ -568,13 +571,20 @@ class A2SurfaceCharacterizationTest {
         return names.toString();
     }
 
-    private static Path runtimeEnvelope(Path temp) throws IOException {
+    private static String activeSnapshotId(Path home) throws IOException {
+        try (MinosApplication application = MinosApplication.open(home)) {
+            return MinosApplicationTestAccess.snapshotStore(application)
+                    .loadActive(java.util.UUID.fromString(PINNED_PROJECT_ID)).orElseThrow().snapshotId();
+        }
+    }
+
+    private static Path runtimeEnvelope(Path temp, String snapshotId) throws IOException {
         Path envelope = temp.resolve("a2-runtime.tsv");
         write(envelope, String.join("\n",
                 "minos-runtime-observation-v1",
                 "session\ta2-session",
                 "project\t" + PINNED_PROJECT_ID,
-                "snapshot\tscip-7f41649a3cdad442a3235c0a",
+                "snapshot\t" + snapshotId,
                 "started\t2026-09-10T06:00:00Z",
                 "ended\t2026-09-10T06:05:00Z",
                 "collector\ta2-fixture\t1.0.0",
