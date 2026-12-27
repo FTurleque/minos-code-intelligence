@@ -72,10 +72,10 @@ bash scripts/dev/start-test-postgres.sh          # ou scripts/dev/start-test-pos
 export MINOS_TEST_POSTGRES_PASSWORD=<valeur affichée par le script>
 ./mvnw -B -ntp -pl minos-storage -am verify "-Dminos.postgresql.tests.required=true" \
   "-Dminos.postgresql.test.url=jdbc:postgresql://127.0.0.1:55432/postgres" "-Dminos.postgresql.test.user=minos"
-bash scripts/dev/start-test-postgres.sh --stop   # supprime le conteneur
+bash scripts/dev/start-test-postgres.sh --stop   # supprime le conteneur et son volume
 ```
 
-- Le script démarre l'image épinglée lue dans sa source unique (défaut de `MINOS_POSTGRES_IMAGE` dans `docker/compose-mcp.connected.yaml`), liée à `127.0.0.1` seulement (`--port` / `-Port` pour un autre port), attend son healthcheck (60 s au plus, conteneur supprimé sinon) et affiche les paramètres. Le mot de passe est généré à chaque démarrage et passé à `docker` par l'environnement, jamais en argument.
+- Le script démarre l'image épinglée lue dans sa source unique (défaut de `MINOS_POSTGRES_IMAGE` dans `docker/compose-mcp.connected.yaml`), liée à `127.0.0.1` seulement (`--port` / `-Port` pour un autre port), attend son healthcheck (60 s au plus, conteneur et volume supprimés sinon) et affiche les paramètres. Le mot de passe est généré à chaque démarrage et passé à `docker` par l'environnement, jamais en argument.
 - Paramètres : propriété système, sinon variable d'environnement — `minos.postgresql.test.url` / `MINOS_TEST_POSTGRES_URL` (URL JDBC d'une base d'administration), `minos.postgresql.test.user` / `MINOS_TEST_POSTGRES_USER` (droit `CREATEDB`), `minos.postgresql.test.password` / `MINOS_TEST_POSTGRES_PASSWORD`. Le mot de passe passe de préférence par la variable, absente de la ligne de commande ; les JVM de PIT n'héritent que de l'environnement, pas des `-D` de Maven.
 - Chaque classe travaille dans sa propre base (`minos_t_` + 12 caractères hexadécimaux), créée avant son premier test et supprimée (`DROP DATABASE … WITH (FORCE)`) après le dernier, avec les bases créées par `createFreshDatabase` : aucun résultat ne dépend de l'ordre des classes.
 - `PostgresInspectionRoleTest` crée puis supprime le rôle `minos_inspect`, global au serveur : l'utilisateur de test doit pouvoir créer un rôle (celui du script est super-utilisateur). Il lit les deux scripts SQL du rôle dans `docker/scripts/mcp-lifecycle.ps1`, leur source unique.
