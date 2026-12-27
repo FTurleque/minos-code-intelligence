@@ -1,14 +1,14 @@
 ## Why
 
-L'exigence « Le remote rendu ne contient ni identifiant ni chemin local » demande de taire toute adresse de dépôt distant qui n'est pas une forme réseau reconnue. La règle qui
-reconnaît la forme SCP (`minos-integration-git/src/main/java/com/minos/integration/git/GitIntelligenceService.java:65-66`,
-`:462-463`) est plus large que l'exigence : elle accepte des valeurs qui ne sont pas des adresses SCP.
+L'exigence « Le remote rendu ne contient ni identifiant ni chemin local » demande de taire toute adresse de dépôt distant qui n'est pas une forme réseau reconnue. L'exigence est précisée par une
+grammaire fermée, qui dit pour chaque valeur si elle est rendue ou tue.
 
 ## What Changes
 
-Type : correction, durcissement d'une sortie.
+Type : précision d'une exigence et de la règle qui la réalise.
 
-- Une adresse n'est rendue que si elle suit une grammaire fermée : URL à schéma réseau et hôte, ou forme SCP.
+- Une adresse n'est rendue que si elle suit une grammaire fermée : URL à schéma réseau, hôte et chemin, ou forme SCP.
+- En `ssh`, en `git` et en forme SCP, un hôte qui désigne la machine est tu.
 - Dans le doute, elle est tue, avec la limitation existante `ORIGIN_REMOTE_NOT_DISCLOSED`.
 - L'identité du dépôt ne change pas.
 
@@ -34,8 +34,7 @@ Aucune.
 |---|---|---|
 | Une seule fonction décide de l'adresse rendue par la CLI, l'API et le MCP | [Existant vérifié] | `GitIntelligenceService.java`, `disclosedRemote`, appelée par `repositoryView` |
 | Le MCP masque en plus les mots qui contiennent une adresse e-mail | [Existant vérifié] | `openspec/specs/analyse-git/spec.md`, exigence sur `minos_git_activity` |
-| La reconnaissance de la forme SCP est plus large que l'exigence | [Existant vérifié] | règle exécutée sur des formes inhabituelles, 26 décembre 2026 |
-| Durcir cette sortie | [Décision] | propriétaire, 2026-12-26 |
+| L'exigence est précisée par une grammaire fermée | [Décision] | propriétaire, 2026-12-26 |
 
 ## Impact
 

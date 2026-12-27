@@ -3,7 +3,8 @@
 Spec de référence : [openspec/specs/analyse-git/spec.md](../../../../openspec/specs/analyse-git/spec.md)
 · Relevé au commit `3b516b1e` (2026-11-03) ; vues complétées et relues au commit `1a8223318` (2026-12-23) ;
 citations de ligne relues et converties en membres au commit `f46b6014f` (2026-12-24) ; V1, V3 et V7 relues, V8 et V9
-ajoutées sur la base `784b14440` (2026-12-26) ; V10 à V12 relevées au commit `12266ac42` (2026-12-26).
+ajoutées sur la base `784b14440` (2026-12-26) ; V10 à V12 relevées au commit `12266ac42` (2026-12-26) ; V4 relue sur la
+base `06ff2ead0` (2026-12-27).
 
 ## Objet et périmètre
 
@@ -180,21 +181,30 @@ contient ni identifiant ni chemin local »
 flowchart TD
   a(["remote origin lu dans la configuration"]) --> b{"absent ou vide ?"}
   b -->|"oui"| n1["originRemote nul, NO_ORIGIN_REMOTE"]
-  b -->|"non"| c{"contient :// ?"}
-  c -->|"oui"| d{"URI lisible, avec hôte, schéma autre que file ?"}
-  d -->|"non"| n2["originRemote nul, ORIGIN_REMOTE_NOT_DISCLOSED"]
-  d -->|"oui"| e["schéma, hôte, port et chemin seulement"]
-  c -->|"non"| f{"forme hôte:chemin (SCP_REMOTE) ?"}
+  b -->|"non"| m{"2 048 caractères au plus ?"}
+  m -->|"non"| n2["originRemote nul, ORIGIN_REMOTE_NOT_DISCLOSED"]
+  m -->|"oui"| c{"contient :// ?"}
+  c -->|"oui"| d{"schéma https, http, ssh ou git, avec hôte et chemin ?"}
+  d -->|"non"| n2
+  c -->|"non"| f{"forme hôte:chemin, hôte de deux caractères ou plus, hors de la liste fermée de noms ?"}
   f -->|"non"| n2
-  f -->|"oui"| g["hôte:chemin, sans utilisateur"]
-  e --> z(["RepositoryView.originRemote, suffixe .git retiré"])
-  g --> z
+  d -->|"oui"| j{"chaque partie dans son jeu de caractères admis ?"}
+  f -->|"oui"| j
+  j -->|"non"| n2
+  j -->|"oui"| l{"hôte qui désigne la machine, hors http et https ?"}
+  l -->|"oui"| n2
+  l -->|"non"| z(["RepositoryView.originRemote : sans identifiants, requête, fragment, .git ni barre finale"])
 ```
 
-La décision est celle de `GitIntelligenceService.disclosedRemote`
-(`minos-integration-git/src/main/java/com/minos/integration/git/GitIntelligenceService.java#disclosedRemote`) : utilisateur,
-mot de passe, requête et fragment ne sont jamais recopiés. L'identité du dépôt (`repositoryId`) est une empreinte SHA-256
+La décision est celle de `NetworkRemote.rendered`
+(`minos-integration-git/src/main/java/com/minos/integration/git/NetworkRemote.java#rendered`), une grammaire fermée décrite
+dans [multi-repo-git.md](../../../developer/multi-repo-git.md#adresse-du-remote-rendue) : utilisateur, mot de passe, requête
+et fragment ne sont jamais recopiés, et une valeur non reconnue est tue en entier. La CLI, l'API Java et le MCP lisent tous
+cette décision ; le MCP masque en plus les adresses e-mail. L'identité du dépôt (`repositoryId`) est une empreinte SHA-256
 calculée à part, par `sanitizeRemote` ou, sans remote, par le dossier de travail : retenir un remote local ne la change pas.
+
+Deux limites : le nom propre de la machine n'a pas de forme reconnaissable, et un secret écrit dans un segment ordinaire du
+chemin est indiscernable d'un nom (les identifiants sont retirés en position d'identifiants).
 
 ### Quand la mesure d'un clone distant échoue-t-elle ?
 
@@ -498,7 +508,7 @@ projet évite d'attribuer à un module un fichier d'un autre projet du même dé
 | L'écart de fidélité dû au retrait des filtres est déclaré | 2/2 | V1, V7 | `minos-integration-git/src/test/java/com/minos/integration/git/GitIntelligenceTrustTest.java#aTrapFilterInTheRepositoryConfigurationIsNotExecuted`, `minos-integration-git/src/test/java/com/minos/integration/git/GitIntelligenceTrustTest.java#aRepositoryOfTheExpectedOwnerIsAnalysedAsBefore` | couverte |
 | L'environnement Git du processus ne redirige toujours pas l'analyse | 1/1 (`GIT_DIR` seulement) | V1 | `minos-integration-git/src/test/java/com/minos/integration/git/GitIntelligenceServiceTest.java#theGitEnvironmentCannotRedirectTheAnalysedRepository` | couverte |
 | L'e-mail d'un auteur n'est rendu que sur demande explicite | 5/5 | V1, V7 | `minos-app/src/test/resources/characterization/cli-git.golden`, `minos-integration-git/src/test/java/com/minos/integration/git/GitIntelligenceServiceTest.java#authorEmailsAreMaskedUnlessRequestedAndStillCountDistinctAuthors`, `minos-api/src/test/java/com/minos/api/LocalMinosMultiRepositoryApiIntegrationTest.java`, `minos-app/src/test/java/com/minos/app/mcp/McpAuthorEmailGuardTest.java#noToolOfTheCatalogueRendersTheAuthorEmailOfAProject` | couverte |
-| Le remote rendu ne contient ni identifiant ni chemin local | 5/5 sur `inspect` (sorties `git-activity` CLI et API non testées) | V4 | `minos-integration-git/src/test/java/com/minos/integration/git/GitRemoteDisclosureTest.java#aNetworkRemoteIsDisclosedWithoutCredentials`, `minos-integration-git/src/test/java/com/minos/integration/git/GitRemoteDisclosureTest.java#aLocalOrUnparsableRemoteIsWithheldAndDeclared`, `minos-integration-git/src/test/java/com/minos/integration/git/GitRemoteDisclosureTest.java#theIdentityOfARepositoryWithALocalRemoteDoesNotChange` | partielle |
+| Le remote rendu ne contient ni identifiant ni chemin local | tous ; valeurs hors grammaire et formes courantes vérifiées aussi par la CLI, l'API et le MCP | V4 | `minos-integration-git/src/test/java/com/minos/integration/git/GitRemoteDisclosureTest.java#aNetworkRemoteIsDisclosedWithoutCredentials`, `minos-integration-git/src/test/java/com/minos/integration/git/GitRemoteDisclosureTest.java#aLocalOrUnparsableRemoteIsWithheldAndDeclared`, `minos-integration-git/src/test/java/com/minos/integration/git/GitRemoteDisclosureTest.java#theIdentityOfARepositoryWithALocalRemoteDoesNotChange`, `minos-integration-git/src/test/java/com/minos/integration/git/GitRemoteDisclosureTest.java#theIdentityDoesNotDependOnTheRenderedAddress`, `minos-integration-git/src/test/java/com/minos/integration/git/GitRemoteDisclosureTest.java#aValueOutsideTheGrammarIsWithheldAndDeclared`, `minos-integration-git/src/test/java/com/minos/integration/git/GitRemoteDisclosureTest.java#aRandomValueOutsideTheGrammarIsWithheld`, `minos-integration-git/src/test/java/com/minos/integration/git/NetworkRemoteTest.java#anyOtherValueIsWithheld`, `minos-integration-git/src/test/java/com/minos/integration/git/NetworkRemoteTest.java#whatPrecedesAnAtSignIsNeverRendered`, `minos-integration-git/src/test/java/com/minos/integration/git/NetworkRemoteTest.java#aHostThatNamesTheMachineIsWithheldExceptOverHttp`, `minos-integration-git/src/test/java/com/minos/integration/git/NetworkRemoteTest.java#noSpellingOfALoopbackAddressIsRendered`, `minos-integration-git/src/test/java/com/minos/integration/git/NetworkRemoteTest.java#aValueIsReadUpToTheLimitOfLength`, `minos-app/src/test/java/com/minos/app/mcp/GitRemoteSurfacesTest.java#aValueOutsideTheGrammarIsWithheldEverywhere`, `minos-app/src/test/java/com/minos/app/mcp/GitRemoteSurfacesTest.java#aValueLongerThanTheLimitIsWithheldEverywhere`, `minos-app/src/test/java/com/minos/app/mcp/GitRemoteSurfacesTest.java#aCommonFormIsRenderedEverywhere` | couverte |
 | La matérialisation d'un dépôt distant n'exécute aucun pilote de filtre | tous | V2, V3, V6 | `minos-integration-git/src/test/java/com/minos/integration/git/RemoteMaterializationFilterTest.java#aUserSmudgeFilterIsNotRunWhenARemoteRepositoryIsCloned`, `minos-integration-git/src/test/java/com/minos/integration/git/RemoteMaterializationFilterTest.java#aDriverThatAsksForABuiltInFilterIsNotRunEither`, `minos-integration-git/src/test/java/com/minos/integration/git/JGitRemoteRepositoryMaterializerTest.java#clonesOnceReusesAValidatedCacheAndNeverPersistsCredentialMaterial` (dépôt sans filtre) | couverte |
 | La revalidation d'une extraction distante passe par l'ouverture de confiance | 2/3 (HEAD différent du commit attendu : aucun test ne fabrique une extraction dont le HEAD diverge ; seul un commit inexistant est refusé) | V2, V6 | `minos-integration-git/src/test/java/com/minos/integration/git/RemoteMaterializationFilterTest.java#aCachedEntryIsRevalidatedWithoutRunningAUserFilter`, `minos-integration-git/src/test/java/com/minos/integration/git/RemoteMaterializationFilterTest.java#anEntryOfAnotherAccountIsRefusedAtRevalidation`, `minos-integration-git/src/test/java/com/minos/integration/git/JGitRemoteRepositoryMaterializerTest.java#evictsLeastRecentEntryAndRejectsUnexpectedCommitOrMissingSecret` | partielle |
 | Aucun dépôt analysé n'est ouvert hors de l'ouverture de confiance | tous | V1, V3 | `scripts/quality/check-remote-distributed-consistency.py#check_single_repository_opening` (fait `forbid` muté par `--self-test`, qui rejoue d'abord le gate sur le dépôt réel où le type d'ouverture est exempté), `.github/workflows/pr-ci.yml#check-remote-distributed-consistency.py --self-test` | couverte |

@@ -45,8 +45,6 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.Supplier;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 /**
  * M12 factual Git intelligence over a local repository.
@@ -60,10 +58,6 @@ public final class GitIntelligenceService implements GitIntelligence {
     static final int MAX_SCANNED_COMMITS = 200_000;
     /** Consecutive commits older than {@code since} after which the rest of the history is taken as older too. */
     static final int OLDER_COMMIT_RUN_LIMIT = 1_000;
-
-    /** The SCP form of a network remote; a one-letter host is a Windows drive, not a host. */
-    private static final Pattern SCP_REMOTE =
-            Pattern.compile("(?:[^@/\\\\]+@)?(?<host>[^@/\\\\:]{2,}):(?<path>[^\\\\]+)");
 
     private final ActivityBudget budget;
     private final TrustedRepositoryOpening opening;
@@ -209,7 +203,7 @@ public final class GitIntelligenceService implements GitIntelligence {
                 : repository.getWorkTree().toPath().toRealPath();
         String rawRemote = repository.getConfig().getString("remote", "origin", "url");
         String remote = sanitizeRemote(rawRemote);
-        String disclosed = disclosedRemote(rawRemote);
+        String disclosed = NetworkRemote.rendered(rawRemote);
         String head = objectId(repository.resolve(Constants.HEAD));
         String fullBranch = repository.getFullBranch();
         boolean detached = fullBranch != null && !fullBranch.startsWith(Constants.R_HEADS);
@@ -436,33 +430,7 @@ public final class GitIntelligenceService implements GitIntelligence {
         return String.join("/", java.util.Arrays.copyOf(segments, count));
     }
 
-    /**
-     * The origin remote as rendered by the public surfaces: a recognised network form (a URL with a host and a scheme
-     * other than {@code file}, or the SCP form {@code [user@]host:path}) without credentials, query or fragment. Any
-     * other value -- an unparsable URL, a local or UNC path -- is withheld ({@code null}): it could carry a password or
-     * an absolute path of the machine. The repository identity keeps using {@link #sanitizeRemote(String)}.
-     */
-    static String disclosedRemote(String raw) {
-        if (raw == null || raw.isBlank()) {
-            return null;
-        }
-        String value = raw.trim();
-        if (value.contains("://")) {
-            try {
-                URI uri = new URI(value);
-                if (uri.getHost() == null || "file".equalsIgnoreCase(uri.getScheme())) {
-                    return null;
-                }
-                return new URI(uri.getScheme(), null, uri.getHost(), uri.getPort(), trimGitSuffix(uri.getPath()),
-                        null, null).toString();
-            } catch (URISyntaxException ignored) {
-                return null;
-            }
-        }
-        Matcher scp = SCP_REMOTE.matcher(value);
-        return scp.matches() ? trimGitSuffix(scp.group("host") + ":" + scp.group("path")) : null;
-    }
-
+    /** The basis of the repository identity, never rendered: {@link NetworkRemote} decides what the surfaces show. */
     private static String sanitizeRemote(String raw) {
         if (raw == null || raw.isBlank()) {
             return null;
@@ -476,7 +444,7 @@ public final class GitIntelligenceService implements GitIntelligence {
                         null,
                         uri.getHost(),
                         uri.getPort(),
-                        trimGitSuffix(uri.getPath()),
+                        NetworkRemote.trimGitSuffix(uri.getPath()),
                         null,
                         null
                 );
@@ -490,11 +458,7 @@ public final class GitIntelligenceService implements GitIntelligence {
         if (at >= 0 && colon > at) {
             value = value.substring(at + 1);
         }
-        return trimGitSuffix(value);
-    }
-
-    private static String trimGitSuffix(String value) {
-        return value != null && value.endsWith(".git") ? value.substring(0, value.length() - 4) : value;
+        return NetworkRemote.trimGitSuffix(value);
     }
 
     private static String objectId(org.eclipse.jgit.lib.ObjectId id) {

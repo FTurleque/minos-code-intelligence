@@ -18,11 +18,11 @@ Motivation : `proposal.md` (Why). Partie touchée : « Intégration Git » (`min
 
 | Écart | Source A | Source B | Suite proposée |
 |---|---|---|---|
-| La reconnaissance SCP accepte des valeurs qui n'en sont pas | `GitIntelligenceService.java:65-66` | exigence « Le remote rendu ne contient ni identifiant ni chemin local » | Ce changement |
+| L'exigence est précisée par une grammaire fermée | `GitIntelligenceService.java` | exigence « Le remote rendu ne contient ni identifiant ni chemin local » | Ce changement |
 
 ## Exigences couvertes
 
-- analyse-git › Le remote rendu ne contient ni identifiant ni chemin local : D1, D2.
+- analyse-git › Le remote rendu ne contient ni identifiant ni chemin local : D1, D2, D3.
 
 ## Objectifs et non-objectifs
 
@@ -58,7 +58,7 @@ Non applicable : fonction pure.
 
 ## Sécurité et isolation
 
-La configuration d'un dépôt analysé est une donnée hostile. Liste d'admission, jamais liste de refus ; analyse linéaire, sans retour arrière. Une valeur tue n'apparaît ni dans la sortie, ni dans un journal, ni dans un message.
+La configuration d'un dépôt analysé est une donnée hostile. Schémas et caractères sont des listes d'admission ; s'y ajoutent deux refus nommés, la liste fermée de noms d'hôte SCP et la boucle locale. Analyse linéaire, sans retour arrière, bornée à 2 048 caractères. Limites : le nom propre de la machine n'a pas de forme reconnaissable ; les identifiants sont retirés en position d'identifiants, et un secret écrit dans un segment ordinaire du chemin est indiscernable d'un nom. Une valeur tue n'apparaît ni dans la sortie, ni dans un journal, ni dans un message.
 
 ## Erreurs et reprise
 
@@ -116,24 +116,30 @@ Type : flowchart (activité, adaptation UML) · Portée : cible · Exigences : a
 flowchart TB
   v["valeur de remote.origin.url"] --> u{"contient :// ?"}
   u -->|"oui"| s{"schéma réseau connu, hôte présent ?"}
-  u -->|"non"| c{"forme hôte:chemin, hôte autre qu'un schéma ?"}
+  u -->|"non"| c{"forme hôte:chemin, hôte hors de la liste fermée de noms ?"}
   s -->|"non"| tue["null et ORIGIN_REMOTE_NOT_DISCLOSED"]
   c -->|"non"| tue
   s -->|"oui"| j{"hôte et chemin dans le jeu de caractères admis ?"}
   c -->|"oui"| j
   j -->|"non"| tue
-  j -->|"oui"| r["adresse sans identifiants, requête, fragment ni .git"]
+  j -->|"oui"| l{"hôte qui désigne la machine, hors http et https ?"}
+  l -->|"oui"| tue
+  l -->|"non"| r["adresse sans identifiants, requête, fragment, .git ni barre finale"]
 ```
 
 ## Décisions
 
 ### D1 — Liste d'admission de caractères et de schémas
 
-[Décision de conception] Schémas : `https`, `http`, `ssh`, `git`. Hôte et chemin en caractères sûrs seulement. Le chemin d'une URL est jugé sous sa forme encodée : un échappement est admis (`%20`), sauf s'il code un séparateur (`@`, `:`, `?`, `#`, `/`, `\`) ou un caractère de contrôle. Écarté : retirer de l'adresse ce qui ressemble à un secret, qui laisse passer ce qu'on n'a pas prévu.
+[Décision de conception] Schémas : `https`, `http`, `ssh`, `git`. Hôte et chemin en caractères sûrs seulement. Le chemin d'une URL est jugé sous sa forme encodée : un échappement est admis (`%20`), sauf s'il code un séparateur (`@`, `:`, `?`, `#`, `/`, `\`) ou un caractère de contrôle. Précision retenue à la réalisation, dans le sens de D2 : l'échappement ne code qu'une espace ou un caractère admis du chemin, ce qui écarte aussi `%25` et tout caractère non ASCII ; la même règle vaut pour le chemin d'une forme SCP. Un `@` dans la requête ou le fragment fait taire l'adresse, comme un chemin vide, un port hors de 1 à 65535, une adresse IPv6 ou une valeur bordée d'espaces. `_` est admis dans l'hôte d'une forme SCP, qui peut être un alias SSH, et refusé dans celui d'une URL. L'hôte d'une forme SCP est refusé s'il est dans une liste fermée de noms, schémas et assistants de transport ; un nom absent de cette liste est lu comme un hôte, et un alias SSH nommé `git` est tu. Écarté : retirer de l'adresse ce qui ressemble à un secret, qui laisse passer ce qu'on n'a pas prévu.
 
 ### D2 — Taire plutôt que réparer
 
 [Décision de conception] Le lecteur sait par la limitation qu'une adresse existe.
+
+### D3 — Boucle locale
+
+[Décision de conception] En `ssh`, en `git` et en forme SCP, le chemin qui suit un hôte de la machine est un chemin local : `localhost`, `*.localhost`, `127.0.0.0/8`, `0.0.0.0` et tout hôte écrit seulement en nombres sans être une IPv4 à quatre octets décimaux sont tus. Écarté : décoder ces écritures, dont la lecture varie selon les systèmes. `http` et `https` gardent l'adresse d'une forge locale, qui nomme un dépôt et non un chemin.
 
 ## Qualification des capacités
 
@@ -145,19 +151,28 @@ Qualifiée pour les formes de la grammaire, sous Windows et Linux ; les autres f
 |---|---|
 | Une forme courante devient muette | scénario « Formes courantes conservées » |
 
+## Relecture de sécurité
+
+Relecture indépendante faite le 2026-12-27 : chaque remarque est traitée, par le code et ses tests (boucle locale, liste de noms, longueur, barre finale) ou par une limite déclarée (secret dans le chemin, nom de la machine, empreinte `repositoryId`).
+
 ## Vérification
 
 `./mvnw -B -ntp -pl minos-integration-git,minos-application,minos-mcp,minos-api,minos-cli,minos-app -am test` ; relecture de sécurité.
 
 ## Documentation durable à mettre à jour
 
-Dossier `analyse-git.md` ; `docs/developer/multi-repo-git.md` et `docs/user/java-api.md`, qui décrivent la règle ; notes de version, qui disent ce qui est rendu et non ce qui l'était.
+Dossier `analyse-git.md` ; `docs/developer/multi-repo-git.md`, `docs/user/java-api.md` et `docs/user/cli.md`, qui décrivent la règle ; notes de version, qui disent ce qui est rendu et non ce qui l'était.
 
 ## Traçabilité
 
 | Exigence (capacité › titre) | Scénario | Conception ou diagramme | Tâche | Test ou preuve |
 |---|---|---|---|---|
-| analyse-git › Le remote rendu ne contient ni identifiant ni chemin local | tous | D1, D2 | 1.1, 1.2 | à remplir |
+| analyse-git › Le remote rendu ne contient ni identifiant ni chemin local | URL réseau à identifiants, Forme SCP | D1 | 1.1, 1.2 | `GitRemoteDisclosureTest#aNetworkRemoteIsDisclosedWithoutCredentials`, `NetworkRemoteTest#aRecognisedAddressIsRendered` |
+| même exigence | URL non analysable à identifiants, Remote local | D1, D2 | 1.1, 1.2 | `GitRemoteDisclosureTest#aLocalOrUnparsableRemoteIsWithheldAndDeclared` |
+| même exigence | Identité inchangée | D2 | 1.1, 1.2 | `GitRemoteDisclosureTest#theIdentityOfARepositoryWithALocalRemoteDoesNotChange`, `GitRemoteDisclosureTest#theIdentityDoesNotDependOnTheRenderedAddress` |
+| même exigence | Valeur hors grammaire | D1, D2 | 1.1, 1.2 | `GitRemoteDisclosureTest#aValueOutsideTheGrammarIsWithheldAndDeclared`, `GitRemoteDisclosureTest#aRandomValueOutsideTheGrammarIsWithheld`, `NetworkRemoteTest#anyOtherValueIsWithheld`, `NetworkRemoteTest#whatPrecedesAnAtSignIsNeverRendered`, `NetworkRemoteTest#aRenderedAddressHoldsAdmittedCharactersOnly`, `NetworkRemoteTest#aHugeHostileValueIsReadOnce`, `NetworkRemoteTest#aValueIsReadUpToTheLimitOfLength`, `GitRemoteDisclosureTest#aValueLongerThanTheLimitIsWithheldAndDeclared` ; CLI, API et MCP : `GitRemoteSurfacesTest#aValueOutsideTheGrammarIsWithheldEverywhere`, `GitRemoteSurfacesTest#aValueLongerThanTheLimitIsWithheldEverywhere` |
+| même exigence | Boucle locale | D3 | 1.1, 1.2 | `NetworkRemoteTest#aHostThatNamesTheMachineIsWithheldExceptOverHttp`, `NetworkRemoteTest#noSpellingOfALoopbackAddressIsRendered` ; CLI, API et MCP : `GitRemoteSurfacesTest#aValueOutsideTheGrammarIsWithheldEverywhere`, `GitRemoteSurfacesTest#aCommonFormIsRenderedEverywhere` |
+| même exigence | Formes courantes conservées | D1 | 1.1, 1.2 | `GitRemoteDisclosureTest#aNetworkRemoteIsDisclosedWithoutCredentials` ; CLI, API et MCP : `GitRemoteSurfacesTest#aCommonFormIsRenderedEverywhere` |
 
 ## Questions ouvertes
 

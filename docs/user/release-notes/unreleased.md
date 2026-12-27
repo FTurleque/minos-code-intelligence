@@ -128,6 +128,18 @@ Un appelant qui traitait `INVALID_REQUEST` comme « corrigez votre requête » p
   reste refusé ; c'est le cas courant du serveur MCP en Docker, qui a son propre compte.
 - La sortie de `minos git-activity` et l'API Java ne changent pas.
 
+## Activité Git : adresse du dépôt distant
+
+- `originRemote` est rendu pour une URL `https`, `http`, `ssh` ou `git` à hôte et chemin, ou une forme SCP `hôte:chemin`,
+  sans identifiants, requête, fragment, suffixe `.git` ni barre finale. La règle est la même pour `minos git-activity`,
+  l'API Java et `minos_git_activity`.
+- Toute autre valeur est rendue `null`, avec la limitation `ORIGIN_REMOTE_NOT_DISCLOSED`. C'est aussi le cas d'une adresse
+  valide pour Git mais inhabituelle : caractères accentués, adresse IPv6, autre schéma (`ftp`, `svn+ssh`…), alias SSH qui
+  porte un nom réservé (`git`, `file`…), plus de 2 048 caractères. Un client doit accepter `null`.
+- En `ssh`, en `git` et en forme SCP, un hôte qui désigne la machine (`localhost`, `127.0.0.1`…) donne `null` ; une forge
+  locale en `http` ou `https` reste rendue.
+- `repositoryId` ne change pas. Voir [API Java](../java-api.md).
+
 ## CLI et MCP : impact de fichiers modifiés
 
 - La commande `minos change-impact` et le tool `minos_change_impact` estiment l'impact potentiel d'un ensemble de fichiers et
