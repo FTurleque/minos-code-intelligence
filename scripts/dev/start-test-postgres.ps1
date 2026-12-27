@@ -17,7 +17,7 @@ Local port (default 55432).
 Print the pinned image and exit.
 
 .PARAMETER Stop
-Remove the container.
+Remove the container and its anonymous data volume.
 #>
 [CmdletBinding()]
 param(
@@ -65,7 +65,7 @@ function Remove-TestContainer {
     # docker writes "No such container" on stderr when there is nothing to remove: not an error here.
     $previous = $ErrorActionPreference
     $ErrorActionPreference = 'Continue'
-    try { & docker rm -f $Container 2>$null | Out-Null } finally { $ErrorActionPreference = $previous }
+    try { & docker rm -f -v $Container 2>$null | Out-Null } finally { $ErrorActionPreference = $previous }
 }
 
 try {
@@ -77,8 +77,8 @@ try {
         throw 'docker is not on PATH: the PostgreSQL test server cannot be started'
     }
     if ($Stop) {
-        & docker rm -f $Container | Out-Null
-        if ($LASTEXITCODE -ne 0) { throw "docker rm -f $Container failed (exit code $LASTEXITCODE)" }
+        & docker rm -f -v $Container | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw "docker rm -f -v $Container failed (exit code $LASTEXITCODE)" }
         [Console]::Error.WriteLine("container $Container removed")
         exit 0
     }
