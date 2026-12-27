@@ -98,7 +98,7 @@ Informations de repository :
 ```text
 repositoryId
 workTree
-originRemote (remote réseau sans identifiants ; null et ORIGIN_REMOTE_NOT_DISCLOSED pour un remote local ou illisible)
+originRemote (adresse réseau reconnue, sans identifiants ; sinon null et ORIGIN_REMOTE_NOT_DISCLOSED)
 branch
 headCommit
 detachedHead
@@ -106,6 +106,28 @@ shallow
 clean
 limitations
 ```
+
+### Adresse du remote rendue
+
+La configuration d'un dépôt analysé n'est pas de confiance : `NetworkRemote` ne rend que ce qu'une grammaire fermée reconnaît, et tait le reste en entier, sans le réparer.
+
+```text
+url     = schéma "://" [identifiants "@"] hôte [":" port] "/" chemin ["?" requête] ["#" fragment]
+scp     = [utilisateur "@"] hôte ":" chemin
+schéma  = https | http | ssh | git
+hôte    = étiquettes de lettres et chiffres ASCII et de "-", séparées par "." ; "_" aussi pour la forme SCP
+chemin  = lettres et chiffres ASCII, "-", ".", "_", "~", "+", "/", et l'échappement d'une espace ou de l'un d'eux sauf "/"
+```
+
+- Identifiants, utilisateur, requête et fragment sont lus puis retirés, comme les barres finales du chemin et le suffixe `.git`. Un `@` ailleurs que devant l'hôte fait taire l'adresse.
+- **Échappements.** Un échappement du chemin ne code qu'une espace (`%20`) ou un caractère déjà admis sans échappement, sauf `/`. Tout autre, `%25` et les caractères non ASCII compris, fait taire l'adresse.
+- **Hôte d'une forme SCP.** Il a deux caractères au moins et n'est pas dans la liste fermée de noms `NetworkRemote.NOT_AN_SCP_HOST` (`https`, `ssh`, `git`, `file`, `smb`, `ext`…). Un alias SSH qui porte un de ces noms est donc tu, et c'est voulu : `git@git:org/repo.git` donne `null`. Un nom hors de la liste est lu comme un hôte.
+- **Boucle locale.** En `ssh`, en `git` et en forme SCP, un hôte qui désigne la machine est tu, car le chemin qui le suit est un chemin de cette machine : `localhost`, `*.localhost`, `127.0.0.0/8`, `0.0.0.0`, et tout hôte écrit seulement en nombres décimaux ou hexadécimaux (`0x…`) sans être une IPv4 à quatre octets décimaux sans zéro de tête. En `http` et `https`, l'adresse d'une forge locale reste rendue (`http://localhost:3000/org/repo`).
+- **Longueur.** Une valeur de plus de 2 048 caractères est tue (`NetworkRemote.MAX_LENGTH`).
+- **Limites.** Le nom propre de la machine, ou un nom que sa configuration ramène à elle, n'a pas de forme reconnaissable : il est rendu. Les identifiants sont retirés en position d'identifiants ; un secret écrit dans un segment ordinaire du chemin est indiscernable d'un nom.
+- Une valeur tue donne `null` et `ORIGIN_REMOTE_NOT_DISCLOSED` ; elle n'est écrite ni dans la sortie ni dans un journal.
+- `repositoryId` se calcule à part (`GitIntelligenceService.sanitizeRemote`) : la grammaire ne le change pas. C'est une empreinte SHA-256 de l'adresse : elle en dépend, valeur tue comprise.
+- L'analyse est un parcours linéaire, sans expression régulière.
 
 ### Dépôt trouvé : remontée, propriétaire, filtres
 

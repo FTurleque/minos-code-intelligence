@@ -6,7 +6,10 @@ import com.minos.orchestration.IndexImportHistoryStore;
 import com.minos.orchestration.IndexStateStoreException;
 import com.minos.application.resolution.ProjectResolver;
 import com.minos.diagnostics.PublicErrorMessages;
+import com.minos.discovery.ModuleAssignmentRule;
+import com.minos.discovery.ProjectDiscoveryService;
 import com.minos.io.BoundedFileDigest;
+import com.minos.orchestration.ImportedSnapshotId;
 import com.minos.orchestration.IndexArtifactLimits;
 import com.minos.orchestration.IndexStateStore;
 import com.minos.orchestration.ProjectIndexState;
@@ -34,6 +37,8 @@ import static com.minos.diagnostics.PublicErrorMessages.leafName;
 /** Local application adapter over the selected MINOS storage backend. */
 public final class LocalProjectOperations implements ProjectOperations, AutoCloseable {
     private static final System.Logger LOGGER = System.getLogger(LocalProjectOperations.class.getName());
+    private static final String MODULES_NOT_ASSIGNED =
+            "modules were not assigned to the imported symbols: the project discovery failed or found no module";
 
     private final MinosApplication ownedApplication;
     private final ProjectRegistry registry;
@@ -44,6 +49,7 @@ public final class LocalProjectOperations implements ProjectOperations, AutoClos
     private final ScipArtifactImporter scipArtifactImporter;
     private final PublishedSnapshotRetention retention;
     private final IndexImportHistoryStore historyStore;
+    private final ProjectDiscoveryService discoveryService;
 
     /**
      * The collaborators of the local operations. MinosApplication assembles them from its ports
@@ -56,7 +62,8 @@ public final class LocalProjectOperations implements ProjectOperations, AutoClos
             ProjectInspectionService inspectionService,
             ScipArtifactImporter scipArtifactImporter,
             StorageRetentionService retentionService,
-            IndexImportHistoryStore historyStore
+            IndexImportHistoryStore historyStore,
+            ProjectDiscoveryService discoveryService
     ) {
         Dependencies {
             Objects.requireNonNull(registry, "registry");
@@ -66,6 +73,7 @@ public final class LocalProjectOperations implements ProjectOperations, AutoClos
             Objects.requireNonNull(scipArtifactImporter, "scipArtifactImporter");
             Objects.requireNonNull(retentionService, "retentionService");
             Objects.requireNonNull(historyStore, "historyStore");
+            Objects.requireNonNull(discoveryService, "discoveryService");
         }
     }
 
@@ -93,6 +101,7 @@ public final class LocalProjectOperations implements ProjectOperations, AutoClos
         this.scipArtifactImporter = value.scipArtifactImporter();
         this.retention = new PublishedSnapshotRetention(value.retentionService());
         this.historyStore = value.historyStore();
+        this.discoveryService = value.discoveryService();
     }
 
     @Override public ProjectView addProject(Path rootPath, String displayName) throws IOException {
@@ -154,14 +163,19 @@ public final class LocalProjectOperations implements ProjectOperations, AutoClos
             throws IOException {
         Path artifact = requireRegularArtifact(indexFile);
         String safeProviderId = ProviderId.require(providerId);
+        String imposedModuleId = blankToNull(moduleId);
+        ModuleAssignmentRule moduleAssignment =
+                imposedModuleId == null ? discoveredModules(project) : ModuleAssignmentRule.none();
         String effectiveSnapshotId = snapshotId == null || snapshotId.isBlank()
-                ? "scip-" + BoundedFileDigest.sha256Exact(
-                        artifact, IndexArtifactLimits.MAX_SCIP_ARTIFACT_BYTES, "SCIP artifact").substring(0, 24)
+                ? ImportedSnapshotId.of(BoundedFileDigest.sha256Exact(
+                        artifact, IndexArtifactLimits.MAX_SCIP_ARTIFACT_BYTES, "SCIP artifact"),
+                        imposedModuleId, safeProviderId, blankToNull(providerVersion), moduleAssignment)
                 : snapshotId;
         ScipSymbolSnapshotReport report = scipArtifactImporter.importSnapshot(
                 artifact,
-                new ScipSymbolSnapshotRequest(project.id(), effectiveSnapshotId, blankToNull(moduleId), safeProviderId,
-                        blankToNull(providerVersion), "application-" + effectiveSnapshotId, java.util.Map.of()),
+                new ScipSymbolSnapshotRequest(project.id(), effectiveSnapshotId, imposedModuleId, safeProviderId,
+                        blankToNull(providerVersion), "application-" + effectiveSnapshotId, java.util.Map.of(), "",
+                        moduleAssignment),
                 snapshotStore);
 
         Instant completedAt = Instant.now();
@@ -175,6 +189,9 @@ public final class LocalProjectOperations implements ProjectOperations, AutoClos
         // The same retention as an indexing, once the state names the published snapshot: the file store then
         // protects it twice, and a state left pending still protects the snapshot it names.
         String importDiagnostic = diagnostic(commitOutcome.diagnostic(), retention.compact(project.id()).orElse(null));
+        if (imposedModuleId == null && moduleAssignment.isEmpty()) {
+            importDiagnostic = diagnostic(importDiagnostic, MODULES_NOT_ASSIGNED);
+        }
         try {
             historyStore.write(project.id(), new IndexImportHistory(
                     effectiveSnapshotId, safeProviderId, blankToNull(providerVersion), completedAt));
@@ -191,6 +208,23 @@ public final class LocalProjectOperations implements ProjectOperations, AutoClos
                 report.relationshipCount(), report.relatedTestRelationshipCount(), report.unresolvedOccurrenceCount(),
                 report.unresolvedRelationshipCount(), completedAt.toString(), commitOutcome.status(),
                 importDiagnostic);
+    }
+
+    /**
+     * The rule of the autonomous indexing over the modules of the project. An import also serves as a fallback: when
+     * the discovery fails, the rule is empty, the snapshot is published without modules and its diagnostic says so.
+     */
+    private ModuleAssignmentRule discoveredModules(RegisteredProject project) throws IOException {
+        try {
+            return ModuleAssignmentRule.of(project.id().toString(), discoveryService.discover(project.rootPath()));
+        } catch (IOException | RuntimeException failure) {
+            if (Thread.currentThread().isInterrupted()) throw failure;
+            // Class only: the message of a discovery failure may name a path.
+            LOGGER.log(System.Logger.Level.WARNING,
+                    "MINOS could not discover the modules of project " + project.id()
+                            + "; its import is published without them: " + failure.getClass().getSimpleName());
+            return ModuleAssignmentRule.none();
+        }
     }
 
     private CommitOutcome saveCommittedState(

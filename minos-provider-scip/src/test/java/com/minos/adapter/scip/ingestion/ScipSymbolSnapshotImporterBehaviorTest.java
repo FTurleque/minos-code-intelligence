@@ -1,5 +1,8 @@
 package com.minos.adapter.scip.ingestion;
 
+import com.minos.discovery.ModuleAssignmentRule;
+import com.minos.discovery.ProjectDiscovery;
+import com.minos.discovery.ProjectDiscovery.DiscoveredModule;
 import com.minos.domain.Relationship;
 import com.minos.domain.Symbol;
 import com.minos.domain.SymbolOccurrence;
@@ -31,11 +34,13 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -129,6 +134,26 @@ class ScipSymbolSnapshotImporterBehaviorTest {
                 request(projectId, "snapshot-1", "", Map.of()), store);
 
         assertEquals(List.of("src/Service.java"), occurrenceFileIds(store.loadActiveKnowledge(projectId).orElseThrow()));
+    }
+
+    /** The rule reads the file as the project names it, under the relative root of the artifact. */
+    @Test
+    void aLocalSymbolTakesTheModuleOfItsFileAndTheOthersKeepNone() throws Exception {
+        UUID projectId = UUID.randomUUID();
+        ModuleAssignmentRule rule = ModuleAssignmentRule.of(projectId.toString(), new ProjectDiscovery(
+                temp, "fixture", Set.of(), Set.of(),
+                List.of(new DiscoveredModule(Path.of("services/api"), "api", Set.of(), List.of()))));
+        FileSymbolSnapshotStore store = new FileSymbolSnapshotStore(temp.resolve("snapshots"));
+        Path file = artifact(document("src/Service.java"));
+
+        importer().importSnapshot(file, new ScipSymbolSnapshotRequest(
+                projectId, "inside", null, "scip-java", "1", "run", Map.of(), "services/api", rule), store);
+        assertEquals(Optional.of(ModuleAssignmentRule.moduleId(projectId.toString(), Path.of("services/api"))),
+                Optional.ofNullable(store.loadActiveKnowledge(projectId).orElseThrow().symbols().getFirst().moduleId()));
+
+        importer().importSnapshot(file, new ScipSymbolSnapshotRequest(
+                projectId, "outside", null, "scip-java", "1", "run", Map.of(), "services/web", rule), store);
+        assertNull(store.loadActiveKnowledge(projectId).orElseThrow().symbols().getFirst().moduleId());
     }
 
     @Test

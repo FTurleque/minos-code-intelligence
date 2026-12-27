@@ -11,6 +11,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 OUTPUT = ROOT / "docs" / "developer" / "generated" / "product-facts.md"
 
+# Lines of the CLI help that are not commands: a closed list, any other line must be read as a command.
+USAGE_LINE = "Usage: minos <command> [arguments]"
+CLOSING_LINE = "Run `minos <command> --help` for command options."
+SECTION_TITLE = re.compile(r"[A-Z][^:]*:")
+EXIT_CODES_TITLE = "Exit codes:"
+EXIT_CODE_LINE = re.compile(r"[0-9]+ {2,}[^ ].*")
+COMMAND_LINE = re.compile(r"([a-z][a-z0-9-]*(?: [a-z][a-z0-9-]*)?) {2,}[^ ].*")
+
 
 def read(relative: str) -> str:
     return (ROOT / relative).read_text(encoding="utf-8")
@@ -31,13 +39,21 @@ def cli_commands(source: str) -> list[str]:
         re.S,
     )
     commands: list[str] = []
+    section = ""
     for raw in usage.splitlines():
         line = raw.strip()
-        if not line or line.endswith(":") or line.startswith("Usage:") or line[0].isdigit():
+        if not line or line in (USAGE_LINE, CLOSING_LINE):
             continue
-        match = re.match(r"([a-z][a-z0-9-]*(?:\s+[a-z][a-z0-9-]*)?)\s{2,}", line)
-        if match:
-            commands.append(match.group(1))
+        if SECTION_TITLE.fullmatch(line):
+            section = line
+            continue
+        if section == EXIT_CODES_TITLE and EXIT_CODE_LINE.fullmatch(line):
+            continue
+        match = COMMAND_LINE.fullmatch(line)
+        if not match:
+            raise RuntimeError(
+                f"cannot read this line of the CLI help, expected 'name', two spaces or more, 'description': {line}")
+        commands.append(match.group(1))
     return commands
 
 

@@ -18,9 +18,9 @@ plantés, dossiers partagés). Hors périmètre : le contenu des fichiers.
 
 | Vue | Où, ou pourquoi non applicable |
 |---|---|
-| Composants | V3 |
+| Composants | V3, V7 |
 | Séquence nominale et refus | V2, V5 |
-| Activité ou décision | V1, V6 |
+| Activité ou décision | V1, V6, V8 |
 | Domaine | V4 |
 | États | Non applicable : une primitive aboutit ou refuse, et un `BoundedFileLease` n'a que deux situations, tenu ou fermé (V5) |
 | Persistance | Non applicable : la capacité fixe les droits et la publication des fichiers, aucun format ni table |
@@ -261,6 +261,60 @@ scripts (`scripts/install/configure-runtime-settings.ps1`, `docker/scripts/confi
 chacun leur copie de ces fonctions, couvertes par `scripts/install/test_secret_file_acl.py`. Un fichier existant vide
 fait échouer le script.
 
+### Qui paie le coût de l'ouverture confinée ?
+
+Type : flowchart (vue de composants, non UML) · Portée : existant vérifié · Exigence : « L'ouverture confinée ne dépend
+d'aucun état statique modifiable », « Le coût de l'ouverture confinée ne
+dépend pas de la profondeur en résolutions de chemin », « L'ouverture confinée refuse un parent qui sort de la racine à tout
+niveau » et « Un segment de chemin que Windows réécrit est refusé avant tout accès au disque sous la racine »
+
+```mermaid
+flowchart LR
+  index["minos index"] --> empreinte["ProjectFingerprintService"]
+  fraicheur["minos_snapshot_freshness"] --> empreinte
+  source["LocalSourceReader"] --> ouverture
+  empreinte --> ouverture["ConfinedFileOpener.openConfinedRegularFile"]
+  ouverture --> posix["descripteurs de répertoire : Linux"]
+  ouverture --> chemins["chemins revalidés : Windows"]
+```
+
+L'empreinte d'un projet ouvre chaque fichier par cette primitive : le coût d'une ouverture se paie autant de fois qu'il y a
+de fichiers. Sans descripteurs de répertoire, le nombre de chemins réels résolus ne dépend pas de la profondeur du fichier
+(`minos-engine/src/test/java/com/minos/io/ConfinedFileOpenerCostTest.java#theFallbackResolvesAsManyRealPathsWhateverTheDepth`,
+`minos-engine/src/test/java/com/minos/io/ConfinedFileOpenerCostTest.java#aDeepFileCostsAsManyRealPathsAsAShallowOne`).
+
+### Quels contrôles un fichier passe-t-il avant d'être rendu sous Windows ?
+
+Type : flowchart (organigramme d'activité, non UML) · Portée : existant vérifié · Exigences : les mêmes que la vue
+précédente
+
+```mermaid
+flowchart TB
+  debut["chemin relatif normalisé, racine résolue une fois"] --> noms{"un segment finit par un point ou une espace ?"}
+  noms -->|"oui"| refus
+  noms -->|"non"| avant["attributs de chaque parent, sans suivre de lien"]
+  avant -->|"lien, jonction, objet spécial ou autre qu'un répertoire"| refus["refus de confinement"]
+  avant --> ouvre["ouverture sans suivre de lien"]
+  ouvre -->|"le fichier est un lien"| refus
+  ouvre --> apres["attributs de chaque parent, canal ouvert"]
+  apres -->|"parent encore remplacé"| refus
+  apres --> feuille["attributs et chemin réel du fichier, liens suivis"]
+  feuille -->|"pas un fichier régulier, ou hors de la racine"| refus
+  feuille --> rendu["canal rendu"]
+```
+
+Sous Windows, un segment de chemin que le système réécrit (fin par un point ou une espace) est refusé avant tout accès au disque sous la racine
+(`minos-engine/src/test/java/com/minos/io/ConfinedFileOpenerRewrittenNameTest.java#aSegmentEndingWithADotIsRefusedBeforeAnyRead`).
+Un parent est refusé par ses attributs, à tout niveau et même si sa cible est dans la racine
+(`minos-engine/src/test/java/com/minos/io/ConfinedFileOpenerAncestorTest.java#refusesAJunctionInTheMiddleOfThePathThatStaysInTheRoot`,
+`minos-engine/src/test/java/com/minos/io/ConfinedFileOpenerAncestorTest.java#refusesAParentReplacedByAJunctionThatStaysInTheRootJustBeforeTheOpen`).
+Chaque parent est lu une fois avant l'ouverture et une fois après
+(`minos-engine/src/test/java/com/minos/io/ConfinedFileOpenerCostTest.java#eachParentIsLookedAtOnceBeforeTheOpenAndOnceAfter`).
+Son chemin réel n'est pas résolu : sous une racine canonique, une suite de répertoires ordinaires ne peut pas en sortir. Cette
+voie ne prouve pas l'identité des parents, ce que la Javadoc de la classe déclare. Sous Linux, la descente se fait par
+descripteurs de répertoire et un parent remplacé ne redirige rien
+(`minos-engine/src/test/java/com/minos/io/ConfinedFileOpenerAncestorTest.java#aParentReplacedByALinkJustBeforeTheOpenNeverYieldsTheTarget`).
+
 ## Traçabilité
 
 | Exigence | Scénarios couverts | Vue | Preuves | Statut |
@@ -305,6 +359,9 @@ fait échouer le script.
 | Le gate des messages reconnaît un chemin nommé par le suffixe Home | tous | — | `scripts/architecture/test_check_private_io.py#test_a_home_a_derived_path_or_a_diagnostic_in_an_optional_fails`, `scripts/architecture/test_check_private_io.py#test_a_home_site_takes_a_justified_entry_and_a_stale_entry_is_refused`, `scripts/architecture/test_check_private_io.py#test_the_two_real_project_jdk_messages_reverted_to_the_java_home_value_are_caught` | couverte |
 | Le gate des messages reconnaît un chemin dérivé par un appel chaîné | tous | — | `scripts/architecture/test_check_private_io.py#test_a_home_a_derived_path_or_a_diagnostic_in_an_optional_fails`, `scripts/architecture/test_check_private_io.py#test_a_home_named_by_its_role_or_a_path_not_rendered_passes` | couverte |
 | Le gate des messages lit un diagnostic préparé dans un Optional | tous | — | `scripts/architecture/test_check_private_io.py#test_a_home_a_derived_path_or_a_diagnostic_in_an_optional_fails`, `scripts/architecture/test_check_private_io.py#test_the_inventory_lists_a_diagnostic_in_an_optional_as_public` | couverte |
+| Le coût de l'ouverture confinée ne dépend pas de la profondeur en résolutions de chemin | tous | V7, V8 | `minos-engine/src/test/java/com/minos/io/ConfinedFileOpenerCostTest.java#aDeepFileCostsAsManyRealPathsAsAShallowOne`, `minos-engine/src/test/java/com/minos/io/ConfinedFileOpenerCostTest.java#eachParentIsLookedAtOnceBeforeTheOpenAndOnceAfter` | couverte |
+| L'ouverture confinée refuse un parent qui sort de la racine à tout niveau | tous ; un parent qui est un objet spécial autre qu'une jonction n'est pas testé | V8 | `minos-engine/src/test/java/com/minos/io/ConfinedFileOpenerAncestorTest.java#refusesAJunctionInTheMiddleOfThePathThatLeavesTheRoot`, `minos-engine/src/test/java/com/minos/io/ConfinedFileOpenerAncestorTest.java#refusesAParentReplacedByAJunctionThatStaysInTheRootJustBeforeTheOpen`, `minos-engine/src/test/java/com/minos/io/ConfinedFileOpenerAncestorTest.java#readsAFileOfARootNamedByItsShortName` | partielle |
+| Un segment de chemin que Windows réécrit est refusé avant tout accès au disque sous la racine | tous ; l'espace finale est prouvée sur la règle seule | V8 | `minos-engine/src/test/java/com/minos/io/ConfinedFileOpenerRewrittenNameTest.java#aSegmentEndingWithADotIsRefusedBeforeAnyRead`, `minos-engine/src/test/java/com/minos/io/ConfinedFileOpenerRewrittenNameTest.java#aDotOrASpaceElsewhereInANameIsStillRead`, `minos-engine/src/test/java/com/minos/io/ConfinedFileOpenerRewrittenNameTest.java#aNameEndingWithADotOrASpaceIsReadWhereTheSystemKeepsIt` | couverte |
 
 Beaucoup de preuves dépendent du système (`@EnabledOnOs`) ou de la capacité du compte à créer un lien symbolique ;
 celles du magasin PostgreSQL exigent Docker.

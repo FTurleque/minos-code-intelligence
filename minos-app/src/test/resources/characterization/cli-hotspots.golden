@@ -15,21 +15,21 @@ error: hotspots failed: project has no active code knowledge snapshot: <uuid-2>
 $ minos import-scip a2-char --file <SCIP> --provider scip-typescript --provider-version 0.4.0 --format json
 exit: 0
 --- stdout
-{"projectId":"<uuid-2>","snapshotId":"scip-7f41649a3cdad442a3235c0a","providerId":"scip-typescript","providerVersion":"0.4.0","normalizedSymbolCount":19,"occurrenceCount":67,"relationshipCount":6,"relatedTestRelationshipCount":4,"unresolvedOccurrenceCount":23,"unresolvedRelationshipCount":0,"completedAt":"<instant>","commitStatus":"COMMITTED","diagnostic":null}
+{"projectId":"<uuid-2>","snapshotId":"scip-7f41649a3cdad442a3235c0a-62a3ca54032e","providerId":"scip-typescript","providerVersion":"0.4.0","normalizedSymbolCount":19,"occurrenceCount":67,"relationshipCount":6,"relatedTestRelationshipCount":4,"unresolvedOccurrenceCount":23,"unresolvedRelationshipCount":0,"completedAt":"<instant>","commitStatus":"COMMITTED","diagnostic":"modules were not assigned to the imported symbols: the project discovery failed or found no module"}
 
 --- stderr
 
 $ minos hotspots a2-char --days 3650 --format json
 exit: 0
 --- stdout
-{"projectId":"<uuid-2>","snapshotId":"scip-7f41649a3cdad442a3235c0a","query":{"since":"<instant>","maxCommits":500,"maxFiles":500},"historyTruncated":false,"filesTruncated":false,"modules":[],"unassigned":{"commitTouches":11,"changedFileCount":7},"limitations":["ACTIVITY_IS_NOT_ARCHITECTURAL_OR_BUSINESS_IMPORTANCE","NO_MODULE_IN_SNAPSHOT","NO_ORIGIN_REMOTE","REPOSITORY_ABOVE_PROJECT_ROOT","OCCURRENCE_REFERENCES_NOT_PROJECTED"]}
+{"projectId":"<uuid-2>","snapshotId":"scip-7f41649a3cdad442a3235c0a-62a3ca54032e","query":{"since":"<instant>","maxCommits":500,"maxFiles":500},"historyTruncated":false,"filesTruncated":false,"modules":[],"unassigned":{"commitTouches":11,"changedFileCount":7},"limitations":["ACTIVITY_IS_NOT_ARCHITECTURAL_OR_BUSINESS_IMPORTANCE","NO_MODULE_IN_SNAPSHOT","NO_ORIGIN_REMOTE","REPOSITORY_ABOVE_PROJECT_ROOT","OCCURRENCE_REFERENCES_NOT_PROJECTED"]}
 
 --- stderr
 
 $ minos import-scip a2-char --file <SCIP> --provider scip-typescript --provider-version 0.4.0 --module a2-module --format json
 exit: 0
 --- stdout
-{"projectId":"<uuid-2>","snapshotId":"scip-7f41649a3cdad442a3235c0a","providerId":"scip-typescript","providerVersion":"0.4.0","normalizedSymbolCount":19,"occurrenceCount":67,"relationshipCount":6,"relatedTestRelationshipCount":4,"unresolvedOccurrenceCount":23,"unresolvedRelationshipCount":0,"completedAt":"<instant>","commitStatus":"COMMITTED","diagnostic":null}
+{"projectId":"<uuid-2>","snapshotId":"scip-7f41649a3cdad442a3235c0a-9d9fb74392aa","providerId":"scip-typescript","providerVersion":"0.4.0","normalizedSymbolCount":19,"occurrenceCount":67,"relationshipCount":6,"relatedTestRelationshipCount":4,"unresolvedOccurrenceCount":23,"unresolvedRelationshipCount":0,"completedAt":"<instant>","commitStatus":"COMMITTED","diagnostic":null}
 
 --- stderr
 
@@ -37,7 +37,7 @@ $ minos hotspots a2-char --days 3650 --format text
 exit: 0
 --- stdout
 project: <uuid-2>
-snapshot: scip-7f41649a3cdad442a3235c0a
+snapshot: scip-7f41649a3cdad442a3235c0a-9d9fb74392aa
 since: <instant>
 historyTruncated: false
 filesTruncated: false
@@ -55,7 +55,7 @@ $ minos hotspots a2-char --days 3650 --max-files 1 --max-commits 2 --format text
 exit: 0
 --- stdout
 project: <uuid-2>
-snapshot: scip-7f41649a3cdad442a3235c0a
+snapshot: scip-7f41649a3cdad442a3235c0a-9d9fb74392aa
 since: <instant>
 historyTruncated: true (the counts are lower bounds)
 filesTruncated: true (the counts are lower bounds)
@@ -72,14 +72,14 @@ note: activity is factual and is not architectural or business importance
 $ minos hotspots a2-char --days 3650 --format json
 exit: 0
 --- stdout
-{"projectId":"<uuid-2>","snapshotId":"scip-7f41649a3cdad442a3235c0a","query":{"since":"<instant>","maxCommits":500,"maxFiles":500},"historyTruncated":false,"filesTruncated":false,"modules":[{"module":"app","relativePath":"packages/app","commitTouches":5,"changedFileCount":3,"lastChangedAt":"<instant>","incomingModuleCount":0,"outgoingModuleCount":1,"incomingDependencyCount":0,"activityNature":"FACTUAL","centralityNature":"DERIVED"},{"module":"api","relativePath":"packages/api","commitTouches":2,"changedFileCount":2,"lastChangedAt":"<instant>","incomingModuleCount":1,"outgoingModuleCount":0,"incomingDependencyCount":4,"activityNature":"FACTUAL","centralityNature":"DERIVED"},{"module":"shop","relativePath":"","commitTouches":1,"changedFileCount":1,"lastChangedAt":"<instant>","incomingModuleCount":0,"outgoingModuleCount":0,"incomingDependencyCount":0,"activityNature":"FACTUAL","centralityNature":"DERIVED"}],"unassigned":{"commitTouches":3,"changedFileCount":1},"limitations":["ACTIVITY_IS_NOT_ARCHITECTURAL_OR_BUSINESS_IMPORTANCE","NO_ORIGIN_REMOTE","REPOSITORY_ABOVE_PROJECT_ROOT","OCCURRENCE_REFERENCES_NOT_PROJECTED"]}
+{"projectId":"<uuid-2>","snapshotId":"scip-7f41649a3cdad442a3235c0a-9d9fb74392aa","query":{"since":"<instant>","maxCommits":500,"maxFiles":500},"historyTruncated":false,"filesTruncated":false,"modules":[{"module":"app","relativePath":"packages/app","commitTouches":5,"changedFileCount":3,"lastChangedAt":"<instant>","incomingModuleCount":0,"outgoingModuleCount":1,"incomingDependencyCount":0,"activityNature":"FACTUAL","centralityNature":"DERIVED"},{"module":"api","relativePath":"packages/api","commitTouches":2,"changedFileCount":2,"lastChangedAt":"<instant>","incomingModuleCount":1,"outgoingModuleCount":0,"incomingDependencyCount":4,"activityNature":"FACTUAL","centralityNature":"DERIVED"},{"module":"shop","relativePath":"","commitTouches":1,"changedFileCount":1,"lastChangedAt":"<instant>","incomingModuleCount":0,"outgoingModuleCount":0,"incomingDependencyCount":0,"activityNature":"FACTUAL","centralityNature":"DERIVED"}],"unassigned":{"commitTouches":3,"changedFileCount":1},"limitations":["ACTIVITY_IS_NOT_ARCHITECTURAL_OR_BUSINESS_IMPORTANCE","NO_ORIGIN_REMOTE","REPOSITORY_ABOVE_PROJECT_ROOT","OCCURRENCE_REFERENCES_NOT_PROJECTED"]}
 
 --- stderr
 
 $ minos hotspots a2-char --days 3650 --max-files 1 --max-commits 2 --format json
 exit: 0
 --- stdout
-{"projectId":"<uuid-2>","snapshotId":"scip-7f41649a3cdad442a3235c0a","query":{"since":"<instant>","maxCommits":2,"maxFiles":1},"historyTruncated":true,"filesTruncated":true,"modules":[{"module":"shop","relativePath":"","commitTouches":0,"changedFileCount":0,"lastChangedAt":null,"incomingModuleCount":0,"outgoingModuleCount":0,"incomingDependencyCount":0,"activityNature":"FACTUAL","centralityNature":"DERIVED"},{"module":"api","relativePath":"packages/api","commitTouches":0,"changedFileCount":0,"lastChangedAt":null,"incomingModuleCount":1,"outgoingModuleCount":0,"incomingDependencyCount":4,"activityNature":"FACTUAL","centralityNature":"DERIVED"},{"module":"app","relativePath":"packages/app","commitTouches":0,"changedFileCount":0,"lastChangedAt":null,"incomingModuleCount":0,"outgoingModuleCount":1,"incomingDependencyCount":0,"activityNature":"FACTUAL","centralityNature":"DERIVED"}],"unassigned":{"commitTouches":2,"changedFileCount":1},"limitations":["ACTIVITY_IS_NOT_ARCHITECTURAL_OR_BUSINESS_IMPORTANCE","NO_ORIGIN_REMOTE","REPOSITORY_ABOVE_PROJECT_ROOT","HISTORY_TRUNCATED","FILES_TRUNCATED","OCCURRENCE_REFERENCES_NOT_PROJECTED"]}
+{"projectId":"<uuid-2>","snapshotId":"scip-7f41649a3cdad442a3235c0a-9d9fb74392aa","query":{"since":"<instant>","maxCommits":2,"maxFiles":1},"historyTruncated":true,"filesTruncated":true,"modules":[{"module":"shop","relativePath":"","commitTouches":0,"changedFileCount":0,"lastChangedAt":null,"incomingModuleCount":0,"outgoingModuleCount":0,"incomingDependencyCount":0,"activityNature":"FACTUAL","centralityNature":"DERIVED"},{"module":"api","relativePath":"packages/api","commitTouches":0,"changedFileCount":0,"lastChangedAt":null,"incomingModuleCount":1,"outgoingModuleCount":0,"incomingDependencyCount":4,"activityNature":"FACTUAL","centralityNature":"DERIVED"},{"module":"app","relativePath":"packages/app","commitTouches":0,"changedFileCount":0,"lastChangedAt":null,"incomingModuleCount":0,"outgoingModuleCount":1,"incomingDependencyCount":0,"activityNature":"FACTUAL","centralityNature":"DERIVED"}],"unassigned":{"commitTouches":2,"changedFileCount":1},"limitations":["ACTIVITY_IS_NOT_ARCHITECTURAL_OR_BUSINESS_IMPORTANCE","NO_ORIGIN_REMOTE","REPOSITORY_ABOVE_PROJECT_ROOT","HISTORY_TRUNCATED","FILES_TRUNCATED","OCCURRENCE_REFERENCES_NOT_PROJECTED"]}
 
 --- stderr
 

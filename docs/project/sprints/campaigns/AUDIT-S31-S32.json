@@ -1,0 +1,55 @@
+{
+  "campaign": "AUDIT-S31-S32",
+  "approved": true,
+  "delivery": "merge",
+  "parallel": 3,
+  "follow_ups": true,
+  "authorized_files": [
+    "docs/architecture/adr/ARCH-0056-ports-de-lecture-des-snapshots.md",
+    "docs/architecture/adr/BE-0089-recherche-semantique-optionnelle-locale-et-heuristique.md",
+    "docs/architecture/adr/DATA-0006-promouvoir-les-index-de-maniere-atomique.md",
+    "docs/architecture/adr/DATA-0085-port-de-connaissance-et-persistance-des-snapshots-vues-comptees.md",
+    "docs/architecture/adr/DATA-0090-port-de-connaissance-et-persistance-des-snapshots-etendue-des-declarations.md",
+    "docs/architecture/adr/SEC-0075-exposer-au-runtime-docker-seulement-les-projets-inscrits.md",
+    "docs/architecture/adr/README.md",
+    "docs/project/history/adr/BE-0031-local-learned-semantic-retrieval-with-measurement-gated-ann.md",
+    "docs/project/history/adr/DATA-0024-active-snapshot-query-view-and-rebuildable-indexes.md",
+    "docs/project/history/adr/DATA-0081-port-de-connaissance-et-persistance-des-snapshots-budget-memoire-des-vues.md",
+    "docs/project/history/adr/DATA-0085-port-de-connaissance-et-persistance-des-snapshots-vues-comptees.md",
+    "docs/project/history/adr/README.md",
+    "docs/project/history/adr/mise-en-oeuvre/DATA-0085.md",
+    "docs/project/history/adr/mise-en-oeuvre/DATA-0090.md"
+  ],
+  "decisions": [
+    "2026-12-27 - Accord du propriétaire (« J'approuve le plan ») : modifier les fichiers de authorized_files, développer les cinq changes en local, un commit par change, corrections hors plan, archivage, un push et une pull request vers main, auto-correction, corrections de CI, fusion, mise à jour de main en local, ménage. Ni tag, ni release, ni suppression Docker autre que le conteneur minos-test-postgres démarré par la campagne.",
+    "2026-12-27 - Fusion automatique approuvée par le propriétaire pour cette campagne seulement (auto-merge, méthode merge), une fois les contrôles exigés verts. Cette réponse remplace pour elle la décision du 2026-12-26 et la consigne de la mémoire du dépôt.",
+    "2026-12-27 - Reprise du travail de fury/AUDIT-S30-S32 et de fury/AUDIT-S23-S29. Après la fusion, fury/AUDIT-S30-S32 et son worktree sont supprimés ; fury/AUDIT-S23-S29 est conservée (f5fa8cff5, AUD-QUA-34, reporté par le propriétaire).",
+    "2026-12-25 - ADR DATA-0090 accepté par le propriétaire ; il remplace DATA-0085, qui passe en archive, et les citations actives le suivent (commit a496e32b8). Le format 4 n'est livré que si la mesure du point 13 laisse tenir l'invariant du point 14. Si lire-l-etendue-d-une-declaration est écarté, le commit de DATA-0090 est annulé avant la livraison.",
+    "2026-12-26 - SEC-0075, point 5 : clarification sans changement de décision (commit 53298593f).",
+    "2026-12-26 - Étape d'auto-test de product-facts.py dans pr-ci.yml : commit e301eb609, reporté avec le change reparer-le-corpus-du-banc-et-le-catalogue-genere, qui crée le test.",
+    "2026-12-25 et 2026-12-26 - Seuils du format 4, mesurés sur le corpus du banc contre la branche de campagne avant le change : rappel et rang réciproque non dégradés ; corpus hybride +50 % au plus ; requête et synchronisation +25 % au plus ; snapshot +10 % au plus. Un seuil dépassé écarte le change.",
+    "2026-12-26 - Choix réversibles : identifiant d'import par défaut suffixé par l'attribution et la révision d'ingestion ; import publié sans module et avec diagnostic quand la découverte échoue ; adresse de dépôt distant rendue par liste d'admission.",
+    "2026-12-26 - Goldens régénérés par -Dminos.characterization.write=true après relecture de chaque différence. Archivage par openspec archive, aucune édition directe d'une spec de référence.",
+    "2026-12-26 - Poste : un seul build Maven à la fois ; aucun pitest du plugin ; conteneurs de production intouchés ; mesures et corpus dans le dossier temporaire de la session.",
+    "2026-12-26 - Relecture de sécurité indépendante avant acceptation de l'ouverture confinée et de la sortie Git. Dépôt public : aucun mode d'emploi d'une faille dans une pull request, une note de version ou un change.",
+    "2026-12-26 - ADR applicables : ARCH-0016 et ARCH-0017 (surfaces et MCP), ARCH-0056, ARCH-0064, ARCH-0068 (ports et modules), BE-0089 (recherche), DATA-0019 (faits Git), DATA-0090 (snapshots), SEC-0061, SEC-0070, SEC-0083, SEC-0084 (E/S, confinement, Git, diagnostics).",
+    "2026-12-27 - À vérifier après la fusion : le contrôle Docker upgrade evidence gate de la pull request a mis à jour un main de format 3 vers le format 4 ; l'import de scripts/ci/qualify-docker-release.sh a réussi."
+  ],
+  "sprints": [
+    {
+      "id": "SPR-31",
+      "changes": [
+        {"id": "reparer-le-corpus-du-banc-et-le-catalogue-genere", "after": [], "locks": ["maven-du-poste", "controles-de-fusion"]},
+        {"id": "accelerer-l-ouverture-confinee-sous-windows", "after": [], "locks": ["maven-du-poste", "stockage-prive"]},
+        {"id": "rendre-seulement-un-remote-reconnu", "after": [], "locks": ["maven-du-poste", "analyse-git"]},
+        {"id": "attribuer-les-modules-d-un-index-importe", "after": [], "locks": ["maven-du-poste", "persistance-snapshots", "postgresql-de-test", "program-graph-et-architecture"]}
+      ]
+    },
+    {
+      "id": "SPR-32",
+      "changes": [
+        {"id": "lire-l-etendue-d-une-declaration", "after": ["reparer-le-corpus-du-banc-et-le-catalogue-genere", "attribuer-les-modules-d-un-index-importe"], "locks": ["maven-du-poste", "persistance-snapshots", "recherche-semantique", "postgresql-de-test"]}
+      ]
+    }
+  ]
+}

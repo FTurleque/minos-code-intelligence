@@ -14,13 +14,13 @@ import java.util.Optional;
 import static com.minos.domain.Preconditions.requireText;
 
 /**
- * Règle pure et déterministe qui rattache un chemin de fichier du projet au module découvert qui le contient :
- * la racine de source la plus spécifique l'emporte, à défaut le module le plus profond (MINOS-AUD-F04).
+ * Pure, deterministic rule that assigns a file of the project to the discovered module that contains it: the most
+ * specific source root wins, then the deepest module (MINOS-AUD-F04).
  *
- * <p>Cette règle est la seule : la vue d'architecture ({@code ArchitectureModuleResolver}) la délègue, et
- * l'indexation autonome l'applique aux symboles locaux avant publication, pour que l'identifiant saisi dans un
- * filtre par module soit celui que l'architecture affiche. Elle ne lit aucun fichier et ne dépend d'aucun
- * séparateur de chemin : {@code \} et {@code /} désignent le même fichier.</p>
+ * <p>It is the only rule: the architecture view ({@code ArchitectureModuleResolver}) delegates to it, and the
+ * autonomous indexing and the explicit SCIP import apply it to the local symbols before publication, so that the
+ * identifier typed in a module filter is the one the architecture shows. It reads no file and does not depend on a
+ * path separator: {@code \} and {@code /} name the same file.</p>
  */
 public final class ModuleAssignmentRule {
 
@@ -34,7 +34,7 @@ public final class ModuleAssignmentRule {
         this.modules = modules;
     }
 
-    /** Règle vide : aucun fichier n'est rattaché (indexation sans découverte). */
+    /** The empty rule: no file is assigned (publication without discovery). */
     public static ModuleAssignmentRule none() {
         return NONE;
     }
@@ -52,7 +52,26 @@ public final class ModuleAssignmentRule {
         return modules.isEmpty();
     }
 
-    /** Identifiant de module d'un fichier désigné par son identifiant de symbole ; vide si hors projet ou hors module. */
+    /**
+     * Digest of what decides an assignment: the paths of the modules and of their source roots. Two rules of one
+     * project with the same fingerprint assign the same modules, on any platform. The project itself is not part of it.
+     */
+    public String fingerprint() {
+        StringBuilder canonical = new StringBuilder();
+        for (DiscoveredModule module : modules) {
+            append(canonical.append("module"), portable(module.relativePath()));
+            module.sourceRoots().stream().map(root -> portable(root.relativePath())).distinct().sorted()
+                    .forEach(root -> append(canonical.append("root"), root));
+        }
+        return Sha256.hex(canonical.toString());
+    }
+
+    /** Length-prefixed: a path is hostile text, no separator could be excluded from it. */
+    private static void append(StringBuilder canonical, String value) {
+        canonical.append(value.length()).append(':').append(value);
+    }
+
+    /** The module identifier of a file named by its symbol identifier; empty outside the project or any module. */
     public Optional<String> moduleIdOf(String fileId) {
         Path filePath = safeRelativePath(fileId);
         if (filePath == null) {

@@ -1,0 +1,135 @@
+#!/usr/bin/env python3
+"""Self-test of product-facts.py: every line of the CLI help is read as a command, known as something else, or refused."""
+from __future__ import annotations
+
+import contextlib
+import importlib.util
+import io
+import re
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+SELF_TEST = "scripts/docs/test_product_facts.py"
+PR_CI = ".github/workflows/pr-ci.yml"
+
+
+def load(relative: str):
+    """The module of a script whose file name is not a Python identifier."""
+    path = ROOT / relative
+    name = path.stem.replace("-", "_")
+    spec = importlib.util.spec_from_file_location(name, path)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+facts = load("scripts/docs/product-facts.py")
+wiring = load("scripts/quality/check-ci-wiring.py")
+
+HELP = """Usage: minos <command> [arguments]
+
+Project and index:
+  project add       Register a local project
+  index             Discover, select and execute providers automatically
+
+Exit codes:
+  0  success
+  3  partial result: valid for what was read
+
+Run `minos <command> --help` for command options.
+"""
+
+
+def source(usage: str) -> str:
+    """A CLI source that declares ``usage`` as its help, indented as in the real class."""
+    body = "".join(f"            {line}\n" if line else "\n" for line in usage.splitlines())
+    return f'    private static final String USAGE = """\n{body}            """.stripTrailing();\n'
+
+
+class CliCommandsTest(unittest.TestCase):
+
+    def assert_refused(self, old: str, new: str) -> None:
+        """The help where ``old`` becomes ``new`` is refused, and the error cites the new line."""
+        self.assertIn(old, HELP)
+        with self.assertRaises(RuntimeError) as raised:
+            facts.cli_commands(source(HELP.replace(old, new)))
+        self.assertIn(new.strip(), str(raised.exception))
+
+    def test_a_readable_help_gives_its_commands_in_order(self):
+        self.assertEqual(["project add", "index"], facts.cli_commands(source(HELP)))
+
+    def test_a_single_space_after_the_name_is_refused_and_cited(self):
+        self.assert_refused("  index             Discover, select", "  index Discover, select")
+        self.assert_refused("  project add       Register", "  project add Register")
+
+    def test_a_command_without_description_is_refused(self):
+        self.assert_refused("  index             Discover, select and execute providers automatically", "  index")
+
+    def test_a_name_outside_the_expected_form_is_refused(self):
+        self.assert_refused("  index             Discover", "  Index             Discover")
+        self.assert_refused("  index             Discover", "  index all now     Discover")
+
+    def test_a_command_whose_description_ends_with_a_colon_is_read(self):
+        usage = HELP.replace("providers automatically", "these providers:")
+        self.assertEqual(["project add", "index"], facts.cli_commands(source(usage)))
+
+    def test_a_misaligned_command_ending_with_a_colon_is_not_a_section_title(self):
+        self.assert_refused("  index             Discover, select and execute providers automatically",
+                            "  index Discover these providers:")
+
+    def test_an_exit_code_is_known_only_in_its_section(self):
+        self.assert_refused("  index             Discover", "  2  Discover")
+
+    def test_a_command_in_the_exit_codes_section_is_read_or_refused(self):
+        usage = HELP.replace("  0  success", "  doctor  Diagnose")
+        self.assertEqual(["project add", "index", "doctor"], facts.cli_commands(source(usage)))
+        self.assert_refused("  0  success", "  doctor Diagnose")
+
+    def test_another_closing_sentence_is_refused(self):
+        self.assert_refused("Run `minos <command> --help` for command options.", "Read the manual.")
+
+
+class RepositoryTest(unittest.TestCase):
+
+    def test_the_real_help_is_read_and_the_catalogue_is_current(self):
+        output, argv = io.StringIO(), sys.argv
+        sys.argv = ["product-facts.py", "--check"]
+        try:
+            with contextlib.redirect_stdout(output), contextlib.redirect_stderr(output):
+                code = facts.main()
+        finally:
+            sys.argv = argv
+        self.assertEqual(0, code, output.getvalue())
+
+    def test_a_command_of_the_real_help_with_a_single_space_is_refused(self):
+        cli = facts.read("minos-cli/src/main/java/com/minos/cli/MinosCli.java")
+        mutated, count = re.subn(r"^( +doctor) +", r"\1 ", cli, count=1, flags=re.M)
+        self.assertEqual(1, count)
+        with self.assertRaisesRegex(RuntimeError, "doctor Diagnose"):
+            facts.cli_commands(mutated)
+
+    def test_the_workflow_without_the_step_of_this_self_test_is_refused(self):
+        workflow = (ROOT / PR_CI).read_text(encoding="utf-8")
+        without = "".join(line for line in workflow.splitlines(keepends=True) if SELF_TEST not in line)
+        self.assertEqual([], self.wiring_failures(workflow))
+        failures = self.wiring_failures(without)
+        self.assertEqual(1, len(failures), failures)
+        self.assertIn(SELF_TEST, failures[0])
+
+    def wiring_failures(self, workflow: str) -> list[str]:
+        """Wiring failures of a tree that holds only this self-test and ``workflow``."""
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for name, text in ((SELF_TEST, "# self-test\n"), (PR_CI, workflow)):
+                path = root / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(text, encoding="utf-8")
+            return wiring.check_self_tests_are_wired(root)[0]
+
+
+if __name__ == "__main__":
+    unittest.main()

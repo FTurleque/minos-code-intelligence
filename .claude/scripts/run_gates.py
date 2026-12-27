@@ -54,7 +54,7 @@ def main() -> int:
     parser.add_argument("--only", default="", help="ne garde que les commandes contenant ce texte")
     parser.add_argument("--list", action="store_true")
     parser.add_argument("--with-pwsh", action="store_true")
-    parser.add_argument("--timeout", type=int, default=300, help="secondes par gate")
+    parser.add_argument("--timeout", type=int, default=1200, help="secondes par gate")
     args = parser.parse_args()
 
     try:

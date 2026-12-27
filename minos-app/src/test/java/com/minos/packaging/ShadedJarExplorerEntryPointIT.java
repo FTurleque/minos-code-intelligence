@@ -1,6 +1,7 @@
 package com.minos.packaging;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -26,6 +27,9 @@ class ShadedJarExplorerEntryPointIT {
 
     private static final String ROUTE_SERVICE = "META-INF/services/com.minos.cli.ExplorerLaunchRoute";
     private static final String PROVIDER = "com.minos.app.ExplorerLaunchRouteProvider";
+
+    @TempDir
+    Path temporaryDirectory;
 
     @Test
     void theShadedJarDeclaresExactlyOneExplorerEntryPointAndHoldsTheSurface() throws IOException {
@@ -54,13 +58,13 @@ class ShadedJarExplorerEntryPointIT {
         assertFalse(widened.error().contains("http://"), "nothing listens after a usage error");
     }
 
-    private static Result launch(String... arguments) throws Exception {
+    private Result launch(String... arguments) throws Exception {
         Path java = Path.of(System.getProperty("java.home"), "bin",
                 System.getProperty("os.name").startsWith("Windows") ? "java.exe" : "java");
         List<String> command = new java.util.ArrayList<>(List.of(java.toString(), "-jar", shadedJar().toString()));
         command.addAll(List.of(arguments));
         ProcessBuilder builder = new ProcessBuilder(command);
-        Path home = Files.createTempDirectory(Path.of("target"), "explorer-it-").toAbsolutePath().resolve("absent-home");
+        Path home = temporaryDirectory.resolve("absent-home");
         builder.environment().put("MINOS_HOME", home.toString());
         Process process = builder.start();
         boolean completed = process.waitFor(60, TimeUnit.SECONDS);

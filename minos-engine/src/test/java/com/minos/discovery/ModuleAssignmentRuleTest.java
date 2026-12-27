@@ -97,6 +97,23 @@ class ModuleAssignmentRuleTest {
                 ModuleAssignmentRule.moduleId("other-project", Path.of("packages/api")));
     }
 
+    /** The order of the discovery, the names and the project decide no assignment; a path of a module or a root does. */
+    @Test
+    void theFingerprintFollowsThePathsThatDecideAnAssignment() {
+        DiscoveredModule api = module("api", "packages/api", "packages/api/src", "packages/api/test");
+        DiscoveredModule web = module("web", "packages/web", "packages/web/src");
+        String fingerprint = ModuleAssignmentRule.of(PROJECT, discovery(api, web)).fingerprint();
+
+        assertEquals(fingerprint, ModuleAssignmentRule.of("other-project", discovery(web,
+                module("renamed", "packages/api", "packages/api/test", "packages/api/src"))).fingerprint());
+        for (ProjectDiscovery other : List.of(discovery(api), discovery(api, module("web", "packages/web")),
+                discovery(api, web, module("root", "")),
+                discovery(api, module("web", "packages/other", "packages/web/src")))) {
+            assertNotEquals(fingerprint, ModuleAssignmentRule.of(PROJECT, other).fingerprint());
+        }
+        assertNotEquals(fingerprint, ModuleAssignmentRule.none().fingerprint());
+    }
+
     @Test
     void theEmptyRuleAssignsNothing() {
         assertTrue(ModuleAssignmentRule.none().isEmpty());

@@ -23,7 +23,7 @@
     "minos-bootstrap": 4,
     "minos-cli": 11,
     "minos-domain": 20,
-    "minos-engine": 52,
+    "minos-engine": 50,
     "minos-intellij": 1,
     "minos-provider-scip": 10,
     "minos-runtime-local": 2

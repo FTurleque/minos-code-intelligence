@@ -46,7 +46,7 @@ Objectif : que MINOS connaisse l'étendue d'une déclaration quand un provider l
   garde les appels existants.
 - `minos-provider-scip` : `ScipRangeMapper` lit aussi l'étendue englobante ; `ScipIngestionAdapter` la valide contre la
   plage du nom et alimente `ScipIngestionReport`.
-- `minos-storage` : `SnapshotCodecV4` écrit l'étendue ; `KnowledgeSnapshotCodecs` écrit en 4 et lit 1 à 4.
+- `minos-storage` : `SnapshotCodecV4` écrit l'étendue ; `KnowledgeSnapshotCodecs` écrit en 4, sinon en 2, et lit 1 à 4.
 - `minos-application` : `SemanticDocumentFactory` choisit l'étendue quand elle existe.
 
 Le champ est neutre (ARCH-0064) : rien dans le domaine ne nomme SCIP.
@@ -71,7 +71,8 @@ Aucune option nouvelle. `minos_semantic_index_status` et ses équivalents peuven
 
 Format 4 du snapshot de connaissance : le format 3 plus, par symbole, un indicateur de présence et, s'il est posé, les
 quatre entiers de l'étendue (lignes et colonnes de début et de fin). Le fichier et l'encodage de position sont ceux de
-l'emplacement. Écriture toujours en 4 ; lecture de 1 à 4 ; aucun snapshot existant n'est réécrit, il est remplacé à
+l'emplacement. Écriture en 4, sauf un snapshot dont une chaîne porte un surrogate isolé, écrit en 2 et sans étendue
+(DATA-0090, point 7) ; lecture de 1 à 4 ; aucun snapshot existant n'est réécrit, il est remplacé à
 l'indexation suivante. PostgreSQL : charge utile encodée par le même codec, aucun pas de migration de schéma. Voir
 l'erDiagram.
 
@@ -107,7 +108,7 @@ au jugement du propriétaire.
 **Rupture descendante.** Montée : aucune action ; les snapshots de format 3 se lisent et sont remplacés à l'indexation
 suivante ; les index sémantiques se reconstruisent une fois. Descente : un MINOS antérieur refuse un snapshot de
 format 4 ; il faut réindexer avec l'ancienne version (procédure à écrire dans les notes de version). Runtime Docker :
-rejouer la qualification d'upgrade A→B avec des données de format 3.
+la qualification d'upgrade A→B, contrôle exigé d'une pull request, part du `main` d'avant, qui écrit en format 3.
 
 ## Diagrammes
 
@@ -260,7 +261,7 @@ Dessin du contenu logique, pas de la disposition binaire, que fixera `SnapshotCo
 navigation. Alternative : stocker l'étendue dans les occurrences, qui grossirait chaque occurrence pour une donnée propre
 aux définitions.
 
-### D2 — Format 4, écrit toujours, lu avec 1 à 3
+### D2 — Format 4, écrit par défaut, lu avec 1 à 3
 
 [Proposition — décision du propriétaire, par ADR] Un champ facultatif ne peut pas entrer dans le format 3 sans le rendre
 illisible aux versions actuelles de toute façon ; un numéro neuf rend le refus explicite. Compromis : rupture descendante.
@@ -296,7 +297,7 @@ Qualifiée pour scip-typescript 0.4.0 sur les fixtures (57 définitions sur 96).
 
 ## Vérification
 
-`./mvnw -B -ntp verify` complet sur le poste (format persisté et plusieurs modules) ; fixtures de formats ; `python scripts/quality/check-semantic-retrieval-consistency.py` ; `python .claude/scripts/run_gates.py` ; qualification d'upgrade Docker A→B par la CI, sur autorisation du propriétaire.
+`./mvnw -B -ntp verify` complet sur le poste (format persisté et plusieurs modules) ; fixtures de formats ; `python scripts/quality/check-semantic-retrieval-consistency.py` ; `python .claude/scripts/run_gates.py` ; qualification d'upgrade Docker A→B par le contrôle exigé de la pull request.
 
 ## Documentation durable à mettre à jour
 
@@ -315,7 +316,14 @@ ADR de données nouveau et index des ADR ; `docs/developer/indexing-and-storage.
 
 ## Questions ouvertes
 
-- **À trancher par le propriétaire avant toute tâche de code** : accepter un format de snapshot 4 (rupture de
-  compatibilité descendante), par un ADR.
+- **Bloquante** : D5 dégrade la recherche par nom de type, au-delà des seuils du propriétaire (rappel et rang réciproque
+  non dégradés). Mesure du 2026-12-27, 200 noms de types, 90 % des fichiers du corpus du banc, `local-hash` à
+  64 dimensions, médiane de quatre passes : avec index sémantique, rappel à 10 de 0,838 à 0,790 et rang réciproque de
+  0,415 à 0,360 ; sans index, rappel de 0,995 à 0,990. Les seuils de taille et de durée sont tenus. Options : (a) garder
+  l'étendue au format 4 et le `CHUNK` actuel, sans D5 ni D6 ; (b) ne prendre l'étendue que des déclarations qui ne sont
+  pas des types, puis mesurer de nouveau ; (c) accepter la perte, contre un rappel meilleur sur les textes de corps.
+  Recommandation : (b), si la mesure tient les seuils.
+- Le format 4 demande un ADR qui remplace DATA-0085. DATA-0090 en est le projet ; il n'est pas au registre : aucune tâche
+  de code ne se livre avant qu'il y soit accepté.
 - Non bloquante : couverture de `enclosing_range` par provider (tâche 1.2) ; un provider qui ne l'émet pas garde le
   comportement actuel.

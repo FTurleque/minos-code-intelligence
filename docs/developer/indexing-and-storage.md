@@ -209,6 +209,15 @@ minos import-scip <project> --file <index.scip> --provider <id>
 
 `index --scip` reste temporairement accepté avec warning de dépréciation.
 
+Un import explicite rattache les symboles locaux à leur module par la règle de l'indexation autonome :
+`LocalProjectOperations` découvre le projet et construit `ModuleAssignmentRule`, `ScipSymbolSnapshotRequest` la porte, et
+`ScipSymbolSnapshotImporter` l'applique, seul endroit pour les deux voies. Un module imposé et une règle non vide s'excluent.
+
+Son identifiant par défaut est `scip-<24 hexa>-<12 hexa>` (`ImportedSnapshotId`). La première partie vient de l'artefact ; la
+seconde, du module imposé, du provider et de sa version, de l'empreinte de la règle et de `INGESTION_REVISION`. **Augmenter cette
+révision** dès que l'ingestion publie d'autres faits pour le même artefact : sinon, son réimport est un conflit d'identité sous
+PostgreSQL. L'importeur compare la première partie à l'artefact figé, aussi pour l'ancienne forme `scip-<24 hexa>`.
+
 ## Stockage M14
 
 Selon les fonctionnalités utilisées :

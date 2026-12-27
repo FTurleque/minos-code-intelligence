@@ -37,6 +37,11 @@ Les snapshots de format 1, 2 et 3 SHALL rester lisibles : leurs symboles SHALL �
 - **WHEN** une commande de lecture l'ouvre
 - **THEN** le fichier du snapshot n'est pas modifié, à l'octet près
 
+#### Scenario: Surrogate isolé
+- **GIVEN** un snapshot dont un symbole porte une étendue et dont une chaîne contient un surrogate isolé
+- **WHEN** il est publié puis relu
+- **THEN** il est écrit en format 2, sa chaîne est rendue à l'identique et aucun symbole n'a d'étendue
+
 #### Scenario: Format inconnu
 - **GIVEN** une charge utile dont l'en-tête annonce le format 5
 - **WHEN** elle est lue
