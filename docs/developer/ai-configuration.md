@@ -79,7 +79,7 @@ Les enveloppes `rtk`, `proxy`, `command`, `nohup`, `setsid` et `winpty` n'ont au
 | refus : `gh pr merge --admin` | oui (refus) |
 | refus : `rm -rf /*`, `rm -rf ~*` | non (`Remove-Item -Recurse -Force`) |
 | confirmation : `gh release` | `delete`, `delete-asset`, `edit`, `upload` (refus) ; pas `create` |
-| confirmation : `git tag` | suppression ou déplacement d'un tag `vX.Y.Z` (refus) ; pas la création |
+| confirmation : `git tag` qui crée (`v…`, `-a`, `-s`, `-m`), déplace (`-f`) ou supprime (`-d`) ; la lecture passe | suppression ou déplacement d'un tag `vX.Y.Z` (refus) ; pas la création |
 | confirmation : `mvnw … deploy`, `mvnw … release:` | non |
 
 Les règles `allow` en `Bash(...)` ne valent pas davantage en PowerShell : la demande de permission suit alors le mode de la session.
