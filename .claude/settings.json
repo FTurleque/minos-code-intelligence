@@ -48,7 +48,12 @@
     ],
     "ask": [
       "Bash(gh release*)",
-      "Bash(git tag*)",
+      "Bash(git tag v*)",
+      "Bash(git tag -a*)",
+      "Bash(git tag -s*)",
+      "Bash(git tag -m*)",
+      "Bash(git tag -f*)",
+      "Bash(git tag -d*)",
       "Bash(./mvnw*deploy*)",
       "Bash(./mvnw*release:*)"
     ],
