@@ -36,7 +36,7 @@
 | [ARCH-0082](../adr/ARCH-0082-surface-http-locale-optionnelle-de-consultation.md) | Exposer l'exploration sémantique par une surface HTTP locale, optionnelle et en lecture seule | acceptée | 2026-11-13 | — |
 | [SEC-0083](../adr/SEC-0083-filtres-git-a-la-materialisation-d-un-depot-distant.md) | N'exécuter aucun filtre Git à la matérialisation d'un dépôt distant | acceptée | 2026-12-22 | Complète la décision du 2026-10-13 sur les filtres de l'analyse locale |
 | [SEC-0084](../adr/SEC-0084-journal-de-diagnostic-prive-et-opt-in-des-echecs-internes.md) | Tracer un échec interne par une référence et par un journal privé désactivé par défaut | acceptée | 2026-11-15 | — |
-| [DATA-0090](../adr/DATA-0090-port-de-connaissance-et-persistance-des-snapshots-etendue-des-declarations.md) | Garder lisible tout snapshot publié, y persister l'étendue des déclarations, et borner sa taille et sa mémoire | acceptée | 2026-12-25 | Remplace DATA-0085 |
+| [DATA-0085](../adr/DATA-0085-port-de-connaissance-et-persistance-des-snapshots-vues-comptees.md) | Garder lisible tout snapshot publié, derrière le port de connaissance, et borner sa taille et sa mémoire | acceptée | 2026-12-22 | Remplace DATA-0081 |
 | [GEN-0088](../adr/GEN-0088-tenir-le-registre-d-adr-selon-trois-gabarits.md) | Tenir le registre d'ADR au format Archgate, selon trois gabarits | acceptée | 2026-12-22 | Remplace GEN-0073 |
 | [BE-0089](../adr/BE-0089-recherche-semantique-optionnelle-locale-et-heuristique.md) | Garder la recherche sémantique optionnelle, locale et heuristique, et n'ajouter un index approché que sur mesure | acceptée | 2026-12-24 | Remplace BE-0031 |
 

@@ -93,7 +93,7 @@ Les entités normalisées restent la référence. Les index se reconstruisent en
 - Une vue servie depuis le cache ne masque jamais une promotion.
 - Les résultats, tris, filtres et limites des contrats existants ne changent pas.
 
-Périmètre : vue de requête et index du cœur (`minos-engine`), cache de `FileSymbolSnapshotStore` (`minos-storage`). Hors périmètre : le port de lecture ([ARCH-0056](../../../architecture/adr/ARCH-0056-ports-de-lecture-des-snapshots.md)), le format persisté, les plafonds en octets et le budget de mémoire des vues ([DATA-0085](DATA-0085-port-de-connaissance-et-persistance-des-snapshots-vues-comptees.md)), la rétention des anciens snapshots.
+Périmètre : vue de requête et index du cœur (`minos-engine`), cache de `FileSymbolSnapshotStore` (`minos-storage`). Hors périmètre : le port de lecture ([ARCH-0056](../../../architecture/adr/ARCH-0056-ports-de-lecture-des-snapshots.md)), le format persisté, les plafonds en octets et le budget de mémoire des vues ([DATA-0085](../../../architecture/adr/DATA-0085-port-de-connaissance-et-persistance-des-snapshots-vues-comptees.md)), la rétention des anciens snapshots.
 
 ## Do's and Don'ts
 

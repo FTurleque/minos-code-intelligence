@@ -123,7 +123,7 @@ comme commentaire Mermaid ou DOT, en interdisant qu'un nom issu de la vue ouvre 
 
 Le cache des graphes et celui des empreintes du provider Java gardent au plus le plus petit de leur plafond configuré
 et de leur part du tas (`HeapShare` : 2 % et 1 %) ; un graphe plus lourd n'est pas gardé et la requête rend le même
-graphe (ADR DATA-0090, point 19).
+graphe (ADR DATA-0085, point 19).
 
 ### Quelles parties de l'application produisent et servent ces vues ?
 

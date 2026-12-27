@@ -291,7 +291,7 @@ dans le journal de la surface.
 L'explorateur lit les symboles d'une page par les lectures de la vue du snapshot et ne garde aucune table hors
 d'elle : une vue évincée part avec ses symboles. Une
 projection dont le poids décodé estimé dépasse 1 % du tas est refusée avant décodage : état `ECHOUEE`, raison
-`PROJECTION_TOO_LARGE` (ADR DATA-0090, point 19).
+`PROJECTION_TOO_LARGE` (ADR DATA-0085, point 19).
 
 ### Quels types décrivent une projection et les lectures paginées de l'index ?
 

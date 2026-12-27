@@ -74,7 +74,7 @@ flowchart TB
 10. **Invalidation facultative.** Une instance qui promeut un snapshot invalide sa propre vue pour libérer la mémoire, mais **la correction ne dépend pas de cet appel**. La relecture du pointeur actif détecte une promotion faite par une autre instance : une vue du cache ne masque jamais une promotion.
 11. **Contrats inchangés.** Les résultats, tris, filtres et limites des contrats existants ne changent pas.
 
-Périmètre : `com.minos.store` dans `minos-engine`, les cas d'usage de lecture de `minos-application`, les stores de snapshots de `minos-storage` et le cache de `FileSymbolSnapshotStore`. Hors périmètre : le format persisté, les plafonds en octets et le budget de mémoire des vues ([DATA-0090](DATA-0090-port-de-connaissance-et-persistance-des-snapshots-etendue-des-declarations.md)), la réunion des adaptateurs de stockage ([ARCH-0068](ARCH-0068-modules-dependances-et-propriete-des-packages.md) § 4), la rétention des anciens snapshots, toute évolution d'algorithme.
+Périmètre : `com.minos.store` dans `minos-engine`, les cas d'usage de lecture de `minos-application`, les stores de snapshots de `minos-storage` et le cache de `FileSymbolSnapshotStore`. Hors périmètre : le format persisté, les plafonds en octets et le budget de mémoire des vues ([DATA-0085](DATA-0085-port-de-connaissance-et-persistance-des-snapshots-vues-comptees.md)), la réunion des adaptateurs de stockage ([ARCH-0068](ARCH-0068-modules-dependances-et-propriete-des-packages.md) § 4), la rétention des anciens snapshots, toute évolution d'algorithme.
 
 ## Do's and Don'ts
 
@@ -112,7 +112,7 @@ Périmètre : `com.minos.store` dans `minos-engine`, les cas d'usage de lecture 
 
 ### Risks
 
-- De gros snapshots peuvent épuiser la mémoire. Les plafonds et le budget de DATA-0090 réduisent ce risque ; un coût de construction devenu gênant au démarrage ferait réexaminer la persistance des index.
+- De gros snapshots peuvent épuiser la mémoire. Les plafonds et le budget de DATA-0085 réduisent ce risque ; un coût de construction devenu gênant au démarrage ferait réexaminer la persistance des index.
 - Un store tiers qui n'implémente que l'ancienne méthode reste servi par défaut, au prix de l'ancien index.
 
 ### Réversibilité

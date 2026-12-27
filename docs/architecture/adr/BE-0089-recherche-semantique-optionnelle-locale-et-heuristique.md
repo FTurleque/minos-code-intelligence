@@ -143,7 +143,7 @@ Retirer la couche consiste à supprimer les index vectoriels et la configuration
 
 ### Écarts constatés
 
-- Relevé le 2026-10-23 : le cache des embeddings de requête est aussi borné en octets, à 8 Mio, ce que le point 7 ne dit pas. Preuve : `minos-application/src/main/java/com/minos/application/semantic/SemanticSearchService.java:22`. Sa part du tas est fixée par [DATA-0090](DATA-0090-port-de-connaissance-et-persistance-des-snapshots-etendue-des-declarations.md) (point 19). Suite prévue : non fixée.
+- Relevé le 2026-10-23 : le cache des embeddings de requête est aussi borné en octets, à 8 Mio, ce que le point 7 ne dit pas. Preuve : `minos-application/src/main/java/com/minos/application/semantic/SemanticSearchService.java:22`. Sa part du tas est fixée par [DATA-0085](DATA-0085-port-de-connaissance-et-persistance-des-snapshots-vues-comptees.md) (point 19). Suite prévue : non fixée.
 
 ## References
 
