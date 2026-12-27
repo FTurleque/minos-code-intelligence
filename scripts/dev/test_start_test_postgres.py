@@ -204,13 +204,13 @@ class Contract:
         self.assertNotEqual(result.returncode, 0)
         calls = [call["args"] for call in tree.calls()]
         run_index = next(index for index, call in enumerate(calls) if call[:1] == ["run"])
-        self.assertIn(["rm", "-f", CONTAINER], calls[run_index + 1:], calls)
+        self.assertIn(["rm", "-f", "-v", CONTAINER], calls[run_index + 1:], calls)
 
     def test_stop_removes_the_container(self) -> None:
         tree = self.new_tree()
         result = self.run_script(tree, [self.option("stop")])
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual([call["args"] for call in tree.calls()], [["rm", "-f", CONTAINER]])
+        self.assertEqual([call["args"] for call in tree.calls()], [["rm", "-f", "-v", CONTAINER]])
 
 
 class ShellScriptTest(Contract, unittest.TestCase):

@@ -11,7 +11,7 @@
 #   --print-image  print the pinned image and exit (the CI pulls it before logging out of Docker Hub)
 #   --github-env   CI: mask the password, then write MINOS_TEST_POSTGRES_URL, _USER and _PASSWORD to $GITHUB_ENV;
 #                  the image must already be present (docker run --pull=never)
-#   --stop         remove the container
+#   --stop         remove the container and its anonymous data volume
 # Exit codes: 0 success; 1 image missing or unpinned, Docker missing, container not healthy in time; 2 usage error.
 set -euo pipefail
 
@@ -72,7 +72,7 @@ if ! command -v docker >/dev/null 2>&1; then
 fi
 
 if [ "$mode" = "stop" ]; then
-  docker rm -f "$CONTAINER" >/dev/null
+  docker rm -f -v "$CONTAINER" >/dev/null
   echo "container $CONTAINER removed" >&2
   exit 0
 fi
@@ -98,7 +98,7 @@ else
 fi
 
 url="jdbc:postgresql://127.0.0.1:${port}/${ADMIN_DATABASE}"
-docker rm -f "$CONTAINER" >/dev/null 2>&1 || true
+docker rm -f -v "$CONTAINER" >/dev/null 2>&1 || true
 echo "starting $CONTAINER from $image on 127.0.0.1:$port" >&2
 # --env POSTGRES_PASSWORD without a value: docker copies it from its own environment, so it is not an argument.
 POSTGRES_PASSWORD="$password" docker run --detach --name "$CONTAINER" --pull="$pull" \
@@ -119,7 +119,7 @@ while :; do
   fi
   if [ "$status" = "unhealthy" ] || [ "$SECONDS" -ge "$deadline" ]; then
     echo "$CONTAINER is not healthy (status: ${status:-unknown}) within ${HEALTH_TIMEOUT_SECONDS} s: removed" >&2
-    docker rm -f "$CONTAINER" >/dev/null 2>&1 || true
+    docker rm -f -v "$CONTAINER" >/dev/null 2>&1 || true
     exit 1
   fi
   sleep 1
