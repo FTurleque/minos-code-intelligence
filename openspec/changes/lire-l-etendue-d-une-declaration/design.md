@@ -316,6 +316,14 @@ ADR de données nouveau et index des ADR ; `docs/developer/indexing-and-storage.
 
 ## Questions ouvertes
 
-- Le format 4 est porté par DATA-0090, qui remplace DATA-0085 : aucune tâche de code avant son acceptation.
+- **Bloquante** : D5 dégrade la recherche par nom de type, au-delà des seuils du propriétaire (rappel et rang réciproque
+  non dégradés). Mesure du 2026-12-27, 200 noms de types, 90 % des fichiers du corpus du banc, `local-hash` à
+  64 dimensions, médiane de quatre passes : avec index sémantique, rappel à 10 de 0,838 à 0,790 et rang réciproque de
+  0,415 à 0,360 ; sans index, rappel de 0,995 à 0,990. Les seuils de taille et de durée sont tenus. Options : (a) garder
+  l'étendue au format 4 et le `CHUNK` actuel, sans D5 ni D6 ; (b) ne prendre l'étendue que des déclarations qui ne sont
+  pas des types, puis mesurer de nouveau ; (c) accepter la perte, contre un rappel meilleur sur les textes de corps.
+  Recommandation : (b), si la mesure tient les seuils.
+- Le format 4 demande un ADR qui remplace DATA-0085. DATA-0090 en est le projet ; il n'est pas au registre : aucune tâche
+  de code ne se livre avant qu'il y soit accepté.
 - Non bloquante : couverture de `enclosing_range` par provider (tâche 1.2) ; un provider qui ne l'émet pas garde le
   comportement actuel.

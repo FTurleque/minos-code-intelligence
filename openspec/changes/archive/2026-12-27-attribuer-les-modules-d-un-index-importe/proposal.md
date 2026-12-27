@@ -43,14 +43,14 @@ Aucune.
 | L'indexation autonome rattache par symbole, jamais par portée | [Existant vérifié] | `ScipProjectSnapshotLifecycle.java:168-185` |
 | Une découverte est déjà disponible dans `application` | [Existant vérifié] | `minos-application/src/main/java/com/minos/application/ProjectInspectionService.java`, `discoveryService.discover` |
 | L'identifiant par défaut dérive du seul contenu de l'artefact, et l'importeur le revérifie | [Existant vérifié] | `LocalProjectOperations.java:157-161`, `minos-provider-scip/src/main/java/com/minos/adapter/scip/ingestion/ScipSymbolSnapshotImporter.java:220-226` |
-| Avec PostgreSQL, un même identifiant et un contenu différent est un conflit | [Existant vérifié] | `minos-storage/src/main/java/com/minos/storage/postgresql/snapshot/PostgresCodeKnowledgeSnapshotStore.java:338-357` ; DATA-0090, point 8 |
+| Avec PostgreSQL, un même identifiant et un contenu différent est un conflit | [Existant vérifié] | `minos-storage/src/main/java/com/minos/storage/postgresql/snapshot/PostgresCodeKnowledgeSnapshotStore.java:338-357` ; DATA-0085, point 8 |
 | Traiter ce défaut | [Décision] | propriétaire, 2026-12-26 |
 
 ## Impact
 
 - **Modules du reactor** : `minos-application`, `minos-engine` (`ScipSymbolSnapshotRequest`), `minos-provider-scip`, `minos-app` (tests).
 - **Surfaces publiques** (CLI, API Java, MCP, IntelliJ, NEXUS) : `import-scip`, `index --scip` et `importScip` de l'API publient des symboles avec module. La valeur du `snapshotId` par défaut change de forme ; c'est un identifiant opaque. Une session d'exécution (`runtime`) exportée avant un réimport cite l'ancien identifiant et sera refusée : l'exporter de nouveau. `moduleId`, déjà présent dans les sorties, est renseigné partout où ces snapshots sont lus.
-- **ADR** : aucun nouveau. ARCH-0064 (règle de module dans le cœur, format SCIP dans l'adaptateur), ARCH-0016 (additif) et DATA-0090, point 8 (un contenu différent reste un conflit) sont respectés.
+- **ADR** : aucun nouveau. ARCH-0064 (règle de module dans le cœur, format SCIP dans l'adaptateur), ARCH-0016 (additif) et DATA-0085, point 8 (un contenu différent reste un conflit) sont respectés.
 - **Gates à rejouer** : `scripts/architecture/check-module-boundaries.py`, `scripts/docs/check-current-docs.py`, `scripts/remediation/check-post-mne.py` (littéraux de `ScipProjectSnapshotLifecycle.java`).
 - **Plateformes** : Windows et Linux, identifiants de module identiques.
 - **Documentation durable et diagrammes** : `docs/user/cli.md`, `docs/user/architecture-graph.md`, `docs/developer/indexing-and-storage.md`, `docs/user/release-notes/unreleased.md`, dossier `program-graph-et-architecture.md`.

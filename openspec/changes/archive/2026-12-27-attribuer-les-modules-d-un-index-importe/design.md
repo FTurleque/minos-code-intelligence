@@ -175,7 +175,7 @@ sequenceDiagram
 
 ### D3 — Un identifiant qui suit ce qui est publié
 
-[Décision de conception] Le suffixe est l'empreinte du module imposé, du provider et de sa version, de la règle (modules, racines de source) et d'une révision d'ingestion, constante augmentée quand l'ingestion produit d'autres faits pour le même artefact. Sans lui, PostgreSQL refuserait le réimport. Écarté : assouplir la comparaison de PostgreSQL, contraire au point 8 de DATA-0090. Un identifiant donné par `--snapshot` garde le refus existant.
+[Décision de conception] Le suffixe est l'empreinte du module imposé, du provider et de sa version, de la règle (modules, racines de source) et d'une révision d'ingestion, constante augmentée quand l'ingestion produit d'autres faits pour le même artefact. Sans lui, PostgreSQL refuserait le réimport. Écarté : assouplir la comparaison de PostgreSQL, contraire au point 8 de DATA-0085. Un identifiant donné par `--snapshot` garde le refus existant.
 
 ### D4 — Publier sans module plutôt que refuser
 
