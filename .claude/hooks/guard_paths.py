@@ -10,8 +10,9 @@
   Les écritures par le shell ou par un outil MCP ne passent pas par ce hook : elles ne sont pas suivies.
 
 Une campagne FURY approuvée lève la demande pour les seuls ADR que son manifeste liste dans `authorized_files`, dans
-ses propres arbres de travail. Écrire un manifeste approuvé qui liste des fichiers demande confirmation : c'est là
-que le propriétaire donne cet accord.
+ses propres arbres de travail, et que le propriétaire a confirmés : écrire un manifeste approuvé qui liste un ADR
+demande confirmation, et `post_edit.py` retient la liste acceptée (`_campaign.py`). Un manifeste écrit autrement
+n'ouvre rien.
 
 Les motifs s'appliquent au chemin du fichier dans son arbre de travail (dossier principal ou
 `.claude/worktrees/<nom>`).
@@ -24,6 +25,8 @@ import json
 import re
 from pathlib import Path
 
+from _campaign import (CAMPAIGNS, OPENED_BY_A_CAMPAIGN, campaign_of, confirmed_files, is_manifest, opened_files,
+                       read_json)
 from _common import locate, permission, project_root, read_event
 
 DENY_PREFIXES = (
@@ -69,10 +72,7 @@ ASK_RULES = (
 CREATED_FREELY = re.compile(
     r"^(?:docs/architecture/adr/.+|docs/project/audits/(?!archive/)[^/]+/versions/\d{4}-\d{2}-\d{2}(?=/))")
 
-CAMPAIGNS = "docs/project/sprints/campaigns"
 CAMPAIGN_TREE = re.compile(r"fury-(?P<campaign>.+?)(?:-c\d+)?")
-# What a campaign may open: the decisions, current or archived. Never the guards, the workflows or the specifications.
-OPENED_BY_A_CAMPAIGN = re.compile(r"^docs/(?:architecture|project/history)/adr/.+\.md$")
 
 SECRET_PATTERNS = (
     (re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH |DSA |PGP )?PRIVATE KEY-----"), "clé privée"),
@@ -91,29 +91,16 @@ def content_of(tool_input: dict) -> str:
     return "\n".join(part for part in parts if isinstance(part, str))
 
 
-def opened_files(plan: object) -> list[str]:
-    """Les ADR que le manifeste d'une campagne approuvée ouvre à la modification (chemins exacts)."""
-    if not isinstance(plan, dict) or plan.get("approved") is not True:
-        return []
-    listed = plan.get("authorized_files")
-    return [name for name in listed if isinstance(name, str) and OPENED_BY_A_CAMPAIGN.match(name)] \
-        if isinstance(listed, list) else []
-
-
 def opened_by_the_campaign(tree: Path, relative: str) -> bool:
     """Vrai si l'arbre est celui d'une campagne FURY (`fury-<campagne>`, `fury-<campagne>-c<rang>`) dont le
-    manifeste approuvé liste ce fichier."""
+    manifeste approuvé liste ce fichier, confirmé par le propriétaire."""
     named = CAMPAIGN_TREE.fullmatch(tree.name)
     if named is None or tree.parent != project_root().resolve() / ".claude" / "worktrees":
         return False
-    for manifest in (tree / CAMPAIGNS).glob("*.json"):
-        try:
-            plan = json.loads(manifest.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            continue  # manifeste illisible : il n'ouvre rien
-        if relative in opened_files(plan) and plan.get("campaign") == named["campaign"]:
-            return True
-    return False
+    if relative not in confirmed_files(named["campaign"]):
+        return False
+    plans = map(read_json, (tree / CAMPAIGNS).glob("*.json"))
+    return any(relative in opened_files(plan) and campaign_of(plan) == named["campaign"] for plan in plans)
 
 
 def text_after(tool_input: dict, target: Path) -> str | None:
@@ -133,21 +120,18 @@ def text_after(tool_input: dict, target: Path) -> str | None:
 
 
 def judge_campaign(tool_input: dict, tree: Path, relative: str) -> None:
-    """Demande confirmation quand l'écriture d'un manifeste ouvre des fichiers qu'il n'ouvrait pas encore."""
-    if not (relative.startswith(CAMPAIGNS + "/") and relative.endswith(".json")):
+    """Demande confirmation quand l'écriture d'un manifeste ouvre des ADR que le propriétaire n'a pas encore confirmés."""
+    if not is_manifest(relative):
         return
     text = text_after(tool_input, tree / relative)
     if text is None:
         permission("ask", f"{relative} : contenu final illisible ; il peut ouvrir des ADR à la modification.")
     try:
-        opened = opened_files(json.loads(text))
+        plan = json.loads(text)
     except ValueError:
         return  # JSON invalide : le manifeste n'ouvre rien
-    try:
-        before = opened_files(json.loads((tree / relative).read_text(encoding="utf-8")))
-    except (OSError, ValueError):
-        before = []
-    added = [name for name in opened if name not in before]
+    confirmed = confirmed_files(campaign_of(plan))
+    added = [name for name in opened_files(plan) if name not in confirmed]
     if added:
         permission("ask", f"{relative} : cet accord de campagne FURY autorise, sans autre demande, la modification de "
                           f"{', '.join(added)}. Confirmer que le propriétaire l'a donné.")
