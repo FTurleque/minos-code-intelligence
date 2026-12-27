@@ -181,7 +181,8 @@ class CampaignTest(HookCase):
     MANIFEST = "docs/project/sprints/campaigns/x.json"
     ARCHIVED = "docs/project/history/adr/mise-en-oeuvre/DATA-0001-exemple.md"
 
-    def campaign_tree(self, name: str = "fury-x", **changes: object) -> Path:
+    def campaign_tree(self, name: str = "fury-x", confirmed: bool = True, **changes: object) -> Path:
+        """L'arbre d'une campagne et son manifeste, dont l'écriture a été acceptée si `confirmed`."""
         tree = self.root / ".claude" / "worktrees" / name
         write(tree, ".git", "gitdir: ailleurs\n")
         plan = {"campaign": "x", "approved": True,
@@ -189,6 +190,8 @@ class CampaignTest(HookCase):
         write(tree, self.MANIFEST, json.dumps(plan))
         for relative in (ADR, self.ARCHIVED, "docs/architecture/adr/ARCH-9998-autre.md"):
             write(tree, relative)
+        if confirmed:
+            self.run_hook("post_edit.py", {"tool_input": {"file_path": str(tree / self.MANIFEST)}, "cwd": str(self.root)})
         return tree
 
     def decision(self, path: Path, **tool_input: str) -> tuple[str, str]:
@@ -220,6 +223,7 @@ class CampaignTest(HookCase):
 
     def test_opening_a_decision_is_confirmed_once_with_its_name(self) -> None:
         tree = self.campaign_tree(approved=False)
+        self.assertEqual("ask", self.decision(tree / ADR)[0])
         manifest = tree / self.MANIFEST
         decision, reason = self.decision(manifest, old_string="false", new_string="true")
         self.assertEqual("ask", decision)
@@ -227,6 +231,33 @@ class CampaignTest(HookCase):
         self.campaign_tree()
         self.assertEqual("passe", self.decision(manifest, old_string='"campaign"', new_string='"note": 1, "campaign"')[0])
         self.assertEqual("ask", self.decision(manifest, old_string="absent", new_string="x")[0])
+
+    def test_a_manifest_written_by_the_shell_opens_nothing(self) -> None:
+        tree = self.campaign_tree(confirmed=False)
+        self.assertEqual("ask", self.decision(tree / ADR)[0])
+        decision, reason = self.decision(tree / self.MANIFEST, old_string='"campaign"', new_string='"note": 1, "campaign"')
+        self.assertEqual("ask", decision)
+        self.assertIn(ADR, reason)
+
+    def test_a_decision_added_by_the_shell_is_not_opened(self) -> None:
+        other = "docs/architecture/adr/ARCH-9998-autre.md"
+        self.campaign_tree(authorized_files=[ADR])
+        tree = self.campaign_tree(confirmed=False, authorized_files=[ADR, other])
+        self.assertEqual(["passe", "ask"], [self.decision(tree / name)[0] for name in (ADR, other)])
+
+    def test_the_last_accepted_manifest_replaces_the_confirmed_decisions(self) -> None:
+        self.campaign_tree()
+        self.campaign_tree(approved=False)
+        self.assertEqual("ask", self.decision(self.campaign_tree(confirmed=False) / ADR)[0])
+
+    def test_a_campaign_whose_name_is_not_an_identifier_opens_nothing(self) -> None:
+        tree = self.campaign_tree("fury-x y", campaign="x y")
+        self.assertEqual("ask", self.decision(tree / ADR)[0])
+
+    def test_an_unreadable_record_opens_nothing(self) -> None:
+        tree = self.campaign_tree()
+        write(self.root, ".git/fury/x.json", "{")
+        self.assertEqual("ask", self.decision(tree / ADR)[0])
 
     def test_a_plan_that_opens_nothing_is_written_freely(self) -> None:
         self.assertEqual("passe", self.decision(self.root / self.MANIFEST, content='{"approved": true}')[0])

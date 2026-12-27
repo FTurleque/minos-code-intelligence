@@ -8,15 +8,18 @@
 3. Script PowerShell : `.gitattributes` impose eol=crlf ; rappel si l'arbre de travail est en LF.
 4. Nouveau gate ou auto-test : rappel du câblage obligatoire dans le job `invariants`.
 
+Il retient aussi les ADR qu'un manifeste de campagne FURY ouvre, une fois son écriture acceptée (`_campaign.py`).
+
 Les fichiers et les gates lus sont ceux de l'arbre de travail du fichier modifié.
 
-Le hook n'échoue jamais : il n'émet que du contexte.
+Le hook n'échoue jamais et ne décide rien.
 """
 from __future__ import annotations
 
 import re
 from pathlib import Path
 
+from _campaign import is_manifest, remember_confirmation
 from _common import add_context, locate, read_event
 
 GENERIC_NAMES = {"README.md", "pom.xml", "__init__.py", "SUIVI.md", "CHANGELOG.md", "tasks.md", "design.md", "proposal.md", "spec.md"}
@@ -69,6 +72,8 @@ def main() -> None:
     if located is None:
         return
     tree, relative = located
+    if is_manifest(relative):
+        remember_confirmation(tree / relative)
     notes: list[str] = []
 
     problem = workflow_problem(tree, relative)
