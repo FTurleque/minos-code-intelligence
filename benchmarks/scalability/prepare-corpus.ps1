@@ -33,7 +33,8 @@ New-Item -ItemType Directory -Force -Path $Source | Out-Null
 $Archive = Join-Path $Corpus "minos-src.tar"
 & git -C $RepoRoot archive --format=tar -o $Archive $Revision
 if ($LASTEXITCODE -ne 0) { throw "git archive failed ($LASTEXITCODE)" }
-& tar -xf $Archive -C $Source
+# The Windows tar, by its path: a GNU tar found first in PATH (Git Bash) reads `C:` as a remote host.
+& (Join-Path $env:SystemRoot "System32\tar.exe") -xf $Archive -C $Source
 if ($LASTEXITCODE -ne 0) { throw "tar extraction failed ($LASTEXITCODE)" }
 Remove-Item -LiteralPath $Archive -Force
 $Commit = (& git -C $RepoRoot rev-parse $Revision).Trim()
