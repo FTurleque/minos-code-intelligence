@@ -34,15 +34,16 @@ final class NetworkRemote {
 
     private static final String GIT_SUFFIX = ".git";
     private static final String SCHEME_SEPARATOR = "://";
+    private static final String HTTPS = "https";
     /** The longest value that is read, in characters. */
     static final int MAX_LENGTH = 2_048;
-    private static final Set<String> SCHEMES = Set.of("https", "http", "ssh", "git");
+    private static final Set<String> SCHEMES = Set.of(HTTPS, "http", "ssh", "git");
 
-    private static final Set<String> SCHEMES_OF_A_LOCAL_FORGE = Set.of("https", "http");
+    private static final Set<String> SCHEMES_OF_A_LOCAL_FORGE = Set.of(HTTPS, "http");
     private static final String LOCALHOST = "localhost";
 
     /** Closed list of names that, before a colon, are read as a scheme or a transport helper and not as a host. */
-    private static final Set<String> NOT_AN_SCP_HOST = Set.of("https", "http", "ssh", "git", "file", "ftp", "ftps",
+    private static final Set<String> NOT_AN_SCP_HOST = Set.of(HTTPS, "http", "ssh", "git", "file", "ftp", "ftps",
             "sftp", "scp", "rsync", "svn", "hg", "bzr", "ext", "fd", "s3", "amazon-s3", "codecommit", "bundle",
             "data", "mailto", "urn", "jdbc", "smb", "nfs", "unix", "wsl", "dav", "davs", "about", "vscode");
 
@@ -52,8 +53,8 @@ final class NetworkRemote {
     private static final String SCP_HOST = "-_";
     private static final String PATH = "-._~+/";
     /** What a URL may hold in the parts that are dropped; an at sign is not among them. */
-    private static final String CREDENTIALS = "-._~!$&'()*+,;=:%";
-    private static final String QUERY_AND_FRAGMENT = CREDENTIALS + "/?#[]";
+    private static final String USER_INFO_PUNCTUATION = "-._~!$&'()*+,;=:%";
+    private static final String QUERY_AND_FRAGMENT = USER_INFO_PUNCTUATION + "/?#[]";
 
     private static final int MAX_PORT = 65_535;
     private static final int MAX_PORT_DIGITS = 5;
@@ -104,7 +105,7 @@ final class NetworkRemote {
         String path = trimPath(rest.substring(slash, end));
         int colon = hostAndPort.indexOf(':');
         String host = colon < 0 ? hostAndPort : hostAndPort.substring(0, colon);
-        boolean recognised = consistsOf(credentials, CREDENTIALS)
+        boolean recognised = consistsOf(credentials, USER_INFO_PUNCTUATION)
                 && isHost(host, URL_HOST)
                 && (colon < 0 || isPort(hostAndPort.substring(colon + 1)))
                 && (SCHEMES_OF_A_LOCAL_FORGE.contains(protocol) || !namesThisMachine(host))
