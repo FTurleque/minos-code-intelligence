@@ -194,6 +194,14 @@ Les scripts livrés ne dot-sourcent aucune bibliothèque : la distribution Windo
 - **Ancres des documents courants** : l'ancre d'un lien vers un fichier Markdown correspond à un titre de ce fichier, calculée comme GitHub (minuscules, ponctuation retirée, un tiret par espace, `-1`, `-2` pour les titres répétés), ou à un `id` ou un `name` HTML explicite. Pour une autre cible (`A.java#L12`), seule l'existence du fichier compte. Échecs propres : cible ou ancre absente (fichier, ligne et cible nommés), aucun document courant, `git ls-files` en erreur.
 - **Ce qu'il ne prouve pas** : que le texte visé dit ce que le lien annonce, qu'une ancre citée par une archive existe, qu'une cible présente sur le poste est suivie par Git, qu'un chemin, un `fichier:ligne` ou un numéro d'ADR cité sans lien est juste, ni rien des liens des autres relevés figés. Un document nouveau n'est lu qu'une fois ajouté à l'index Git. Le gate lit ligne à ligne : un code en ligne coupé par un retour à la ligne et un bloc de code indenté restent lus ; les liens HTML et une référence `[x][ref]` sans définition ne le sont pas.
 
+## Catalogue généré (`product-facts.py`)
+
+`python scripts/docs/product-facts.py --check` (job `invariants`, auto-test `test_product_facts.py`) compare [le catalogue généré](generated/product-facts.md) aux sources et contrôle les affirmations de quelques documents d'état. Sans option, il réécrit le catalogue.
+
+- **Aide de la CLI** : chaque ligne de `MinosCli.USAGE` est une commande de la forme « nom d'un ou deux mots, deux espaces au moins, description », ou appartient à une liste fermée : ligne vide, ligne d'usage et phrase finale (texte exact), titre de section, code de sortie dans la section `Exit codes:`. Toute autre ligne fait échouer la dérivation, et le message la cite.
+- **Corriger** : aligner la ligne dans l'aide. Si la ligne d'usage ou la phrase finale change de texte, mettre à jour `USAGE_LINE` ou `CLOSING_LINE` du script dans le même commit.
+- **Ce qu'il ne prouve pas** : que chaque commande acceptée par la CLI figure dans l'aide, ni que sa description est juste ; l'aide propre à chaque commande (`minos <commande> --help`) n'est pas lue.
+
 ## Dossiers de capacité (`check-capability-dossiers.py`)
 
 `python scripts/docs/check-capability-dossiers.py` (job `invariants`, auto-test `test_check_capability_dossiers.py` sur arbres temporaires, racine paramétrable par `--root`) garde les dossiers de `docs/architecture/diagrams/capacites/`. Leur structure et la forme des preuves sont décrites dans [le guide OpenSpec](openspec-detailed-uml.md#dossier-durable-dune-capacité).

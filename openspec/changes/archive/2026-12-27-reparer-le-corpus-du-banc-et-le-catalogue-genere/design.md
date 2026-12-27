@@ -145,15 +145,34 @@ Aucun risque notable.
 
 `python scripts/docs/test_product_facts.py -v`, `python .claude/scripts/run_gates.py`, `./mvnw -B -ntp -pl minos-app -am verify`, puis une exécution de `prepare-corpus.ps1`.
 
+### Résultats relevés sous Windows
+
+[Existant vérifié] le 27 décembre 2026.
+
+| Contrôle | Résultat |
+|---|---|
+| `ShadedJarExplorerEntryPointIT` dans une copie du dépôt sans `target/` racine, `minos-app` construit dans son module | avant D3 : 2 exécutés, 1 en erreur (`NoSuchFileException: target\explorer-it-…`) ; après : 2 exécutés, aucun échec |
+| `./mvnw -B -ntp -pl minos-app -am verify` | 5 666 exécutés, aucun échec, 391 sautés |
+| `prepare-corpus.ps1` au commit `77ce7dfe3` | réussi : 18 tests d'intégration exécutés, aucun échec ni saut ; tests unitaires sautés par le runner |
+| Index produit (`minos-full.scip`) | 53 741 917 octets, 1 736 fragments SCIP agrégés |
+| Durée d'indexation | 347,6 s |
+
+`prepare-corpus.ps1` se lance depuis PowerShell : lancé depuis Git Bash, il trouve le `tar` GNU, qui lit `C:` comme un hôte
+distant et échoue à l'extraction.
+
 ## Documentation durable à mettre à jour
 
-Dossier `controles-de-fusion.md` ; `docs/developer/quality-gates.md`.
+- Fait : dossier `controles-de-fusion.md` (V18, V19) et le nombre de diagrammes de l'index des dossiers ;
+  `docs/developer/quality-gates.md`, section « Catalogue généré ».
+- Reste à l'archivage : la ligne de traçabilité de l'exigence dans le dossier, une fois la spec de référence fusionnée.
 
 ## Traçabilité
 
 | Exigence (capacité › titre) | Scénario | Conception ou diagramme | Tâche | Test ou preuve |
 |---|---|---|---|---|
-| controles-de-fusion › Le catalogue généré refuse une ligne de commande qu'il ne sait pas lire | tous | D1, D2 | 1.1, 1.2 | à remplir |
+| controles-de-fusion › Le catalogue généré refuse une ligne de commande qu'il ne sait pas lire | Un seul espace après le nom | D1, D2 | 1.1, 1.2 | `scripts/docs/test_product_facts.py` : `test_a_single_space_after_the_name_is_refused_and_cited`, `test_a_command_of_the_real_help_with_a_single_space_is_refused` |
+| même exigence | Aide réelle | D1, D2 | 1.2 | même fichier : `test_the_real_help_is_read_and_the_catalogue_is_current` ; `product-facts.py --check` |
+| même exigence | Auto-test câblé | D1 | 1.2 | même fichier : `test_the_workflow_without_the_step_of_this_self_test_is_refused` ; `check-ci-wiring.py` |
 
 ## Questions ouvertes
 
