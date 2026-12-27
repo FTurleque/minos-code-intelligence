@@ -192,7 +192,7 @@ Le changement `nommer-les-refus-et-versionner-les-documents-semantiques` est imp
 
 ## Étude du 25 décembre 2026 — changements livrés
 
-Changements de l'[étude d'amélioration](ROADMAP.md#étude-damélioration-du-25-décembre-2026--changements-proposés) présents sur `main` et archivés :
+Changements de l'[étude d'amélioration](../history/reconciliations/ROADMAP_2026-12-27.md#étude-damélioration-du-25-décembre-2026--changements-proposés) présents sur `main` et archivés :
 
 | Sprint | Changement | Ce qui est livré |
 |---|---|---|
