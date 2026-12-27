@@ -100,11 +100,21 @@ Un appelant qui traitait `INVALID_REQUEST` comme « corrigez votre requête » p
 - Le tool `minos_snapshot_freshness` dit si les fichiers du projet ont changé depuis l'indexation du snapshot actif :
   `FRESH`, `STALE` avec les nombres de fichiers ajoutés, modifiés et supprimés et une liste bornée de chemins relatifs, ou
   `UNKNOWN` avec une raison. Voir [Serveur MCP](../mcp.md#catalogue-des-tools).
-- Il lit et hache tout l'arbre du projet, ce qui peut prendre plusieurs dizaines de secondes sous Windows sur quelques
-  milliers de fichiers. Un résultat est réutilisé 5 secondes au plus, ce que déclare `FRESHNESS_FROM_DISK_READ_ENDED_AT_MOST_5_SECONDS_AGO`.
+- Il lit et hache tout l'arbre du projet, ce qui prend de quelques secondes à quelques dizaines de secondes sous Windows sur
+  quelques milliers de fichiers. Un résultat est réutilisé 5 secondes au plus, ce que déclare `FRESHNESS_FROM_DISK_READ_ENDED_AT_MOST_5_SECONDS_AGO`.
 - Un snapshot importé, ou produit pendant qu'un fichier changeait, n'a pas d'empreinte de référence : la réponse est
   `UNKNOWN`.
 - `minos_index_status` ne change pas et ne parcourt toujours aucun dépôt.
+
+## Windows : lecture des fichiers d'un projet plus rapide
+
+- Sous Windows, l'indexation, `minos_snapshot_freshness` et l'impact de fichiers modifiés lisent les fichiers du projet
+  environ 4 fois plus vite, dans les mesures faites sur un poste. Voir « Coût » dans [Serveur MCP](../mcp.md#catalogue-des-tools).
+- Les empreintes ne changent pas : un index existant reste à jour. Un lien ou une jonction dans le chemin d'un fichier reste
+  refusé.
+- Sous Windows, un fichier ou un répertoire dont le nom finit par un point ou une espace est refusé : le projet ne s'indexe pas
+  tant que ce nom n'est pas changé, ou le fichier exclu par `.minosignore` (pour une espace finale, écrire `?` à sa place).
+- Linux ne change pas.
 
 ## MCP : activité Git
 
@@ -124,7 +134,7 @@ Un appelant qui traitait `INVALID_REQUEST` comme « corrigez votre requête » p
   nomment les tests liés à ces fichiers. Les deux rendent le même JSON. Le catalogue compte 36 tools. Voir
   [Référence CLI](../cli.md#impact-de-fichiers-modifiés) et [Serveur MCP](../mcp.md#catalogue-des-tools).
 - Sans liste de fichiers, l'analyse porte sur les fichiers changés depuis l'indexation. Elle lit et hache alors tout l'arbre du
-  projet, ce qui peut prendre plusieurs dizaines de secondes sous Windows sur quelques milliers de fichiers.
+  projet, ce qui prend de quelques secondes à quelques dizaines de secondes sous Windows sur quelques milliers de fichiers.
 - Tous les symboles d'un fichier sont pris comme modifiés, même si une seule ligne a changé ; chaque réponse le déclare.
 - `minos impact`, `minos_impact` et l'API Java ne changent pas.
 

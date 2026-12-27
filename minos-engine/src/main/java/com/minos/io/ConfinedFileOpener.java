@@ -16,6 +16,7 @@ import java.nio.file.attribute.BasicFileAttributeView;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.util.ArrayDeque;
 import java.util.Deque;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
 
@@ -38,12 +39,16 @@ import java.util.Set;
  *       there is nothing for a concurrent ancestor rename to redirect: whatever is opened is by
  *       construction an entry of a directory chain descended from the real root without traversing
  *       a link or special filesystem object.</li>
- *   <li><b>Path-revalidated fallback (Windows and providers without secure streams).</b> The final
- *       component is opened with {@code NOFOLLOW_LINKS}, so a leaf swapped to a symbolic link is
- *       refused atomically. The ancestor chain and leaf type are then revalidated while the channel
- *       remains open, including rejection of {@link BasicFileAttributes#isOther()} reparse/special
- *       objects. Standard Java NIO does not expose a Windows directory-handle-relative traversal or
- *       a portable way to query the opened channel's file identity, so this fallback intentionally
+ *   <li><b>Path-revalidated fallback (Windows and providers without secure streams).</b> On Windows,
+ *       a path segment that the system rewrites (it ends with a dot or a space) is refused before any
+ *       disk access under the root. The final component is opened with {@code NOFOLLOW_LINKS}, so a
+ *       leaf swapped to a symbolic link is refused atomically. The attributes of each ancestor are
+ *       read without following links before the open, then again with those of the leaf while the
+ *       channel remains open; a link, an {@link BasicFileAttributes#isOther()} reparse/special object
+ *       or the wrong kind of file is refused, and so is a leaf whose real path, links followed, lies
+ *       outside the root. Standard Java NIO does not expose a Windows directory-handle-relative
+ *       traversal or a portable way to
+ *       query the opened channel's file identity, so this fallback intentionally
  *       does <em>not</em> claim the same ancestor-identity proof as {@code SecureDirectoryStream}.
  *       Callers that require that stronger proof can test {@link #supportsDirectoryHandleTraversal(Path)}
  *       and fail closed.</li>
@@ -57,6 +62,34 @@ public final class ConfinedFileOpener {
 
     /** The step production runs between the last validation and the open: none. */
     private static final Runnable NO_STEP = () -> { };
+
+    /**
+     * The two file system reads the path-revalidated fallback relies on. Production always uses {@link #PLATFORM_READS};
+     * a test wraps it for one call to count them.
+     */
+    interface PathReads {
+        /** The attributes of the object itself: a link is described, never followed. */
+        BasicFileAttributes attributes(Path path) throws IOException;
+
+        /** The real path of the object, links followed. */
+        Path realPath(Path path) throws IOException;
+    }
+
+    static final PathReads PLATFORM_READS = new PathReads() {
+        @Override
+        public BasicFileAttributes attributes(Path path) throws IOException {
+            return Files.readAttributes(path, BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS);
+        }
+
+        @Override
+        public Path realPath(Path path) throws IOException {
+            return path.toRealPath();
+        }
+    };
+
+    /** Whether the system rewrites a path segment that ends with a dot or a space. */
+    private static final boolean SYSTEM_REWRITES_SEGMENTS =
+            System.getProperty("os.name", "").toLowerCase(Locale.ROOT).startsWith("windows");
 
     private ConfinedFileOpener() {
     }
@@ -97,19 +130,25 @@ public final class ConfinedFileOpener {
      */
     static SeekableByteChannel openConfinedRegularFile(Path root, Path relative, Runnable beforeOpen)
             throws IOException {
+        return openConfinedRegularFile(root, relative, beforeOpen, PLATFORM_READS);
+    }
+
+    /** Same as above, with the reads of the path-revalidated fallback; directory handles do not use them. */
+    static SeekableByteChannel openConfinedRegularFile(
+            Path root, Path relative, Runnable beforeOpen, PathReads reads) throws IOException {
         // The boundary is resolved here rather than trusted from the caller. Establishing where the
         // project *is* happens once, before anything is opened, and is not the race this class
-        // exists to close -- but comparing a canonicalized ancestor against a boundary that is not
+        // exists to close -- but comparing the real path of the file against a boundary that is not
         // canonical is a real trap: on Windows a short 8.3 temp path (RUNNER~1) resolves to its long
         // form, and every read would be refused as an escape. Fail-closed, but wrongly so.
-        Path boundary = Objects.requireNonNull(root, "root").toRealPath();
+        Path boundary = reads.realPath(Objects.requireNonNull(root, "root"));
         Path target = requireConfinedRelativePath(Objects.requireNonNull(relative, "relative"));
         try (DirectoryStream<Path> rootStream = Files.newDirectoryStream(boundary)) {
             if (rootStream instanceof SecureDirectoryStream<Path> secureRoot) {
                 return openThroughDirectoryHandles(secureRoot, target, beforeOpen);
             }
         }
-        return openAndVerifyWhileHeld(boundary, target, beforeOpen);
+        return openAndVerifyWhileHeld(boundary, target, beforeOpen, reads);
     }
 
     /**
@@ -207,6 +246,16 @@ public final class ConfinedFileOpener {
         return normalized;
     }
 
+    /** On Windows, a path segment that the system rewrites (it ends with a dot or a space) is refused. */
+    static void requireNoRewrittenSegment(Path relative) throws ConfinementException {
+        for (Path segment : relative) {
+            String name = segment.toString();
+            if (name.endsWith(".") || name.endsWith(" ")) {
+                throw new ConfinementException("path must not contain a segment that the system rewrites");
+            }
+        }
+    }
+
     private static SeekableByteChannel openThroughDirectoryHandles(
             SecureDirectoryStream<Path> root,
             Path relative,
@@ -266,10 +315,17 @@ public final class ConfinedFileOpener {
         }
     }
 
-    private static SeekableByteChannel openAndVerifyWhileHeld(Path root, Path relative, Runnable beforeOpen)
-            throws IOException {
+    /**
+     * The path-revalidated fallback. Visible to the tests of this package so that its refusals are also proven on a
+     * platform which never selects it; {@code root} must be canonical and {@code relative} already checked.
+     */
+    static SeekableByteChannel openAndVerifyWhileHeld(
+            Path root, Path relative, Runnable beforeOpen, PathReads reads) throws IOException {
+        if (SYSTEM_REWRITES_SEGMENTS) {
+            requireNoRewrittenSegment(relative);
+        }
         Path candidate = root.resolve(relative);
-        verifyAncestorChain(root, relative);
+        verifyAncestorChain(root, relative, reads);
         beforeOpen.run();
         SeekableByteChannel channel;
         try {
@@ -287,13 +343,12 @@ public final class ConfinedFileOpener {
             // The channel stays open while the pathname is revalidated. This closes the classic
             // leaf-symlink race, but these pathname checks are intentionally not described as a
             // handle-relative ancestor identity proof on platforms without SecureDirectoryStream.
-            verifyAncestorChain(root, relative);
-            BasicFileAttributes attributes =
-                    Files.readAttributes(candidate, BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS);
+            verifyAncestorChain(root, relative, reads);
+            BasicFileAttributes attributes = reads.attributes(candidate);
             if (attributes.isSymbolicLink() || attributes.isOther() || !attributes.isRegularFile()) {
                 throw new ConfinementException("source is not a regular physical file");
             }
-            if (!candidate.toRealPath().startsWith(root)) {
+            if (!reads.realPath(candidate).startsWith(root)) {
                 throw new ConfinementException("source resolves outside the project root");
             }
             return channel;
@@ -303,17 +358,21 @@ public final class ConfinedFileOpener {
         }
     }
 
-    private static void verifyAncestorChain(Path root, Path relative) throws IOException {
+    /**
+     * Refuses a parent directory that is a link, a special object or not a directory, wherever it leads.
+     *
+     * <p>Preconditions: {@code root} is canonical, {@code relative} has no traversal segment and no segment that the
+     * system rewrites. A chain of plain directories then cannot leave the root, and resolving the real path of each
+     * parent would add nothing but its cost, which dominates on Windows. The caller compares the real path of the file
+     * itself with the root, while the channel is open.</p>
+     */
+    private static void verifyAncestorChain(Path root, Path relative, PathReads reads) throws IOException {
         Path current = root;
         for (int index = 0; index < relative.getNameCount() - 1; index++) {
             current = current.resolve(relative.getName(index));
-            BasicFileAttributes attributes =
-                    Files.readAttributes(current, BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS);
+            BasicFileAttributes attributes = reads.attributes(current);
             if (attributes.isSymbolicLink() || attributes.isOther() || !attributes.isDirectory()) {
                 throw new ConfinementException("source path crosses a non-directory, link or special object");
-            }
-            if (!current.toRealPath(LinkOption.NOFOLLOW_LINKS).startsWith(root)) {
-                throw new ConfinementException("source path escapes the project root");
             }
         }
     }

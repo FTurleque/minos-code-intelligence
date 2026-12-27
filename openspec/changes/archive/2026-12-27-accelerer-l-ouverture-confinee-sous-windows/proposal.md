@@ -11,11 +11,12 @@ Mesure du 26 décembre 2026 sur 4 337 fichiers de profondeur moyenne 5,7 : 20,4 
 
 ## What Changes
 
-Type : correction de performance, sans changement de contrat.
+Type : correction de performance, avec une règle de refus ajoutée sous Windows. Aucune signature publique ne change.
 
 - Le contrôle d'un répertoire parent garde la lecture de ses attributs sans suivre de lien, et ne résout plus son chemin réel.
 - La résolution du chemin réel du fichier, canal ouvert, reste : elle suit les liens et compare à la racine.
-- Aucun refus de confinement ne disparaît : liens, jonctions, objets spéciaux, répertoire remplacé par un fichier, sortie de la racine.
+- Règle ajoutée : sous Windows, un segment de chemin que le système réécrit (fin par un point ou une espace) est refusé avant tout accès au disque sous la racine.
+- Restent refusés : lien, jonction, objet spécial ou fichier à la place d'un parent, sortie de la racine, parent encore remplacé au second contrôle. L'identité des parents n'est toujours pas prouvée sous Windows, limite que déclare la classe.
 
 ## Capabilities
 
@@ -25,7 +26,7 @@ Aucune.
 
 ### Modified Capabilities
 
-- `stockage-prive-et-secrets` : deux exigences ajoutées (coût en résolutions de chemin ; refus conservés).
+- `stockage-prive-et-secrets` : trois exigences ajoutées (coût en résolutions de chemin ; refus des parents ; refus des segments réécrits).
 
 ## Hors périmètre
 
@@ -44,14 +45,15 @@ Aucune.
 | Le chemin réel du fichier, liens suivis, est comparé à la racine canal ouvert | [Existant vérifié] | même fichier, `:296-298` |
 | Sans la résolution des parents, le temps passe de 20 s à 3 s | [Existant vérifié] | mesure du 26 décembre 2026, voir le design |
 | Accélérer sans affaiblir le contrôle | [Décision] | propriétaire, 2026-12-26 |
+| Refuser les segments que Windows réécrit | [Décision] | pilote de la campagne, 2026-12-27 |
 
 ## Impact
 
 - **Modules du reactor** : `minos-engine` (`com.minos.io`).
-- **Surfaces publiques** (CLI, API Java, MCP, IntelliJ, NEXUS) : aucune sortie ne change ; l'indexation et `minos_snapshot_freshness` sont plus rapides sous Windows.
+- **Surfaces publiques** (CLI, API Java, MCP, IntelliJ, NEXUS) : aucun format de sortie ne change ; l'indexation et `minos_snapshot_freshness` sont plus rapides sous Windows. Un projet Windows qui contient un nom finissant par un point ou une espace ne s'indexe pas, sauf si `.minosignore` exclut ce fichier.
 - **ADR** : aucun nouveau ; SEC-0061 et SEC-0070 restent respectés, aucune garantie déclarée ne change.
 - **Gates à rejouer** : `scripts/remediation/check-p0-p2.py` (deux littéraux de `ConfinedFileOpener.java`), `scripts/architecture/check-private-io.py`.
-- **Plateformes** : Windows accéléré ; Linux inchangé.
+- **Plateformes** : Windows accéléré, avec la règle ajoutée ; Linux inchangé.
 - **Documentation durable et diagrammes** : dossier `stockage-prive-et-secrets.md`, durée écrite dans `docs/user/mcp.md`, `docs/user/release-notes/unreleased.md`.
 
 ## Limite déclarée

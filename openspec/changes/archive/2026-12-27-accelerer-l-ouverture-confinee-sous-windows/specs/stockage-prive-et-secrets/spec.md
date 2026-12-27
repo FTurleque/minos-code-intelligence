@@ -14,7 +14,7 @@ Sans descripteurs de répertoire (Windows), une ouverture confinée SHALL résou
 - **THEN** chaque répertoire parent est lu une fois avant l'ouverture et une fois après
 
 ### Requirement: L'ouverture confinée refuse un parent qui sort de la racine à tout niveau
-L'ouverture confinée SHALL refuser un fichier dont un répertoire parent, à quelque niveau que ce soit, est un lien symbolique, une jonction, un objet spécial ou n'est pas un répertoire, même si sa cible est dans la racine. Un parent remplacé entre le premier contrôle et l'ouverture SHALL être refusé. Aucun octet de la cible SHALL n'être rendu.
+L'ouverture confinée SHALL refuser un fichier dont un répertoire parent, à quelque niveau que ce soit, est un lien symbolique, une jonction, un objet spécial ou n'est pas un répertoire, même si sa cible est dans la racine. Sans descripteurs de répertoire, un parent encore remplacé au second contrôle SHALL être refusé ; l'identité des parents n'y est pas prouvée, limite que déclare la Javadoc de `ConfinedFileOpener`. Une ouverture refusée SHALL ne rendre aucun octet.
 
 #### Scenario: Jonction au milieu du chemin
 - **GIVEN** sous Windows, un fichier dont le troisième parent sur cinq est une jonction vers un dossier hors de la racine, puis vers un dossier de la racine
@@ -22,7 +22,7 @@ L'ouverture confinée SHALL refuser un fichier dont un répertoire parent, à qu
 - **THEN** les deux ouvertures échouent par un refus de confinement
 
 #### Scenario: Parent remplacé juste avant l'ouverture
-- **GIVEN** un parent contrôlé, remplacé par une jonction (Windows) ou un lien (Linux) dans le traitement que le test insère avant l'ouverture
+- **GIVEN** un parent contrôlé, remplacé par une jonction (Windows) ou un lien (Linux) dans le traitement que le test insère avant l'ouverture, et encore remplacé au second contrôle
 - **WHEN** le fichier est ouvert
 - **THEN** sous Windows, l'ouverture échoue par un refus de confinement ; sous Linux, elle échoue ou rend le fichier du répertoire d'origine, jamais celui de la cible
 
@@ -30,3 +30,21 @@ L'ouverture confinée SHALL refuser un fichier dont un répertoire parent, à qu
 - **GIVEN** sous Windows, sur un volume qui crée des noms courts, une racine désignée par son nom 8.3
 - **WHEN** un fichier régulier de cette racine est ouvert
 - **THEN** il est rendu
+
+### Requirement: Un segment de chemin que Windows réécrit est refusé avant tout accès au disque sous la racine
+Sous Windows, l'ouverture confinée SHALL refuser un chemin dont un segment, fichier compris, finit par un point ou une espace, avant tout accès au disque sous la racine. Un nom qui porte un point ou une espace ailleurs SHALL rester lisible. Sous Linux, qui ne réécrit pas ces noms, ils SHALL rester lisibles.
+
+#### Scenario: Segment réécrit refusé
+- **GIVEN** sous Windows, des chemins dont le premier segment, un segment du milieu ou le fichier finit par un point, et un compteur de lectures fourni par le test
+- **WHEN** chacun est ouvert par l'ouverture confinée
+- **THEN** l'ouverture échoue par un refus de confinement, sans lecture d'attribut ni résolution de chemin autre que celle de la racine
+
+#### Scenario: Point ou espace ailleurs dans le nom
+- **GIVEN** des fichiers dont un segment commence par un point, ou contient un point ou une espace au milieu
+- **WHEN** chacun est ouvert par l'ouverture confinée
+- **THEN** son contenu est rendu
+
+#### Scenario: Même nom sous Linux
+- **GIVEN** sous Linux, un fichier dont un segment finit par un point ou une espace
+- **WHEN** il est ouvert par l'ouverture confinée
+- **THEN** son contenu est rendu
