@@ -1,0 +1,33 @@
+# Tasks
+
+Écrire dans `.claude/hooks/` demande la confirmation du propriétaire. Toutes les exigences citées sont dans `garde-fous-d-agent`.
+
+## 1. Dossier Git et manifeste illisible (AUD-SEC-27)
+
+- [ ] 1.1 Rouge : ajouter à `scripts/quality/test_claude_hooks_worktree.py` les cas de « Une écriture dans le dossier Git demande confirmation », dossier principal et arbre lié, casse différente, avec `.gitignore` et `.gitattributes` acceptés ; constater que les confirmations manquent
+- [ ] 1.2 Correction selon D1 dans `ASK_RULES` de `.claude/hooks/guard_paths.py` ; vérifier que 1.1 passe
+- [ ] 1.3 Rouge : ajouter les cas de « Un manifeste de campagne dont le résultat n'est pas lisible est refusé » et passer à `deny` la dernière assertion de `test_opening_a_decision_is_confirmed_once_with_its_name` ; constater leur échec
+- [ ] 1.4 Correction selon D2 dans `judge_campaign` de `.claude/hooks/guard_paths.py` ; vérifier que 1.3 passe
+- [ ] 1.5 Preuve : sur copie, retirer la règle `.git`, la rendre sensible à la casse, la limiter à la racine de l'arbre, l'élargir à tout nom commençant par `.git`, remettre `ask` pour un manifeste illisible, retirer l'appel de `judge_campaign` depuis `main` ; vérifier que chaque mutation fait échouer l'auto-test
+
+## 2. Règles de la campagne (AUD-TST-31, points 1 et 2)
+
+- [ ] 2.1 Ajouter à `CampaignTest` les cas manquants de « Une campagne FURY n'ouvre que les ADR confirmés par le propriétaire » : document de `docs/project/history/` listé hors du dossier des ADR, manifeste supprimé, repassé à `false`, `approved` non booléen, ADR retiré de la liste ou autre campagne nommée après confirmation, arbre hors de `.claude/worktrees`, édition à remplacement global et édition multiple ; vérifier qu'ils passent sur le code en place, déjà correct
+- [ ] 2.2 Preuve : rejouer sur copie les huit mutations du design ; vérifier que chacune fait échouer un des cas ajoutés, et que le témoin (registre toujours vide) échoue encore
+
+## 3. Documentation (AUD-DOC-16)
+
+- [ ] 3.1 Corriger selon D3 le paragraphe « Campagne FURY » de `docs/developer/ai-configuration.md` : fin de l'accord, règle `.git`, refus d'un manifeste illisible, chemin non situé non suivi ; compléter la ligne de `guard_paths.py` dans le tableau des hooks ; vérifier par `python scripts/quality/test_guard_bash_hook.py`
+- [ ] 3.2 Dans `docs/architecture/diagrams/capacites/garde-fous-d-agent.md`, corriger la ligne « Persistance » et la ligne « États », compléter la vue des écritures, ajouter les vues de composants et d'états, leur nombre dans l'index et l'en-tête de relevé ; vérifier par `python scripts/docs/check-capability-dossiers.py`
+
+## 4. Clôture
+
+- [ ] 4.1 Remplir la matrice de traçabilité du design avec les noms des tests et le système de chaque exécution
+- [ ] 4.2 Rejouer `python .claude/scripts/run_gates.py` et `openspec validate --all --strict` ; vérifier qu'ils passent
+- [ ] 4.3 Ajouter le résultat à la section du sprint dans `docs/project/audits/2026-11-15/SUIVI.md`
+- [ ] 4.4 **(manuelle)** Le propriétaire supprime du dossier principal le registre `.git/fury/AUDIT-S31-S32.json` si cette campagne, fusionnée par la PR #956, est close
+
+## Workflow follow-up
+
+- Archiver avant de commencer `confirmer-toute-creation-de-tag`.
+- Dans le commit d'archivage, ajouter les lignes des trois exigences au dossier `garde-fous-d-agent` et vérifier que la spec garde sa section `## Documentation liée`.

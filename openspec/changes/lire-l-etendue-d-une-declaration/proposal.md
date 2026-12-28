@@ -12,6 +12,19 @@ sémantique et hybride n'indexe presque jamais le corps d'une méthode ; le gold
 (`minos-app/src/test/resources/characterization/mcp-all-tools.golden:13`). Mesure du 25 décembre 2026 sur les quatre index
 SCIP des fixtures TypeScript (scip-typescript 0.4.0) : 57 des 96 occurrences de définition portent `enclosing_range`.
 
+## Suspension
+
+**Changement suspendu.** [Décision] Propriétaire, 28 décembre 2026 : suspendre, reprendre après le nouveau classement, puis
+remesurer. Un premier essai, sur une branche locale non fusionnée, a baissé la recherche par nom de type : rappel à 10 de
+0,838 à 0,790 avec index sémantique, au-delà des seuils du propriétaire. Chiffres et cause probable : `design.md`,
+« Résultats du 27 décembre 2026 ».
+
+Conditions de reprise, toutes nécessaires :
+
+1. `mesurer-la-pertinence-sur-un-corpus-annote` est livré : la nouvelle mesure se fait sur son corpus.
+2. `classer-les-resultats-hybrides-par-rang` est tranché : profil promu, ou refus consigné.
+3. DATA-0090 est de nouveau accepté au registre des ADR. Son acceptation a été annulée sur `main` avec la suspension.
+
 ## What Changes
 
 - L'ingestion SCIP lit `enclosing_range` d'une occurrence de définition, le valide, et le garde comme étendue du symbole.
@@ -49,13 +62,16 @@ Aucune.
 | Un `CHUNK` est l'extrait de l'emplacement à deux lignes de contexte | [Existant vérifié] | `SemanticDocumentFactory.java:134-139` |
 | La version des documents sémantiques vaut 1 et un index d'une autre version est reconstruit | [Existant vérifié] | `SemanticDocumentFactory.java:26-32` |
 | Les autres providers (scip-java, scip-python, scip-go…) émettent-ils `enclosing_range` ? | [Question] | non mesuré ; tâche 1.2 |
+| Suspendre, puis reprendre après le nouveau classement et remesurer | [Décision] | propriétaire, 28 décembre 2026 |
+| L'essai baisse le rappel sur les noms de types et l'améliore sur les textes de corps | [Existant vérifié] | mesure du 27 décembre 2026, branche locale ; chiffres dans le design |
+| La baisse vient surtout de la fusion des scores | [Proposition] | essai hors dépôt, une passe : hypothèse à éprouver à la reprise |
 | Forme du champ ajouté au modèle `Symbol` | [Proposition] | design, D1 — décision du propriétaire, par ADR |
 
 ## Impact
 
-- **Modules du reactor** : `minos-domain` (`Symbol`), `minos-provider-scip` (ingestion), `minos-storage` (codec 4), `minos-storage-local` et `minos-storage-postgresql` par le codec partagé, `minos-application` (documents sémantiques), `minos-app` (goldens).
+- **Modules du reactor** : `minos-domain` (`Symbol`), `minos-provider-scip` (ingestion), `minos-storage` (codec 4, partagé par le stockage local et PostgreSQL), `minos-application` (documents sémantiques), `minos-app` (goldens).
 - **Surfaces publiques** (CLI, API Java, MCP, IntelliJ, NEXUS) : aucune option nouvelle. Les résultats de la recherche sémantique et hybride changent (contenu des `CHUNK`). **RUPTURE** de compatibilité descendante du format persisté : un snapshot écrit par cette version n'est pas lisible par une version antérieure.
-- **ADR** : un ADR de données à écrire avant tout code (format 4, forme du champ, politique de relecture) ; DATA-0085 et BE-0089 à relire. ARCH-0064 (cœur agnostique de l'indexeur) : le champ est neutre, pas « SCIP ».
+- **ADR** : DATA-0090, déjà rédigé, à accepter avant tout code (format 4, forme du champ, politique de relecture) ; DATA-0085 et BE-0089 à relire. ARCH-0064 (cœur agnostique de l'indexeur) : le champ est neutre, pas « SCIP ».
 - **Gates à rejouer** : `scripts/quality/check-semantic-retrieval-consistency.py`, `scripts/remediation/check-mnd.py`, `check-mne.py`, gates de formats de snapshot (fixtures `snapshot-formats`), `scripts/architecture/check-module-boundaries.py`, scopes JaCoCo de `minos-storage` et `minos-provider-scip`.
 - **Plateformes** : Windows et Linux — identique. Runtime Docker : la mise à jour suit la qualification d'upgrade A→B, à rejouer avec un snapshot de format 3.
 - **Documentation durable et diagrammes** : `docs/developer/indexing-and-storage.md`, `docs/developer/domain-model.md`, `docs/developer/semantic-hybrid-intelligence.md`, `docs/user/release-notes/unreleased.md` (rupture de format), dossiers `persistance-snapshots.md` et `recherche-semantique.md`, index des ADR.
@@ -63,6 +79,7 @@ Aucune.
 ## Questions ouvertes
 
 - **À trancher par le propriétaire avant toute tâche de code** : accepter un format de snapshot 4 (rupture de
-  compatibilité descendante), par un ADR.
+  compatibilité descendante), par un ADR. DATA-0090 en est le projet, à réaccepter à la reprise.
+- À la reprise, si la nouvelle mesure dépasse encore un seuil : abandonner D5 et D6, ou le changement entier.
 - Non bloquante : couverture de `enclosing_range` par provider (tâche 1.2) ; un provider qui ne l'émet pas garde le
   comportement actuel.

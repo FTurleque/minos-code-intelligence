@@ -1,0 +1,28 @@
+## 1. Aide partagée et corpus hybride (recherche-semantique › La mesure du tas retenu par le corpus hybride ne dépend d'aucun délai fixe)
+
+- [ ] 1.1 AUD-TST-06 : relever, dans `HybridCorpusWeightTest` modifié localement sans commit, le nombre de tours nécessaire à deux lectures égales pour les neuf corpus, sous Windows et sous Linux ; consigner le relevé dans le design ; s'il dépasse 20 tours, appliquer D2 avant de continuer
+- [ ] 1.2 Rouge puis correction : écrire `SettledHeapTest` dans `minos-engine` (source injectée jamais stable, stable au dernier tour permis, valeur commune des deux premières lectures égales), le voir échouer, puis créer `com.minos.testsupport.SettledHeap` depuis `QueryViewWeightTest` ; vérifier que le test rougit sur deux mutations locales (rendre la dernière lecture au lieu d'échouer, un tour de moins)
+- [ ] 1.3 Remplacer `settledHeap` de `HybridCorpusWeightTest` par l'aide, sans toucher aux poids de référence ; rejouer la classe 50 fois sous Windows et sous Linux, un seul échec renvoyant à D2 ; consigner décomptes et durée
+
+## 2. Autres mesures
+
+- [ ] 2.1 Faire utiliser l'aide par `QueryViewWeightTest` et retirer sa copie et ses deux tests de l'aide, repris par 1.2 ; vérifier par `./mvnw -B -ntp -pl minos-storage -am test "-Dtest=QueryViewWeightTest" "-Dsurefire.failIfNoSpecifiedTests=false"`
+- [ ] 2.2 Faire utiliser l'aide par `LargeSnapshotMeasurement`, `LargePostgresSnapshotMeasurement`, `ApplicationCacheMeasurement`, `SnapshotScalabilityBenchmark` et `InMemoryBackendBenchmark` ; vérifier que `test-compile` passe et qu'aucun `Thread.sleep` ne suit plus un `System.gc()` dans ces fichiers
+- [ ] 2.3 Lancer `benchmarks/scalability/run-scalability-benchmark.ps1` sur un petit jeu synthétique, et `LargeSnapshotMeasurement` en mode `synthetic` ; vérifier que l'aide est trouvée sur le classpath et qu'une valeur est rendue ; nommer dans le design les outils non lancés
+
+## 3. Documentation
+
+- [ ] 3.1 Remplacer dans `docs/developer/testing.md` la référence à `QueryViewWeightTest.settledHeap` par l'aide ; vérifier par `python scripts/docs/check-current-docs.py`
+- [ ] 3.2 Reporter la séquence dans `docs/architecture/diagrams/capacites/recherche-semantique.md` et le nombre de vues dans l'index des dossiers ; corriger dans `persistance-snapshots.md` les preuves des tests déplacés ; vérifier par `python scripts/docs/check-capability-dossiers.py`
+
+## 4. Clôture
+
+- [ ] 4.1 Lancer `./mvnw -B -ntp -pl minos-engine,minos-storage,minos-bootstrap,minos-provider-scip -am test` et consigner les décomptes, sautés compris
+- [ ] 4.2 Remplir la matrice de traçabilité avec les tests obtenus ; vérifier qu'aucune ligne n'affirme une couverture sans preuve
+- [ ] 4.3 Rejouer `python .claude/scripts/run_gates.py` en entier, `archgate check` et `openspec validate --all --strict` ; vérifier que tout passe
+- [ ] 4.4 Lister les documents à mettre à jour avant archivage ; vérifier que chacun est fait ou nommé comme reste
+
+## Workflow follow-up
+
+- À l'archivage, ajouter au dossier `recherche-semantique` la ligne de l'exigence nouvelle, puis rejouer `check-capability-dossiers.py`.
+- Archiver par `openspec archive stabiliser-les-mesures-de-tas -y`, puis vérifier que la spec de référence garde sa section `## Documentation liée`.
