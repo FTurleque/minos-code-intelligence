@@ -2,6 +2,9 @@
 
 ## Contexte
 
+**Suspendu** le 28 décembre 2026 par décision du propriétaire. Conditions de reprise : `proposal.md` (Suspension). Les faits
+ci-dessous datent du commit indiqué ; ils sont à relire à la reprise.
+
 Motivation : `proposal.md` (Why). Parties touchées : « Providers et ingestion » (`minos-provider-scip`), « Persistance et
 secrets » (`minos-storage`, codec), le domaine (`minos-domain`) et « Sémantique » (`minos-application`). C'est le seul
 changement de l'étude du 25 décembre 2026 qui touche un format persisté : il ne s'applique qu'après un ADR accepté.
@@ -102,6 +105,59 @@ Taille du snapshot : un indicateur et quatre entiers de plus par symbole situé,
 Stratégie de mesure, sans seuil inventé : taille du snapshot, durée de synchronisation sémantique et poids du corpus
 (`HybridCorpusWeightTest`), avant et après, sur le corpus du banc (tâche 3.3). [Question] : surcoût acceptable ou non,
 au jugement du propriétaire.
+
+### Résultats du 27 décembre 2026
+
+[Existant vérifié] Mesure de l'essai, faite sur la branche locale `fury/AUDIT-S31-S32-lire-l-etendue-d-une-declaration` (non
+fusionnée). Corpus : 90 % des fichiers d'un index scip-java 0.13.1 de MINOS, 73 450 symboles, 148 457 documents ; 200 noms de
+types ; `local-hash` à 64 dimensions ; quatre paires de processus alternées ; médiane [étendue].
+
+| Mesure | Avant | Après | Seuil | Verdict |
+|---|---|---|---|---|
+| Rappel à 10, sans index sémantique | 0,995 [0,995-0,995] | 0,990 [0,985-0,990] | non dégradé | **dépassé** |
+| Rang réciproque, sans index | 0,661 [0,657-0,665] | 0,662 [0,652-0,665] | non dégradé | tenu |
+| Rappel à 10, avec index | 0,838 [0,835-0,840] | 0,790 [0,780-0,805] | non dégradé | **dépassé** |
+| Rang réciproque, avec index | 0,415 [0,397-0,417] | 0,360 [0,355-0,377] | non dégradé | **dépassé** |
+| Poids du corpus hybride | 229 142 394 octets | 226 249 325 (−1,3 %) | +50 % | tenu |
+| Durée d'une requête, sans index | 17,2 ms | 14,2 ms (−17 %) | +25 % | tenu |
+| Durée d'une requête, avec index | 525 ms | 506 ms (−4 %) | +25 % | tenu |
+| Synchronisation sémantique | 14,65 s | 14,55 s (−0,7 %) | +25 % | tenu |
+| Taille du snapshot | 395 398 358 octets | 396 571 648 (+0,3 %) | +10 % | tenu |
+| Tas d'une vue rapporté à son fichier | 1,09 | 1,10 | 1,25 (DATA-0090, point 13) | tenu |
+
+Second jeu, 116 requêtes tirées de commentaires de corps, rappel à 10 / rang réciproque :
+
+| Condition | Avant | Après |
+|---|---|---|
+| Sans index | 0,759 / 0,712 | 1,000 / 0,991 |
+| Avec index, 64 dimensions | 0,707 / 0,688 | 0,853 / 0,622 |
+| Avec index, 384 dimensions, 40 % des fichiers | 0,745 / 0,710 | 1,000 / 0,975 |
+
+À 384 dimensions et 40 % des fichiers, les noms de types passent de 0,975 / 0,661 à 0,960 / 0,629.
+
+Part des définitions qui portent une étendue : scip-java 0.13.1, 76 906 sur 82 088 (93,7 %) ; scip-typescript 0.4.0, 57 sur
+96 (59,4 %) ; autres providers, non mesuré.
+
+### Cause probable
+
+[Proposition] Hypothèse, tirée d'un essai hors dépôt en une seule passe, sur les mêmes requêtes. Deux faits la soutiennent.
+Sans index sémantique, la perte est presque nulle : lire le corps ne casse pas la recherche par mots. Et l'index sémantique
+abaisse déjà le rappel **avant** ce changement, de 0,995 à 0,838. La somme pondérée donne la moitié du score à une
+similarité que le corps d'une méthode rend plus diffuse.
+
+| Essai hors dépôt, étendue lue, rappel à 10 / rang réciproque | Noms de types, 384 dim. | Commentaires, 384 dim. |
+|---|---|---|
+| Fusion linéaire, extrait actuel (référence) | 0,890 / 0,445 | 0,767 / 0,723 |
+| Fusion linéaire | 0,860 / 0,414 | 0,983 / 0,926 |
+| Fusion par rang, poids 2:1 | 1,000 / 0,687 | 1,000 / 0,718 |
+| Fusion linéaire, étendue refusée aux types | 0,860 / 0,406 | 0,983 / 0,922 |
+
+La dernière ligne ne soutient pas l'option « ne pas prendre l'étendue des types » : elle ne récupère rien. La fusion par rang
+rattrape les noms de types, mais reste derrière la fusion linéaire en rang réciproque sur les commentaires.
+
+Autre effet à surveiller, vu dans les goldens de l'essai : trois méthodes passent du `CHUNK` au `SYMBOL` pour une même
+requête, parce que l'extrait de l'étendue ne contient plus le nom de la classe qui se trouvait dans les deux lignes de
+contexte.
 
 ## Compatibilité, migration et retour arrière
 
@@ -316,14 +372,10 @@ ADR de données nouveau et index des ADR ; `docs/developer/indexing-and-storage.
 
 ## Questions ouvertes
 
-- **Bloquante** : D5 dégrade la recherche par nom de type, au-delà des seuils du propriétaire (rappel et rang réciproque
-  non dégradés). Mesure du 2026-12-27, 200 noms de types, 90 % des fichiers du corpus du banc, `local-hash` à
-  64 dimensions, médiane de quatre passes : avec index sémantique, rappel à 10 de 0,838 à 0,790 et rang réciproque de
-  0,415 à 0,360 ; sans index, rappel de 0,995 à 0,990. Les seuils de taille et de durée sont tenus. Options : (a) garder
-  l'étendue au format 4 et le `CHUNK` actuel, sans D5 ni D6 ; (b) ne prendre l'étendue que des déclarations qui ne sont
-  pas des types, puis mesurer de nouveau ; (c) accepter la perte, contre un rappel meilleur sur les textes de corps.
-  Recommandation : (b), si la mesure tient les seuils.
-- Le format 4 demande un ADR qui remplace DATA-0085. DATA-0090 en est le projet ; il n'est pas au registre : aucune tâche
-  de code ne se livre avant qu'il y soit accepté.
+- **Bloquante, à la reprise** : les seuils sont-ils tenus avec le classement alors en vigueur ? Mesure : tâches 1.5 et 3.4.
+  Si un seuil est dépassé, la décision revient au propriétaire : garder l'étendue au format 4 sans D5 ni D6, accepter la
+  perte, ou abandonner. L'option « étendue sauf pour les types » n'est plus recommandée : l'essai ne la soutient pas.
+- **Bloquante, à la reprise** : le format 4 demande un ADR qui remplace DATA-0085. DATA-0090 en est le projet ; il n'est pas
+  au registre. Aucune tâche de code ne se livre avant qu'il y soit accepté.
 - Non bloquante : couverture de `enclosing_range` par provider (tâche 1.2) ; un provider qui ne l'émet pas garde le
   comportement actuel.
