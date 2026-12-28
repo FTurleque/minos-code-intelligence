@@ -185,11 +185,16 @@ class HotspotsSurfaceTest {
         }
     }
 
+    /** The project is out of reach during the import: nothing is discovered, and its symbols record no module. */
     @Test
     void anIndexWhoseSymbolsRecordNoModuleGivesNoModule() throws Exception {
-        indexedWithoutModule(repository);
-        commit(API + "/src/greeting-contract.ts");
-        commit(APP + "/src/greeting-service.ts");
+        Path project = repository.resolve("shop");
+        register(project);
+        Path away = Files.move(project, temp.resolve("away"));
+        importScip();
+        Files.move(away, project);
+        commit("shop/" + API + "/src/greeting-contract.ts");
+        commit("shop/" + APP + "/src/greeting-service.ts");
 
         JsonNode report = hotspots();
 
@@ -198,16 +203,13 @@ class HotspotsSurfaceTest {
         assertTrue(limitations(report).contains("NO_MODULE_IN_SNAPSHOT"));
     }
 
-    /** Modules without a root one: the project is then the two packages of the fixture. */
+    /** Modules without a root one: the import finds the two packages of the fixture, and no other module. */
     private void indexed(Path project) throws Exception {
-        index(project, "--module", "fixture-module");
+        register(project);
+        importScip();
     }
 
-    private void indexedWithoutModule(Path project) throws Exception {
-        index(project);
-    }
-
-    private void index(Path project, String... options) throws Exception {
+    private void register(Path project) throws Exception {
         Path packages = FIXTURE.resolve("packages");
         List<Path> files;
         try (Stream<Path> tree = Files.walk(packages)) {
@@ -221,10 +223,11 @@ class HotspotsSurfaceTest {
         record();
         clock = Instant.now().minus(Duration.ofHours(1));
         assertEquals(0, cli("project", "add", project.toString(), "--name", "demo").exit());
-        List<String> arguments = new ArrayList<>(List.of("import-scip", "demo", "--file", SCIP.toString(),
-                "--provider", "scip-typescript", "--provider-version", "0.4.0"));
-        arguments.addAll(List.of(options));
-        Result imported = cli(arguments.toArray(String[]::new));
+    }
+
+    private void importScip() throws Exception {
+        Result imported = cli("import-scip", "demo", "--file", SCIP.toString(),
+                "--provider", "scip-typescript", "--provider-version", "0.4.0");
         assertEquals(0, imported.exit(), imported.error());
     }
 

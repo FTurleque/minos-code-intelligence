@@ -100,11 +100,21 @@ Un appelant qui traitait `INVALID_REQUEST` comme « corrigez votre requête » p
 - Le tool `minos_snapshot_freshness` dit si les fichiers du projet ont changé depuis l'indexation du snapshot actif :
   `FRESH`, `STALE` avec les nombres de fichiers ajoutés, modifiés et supprimés et une liste bornée de chemins relatifs, ou
   `UNKNOWN` avec une raison. Voir [Serveur MCP](../mcp.md#catalogue-des-tools).
-- Il lit et hache tout l'arbre du projet, ce qui peut prendre plusieurs dizaines de secondes sous Windows sur quelques
-  milliers de fichiers. Un résultat est réutilisé 5 secondes au plus, ce que déclare `FRESHNESS_FROM_DISK_READ_ENDED_AT_MOST_5_SECONDS_AGO`.
+- Il lit et hache tout l'arbre du projet, ce qui prend de quelques secondes à quelques dizaines de secondes sous Windows sur
+  quelques milliers de fichiers. Un résultat est réutilisé 5 secondes au plus, ce que déclare `FRESHNESS_FROM_DISK_READ_ENDED_AT_MOST_5_SECONDS_AGO`.
 - Un snapshot importé, ou produit pendant qu'un fichier changeait, n'a pas d'empreinte de référence : la réponse est
   `UNKNOWN`.
 - `minos_index_status` ne change pas et ne parcourt toujours aucun dépôt.
+
+## Windows : lecture des fichiers d'un projet plus rapide
+
+- Sous Windows, l'indexation, `minos_snapshot_freshness` et l'impact de fichiers modifiés lisent les fichiers du projet
+  environ 4 fois plus vite, dans les mesures faites sur un poste. Voir « Coût » dans [Serveur MCP](../mcp.md#catalogue-des-tools).
+- Les empreintes ne changent pas : un index existant reste à jour. Un lien ou une jonction dans le chemin d'un fichier reste
+  refusé.
+- Sous Windows, un fichier ou un répertoire dont le nom finit par un point ou une espace est refusé : le projet ne s'indexe pas
+  tant que ce nom n'est pas changé, ou le fichier exclu par `.minosignore` (pour une espace finale, écrire `?` à sa place).
+- Linux ne change pas.
 
 ## MCP : activité Git
 
@@ -118,13 +128,25 @@ Un appelant qui traitait `INVALID_REQUEST` comme « corrigez votre requête » p
   reste refusé ; c'est le cas courant du serveur MCP en Docker, qui a son propre compte.
 - La sortie de `minos git-activity` et l'API Java ne changent pas.
 
+## Activité Git : adresse du dépôt distant
+
+- `originRemote` est rendu pour une URL `https`, `http`, `ssh` ou `git` à hôte et chemin, ou une forme SCP `hôte:chemin`,
+  sans identifiants, requête, fragment, suffixe `.git` ni barre finale. La règle est la même pour `minos git-activity`,
+  l'API Java et `minos_git_activity`.
+- Toute autre valeur est rendue `null`, avec la limitation `ORIGIN_REMOTE_NOT_DISCLOSED`. C'est aussi le cas d'une adresse
+  valide pour Git mais inhabituelle : caractères accentués, adresse IPv6, autre schéma (`ftp`, `svn+ssh`…), alias SSH qui
+  porte un nom réservé (`git`, `file`…), plus de 2 048 caractères. Un client doit accepter `null`.
+- En `ssh`, en `git` et en forme SCP, un hôte qui désigne la machine (`localhost`, `127.0.0.1`…) donne `null` ; une forge
+  locale en `http` ou `https` reste rendue.
+- `repositoryId` ne change pas. Voir [API Java](../java-api.md).
+
 ## CLI et MCP : impact de fichiers modifiés
 
 - La commande `minos change-impact` et le tool `minos_change_impact` estiment l'impact potentiel d'un ensemble de fichiers et
   nomment les tests liés à ces fichiers. Les deux rendent le même JSON. Le catalogue compte 36 tools. Voir
   [Référence CLI](../cli.md#impact-de-fichiers-modifiés) et [Serveur MCP](../mcp.md#catalogue-des-tools).
 - Sans liste de fichiers, l'analyse porte sur les fichiers changés depuis l'indexation. Elle lit et hache alors tout l'arbre du
-  projet, ce qui peut prendre plusieurs dizaines de secondes sous Windows sur quelques milliers de fichiers.
+  projet, ce qui prend de quelques secondes à quelques dizaines de secondes sous Windows sur quelques milliers de fichiers.
 - Tous les symboles d'un fichier sont pris comme modifiés, même si une seule ligne a changé ; chaque réponse le déclare.
 - `minos impact`, `minos_impact` et l'API Java ne changent pas.
 
@@ -134,8 +156,8 @@ Un appelant qui traitait `INVALID_REQUEST` comme « corrigez votre requête » p
   Elle sort en `1` quand une règle est violée, avec le rapport sur la sortie standard. Voir
   [Vérifier des règles d'architecture](../architecture-graph.md#vérifier-des-règles-darchitecture).
 - Le fichier de règles est un JSON de version 1 à clés fermées. MINOS n'en cherche aucun dans le projet analysé.
-- Aucune violation observée ne prouve pas la conformité : le rapport répète les limitations du graphe. Un snapshot importé d'un
-  artefact SCIP, dont les symboles ne portent pas de module, est refusé.
+- Aucune violation observée ne prouve pas la conformité : le rapport répète les limitations du graphe. Un snapshot
+  dont aucun symbole ne porte de module est refusé.
 - `minos architecture`, les tools MCP et l'API Java ne changent pas.
 
 ## CLI : activité et centralité par module
@@ -144,9 +166,18 @@ Un appelant qui traitait `INVALID_REQUEST` comme « corrigez votre requête » p
   d'architecture. Voir [Rapprocher activité et centralité](../architecture-graph.md#rapprocher-activité-et-centralité).
 - Les deux signaux sont séparés : aucun score n'est calculé, et chaque rapport déclare que l'activité n'est pas l'importance.
 - Les fichiers modifiés hors de tout module sont comptés à part. Aucun nom ni adresse d'auteur n'est rendu.
-- Un snapshot importé d'un artefact SCIP, dont les symboles ne portent pas de module, rend une liste vide et la limitation
-  `NO_MODULE_IN_SNAPSHOT`.
+- Un snapshot dont aucun symbole ne porte de module rend une liste vide et la limitation `NO_MODULE_IN_SNAPSHOT`.
 - `minos git-activity`, `minos architecture`, les tools MCP et l'API Java ne changent pas.
+
+## Import SCIP : module de chaque symbole
+
+- `import-scip`, `index --scip` et `importScip` de l'API Java rattachent chaque symbole local à son module, comme `minos index`.
+  `architecture-check`, `hotspots` et le filtre par module répondent donc sur un index importé. `--module` garde son sens : sa
+  valeur vaut pour tous les symboles.
+- Un snapshot déjà importé garde son contenu, sans module : importer l'artefact de nouveau pour l'obtenir.
+- Si la découverte du projet échoue, l'import réussit sans module et son `diagnostic` le dit.
+- Le `snapshotId` par défaut d'un import a une nouvelle forme, `scip-<24 hexa>-<12 hexa>`. Une session d'exécution exportée avant le
+  réimport cite l'ancien identifiant et `minos runtime import` la refuse : l'exporter de nouveau.
 
 ## Recherche hybride : mots d'un identifiant composé
 

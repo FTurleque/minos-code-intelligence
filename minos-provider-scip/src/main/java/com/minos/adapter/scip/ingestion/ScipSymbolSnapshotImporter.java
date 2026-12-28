@@ -1,6 +1,7 @@
 package com.minos.adapter.scip.ingestion;
 
 import com.minos.diagnostics.PublicErrorMessages;
+import com.minos.discovery.ModuleAssignmentRule;
 import com.minos.domain.Relationship;
 import com.minos.domain.RelationshipSearchCriteria;
 import com.minos.domain.Symbol;
@@ -11,6 +12,7 @@ import com.minos.io.CommitUncertainException;
 import com.minos.io.ConfinedFileOpener;
 import com.minos.io.PrivateLocalStorage;
 import com.minos.io.Sha256;
+import com.minos.orchestration.ImportedSnapshotId;
 import com.minos.orchestration.ScipSymbolSnapshotReport;
 import com.minos.orchestration.ScipSymbolSnapshotRequest;
 import com.minos.store.CodeKnowledgeSnapshotStore;
@@ -33,16 +35,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
-import java.util.regex.Pattern;
 import static com.minos.diagnostics.PublicErrorMessages.leafName;
 
 /** Explicit bridge between a SCIP artifact and the persistent MINOS snapshot. */
 public final class ScipSymbolSnapshotImporter {
 
-    private static final Pattern HASH_DERIVED_SNAPSHOT_ID = Pattern.compile("scip-[0-9a-f]{24}");
     private static final String DEFAULT_SCRATCH_DIRECTORY = ".minos-scip-import-scratch";
     private static final int MAX_SCRATCH_NAME_ATTEMPTS = 8;
 
@@ -101,11 +100,13 @@ public final class ScipSymbolSnapshotImporter {
                     new ScipIngestionRequest(request.projectId().toString(), request.moduleId(), request.providerId(),
                             request.providerVersion(), request.indexRunId(), fileIds, request.projectRelativeRoot()),
                     capture);
+            List<Symbol> symbols = capture.symbols().stream()
+                    .map(symbol -> withModule(symbol, request.moduleAssignment())).toList();
             ScipSymbolSnapshotReport.CommitStatus commitStatus = ScipSymbolSnapshotReport.CommitStatus.COMMITTED;
             String commitDiagnostic = null;
             try {
                 snapshotStore.publish(request.projectId(), request.snapshotId(),
-                        capture.symbols(), capture.occurrences(), capture.relationships());
+                        symbols, capture.occurrences(), capture.relationships());
             } catch (CommitUncertainException uncertain) {
                 try {
                     boolean targetIsActive = snapshotStore.loadActiveKnowledge(request.projectId())
@@ -123,6 +124,24 @@ public final class ScipSymbolSnapshotImporter {
 
             return report(request.snapshotId(), ingestion, commitStatus, commitDiagnostic);
         }
+    }
+
+    /**
+     * MINOS-AUD-F04: assigns a local symbol to the module of its file, with the architecture rule, for an explicit
+     * import as for the autonomous indexing. An artifact can cover several modules (reactor): the assignment is
+     * therefore made per symbol. External symbols and those outside any module stay without a module.
+     */
+    private static Symbol withModule(Symbol symbol, ModuleAssignmentRule rule) {
+        if (rule.isEmpty() || symbol.external() || symbol.moduleId() != null) {
+            return symbol;
+        }
+        return rule.moduleIdOf(symbol.fileId())
+                .map(moduleId -> new Symbol(symbol.id(), symbol.symbolKey(), symbol.identityQuality(),
+                        symbol.projectId(), moduleId, symbol.fileId(), symbol.parentSymbolId(), symbol.kind(),
+                        symbol.name(), symbol.qualifiedName(), symbol.signature(), symbol.language(),
+                        symbol.location(), symbol.resolutionStatus(), symbol.origin(), symbol.external(),
+                        symbol.generated(), symbol.providerReferences()))
+                .orElse(symbol);
     }
 
     private static ScipSymbolSnapshotReport report(
@@ -218,9 +237,7 @@ public final class ScipSymbolSnapshotImporter {
     }
 
     private static void verifyHashDerivedSnapshotId(String snapshotId, String sha256) throws IOException {
-        if (!HASH_DERIVED_SNAPSHOT_ID.matcher(snapshotId).matches()) return;
-        String expected = "scip-" + sha256.substring(0, 24);
-        if (!expected.equals(snapshotId)) {
+        if (!ImportedSnapshotId.accepts(snapshotId, sha256)) {
             throw new IOException("SCIP artifact changed after its hash-derived snapshot id was computed");
         }
     }

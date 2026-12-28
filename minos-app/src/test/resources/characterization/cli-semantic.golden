@@ -15,7 +15,7 @@ exit: 0
 $ minos index a2-char --scip <SCIP> --provider scip-typescript --provider-version 0.4.0 --format json
 exit: 0
 --- stdout
-{"projectId":"<uuid-2>","snapshotId":"scip-7f41649a3cdad442a3235c0a","providerId":"scip-typescript","providerVersion":"0.4.0","normalizedSymbolCount":19,"occurrenceCount":67,"relationshipCount":6,"relatedTestRelationshipCount":4,"unresolvedOccurrenceCount":23,"unresolvedRelationshipCount":0,"completedAt":"<instant>","commitStatus":"COMMITTED","diagnostic":null}
+{"projectId":"<uuid-2>","snapshotId":"scip-7f41649a3cdad442a3235c0a-5ba7cedd3658","providerId":"scip-typescript","providerVersion":"0.4.0","normalizedSymbolCount":19,"occurrenceCount":67,"relationshipCount":6,"relatedTestRelationshipCount":4,"unresolvedOccurrenceCount":23,"unresolvedRelationshipCount":0,"completedAt":"<instant>","commitStatus":"COMMITTED","diagnostic":null}
 
 --- stderr
 warning: `minos index --scip` is deprecated; use `minos import-scip`
@@ -23,7 +23,7 @@ warning: `minos index --scip` is deprecated; use `minos import-scip`
 $ minos semantic status a2-char --format json
 exit: 0
 --- stdout
-{"mode":"semantic","projectId":"<uuid-2>","projectName":"a2-char","state":"MISSING","activeSnapshotId":"scip-7f41649a3cdad442a3235c0a","semanticState":"MISSING","semanticAvailable":false,"providerId":"minos-local-hash","modelId":"signed-token-chargram-v1-384","dimensions":384,"documentCount":0,"indexSizeBytes":0,"limitations":["SEMANTIC_INDEX_MISSING","LOCAL_HASH_EMBEDDING_NOT_LANGUAGE_MODEL"]}
+{"mode":"semantic","projectId":"<uuid-2>","projectName":"a2-char","state":"MISSING","activeSnapshotId":"scip-7f41649a3cdad442a3235c0a-5ba7cedd3658","semanticState":"MISSING","semanticAvailable":false,"providerId":"minos-local-hash","modelId":"signed-token-chargram-v1-384","dimensions":384,"documentCount":0,"indexSizeBytes":0,"limitations":["SEMANTIC_INDEX_MISSING","LOCAL_HASH_EMBEDDING_NOT_LANGUAGE_MODEL"]}
 
 --- stderr
 
@@ -34,7 +34,7 @@ mode: semantic
 projectId: <uuid-2>
 projectName: a2-char
 state: MISSING
-activeSnapshotId: scip-7f41649a3cdad442a3235c0a
+activeSnapshotId: scip-7f41649a3cdad442a3235c0a-5ba7cedd3658
 semanticState: MISSING
 semanticAvailable: false
 providerId: minos-local-hash
@@ -49,7 +49,7 @@ limitations: [SEMANTIC_INDEX_MISSING, LOCAL_HASH_EMBEDDING_NOT_LANGUAGE_MODEL]
 $ minos hybrid status a2-char --format json
 exit: 0
 --- stdout
-{"mode":"hybrid","projectId":"<uuid-2>","projectName":"a2-char","state":"READY_STRUCTURED_FALLBACK","activeSnapshotId":"scip-7f41649a3cdad442a3235c0a","semanticState":"MISSING","semanticAvailable":false,"providerId":"minos-local-hash","modelId":"signed-token-chargram-v1-384","dimensions":384,"documentCount":0,"indexSizeBytes":0,"limitations":["SEMANTIC_INDEX_MISSING","LOCAL_HASH_EMBEDDING_NOT_LANGUAGE_MODEL","HYBRID_RANKING_IS_DERIVED_SELECTION_NOT_CODE_FACT","SEMANTIC_SIGNAL_UNAVAILABLE_STRUCTURED_FALLBACK_USED"]}
+{"mode":"hybrid","projectId":"<uuid-2>","projectName":"a2-char","state":"READY_STRUCTURED_FALLBACK","activeSnapshotId":"scip-7f41649a3cdad442a3235c0a-5ba7cedd3658","semanticState":"MISSING","semanticAvailable":false,"providerId":"minos-local-hash","modelId":"signed-token-chargram-v1-384","dimensions":384,"documentCount":0,"indexSizeBytes":0,"limitations":["SEMANTIC_INDEX_MISSING","LOCAL_HASH_EMBEDDING_NOT_LANGUAGE_MODEL","HYBRID_RANKING_IS_DERIVED_SELECTION_NOT_CODE_FACT","SEMANTIC_SIGNAL_UNAVAILABLE_STRUCTURED_FALLBACK_USED"]}
 
 --- stderr
 

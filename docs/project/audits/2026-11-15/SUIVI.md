@@ -2,6 +2,12 @@
 
 Suivi de la correction des constats de [`findings.md`](findings.md), dans l'ordre de [`sprints.md`](sprints.md). Une ligne par constat ; la preuve d'une fermeture est une commande ou une assertion de test, pas « la CI est verte ».
 
+## État au 2026-12-28
+
+La vérification du 27/12 (commit `7380c26c`, relevé non encore versionné dans `main`) compte 31 constats ouverts. Deux, AUD-SEC-25 et AUD-PERF-19, sont corrigés par la PR #956 ; leur fermeture revient à l'auditeur. Les 29 autres et les évolutions restantes de la [feuille de route](../../governance/ROADMAP.md) sont **spécifiés, non implémentés** : 39 changements OpenSpec créés, et `lire-l-etendue-d-une-declaration` mis à jour (section « Vérification du 27/12 »).
+
+**Échéance.** `reevaluer-les-derogations-osv` est à fusionner avant le 2027-01-14 : les deux dérogations expirent le 2027-01-15.
+
 ## État au 2026-12-25
 
 La vérification du 25/12 ([`versions/2026-12-25/`](versions/2026-12-25/etat.md)) ouvre quatre constats Faibles, traités par le sprint 23 (section « Sprint 23 »).
@@ -564,6 +570,85 @@ Quatre constats Faibles, traités par quatre changements dans une seule PR (camp
 - Le contrôle du cache ne lit pas le contenu d'une action locale, ni un cache enregistré par une autre action.
 - Une zone de `docs/` créée plus tard n'a pas son cas dans l'auto-test des liens tant qu'il n'est pas ajouté.
 - Hors Java, Kotlin, Python et JavaScript, le membre cité par un dossier est cherché comme mot entier. Aucun gate ne dit qu'une preuve prouve sa phrase.
+
+## Vérification du 27/12 — constats restants et évolutions (spécifié le 2026-12-28)
+
+Preuves relues sur `010973bbd`. Aucun changement n'est implémenté. Les numéros de sprint sont ceux de la vérification du 27/12.
+
+### Constats
+
+| Constat | Sprint | Changement OpenSpec | Statut |
+|---|---|---|---|
+| AUD-SEC-25, AUD-PERF-19 | 31 | aucun | Corrigés par la PR #956, à fermer par l'auditeur |
+| AUD-DEP-23 | 33 | `reevaluer-les-derogations-osv`, puis `signaler-une-derogation-osv-avant-son-echeance` | Spécifié |
+| AUD-SEC-27 | 33 | `borner-l-accord-d-une-campagne-fury` | Spécifié |
+| AUD-SEC-28 | 33 | `confirmer-toute-creation-de-tag` | Spécifié |
+| AUD-TST-26, AUD-TST-27, AUD-TST-28 | 33 | `prouver-les-bornes-et-le-masque-des-sorties` | Spécifié |
+| AUD-TST-29 | 33 | `prouver-la-lecture-du-compte-sous-windows` | Spécifié |
+| AUD-TST-30 | 33 | `borner-la-couverture-des-zones-de-decembre` | Spécifié |
+| AUD-TST-31 | 33 | `borner-l-accord-d-une-campagne-fury` (partie FURY), `eprouver-les-secrets-d-etape-et-le-volume-de-test` (reste) | Spécifié |
+| AUD-SEC-24, AUD-SEC-26 | 34 | `borner-la-memoire-des-lectures-d-un-depot-analyse` | Spécifié |
+| AUD-QUA-36 | 34 | `nommer-un-mot-de-passe-postgresql-indisponible` | Spécifié |
+| AUD-PERF-18 | 34 | `alleger-le-parcours-d-impact` | Spécifié ; réduit le coût, sans plafond de symboles |
+| AUD-DOC-02 | 35 | `decrire-le-choix-exclusif-du-backend-mcp` | Spécifié |
+| AUD-DOC-03, AUD-DOC-04, AUD-DOC-05 | 35 | `reconcilier-l-etat-du-projet-et-le-registre-des-risques` | Spécifié |
+| AUD-DOC-06 | 35 | `controler-la-version-de-java-des-pages-de-prerequis` | Spécifié |
+| AUD-DOC-07 | 35 | `presenter-la-derniere-release-dans-les-pages-d-accueil` | Spécifié |
+| AUD-DOC-12 | 35 | `annoncer-les-commandes-livrees-depuis-la-derniere-release` | Spécifié ; à livrer avant la 1.4.0 |
+| AUD-DOC-13 | 35 | `documenter-les-reglages-de-configuration` | Spécifié |
+| AUD-DOC-14 | 35 | `presenter-la-derniere-release-dans-les-pages-d-accueil` (date), `reconcilier-l-etat-du-projet-et-le-registre-des-risques` (plan) | Spécifié |
+| AUD-DOC-01 | 36 | `relire-arc42-contre-le-code` | Spécifié ; Moyenne, premier des changements d'architecture |
+| AUD-DOC-08, AUD-DOC-09 | 36 | `aligner-la-reference-publique-sur-le-catalogue` | Spécifié |
+| AUD-DOC-10, AUD-DOC-15 | 36 | `citer-les-adr-en-vigueur-dans-l-architecture` | Spécifié |
+| AUD-DOC-11 | 36 | `prouver-les-scenarios-qualite` | Spécifié |
+| AUD-DOC-16 | 36 | `borner-l-accord-d-une-campagne-fury` | Spécifié |
+| AUD-TST-06 (réserve) | – | `stabiliser-les-mesures-de-tas` | Spécifié ; avant la reprise de l'étape 9 |
+
+### Évolutions de la feuille de route
+
+| Sujet | Changement OpenSpec |
+|---|---|
+| Étape 7, stockage et frontières | `eprouver-le-jar-distribue-dans-un-hote-java`, `garder-les-frontieres-des-e-s-et-de-jgit`, puis `clore-le-chantier-stockage-et-frontieres` |
+| Étape 8, explorateur | `mesurer-l-explorateur-sur-un-index-reel-et-sous-linux`, `qualifier-le-service-docker-de-l-explorateur` |
+| Étape 9, déclaration entière | `lire-l-etendue-d-une-declaration`, suspendu jusqu'à `classer-les-resultats-hybrides-par-rang`, puis remesuré |
+| Étape 10, Git SHA-256 | `refuser-un-depot-git-au-format-sha-256` |
+| Recherche et contexte | `mesurer-la-pertinence-sur-un-corpus-annote`, puis `classer-les-resultats-hybrides-par-rang`, `compacter-le-contexte-hybride`, `chercher-dans-la-documentation-et-la-configuration` |
+| Idées de fonctionnalités | `comparer-deux-snapshots-d-un-projet`, `rendre-la-sante-d-un-depot`, `choisir-les-outils-exposes-par-le-mcp`, `actualiser-l-index-quand-les-fichiers-changent` (commence par une mesure) |
+| IDE ouvert | `documenter-minos-a-cote-du-mcp-d-intellij` ; le pont lui-même est retiré |
+| Preuves et études | `conserver-la-preuve-d-installation-hors-ligne`, `etudier-un-quota-disque-par-job-sous-linux` |
+| Recherche approchée des vecteurs (DT-06) | aucun : p95 de 103 ms pour un seuil de 2 500 ms, besoin non démontré |
+
+### Ordre conseillé
+
+1. `reevaluer-les-derogations-osv`, puis `signaler-une-derogation-osv-avant-son-echeance`.
+2. `borner-l-accord-d-une-campagne-fury`, puis `confirmer-toute-creation-de-tag` ; en parallèle, les bornes et les preuves de tests. `borner-la-couverture-des-zones-de-decembre` suit les deux autres changements de tests.
+3. `presenter-la-derniere-release-dans-les-pages-d-accueil` avant le reste de la documentation utilisateur ; `relire-arc42-contre-le-code` avant les trois autres changements d'architecture.
+4. Étapes 7, 8 et 10. `clore-le-chantier-stockage-et-frontieres` passe en dernier de l'étape 7.
+5. `mesurer-la-pertinence-sur-un-corpus-annote`, `classer-les-resultats-hybrides-par-rang`, puis l'étape 9.
+6. Idées de fonctionnalités. `choisir-les-outils-exposes-par-le-mcp` suit tout changement qui touche le catalogue MCP.
+
+### Décisions du propriétaire (2026-12-28)
+
+| Sujet | Décision |
+|---|---|
+| Étape 9 | Suspendre, reprendre après le nouveau classement |
+| Git SHA-256 | Refus clair maintenant |
+| Quota disque | Étude courte sous Linux ; SEC-0070 inchangé |
+| Pont avec l'IDE ouvert | Retiré ; usage des deux serveurs MCP côte à côte documenté |
+| Mise à jour automatique de l'index | Mesurer, puis décider |
+| Comparaison d'états | Les trois snapshots déjà gardés |
+| Corpus de pertinence | 80 à 100 requêtes, MINOS et fixtures, relues par le propriétaire |
+| Classement par défaut | Aucune catégorie de requêtes dégradée |
+| Dérogation undertow-core | Nouvelle échéance au 2027-04-15 |
+| R-23 et R-24 | À clore, avec la limite écrite pour R-24 |
+| Documentation et configuration | Liste fermée de formats, sans fichier ignoré ni nom de secret |
+| Vue compacte | Au moins 20 % de tokens en moins, au plus 2 points de rappel perdus |
+
+### Limites
+
+- Aucun test ni mutation n'a été joué pour cette spécification : les rouges et les verts annoncés dans les tâches restent à obtenir.
+- L'échec du pilote PostgreSQL dans un hôte Java isolé a été reproduit sur un JAR du 10/11, pas sur celui de `010973bbd`.
+- Lu, non reproduit et hors périmètre : un fichier de mot de passe PostgreSQL invalide semble bloquer aussi le stockage local (`StorageBackendConfiguration.java:74-81`).
 
 ## Recouvrements entre changements
 

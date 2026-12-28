@@ -25,7 +25,7 @@ Quand l'occurrence de définition d'un symbole porte une étendue englobante val
 - **THEN** le résultat a la même empreinte SHA-256
 
 ### Requirement: Un snapshot d'un format antérieur reste lisible, sans étendue
-Les snapshots de format 1, 2 et 3 SHALL rester lisibles : leurs symboles SHALL être rendus sans étendue, le reste à l'identique. Aucune lecture SHALL NOT réécrire un snapshot antérieur. Un format supérieur à 4 SHALL être refusé comme format inconnu.
+Les snapshots de format 1, 2 et 3 SHALL rester lisibles : leurs symboles SHALL être rendus sans étendue, le reste à l'identique. Une lecture SHALL NOT réécrire un snapshot antérieur. Un format supérieur à 4 SHALL être refusé comme format inconnu.
 
 #### Scenario: Fixture de format 3
 - **GIVEN** une fixture de format 3 des formats de test
@@ -36,6 +36,11 @@ Les snapshots de format 1, 2 et 3 SHALL rester lisibles : leurs symboles SHALL �
 - **GIVEN** un `MINOS_HOME` dont le snapshot actif est de format 3
 - **WHEN** une commande de lecture l'ouvre
 - **THEN** le fichier du snapshot n'est pas modifié, à l'octet près
+
+#### Scenario: Surrogate isolé
+- **GIVEN** un snapshot dont un symbole porte une étendue et dont une chaîne contient un surrogate isolé
+- **WHEN** il est publié puis relu
+- **THEN** il est écrit en format 2, sa chaîne est rendue à l'identique et aucun symbole n'a d'étendue
 
 #### Scenario: Format inconnu
 - **GIVEN** une charge utile dont l'en-tête annonce le format 5

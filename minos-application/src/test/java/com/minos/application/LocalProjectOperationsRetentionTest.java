@@ -1,5 +1,6 @@
 package com.minos.application;
 
+import com.minos.discovery.ModuleAssignmentRule;
 import com.minos.discovery.ProjectDiscoveryService;
 import com.minos.dynamic.RuntimeObservationStore;
 import com.minos.git.GitIntelligence;
@@ -14,6 +15,7 @@ import com.minos.orchestration.IndexingRuntimePorts.SnapshotStager;
 import com.minos.orchestration.ProjectIndexState;
 import com.minos.orchestration.ScipArtifactImporter;
 import com.minos.orchestration.ScipSymbolSnapshotReport;
+import com.minos.orchestration.ScipSymbolSnapshotRequest;
 import com.minos.program.analysis.TestProgramGraphProviders;
 import com.minos.registry.ProjectRegistry;
 import com.minos.registry.RegisteredProject;
@@ -22,6 +24,7 @@ import com.minos.semantic.SemanticVectorStore;
 import com.minos.storage.StorageBackend;
 import com.minos.storage.StorageRetentionService;
 import com.minos.store.CodeKnowledgeSnapshotStore;
+import com.minos.testsupport.LogCapture;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -39,6 +42,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -132,9 +136,9 @@ class LocalProjectOperationsRetentionTest {
         List<UnaryOperator<Object[]>> withoutOne = List.of(
                 values -> set(values, 0, null), values -> set(values, 1, null), values -> set(values, 2, null),
                 values -> set(values, 3, null), values -> set(values, 4, null), values -> set(values, 5, null),
-                values -> set(values, 6, null));
+                values -> set(values, 6, null), values -> set(values, 7, null));
         List<String> names = List.of("registry", "snapshotStore", "stateStore", "inspectionService",
-                "scipArtifactImporter", "retentionService", "historyStore");
+                "scipArtifactImporter", "retentionService", "historyStore", "discoveryService");
         for (int index = 0; index < names.size(); index++) {
             Object[] values = fixture.collaborators(unread);
             Object[] missing = withoutOne.get(index).apply(values);
@@ -143,7 +147,8 @@ class LocalProjectOperationsRetentionTest {
                             (CodeKnowledgeSnapshotStore) missing[1], (IndexStateStore) missing[2],
                             (ProjectInspectionService) missing[3], (ScipArtifactImporter) missing[4],
                             (StorageRetentionService) missing[5],
-                            (com.minos.orchestration.IndexImportHistoryStore) missing[6])));
+                            (com.minos.orchestration.IndexImportHistoryStore) missing[6],
+                            (ProjectDiscoveryService) missing[7])));
             assertEquals(names.get(index), refused.getMessage());
         }
         assertThrows(NullPointerException.class, () -> new LocalProjectOperations(
@@ -161,6 +166,61 @@ class LocalProjectOperationsRetentionTest {
         assertEquals(List.of(), fixture.events);
     }
 
+    @Test
+    void anImportCarriesTheModulesOfTheProjectUnlessOneIsImposed() throws Exception {
+        Fixture fixture = new Fixture(temp);
+
+        assertNull(fixture.importScip(null, "snapshot-1").diagnostic());
+        assertNull(fixture.published.moduleId());
+        // The empty project is one root module.
+        assertEquals(Optional.of(ModuleAssignmentRule.moduleId(fixture.project.id().toString(), Path.of(""))),
+                fixture.published.moduleAssignment().moduleIdOf("src/A.java"));
+
+        fixture.discovery = failingDiscovery(new IllegalStateException("not called"));
+        assertNull(fixture.importScip("team-a", "snapshot-2").diagnostic());
+        assertEquals("team-a", fixture.published.moduleId());
+        assertTrue(fixture.published.moduleAssignment().isEmpty());
+    }
+
+    @Test
+    void aFailedDiscoveryIsADiagnosticAfterThatOfTheRetention() throws Exception {
+        Fixture fixture = new Fixture(temp);
+        fixture.retentionFailure = new IOException("storage retention lock busy");
+        fixture.discovery = failingDiscovery(new IllegalStateException("unreadable " + temp.toAbsolutePath()));
+
+        try (LogCapture log = new LogCapture(LocalProjectOperations.class)) {
+            ProjectOperations.IndexImportResult result = fixture.importScip("snapshot-1");
+
+            assertEquals(ProjectOperations.IndexImportCommitStatus.COMMITTED, result.commitStatus());
+            assertEquals(SKIPPED + "; modules were not assigned to the imported symbols: the project discovery failed or "
+                    + "found no module", result.diagnostic());
+            assertTrue(fixture.published.moduleAssignment().isEmpty());
+            assertEquals(List.of("MINOS could not discover the modules of project " + fixture.project.id()
+                    + "; its import is published without them: IllegalStateException"), log.warnings());
+        }
+    }
+
+    /** An interruption is not a project without modules: the import stops and publishes nothing. */
+    @Test
+    void anInterruptedDiscoveryStopsTheImport() throws Exception {
+        Fixture fixture = new Fixture(temp);
+        IllegalStateException interruption = new IllegalStateException("interrupted");
+        fixture.discovery = failingDiscovery(interruption);
+        Thread.currentThread().interrupt();
+        try {
+            assertSame(interruption, assertThrows(IllegalStateException.class, () -> fixture.importScip("snapshot-1")));
+        } finally {
+            assertTrue(Thread.interrupted());
+        }
+        assertEquals(List.of(), fixture.events);
+    }
+
+    private static ProjectDiscoveryService failingDiscovery(RuntimeException failure) {
+        return new ProjectDiscoveryService(List.of((root, directory, policy) -> {
+            throw failure;
+        }), List.of(), List.of(), List.of());
+    }
+
     /** In-memory ports around one registered project; every port the import does not use refuses to be called. */
     private static final class Fixture {
         final Path home;
@@ -170,6 +230,8 @@ class LocalProjectOperationsRetentionTest {
         final List<String> events = new CopyOnWriteArrayList<>();
         IOException retentionFailure;
         IOException publicationFailure;
+        ProjectDiscoveryService discovery = new ProjectDiscoveryService();
+        ScipSymbolSnapshotRequest published;
 
         Fixture(Path temp) throws IOException {
             this.home = temp.resolve("home");
@@ -182,8 +244,13 @@ class LocalProjectOperationsRetentionTest {
 
         /** The import over the collaborators alone: no MinosApplication is opened. */
         ProjectOperations.IndexImportResult importScip(String snapshotId) throws IOException {
+            return importScip(null, snapshotId);
+        }
+
+        ProjectOperations.IndexImportResult importScip(String moduleId, String snapshotId) throws IOException {
             try (LocalProjectOperations operations = new LocalProjectOperations(dependencies())) {
-                return operations.importScip(project.id().toString(), artifact, "scip-java", "1.0", null, snapshotId);
+                return operations.importScip(
+                        project.id().toString(), artifact, "scip-java", "1.0", moduleId, snapshotId);
             }
         }
 
@@ -192,16 +259,17 @@ class LocalProjectOperationsRetentionTest {
             return new LocalProjectOperations.Dependencies((ProjectRegistry) values[0],
                     (CodeKnowledgeSnapshotStore) values[1], (IndexStateStore) values[2],
                     (ProjectInspectionService) values[3], (ScipArtifactImporter) values[4],
-                    (StorageRetentionService) values[5], (com.minos.orchestration.IndexImportHistoryStore) values[6]);
+                    (StorageRetentionService) values[5], (com.minos.orchestration.IndexImportHistoryStore) values[6],
+                    (ProjectDiscoveryService) values[7]);
         }
 
-        /** The seven collaborators, in the order of LocalProjectOperations.Dependencies. */
+        /** The eight collaborators, in the order of LocalProjectOperations.Dependencies. */
         Object[] collaborators(ProjectRegistry registry) {
             CodeKnowledgeSnapshotStore snapshots = unused(CodeKnowledgeSnapshotStore.class);
             var history = ImportHistoryStores.inMemory();
             ProjectInspectionService inspection = new ProjectInspectionService(history, registry, snapshots, state,
-                    new ProjectDiscoveryService(), List.of());
-            return new Object[]{registry, snapshots, state, inspection, importer(), retention(), history};
+                    discovery, List.of());
+            return new Object[]{registry, snapshots, state, inspection, importer(), retention(), history, discovery};
         }
 
         private StorageRetentionService retention() {
@@ -217,6 +285,7 @@ class LocalProjectOperationsRetentionTest {
             return (indexFile, request, snapshots) -> {
                 if (publicationFailure != null) throw publicationFailure;
                 events.add("publish " + request.snapshotId());
+                published = request;
                 return new ScipSymbolSnapshotReport(request.snapshotId(),
                         1, 1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
             };

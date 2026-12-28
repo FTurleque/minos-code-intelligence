@@ -229,6 +229,15 @@ Options :
 
 Préférer `import-scip` au parcours historique `index --scip` lorsqu'un fichier SCIP externe doit être fourni explicitement.
 
+Sans `--module`, chaque symbole local reçoit le module découvert qui contient son fichier, comme avec `minos index`. Un symbole
+externe ou hors de tout module reste sans module. Avec `--module`, la valeur donnée vaut pour tous les symboles et rien n'est
+découvert. Si la découverte du projet échoue, l'import réussit sans module et son `diagnostic` le dit
+(`modules were not assigned to the imported symbols`).
+
+Sans `--snapshot`, l'identifiant dépend de l'artefact et de ce que MINOS y ajoute (module imposé, provider et version, modules
+découverts). Réimporter le même artefact dans le même état garde l'identifiant ; un autre découpage en modules en donne un
+nouveau. Un identifiant donné par `--snapshot` et déjà pris par un autre contenu est refusé avec le stockage PostgreSQL.
+
 ## Recherche contextuelle
 
 ```text
@@ -373,7 +382,7 @@ change-impact <project> [--files <id[,id...]>] [--depth <1..32>] [--limit <1..10
 `change-impact` répond en un appel à « que peut toucher ce changement, et quels tests lancer ». Il part des symboles que le snapshot actif situe dans les fichiers donnés, et rend les symboles potentiellement impactés et les tests liés à ces fichiers.
 
 - **Fichiers.** `--files` prend de 1 à 500 chemins séparés par des virgules, relatifs à la racine du projet et écrits avec `/`, comme les `fileId` des autres commandes. Un fichier dont le nom contient une virgule se passe par le tool MCP `minos_change_impact`. Aucun fichier de la liste n'est ouvert.
-- **Sans `--files`.** L'analyse porte sur les fichiers modifiés ou supprimés depuis l'indexation du snapshot actif ; les fichiers ajoutés sont listés dans `filesWithoutSymbols`. La commande lit et hache alors **tout l'arbre du projet** : plusieurs dizaines de secondes sous Windows pour quelques milliers de fichiers (mesure : « Coût » de `minos_snapshot_freshness`, dans [Serveur MCP](mcp.md#catalogue-des-tools)). Avec `--files`, l'arbre n'est pas lu.
+- **Sans `--files`.** L'analyse porte sur les fichiers modifiés ou supprimés depuis l'indexation du snapshot actif ; les fichiers ajoutés sont listés dans `filesWithoutSymbols`. La commande lit et hache alors **tout l'arbre du projet** : de quelques secondes à quelques dizaines de secondes sous Windows pour quelques milliers de fichiers (mesure : « Coût » de `minos_snapshot_freshness`, dans [Serveur MCP](mcp.md#catalogue-des-tools)). Avec `--files`, l'arbre n'est pas lu.
 - **Granularité.** Tous les symboles d'un fichier donné sont pris comme modifiés, même si une seule ligne a changé : le résultat surestime l'impact. Chaque réponse le déclare (`ALL_SYMBOLS_OF_A_CHANGED_FILE_ARE_ROOTS_CHANGED_LINES_NOT_MAPPED`), avec les limitations de `impact`.
 - **Tests liés.** `relatedTests` nomme une seule fois chaque test lié à un symbole des fichiers donnés, avec sa relation la mieux prouvée. Cette liste ne remplace pas la suite de tests : elle dépend des relations que l'index contient.
 - **Bornes.** L'analyse part de 1000 symboles au plus ; `--limit` borne les symboles impactés et, séparément, les tests liés. `truncated` vaut `true` quand une borne a coupé la réponse (fichiers, symboles de départ, profondeur, impactés ou tests), et `limitations` nomme laquelle.
@@ -460,7 +469,7 @@ demandé, `1` port indisponible, `2` erreur d'usage ou démarrage refusé. Déta
 minos.cmd git-activity <projet> [--days 30] [--max-commits 500] [--max-files 500] [--zone-depth 2] [--include-author-emails] [--format text|json]
 ```
 
-Activité factuelle du dépôt du projet (commits, fichiers, zones). En JSON, chaque commit porte `authorName` et `authorEmail` : **l'adresse e-mail est masquée par défaut** (`"authorEmail":"[masked]"`) et n'est rendue qu'avec `--include-author-emails`. Le masquage ne change pas le décompte des auteurs distincts d'un fichier (`uniqueAuthorCount`). Dans la section `repository`, `workTree` est le chemin absolu du dépôt (la CLI est locale) ; `originRemote` n'est rendu que pour un remote réseau (URL à hôte, ou forme SCP `utilisateur@hôte:chemin`), sans identifiants, requête ni fragment ; un remote local (chemin POSIX ou Windows, partage UNC, `file://`) ou une URL illisible est rendu `null`, avec la limitation `ORIGIN_REMOTE_NOT_DISCLOSED`.
+Activité factuelle du dépôt du projet (commits, fichiers, zones). En JSON, chaque commit porte `authorName` et `authorEmail` : **l'adresse e-mail est masquée par défaut** (`"authorEmail":"[masked]"`) et n'est rendue qu'avec `--include-author-emails`. Le masquage ne change pas le décompte des auteurs distincts d'un fichier (`uniqueAuthorCount`). Dans la section `repository`, `workTree` est le chemin absolu du dépôt (la CLI est locale) ; `originRemote` n'est rendu que pour une adresse réseau reconnue : une URL `https`, `http`, `ssh` ou `git` à hôte et chemin, ou une forme SCP `utilisateur@hôte:chemin`, sans identifiants, requête, fragment, suffixe `.git` ni barre finale. L'hôte et le chemin s'écrivent en lettres et chiffres ASCII, avec `-`, `.`, `_` (hors hôte d'une URL) et, pour le chemin, `~`, `+`, `/` et des échappements comme `%20`. Toute autre valeur (chemin local, partage UNC, autre schéma, adresse IPv6, caractère accentué, plus de 2 048 caractères…) est rendue `null`, avec la limitation `ORIGIN_REMOTE_NOT_DISCLOSED`. C'est aussi le cas en `ssh`, en `git` et en forme SCP quand l'hôte désigne la machine elle-même (`localhost`, `127.0.0.1`…) ; en `http` et `https`, une forge locale reste rendue. Une forme SCP dont l'hôte est dans une liste fermée de noms (`git`, `file`, `smb`…) est tue. Deux limites : le nom propre de la machine n'est pas reconnu, et un secret écrit dans un segment ordinaire du chemin est indiscernable d'un nom, donc rendu ; seuls les identifiants placés devant l'hôte sont retirés.
 
 ## Remote & Distributed Indexing
 

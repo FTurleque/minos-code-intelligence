@@ -18,9 +18,9 @@ capacité qu'il protège.
 
 | Vue | Où, ou pourquoi non applicable |
 |---|---|
-| Composants | V2, V11, V14 |
-| Séquence nominale et refus | Non applicable : la capacité est faite de gates et de workflows ; l'activité de chaque famille (V3 à V10, V12, V13, V15 à V17) remplace la séquence, refus compris |
-| Activité ou décision | V1, V3, V4, V5, V6, V7, V8, V9, V10, V12, V13, V15, V16, V17 |
+| Composants | V2, V11, V14, V18 |
+| Séquence nominale et refus | Non applicable : la capacité est faite de gates et de workflows ; l'activité de chaque famille (V3 à V10, V12, V13, V15 à V17, V19) remplace la séquence, refus compris |
+| Activité ou décision | V1, V3, V4, V5, V6, V7, V8, V9, V10, V12, V13, V15, V16, V17, V19 |
 | Domaine | Non applicable : les gates échangent des listes de messages d'échec ; le seul type partagé, `Fact` de `scripts/quality/literal_gate.py`, est décrit sous V7 |
 | États | Non applicable : un gate rend un verdict en une exécution et ne garde aucun état d'une pull request à l'autre |
 | Persistance | Non applicable : aucun schéma ; les fichiers écrits (`jacoco-gate.json`, preuve de mise à niveau) sont des artefacts d'un run |
@@ -576,6 +576,53 @@ La décision est celle de `scripts/docs/check-capability-dossiers.py#check_index
 que la règle « un seul diagramme par vue » partage : un bloc Mermaid montré dans un autre bloc de code est un exemple et
 ne compte pas. La colonne « Vues dessinées » n'est pas lue.
 
+### Quels fichiers le générateur du catalogue et son auto-test relient-ils ?
+
+Type : flowchart (vue de composants, adaptation UML) · Portée : existant vérifié · Règle : le catalogue généré refuse
+une ligne de commande qu'il ne sait pas lire
+
+```mermaid
+flowchart LR
+  subgraph PROD["Produit"]
+    AIDE["MinosCli : USAGE"]
+  end
+  subgraph QG["Qualité et gouvernance"]
+    GEN["product-facts.py"]
+    TEST["test_product_facts.py"]
+    CAT["product-facts.md"]
+    JOB["pr-ci.yml, job invariants"]
+  end
+  AIDE -->|"commandes"| GEN
+  GEN -->|"génère, compare avec --check"| CAT
+  JOB -->|"--check"| GEN
+  JOB -->|"exécute"| TEST
+  TEST -.->|"aides de test et aide réelle"| GEN
+```
+
+Le générateur lit aussi les versions, les tools MCP, les providers et les formats, non dessinés ici. Le câblage de
+l'auto-test est tenu par `scripts/quality/check-ci-wiring.py#check_self_tests_are_wired`.
+
+### Que devient chaque ligne de l'aide de la CLI ?
+
+Type : flowchart (adaptation d'un diagramme d'activité UML) · Portée : existant vérifié · Règle : le catalogue généré
+refuse une ligne de commande qu'il ne sait pas lire
+
+```mermaid
+flowchart TD
+  L(["Ligne de l'aide"]) --> V{"Vide, ligne d'usage ou phrase finale, au texte exact ?"}
+  V -->|"oui"| I(["Ignorée"])
+  V -->|"non"| T{"Titre de section : majuscule au début, seul deux-points à la fin ?"}
+  T -->|"oui"| S(["Section courante"])
+  T -->|"non"| X{"Code de sortie, dans la section des codes de sortie ?"}
+  X -->|"oui"| I
+  X -->|"non"| C{"Nom d'un ou deux mots, deux espaces au moins, description ?"}
+  C -->|"oui"| OK(["Commande du catalogue"])
+  C -->|"non"| KO(["Échec, ligne citée"])
+```
+
+La décision est celle de `scripts/docs/product-facts.py#cli_commands`. L'aide propre à chaque commande n'est pas lue, ni
+la correspondance entre le catalogue et les commandes que la CLI accepte.
+
 ## Traçabilité
 
 | Exigence | Scénarios couverts | Vue | Preuves | Statut |
@@ -638,6 +685,7 @@ ne compte pas. La colonne « Vues dessinées » n'est pas lue.
 | L'env d'un conteneur ou d'un service de job suit la règle de l'env de job | tous | V6, V16 | `scripts/quality/test_check_workflow_pins.py#test_the_env_of_a_container_or_of_a_service_is_judged_like_the_env_of_the_job`, `scripts/quality/test_check_workflow_pins.py#test_the_registry_credentials_of_a_container_or_of_a_service_are_accepted`, `scripts/quality/test_check_workflow_pins.py#test_a_container_or_services_the_gate_cannot_read_is_refused` | couverte |
 | Toute référence au contexte secrets compte comme un secret reçu par l'étape | tous | V6 | `scripts/quality/test_check_workflow_pins.py#test_every_form_of_a_reference_counts_as_a_secret_received_by_the_step`, `scripts/quality/test_check_workflow_pins.py#test_a_secret_written_in_the_script_of_a_step_counts`, `scripts/quality/test_check_workflow_pins.py#test_a_step_that_only_names_secrets_receives_none`, `scripts/quality/test_check_workflow_pins.py#test_the_token_is_recognized_in_every_form_of_its_reference` | couverte |
 | L'index des dossiers donne le nombre réel de diagrammes | tous | V17 | `scripts/docs/test_check_capability_dossiers.py#test_rule11_refuses_a_stale_count_and_names_both_numbers`, `scripts/docs/test_check_capability_dossiers.py#test_rule11_refuses_a_dossier_without_a_row`, `scripts/docs/test_check_capability_dossiers.py#test_rule11_refuses_two_rows_for_one_dossier`, `scripts/docs/test_check_capability_dossiers.py#test_rule11_refuses_an_unreadable_number` | couverte |
+| Le catalogue généré refuse une ligne de commande qu'il ne sait pas lire | tous ; que chaque commande acceptée par la CLI figure dans l'aide n'est pas vérifié | V18, V19 | `scripts/docs/test_product_facts.py#test_a_single_space_after_the_name_is_refused_and_cited`, `scripts/docs/test_product_facts.py#test_the_real_help_is_read_and_the_catalogue_is_current`, `scripts/docs/test_product_facts.py#test_the_workflow_without_the_step_of_this_self_test_is_refused` | couverte |
 
 `check-jacoco.py` porte son auto-test en option (`--self-test`), exécuté par le job `invariants` ; ses cas sont
 des étiquettes de la fonction `run_self_test` de `scripts/quality/jacoco_gate_self_test.py`, d'où leur nom entre

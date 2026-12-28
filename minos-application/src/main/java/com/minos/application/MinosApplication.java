@@ -323,7 +323,7 @@ public final class MinosApplication implements AutoCloseable {
     LocalProjectOperations.Dependencies localProjectOperationsDependencies() {
         return new LocalProjectOperations.Dependencies(stores.projectRegistry(), stores.snapshotStore(),
                 stores.indexStateStore(), queries.projectInspectionService(), indexing.scipArtifactImporter(),
-                stores.retentionService(), indexImportHistoryStore);
+                stores.retentionService(), indexImportHistoryStore, indexing.discoveryService());
     }
 
     /** The provider platform over the catalog as it is now: the catalog is read at each call, never frozen. */
