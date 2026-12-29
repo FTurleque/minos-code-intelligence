@@ -4,7 +4,8 @@ Spec de référence : [openspec/specs/controles-de-fusion/spec.md](../../../../o
 · Relevé au commit `64d131e4` (2026-11-04) ; vues complétées et relues au commit `1a8223318`
 (2026-12-23) ;
 citations de ligne relues et converties en membres au commit `f46b6014f` (2026-12-24) ;
-vue du contrôle des dossiers complétée et vue des scénarios qualité ajoutée au commit `0f406006e` (2026-12-29).
+vue du contrôle des dossiers complétée et vue des scénarios qualité ajoutée au commit `0f406006e` (2026-12-29) ;
+vue de la table des scopes de couverture ajoutée au commit `dca88474d` (2026-12-29).
 
 ## Objet et périmètre
 
@@ -20,8 +21,8 @@ capacité qu'il protège.
 | Vue | Où, ou pourquoi non applicable |
 |---|---|
 | Composants | V2, V11, V14, V18 |
-| Séquence nominale et refus | Non applicable : la capacité est faite de gates et de workflows ; l'activité de chaque famille (V3 à V10, V12, V13, V15 à V17, V19, V20) remplace la séquence, refus compris |
-| Activité ou décision | V1, V3, V4, V5, V6, V7, V8, V9, V10, V12, V13, V15, V16, V17, V19, V20 |
+| Séquence nominale et refus | Non applicable : la capacité est faite de gates et de workflows ; l'activité de chaque famille (V3 à V10, V12, V13, V15 à V17, V19 à V21) remplace la séquence, refus compris |
+| Activité ou décision | V1, V3, V4, V5, V6, V7, V8, V9, V10, V12, V13, V15, V16, V17, V19, V20, V21 |
 | Domaine | Non applicable : les gates échangent des listes de messages d'échec ; le seul type partagé, `Fact` de `scripts/quality/literal_gate.py`, est décrit sous V7 |
 | États | Non applicable : un gate rend un verdict en une exécution et ne garde aucun état d'une pull request à l'autre |
 | Persistance | Non applicable : aucun schéma ; les fichiers écrits (`jacoco-gate.json`, preuve de mise à niveau) sont des artefacts d'un run |
@@ -192,7 +193,7 @@ La décision est celle de `scripts/quality/check-jacoco.py#main`, le rapport d'u
 plancher du système celui de `#floor_for`. Un rapport agrégé absent arrête le gate avant tout scope, avec le code 2 ; les
 autres échecs se cumulent. Le job Windows saute `m30-postgresql-pgvector`. Deux contrôles portent sur la
 table elle-même et non sur un rapport : `#missing_zone_declarations` et `#trust_boundary_floor_problems` ne sont appelés
-que par `scripts/quality/jacoco_gate_self_test.py#run_self_test`, donc par le job `invariants`.
+que par `scripts/quality/jacoco_gate_self_test.py#run_self_test`, donc par le job `invariants` ; leur décision est V21.
 
 ### Comment la portée d'une pull request décide-t-elle de la qualification Docker et du plugin ?
 
@@ -675,6 +676,35 @@ lecture. Un titre ou une ligne écrits dans un bloc de code ou un commentaire
 HTML ne comptent pas. Le gate ne juge ni si le test cité prouve le
 scénario, ni si la raison écrite est bonne.
 
+### Quand la table des scopes de couverture est-elle refusée ?
+
+Type : flowchart (adaptation d'un diagramme d'activité UML) · Portée : existant vérifié · Exigences : « Les zones créées
+après la mesure de référence sont sous un scope nominatif », « Les classes de la frontière de confiance des providers ont
+un plancher de branches minimal » ; ajoutée par le changement `borner-la-couverture-des-zones-de-decembre` : « Les classes
+qui masquent une identité ou lisent le compte du processus gardent un plancher de couverture minimal »
+
+```mermaid
+flowchart TB
+  e["entrée de ZONE_SCOPES ou de TRUST_BOUNDARY_MINIMUMS"] --> s{"scope déclaré ?"}
+  s -->|"non"| ko["refus : scope nommé, et la classe s'il y en a une"]
+  s -->|"oui"| c{"classe nommée par l'entrée ?"}
+  c -->|"non"| ok["entrée acceptée"]
+  c -->|"oui"| p{"classe dans les préfixes ?"}
+  p -->|"non"| ko
+  p -->|"oui"| f{"plancher de classe présent ?"}
+  f -->|"non"| ko
+  f -->|"oui"| m{"minimum déclaré et plancher inférieur ?"}
+  m -->|"oui"| ko
+  m -->|"non"| ok
+```
+
+Une entrée de `scripts/quality/check-jacoco.py#ZONE_SCOPES` est jugée par
+`scripts/quality/check-jacoco.py#missing_zone_declarations`, sans minimum ; une entrée de
+`scripts/quality/check-jacoco.py#TRUST_BOUNDARY_MINIMUMS` par
+`scripts/quality/check-jacoco.py#trust_boundary_floor_problems`. Les refus se cumulent : une classe absente des préfixes
+est aussi jugée sur son plancher. Le retrait d'un préfixe sans plancher de classe n'est pas vu : la classe retombe sous
+le scope `global`, et la relecture de la table est le seul contrôle.
+
 ## Traçabilité
 
 | Exigence | Scénarios couverts | Vue | Preuves | Statut |
@@ -704,7 +734,7 @@ scénario, ni si la raison écrite est bonne.
 | Tout gate a un auto-test | tous ; les dix gates du constat par leur `--self-test` (étape « Literal gate self-tests » du job `invariants`) | V1, V3 | `scripts/quality/test_check_ci_wiring.py#test_the_repository_satisfies_the_rule_with_its_closed_list`, `scripts/quality/test_check_ci_wiring.py#test_a_gate_without_a_self_test_outside_the_list_is_refused_by_name`, `scripts/quality/test_check_ci_wiring.py#test_a_gate_with_a_twin_test_is_accepted`, `scripts/quality/test_check_ci_wiring.py#test_archived_gates_are_excluded` | couverte |
 | L'auto-test d'un gate littéral refuse une mutation par fait affirmé | tous ; « dépôt intact » : le pilote compare l'arbre avant et après chaque auto-test | V7 | `scripts/quality/test_literal_gate.py#SoundGateTest`, `scripts/quality/test_literal_gate.py#test_a_rule_that_accepts_the_mutated_copy_is_named_with_its_file_and_literal`, `scripts/quality/test_literal_gate.py#test_a_gate_without_any_fact_fails`, `scripts/quality/test_literal_gate.py#test_a_forbidden_pattern_without_witness_has_no_mutation` | couverte |
 | Les gates sans auto-test sont une liste fermée qui ne peut que diminuer | tous | V3 | `scripts/quality/test_check_ci_wiring.py#test_a_listed_gate_that_now_has_a_self_test_is_refused`, `scripts/quality/test_check_ci_wiring.py#test_a_listed_gate_with_a_twin_test_is_refused_too`, `scripts/quality/test_check_ci_wiring.py#test_an_entry_without_a_script_is_refused` | couverte |
-| Les zones créées après la mesure de référence sont sous un scope nominatif | tous ; « les trois scopes sont évalués » : `JaCoCo explorer-surface: PASS`, `JaCoCo wsl-lane: PASS` et `JaCoCo semantic-projection: PASS` dans les deux jobs `Verify` du run 43731190854 de la PR #739 | V4 | `scripts/quality/check-jacoco.py#ZONE_SCOPES` (scopes `explorer-surface`, `wsl-lane`, `semantic-projection`), `scripts/quality/check-jacoco.py#missing_zone_declarations`, `scripts/quality/jacoco_gate_self_test.py#run_self_test` (cas « real table declares the new zones and their class floors » et « table deprived of a zone scope is refused » de `--self-test`), cas « threshold breach », « dead prefix beside live », « dead package prefix » de `--self-test` | couverte |
+| Les zones créées après la mesure de référence sont sous un scope nominatif | tous ; « les trois scopes sont évalués » : `JaCoCo explorer-surface: PASS`, `JaCoCo wsl-lane: PASS` et `JaCoCo semantic-projection: PASS` dans les deux jobs `Verify` du run 43731190854 de la PR #739 ; zones de décembre 2026 : `snapshot-change-analysis`, `architecture-rules` et `git-activity-rendering` `PASS` sur les rapports agrégés Linux et Windows du run 52184076518, rejoués localement, chacun sur son système | V4, V21 | `scripts/quality/check-jacoco.py#ZONE_SCOPES` (scopes `explorer-surface`, `wsl-lane`, `semantic-projection`, `snapshot-change-analysis`, `architecture-rules`, `git-activity-rendering`), `scripts/quality/check-jacoco.py#missing_zone_declarations`, `scripts/quality/jacoco_gate_self_test.py#run_self_test` (cas « real table declares the new zones and their class floors », « table deprived of a zone scope is refused », « table deprived of … is refused » pour chacune des zones de décembre et « removed floor of the architecture rules reader is refused » de `--self-test`), cas « threshold breach », « dead prefix beside live », « dead package prefix » de `--self-test` | couverte |
 | La garde de la surface HTTP locale a un plancher de classe | tous | V4 | `scripts/quality/check-jacoco.py#SCOPES` (plancher de `RequestGuard`), `scripts/quality/jacoco_gate_self_test.py#run_self_test` (cas « guard class under its floor in a passing scope » et « guard class absent from the report » de `--self-test`) | couverte |
 | Le budget mémoire des vues a un plancher de classe | tous ; « état du dépôt » : le rapport jacoco-gate.json de l'artefact pr-validation-Linux-1 du run 43749092436 (PR #743) porte la mesure et le plancher de `QueryViewMemoryBudget` | V4 | `scripts/quality/check-jacoco.py#SCOPES` (plancher de `QueryViewMemoryBudget`), `scripts/quality/jacoco_gate_self_test.py#run_self_test` (cas « weak live prefix » de `--self-test`) | couverte |
 | Aucun test ne passe à vide derrière un retour anticipé de plateforme | tous ; « test Windows sous Linux » : rapports Surefire de `Verify (ubuntu-24.04)` du run 43744069549 (PR #742), tests Windows de `CommandLocatorTest`, `ManagedPolyglotScipRuntimeManagerTest` et `M24PolyglotProviderTest` comptés sautés | V9 | `scripts/quality/check-test-platform-guards.py` (dépôt réel, puis cas « two-line guard », « local variable from os.name », « no test source » de `--self-test`) | couverte |
@@ -742,6 +772,7 @@ scénario, ni si la raison écrite est bonne.
 | Les sections arc42 relues portent la date de leur relecture | tous ; « limite écrite » se relit, aucun gate | V10 | `scripts/docs/check-current-docs.py#validate_reviewed_pages` (une mutation par section et cinq formes refusées, rejouées par `--self-test`), `docs/developer/quality-gates.md` | couverte |
 | Un scénario qualité cite une preuve qui existe ou se dit non automatisé | tous ; que le test cité prouve le scénario relève de la relecture | V14, V20 | `scripts/docs/test_check_capability_dossiers.py#test_rule12_refuses_a_test_cited_by_its_name_alone`, `scripts/docs/test_check_capability_dossiers.py#test_rule12_refuses_a_missing_file_or_member`, `scripts/docs/test_check_capability_dossiers.py#test_rule12_refuses_a_verification_that_is_absent_empty_or_without_reason`, `scripts/docs/test_check_capability_dossiers.py#test_rule12_accepts_a_declared_limit_and_a_proof_that_is_not_a_test`, `scripts/docs/test_check_capability_dossiers.py#test_rules12_and_13_hold_on_the_repository` | couverte |
 | Les deux relevés des scénarios qualité listent les mêmes scénarios | tous | V14, V20 | `scripts/docs/test_check_capability_dossiers.py#test_rule13_refuses_a_scenario_of_one_page_only`, `scripts/docs/test_check_capability_dossiers.py#test_rule13_refuses_a_duplicated_identifier`, `scripts/docs/test_check_capability_dossiers.py#test_rule13_refuses_a_page_that_is_missing_or_without_scenario` | couverte |
+| Les classes qui masquent une identité ou lisent le compte du processus gardent un plancher de couverture minimal | tous ; le jugement des deux systèmes est rejoué sur les rapports du run 52184076518, les jobs `Verify` du changement restent à lire | V4, V21 | `scripts/quality/check-jacoco.py#TRUST_BOUNDARY_MINIMUMS`, `scripts/quality/check-jacoco.py#trust_boundary_floor_problems`, `scripts/quality/jacoco_gate_self_test.py#run_self_test` (cas « real table floors the trust-boundary classes », « removed floor of … is refused », « … removed from its scope is refused », « lowered floors of … are refused » pour chacune des quatre classes, et « eroded identity mask » de `--self-test`) | couverte |
 
 `check-jacoco.py` porte son auto-test en option (`--self-test`), exécuté par le job `invariants` ; ses cas sont
 des étiquettes de la fonction `run_self_test` de `scripts/quality/jacoco_gate_self_test.py`, d'où leur nom entre

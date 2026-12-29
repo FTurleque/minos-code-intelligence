@@ -38,7 +38,7 @@ Aucune.
 | Aucune des zones visées n'a de scope nominatif | [Existant vérifié] | `scripts/quality/check-jacoco.py:13-411`, commit `010973bbd` |
 | `global` mesuré à 0,913 / 0,793 sous Linux et 0,875 / 0,763 sous Windows | [Existant vérifié] | journaux du run 52177955916 de `pr-ci.yml`, 27 décembre 2026 ; planchers 0,84 / 0,69 et 0,81 / 0,67 |
 | `NetworkRemote` est aussi sans scope | [Existant vérifié] | classe ajoutée par la PR #956, après le relevé de l'audit |
-| Couverture de chaque classe visée | [Question] | non mesurée ; tâche 1.1, non bloquante : les specs n'écrivent aucun seuil |
+| Couverture de chaque classe visée | [Existant vérifié] | mesurée sur le run 52184076518 ; `design.md`, « Performance et mesure » |
 | Règle « mesure moins 2 points » par scope, « moins environ 5 » par classe | [Existant vérifié] | `docs/developer/quality-gates.md:335` |
 
 ## Impact

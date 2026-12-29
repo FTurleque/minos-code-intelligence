@@ -357,7 +357,20 @@ python scripts/quality/check-jacoco.py --self-test
 
 **Frontières de confiance.** `TRUST_BOUNDARY_MINIMUMS` fixe le minimum que garde le plancher de classe des frontières de confiance : retirer ou abaisser un de ces planchers fait échouer `check-jacoco.py --self-test`. `RemoteCloneBudget`, budget fail-closed d'un clone distant (AUD-SEC-11), y figure avec 0,75 en lignes et 0,70 en branches, sous un plancher de 0,82 et 0,76. Ce plancher vient d'une mesure **Windows seule** (76/87 lignes, 26/32 branches, classes imbriquées comprises, rapport du module `minos-integration-git`, 2026-12-14) ; Linux n'est pas mesuré avant la CI.
 
-**Couverture globale et planchers par système (AUD-TST-01).** Le scope `global` borne tout `com/minos/` lu dans le rapport agrégé, avec un plancher par système (`"line": {"linux": …, "windows": …}`) : les classes propres à l'autre système y sont à 0 et PostgreSQL n'est exécuté que sous Linux, si bien qu'un chiffre unique serait trop bas pour protéger ou rouge sur un système. Un scope qui plancher par système et n'a pas de plancher pour le système courant **échoue** (il n'est pas sauté ; seuls `platform` et `--skip-scope` produisent `SKIPPED`). `com/minos/app/` en est exclu **nommément** (`exclusions`), parce que l'agrégat ne porte pas les tests de `minos-app` (`m29-backend-routing` lit le rapport du module) ; une exclusion qui ne désigne plus aucune classe du scope échoue, comme un préfixe mort, et elle figure dans `jacoco-gate.json`. **Cliquet** : un plancher = mesure de la CI moins 2 points, par système, daté en commentaire ; il se relève à chaque clôture de sprint et ne s'abaisse jamais sans raison écrite dans le `SUIVI.md` de l'audit en cours (`docs/project/audits/`). Les planchers de classe (`prefixMinimums`) suivent la règle « mesure moins environ 5 points ». Scopes du cœur ajoutés le 2026-10-15 : `storage-codec-and-state`, `confined-io-primitives` (plancher de classe pour `LeaseDeadline`), `run-directory-retention` ; `CgroupJobOwnership` dans `provider-sandbox-linux`, `ManagedScipProviderRuntimeManager` dans `m24-polyglot-provider-platform`, chacune avec un plancher de classe. Zones créées après cette mesure, bornées au 2026-11-14 (AUD-TST-01 de l'audit du 2026-11-15) : `explorer-surface` (module `minos-explorer`, `SemanticCorpusQueryService`, `SemanticIndexBudget` ; plancher de classe pour `RequestGuard`, `SessionToken` et `ListeningPolicy`), `wsl-lane` (voie WSL2, plancher par système), `semantic-projection` (projection 2D) ; `QueryViewMemoryBudget` dans `storage-codec-and-state`, avec un plancher de classe. L'auto-test (`--self-test`) refuse une table privée de l'un de ces scopes ou de l'un de ces planchers de classe ; il refuse aussi un plancher retiré ou abaissé sous son minimum pour les classes des frontières de confiance (`TRUST_BOUNDARY_MINIMUMS` : processus de provider, et `TrustedRepositoryOpening`, au moins 0,80 en lignes et 0,65 en branches, AUD-TST-19). De plus, l'artefact `pr-validation-<système>-<tentative>` de `pr-ci.yml` publie `target/m21-quality/jacoco-gate.json`.
+Quatre classes y sont entrées avec AUD-TST-30 (audit du 27 décembre 2026) : elles masquent une identité, décident quel remote est rendu, ou lisent le propriétaire des fichiers neufs et le compte du processus.
+
+| Classe | Scope | Plancher lignes / branches | Minimum lignes / branches |
+|---|---|---:|---:|
+| `IdentityMask` | `git-activity-rendering` | 0,95 / 0,90 | 0,90 / 0,85 |
+| `NetworkRemote` | `m25-remote-distributed-indexing` | 0,95 / 0,93 | 0,90 / 0,88 |
+| `NewFileOwner` | `m25-remote-distributed-indexing` | 0,91 / 0,50 | 0,85 / 0,45 |
+| `ProcessAccount` | `m25-remote-distributed-indexing` | 0,63 / 0,71 | 0,58 / 0,65 |
+
+`ProcessAccount` a du code propre à chaque système : son plancher suit la plus basse des deux mesures, celle de Linux. Quand une seule branche pèse plus de 5 points (`NewFileOwner`, `ProcessAccount`), la marge vaut une branche entière.
+
+**Couverture globale et planchers par système (AUD-TST-01).** Le scope `global` borne tout `com/minos/` lu dans le rapport agrégé, avec un plancher par système (`"line": {"linux": …, "windows": …}`) : les classes propres à l'autre système y sont à 0 et PostgreSQL n'est exécuté que sous Linux, si bien qu'un chiffre unique serait trop bas pour protéger ou rouge sur un système. Un scope qui plancher par système et n'a pas de plancher pour le système courant **échoue** (il n'est pas sauté ; seuls `platform` et `--skip-scope` produisent `SKIPPED`). `com/minos/app/` en est exclu **nommément** (`exclusions`), parce que l'agrégat ne porte pas les tests de `minos-app` (`m29-backend-routing` lit le rapport du module) ; une exclusion qui ne désigne plus aucune classe du scope échoue, comme un préfixe mort, et elle figure dans `jacoco-gate.json`. **Cliquet** : un plancher = mesure de la CI moins 2 points, par système, daté en commentaire ; il se relève à chaque clôture de sprint et ne s'abaisse jamais sans raison écrite dans le `SUIVI.md` de l'audit en cours (`docs/project/audits/`). Les planchers de classe (`prefixMinimums`) suivent la règle « mesure moins environ 5 points ». Scopes du cœur ajoutés le 2026-10-15 : `storage-codec-and-state`, `confined-io-primitives` (plancher de classe pour `LeaseDeadline`), `run-directory-retention` ; `CgroupJobOwnership` dans `provider-sandbox-linux`, `ManagedScipProviderRuntimeManager` dans `m24-polyglot-provider-platform`, chacune avec un plancher de classe. Zones créées après cette mesure, bornées au 2026-11-14 (AUD-TST-01 de l'audit du 2026-11-15) : `explorer-surface` (module `minos-explorer`, `SemanticCorpusQueryService`, `SemanticIndexBudget` ; plancher de classe pour `RequestGuard`, `SessionToken` et `ListeningPolicy`), `wsl-lane` (voie WSL2, plancher par système), `semantic-projection` (projection 2D) ; `QueryViewMemoryBudget` dans `storage-codec-and-state`, avec un plancher de classe. L'auto-test (`--self-test`) refuse une table privée de l'un de ces scopes ou de l'un de ces planchers de classe ; il refuse aussi un plancher retiré ou abaissé sous son minimum pour les classes des frontières de confiance (`TRUST_BOUNDARY_MINIMUMS` : processus de provider, et `TrustedRepositoryOpening`, au moins 0,80 en lignes et 0,65 en branches, AUD-TST-19, `RemoteCloneBudget` et les quatre classes du tableau ci-dessus). De plus, l'artefact `pr-validation-<système>-<tentative>` de `pr-ci.yml` publie `target/m21-quality/jacoco-gate.json`.
+
+**Zones de décembre 2026 (AUD-TST-30).** Trois scopes bornent les fonctions livrées depuis le 25 décembre : `snapshot-change-analysis` (fraîcheur du snapshot et impact des changements, rendus et commande compris), `architecture-rules` (règles d'architecture, cycles et centralité, avec un plancher de classe de 0,90 en lignes et 0,95 en branches pour `ArchitectureRulesReader`) et `git-activity-rendering` (rendu de l'activité Git ; en branches, la marge vaut une branche entière, qui pèse 3 points). Planchers tirés du rapport agrégé de chaque système du run 52184076518 (`main`, commit `010973bbd`, 28 décembre 2026) ; ces trois scopes y ont la même mesure sous Linux et sous Windows. L'auto-test refuse une table privée de l'un d'eux. Il ne voit pas le retrait d'un préfixe sans plancher de classe, qui relève de la relecture.
 
 Le résultat machine-readable est écrit par défaut dans :
 
@@ -367,31 +380,36 @@ target/m21-quality/jacoco-gate.json
 
 ### Seuils ciblés actuels
 
+Le tableau ne liste pas tous les scopes ; `SCOPES`, dans `scripts/quality/check-jacoco.py`, fait foi.
+
 | Scope | Ligne | Branche |
 |---|---:|---:|
-| domaine / invariants | 35 % | 20 % |
+| domaine / invariants | 80 % | 60 % |
 | persistance + cache + indexes | 50 % | 35 % |
 | résolution projet | 70 % | 50 % |
-| API publique | 31 % | 21 % |
-| mapping MCP | 30 % | 20 % |
+| API publique | 60 % | 35 % |
+| mapping MCP | 55 % | 40 % |
 | Program Graph | 50 % | 30 % |
-| provider Java avancé | 45 % | 25 % |
+| provider Java avancé | 65 % | 45 % |
 | impact / sécurité avancés | 47 % | 27 % |
 | semantic vector store | 45 % | 20 % |
 | provider sémantique Ollama | 52 % | 32 % |
 | recherche hybride sémantique | 50 % | 30 % |
-| API avancée M19/M20 | 45 % | 25 % |
+| API avancée M19/M20 | 65 % | 45 % |
 | catalogue MCP M19/M20 | 50 % | 30 % |
-| plateforme provider polyglotte M24 | 30 % | 15 % |
-| indexation remote/distribuée M25 | 47 % | 27 % |
+| plateforme provider polyglotte M24 | 50 % | 28 % |
+| indexation remote/distribuée M25 | 70 % | 50 % |
 | runtime dynamique M26 | 55 % | 35 % |
 | control plane hosted/team M27 | 45 % | 25 % |
 | routing backend M29 | 55 % | 30 % |
 | sélection storage M30 | 52 % | 32 % |
-| PostgreSQL/pgvector M30 | 47 % | 27 % |
+| PostgreSQL/pgvector M30 | 60 % | 40 % |
 | surface de l'explorateur (`explorer-surface`) | 93 % | 86 % |
 | voie WSL2 (`wsl-lane`) | Linux 92 %, Windows 90 % | Linux 82 %, Windows 81 % |
 | projection 2D (`semantic-projection`) | 95 % | 86 % |
+| changements depuis l'indexation (`snapshot-change-analysis`) | 97 % | 92 % |
+| règles d'architecture et centralité (`architecture-rules`) | 96 % | 97 % |
+| rendu de l'activité Git (`git-activity-rendering`) | 98 % | 93 % |
 
 Le seuil API publique reste supérieur au baseline historique 30/20 tout en restant soutenu par la couverture mesurée. Une baisse de seuil exige une justification documentée dans la PR. Une hausse doit être soutenue par des tests qui prouvent un comportement utile, pas par du code artificiellement exercé pour augmenter un compteur.
 
