@@ -2,7 +2,8 @@
 
 Spec de référence : [openspec/specs/persistance-snapshots/spec.md](../../../../openspec/specs/persistance-snapshots/spec.md)
 · Relevé au commit `64d131e4` (2026-11-04) ; vues complétées et relues au commit `1a8223318` (2026-12-23) ;
-V12 relue, V13 à V15 ajoutées sur la base `0a664457e` (2026-12-26).
+V12 relue, V13 à V15 ajoutées sur la base `0a664457e` (2026-12-26) ; V13 et V15 relues, V16 ajoutée sur la base
+`78edbddd5` (2026-12-29).
 
 ## Objet et périmètre
 
@@ -23,7 +24,7 @@ production des faits par les providers.
 |---|---|
 | Composants | V10, V13 (échec d'ouverture PostgreSQL) |
 | Séquence nominale et refus | V1, V4, V5, V6, V8, V9 |
-| Activité ou décision | V3, V12, V14 (échec d'ouverture PostgreSQL) |
+| Activité ou décision | V3, V12, V14 (échec d'ouverture PostgreSQL), V16 (refus de configuration PostgreSQL) |
 | Domaine | V11, V15 (échec d'ouverture PostgreSQL) |
 | États | V7 |
 | Persistance | V2 |
@@ -498,7 +499,8 @@ cause. L'objet refusé n'est ni réparé ni remplacé. Un serveur PostgreSQL inj
 ### Qui classe la cause d'une ouverture PostgreSQL en échec, et qui la rend ?
 
 Type : flowchart (vue de composants, adaptation UML) · Portée : existant vérifié · Exigences :
-« Un échec d'ouverture PostgreSQL nomme la classe de sa cause »
+« Un échec d'ouverture PostgreSQL nomme la classe de sa cause », « Un mot de passe PostgreSQL indisponible a son propre
+code »
 
 ```mermaid
 flowchart TB
@@ -507,7 +509,12 @@ flowchart TB
     doctor["DoctorCommand"]
     lazy["LazyApplication : OpenFailure"]
   end
+  subgraph moteur["minos-engine"]
+    configuration["StorageBackendConfiguration"]
+    settings["MinosRuntimeSettings"]
+  end
   subgraph persistance["minos-storage"]
+    pool["PostgresConnectionFactory"]
     migrator["PostgresSchemaMigrator"]
     classifier["PostgresOpenFailures"]
   end
@@ -516,15 +523,23 @@ flowchart TB
   end
   doctor --> lazy
   launcher --> lazy
-  lazy -->|"ouvre, par la racine de composition"| migrator
+  lazy -->|"résout la configuration"| configuration
+  configuration -->|"lit le fichier désigné"| settings
+  configuration -->|"fichier indisponible"| failure
+  lazy -->|"ouvre, par la racine de composition"| pool
+  pool -->|"aucun mot de passe"| failure
+  lazy -->|"puis migre"| migrator
   migrator -->|"SQLException"| classifier
   classifier -->|"construit"| failure
   doctor -->|"lit le code"| failure
   launcher -->|"rend le message, qui porte le code"| failure
 ```
 
-Le classement reste dans l'adaptateur PostgreSQL : les surfaces ne connaissent que le type du domaine
-(`minos-storage/src/main/java/com/minos/storage/postgresql/support/PostgresSchemaMigrator.java#migrate`,
+Chaque cause est classée là où son sens est connu : le fichier de mot de passe à la résolution de la configuration, car
+le lecteur de réglages ne sait pas quel secret il lit, le mot de passe absent à la création du pool, l'état SQL dans
+l'adaptateur. Les surfaces ne connaissent que le type du domaine (`minos-engine/src/main/java/com/minos/storage/StorageBackendConfiguration.java#postgresPassword`,
+`minos-storage/src/main/java/com/minos/storage/postgresql/support/PostgresConnectionFactory.java#requirePassword`,
+`minos-storage/src/main/java/com/minos/storage/postgresql/support/PostgresSchemaMigrator.java#migrate`,
 `minos-storage/src/main/java/com/minos/storage/postgresql/support/PostgresOpenFailures.java#of`,
 `minos-cli/src/main/java/com/minos/cli/command/DoctorCommand.java#readStorage`). Rien n'est tenté sur un autre stockage.
 
@@ -571,6 +586,8 @@ classDiagram
     POSTGRES_AUTHENTICATION_REFUSED
     POSTGRES_DATABASE_NOT_FOUND
     POSTGRES_PRIVILEGE_REFUSED
+    POSTGRES_CREDENTIAL_FILE_UNAVAILABLE
+    POSTGRES_CREDENTIAL_MISSING
     POSTGRES_OPEN_FAILED
   }
   class IOException
@@ -580,9 +597,42 @@ classDiagram
 
 Le message public est construit à partir du code seul
 (`minos-domain/src/test/java/com/minos/diagnostics/StorageOpenFailureTest.java#theMessageIsBuiltFromTheCodeAloneAndIsPublic`) ;
-celui du serveur, qui peut nommer l'utilisateur, la base ou l'hôte, reste dans la cause chaînée
+aucun code ne contient un mot que la protection des messages publics écarte. Le message du serveur, qui peut nommer
+l'utilisateur, la base ou l'hôte, reste dans la cause chaînée
 (`minos-storage/src/test/java/com/minos/storage/postgresql/support/PostgresOpenFailureTest.java#theMessageOfTheServerStaysInTheCause`). Le type étend
 `IOException` : le contrat de `StorageBackendProvider.open` ne change pas.
+
+### Quel refus de configuration PostgreSQL reçoit un code, et lequel garde son texte ?
+
+Type : flowchart (activité, adaptation UML) · Portée : existant vérifié · Exigences :
+« Un mot de passe PostgreSQL indisponible a son propre code », et « Un refus de configuration PostgreSQL reste lisible en
+sortie publique » de [surfaces-publiques](surfaces-publiques.md)
+
+```mermaid
+flowchart TD
+  debut(["Configuration du stockage"]) --> direct{"mot de passe donné directement ?"}
+  direct -->|"oui, le fichier n'est pas lu"| reglages{"URL et utilisateur présents ?"}
+  direct -->|"non"| fichier{"fichier désigné, et utilisable ?"}
+  fichier -->|"désigné, inutilisable"| c1(["POSTGRES_CREDENTIAL_FILE_UNAVAILABLE"])
+  fichier -->|"utilisable, ou non désigné"| reglages
+  reglages -->|"non"| t1(["texte qui nomme le réglage"])
+  reglages -->|"oui"| passe{"mot de passe présent ?"}
+  passe -->|"non"| c2(["POSTGRES_CREDENTIAL_MISSING"])
+  passe -->|"oui"| url{"URL acceptée ?"}
+  url -->|"non, paramètre au nom retenu"| t2(["texte sans le nom du paramètre"])
+  url -->|"non, autre défaut"| t3(["texte qui nomme le défaut"])
+  url -->|"oui"| sql(["connexion, puis classement par état SQL (V14)"])
+```
+
+Tous ces refus précèdent la connexion. Un seul code couvre chaque défaut du fichier : absent, vide, non régulier, illisible,
+de plus de 64 Kio, mal encodé, relatif et hors de `MINOS_HOME`, ou désigné par une valeur qui n'est pas un chemin valide
+(`minos-engine/src/test/java/com/minos/storage/StorageBackendConfigurationTest.java#everyDefectOfThePasswordFileHasTheSameCodeAndAPublicMessageWithoutTheFile`).
+Les refus d'URL gardent leur texte, plus précis qu'un code
+(`minos-storage/src/main/java/com/minos/storage/postgresql/support/PostgresJdbcUrlPolicy.java#validateJdbcParameters`,
+`minos-storage/src/main/java/com/minos/storage/postgresql/support/PostgresJdbcUrlPolicy.java#publicName`). La vue omet les autres refus :
+un schéma, un booléen ou un nom de stockage invalide, et un PostgreSQL géré sans URL hors de Docker.
+Le fichier est lu avant que le stockage choisi soit examiné : désigné et inutilisable, il bloque aussi le stockage local
+(`minos-engine/src/main/java/com/minos/storage/StorageBackendConfiguration.java#resolve`).
 
 ## Traçabilité
 
@@ -648,6 +698,7 @@ celui du serveur, qui peut nommer l'utilisateur, la base ou l'hôte, reste dans 
 | Un refus de zone de travail est rendu par la CLI et le MCP avec son message | 2/2 | V9 | `minos-mcp/src/test/java/com/minos/mcp/MinosMcpSnapshotMemoryRefusalTest.java#aScratchSpaceRefusalIsRenderedWithItsMessage`, `minos-cli/src/test/java/com/minos/cli/command/SnapshotMemoryRefusalCliTest.java#aScratchSpaceRefusalIsPrintedOnTheErrorOutputWithExitCodeOne` | couverte |
 | La mesure du tas retenu par une vue ne dépend d'aucun délai fixe | 2/2 | — | `minos-storage/src/test/java/com/minos/storage/local/store/QueryViewWeightTest.java#estimatedWeightIsNotBelowTheHeapRetainedByTheView`, `minos-engine/src/test/java/com/minos/testsupport/SettledHeapTest.java#theMeasureIsTheCommonValueOfTheFirstTwoEqualConsecutiveReadings`, `minos-engine/src/test/java/com/minos/testsupport/SettledHeapTest.java#aHeapThatNeverSettlesFailsTheMeasure` | couverte |
 | Un échec d'ouverture PostgreSQL nomme la classe de sa cause | tous (serveur réel : sauté sans serveur fourni) | V13, V14, V15 | `minos-storage/src/test/java/com/minos/storage/postgresql/support/PostgresOpenFailureTest.java#everyListedStateHasItsOwnCode`, `minos-storage/src/test/java/com/minos/storage/postgresql/support/PostgresOpenFailureTest.java#anyOtherStateHasTheGeneralCode`, `minos-storage/src/test/java/com/minos/storage/postgresql/support/PostgresOpenFailureTest.java#theStateOfAFollowingExceptionIsRead`, `minos-storage/src/test/java/com/minos/storage/postgresql/support/PostgresOpenFailureTest.java#theMessageOfTheServerStaysInTheCause`, `minos-storage/src/test/java/com/minos/storage/postgresql/PostgresStorageBackendProviderTest.java#anUnreachableServerFailsOpeningWithoutLeakingTheSecret`, `minos-storage/src/test/java/com/minos/storage/postgresql/PostgresOpenFailureServerTest.java#aRefusedPasswordIsAnAuthenticationRefusal`, `minos-storage/src/test/java/com/minos/storage/postgresql/PostgresOpenFailureServerTest.java#anAbsentDatabaseIsNamedByItsCode`, `minos-storage/src/test/java/com/minos/storage/postgresql/PostgresOpenFailureServerTest.java#aUserWithoutTheRightToCreateTheSchemaIsAPrivilegeRefusal` | couverte |
+| Un mot de passe PostgreSQL indisponible a son propre code | tous ; « Fichier sans droit de lecture » sous Linux seulement, sauté sous Windows et si le compte lit tout | V13, V15, V16 | `minos-engine/src/test/java/com/minos/storage/StorageBackendConfigurationTest.java#everyDefectOfThePasswordFileHasTheSameCodeAndAPublicMessageWithoutTheFile`, `minos-engine/src/test/java/com/minos/storage/AbsoluteSecretFileTest.java#aSecretTheAccountMayNotReadHasTheCodeOfAnUnavailableFile`, `minos-storage/src/test/java/com/minos/storage/postgresql/support/PostgresConnectionFactoryConfigurationTest.java#aMissingPasswordHasItsOwnCode`, `minos-storage/src/test/java/com/minos/storage/postgresql/PostgresStorageBackendProviderTest.java#refusesAMissingPasswordByItsCodeWithoutTryingAConnection`, `minos-engine/src/test/java/com/minos/storage/AbsoluteSecretFileTest.java#anAbsoluteSecretIsRead`, `minos-engine/src/test/java/com/minos/storage/StorageBackendConfigurationTest.java#resolvesPasswordFromFileWithoutPuttingItInMainConfiguration`, `minos-storage/src/test/java/com/minos/storage/postgresql/support/PostgresConnectionFactoryConfigurationTest.java#aMissingSettingIsNamedByItsEnvironmentVariableAndNeverEchoesTheOthers` | couverte |
 
 Les tests PostgreSQL se connectent à un serveur fourni de l'extérieur (`minos.postgresql.test.url`, `.user`,
 `.password`, repli sur `MINOS_TEST_POSTGRES_*`) ; sans serveur, ils se sautent et sont comptés, sauf avec

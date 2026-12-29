@@ -38,13 +38,13 @@ Un échec d'ouverture du stockage PostgreSQL SHALL porter un code parmi `POSTGRE
 ## ADDED Requirements
 
 ### Requirement: Un mot de passe PostgreSQL indisponible a son propre code
-L'ouverture du stockage PostgreSQL SHALL échouer avec `POSTGRES_CREDENTIAL_FILE_UNAVAILABLE` quand le fichier de mot de passe désigné ne donne aucun mot de passe (absent, vide, illisible, non régulier, trop gros, mal encodé, ou relatif et hors de `MINOS_HOME`), et avec `POSTGRES_CREDENTIAL_MISSING` quand ni valeur ni fichier n'est configuré. Elle SHALL échouer avant toute connexion et SHALL NOT basculer sur un autre stockage.
+L'ouverture du stockage PostgreSQL SHALL échouer avec `POSTGRES_CREDENTIAL_FILE_UNAVAILABLE` quand le fichier de mot de passe désigné ne donne aucun mot de passe (absent, vide, illisible, non régulier, trop gros, mal encodé, relatif et hors de `MINOS_HOME`, ou désigné par un chemin invalide), et avec `POSTGRES_CREDENTIAL_MISSING` quand ni valeur ni fichier n'est configuré. Elle SHALL échouer avant toute connexion et SHALL NOT basculer sur un autre stockage.
 
 #### Scenario: Chaque défaut du fichier
-- **GIVEN** des fichiers de mot de passe absent, vide, remplacé par un répertoire, de plus de 64 Kio, mal encodé en UTF-8, et un chemin relatif qui sort de `MINOS_HOME`
+- **GIVEN** des fichiers de mot de passe absent, vide, remplacé par un répertoire, de plus de 64 Kio, mal encodé en UTF-8, un chemin relatif qui sort de `MINOS_HOME`, et une valeur qui n'est pas un chemin
 - **WHEN** la configuration du stockage est résolue avec chacun
 - **THEN** chaque échec porte le code `POSTGRES_CREDENTIAL_FILE_UNAVAILABLE`
-- **AND** son message public ne contient ni le chemin ni un octet du fichier
+- **AND** ni son message public ni aucune cause chaînée ne contient le chemin absolu ou la valeur qui n'est pas un chemin
 
 #### Scenario: Fichier sans droit de lecture
 - **GIVEN** sous Linux, un fichier de mot de passe que le compte du test ne peut pas lire

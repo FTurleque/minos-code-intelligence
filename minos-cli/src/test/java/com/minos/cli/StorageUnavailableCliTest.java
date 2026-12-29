@@ -136,6 +136,19 @@ class StorageUnavailableCliTest {
     }
 
     @Test
+    void anotherCommandNamesAnUnavailablePassword() {
+        for (StorageOpenCause cause : List.of(
+                StorageOpenCause.POSTGRES_CREDENTIAL_FILE_UNAVAILABLE, StorageOpenCause.POSTGRES_CREDENTIAL_MISSING)) {
+            Launch launch = launch(refusing(failure(cause)), "project", "list");
+
+            assertEquals(CliExitCodes.EXECUTION_ERROR, launch.exit());
+            assertEquals("error: MINOS bootstrap failed: unable to initialize MINOS PostgreSQL backend "
+                    + "(" + cause + "); run `minos doctor`", launch.error().strip());
+            assertEquals("", launch.output());
+        }
+    }
+
+    @Test
     void anotherCommandKeepsThePublicMessageOfAFailureWithoutACode() {
         for (Exception failure : List.of(new IOException(UNCODED_MESSAGE), new IllegalArgumentException(UNCODED_MESSAGE))) {
             Launch launch = launch(refusing(failure), "project", "list");

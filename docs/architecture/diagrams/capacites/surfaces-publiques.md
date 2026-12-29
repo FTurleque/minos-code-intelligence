@@ -7,7 +7,8 @@ sur la base `8242bc147` (2026-12-25) ; V14 et V15 ajoutées sur la base `26840f0
 V14 relue, V16 et V17 ajoutées sur la base `561319bb9` (2026-12-25) ; V6 relue, V18 à V20 ajoutées sur la base
 `6fb832e40` (2026-12-26) ; V6 relue, V21 à V23 ajoutées sur la base `ed66e9512` (2026-12-26) ;
 V6 relue sur la base `784b14440` (2026-12-26) ; V7 relue, V24 ajoutée sur la base `0a664457e` (2026-12-26) ;
-V22 relue sur la base `2ec445117` (2026-12-29) ; V25 ajoutée sur la base `390d33e8a` (2026-12-29).
+V22 relue sur la base `2ec445117` (2026-12-29) ; V25 ajoutée sur la base `390d33e8a` (2026-12-29) ; V26
+ajoutée sur la base `78edbddd5` (2026-12-29).
 
 ## Objet et périmètre
 
@@ -22,7 +23,7 @@ plugin IntelliJ via la CLI). Hors périmètre : le contenu fonctionnel de chaque
 | Vue | Où, ou pourquoi non applicable |
 |---|---|
 | Composants | V1, V11 (liste des projets), V14 (textes publiés par le MCP), V16 (symbole désigné par son nom), V18 (lecture d'une source), V21 (fraîcheur du snapshot) |
-| Séquence nominale et refus | V2 (MCP), V7 (CLI), V8 (API Java), V12 (liste des projets), V15 (textes publiés par le MCP), V19 (lecture d'une source), V22 (fraîcheur du snapshot), V24 (`doctor`, stockage indisponible), V25 (mémoire d'une lecture de source) |
+| Séquence nominale et refus | V2 (MCP), V7 (CLI), V8 (API Java), V12 (liste des projets), V15 (textes publiés par le MCP), V19 (lecture d'une source), V22 (fraîcheur du snapshot), V24 (`doctor`, stockage indisponible), V25 (mémoire d'une lecture de source), V26 (mot de passe PostgreSQL indisponible) |
 | Activité ou décision | V3, V10, V17 (symbole désigné par son nom), V20 (lecture d'une source) |
 | Domaine | V9 (contrat Java) |
 | États | V23 (fraîcheur du snapshot : états constatés, non gérés) ; pour le reste, une requête ne laisse aucun état propre à la surface |
@@ -890,6 +891,46 @@ Une source gardée coûte son texte et quatre octets par ligne, jamais un objet 
 `minos-application/src/main/java/com/minos/context/LocalSourceReader.java#lineStarts`). La recherche de code, `minos_source` et le
 corpus sémantique passent par cette lecture.
 
+### Où l'ouverture s'arrête-t-elle quand le mot de passe PostgreSQL manque ?
+
+Type : sequenceDiagram (UML, séquence) · Portée : existant vérifié · Exigences : « Un refus de configuration PostgreSQL
+reste lisible en sortie publique »
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor O as Opérateur
+  participant D as DoctorCommand
+  participant C as StorageBackendConfiguration
+  participant S as MinosRuntimeSettings
+  participant P as PostgresConnectionFactory
+  O->>D: minos doctor
+  D->>C: ouverture de l'application, resolve
+  C->>S: secret(...)
+  alt fichier désigné inutilisable
+    S-->>C: IOException
+    C-->>D: StorageOpenFailure(POSTGRES_CREDENTIAL_FILE_UNAVAILABLE)
+    D-->>O: storage UNAVAILABLE et ce code, sortie 1
+  else ni valeur ni fichier
+    S-->>C: aucun mot de passe
+    C->>P: configuration sans mot de passe
+    P-->>D: StorageOpenFailure(POSTGRES_CREDENTIAL_MISSING)
+    D-->>O: storage UNAVAILABLE et ce code, sortie 1
+  else mot de passe lu
+    S-->>C: mot de passe
+    C->>P: configuration complète
+    P-->>D: stockage ouvert, refus d'URL, ou échec classé par état SQL
+  end
+```
+
+Dans les deux refus, aucune connexion n'est tentée. `LazyApplication` et la racine de composition sont omises (V24). Un
+refus d'URL n'a pas de code : son texte sort sur stderr, sans l'URL
+(`minos-app/src/test/java/com/minos/app/PostgresConfigurationRefusalTest.java#doctorNamesTheTlsRuleAnExternalServerBreaks`).
+Quels refus ont un code : V16 de [persistance-snapshots](persistance-snapshots.md). L'API Java, omise, remplace le message
+d'un échec d'E/S à l'ouverture par celui de sa façade (V8) ; un fichier de mot de passe désigné par une valeur qui n'est pas
+un chemin y reste une requête invalide
+(`minos-api/src/test/java/com/minos/api/OpenFailureTranslationTest.java#aPasswordFileSettingThatIsNotAPathIsAnInvalidRequestThatEchoesNoValue`).
+
 ## Traçabilité
 
 | Exigence | Scénarios couverts | Vue | Preuves | Statut |
@@ -945,6 +986,7 @@ corpus sémantique passent par cette lecture.
 | doctor rend son diagnostic quand le stockage ne s'ouvre pas | tous | V24 | `minos-cli/src/test/java/com/minos/cli/StorageUnavailableCliTest.java#doctorRendersItsTextReportWithTheCodeOfTheCause`, `minos-cli/src/test/java/com/minos/cli/StorageUnavailableCliTest.java#doctorRendersItsJsonReportWithTheCodeOfTheCause`, `minos-cli/src/test/java/com/minos/cli/StorageUnavailableCliTest.java#doctorRendersTheSectionsOfTheHostAsWithAnOpenStorage`, `minos-cli/src/test/java/com/minos/cli/StorageUnavailableCliTest.java#doctorSaysThatAnOpenStorageIsAvailable`, `minos-cli/src/test/java/com/minos/cli/StorageUnavailableCliTest.java#doctorPublishesNothingOfTheCause`, `minos-cli/src/test/java/com/minos/cli/StorageUnavailableCliTest.java#doctorKeepsThePublicMessageOfAFailureWithoutACode`, `minos-app/src/test/java/com/minos/app/PostgresUnavailableDoctorTest.java#doctorNamesTheCauseInBothFormatsAndPublishesNoConnectionSetting` | couverte |
 | Un échec d'amorçage du stockage renvoie à doctor | tous | V7, V24 | `minos-cli/src/test/java/com/minos/cli/StorageUnavailableCliTest.java#anotherCommandNamesTheCauseAndRefersToDoctor`, `minos-cli/src/test/java/com/minos/cli/StorageUnavailableCliTest.java#anotherCommandKeepsThePublicMessageOfAFailureWithoutACode`, `minos-cli/src/test/java/com/minos/cli/StorageUnavailableCliTest.java#aRouteThatOpensTheStorageItselfRefersToDoctorToo`, `minos-cli/src/test/java/com/minos/cli/StorageUnavailableCliTest.java#helpAndAUsageErrorDoNotOpenTheStorage`, `minos-app/src/test/java/com/minos/app/PostgresUnavailableDoctorTest.java#anotherCommandFailsWithTheClassifiedCause` | couverte |
 | La mémoire d'une lecture de source suit sa taille et non son nombre de lignes | 4/4, le premier en JVM fille | V25 | `minos-application/src/test/java/com/minos/context/LocalSourceReaderHeapTest.java#aRangeAtTheEndOfTheLargestSourceMadeOfShortLinesIsRead`, `minos-application/src/test/java/com/minos/context/LocalSourceReaderTest.java#aSourceIsReadUpToTheLimitOfSizeAndRefusedBeyond`, `minos-application/src/test/java/com/minos/context/LocalSourceReaderTest.java#everyRangeAndExcerptIsThatOfAReadingLineByLine`, `minos-application/src/test/java/com/minos/context/LocalSourceReaderTest.java#charactersBeyondAsciiAndInvalidSequencesAreThoseOfAReadingLineByLine` | couverte |
+| Un refus de configuration PostgreSQL reste lisible en sortie publique | tous ; « Autre commande » en deux parties : le code avec le produit assemblé, la ligne d'échec avec un échec injecté | V24, V26 | `minos-app/src/test/java/com/minos/app/PostgresConfigurationRefusalTest.java#doctorNamesAnAbsentPasswordFileInBothFormatsWithoutItsPath`, `minos-app/src/test/java/com/minos/app/PostgresConfigurationRefusalTest.java#anotherCommandFailsWithTheCodeOfTheUnavailablePassword`, `minos-cli/src/test/java/com/minos/cli/StorageUnavailableCliTest.java#anotherCommandNamesAnUnavailablePassword`, `minos-app/src/test/java/com/minos/app/PostgresConfigurationRefusalTest.java#doctorNamesTheSettingWhoseUrlLacksTheExpectedPrefix`, `minos-app/src/test/java/com/minos/app/PostgresConfigurationRefusalTest.java#doctorNamesTheTlsRuleAnExternalServerBreaks`, `minos-app/src/test/java/com/minos/app/PostgresConfigurationRefusalTest.java#doctorWithholdsOnlyTheNameOfAParameterThatLooksLikeASecret`, `minos-storage/src/test/java/com/minos/storage/postgresql/support/PostgresJdbcUrlPolicyShapeTest.java#theNameOfAParameterThatLooksLikeASecretIsWithheldAndTheRefusalStaysReadable`, `minos-storage/src/test/java/com/minos/storage/postgresql/support/PostgresJdbcUrlPolicyShapeTest.java#whatHasNotTheShapeOfAParameterNameIsWithheld` | couverte |
 
 ## Écarts
 

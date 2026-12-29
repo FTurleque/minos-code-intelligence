@@ -1,5 +1,7 @@
 package com.minos.storage.postgresql.support;
 
+import com.minos.diagnostics.StorageOpenCause;
+import com.minos.diagnostics.StorageOpenFailure;
 import com.minos.io.CommitUncertainException;
 import com.minos.storage.StorageBackendConfiguration;
 
@@ -86,7 +88,7 @@ public final class PostgresConnectionFactory implements AutoCloseable {
         if (!configuration.postgresql()) throw new IOException("PostgreSQL configuration required");
         this.url = require(configuration.postgresUrl(), "MINOS_POSTGRES_URL");
         this.user = require(configuration.postgresUser(), "MINOS_POSTGRES_USER");
-        this.password = require(configuration.postgresPassword(), "MINOS_POSTGRES_PASSWORD");
+        this.password = requirePassword(configuration.postgresPassword());
         this.schema = configuration.postgresSchema();
         PostgresJdbcUrlPolicy.validate(url, configuration.postgresManaged());
         if (maxPoolSize < 1 || maxPoolSize > 128) {
@@ -622,6 +624,15 @@ public final class PostgresConnectionFactory implements AutoCloseable {
             throw new IOException("missing required PostgreSQL setting: " + name);
         }
         return value.trim();
+    }
+
+    /** The public message policy withholds a text that names the password: its absence is reported by a code. */
+    private static String requirePassword(String value) throws StorageOpenFailure {
+        try {
+            return require(value, "MINOS_POSTGRES_PASSWORD");
+        } catch (IOException missing) {
+            throw new StorageOpenFailure(StorageOpenCause.POSTGRES_CREDENTIAL_MISSING, missing);
+        }
     }
 
     private static final class LeaseContext {

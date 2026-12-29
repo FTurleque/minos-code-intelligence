@@ -45,6 +45,7 @@ Objectif : que chaque refus de configuration PostgreSQL dise quoi corriger. Non-
 
 - `minos-domain` : deux valeurs dans `StorageOpenCause`, dont la Javadoc annonce la liste fermée.
 - `minos-engine` : `StorageBackendConfiguration.resolve` classe l'échec de lecture ; `MinosRuntimeSettings.secret` reste neutre et garde ses textes, conservés dans la cause chaînée.
+- `minos-api` : `MinosApiSupport.openApplication` rend un réglage invalide en requête invalide.
 - `minos-storage` : `PostgresConnectionFactory` classe le mot de passe manquant ; `PostgresJdbcUrlPolicy` reformule deux textes.
 
 Direction respectée (ARCH-0068) : `minos-engine` et `minos-storage` dépendent déjà de `minos-domain`. Aucune interface nouvelle.
@@ -75,12 +76,12 @@ Non applicable : échec avant toute connexion.
 
 ## Sécurité et isolation
 
-Aucune valeur, aucun chemin et aucun nom de fichier n'entre dans un message public. Le détail reste dans la cause chaînée, que le journal privé filtre par la même règle (SEC-0084). Le refus
+Aucune valeur, aucun chemin et aucun nom de fichier n'entre dans un message public. Le détail reste dans la cause chaînée ; le refus d'une valeur qui n'est pas un chemin y est un texte fixe. Le journal privé applique en plus la règle de SEC-0084. Le refus
 reste fail-closed : ni repli sur un autre stockage, ni mot de passe vide accepté.
 
 ## Erreurs et reprise
 
-`IOException` et `InvalidPathException` levées par la lecture du secret sont classées ; toute autre exception garde sa voie. Corriger le réglage, puis relancer.
+`IOException` et `InvalidPathException` levées par la lecture du secret sont classées, la seconde comme un réglage invalide (`StorageOpenFailure#isInvalidSetting`), que l'API Java rend `INVALID_REQUEST` ; toute autre exception garde sa voie. Corriger le réglage, puis relancer.
 
 ## Observabilité
 
@@ -186,7 +187,7 @@ flowchart TD
   reglages -->|"oui"| passe{"mot de passe présent ?"}
   passe -->|"non"| c2(["POSTGRES_CREDENTIAL_MISSING"])
   passe -->|"oui"| url{"URL acceptée ?"}
-  url -->|"non, paramètre au nom sensible"| t2(["texte sans le nom du paramètre"])
+  url -->|"non, paramètre au nom retenu"| t2(["texte sans le nom du paramètre"])
   url -->|"non, autre défaut"| t3(["texte qui nomme le défaut"])
   url -->|"oui"| sql(["connexion, puis classement par état SQL"])
 ```
@@ -235,7 +236,7 @@ autres commandes l'aurait masqué. Écarté : un code par défaut du fichier, qu
 ### D3 — Garder les textes d'URL, réparer deux d'entre eux
 
 [Décision de conception] « external PostgreSQL requires sslmode=verify-full » dit mieux quoi corriger qu'un code. Ce texte et celui du PostgreSQL géré (`PostgresJdbcUrlPolicy.java:85`, `:91`) nomment la règle, pas `MINOS_POSTGRES_URL` : l'exigence l'admet et ils ne changent pas. Le refus du préfixe est écrit sans la chaîne « jdbc: ». Le nom d'un paramètre refusé ou répété est
-rendu seulement si `PublicErrorMessages.looksSensitive` l'accepte, sinon le texte dit qu'il est retenu.
+rendu seulement s'il suit `[A-Za-z][A-Za-z0-9_]*`, si le segment contient `=` et si `PublicErrorMessages.looksSensitive` l'accepte, sinon le texte dit qu'il est retenu. La comparaison avec les paramètres admis reste brute.
 
 ## Qualification des capacités
 
@@ -250,24 +251,55 @@ Qualifiée sous Windows et Linux. Le refus par droits de lecture n'est prouvé q
 
 ## Vérification
 
-`./mvnw -B -ntp -pl minos-domain,minos-engine,minos-storage,minos-cli,minos-app -am test` ; les gates nommés dans la proposition. Aucun serveur PostgreSQL n'est nécessaire.
+`./mvnw -B -ntp -pl minos-domain,minos-engine,minos-storage,minos-api,minos-cli,minos-app -am test` ; les gates nommés dans la proposition. Aucun serveur PostgreSQL n'est nécessaire.
 
 ## Documentation durable à mettre à jour
 
 Dossiers `persistance-snapshots.md` et `surfaces-publiques.md`, index des dossiers ; `docs/user/troubleshooting.md` (deux lignes, et la ligne `STORAGE_OPEN_FAILED`) ; `docs/user/cli.md:121` (« l'un des cinq codes », à écrire sans nombre) ; `docs/user/release-notes/unreleased.md`.
 
+Bilan : tous faits, plus le paragraphe du dépannage sur un double BOM, dont le message n'est plus rendu pour le fichier de mot de passe. Reste à l'archivage : déplacer dans « Traçabilité » les lignes de « Exigences à rattacher à l'archivage » des deux dossiers.
+
+## Réalisation
+
+Faits de « État vérifié au HEAD » relus au commit `78edbddd5`, avant toute modification : inchangés.
+
+Rouges observés avant la correction : `IOException` au lieu de `StorageOpenFailure` (trois tests de `minos-engine`, un de `minos-storage`, un de `minos-app`), code `STORAGE_OPEN_FAILED` rendu par `doctor` pour un fichier absent. Après D1 et D2, seuls restaient rouges
+le préfixe d'URL et le paramètre au nom sensible, dans `minos-storage` et `minos-app`.
+
+Un test non prévu a changé : `PostgresStorageBackendProviderTest` lisait `MINOS_POSTGRES_PASSWORD` dans le message public ; il affirme maintenant le code, et ce nom dans la cause.
+
+Textes publics changés, pour la relecture de sécurité :
+
+| Refus | Avant, dans l'exception | Après | Sortie de `doctor` avant |
+|---|---|---|---|
+| Fichier de mot de passe inutilisable | texte de `MinosRuntimeSettings` | `unable to initialize MINOS PostgreSQL backend (POSTGRES_CREDENTIAL_FILE_UNAVAILABLE)` ; l'ancien texte est dans la cause | `IOException` |
+| Aucun mot de passe | `missing required PostgreSQL setting: MINOS_POSTGRES_PASSWORD` | `unable to initialize MINOS PostgreSQL backend (POSTGRES_CREDENTIAL_MISSING)` ; l'ancien texte est dans la cause | `IOException` |
+| URL sans le préfixe | `MINOS_POSTGRES_URL must use jdbc:postgresql://` | `MINOS_POSTGRES_URL must start with the JDBC prefix of PostgreSQL` | `IOException` |
+| Paramètre refusé ou répété, au nom sensible | texte suivi du nom | même texte suivi de `(name withheld)` | `IOException` |
+| Paramètre refusé ou répété, sans la forme d'un nom simple suivi de `=` | texte suivi du nom | même texte suivi de `(name withheld)` | texte suivi du nom |
+
+API Java : les codes d'erreur ne changent pas. Une valeur de `minos.postgres.passwordFile` qui n'est pas un chemin valide reste `INVALID_REQUEST`, avec le message à code ; un fichier absent reste `IO_FAILURE`.
+
+Statut proposé pour l'audit : AUD-QUA-36, corrigé par ce changement ; le suivi de l'audit n'est pas modifié ici.
+
 ## Traçabilité
 
 | Exigence (capacité › titre) | Scénario | Conception ou diagramme | Tâche | Test ou preuve |
 |---|---|---|---|---|
-| persistance-snapshots › Un échec d'ouverture PostgreSQL nomme la classe de sa cause | les six scénarios existants | D1, domaine | 1.2 | tests existants : `PostgresStorageBackendProviderTest`, `PostgresOpenFailureTest`, `PostgresOpenFailureServerTest` (sauté sans serveur) |
-| persistance-snapshots › Un mot de passe PostgreSQL indisponible a son propre code | Chaque défaut du fichier ; Fichier sans droit de lecture | D1, D2, activité | 1.1, 1.2 | à écrire, `StorageBackendConfigurationTest`, `AbsoluteSecretFileTest` |
-| même exigence | Aucun mot de passe configuré ; URL ou utilisateur manquant | D1 | 1.1, 1.2 | à écrire, `PostgresConnectionFactoryConfigurationTest` |
-| même exigence | Fichier lisible | D2 | 1.1 | `AbsoluteSecretFileTest`, `StorageBackendConfigurationTest` (existants) |
-| surfaces-publiques › Un refus de configuration PostgreSQL reste lisible en sortie publique | Fichier de mot de passe absent, par doctor | séquence | 2.1 | à écrire, `PostgresUnavailableDoctorTest` ou classe voisine de `minos-app` |
-| même exigence | Autre commande | séquence | 2.1 | à écrire : code dans `minos-app`, ligne d'échec dans `StorageUnavailableCliTest` (`minos-cli`) |
-| même exigence | Serveur externe sans vérification TLS | D3 | 2.1 | à écrire, `minos-app` (texte inchangé, vert avant la correction) |
-| même exigence | URL sans le préfixe attendu ; Paramètre d'URL au nom sensible | D3, activité | 2.1, 2.2 | à écrire, `minos-app` et `PostgresJdbcUrlPolicyShapeTest` |
+| persistance-snapshots › Un échec d'ouverture PostgreSQL nomme la classe de sa cause | les six scénarios existants | D1, domaine | 1.2 | tests existants : `PostgresStorageBackendProviderTest#anUnreachableServerFailsOpeningWithoutLeakingTheSecret`, `PostgresOpenFailureTest`, `PostgresOpenFailureServerTest` (sauté sans serveur) |
+| persistance-snapshots › Un mot de passe PostgreSQL indisponible a son propre code | Chaque défaut du fichier | D1, D2, activité | 1.1, 1.2 | `StorageBackendConfigurationTest#everyDefectOfThePasswordFileHasTheSameCodeAndAPublicMessageWithoutTheFile` |
+| même exigence | Chaque défaut du fichier, valeur qui n'est pas un chemin | D2 | 1.1, 1.2 | `StorageBackendConfigurationTest#onlyAPasswordFileThatIsNotAPathIsAnInvalidSetting`, `StorageOpenFailureTest#onlyAFailureBuiltOnAnIllegalArgumentIsAnInvalidSetting` |
+| même exigence | Fichier sans droit de lecture | D1, D2 | 1.1, 1.2 | `AbsoluteSecretFileTest#aSecretTheAccountMayNotReadHasTheCodeOfAnUnavailableFile` : Linux seulement, sauté sur le poste Windows, à constater dans le job Linux |
+| même exigence | Aucun mot de passe configuré | D1 | 1.1, 1.2 | `PostgresConnectionFactoryConfigurationTest#aMissingPasswordHasItsOwnCode`, `PostgresStorageBackendProviderTest#refusesAMissingPasswordByItsCodeWithoutTryingAConnection` |
+| même exigence | URL ou utilisateur manquant | D1 | 1.1 | `PostgresConnectionFactoryConfigurationTest#aMissingSettingIsNamedByItsEnvironmentVariableAndNeverEchoesTheOthers` |
+| même exigence | Fichier lisible | D2 | 1.1 | `AbsoluteSecretFileTest#anAbsoluteSecretIsRead`, `StorageBackendConfigurationTest#resolvesPasswordFromFileWithoutPuttingItInMainConfiguration` (existants) |
+| surfaces-publiques › Un refus de configuration PostgreSQL reste lisible en sortie publique | Fichier de mot de passe absent, par doctor | séquence | 2.1 | `PostgresConfigurationRefusalTest#doctorNamesAnAbsentPasswordFileInBothFormatsWithoutItsPath` (`minos-app`) |
+| même exigence | Autre commande | séquence | 2.1 | `PostgresConfigurationRefusalTest#anotherCommandFailsWithTheCodeOfTheUnavailablePassword`, `StorageUnavailableCliTest#anotherCommandNamesAnUnavailablePassword` (`minos-cli`, échec injecté) |
+| même exigence | Serveur externe sans vérification TLS | D3 | 2.1 | `PostgresConfigurationRefusalTest#doctorNamesTheTlsRuleAnExternalServerBreaks` (vert avant la correction) |
+| même exigence | URL sans le préfixe attendu | D3, activité | 2.1, 2.2 | `PostgresConfigurationRefusalTest#doctorNamesTheSettingWhoseUrlLacksTheExpectedPrefix`, `PostgresJdbcUrlPolicyShapeTest#aUrlThatIsNotAPostgresJdbcUrlIsRefused` |
+| même exigence | Paramètre d'URL au nom sensible | D3, activité | 2.1, 2.2 | `PostgresConfigurationRefusalTest#doctorWithholdsOnlyTheNameOfAParameterThatLooksLikeASecret`, `PostgresJdbcUrlPolicyShapeTest#theNameOfAParameterThatLooksLikeASecretIsWithheldAndTheRefusalStaysReadable` |
+| même exigence | Paramètre d'URL sans la forme d'un nom | D3 | 2.2 | `PostgresJdbcUrlPolicyShapeTest#whatHasNotTheShapeOfAParameterNameIsWithheld` |
+| surfaces-publiques › Tout échec d'ouverture de l'API Java est une erreur publique classée et redactée (inchangée) | Valeur de configuration sensible | Erreurs et reprise | 1.2 | `OpenFailureTranslationTest#aPasswordFileSettingThatIsNotAPathIsAnInvalidRequestThatEchoesNoValue`, `OpenFailureTranslationTest#anAbsentPasswordFileIsAnInputOutputFailure` |
 
 ## Questions ouvertes
 

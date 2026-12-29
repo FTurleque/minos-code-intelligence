@@ -31,6 +31,13 @@ Statut : **EN PRÉPARATION** — ces notes rejoignent le fichier `<version>.md` 
   `unable to initialize MINOS PostgreSQL backend` finit par un code entre parenthèses (`POSTGRES_UNREACHABLE`,
   `POSTGRES_AUTHENTICATION_REFUSED`, `POSTGRES_DATABASE_NOT_FOUND`, `POSTGRES_PRIVILEGE_REFUSED` ou
   `POSTGRES_OPEN_FAILED`). Un script qui le comparait à l'égalité doit comparer son préfixe.
+- Un mot de passe PostgreSQL indisponible a son propre code : `POSTGRES_CREDENTIAL_FILE_UNAVAILABLE` quand le fichier
+  désigné ne donne aucun mot de passe, `POSTGRES_CREDENTIAL_MISSING` quand rien n'est configuré. Ces cas étaient rendus
+  par le nom d'une classe Java, sans cause ; `storage.cause` y valait `STORAGE_OPEN_FAILED`. Un script qui attendait
+  cette valeur doit accepter les deux codes.
+- Le refus d'une URL PostgreSQL sans le préfixe attendu, ou dont un paramètre a un nom qui ressemble à un secret, est
+  désormais lisible. Le nom d'un paramètre refusé n'est rendu que s'il est simple (lettres, chiffres, `_`), suivi de `=`
+  et sans ressemblance avec un secret ; sinon le message porte `(name withheld)`.
 - `minos doctor` rend son rapport quand le stockage ne s'ouvre pas, au lieu d'échouer : section `storage` à l'état
   `UNAVAILABLE` avec le code, sections non inspectées nommées (`notInspected` en JSON), verdict `ACTION_REQUIRED`,
   code 1. Stockage ouvert, la section vaut `AVAILABLE`.

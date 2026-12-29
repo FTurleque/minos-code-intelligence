@@ -118,7 +118,7 @@ resumableRuns: NOT_INSPECTED (storage unavailable)
 verdict: ACTION_REQUIRED
 ```
 
-En JSON, `storage` vaut `{"state":"AVAILABLE"}` ou `{"state":"UNAVAILABLE","cause":"<code>"}`. La clé `notInspected`, présente seulement dans le second cas, liste les sections non inspectées ; `providers` est alors une liste vide, qui ne signifie pas « aucun provider ». Le code est l'un des cinq codes `POSTGRES_*`, ou `STORAGE_OPEN_FAILED` pour un échec sans code : son message est alors écrit sur stderr (`warning: storage could not be opened: …`). Causes et remèdes : [Le stockage ne s'ouvre pas](troubleshooting.md#le-stockage-ne-souvre-pas).
+En JSON, `storage` vaut `{"state":"AVAILABLE"}` ou `{"state":"UNAVAILABLE","cause":"<code>"}`. La clé `notInspected`, présente seulement dans le second cas, liste les sections non inspectées ; `providers` est alors une liste vide, qui ne signifie pas « aucun provider ». Le code est l'un des codes `POSTGRES_*`, ou `STORAGE_OPEN_FAILED` pour un échec sans code : son message est alors écrit sur stderr (`warning: storage could not be opened: …`). Causes et remèdes : [Le stockage ne s'ouvre pas](troubleshooting.md#le-stockage-ne-souvre-pas).
 
 Les autres commandes qui ouvrent le stockage sortent en code 1, sans rien écrire sur stdout, sur une ligne qui renvoie à `doctor` : ``error: MINOS bootstrap failed: <message>; run `minos doctor` ``.
 

@@ -12,7 +12,6 @@ import java.nio.file.Path;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Provider refusals that need no PostgreSQL server: the configuration is refused before any connection. */
 class PostgresStorageBackendProviderTest {
@@ -34,14 +33,16 @@ class PostgresStorageBackendProviderTest {
     }
 
     @Test
-    void refusesMissingCredentialsByNamingTheSetting(@TempDir Path home) {
+    void refusesAMissingPasswordByItsCodeWithoutTryingAConnection(@TempDir Path home) {
         StorageBackendConfiguration noPassword = new StorageBackendConfiguration("postgresql", home,
-                "jdbc:postgresql://127.0.0.1:5432/minos", "minos", null, null);
+                "jdbc:postgresql://127.0.0.1:1/minos", "minos", null, null);
         PostgresStorageBackendProvider provider = new PostgresStorageBackendProvider();
 
-        IOException failure = assertThrows(IOException.class, () -> provider.open(noPassword));
+        StorageOpenFailure failure = assertThrows(StorageOpenFailure.class, () -> provider.open(noPassword));
 
-        assertTrue(failure.getMessage().contains("MINOS_POSTGRES_PASSWORD"), failure.getMessage());
+        // A connection to this port, where nothing listens, would give POSTGRES_UNREACHABLE.
+        assertEquals(StorageOpenCause.POSTGRES_CREDENTIAL_MISSING, failure.openCause());
+        assertEquals("missing required PostgreSQL setting: MINOS_POSTGRES_PASSWORD", failure.getCause().getMessage());
     }
 
     @Test

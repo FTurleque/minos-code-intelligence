@@ -13,6 +13,10 @@ public enum StorageOpenCause {
     POSTGRES_DATABASE_NOT_FOUND,
     /** The user is connected but lacks a privilege that opening requires. */
     POSTGRES_PRIVILEGE_REFUSED,
+    /** A password file is configured and gives no password: absent, empty, unreadable or refused. No connection was tried. */
+    POSTGRES_CREDENTIAL_FILE_UNAVAILABLE,
+    /** Neither a password nor a password file is configured. No connection was tried. */
+    POSTGRES_CREDENTIAL_MISSING,
     /** Any other failure. */
     POSTGRES_OPEN_FAILED
 }

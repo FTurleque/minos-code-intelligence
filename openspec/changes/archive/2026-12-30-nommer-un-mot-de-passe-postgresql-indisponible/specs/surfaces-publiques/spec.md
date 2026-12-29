@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Un refus de configuration PostgreSQL reste lisible en sortie publique
-Un refus de la configuration PostgreSQL SHALL atteindre `minos doctor` et la ligne d'échec des autres commandes sous un code de cause ou un texte qui nomme le réglage en cause ou la règle non respectée, et SHALL NOT s'y réduire au nom d'une classe d'exception. Il SHALL NOT contenir la valeur du mot de passe, le chemin du fichier qui le porte ni l'URL. Le nom d'un paramètre d'URL qui ressemble à un secret SHALL être retenu, sans masquer le reste du texte.
+Un refus de la configuration PostgreSQL SHALL atteindre `minos doctor` et la ligne d'échec des autres commandes sous un code de cause ou un texte qui nomme le réglage en cause ou la règle non respectée, et SHALL NOT s'y réduire au nom d'une classe d'exception. Il SHALL NOT contenir la valeur du mot de passe, le chemin du fichier qui le porte ni l'URL. Le nom d'un paramètre d'URL refusé SHALL être retenu, sans masquer le reste, s'il ressemble à un secret ou n'est pas un nom simple suivi de `=`.
 
 #### Scenario: Fichier de mot de passe absent, par doctor
 - **GIVEN** un `MINOS_HOME` configuré pour PostgreSQL dont le fichier de mot de passe désigné n'existe pas
@@ -29,3 +29,8 @@ Un refus de la configuration PostgreSQL SHALL atteindre `minos doctor` et la lig
 - **WHEN** `minos doctor` est exécuté sur chacune
 - **THEN** la sortie d'erreur nomme `MINOS_POSTGRES_URL` et un paramètre refusé dans les deux cas
 - **AND** elle ne donne ni le nom ni la valeur du premier, et donne le nom du second
+
+#### Scenario: Paramètre d'URL sans la forme d'un nom
+- **GIVEN** des URL PostgreSQL dont la requête porte un segment sans `=`, puis un nom qui contient `%`, `-` ou `.`, ou qui commence par un chiffre
+- **WHEN** la politique d'URL les examine
+- **THEN** chaque refus nomme `MINOS_POSTGRES_URL` et un paramètre refusé, et porte `(name withheld)` à la place du segment

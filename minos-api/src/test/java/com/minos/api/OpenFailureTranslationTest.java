@@ -5,6 +5,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -49,6 +50,27 @@ class OpenFailureTranslationTest {
         });
     }
 
+    /** The setting is wrong, not the file: the caller corrects a value. */
+    @Test
+    void aPasswordFileSettingThatIsNotAPathIsAnInvalidRequestThatEchoesNoValue() throws Exception {
+        MinosApi.MinosApiException failure = passwordFileFailure("files/not\0a-path");
+
+        assertEquals(MinosApi.ErrorCode.INVALID_REQUEST, failure.code(), failure.getMessage());
+        assertEquals("unable to initialize MINOS PostgreSQL backend (POSTGRES_CREDENTIAL_FILE_UNAVAILABLE)",
+                failure.getMessage());
+        assertNull(failure.getCause());
+        assertEquals(0, failure.getSuppressed().length);
+    }
+
+    @Test
+    void anAbsentPasswordFileIsAnInputOutputFailure() throws Exception {
+        MinosApi.MinosApiException failure = passwordFileFailure("files/absent-fixture");
+
+        assertEquals(MinosApi.ErrorCode.IO_FAILURE, failure.code(), failure.getMessage());
+        assertFalse(failure.getMessage().contains("absent-fixture"), failure.getMessage());
+        assertNull(failure.getCause());
+    }
+
     @Test
     void theOpeningFailuresAreClassifiedLikeEveryOtherCall() {
         Path home = temp.resolve("home");
@@ -90,16 +112,28 @@ class OpenFailureTranslationTest {
         assertNull(thrown.getCause());
     }
 
+    private MinosApi.MinosApiException passwordFileFailure(String passwordFile) throws Exception {
+        Path home = Files.createDirectories(temp.resolve("home"));
+        AtomicReference<MinosApi.MinosApiException> failure = new AtomicReference<>();
+        withBackend("postgresql", () -> withProperty("minos.postgres.passwordFile", passwordFile, () ->
+                failure.set(assertThrows(MinosApi.MinosApiException.class, () -> new LocalMinosApi(home)))));
+        return failure.get();
+    }
+
     private static void withBackend(String value, Body body) throws Exception {
-        String previous = System.getProperty(BACKEND_PROPERTY);
-        System.setProperty(BACKEND_PROPERTY, value);
+        withProperty(BACKEND_PROPERTY, value, body);
+    }
+
+    private static void withProperty(String property, String value, Body body) throws Exception {
+        String previous = System.getProperty(property);
+        System.setProperty(property, value);
         try {
             body.run();
         } finally {
             if (previous == null) {
-                System.clearProperty(BACKEND_PROPERTY);
+                System.clearProperty(property);
             } else {
-                System.setProperty(BACKEND_PROPERTY, previous);
+                System.setProperty(property, previous);
             }
         }
     }

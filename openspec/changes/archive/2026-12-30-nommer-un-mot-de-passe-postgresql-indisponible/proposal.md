@@ -14,7 +14,7 @@ Type : fonctionnel (diagnostic).
 
 - Deux codes de cause s'ajoutent à la liste publiée : `POSTGRES_CREDENTIAL_FILE_UNAVAILABLE` (le fichier désigné ne donne aucun mot de passe) et `POSTGRES_CREDENTIAL_MISSING` (aucun mot de passe configuré).
 - Le refus d'une URL sans le préfixe JDBC attendu est reformulé pour rester lisible.
-- Le refus d'un paramètre d'URL dont le nom ressemble à un secret reste lisible, sans ce nom.
+- Le refus d'un paramètre d'URL reste lisible, sans son nom quand ce nom ressemble à un secret ou n'a pas la forme d'un nom simple suivi de `=`.
 - La règle de protection des messages ne change pas.
 
 ## Capabilities
@@ -48,8 +48,8 @@ Aucune.
 
 ## Impact
 
-- **Modules du reactor** : `minos-domain`, `minos-engine`, `minos-storage` ; tests de `minos-cli` et `minos-app`.
-- **Surfaces publiques** (CLI, API Java, MCP, IntelliJ, NEXUS) : CLI, deux valeurs ajoutées à `storage.cause` (additif) ; là où la cause était `STORAGE_OPEN_FAILED`, un script qui la comparait lit un code plus précis. API Java inchangée : un échec d'E/S à l'ouverture y garde le message de la façade. Le serveur MCP échoue au démarrage par la même ligne que la CLI. IntelliJ et NEXUS : aucun.
+- **Modules du reactor** : `minos-domain`, `minos-engine`, `minos-storage`, `minos-api` ; tests de `minos-cli` et `minos-app`.
+- **Surfaces publiques** (CLI, API Java, MCP, IntelliJ, NEXUS) : CLI, deux valeurs ajoutées à `storage.cause` (additif) ; là où la cause était `STORAGE_OPEN_FAILED`, un script qui la comparait lit un code plus précis. API Java : codes d'erreur inchangés. Un échec d'E/S à l'ouverture y garde le message de la façade ; un réglage de fichier qui n'est pas un chemin valide reste `INVALID_REQUEST`, avec le message à code. Le serveur MCP échoue au démarrage par la même ligne que la CLI. IntelliJ et NEXUS : aucun.
 - **ADR** : aucun nouveau ; SEC-0084 respecté.
 - **Gates à rejouer** : `scripts/quality/check-jacoco.py` (scopes `m30-storage-backend-selection` et `m30-postgresql-pgvector`), `scripts/architecture/check-private-io.py`, `scripts/architecture/check-module-boundaries.py`, `scripts/remediation/check-post-mne.py` (chaînes exactes de `PostgresJdbcUrlPolicy.java`).
 - **Plateformes** : Windows et Linux — identique.
