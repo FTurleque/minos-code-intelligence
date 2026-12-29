@@ -1,7 +1,7 @@
 # Capacité `recherche-semantique` — dossier durable
 
 Spec de référence : [openspec/specs/recherche-semantique/spec.md](../../../../openspec/specs/recherche-semantique/spec.md)
-· Relevé au commit `3b516b1e` (2026-11-03) ; vues complétées et relues au commit `1a8223318` (2026-12-23) ; vues du signal lexical relevées au commit `9bcd854aa` (2026-12-26) ; vues du contexte hybride relevées au commit `fb2bf267e` (2026-12-26).
+· Relevé au commit `3b516b1e` (2026-11-03) ; vues complétées et relues au commit `1a8223318` (2026-12-23) ; vues du signal lexical relevées au commit `9bcd854aa` (2026-12-26) ; vues du contexte hybride relevées au commit `fb2bf267e` (2026-12-26) ; vue de la mesure du tas ajoutée sur la base du commit `dca88474d` (2026-12-29).
 
 ## Objet et périmètre
 
@@ -16,7 +16,7 @@ qualité des embeddings du modèle.
 | Vue | Où, ou pourquoi non applicable |
 |---|---|
 | Composants | V3, V8, V11 |
-| Séquence nominale et refus | V1, V4, V7, V9 |
+| Séquence nominale et refus | V1, V4, V7, V9, V13 |
 | Activité ou décision | V10, V12 ; les autres décisions (repli structurel, réutilisation d'un vecteur, refus) sont les `alt` de V1, V4 et V7 |
 | Domaine | V5 |
 | États | V2 |
@@ -506,6 +506,35 @@ Quand le résultat est le `SYMBOL` et que le `CHUNK` prend sa place, le `SYMBOL`
 mieux classé n'est pas toujours celui qui porte les lignes de source : le signal `GRAPH` ne s'ajoute qu'aux documents
 `SYMBOL` (`minos-application/src/main/java/com/minos/application/semantic/HybridSearchService.java#search`).
 
+### Dans quel ordre le poids d'un corpus hybride est-il comparé au tas ?
+
+Type : sequenceDiagram (UML, séquence) · Portée : existant vérifié (tests) · Exigences : mesure du tas retenu par le
+corpus hybride sans délai fixe
+
+```mermaid
+sequenceDiagram
+  participant T as HybridCorpusWeightTest
+  participant H as SettledHeap
+  participant S as HybridSearchService
+  T->>T: charger le snapshot et l'état de l'index
+  T->>H: mesurer
+  H-->>T: tas avant
+  T->>S: première recherche, construit le corpus
+  T->>H: mesurer
+  alt deux lectures consécutives égales
+    H-->>T: tas après
+    T->>S: corpusCacheStats
+    S-->>T: poids estimé
+    T->>T: poids estimé supérieur ou égal au tas retenu
+  else limite de tours atteinte
+    H-->>T: erreur d'assertion, aucun verdict sur le poids
+  end
+```
+
+La première mesure échoue de la même façon. L'aide est partagée par les tests et les outils qui mesurent un tas retenu
+(`minos-engine/src/test/java/com/minos/testsupport/SettledHeap.java#bytes`) ; la règle est dans
+[testing.md](../../../developer/testing.md), « Mesure de tas ».
+
 ## Traçabilité
 
 | Exigence | Scénarios couverts | Vue | Preuves | Statut |
@@ -527,6 +556,7 @@ mieux classé n'est pas toujours celui qui porte les lignes de source : le signa
 | La segmentation ne change pas le signal d'un texte sans identifiant composé | 3/3 | V10 | `minos-bootstrap/src/test/java/com/minos/bootstrap/semantic/HybridSegmentationEquivalenceTest.java#aTextWithoutCompoundIdentifierKeepsItsRankingBitForBit`, `minos-application/src/test/java/com/minos/application/semantic/HybridIdentifierSegmentationTest.java#aWordOfOneCharacterIsNoTerm`, `minos-application/src/test/java/com/minos/application/semantic/HybridIdentifierSegmentationTest.java#accentedWordsAndScriptsWithoutCaseKeepTheirSignal` | couverte |
 | Le contexte hybride ne rend qu'un document par symbole | 8/8 | V11, V12 | `minos-application/src/test/java/com/minos/application/semantic/HybridContextDeduplicationTest.java#theSourceLinesTakeTheRankOfTheSymbolDocument`, `minos-application/src/test/java/com/minos/application/semantic/HybridContextDeduplicationTest.java#theSourceLinesRankedBeyondTheBudgetAreStillReturned`, `minos-application/src/test/java/com/minos/application/semantic/HybridContextDeduplicationTest.java#theSymbolDocumentIsReturnedWhenItsSourceLinesAreNotRanked`, `minos-application/src/test/java/com/minos/application/semantic/HybridContextDeduplicationTest.java#aDeclarationIsReturnedOnceByItsSourceLines`, `minos-application/src/test/java/com/minos/application/semantic/HybridContextDeduplicationTest.java#theBudgetOfTheDocumentLeftOutGoesToTheNextOne`, `minos-application/src/test/java/com/minos/application/semantic/HybridContextDeduplicationTest.java#theDocumentOfAFileIsKeptNextToTheChunkOfItsSymbol`, `minos-application/src/test/java/com/minos/application/semantic/HybridContextDeduplicationTest.java#theHybridSearchStillReturnsBothDocuments`, `minos-application/src/test/java/com/minos/application/semantic/HybridContextDeduplicationTest.java#theSameRequestGivesTheSameContext` | couverte |
 | Une omission de doublon dans le contexte hybride est déclarée | 4/4 | V12 | `minos-application/src/test/java/com/minos/application/semantic/HybridContextDeduplicationTest.java#theSourceLinesRankedBeyondTheBudgetAreStillReturned`, `minos-application/src/test/java/com/minos/application/semantic/HybridContextDeduplicationTest.java#theOmissionFollowsTheLimitationsOfTheRanking`, `minos-application/src/test/java/com/minos/application/semantic/HybridContextDeduplicationTest.java#withoutDuplicateTheContextIsTheOneOfTheRanking`, `minos-application/src/test/java/com/minos/application/semantic/HybridContextDeduplicationTest.java#aDuplicateBeyondTheBudgetIsNotDeclared` | couverte |
+| La mesure du tas retenu par le corpus hybride ne dépend d'aucun délai fixe | 3/3 | V13 | `minos-bootstrap/src/test/java/com/minos/bootstrap/semantic/HybridCorpusWeightTest.java#estimateBoundsTheRetainedHeapForEveryAlphabetAndLineLength`, `minos-engine/src/test/java/com/minos/testsupport/SettledHeapTest.java#aHeapThatNeverSettlesFailsTheMeasure`, `minos-engine/src/test/java/com/minos/testsupport/SettledHeapTest.java#aHeapThatSettlesAtTheLastRoundIsMeasured` | couverte |
 
 Les tests PostgreSQL se sautent sans serveur de test (`minos-storage/src/test/java/com/minos/storage/postgresql/PostgresTestSupport.java`) :
 `Verify (ubuntu-24.04)` les exécute en mode requis, `Verify (windows-2022)` les saute.

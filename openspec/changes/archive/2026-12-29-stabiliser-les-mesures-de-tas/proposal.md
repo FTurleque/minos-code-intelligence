@@ -39,7 +39,7 @@ Aucune.
 | Neuf corpus, deux mesures chacun, quatre pauses de 150 ms par mesure | [Existant vérifié] | `HybridCorpusWeightTest.java:58-66`, `:77-80`, `:127-133` |
 | Le test dure 35,3 s sous Windows et 15,2 s sous Linux | [Existant vérifié] | run 52177955916 de `pr-ci.yml`, 27 décembre 2026 |
 | Deux lectures égales s'obtiennent dans `minos-storage` | [Existant vérifié] | `QueryViewWeightTest` vert dans le même run, sur les deux systèmes |
-| Elles s'obtiennent aussi avec une application ouverte, dans `minos-bootstrap` | [Question] | non mesuré ; première tâche, non bloquante pour la spec |
+| Elles s'obtiennent aussi avec une application ouverte, dans `minos-bootstrap` | [Existant vérifié] | relevés des tâches 1.1 et 1.3, `design.md` : 17 tours au plus |
 
 ## Impact
 

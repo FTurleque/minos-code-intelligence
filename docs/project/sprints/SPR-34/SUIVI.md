@@ -5,6 +5,6 @@ Suivi local déclaré par le pilote. CI et fusion non vérifiées.
 
 | Change | Vague | Tâches | État | Relecteur |
 |---|---:|---:|---|---|
-| borner-la-memoire-des-lectures-d-un-depot-analyse | 4 | 0/11 | En attente | — |
+| borner-la-memoire-des-lectures-d-un-depot-analyse | 4 | 0/11 | Prêt | — |
 | nommer-un-mot-de-passe-postgresql-indisponible | 5 | 0/9 | En attente | — |
 | alleger-le-parcours-d-impact | 6 | 0/9 | En attente | — |

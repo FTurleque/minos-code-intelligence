@@ -9,4 +9,4 @@ Suivi local déclaré par le pilote. CI et fusion non vérifiées.
 | prouver-la-lecture-du-compte-sous-windows | 2 | 10/10 | Intégré localement | minos-security-reviewer, fury:reviewer |
 | eprouver-les-secrets-d-etape-et-le-volume-de-test | 1 | 9/9 | Intégré localement | fury:reviewer |
 | borner-la-couverture-des-zones-de-decembre | 3 | 11/11 | Intégré localement | fury:reviewer |
-| stabiliser-les-mesures-de-tas | 3 | 0/12 | Prêt | — |
+| stabiliser-les-mesures-de-tas | 3 | 12/12 | Intégré localement | minos-security-reviewer, fury:reviewer |

@@ -33,7 +33,7 @@ blocs Mermaid de la section, et le même gate refuse un nombre différent.
 | [journalisation.md](journalisation.md) | `journalisation` | 6 | composants, séquence, activité, états, persistance |
 | [persistance-snapshots.md](persistance-snapshots.md) | `persistance-snapshots` | 15 | composants, séquence, activité, classes, états, persistance, packages |
 | [program-graph-et-architecture.md](program-graph-et-architecture.md) | `program-graph-et-architecture` | 13 | composants, séquence, activité, classes |
-| [recherche-semantique.md](recherche-semantique.md) | `recherche-semantique` | 12 | composants, séquence, activité, classes, états, persistance, contexte |
+| [recherche-semantique.md](recherche-semantique.md) | `recherche-semantique` | 13 | composants, séquence, activité, classes, états, persistance, contexte |
 | [socle-d-execution.md](socle-d-execution.md) | `socle-d-execution` | 5 | composants, activité, déploiement |
 | [stockage-prive-et-secrets.md](stockage-prive-et-secrets.md) | `stockage-prive-et-secrets` | 8 | composants, séquence, activité, classes, packages, contexte |
 | [surfaces-publiques.md](surfaces-publiques.md) | `surfaces-publiques` | 24 | composants, séquence, activité, classes, états, cas d'utilisation |

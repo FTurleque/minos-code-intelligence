@@ -12,10 +12,10 @@ import com.minos.domain.SymbolIdentityQuality;
 import com.minos.domain.SymbolKind;
 import com.minos.domain.SymbolLocation;
 import com.minos.registry.RegisteredProject;
+import com.minos.testsupport.SettledHeap;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-import java.lang.management.ManagementFactory;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -74,10 +74,10 @@ class HybridCorpusWeightTest {
                 vocabularies, wordsPerLine);
         MinosApplicationTestAccess.snapshotStore(application).loadActiveKnowledge(project.id());
         application.semanticIndexService().status(project.id().toString());
-        long before = settledHeap();
+        long before = SettledHeap.bytes();
         application.hybridSearchService().search(project.id().toString(),
                 new HybridSearchService.HybridRequest("snapshot 漢字 été", 5, 0.0));
-        long retained = settledHeap() - before;
+        long retained = SettledHeap.bytes() - before;
         long estimate = application.hybridSearchService().corpusCacheStats().weightBytes();
         String line = String.format(Locale.ROOT, "%s estimate=%d retained=%d ratio=%.2f",
                 label, estimate, retained, estimate / (double) retained);
@@ -122,13 +122,5 @@ class HybridCorpusWeightTest {
         MinosApplicationTestAccess.snapshotStore(application).publish(project.id(), "corpus-weight-snapshot", symbols, List.of(),
                 List.of());
         return project;
-    }
-
-    private static long settledHeap() throws InterruptedException {
-        for (int round = 0; round < 4; round++) {
-            System.gc();
-            Thread.sleep(150L);
-        }
-        return ManagementFactory.getMemoryMXBean().getHeapMemoryUsage().getUsed();
     }
 }

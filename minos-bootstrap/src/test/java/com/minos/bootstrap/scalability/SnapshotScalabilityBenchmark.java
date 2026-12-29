@@ -39,6 +39,7 @@ import com.minos.store.SnapshotDescriptor;
 import com.minos.store.SnapshotQueryView;
 import com.minos.store.SnapshotReadView;
 import com.minos.store.SymbolSnapshot;
+import com.minos.testsupport.SettledHeap;
 import jdk.jfr.Recording;
 import jdk.jfr.consumer.RecordedEvent;
 import jdk.jfr.consumer.RecordedFrame;
@@ -190,7 +191,7 @@ public final class SnapshotScalabilityBenchmark {
     private static void guarded(String section, String dataset, CheckedRunnable action) {
         try {
             action.run();
-        } catch (IOException | RuntimeException failure) {
+        } catch (IOException | RuntimeException | AssertionError failure) {
             metric(section, dataset, "error", failure.getClass().getSimpleName() + ": " + failure.getMessage());
         }
     }
@@ -254,7 +255,7 @@ public final class SnapshotScalabilityBenchmark {
 
         // Import dans un magasin de capture en mémoire : tout l'import produit (gel + sha256, décodage,
         // ingestion) sans l'étape de persistance, quelle que soit la taille du snapshot.
-        long heapBefore = settledHeap();
+        long heapBefore = SettledHeap.bytes();
         CodeKnowledgeSnapshot snapshot = null;
         long[] captureNanos = new long[options.ratioIterations()];
         for (int index = 0; index < captureNanos.length; index++) {
@@ -266,7 +267,7 @@ public final class SnapshotScalabilityBenchmark {
             captureNanos[index] = System.nanoTime() - started;
             snapshot = capture.loadActiveKnowledge(project.id()).orElseThrow();
         }
-        long heapWithSnapshot = settledHeap();
+        long heapWithSnapshot = SettledHeap.bytes();
         Stats captureStats = Stats.of(captureNanos);
         captureStats.emit("ratio", dataset, "importWithoutPersistence");
         metric("ratio", dataset, "heapImportedSnapshotBytes", heapWithSnapshot - heapBefore);
@@ -327,11 +328,11 @@ public final class SnapshotScalabilityBenchmark {
 
     /** Tas des index de requête construits sur un snapshot déjà en mémoire. */
     private static void indexHeap(CodeKnowledgeSnapshot snapshot, String dataset) {
-        long before = settledHeap();
+        long before = SettledHeap.bytes();
         long started = System.nanoTime();
         InMemoryCodeKnowledgeStore indexes = new InMemoryCodeKnowledgeStore(snapshot);
         long buildNanos = System.nanoTime() - started;
-        long after = settledHeap();
+        long after = SettledHeap.bytes();
         Reference.reachabilityFence(indexes);
         metric("memory", dataset, "indexBuildMs", millis(buildNanos));
         metric("memory", dataset, "heapIndexesBytes", after - before);
@@ -409,33 +410,20 @@ public final class SnapshotScalabilityBenchmark {
         metric("memory", dataset, "queryCacheWeightBytes", stats.weightBytes());
         metric("memory", dataset, "queryCacheMaximumWeightBytes", stats.maximumWeightBytes());
 
-        long before = settledHeap();
+        long before = SettledHeap.bytes();
         FileSymbolSnapshotStore cold = new FileSymbolSnapshotStore(storeRoot);
         SnapshotReadView view = cold.loadActiveReadView(project.id()).orElseThrow();
-        long withView = settledHeap();
+        long withView = SettledHeap.bytes();
         CodeKnowledgeSnapshot snapshotOnly = view.snapshot();
         Reference.reachabilityFence(view);
         Reference.reachabilityFence(cold);
         view = null;
         cold = null;
-        long withSnapshotOnly = settledHeap();
+        long withSnapshotOnly = SettledHeap.bytes();
         Reference.reachabilityFence(snapshotOnly);
         metric("memory", dataset, "heapQueryViewBytes", withView - before);
         metric("memory", dataset, "heapSnapshotOnlyBytes", withSnapshotOnly - before);
         metric("memory", dataset, "heapIndexesBytes", withView - withSnapshotOnly);
-    }
-
-    private static long settledHeap() {
-        for (int round = 0; round < 3; round++) {
-            System.gc();
-            try {
-                Thread.sleep(100L);
-            } catch (InterruptedException interrupted) {
-                Thread.currentThread().interrupt();
-                break;
-            }
-        }
-        return ManagementFactory.getMemoryMXBean().getHeapMemoryUsage().getUsed();
     }
 
     // ---------------------------------------------------------------- hybrid search
@@ -448,11 +436,11 @@ public final class SnapshotScalabilityBenchmark {
         metric("hybrid", dataset, "corpusBuildMs", millis(System.nanoTime() - buildStarted));
         metric("hybrid", dataset, "corpusDocuments", documents);
 
-        long before = settledHeap();
+        long before = SettledHeap.bytes();
         long started = System.nanoTime();
         hybrid.search(reference, new HybridSearchService.HybridRequest(options.queries().getFirst(), HYBRID_LIMIT, 0.0));
         metric("hybrid", dataset, "firstSearchMs", millis(System.nanoTime() - started));
-        long after = settledHeap();
+        long after = SettledHeap.bytes();
         HybridSearchService.CorpusCacheStats corpus = hybrid.corpusCacheStats();
         metric("hybrid", dataset, "corpusCacheEntries", corpus.entries());
         metric("hybrid", dataset, "corpusCacheWeightBytes", corpus.weightBytes());

@@ -171,7 +171,7 @@ flowchart TB
 
 ### D2 — Mesurer la stabilité avant de remplacer
 
-[Décision de conception] `minos-bootstrap` ouvre une application entière ; deux lectures égales n'y sont pas acquises. La première tâche le relève. Si le tas n'y est pas stable, chercher ce qui alloue et l'arrêter avant la mesure ; ne pas introduire de tolérance ni revenir à une pause sans modifier d'abord l'exigence. Sans stabilité obtenue, le change est écarté avec son relevé.
+[Décision de conception] `minos-bootstrap` ouvre une application entière ; deux lectures égales n'y sont pas acquises. La première tâche le relève. Si le tas n'y est pas stable, chercher ce qui alloue et l'arrêter avant la mesure ; ne pas introduire de tolérance ni revenir à une pause sans modifier d'abord l'exigence. Sans stabilité obtenue, le change est écarté avec son relevé. La limite de tours dit seulement quand renoncer : la relever n'est pas une tolérance, deux lectures égales restent exigées.
 
 ### D3 — Inclure les outils de mesure
 
@@ -181,13 +181,55 @@ flowchart TB
 
 Sans objet pour le produit. Mesure jouée en CI sur les deux systèmes ; les outils se lancent à la main.
 
+## Relevés de la réalisation
+
+Au 29 décembre 2026, sur la base du commit `dca88474d`. Poste : Windows 10, 16 fils, JDK 21, agent JaCoCo actif comme sous
+Surefire. Un tour est une collecte suivie d'une lecture ; deux est le minimum. Chaque exécution du test fait 18 mesures.
+
+| Relevé | Exécutions | Résultat | Tours par mesure |
+|---|---|---|---|
+| Tâche 1.1, Windows : test modifié sans commit, limite portée à 60 tours, répété dans une JVM | 5 | 5 vertes | 2 à 13 |
+| Tâche 1.3, Windows : test livré, une JVM neuve par exécution, six à la fois | 50 | 50 vertes | 2 à 17 ; 2 à 5 pour 750 mesures sur 900, plus de 10 pour 29 |
+| Tâche 1.3, Linux (WSL 2) : mêmes classes compilées, JDK 21, une JVM neuve par exécution, huit à la fois | 50 | 50 vertes | 2 à 3 (37 lectures par exécution) |
+
+- Le tas se stabilise donc en moins de 20 tours sur les deux systèmes : D2 ne demande aucun autre traitement. L'aide en permet 60, pour
+  garder une marge en CI ; un tas qui ne se stabilise pas échoue toujours.
+- Sous Windows, seule la mesure prise avant la recherche est lente (2 à 17 tours, 0,83 s au plus). Celle d'après rend 2 tours 449 fois
+  sur 450. Le tas décroît de quelques centaines d'octets par tour après la préparation du corpus. Cette lenteur
+  apparaît avec l'agent JaCoCo : sans lui, 540 mesures sur 60 exécutions tiennent en 2 à 4 tours ; avec lui, 216 mesures sur 24
+  exécutions en demandent 2 à 16. Le mécanisme n'est pas établi : supprimer la tolérance de compactage de G1 (`MarkSweepDeadRatio=0`, `MarkSweepAlwaysCompactCount=1`) ne la
+  retire pas, et un histogramme des classes ne montre plus de changement après trois tours.
+- Aucun build Maven n'a tourné dans WSL : les classes compilées sous Windows y ont été lancées par le lanceur JUnit, avec un
+  `PATH` limité à `/usr/bin:/bin`. Le build Linux reste à la CI.
+- Durée d'une exécution : 95 s seule sous Windows et 14,5 s seule sous Linux. Elle ne se compare pas aux durées de la CI ;
+  aucune durée d'avant n'a été relevée sur ce poste.
+
+Rouge de `SettledHeapTest` (tâche 1.2) : la classe `SettledHeap` absente, le test ne compile pas ; rendre la dernière lecture au lieu
+d'échouer fait échouer `aHeapThatNeverSettlesFailsTheMeasure` ; un tour de moins fait échouer ce test et
+`aHeapThatSettlesAtTheLastRoundIsMeasured`.
+
+| Outil de mesure | Lancé | Résultat |
+|---|---|---|
+| `SnapshotScalabilityBenchmark` | oui, par `run-scalability-benchmark.ps1` sur les index SCIP des fixtures TypeScript | l'aide est trouvée sur le classpath construit par Maven ; `heapQueryViewBytes` = 108 984 pour `file-f1.00` |
+| `LargeSnapshotMeasurement` | oui, mode `synthetic`, 150 fichiers | `retained.bytes` = 22 037 000, poids estimé 1,51 fois plus grand |
+| `InMemoryBackendBenchmark` | oui, sur l'index de `typescript-simple` | `retainedHeapAfterIngestionBytes` = 2 982 208 |
+| `ApplicationCacheMeasurement` | en partie : index et projection synthétiques, pas le projet réel, qui demande un `MINOS_HOME` indexé | valeurs rendues |
+| `LargePostgresSnapshotMeasurement` | non : demande un serveur PostgreSQL | compilé seulement |
+
+## Statuts d'audit
+
+| Constat | Statut proposé | Preuve |
+|---|---|---|
+| AUD-TST-06 (réserve) | Fait, à confirmer par les deux jobs « Verify » | plus aucune pause entre deux collectes dans les fichiers du change ; relevés ci-dessus |
+
 ## Risques et compromis
 
-Un échec intermittent si le tas ne se stabilise pas en 20 tours. D'où D2 et le rejeu de la tâche 1.3 avant de déclarer le test stable.
+Un échec intermittent si le tas ne se stabilise pas en 60 tours. D'où D2 et le rejeu de la tâche 1.3. Le risque n'est pas nul sous
+Windows : le maximum relevé est de 17 tours, une fois sur 900 mesures. Un échec « heap never settled » en CI renvoie à D2.
 
 ## Vérification
 
-`./mvnw -B -ntp -pl minos-engine,minos-storage,minos-bootstrap,minos-provider-scip -am test` sous Windows, et sous WSL si le build y passe ; les deux jobs « Verify » après le push.
+Tests ciblés et `test-compile` des quatre modules sous Windows (tâche 4.1), rejeu de la tâche 1.3 sur les deux systèmes ; suite entière sur le résultat intégré de la campagne ; les deux jobs « Verify » après le push.
 
 ## Documentation durable à mettre à jour
 
@@ -197,10 +239,10 @@ Un échec intermittent si le tas ne se stabilise pas en 20 tours. D'où D2 et le
 
 | Exigence (capacité › titre) | Scénario | Conception ou diagramme | Tâche | Test ou preuve |
 |---|---|---|---|---|
-| recherche-semantique › La mesure du tas retenu par le corpus hybride ne dépend d'aucun délai fixe | Corpus de chaque alphabet | D2, séquence | 1.1, 1.3 | `HybridCorpusWeightTest`, à modifier |
-| même exigence | Tas jamais stable | D1, activité | 1.2 | à écrire : `SettledHeapTest` |
-| même exigence | Stabilité au dernier tour permis | D1, activité | 1.2 | à écrire : `SettledHeapTest` |
+| recherche-semantique › La mesure du tas retenu par le corpus hybride ne dépend d'aucun délai fixe | Corpus de chaque alphabet | D2, séquence | 1.1, 1.3 | `HybridCorpusWeightTest#estimateBoundsTheRetainedHeapForEveryAlphabetAndLineLength`, 50 fois vert sur chaque système |
+| même exigence | Tas jamais stable | D1, activité | 1.2 | `SettledHeapTest#aHeapThatNeverSettlesFailsTheMeasure` |
+| même exigence | Stabilité au dernier tour permis | D1, activité | 1.2 | `SettledHeapTest#aHeapThatSettlesAtTheLastRoundIsMeasured` |
 
 ## Questions ouvertes
 
-Non bloquante : la stabilité du tas dans `minos-bootstrap`, relevée par la tâche 1.1 (D2).
+Aucune. La stabilité du tas dans `minos-bootstrap` est relevée (« Relevés de la réalisation »).
