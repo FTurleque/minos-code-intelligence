@@ -170,6 +170,13 @@ Un appelant qui traitait `INVALID_REQUEST` comme « corrigez votre requête » p
 - Tous les symboles d'un fichier sont pris comme modifiés, même si une seule ligne a changé ; chaque réponse le déclare.
 - `minos impact`, `minos_impact` et l'API Java ne changent pas.
 
+## Impact : moins de mémoire sur un projet dense
+
+- L'analyse d'impact ne construit le chemin détaillé que des symboles rendus. Sur un graphe d'essai de 256 000 relations, à la
+  profondeur 32, elle alloue environ 50 fois moins de mémoire. Aucun projet réel n'a été mesuré.
+- `minos impact`, `minos change-impact`, `minos ide impact-v2`, `minos_impact`, `minos_impact_v2`, `minos_change_impact` et l'API
+  Java en profitent. Leurs résultats, leur ordre et leurs limitations ne changent pas.
+
 ## CLI : règles d'architecture
 
 - La commande `minos architecture-check` compare le graphe de modules à un fichier de règles : dépendances interdites et cycles.

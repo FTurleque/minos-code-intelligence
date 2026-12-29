@@ -37,7 +37,7 @@ blocs Mermaid de la section, et le même gate refuse un nombre différent.
 | [socle-d-execution.md](socle-d-execution.md) | `socle-d-execution` | 5 | composants, activité, déploiement |
 | [stockage-prive-et-secrets.md](stockage-prive-et-secrets.md) | `stockage-prive-et-secrets` | 8 | composants, séquence, activité, classes, packages, contexte |
 | [surfaces-publiques.md](surfaces-publiques.md) | `surfaces-publiques` | 28 | composants, séquence, activité, classes, états, cas d'utilisation |
-| [tests-lies-et-impact.md](tests-lies-et-impact.md) | `tests-lies-et-impact` | 9 | composants, séquence, activité, classes |
+| [tests-lies-et-impact.md](tests-lies-et-impact.md) | `tests-lies-et-impact` | 12 | composants, séquence, activité, classes |
 
 L'avancement et les décisions attendues sont suivis dans
 [le suivi du chantier](../../../project/roadmap/openspec-detailed-uml-2026-11/README.md).
