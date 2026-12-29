@@ -8,6 +8,12 @@
 - **WHEN** `python scripts/docs/test_product_facts.py` est exécuté
 - **THEN** les deux noms sont refusés, chacun avec le fichier qui le déclare
 
+#### Scenario: Propriété écrite hors d'une constante
+- **GIVEN** le même auto-test, avec une source qui passe `"minos.passe"` à une méthode, sans constante
+- **WHEN** l'auto-test est exécuté
+- **THEN** `minos.passe` est refusé, avec le fichier qui le déclare
+- **AND** le littéral `"minos.properties"` n'est pas lu comme un réglage
+
 #### Scenario: Jeton déclaré dans un ensemble
 - **GIVEN** le même auto-test, avec une source qui déclare `Set.of("MINOS_EXEMPLE_TOKEN", "EXEMPLE_TOKEN")`
 - **WHEN** l'auto-test est exécuté

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Self-test of product-facts.py: every line of the CLI help is read as a command, known as something else, or refused,
-and the note of the release 1.0.1 carries the date and the commit of STATUS."""
+the note of the release 1.0.1 carries the date and the commit of STATUS, and the configuration page names every setting
+that the code declares, and no other."""
 from __future__ import annotations
 
 import contextlib
@@ -11,6 +12,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[2]
 SELF_TEST = "scripts/docs/test_product_facts.py"
@@ -122,6 +124,139 @@ class FirstPublishedReleaseTest(unittest.TestCase):
             facts.check_release_101_note("", self.NOTE)
 
 
+class SettingsTest(unittest.TestCase):
+    """The settings that the Java sources declare, the page that documents them and the closed list of internal names."""
+
+    PAGE = "docs/user/configuration.md"
+    SOURCE = "minos-exemple/src/main/java/com/minos/exemple/Settings.java"
+    CONSTANTS = """
+        public static final String PROPERTY = "minos.exemple.delai";
+        static final String VARIABLE =
+                "MINOS_EXEMPLE_DELAI";
+        public static final String CONFIG_FILE = "minos.properties";
+    """
+    DOCUMENTED = "`minos.exemple.delai` ou `MINOS_EXEMPLE_DELAI`, dans `config/minos.properties`.\n"
+
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.root = Path(directory.name)
+        self.write("pom.xml", "<project><modules><module>minos-exemple</module></modules></project>\n")
+        self.write(self.SOURCE, self.CONSTANTS)
+        self.write(self.PAGE, self.DOCUMENTED)
+
+    def write(self, name: str, text: str) -> None:
+        path = self.root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+
+    def check(self, internal: dict[str, str] | None = None) -> None:
+        facts.check_settings(self.root, internal or {})
+
+    def assert_refused(self, *expected: str, internal: dict[str, str] | None = None) -> str:
+        """The tree is refused, and the message holds each of ``expected``."""
+        with self.assertRaises(RuntimeError) as raised:
+            self.check(internal)
+        message = str(raised.exception)
+        for text in expected:
+            self.assertIn(text, message)
+        return message
+
+    def test_a_documented_tree_is_accepted(self):
+        self.check()
+
+    def test_a_setting_absent_from_the_page_is_refused_with_its_source(self):
+        self.write(self.PAGE, "Rien ici.\n")
+        message = self.assert_refused(f"minos.exemple.delai, declared by {self.SOURCE}",
+                                      f"MINOS_EXEMPLE_DELAI, declared by {self.SOURCE}")
+        self.assertNotIn("minos.properties", message)
+
+    def test_a_name_given_to_getenv_or_get_property_is_a_setting(self):
+        for read, name in (('System.getenv("MINOS_LU")', "MINOS_LU"),
+                           ('System.getProperty("minos.lu")', "minos.lu"),
+                           ('properties.getProperty(\n    "minos.lu-aussi", "")', "minos.lu-aussi")):
+            with self.subTest(read=read):
+                self.write(self.SOURCE, self.CONSTANTS + f"String value = {read};\n")
+                self.assert_refused(f"{name}, declared by")
+                self.write(self.PAGE, self.DOCUMENTED + f"`{name}`\n")
+                self.check()
+                self.write(self.PAGE, self.DOCUMENTED)
+
+    def test_a_whole_property_literal_is_a_setting_wherever_it_stands(self):
+        for code, name in (('String value = settings.value("minos.passe", null);', "minos.passe"),
+                           ('Set.of("minos.ensemble");', "minos.ensemble"),
+                           ('private String property = "minos.champ";', "minos.champ")):
+            with self.subTest(code=code):
+                self.write(self.SOURCE, self.CONSTANTS + code + "\n")
+                self.assert_refused(f"{name}, declared by")
+        self.write(self.SOURCE, self.CONSTANTS
+                   + 'read("minos.properties"); fail("minos.exemple is refused"); open("config/minos.autre");\n')
+        self.check()
+
+    def test_a_final_static_constant_is_a_setting(self):
+        self.write(self.SOURCE, self.CONSTANTS + 'private final static String OTHER = "MINOS_INVERSE";\n')
+        self.assert_refused("MINOS_INVERSE, declared by")
+
+    def test_a_token_declared_in_a_set_is_a_setting_and_a_diagnostic_code_is_not(self):
+        self.write(self.SOURCE, self.CONSTANTS
+                   + 'Set.of("MINOS_EXEMPLE_TOKEN", "EXEMPLE_TOKEN"); fail("MINOS_EXEMPLE_REFUSED");\n')
+        message = self.assert_refused("MINOS_EXEMPLE_TOKEN, declared by")
+        self.assertNotIn("MINOS_EXEMPLE_REFUSED", message)
+        self.write(self.PAGE, self.DOCUMENTED + "`MINOS_EXEMPLE_TOKEN`\n")
+        self.check()
+
+    def test_a_family_is_compared_with_and_without_its_last_underscore(self):
+        self.write(self.SOURCE, self.CONSTANTS
+                   + 'static final String KEY = "MINOS_TEAM_KEY_"; static final String TOKEN = "MINOS_REMOTE_TOKEN";\n')
+        families = self.DOCUMENTED + "`MINOS_TEAM_KEY_<\u2026>` et `MINOS_REMOTE_TOKEN_<\u2026>`\n"
+        self.write(self.PAGE, families)
+        self.check()
+        self.write(self.PAGE, families + "`MINOS_INCONNU_<\u2026>`\n")
+        self.assert_refused(f"{self.PAGE} names MINOS_INCONNU_,")
+
+    def test_a_documented_name_that_the_code_does_not_declare_is_refused(self):
+        for name in ("MINOS_ANCIEN", "minos.ancien", "MINOS_EXEMPLE_DELAI_"):
+            with self.subTest(name=name):
+                self.write(self.PAGE, self.DOCUMENTED + f"Voir `{name}`.\n")
+                self.assert_refused(f"{self.PAGE} names {name},")
+
+    def test_a_property_on_a_command_line_is_read_and_a_package_name_is_not(self):
+        self.write(self.PAGE, self.DOCUMENTED + "`java -Dminos.ancien=1 com.minos.exemple.Main`\n")
+        message = self.assert_refused("names minos.ancien,")
+        self.assertNotIn("minos.exemple.Main", message)
+
+    def test_a_name_in_a_comment_neither_declares_nor_documents(self):
+        self.write(self.SOURCE, self.CONSTANTS + '/** Was System.getenv("MINOS_ANCIEN"). */ // getenv("MINOS_VIEUX")\n')
+        self.check()
+        self.write(self.SOURCE, 'String url = "http://exemple"; ' + self.CONSTANTS)
+        self.write(self.PAGE, f"<!-- {self.DOCUMENTED} -->\n")
+        self.assert_refused("minos.exemple.delai, declared by", "MINOS_EXEMPLE_DELAI, declared by")
+
+    def test_an_internal_name_is_accepted_and_a_useless_exception_is_refused(self):
+        self.write(self.SOURCE, self.CONSTANTS + 'static final String INTERNAL = "MINOS_INTERNE";\n')
+        self.check({"MINOS_INTERNE": "posed by the launcher"})
+        self.assert_refused("MINOS_PARTI is an exception that the code no longer declares",
+                            internal={"MINOS_INTERNE": "posed by the launcher", "MINOS_PARTI": "gone"})
+        self.write(self.PAGE, self.DOCUMENTED + "`MINOS_INTERNE`\n")
+        self.assert_refused("MINOS_INTERNE is both an exception and documented",
+                            internal={"MINOS_INTERNE": "posed by the launcher"})
+
+    def test_an_absent_page_is_refused(self):
+        (self.root / self.PAGE).unlink()
+        self.assert_refused(f"missing {self.PAGE}")
+
+    def test_sources_without_any_setting_are_refused(self):
+        self.write(self.SOURCE, "final class Settings { }\n")
+        self.write(self.PAGE, "Rien ici.\n")
+        self.assert_refused("no setting")
+
+    def test_only_the_main_code_of_the_maven_modules_is_read(self):
+        declaration = 'static final String OTHER = "MINOS_AILLEURS";\n'
+        self.write("minos-exemple/src/test/java/OtherTest.java", declaration)
+        self.write("minos-intellij/src/main/java/Other.java", declaration)
+        self.check()
+
+
 class RepositoryTest(unittest.TestCase):
 
     def test_the_real_help_is_read_and_the_catalogue_is_current(self):
@@ -133,6 +268,15 @@ class RepositoryTest(unittest.TestCase):
         finally:
             sys.argv = argv
         self.assertEqual(0, code, output.getvalue())
+
+    def test_the_catalogue_is_not_rendered_when_a_real_setting_is_undocumented(self):
+        internal = {name: reason for name, reason in facts.INTERNAL_SETTINGS.items() if name != "minos.tools.platform"}
+        with mock.patch.object(facts, "INTERNAL_SETTINGS", internal):
+            with self.assertRaisesRegex(RuntimeError, r"minos\.tools\.platform, declared by minos-provider-scip/"):
+                facts.render()
+
+    def test_every_internal_name_carries_its_reason(self):
+        self.assertEqual([], [name for name, reason in facts.INTERNAL_SETTINGS.items() if not reason.strip()])
 
     def test_a_command_of_the_real_help_with_a_single_space_is_refused(self):
         cli = facts.read("minos-cli/src/main/java/com/minos/cli/MinosCli.java")

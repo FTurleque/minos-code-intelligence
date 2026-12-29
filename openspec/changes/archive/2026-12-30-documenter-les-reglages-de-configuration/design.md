@@ -8,18 +8,19 @@ Constat AUD-DOC-13 de la vérification du 27 décembre 2026 de l'audit `docs/pro
 
 ## État vérifié au HEAD
 
-[Existant vérifié] au commit `010973bbd`.
+[Existant vérifié] au commit `010973bbd`, relu au commit `0ab7d78b9`.
 
 | Fait | Preuve |
 |---|---|
 | Ordre : propriété JVM, variable, fichier ; une valeur vide passe à la source suivante | `MinosRuntimeSettings.java:94-99` |
-| Réglages lus par cet ordre : stockage et PostgreSQL | `minos-engine/src/main/java/com/minos/storage/StorageBackendConfiguration.java:26-39` |
+| Exception : une valeur vide du budget de mémoire est refusée, elle ne passe pas à la source suivante | `QueryViewMemoryBudget.java:101-105` |
+| Réglages lus par cet ordre : stockage et PostgreSQL | `minos-engine/src/main/java/com/minos/storage/StorageBackendConfiguration.java:29-42` |
 | Idem : sémantique et mode équipe | `minos-application/src/main/java/com/minos/application/MinosApplication.java:75-86` |
 | Idem : dépôt Maven et JDK de scip-java | `ScipJavaMavenOffline.java:40-42`, `ScipJavaProjectJdk.java:21-23` |
 | Propriété ou variable, jamais le fichier | `MinosHome.java:11-12`, `QueryViewMemoryBudget.java:44-46`, `InternalFailureJournal.java:33-34`, `ToolsNetworkPolicy.java:15-16`, `EmbeddedToolsPayload.java:29-30` |
 | Jetons propres à un hôte Git, déclarés dans un `Set.of` | `RemoteRepositoryRequest.java:189-190` |
 | Variable seule | `LinuxCgroupJob.java:38`, `ListeningPolicy.java:24`, jetons et clés du mode équipe et des dépôts distants |
-| Absents de `docs/user/` : 13 noms, dont `MINOS_STORAGE_BACKEND`, cinq `MINOS_POSTGRES_*`, `minos.semantic.model` | recherche littérale, hors notes de version |
+| Absents de `docs/user/` avant la page : 12 noms hors noms internes, dont `MINOS_STORAGE_BACKEND`, `MINOS_POSTGRES_URL`, `minos.semantic.model` | relevé du script comparé aux pages, hors notes de version |
 
 ## Écarts
 
@@ -39,7 +40,7 @@ Objectif : un nouveau réglage rougit la CI tant qu'il n'est ni documenté ni d�
 
 ## Responsabilités et frontières des composants
 
-`product-facts.py` gagne une fonction de relevé et une fonction de comparaison, appelée par `render`, donc par le mode `--check` déjà câblé dans la CI. Le relevé lit `*/src/main/java` des modules Maven, plugin IntelliJ exclu.
+`product-facts.py` gagne une fonction de relevé et une fonction de comparaison, appelée par `render`, donc par le mode `--check` déjà câblé dans la CI. Le relevé lit `src/main/java` des modules nommés par le `pom.xml` racine : le plugin IntelliJ n'y est pas.
 
 ## Sections non applicables
 
@@ -47,13 +48,14 @@ Modèle de domaine, états, persistance, transactions, migration, performance : 
 
 ## Contrats d'interface
 
-Le relevé lit trois formes :
+Le relevé lit quatre formes :
 
-- une constante `static final String` dont toute la valeur est un nom `minos.…` ou `MINOS_…` ;
+- un littéral entier `"minos.…"`, où qu'il soit : une propriété passée à une méthode de lecture est vue sans constante ;
+- une constante `static final String`, ou `final static String`, dont toute la valeur est un nom `MINOS_…` ;
 - un nom littéral passé à `getenv` ou `getProperty` ;
 - un littéral entier `"MINOS_…_TOKEN"`, où qu'il soit : `MINOS_GITHUB_TOKEN` et `MINOS_GITLAB_TOKEN` ne sont déclarés que dans un `Set.of`.
 
-Les autres littéraux `MINOS_…` ne sont pas lus : ce sont surtout des codes de diagnostic. `minos.properties` est ignoré dans le code et dans la page. Limite déclarée : un nom construit par morceaux n'est pas vu, son préfixe l'est.
+Les autres littéraux `MINOS_…` ne sont pas lus : ce sont surtout des codes de diagnostic. `minos.properties` est ignoré dans le code et dans la page. Les commentaires, du code comme de la page, ne comptent pas. Limites déclarées : un nom construit par morceaux n'est pas vu, son préfixe l'est ; une variable `MINOS_…` lue par une autre méthode ou déclarée sous une autre forme non plus.
 
 Dans la page, une famille s'écrit `MINOS_TEAM_KEY_<…>` ou `MINOS_REMOTE_TOKEN_<…>`. Un nom suivi de `<` est comparé à la déclaration avec, puis sans son `_` final. `MINOS_REMOTE_TOKEN` seul est aussi documenté.
 
@@ -153,20 +155,48 @@ Aucune capacité de MINOS n'est requalifiée. La page dit d'un réglage propre �
 
 ## Vérification
 
-`python scripts/docs/test_product_facts.py`, `python scripts/docs/product-facts.py --check`, puis `python .claude/scripts/run_gates.py`. Relecture de chaque ligne de la page contre la classe qui lit le réglage.
+`python scripts/docs/test_product_facts.py`, `python scripts/docs/product-facts.py --check`, puis `python .claude/scripts/run_gates.py --fast` ; la suite entière est lancée par le pilote sur le résultat intégré. Relecture de chaque ligne de la page contre la classe qui lit le réglage.
 
 ## Documentation durable à mettre à jour
 
-`docs/user/configuration.md` (créée), `docs/user/README.md`, `docs/user/troubleshooting.md`, `docs/user/production-installation.md`, `docs/developer/quality-gates.md`, dossier `docs/architecture/diagrams/capacites/surfaces-publiques.md` et son index.
+Faits : `docs/user/configuration.md` (créée), `docs/user/README.md`, `docs/README.md`, `docs/user/troubleshooting.md`, `docs/user/production-installation.md`, `docs/developer/quality-gates.md`, dossier `docs/architecture/diagrams/capacites/surfaces-publiques.md` et son index.
 
 ## Traçabilité
 
 | Exigence (capacité › titre) | Scénario | Conception ou diagramme | Tâche | Test ou preuve |
 |---|---|---|---|---|
-| `surfaces-publiques` › Chaque réglage de configuration lu par MINOS est documenté | Réglage non documenté ; Jeton déclaré dans un ensemble ; Famille de variables ; Réglage documenté que le code ne déclare plus ; Exception inutile ; Page absente ou relevé vide | D2, D3, activité | 1.1, 1.2 | à écrire dans `scripts/docs/test_product_facts.py` |
-| idem | Dépôt après correction | composants | 2.1 | `python scripts/docs/product-facts.py --check` |
-| `surfaces-publiques` › La documentation dit d'où chaque réglage est lu | Réglage que le fichier ne porte pas ; Mot de passe PostgreSQL | D4, activité de lecture | 2.1, 2.2 | relecture consignée dans ce design, « Défauts trouvés » |
+| `surfaces-publiques` › Chaque réglage de configuration lu par MINOS est documenté | Réglage non documenté ; Propriété écrite hors d'une constante ; Jeton déclaré dans un ensemble ; Famille de variables ; Réglage documenté que le code ne déclare plus ; Exception inutile ; Page absente ou relevé vide | D2, D3, activité | 1.1, 1.2 | `scripts/docs/test_product_facts.py`, dans l'ordre : `test_a_setting_absent_from_the_page_is_refused_with_its_source`, `test_a_whole_property_literal_is_a_setting_wherever_it_stands`, `test_a_token_declared_in_a_set_is_a_setting_and_a_diagnostic_code_is_not`, `test_a_family_is_compared_with_and_without_its_last_underscore`, `test_a_documented_name_that_the_code_does_not_declare_is_refused`, `test_an_internal_name_is_accepted_and_a_useless_exception_is_refused`, `test_an_absent_page_is_refused` et `test_sources_without_any_setting_are_refused` |
+| idem | Formes lues, arbre conforme, commentaires, périmètre | contrats d'interface | 1.1, 1.2 | `test_a_name_given_to_getenv_or_get_property_is_a_setting`, `test_a_final_static_constant_is_a_setting`, `test_a_documented_tree_is_accepted`, `test_a_name_in_a_comment_neither_declares_nor_documents`, `test_a_property_on_a_command_line_is_read_and_a_package_name_is_not`, `test_only_the_main_code_of_the_maven_modules_is_read` |
+| idem | Dépôt après correction | composants | 2.1 | `python scripts/docs/product-facts.py --check` ; `test_the_real_help_is_read_and_the_catalogue_is_current` ; appel gardé par `test_the_catalogue_is_not_rendered_when_a_real_setting_is_undocumented` |
+| `surfaces-publiques` › La documentation dit d'où chaque réglage est lu | Réglage que le fichier ne porte pas ; Mot de passe PostgreSQL | D4, activité de lecture | 2.1, 2.2 | aucun test : relecture consignée dans ce design, « Défauts trouvés » |
 | idem | Page trouvée depuis le guide | D1 | 2.3 | `git grep -n configuration.md docs/user` |
+
+## Défauts trouvés
+
+Relecture de chaque ligne de la page contre la classe qui lit le réglage, au commit `0ab7d78b9`.
+
+| Trouvé | Preuve | Suite |
+|---|---|---|
+| « Une valeur vide compte comme absente » est faux pour le budget de mémoire | `QueryViewMemoryBudget.java:101-105` | la page le dit, dans l'ordre des sources et à la ligne du réglage |
+| Le fichier de mot de passe est lu même quand le stockage est local | `StorageBackendConfiguration.java`, `resolve` | la page le dit |
+| `sslmode=verify-full` n'est pas exigé en bouclage | `PostgresJdbcUrlPolicy.java`, `validateJdbcHostPolicy` | la page nomme les formes admises |
+| Les dimensions et le délai du modèle ont des bornes, écrites dans aucune page de `docs/user/` | `OllamaEmbeddingProvider.java:72-79` | la page les donne : 32 à 16384, 1 à 300 secondes |
+| Une clé inconnue du fichier est ignorée sans message | `MinosRuntimeSettings.java:94-99` lit par nom | la page le dit |
+| L'installateur Windows remplace tout `config/minos.properties` à chaque passage. `production-installation.md` (§13) disait que la mise à jour préserve tout `MINOS_HOME` | `scripts/install/configure-runtime-settings.ps1:77-85` et `:327-328`, appelé après la copie des fichiers par `packaging/windows/minos-installer.iss.template:1920-1925` | §6 et §13 corrigés ; la page le dit |
+| Le stockage peut revenir à `local` par ce remplacement | `minos-installer.iss.template:252-256` (mode Standard) et `:1354-1356` (dernier choix de l'assistant, lu dans le registre) | la page le dit |
+| Une mise à jour ne garde pas l'URL, le compte ni le schéma PostgreSQL dans l'assistant ; le §13 parlait d'un choix durable | `minos-installer.iss.template:855-868` et `:1369-1371` | §13 précisé |
+| `verify-full` exige un certificat racine à un emplacement fixe ; aucune page ne le donnait | pilote pgjdbc 42.7.15, `LibPQFactory.java:155-201` ; `PostgresJdbcUrlPolicy.java` refuse `sslrootcert` | la page et `troubleshooting.md` le disent |
+| Le compte PostgreSQL doit avoir `CREATE` sur la base même si le schéma existe ; `troubleshooting.md` disait que sa création par un administrateur suffit | `PostgresSchemaMigrator.java:55-58` ; essai du pilote de la campagne sur PostgreSQL 17 | les deux pages corrigées |
+| Un dossier d'outils sans manifeste valide n'est pas ignoré : les outils livrés sont refusés | `PinnedArtifactSource.java:61-67` | la page le dit |
+| Un JDK ou un dépôt Maven de scip-java non admis n'arrête pas le démarrage | `ScipJavaProjectJdk.java:58`, `ScipJavaMavenOffline.java:164` | la page le dit |
+| Le runtime Docker ne transmet pas la part de mémoire des vues | aucun fichier de `docker/` ne nomme `MINOS_VIEW_HEAP_PERCENT` | la page le dit |
+| `production-installation.md` renvoyait à une rubrique « à traiter plus tard » qui n'existe pas | relecture | phrase remplacée |
+
+Le message `PostgresUrl contains unsupported parameter` de `docs/user/production-installation.md` est celui de l'installateur (`scripts/install/configure-runtime-settings.ps1`), pas celui de MINOS : il est juste.
+
+## Pour le suivi de l'audit
+
+AUD-DOC-13 : implémenté par `documenter-les-reglages-de-configuration` (`docs/user/configuration.md`, `scripts/docs/product-facts.py`, `scripts/docs/test_product_facts.py`) ; à archiver avec la campagne. Reste une limite acceptée : le script prouve la présence d'un réglage dans la page, pas l'exactitude de son défaut ni de ses valeurs.
 
 ## Questions ouvertes
 

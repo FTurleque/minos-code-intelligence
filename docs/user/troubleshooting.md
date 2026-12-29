@@ -459,14 +459,14 @@ Remède : utiliser la recherche sémantique par le backend Docker, ou, pour un u
 
 Symptôme : une commande sort en code 1 sur ``error: MINOS bootstrap failed: unable to initialize MINOS PostgreSQL backend (<code>); run `minos doctor` ``, et `minos doctor` affiche `storage: UNAVAILABLE (<code>)`.
 
-Le code nomme la famille de la cause. Ni l'hôte, ni l'utilisateur, ni le message du serveur ne sont affichés. MINOS n'écrit rien et ne bascule pas sur le stockage local : corriger la cause, puis relancer la commande.
+Le code nomme la famille de la cause. Ni l'hôte, ni l'utilisateur, ni le message du serveur ne sont affichés. MINOS n'écrit rien et ne bascule pas sur le stockage local : corriger la cause, puis relancer la commande. Les réglages, leurs défauts et l'ordre dans lequel MINOS les lit : [Configurer MINOS](configuration.md#stockage).
 
 | Code | Cause | Vérifier |
 |---|---|---|
-| `POSTGRES_UNREACHABLE` | aucune connexion n'aboutit, ou elle est perdue pendant l'ouverture | le serveur est démarré ; l'hôte et le port de `minos.postgres.url` ; le pare-feu ; le certificat, pour un serveur externe (`sslmode=verify-full`) |
+| `POSTGRES_UNREACHABLE` | aucune connexion n'aboutit, ou elle est perdue pendant l'ouverture | le serveur est démarré ; l'hôte et le port de `minos.postgres.url` ; le pare-feu ; le certificat, pour un serveur externe (`sslmode=verify-full`) : le certificat racine doit être à l'emplacement donné dans [Configurer MINOS](configuration.md#postgresql) |
 | `POSTGRES_AUTHENTICATION_REFUSED` | le serveur refuse l'utilisateur ou son mot de passe | `minos.postgres.user` ; le contenu du fichier désigné par `minos.postgres.passwordFile` ; les règles d'accès du serveur |
 | `POSTGRES_DATABASE_NOT_FOUND` | la base demandée n'existe pas sur le serveur | le nom de la base à la fin de `minos.postgres.url` ; créer la base si elle manque |
-| `POSTGRES_PRIVILEGE_REFUSED` | l'utilisateur est connecté, mais il lui manque un droit | le droit de créer le schéma de MINOS et l'extension `vector` dans la base, ou leur création par un administrateur |
+| `POSTGRES_PRIVILEGE_REFUSED` | l'utilisateur est connecté, mais il lui manque un droit | le droit `CREATE` sur la base, exigé même si le schéma existe déjà ; l'extension `vector`, qu'un administrateur peut créer à l'avance |
 | `POSTGRES_CREDENTIAL_FILE_UNAVAILABLE` | un fichier de mot de passe est désigné, mais il ne donne aucun mot de passe ; aucune connexion n'est tentée | le fichier désigné par `minos.postgres.passwordFile` (ou `MINOS_POSTGRES_PASSWORD_FILE`) : chemin valide, fichier présent, non vide, fichier régulier de 64 Kio au plus, lisible par le compte qui lance MINOS, en UTF-8, et dans `MINOS_HOME` si son chemin est relatif. Si le stockage choisi est local, retirer ce réglage : le fichier est lu quand même |
 | `POSTGRES_CREDENTIAL_MISSING` | ni mot de passe ni fichier de mot de passe n'est configuré ; aucune connexion n'est tentée | `minos.postgres.passwordFile` (ou `MINOS_POSTGRES_PASSWORD_FILE`), à régler sur un fichier qui contient le mot de passe |
 | `POSTGRES_OPEN_FAILED` | toute autre cause, dont une extension `vector` que le serveur ne peut pas installer | les journaux du serveur PostgreSQL ; le [journal privé des échecs internes](diagnostic-d-un-echec-interne.md), en relançant une autre commande que `doctor` |

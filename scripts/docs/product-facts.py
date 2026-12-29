@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate/check mechanically verifiable MINOS product facts from source code."""
+"""Generate/check mechanically verifiable MINOS product facts from source code, documented settings included."""
 
 from __future__ import annotations
 
@@ -18,6 +18,32 @@ SECTION_TITLE = re.compile(r"[A-Z][^:]*:")
 EXIT_CODES_TITLE = "Exit codes:"
 EXIT_CODE_LINE = re.compile(r"[0-9]+ {2,}[^ ].*")
 COMMAND_LINE = re.compile(r"([a-z][a-z0-9-]*(?: [a-z][a-z0-9-]*)?) {2,}[^ ].*")
+
+# Settings of the Java code: what the user page documents, or a closed list of internal names, each with its reason.
+CONFIGURATION_PAGE = "docs/user/configuration.md"
+CONFIGURATION_FILE = "minos.properties"
+PROPERTY_NAME = r"minos\.[A-Za-z0-9][A-Za-z0-9.-]*"
+SETTING_NAME = rf"{PROPERTY_NAME}|MINOS_[A-Z0-9_]+"
+# A property is read wherever its whole literal stands. A variable is not: most `MINOS_...` literals are codes.
+SETTING_DECLARATION = re.compile(
+    rf'"(?P<property>{PROPERTY_NAME})"'
+    r'|\b(?:static\s+final|final\s+static)\s+String\s+\w+\s*=\s*"(?P<constant>MINOS_[A-Z0-9_]+)"\s*;'
+    r'|\bget(?:env|Property)\s*\(\s*"(?P<read>MINOS_[A-Z0-9_]+)"'
+    r'|"(?P<token>MINOS_[A-Z0-9_]+_TOKEN)"')
+# A Java literal is matched before a comment, so that `//` inside a string does not open one.
+JAVA_LITERAL_OR_COMMENT = re.compile(
+    r'(?P<literal>"""(?:\\.|[^\\])*?"""|"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\')|/\*.*?\*/|//[^\n]*', re.S)
+# In the page: a name, preceded by `-D` at most, and the `<` that opens the free part of a family of variables.
+DOCUMENTED_SETTING = re.compile(rf"(?:(?<=-D)|(?<![\w.]))(?P<name>{SETTING_NAME})(?P<family><)?")
+INTERNAL_SETTINGS = {
+    "minos.tools.platform": "replaces the detected platform in tests",
+    "MINOS_EXPLORER_CONTAINER_LISTEN": "set by the Compose file of the explorer, refused outside a container",
+    "MINOS_RUNTIME_LOCATION": "set by the Docker image: a fact about the launcher, not a choice",
+    "minos.runtime.location": "property form of MINOS_RUNTIME_LOCATION",
+    "MINOS_MCP_SCRATCH_SIZE": "read by Compose; the code only names it in a message",
+    "MINOS_PROVIDES_CODE_LOCAL_SIGNALS_NEXUS_OWNS_GLOBAL_RANKING_SELECTION_AND_MULTI_SOURCE_BUDGET":
+        "sentence of the NEXUS contract, not a setting",
+}
 
 
 def read(relative: str) -> str:
@@ -278,7 +304,57 @@ def check_architecture_doc_version(maven_version: str) -> None:
             f"{maven_version} -- update the architecture README header")
 
 
+def declared_settings(root: Path) -> dict[str, str]:
+    """Each setting name that the main code of the Maven modules declares, with the first file that declares it."""
+    declared: dict[str, str] = {}
+    modules = re.findall(r"<module>([^<]+)</module>", (root / "pom.xml").read_text(encoding="utf-8"))
+    sources = (path.relative_to(root).as_posix()
+               for module in modules for path in (root / module / "src/main/java").rglob("*.java"))
+    for relative in sorted(sources):
+        code = JAVA_LITERAL_OR_COMMENT.sub(
+            lambda match: match["literal"] or " ", (root / relative).read_text(encoding="utf-8"))
+        for match in SETTING_DECLARATION.finditer(code):
+            name = match["property"] or match["constant"] or match["read"] or match["token"]
+            if name != CONFIGURATION_FILE:
+                declared.setdefault(name, relative)
+    return declared
+
+
+def documented_settings(page: str, declared: dict[str, str]) -> set[str]:
+    """Each setting name of the page; a family `NAME_<...>` stands for the declared `NAME_`, else for `NAME`."""
+    names: set[str] = set()
+    for match in DOCUMENTED_SETTING.finditer(re.sub(r"<!--.*?-->", " ", page, flags=re.S)):
+        name = match["name"].rstrip(".-")
+        if match["family"] and name not in declared and name.removesuffix("_") in declared:
+            name = name.removesuffix("_")
+        if name != CONFIGURATION_FILE:
+            names.add(name)
+    return names
+
+
+def check_settings(root: Path, internal: dict[str, str]) -> None:
+    """Every declared setting is documented or internal, never both, and neither list names another setting."""
+    page = root / CONFIGURATION_PAGE
+    if not page.is_file():
+        raise RuntimeError(f"missing {CONFIGURATION_PAGE}")
+    declared = declared_settings(root)
+    if not declared:
+        raise RuntimeError("no setting found in the Java sources: the declarations are no longer readable")
+    documented = documented_settings(page.read_text(encoding="utf-8"), declared)
+    failures = [f"{CONFIGURATION_PAGE} does not document {name}, declared by {declared[name]}"
+                for name in sorted(declared.keys() - documented - internal.keys())]
+    failures += [f"{CONFIGURATION_PAGE} names {name}, which the code does not declare"
+                 for name in sorted(documented - declared.keys())]
+    failures += [f"{name} is an exception that the code no longer declares"
+                 for name in sorted(internal.keys() - declared.keys())]
+    failures += [f"{name} is both an exception and documented in {CONFIGURATION_PAGE}"
+                 for name in sorted(internal.keys() & documented)]
+    if failures:
+        raise RuntimeError("settings: " + "\n - ".join(["the page and the code differ", *failures]))
+
+
 def render() -> str:
+    check_settings(ROOT, INTERNAL_SETTINGS)
     pom = read("pom.xml")
     api = read("minos-api/src/main/java/com/minos/api/MinosApi.java")
     mcp = read("minos-mcp/src/main/java/com/minos/mcp/MinosMcpTools.java")

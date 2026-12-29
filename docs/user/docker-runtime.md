@@ -275,7 +275,6 @@ Exemple d'installation :
   -Jar '.\target\minos-code-intelligence-1.4.0-SNAPSHOT-all.jar' `
   -Version '1.4.0-SNAPSHOT' `
   -Commit (git rev-parse HEAD) `
-  -ProjectsRoot 'N:\workspace-dev' `
   -SemanticProvider local-hash
 ```
 

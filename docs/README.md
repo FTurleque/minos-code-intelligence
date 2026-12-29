@@ -18,6 +18,7 @@ La documentation est rangée en trois espaces, un par lecteur, plus le dossier d
 |---|---|
 | installer MINOS sous Windows | [Installation PROD Windows](user/production-installation.md) |
 | installer depuis les sources | [Installation](user/installation.md) |
+| régler le stockage, la recherche sémantique ou la mémoire | [Configurer MINOS](user/configuration.md) |
 | indexer un projet sans préparer d'index | [Indexation autonome](user/autonomous-indexing.md) |
 | trouver une commande | [Référence CLI](user/cli.md) |
 | connecter un client MCP | [MCP](user/mcp.md) |

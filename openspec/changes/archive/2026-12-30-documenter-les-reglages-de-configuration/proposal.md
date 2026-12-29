@@ -37,7 +37,7 @@ Aucune.
 |---|---|---|
 | Ordre des sources : propriété JVM, variable, fichier | [Existant vérifié] | `minos-engine/src/main/java/com/minos/storage/MinosRuntimeSettings.java:94-99` |
 | Certains réglages ne sont jamais lus dans le fichier | [Existant vérifié] | tableau du design |
-| Le relevé par motif trouve 52 noms, `minos.properties` exclu, dont 6 internes ou sans rapport | [Existant vérifié] | script jetable sur les sources du reactor au HEAD |
+| Le relevé par motif trouve 52 noms, `minos.properties` exclu, dont 6 internes ou sans rapport | [Existant vérifié] | `declared_settings` de `scripts/docs/product-facts.py`, relancé au commit `0ab7d78b9` : même nombre |
 | Page de référence unique plutôt qu'un ajout à chaque page | [Décision] | D1 du design, réversible |
 
 ## Impact
@@ -47,8 +47,8 @@ Aucune.
 - **ADR** : aucun
 - **Gates à rejouer** : `product-facts.py --check`, `test_product_facts.py`, `check-current-docs.py`, `check-post-mne.py`, `check-p0-p2.py`
 - **Plateformes** : Windows et Linux ; la page distingue les réglages propres à l'une
-- **Documentation durable et diagrammes** : dossier `surfaces-publiques`, `docs/developer/quality-gates.md`, `docs/user/README.md`
-- **Ordre** : après `presenter-la-derniere-release-dans-les-pages-d-accueil` ; `annoncer-les-commandes-livrees-depuis-la-derniere-release` modifie le même script, l'un après l'autre ; après `nommer-un-mot-de-passe-postgresql-indisponible`, dont la page décrit le refus, et après `classer-les-resultats-hybrides-par-rang`, qui crée `MINOS_HYBRID_RANKING_PROFILE` : la page le documente
+- **Documentation durable et diagrammes** : dossier `surfaces-publiques`, `docs/developer/quality-gates.md`, `docs/user/README.md`, `docs/README.md`
+- **Ordre** : après `presenter-la-derniere-release-dans-les-pages-d-accueil` ; `annoncer-les-commandes-livrees-depuis-la-derniere-release` modifie le même script, l'un après l'autre ; après `nommer-un-mot-de-passe-postgresql-indisponible`, dont la page décrit le refus
 
 ## Questions ouvertes
 
