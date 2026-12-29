@@ -20,7 +20,7 @@ Aucune.
 
 ### Modified Capabilities
 
-- `surfaces-publiques` : une exigence ajoutée sur la documentation des réglages
+- `surfaces-publiques` : deux exigences ajoutées, sur la documentation de chaque réglage et sur la source où il est lu
 
 ## Hors périmètre
 
@@ -48,7 +48,7 @@ Aucune.
 - **Gates à rejouer** : `product-facts.py --check`, `test_product_facts.py`, `check-current-docs.py`, `check-post-mne.py`, `check-p0-p2.py`
 - **Plateformes** : Windows et Linux ; la page distingue les réglages propres à l'une
 - **Documentation durable et diagrammes** : dossier `surfaces-publiques`, `docs/developer/quality-gates.md`, `docs/user/README.md`
-- **Ordre** : après `presenter-la-derniere-release-dans-les-pages-d-accueil` ; `annoncer-les-commandes-livrees-depuis-la-derniere-release` modifie le même script, à fusionner l'un après l'autre ; `classer-les-resultats-hybrides-par-rang` crée `MINOS_HYBRID_RANKING_PROFILE` : le second des deux changements fusionné ajoute cette variable à la page
+- **Ordre** : après `presenter-la-derniere-release-dans-les-pages-d-accueil` ; `annoncer-les-commandes-livrees-depuis-la-derniere-release` modifie le même script, l'un après l'autre ; après `nommer-un-mot-de-passe-postgresql-indisponible`, dont la page décrit le refus, et après `classer-les-resultats-hybrides-par-rang`, qui crée `MINOS_HYBRID_RANKING_PROFILE` : la page le documente
 
 ## Questions ouvertes
 

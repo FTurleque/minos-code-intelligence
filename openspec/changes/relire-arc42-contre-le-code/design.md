@@ -32,7 +32,7 @@ Retour depuis la version en préparation (1.4.0), relevé dans les tags :
 | Index sémantique local | `index-v3.bin` | annoncé `MISSING`, à resynchroniser | annoncé `MISSING`, à resynchroniser |
 
 La table des montages Docker (`project-paths.properties`, format 2) est refusée par une version qui ne la connaît pas
-(`docs/user/docker-runtime.md`) ; la première version qui la lit est à relever dans les tags pendant la tâche 1.2.
+(`docs/user/docker-runtime.md`). La 1.3.0 lit les formats 1 et 2 ; la 1.2.0 n'accepte que le format 1 et lève « unsupported project path mapping format » (`ProjectPathMappingStore.java` dans chaque tag).
 
 ## Écarts
 
@@ -49,6 +49,7 @@ La table des montages Docker (`project-paths.properties`, format 2) est refusée
 | `DEFINITIONS`, `IMPLEMENTATIONS`, `CALL_RELATIONSHIPS` | 12:11 | énumération `IndexerCapability` | reprendre les vrais noms |
 | `PARTIAL` | 12:34 | énumération `ResolutionStatus` | `PARTIALLY_RESOLVED` |
 | « toute relation porte une `Evidence` » | 01:54, 02:CM-3, 04:PA-3 | `Relationship.java` | exigée d'une relation non factuelle, posée par le normaliseur SCIP pour le factuel |
+| « p50 = 3,88 ms » donné comme référence du jalon M15 | 01:58, 08:116 | aucun rapport versionné ne porte ces valeurs ; le banc `e1-in-memory-repeat` est décrit dans `docs/project/history/milestones/m0/RAPPORT_BACKEND_MEMOIRE_E1.md`, résultats locaux non versionnés | mesure ponctuelle, non rejouée, sans rapport versionné ; origine non affirmée |
 | macOS présenté comme plateforme | 07:14 | qualification CI : Linux et Windows | dire « non qualifié » ou retirer |
 
 ## Exigences couvertes
@@ -198,6 +199,9 @@ tableau dans la page 08.
 quelques lignes de Python suffisent.
 
 ### D3 — Une date par section, sans prétendre à une preuve
+
+[Décision] Le commit écrit est un commit de `main` : `df0fe505b`, ou le plus récent que la branche contient. Un commit local
+de la campagne disparaît quand son travail est reporté en un commit.
 
 [Proposition], retenue. La date dit quand relire. Écarté : un gate qui périme la date après un délai, sans source pour le
 seuil. La date unique de `docs/architecture/README.md` est remplacée par un renvoi aux sections.

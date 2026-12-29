@@ -4,7 +4,7 @@ Origine : feuille de route, « Pont avec l'IDE ouvert », retirée par le propri
 
 ## 1. Documenter l'usage côte à côte
 
-- [ ] 1.1 Relire en entier `https://www.jetbrains.com/help/idea/mcp-server.html` et sa version 2026.1, la plus ancienne que le plugin accepte ; corriger le tableau du design si une capacité a changé, et noter la date de lecture
+- [ ] 1.1 Relire en entier `https://www.jetbrains.com/help/idea/mcp-server.html` et sa version 2026.1, la plus ancienne que le plugin accepte ; corriger le tableau du design si une capacité a changé, et noter la date de lecture. Si la page est injoignable, garder le tableau du design et sa date de lecture, le 28 décembre 2026, et le dire dans le design
 - [ ] 1.2 Ajouter à la fin de `docs/user/intellij-plugin.md` la section « Utiliser MINOS à côté du serveur MCP d'IntelliJ » selon D3 et D4 ; vérifier que chaque phrase sur IntelliJ est dans le tableau du design et qu'aucune ne compare qualité ou vitesse
 - [ ] 1.3 Ajouter dans `docs/user/mcp.md`, section « GitHub Copilot dans IntelliJ / JetBrains », une phrase avec un lien relatif vers cette section ; vérifier que l'ancre existe et que `python scripts/docs/check-current-docs.py` passe
 

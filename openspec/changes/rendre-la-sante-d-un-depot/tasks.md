@@ -6,7 +6,7 @@ Origine : feuille de route, « Rapport de santé d'un dépôt » (aucun constat 
 
 - [ ] 1.1 Rouge : dans `minos-integration-git`, un test ouvre un répertoire hors de tout dépôt et attend `NotAGitRepositoryException` avec le message actuel ; vérifier qu'il échoue parce que le type n'existe pas (program-graph-et-architecture › Une section de santé indisponible est déclarée sans faire échouer le rapport)
 - [ ] 1.2 Correction selon D4 ; vérifier par `./mvnw -B -ntp -pl minos-domain,minos-integration-git -am test`, `python scripts/quality/check-remote-distributed-consistency.py` et l'absence de différence sur le golden `cli-git`
-- [ ] 1.3 Rouge : `ProjectHealthServiceTest` dans `minos-application`, avec une vue d'architecture et une activité de test : cycle sans règles, règle non tenue, aucune règle, aucun module, hors Git, dépôt refusé, plus de dix modules, fraîcheur non demandée (l'arbre n'est pas lu, compteur à zéro), demandée (compteur à un), snapshot changé ; une seule lecture d'architecture comptée
+- [ ] 1.3 Rouge : `ProjectHealthServiceTest` dans `minos-application`, avec une vue d'architecture et une activité de test : cycle sans règles, règle non tenue, aucune règle, aucun module, hors Git, dépôt refusé, dépôt au format SHA-256, plus de dix modules, fraîcheur non demandée (l'arbre n'est pas lu, compteur à zéro), demandée (compteur à un), snapshot changé ; une seule lecture d'architecture comptée
 - [ ] 1.4 Correction selon D1, D5 et D6 : service, types de la vue « Domaine », répartition d'activité séparée dans `ProjectHotspotService`, rendu dans `com.minos.output`, exposition par `MinosApplication` ; vérifier par `./mvnw -B -ntp -pl minos-application -am test`, les tests de `ProjectHotspotService` inchangés, et `python scripts/architecture/check-module-boundaries.py`
 
 ## 2. Commande
@@ -15,7 +15,7 @@ Origine : feuille de route, « Rapport de santé d'un dépôt » (aucun constat 
 - [ ] 2.2 Correction : `HealthCommand`, câblage dans `MinosCli` et `MinosCliRunner`, commande classée dans `LazyWiringGuardTest` et `StableCliHelpTest` ; golden généré puis relu, aucun golden existant modifié ; vérifier par `./mvnw -B -ntp -pl minos-cli,minos-app -am test`
 - [ ] 2.3 Documentation : section « Santé d'un dépôt » de `docs/user/cli.md` (dont la différence avec `doctor` et `architecture-check`, et le coût de `--freshness`), `docs/user/architecture-graph.md`, notes `unreleased.md`, `product-facts.md` régénéré par `python scripts/docs/product-facts.py`, ligne retirée des idées de `ROADMAP.md` ; vérifier par `python scripts/docs/check-current-docs.py`
 - [ ] 2.4 Reporter les vues « Composants », « Séquence », « Domaine » et « Cas d'utilisation » dans `docs/architecture/diagrams/capacites/program-graph-et-architecture.md`, preuves par `chemin#membre`, « Relevé au commit » à jour ; vérifier par `python scripts/docs/check-capability-dossiers.py`
-- [ ] 2.5 Preuve : exécuter la commande sur ce dépôt indexé et sur une fixture à modules, écrire la durée avec et sans `--freshness`, et vérifier que la page texte tient sans défilement au format de 50 lignes ; sinon revoir D5
+- [ ] 2.5 Preuve : exécuter la commande sur une fixture à modules et sur ce dépôt s'il est indexable sur le poste, écrire dans le design la durée avec et sans `--freshness`, ou `NOT_RUN` et sa raison ; vérifier que la page texte tient en 50 lignes, sinon ramener la liste à cinq modules dans D5, le contrat et les tests
 
 ## 3. Clôture
 
@@ -23,6 +23,12 @@ Origine : feuille de route, « Rapport de santé d'un dépôt » (aucun constat 
 - [ ] 3.2 Rejouer `python .claude/scripts/run_gates.py` en entier et `archgate check` ; vérifier qu'ils passent, et que les règles exécutées sont en nombre non nul
 - [ ] 3.3 Valider les spécifications par `openspec validate --all --strict`
 - [ ] 3.4 Lister les documents à mettre à jour avant archivage (`STATUS.md`, `ROADMAP.md`, notes de version, dossier) ; vérifier que chacun est fait ou nommé comme reste
+
+## À vérifier après la fusion
+
+Hors des cases : ces preuves n'empêchent pas l'archivage, le pilote les rapporte.
+
+- `Verify (ubuntu-24.04)` et `Verify (windows-2022)` passent avec le golden `cli-health`.
 
 ## Workflow follow-up
 

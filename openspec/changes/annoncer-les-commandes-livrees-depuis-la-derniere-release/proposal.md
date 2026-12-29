@@ -19,7 +19,7 @@ Aucune.
 
 ### Modified Capabilities
 
-- `chaine-de-livraison` : une exigence ajoutée sur l'annonce des commandes et des outils
+- `chaine-de-livraison` : deux exigences ajoutées, sur l'annonce des commandes et des outils et sur celle des livraisons visibles avec leurs limites
 
 ## Hors périmètre
 
@@ -46,7 +46,7 @@ Aucune.
 - **Gates à rejouer** : `product-facts.py --check`, `test_product_facts.py`, `check-post-mne.py`, `check-p0-p2.py`
 - **Plateformes** : Windows et Linux ; le contrôle exige un clone qui porte les tags
 - **Documentation durable et diagrammes** : dossier `chaine-de-livraison`, `docs/developer/quality-gates.md`, skill `minos-release-promotion`
-- **Ordre** : à fusionner avant la 1.4.0. `aligner-la-reference-publique-sur-le-catalogue` ajoutera des entrées au catalogue : les notes de ce changement les nomment d'avance, `minos mcp` comme une commande déjà livrée que l'aide liste désormais. `documenter-les-reglages-de-configuration` modifie le même script : l'un après l'autre
+- **Ordre** : à livrer avant la 1.4.0, et en dernier des changements visibles d'un utilisateur : le rapprochement ne voit que ce qui est déjà archivé. Après `aligner-la-reference-publique-sur-le-catalogue`, qui ajoute `minos mcp` et `minos semantic projection` au catalogue, et après tout changement qui ajoute une commande, un outil MCP ou un réglage. `documenter-les-reglages-de-configuration` modifie le même script : l'un après l'autre
 
 ## Questions ouvertes
 

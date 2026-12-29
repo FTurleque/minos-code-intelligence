@@ -76,7 +76,7 @@ Non applicable : le rapport est un record immuable, sans statut persisté.
 | Section | `available` ; faux : `reason` ; vrai : ses champs et `limitations` |
 | `architecture` | `cycles`, `forbiddenRulesChecked`, `forbiddenDependencies`, `unassignedDependencyCount` |
 | `activity` | `days`, `historyTruncated`, `filesTruncated`, `moduleCount`, `modules` (10 au plus), `unassigned` |
-| `freshness` | `stale`, `addedCount`, `modifiedCount`, `removedCount`, ou `NOT_REQUESTED` |
+| `freshness` | disponible : `snapshotId`, `stale`, `addedCount`, `modifiedCount`, `removedCount` ; indisponible : `NOT_REQUESTED`, `SNAPSHOT_CHANGED` ou la raison de fraîcheur inconnue |
 | Codes | 0 rapport rendu ; 1 échec ou règles invalides ; 2 usage |
 
 Compatibilité : additive. Contrat exécutable : golden `cli-health` de `minos-app`.
@@ -99,6 +99,7 @@ Le dépôt passe par l'ouverture Git contrôlée existante ; un refus de propri�
 |---|---|
 | Aucun module | `architecture` indisponible ; règles non évaluées ; activité rendue hors module |
 | Hors Git | `activity` indisponible, `NOT_A_GIT_REPOSITORY` |
+| Dépôt au format SHA-256 (`UnsupportedObjectFormatException` de `refuser-un-depot-git-au-format-sha-256`) | `activity` indisponible, `GIT_ACTIVITY_REFUSED` |
 | Autre échec de lecture Git | `activity` indisponible, `GIT_ACTIVITY_REFUSED`, cause dans la trace privée |
 | Règles invalides ou module inconnu | Code 1, aucune section |
 | Projet inconnu, sans snapshot, mémoire insuffisante, stockage en échec | Code 1, message existant |
@@ -233,6 +234,15 @@ classDiagram
   class Unavailable~T~ {
     +UnavailableReason reason
   }
+  class UnavailableReason {
+    <<enumeration>>
+    NO_MODULE_IN_SNAPSHOT
+    NOT_A_GIT_REPOSITORY
+    GIT_ACTIVITY_REFUSED
+    NOT_REQUESTED
+    SNAPSHOT_CHANGED
+    raisons de fraîcheur inconnue
+  }
   class ArchitectureHealth {
     +List~ArchitectureViolation~ cycles
     +int forbiddenRulesChecked
@@ -240,11 +250,16 @@ classDiagram
     +int unassignedDependencyCount
   }
   class ActivityHealth {
+    +int days
+    +boolean historyTruncated
+    +boolean filesTruncated
     +int moduleCount
     +List~ModuleHotspot~ modules
     +UnassignedActivity unassigned
   }
   class FreshnessHealth {
+    +String snapshotId
+    +boolean stale
     +int addedCount
     +int modifiedCount
     +int removedCount
@@ -252,6 +267,7 @@ classDiagram
   ProjectHealthReport "1" *-- "3" HealthSection : architecture, activity, freshness
   HealthSection <|-- Available
   HealthSection <|-- Unavailable
+  Unavailable ..> UnavailableReason
   Available ..> ArchitectureHealth
   Available ..> ActivityHealth
   Available ..> FreshnessHealth
@@ -301,7 +317,7 @@ La CI garde `architecture-check` : c'est lui qui porte un code de sortie de bloc
 
 ### D5 — Dix modules
 
-[Proposition] « En une page » borne la liste ; `moduleCount` donne le total et `hotspots` la liste entière. Un module sans commit dans la fenêtre n'est pas listé.
+[Proposition] « En une page » borne la liste ; `moduleCount` donne le total et `hotspots` la liste entière. Un module sans commit dans la fenêtre n'est pas listé. Si la page texte dépasse 50 lignes sur les projets de 2.5, la borne est de cinq modules.
 
 ### D6 — Fraîcheur à la demande
 
@@ -335,7 +351,7 @@ Cycles et règles : partielle, le graphe ne projette pas toutes les références
 | Exigence | Scénario | Conception | Tâche | Test ou preuve |
 |---|---|---|---|---|
 | La santé d'un dépôt réunit cycles, règles et activité sans score | cinq scénarios | D1 à D3, D5, composants | 1.3, 1.4, 2.1, 2.2 | À écrire : service, commande, golden |
-| Une section de santé indisponible est déclarée sans faire échouer le rapport | quatre scénarios | D4, séquence, domaine | 1.1 à 1.4, 2.1 | À écrire : Git, service, commande |
+| Une section de santé indisponible est déclarée sans faire échouer le rapport | cinq scénarios | D4, séquence, domaine | 1.1 à 1.4, 2.1 | À écrire : Git, service, commande |
 | Les sections de santé portent sur le même snapshot | trois scénarios | D1, D6, séquence | 1.3, 1.4 | À écrire : service |
 
 ## Questions ouvertes

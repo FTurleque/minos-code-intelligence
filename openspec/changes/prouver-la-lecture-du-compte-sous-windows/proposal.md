@@ -37,7 +37,7 @@ Aucune.
 |---|---|---|
 | Le runner Windows est élevé | [Existant vérifié] | job « Verify (windows-2022) » du run 52177955916, 27 décembre 2026 : `WindowsNonElevatedIndexingTest`, 2 tests, 1 sauté par sa condition d'élévation |
 | Les tests du compte n'y sont ni sautés ni signalés | [Existant vérifié] | même job : `ProcessAccountTest` 7 joués, 0 sauté ; `MinosMcpWriteProtectedHomeTest` 7 joués, 0 sauté |
-| La branche « propriétaire = groupe » y est prise | [Proposition] | déduit de l'élévation ; le journal ne le dit pas. La tâche 1.3 le constate |
+| La branche « propriétaire = groupe » y est prise | [Proposition] | déduit de l'élévation ; le journal ne le dit pas. À constater dans les jobs « Verify » de la PR |
 | Pas de compte non élevé créé en CI | [Décision de conception] | design, D3 |
 
 ## Impact
@@ -48,7 +48,7 @@ Aucune.
 - **Gates à rejouer** : `scripts/quality/check-test-platform-guards.py`, `scripts/quality/check-comment-language.py`, `scripts/docs/check-capability-dossiers.py`, `scripts/docs/check-current-docs.py`.
 - **Plateformes** : Windows surtout ; sous Linux, le compte reste le propriétaire de `/proc/self`.
 - **Documentation durable et diagrammes** : dossier `analyse-git.md` (écart E7, preuves), `docs/developer/testing.md`.
-- **Ordre** : indépendant ; à fusionner avant `borner-la-couverture-des-zones-de-decembre`. Modifie `analyse-git` comme `prouver-les-bornes-et-le-masque-des-sorties`, mais une autre exigence.
+- **Ordre** : indépendant ; à intégrer avant `borner-la-couverture-des-zones-de-decembre`. Modifie `analyse-git` comme `prouver-les-bornes-et-le-masque-des-sorties`, mais une autre exigence.
 
 ## Questions ouvertes
 

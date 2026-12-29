@@ -52,7 +52,7 @@ Aucune.
 - **Gates à rejouer** : `scripts/docs/check-capability-dossiers.py`, `scripts/docs/check-current-docs.py`, `scripts/quality/check-comment-language.py`.
 - **Plateformes** : Windows et Linux, sans différence.
 - **Documentation durable et diagrammes** : dossiers `surfaces-publiques.md`, `analyse-git.md`, `program-graph-et-architecture.md` ; `docs/user/mcp.md`, `docs/user/cli.md`.
-- **Ordre** : indépendant ; à fusionner avant `borner-la-couverture-des-zones-de-decembre`, dont la mesure doit inclure ces tests.
+- **Ordre** : indépendant ; à intégrer avant `borner-la-memoire-des-lectures-d-un-depot-analyse` et `borner-la-couverture-des-zones-de-decembre`, dont la mesure doit inclure ces tests.
 
 ## Questions ouvertes
 

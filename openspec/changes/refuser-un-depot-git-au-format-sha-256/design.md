@@ -275,7 +275,7 @@ Lecture de l'activité Git : qualifiée pour les dépôts SHA-1, sous Windows et
 - `docs/architecture/diagrams/capacites/analyse-git.md` : vues V1, V3, V7, V9, une vue nouvelle, traçabilité.
 - `docs/developer/multi-repo-git.md`, `docs/developer/remote-distributed-indexing.md`, `docs/developer/public-surfaces.md` (texte du MCP).
 - `docs/user/cli.md`, `docs/user/mcp.md`, `docs/user/java-api.md`, `docs/user/remote-indexing.md` ; `docs/user/release-notes/unreleased.md`.
-- `docs/project/governance/ROADMAP.md`, étape 10 : refus livré, lecture en attente de JGit.
+- `docs/project/governance/ROADMAP.md`, étape 10 : son critère actuel demande d'indexer les deux formats, ce que la décision D4 écarte. Il devient le refus clair ; la lecture attend JGit.
 
 ## Traçabilité
 

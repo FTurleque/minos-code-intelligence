@@ -1,6 +1,6 @@
 ## ADDED Requirements
 
-### Requirement: Le service Docker de l'explorateur est qualifié sur un index PostgreSQL
+### Requirement: La qualification de l'image de release éprouve l'explorateur sur un index PostgreSQL
 La qualification de l'image de release SHALL démarrer le service `minos-explorer` du fichier Compose connecté, avec le PostgreSQL géré et un index sémantique non vide, puis lire par le port publié la page, la liste des documents, un détail, les voisins et une recherche. Une lecture qui échoue, une liste vide ou un index absent de PostgreSQL SHALL faire échouer la qualification.
 
 #### Scenario: Lectures réussies

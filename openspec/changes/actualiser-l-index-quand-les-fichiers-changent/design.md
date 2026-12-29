@@ -57,7 +57,7 @@ Objectif : un index à jour après une pause de travail, sans coût caché. Non-
 
 ## Modèle de domaine et invariants
 
-Voir la vue « Domaine ». Invariants : au plus une indexation en cours ; au plus un rattrapage en attente ; aucune indexation sans modification signalée, hors démarrage et relecture après perte.
+Voir la vue « Domaine ». Invariants : au plus une indexation en cours ; au plus un rattrapage en attente ; aucune indexation sans modification signalée ou constatée par une relecture, hors démarrage.
 
 ## Traitements et interactions
 
@@ -90,7 +90,7 @@ Le code du projet n'est exécuté que par la voie d'indexation existante, dans s
 | Runtime d'indexeur non prêt, Java sous Windows natif | Refus au démarrage, avec le diagnostic du plan |
 | Indexation en échec | Annoncé, actif gardé, attente d'une modification |
 | Racine supprimée ou démontée | Code 1, raison sans chemin absolu |
-| Événements perdus | Relecture, une indexation si l'empreinte diffère |
+| Événements perdus, après une réussite ou un échec | Relecture ; une indexation seulement si l'empreinte diffère de celle de la dernière tentative |
 | Limite d'abonnements du système | Code 1, limite nommée |
 
 ## Observabilité et diagnostic
@@ -99,14 +99,14 @@ Les runs restent visibles par `minos index-status`. Un échec interne suit la tr
 
 ## Performance et volumétrie
 
-Mesures du groupe 1, sur les deux systèmes, pour un petit et un moyen projet de chaque langage indexable du poste :
+Mesures du groupe 1, sous Windows et sous WSL2, pour un petit projet et un moyen (environ 1 500 fichiers) de chaque langage indexable du poste :
 
 1. durée d'une mise à jour après la modification d'un fichier, découpée en empreinte, indexeurs, publication et sémantique ;
 2. délai entre l'écriture et le signal, et événements manqués, pour les deux mécanismes de D2 ;
 3. effet des abonnements sur la suppression et le renommage de répertoires par l'utilisateur, et nombre d'abonnements ;
 4. rejeu d'une séance d'édition enregistrée : indexations lancées, temps passé à indexer, part du temps où l'index est à jour.
 
-Le verdict est défavorable si l'un de ces faits est constaté : un événement manqué sans signal de perte ; une opération de l'utilisateur bloquée ; un délai de détection médian au-delà de la cible indicative de 5 s ; ou, sur la séance rejouée d'un projet moyen, une mise à jour qui ne se termine le plus souvent pas avant la rafale suivante. [Proposition] Ces critères servent à décider de s'arrêter, ils ne deviennent pas des exigences.
+La règle qui en tire un verdict est en D6. Ses nombres servent à décider de s'arrêter, ils ne deviennent pas des exigences.
 
 ## Compatibilité et migration
 
@@ -215,12 +215,14 @@ stateDiagram-v2
   AJour --> Relecture : événements perdus
   Calme --> Calme : nouveau changement
   Calme --> Indexation : période écoulée
-  Relecture --> AJour : empreinte identique
+  Relecture --> AJour : empreinte de la dernière réussite
+  Relecture --> EnEchec : empreinte de la dernière tentative en échec
   Relecture --> Indexation : empreinte différente
   Indexation --> AJour : réussite sans changement
   Indexation --> Calme : changement pendant l'indexation
   Indexation --> EnEchec : échec, actif gardé
   EnEchec --> Calme : changement visible
+  EnEchec --> Relecture : événements perdus
   AJour --> Arretee : arrêt demandé
   Calme --> Arretee : arrêt demandé
   Indexation --> Arretee : arrêt demandé
@@ -232,7 +234,7 @@ stateDiagram-v2
 
 Aucune transition ne va d'« EnEchec » ou d'« AJour » vers « Indexation » sans changement ni relecture : c'est ce qui interdit la boucle.
 
-Pendant « Calme », « Indexation » ou « EnEchec », une perte d'événements compte comme un changement visible, et une couverture perdue mène à « Refusee » une fois l'indexation en cours terminée.
+Pendant « Calme » ou « Indexation », une perte d'événements compte comme un changement visible. En « EnEchec », elle mène à une relecture : le même arbre échouerait de nouveau, donc seule une empreinte différente relance. Une couverture perdue mène à « Refusee » une fois l'indexation en cours terminée.
 
 ### Quels types portent la surveillance ?
 
@@ -289,18 +291,17 @@ flowchart LR
 
 ### La mesure autorise-t-elle la suite ?
 
-Type : activité (flowchart) · Portée : fin du groupe 1 · Exigence : aucune ; décision du propriétaire.
+Type : activité (flowchart) · Portée : fin du groupe 1 · Exigence : aucune ; règle de D6.
 
 ```mermaid
 flowchart TD
-  m["Mesures 1 à 4, Windows et Linux"] --> c{"mesures complètes ?"}
-  c -- non --> o["Arrêt : le propriétaire décide"]
-  c -- oui --> d{"un critère défavorable constaté ?"}
-  d -- oui --> o
-  d -- non --> s["Écrire mécanisme, calme et bornes, puis groupe 2"]
-  o --> r{"décision"}
-  r -- "poursuivre" --> s
-  r -- "abandonner" --> x["Changement clos sans archivage des exigences, mesure conservée"]
+  m["Mesures 1 à 4, Windows et WSL2"] --> c{"minimum mesuré : TypeScript sur les deux ?"}
+  c -- non --> o["Arrêt : aucun code des groupes 2 et 3"]
+  c -- oui --> d{"un mécanisme tient les cinq critères ?"}
+  d -- non --> o
+  d -- oui --> s["Écrire mécanisme, calme et bornes, puis groupe 2"]
+  o --> x["Mesure publiée, archivage sans exigence, idée mise à jour"]
+  x --> r["Le propriétaire peut rouvrir l'idée"]
 ```
 
 ## Décisions
@@ -317,7 +318,7 @@ Quel que soit le mécanisme, la politique d'exclusion et un budget de parcours n
 
 ### D3 — Un indicateur, pas une file
 
-[Proposition] Une modification lève un indicateur ; l'indexation le baisse en démarrant. À la fin, l'indicateur levé donne une période de calme et une indexation. L'état « empreinte non promue » seul ne relance rien : il s'accompagne d'un changement signalé, et la relecture après perte couvre le cas où le signal manque.
+[Proposition] Une modification lève un indicateur ; l'indexation le baisse en démarrant. À la fin, l'indicateur levé donne une période de calme et une indexation. L'état « empreinte non promue » seul ne relance rien : il s'accompagne d'un changement signalé, et la relecture après perte couvre le cas où le signal manque. Pour la comparer, le service garde en mémoire l'empreinte relevée par l'exécution au début de la dernière tentative ; elle n'est pas recalculée, car une lecture de l'arbre coûte plusieurs secondes sous Windows.
 
 ### D4 — Couvrir tout, ou s'arrêter
 
@@ -329,7 +330,19 @@ Quel que soit le mécanisme, la politique d'exclusion et un budget de parcours n
 
 ### D6 — Mesurer, puis décider
 
-[Décision] Propriétaire, 28 décembre 2026.
+[Décision] Propriétaire, 28 décembre 2026 : mesurer d'abord, s'arrêter si le résultat est défavorable.
+
+[Proposition] Règle chiffrée, écrite avant toute mesure. La suite est autorisée si un même mécanisme tient les cinq critères sous Windows et sous WSL2 :
+
+| Critère | Mesure | Seuil |
+|---|---|---|
+| Modifications manquées sans signal de perte | 200 modifications | 0 |
+| Opérations de l'utilisateur bloquées | 50 suppressions et renommages de répertoires | 0 |
+| Délai de détection médian | 30 écritures isolées | 5 s au plus |
+| Délai de détection au 95e centile | les mêmes | 10 s au plus |
+| Mises à jour finies avant la rafale suivante | séance rejouée, TypeScript, environ 1 500 fichiers | la moitié au moins |
+
+Le premier délai reprend la cible indicative de l'étude d'octobre ; les autres nombres sont des propositions. Minimum à mesurer : TypeScript sur les deux systèmes. Tout autre couple non mesuré est `NOT_RUN` et reste non qualifié, sans arrêter le changement. Si les deux mécanismes tiennent, D2 départage.
 
 ## Qualification des capacités
 
@@ -346,7 +359,7 @@ Non qualifiée jusqu'à la fin du groupe 1. Ensuite, par couple langage et syst�
 
 ## Vérification
 
-Groupe 1 : résultats bruts et environnement publiés. Ensuite : `./mvnw -B -ntp -pl minos-application,minos-cli,minos-app -am test` sous Windows et sous Linux, puis `run_gates.py` complet.
+Groupe 1 : résultats bruts et environnement publiés. Ensuite : `./mvnw -B -ntp -pl minos-application,minos-cli,minos-app -am test` sous Windows, sous WSL si possible et sous Linux par la CI après le push, puis `run_gates.py` complet.
 
 ## Documentation durable à mettre à jour
 
@@ -359,8 +372,8 @@ Groupe 1 : résultats bruts et environnement publiés. Ensuite : `./mvnw -B -ntp
 | La surveillance d'un projet est une commande explicite au premier plan | quatre scénarios | D1, D5, composants | 2.1, 2.2, 3.1, 3.2 | À écrire, si le groupe 1 l'autorise |
 | Une rafale de modifications donne une seule indexation | deux scénarios | D3, états | 2.1 à 2.3 | À écrire |
 | Une modification pendant l'indexation donne un seul rattrapage | deux scénarios | D3, états | 2.1, 2.2 | À écrire |
-| Une perte d'événements de fichiers est rattrapée ou refusée | trois scénarios | D2, D4 | 2.1 à 2.3 | À écrire |
-| Un échec d'indexation surveillée garde le snapshot actif | deux scénarios | séquence, états | 2.1, 2.2, 3.3 | À écrire ; arrêt réel 3.3 et 3.4 |
+| Une perte d'événements de fichiers est rattrapée ou refusée | quatre scénarios | D2 à D4, états | 2.1 à 2.3 | À écrire |
+| Un échec d'indexation surveillée garde le snapshot actif | deux scénarios | séquence, états | 2.1, 2.2, 3.3 | À écrire ; arrêt réel 3.3 |
 
 ## Questions ouvertes
 

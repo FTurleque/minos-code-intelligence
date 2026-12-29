@@ -158,7 +158,7 @@ flowchart TB
 
 ### D4 — Aucun chiffre avant la mesure
 
-[Décision de conception] Planchers tirés du rapport agrégé des deux systèmes, sur un run de `main` qui contient les deux changements préalables : scope = mesure moins 2 points, par système si les mesures diffèrent ; classe = plus basse des deux mesures moins environ 5 points. Le minimum de frontière se place sous le plancher de classe, comme pour les classes déjà gardées. `ProcessAccount` a du code propre à chaque système : la plus basse mesure est la seule valable partout.
+[Décision de conception] Planchers tirés du rapport agrégé des deux systèmes, sur le run vert 52184076518 de `main` (commit `010973bbd`). Il précède les tests des deux changements préalables, qui ne peuvent qu'élever la mesure : les planchers sont prudents. Règle : scope = mesure moins 2 points, par système si les mesures diffèrent ; classe = plus basse des deux mesures moins environ 5 points. Le minimum de frontière se place sous le plancher de classe, comme pour les classes déjà gardées. `ProcessAccount` a du code propre à chaque système : la plus basse mesure est la seule valable partout.
 
 ## Qualification des capacités
 
@@ -172,7 +172,7 @@ Une petite classe varie beaucoup pour une ligne : la marge de 5 points par class
 
 ## Vérification
 
-`python scripts/quality/check-jacoco.py --self-test`, puis le gate sur les rapports agrégés téléchargés, puis les deux jobs « Verify » de la PR.
+`python scripts/quality/check-jacoco.py --self-test`, puis le gate sur les deux rapports agrégés téléchargés, chacun sur son système. Les jobs « Verify » le confirment après le push.
 
 ## Documentation durable à mettre à jour
 
@@ -182,7 +182,7 @@ Une petite classe varie beaucoup pour une ligne : la marge de 5 points par class
 
 | Exigence (capacité › titre) | Scénario | Conception ou diagramme | Tâche | Test ou preuve |
 |---|---|---|---|---|
-| controles-de-fusion › Les zones créées après la mesure de référence sont sous un scope nominatif | Les zones de décembre 2026 sont évaluées | D1, D4 | 1.1, 2.2, 2.3 | `jacoco-gate.json` des deux jobs « Verify » |
+| controles-de-fusion › Les zones créées après la mesure de référence sont sous un scope nominatif | Les zones de décembre 2026 sont évaluées | D1, D4 | 1.1, 2.2 | `jacoco-gate.json` des deux rapports de 1.1 |
 | même exigence | Une zone de décembre perd son scope ; Le lecteur de règles perd son plancher | D2, activité | 2.1, 2.2 | à écrire : `jacoco_gate_self_test.py` |
 | controles-de-fusion › Les classes qui masquent une identité ou lisent le compte du processus gardent un plancher de couverture minimal | Table réelle ; Plancher retiré ; Classe retirée du scope ; Plancher abaissé | D3, activité | 3.1, 3.2 | à écrire : `jacoco_gate_self_test.py` |
 | même exigence | Érosion cachée par le scope | D3 | 3.1, 3.2 | à écrire : `jacoco_gate_self_test.py`, rapport synthétique |

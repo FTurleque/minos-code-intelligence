@@ -7,7 +7,7 @@ Le garde des écritures SHALL demander confirmation avant toute écriture par un
 
 #### Scenario: Registre d'une campagne et configuration Git
 - **GIVEN** un dépôt de test et un arbre de travail lié
-- **WHEN** `python scripts/quality/test_claude_hooks_worktree.py` soumet une écriture du registre d'une campagne, de la configuration de Git, d'un hook Git et du fichier `.git` de l'arbre lié
+- **WHEN** `python scripts/quality/test_claude_hooks_worktree.py` soumet une écriture du registre d'une campagne, de la configuration de Git, d'un hook Git, du fichier `.git` de l'arbre lié et de la configuration d'un dépôt imbriqué
 - **THEN** chacune demande confirmation, y compris quand le segment est écrit dans une autre casse
 
 #### Scenario: Fichier au nom voisin

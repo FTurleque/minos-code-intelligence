@@ -49,7 +49,7 @@ Aucune dépendance de module nouvelle : `minos-integration-git` dépend déjà d
 
 ## Modèle de domaine et invariants
 
-`CommitActivity` et `ActivityReport` ne changent pas de forme. `ActivityBudget`, type public de l'adaptateur, gagne cinq composants : voir la vue de domaine.
+`CommitActivity` et `ActivityReport` ne changent pas de forme. `ActivityBudget`, type public de l'adaptateur, gagne sept composants : voir la vue de domaine.
 
 ## Traitements et interactions
 
@@ -74,7 +74,7 @@ Non applicable : rien n'est écrit.
 ## Sécurité et isolation
 
 Le dépôt est toujours ouvert par `TrustedRepositoryOpening`, et la source par `ConfinedFileOpener`. Les limitations ne citent ni texte, ni chemin, ni auteur.
-Une empreinte de clé d'auteur reste en mémoire et n'est jamais rendue.
+L'adresse d'auteur sert au décompte des auteurs distincts et reste en mémoire le temps de l'appel, telle quelle : DATA-0019 le prévoit et interdit de la remplacer par une empreinte. Elle n'est rendue que sur demande.
 
 ## Erreurs et reprise
 
@@ -214,24 +214,23 @@ Type : flowchart (activité, adaptation UML) · Portée : cible · Exigences : a
 ```mermaid
 flowchart TD
   debut(["Texte à garder"]) --> long{"dépasse sa borne ?"}
-  long -->|"non"| total{"texte à garder : tient dans le total restant ?"}
+  long -->|"non"| total{"texte et coût fixe : tiennent dans le total restant de leur nature ?"}
   long -->|"oui"| nature{"nature du texte"}
   nature -->|"sujet"| mot{"espacement dans la borne ou juste après ?"}
   mot -->|"oui"| coupe["Coupé à cet espacement, COMMIT_TEXT_TRUNCATED"]
   mot -->|"non"| sansmot(["Sujet vide, COMMIT_TEXT_TRUNCATED"])
   nature -->|"nom"| nom["Coupé sans scinder un caractère, COMMIT_TEXT_TRUNCATED"]
   nature -->|"e-mail demandé"| mail["Valeur masquée, COMMIT_TEXT_TRUNCATED"]
-  nature -->|"clé d'auteur"| cle["Remplacée par son empreinte SHA-256"]
+  nature -->|"identité à compter"| cle(["Non comptée, FILE_TRACKING_TRUNCATED"])
   nature -->|"chemin"| chemin(["Ni suivi ni rendu, PATHS_TRUNCATED"])
   coupe --> total
   nom --> total
   mail --> total
-  cle --> total
   total -->|"oui"| garde(["Gardé"])
   total -->|"non"| vide(["Retiré, limitation déclarée"])
 ```
 
-Le total se mesure sur le texte après coupe. Une empreinte garde le compte d'auteurs exact, ce qu'une coupe ne ferait pas.
+Le total se mesure sur le texte après coupe. Une identité à compter n'est jamais coupée ni remplacée : deux auteurs se confondraient, ou DATA-0019 serait enfreint.
 
 ### Quelles bornes le budget d'activité porte-t-il ?
 
@@ -251,8 +250,10 @@ classDiagram
     +int maxSubjectChars
     +int maxAuthorNameChars
     +int maxAuthorEmailChars
+    +int maxAuthorIdentityChars
     +int maxPathChars
-    +long maxRetainedTextChars
+    +long maxRetainedCommitTextChars
+    +long maxRetainedTrackingChars
   }
   class ActivityReport {
     <<record>>
@@ -262,20 +263,20 @@ classDiagram
   GitIntelligenceService ..> ActivityReport : produit
 ```
 
-Les cinq derniers composants du budget sont nouveaux. `ActivityReport` est montré pour son seul champ concerné.
+Les sept derniers composants du budget sont nouveaux. `ActivityReport` est montré pour son seul champ concerné.
 
 ## Décisions
 
 ### D1 — Bornes
 
-[Décision de conception], modifiables. Sujet : 1 024 caractères. Nom et e-mail d'auteur : 256. Chemin : 4 096, la valeur de `PATH_MAX` sous Linux. Total : 16 Mi caractères, soit au
-plus 32 Mio en mémoire ; 10 000 commits au sujet, au nom et à l'e-mail remplis jusqu'à la borne y tiennent (15,4 millions). Aucune de ces valeurs ne vient d'une mesure d'usage. Écarté : borner seulement le total, qui laisserait un seul commit priver
+[Décision de conception], modifiables. Sujet : 1 024 caractères. Nom et e-mail rendus : 256. Identité servant au décompte des auteurs : 4 096. Chemin : 4 096, la valeur de `PATH_MAX` sous Linux. Deux totaux séparés,
+pour que les chemins ne privent pas les commits de leur texte : 16 Mi caractères pour les textes de commit, 32 Mi pour le suivi, soit au plus 96 Mio de texte. 10 000 commits au sujet, au nom et à l'e-mail remplis jusqu'à la borne, coût fixe compris, tiennent dans le premier (16 millions). Aucune de ces valeurs ne vient d'une mesure d'usage. Écarté : borner seulement le total, qui laisserait un seul commit priver
 tous les autres.
 
 ### D2 — Ce qui compte dans le total
 
-[Décision de conception] Chaque texte gardé compte pour sa longueur, à chaque endroit où il est ajouté : commit rendu, chemin rendu, clé de fichier, clé de zone, chemin d'une zone, clé d'auteur d'un fichier. Un même objet partagé
-compte plusieurs fois : le compte majore la mémoire et reste simple à vérifier. Au premier texte refusé, le total est tenu pour atteint : plus aucun texte n'est ajouté, même plus court. Une entrée déjà suivie continue d'être comptée, comme pour les bornes de nombre ; ce qui ne peut plus être ajouté est déclaré. `ActivityBudget` garde un
+[Décision de conception] Chaque entrée gardée compte pour sa longueur plus 64 caractères de coût fixe, à chaque endroit où elle est ajoutée : sans ce coût, des chemins très courts et très nombreux échapperaient au total (l'ensemble des chemins d'une zone n'a pas de borne de nombre). Total des commits : sujet, nom et e-mail de chaque commit rendu, un coût fixe par commit. Total du suivi : chemin rendu, clé de fichier, clé de zone, chemin d'une zone, identité d'auteur. Une identité est gardée une fois par analyse et comptée une fois en entier ; chaque fichier y renvoie, pour le seul coût fixe. Un chemin partagé
+compte plusieurs fois : le compte majore la mémoire et reste simple à vérifier. Au premier texte refusé, le total de sa nature est tenu pour atteint : plus aucun texte de cette nature n'est ajouté, même plus court. Une entrée déjà suivie continue d'être comptée, comme pour les bornes de nombre ; ce qui ne peut plus être ajouté est déclaré. `ActivityBudget` garde un
 constructeur à quatre arguments, qui prend les valeurs par défaut des bornes nouvelles : `GitIntelligenceActivityBudgetTest` l'utilise.
 
 ### D3 — Coupe du sujet
@@ -301,6 +302,8 @@ Activité Git et lecture de source : qualifiées, sous bornes déclarées. Windo
 | Risque | Mitigation |
 |---|---|
 | Un vrai sujet de plus de 1 024 caractères est coupé | limitation et note de version |
+| Une identité d'auteur de plus de 4 096 caractères n'est pas comptée | limitation `FILE_TRACKING_TRUNCATED` ; aucune adresse réelle n'atteint cette taille |
+| Un très grand dépôt atteint le total du suivi | total séparé de celui des commits, limitation déclarée ; relever sur l'historique de MINOS la part consommée |
 | Une différence de lecture sur une fin de ligne rare | comparaison champ par champ avec `BufferedReader.readLine` |
 | Un commit dont le message seul dépasse le tas | non couvert : JGit doit le lire pour le parcourir ; dit dans la documentation |
 | Une preuve par JVM fille dépend du tas choisi | le rouge est montré avec le même tas ; le résultat attendu est un compte exact, pas l'absence d'erreur |
@@ -317,7 +320,7 @@ Dossiers `analyse-git.md` et `surfaces-publiques.md`, index des dossiers ; `docs
 
 | Exigence (capacité › titre) | Scénario | Conception ou diagramme | Tâche | Test ou preuve |
 |---|---|---|---|---|
-| analyse-git › Le texte retenu par l'analyse Git est borné et la coupe est déclarée | les six scénarios | D1, D2, activité, domaine | 1.1, 1.2 | à écrire, `GitIntelligenceActivityBudgetTest` |
+| analyse-git › Le texte retenu par l'analyse Git est borné et la coupe est déclarée | les neuf scénarios | D1, D2, activité, domaine | 1.1, 1.2 | à écrire, `GitIntelligenceActivityBudgetTest` |
 | analyse-git › Un commit parcouru ne garde pas son message en mémoire | Commits rendus ; Commits plus anciens que la date demandée | D4, séquence | 1.3 | à écrire, JVM fille, modèle `GitIntelligenceTrustTest` |
 | analyse-git › Un sujet de commit coupé finit sur un mot entier | Adresse à cheval sur la borne | D3, activité | 1.1, 1.2 | à écrire, `GitRemoteSurfacesTest` (sortie réelle du MCP) |
 | même exigence | Espacement juste après la borne ; Aucun espacement | D3 | 1.1, 1.2 | à écrire, `GitIntelligenceActivityBudgetTest` |

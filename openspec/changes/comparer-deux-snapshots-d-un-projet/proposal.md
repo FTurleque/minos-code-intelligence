@@ -59,8 +59,9 @@ Aucune.
 
 - `lire-l-etendue-d-une-declaration` est suspendu ; s'il reprend et ajoute un format, la lecture passe par `KnowledgeSnapshotCodecs`, donc rien n'est à refaire ici.
 - `actualiser-l-index-quand-les-fichiers-changent` consomme un historique à chaque mise à jour : trois mises à jour effacent l'état de référence. Aucune dépendance de code ; la limite est documentée ici.
-- `rendre-la-sante-d-un-depot` touche aussi `MinosCli`, `MinosCliRunner`, `docs/user/cli.md` et `product-facts.md` : fusionner l'un après l'autre.
+- `rendre-la-sante-d-un-depot` touche aussi `MinosCli`, `MinosCliRunner`, `docs/user/cli.md` et `product-facts.md` : intégrer l'un après l'autre à la branche de campagne.
+- Après `aligner-la-reference-publique-sur-le-catalogue`, qui réécrit l'aide et la référence des commandes.
 
 ## Questions ouvertes
 
-Aucune qui change les specs. Les corpus non essayés (Python, C#, Go, Rust, C et C++) sont une qualification à faire, nommée dans les tâches.
+Aucune qui change les specs. Les corpus non essayés (Python, C#, Go, Rust, C et C++) restent « non qualifiés », nommés comme reste après la fusion.

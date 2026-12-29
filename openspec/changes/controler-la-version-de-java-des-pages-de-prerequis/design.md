@@ -123,7 +123,7 @@ Une baseline du plugin différente de celle du produit rendrait fausse une menti
 
 ## Documentation durable à mettre à jour
 
-Dossier `docs/architecture/diagrams/capacites/socle-d-execution.md`, `docs/developer/quality-gates.md`, docstring du gate, les deux pages corrigées.
+Dossier `docs/architecture/diagrams/capacites/socle-d-execution.md`, `docs/developer/quality-gates.md`, docstring du gate, les deux pages corrigées, et la liste des contrôles automatiques de GEN-0077 : « règle 16 : un majeur écrit après « JDK » ou « Java » dans la liste fermée des pages de prérequis vaut `N` ».
 
 ## Traçabilité
 

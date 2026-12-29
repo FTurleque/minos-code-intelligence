@@ -21,7 +21,8 @@ Motivation : `proposal.md` (Why). Partie touchée : « Distribution » (`scripts
 
 | Écart | Source A | Source B | Suite proposée |
 |---|---|---|---|
-| Critère présenté comme rempli, essai non fait | `docs/user/production-installation.md`, ligne TypeScript | `docs/project/audits/archive/2026-09/S23-SUIVI.md`, « Reste à faire » | Texte corrigé (2.1), essai demandé (3.1) |
+| Critère présenté comme rempli, essai non fait | `docs/user/production-installation.md`, ligne TypeScript | `docs/project/audits/archive/2026-09/S23-SUIVI.md`, « Reste à faire » | Texte corrigé (2.1), essai demandé au propriétaire, après la fusion |
+| Une exception à la création du dossier jetable ou à l'ouverture du port témoin sort du script sans preuve | `scripts/release/qualify-offline-install.ps1:121-132`, avant le `try` | exigence « Toute exécution qui a commencé » | `try` élargi (1.2) |
 | La feuille de route renvoie à un ADR remplacé | `docs/project/governance/ROADMAP.md:283` | BE-0065 | Tâche 2.1 |
 
 ## Exigences couvertes
@@ -81,7 +82,7 @@ La preuve peut être jointe à un dépôt public. Les racines connues (dossier j
 
 ## Erreurs et reprise
 
-Une exception pendant les contrôles donne déjà un contrôle en échec ; elle donne donc une preuve `FAIL`, ou `REHEARSAL` et un code 1 si le réseau est joignable. Une preuve impossible à écrire donne un échec, dossier jetable gardé.
+Une exécution a commencé dès que le réseau a été jugé : la création du dossier jetable et l'ouverture du port témoin entrent dans le `try`. Une exception donne alors un contrôle en échec ; elle donne donc une preuve `FAIL`, ou `REHEARSAL` et un code 1 si le réseau est joignable. Une preuve impossible à écrire donne un échec, dossier jetable gardé.
 
 ## Observabilité
 
@@ -174,7 +175,7 @@ flowchart TB
 
 ## Qualification des capacités
 
-Aujourd'hui : établi par substituts (proxy témoin, observateur, conteneur sans réseau pour l'amorçage), pas par une machine coupée du réseau. Après la tâche 3.1 : qualifié pour la version essayée, Windows et scip-typescript seulement.
+Aujourd'hui : établi par substituts (proxy témoin, observateur, conteneur sans réseau pour l'amorçage), pas par une machine coupée du réseau. Après l'essai du propriétaire : qualifié pour la version essayée, Windows et scip-typescript seulement.
 
 ## Risques et compromis
 
@@ -185,7 +186,7 @@ Aujourd'hui : établi par substituts (proxy témoin, observateur, conteneur sans
 
 ## Vérification
 
-`scripts/release/test-offline-evidence.ps1` en 5.1 et en 7 ; une répétition `-AllowOnline` réelle ; l'essai du propriétaire.
+`scripts/release/test-offline-evidence.ps1` en 5.1 et en 7 ; une répétition `-AllowOnline` réelle si un ZIP complet est présent. L'essai du propriétaire vient après la fusion.
 
 ## Documentation durable à mettre à jour
 
@@ -198,8 +199,8 @@ Aujourd'hui : établi par substituts (proxy témoin, observateur, conteneur sans
 
 | Exigence (capacité › titre) | Scénario | Conception ou diagramme | Tâche | Test ou preuve |
 |---|---|---|---|---|
-| chaine-de-livraison › La qualification hors ligne conserve une preuve rattachée au paquet | les cinq scénarios | D1, D2, D3, activité | 1.1, 1.2, 1.3 | à remplir (4.1) |
-| chaine-de-livraison › Une répétition en ligne ne vaut jamais qualification hors ligne | les trois scénarios | D4, activité | 1.1, 1.2, 1.3 | à remplir (4.1) |
+| chaine-de-livraison › La qualification hors ligne conserve une preuve rattachée au paquet | les six scénarios | D1, D2, D3, activité | 1.1, 1.2, 1.3 | à remplir (3.1) |
+| chaine-de-livraison › Une répétition en ligne ne vaut jamais qualification hors ligne | les trois scénarios | D4, activité | 1.1, 1.2, 1.3 | à remplir (3.1) |
 
 ## Questions ouvertes
 

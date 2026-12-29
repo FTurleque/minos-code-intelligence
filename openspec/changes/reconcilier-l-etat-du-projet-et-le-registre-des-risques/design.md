@@ -4,7 +4,7 @@
 
 ## Contexte
 
-Constats AUD-DOC-03, AUD-DOC-04, AUD-DOC-05 et AUD-DOC-14 (plan) de la vérification du 27 décembre 2026 de l'audit `docs/project/audits/2026-11-15/`, pas encore sur `main`. Motivation : voir `proposal.md`.
+Constats AUD-DOC-03, AUD-DOC-04, AUD-DOC-05 et AUD-DOC-14 (plan) de la vérification du 27 décembre 2026 de l'audit `docs/project/audits/2026-11-15/`, versionnée par la branche `docs/versionner-la-verification-du-27-12`. Motivation : voir `proposal.md`.
 
 ## État vérifié au HEAD
 
@@ -35,7 +35,7 @@ Constats AUD-DOC-03, AUD-DOC-04, AUD-DOC-05 et AUD-DOC-14 (plan) de la vérifica
 | Date et contenu de l'état du projet | `STATUS.md` | fusions jusqu'à #956 | 2.1 |
 | Constats ouverts : 4 ou 31 | `ROADMAP.md` | vérification du 27 décembre | 2.2 |
 | Statut de R-23, R-24 et R-25 | en-tête et tableau du registre | fusion de la PR #229, ligne R-25 | 2.3 |
-| Sprints 22, 24 à 26, 28, 30 à 32 | `docs/project/sprints/` | `SUIVI.md` | 2.4 |
+| Sprints 22, 24 à 26, 28, 30 à 32, et 33 à 39 de la campagne en cours | `docs/project/sprints/` | `SUIVI.md` | 2.4 |
 | Lots de l'explorateur | plan | archive OpenSpec | 2.5 |
 
 AUD-SEC-25 et AUD-PERF-19 ont leur correctif sur `main` depuis la PR #956, mais restent comptés à traiter jusqu'à la prochaine vérification.
@@ -121,10 +121,10 @@ flowchart TD
 - **D1.** [Décision] Deux formules transitoires seulement, les formes constatées ; « Mitigé », « Résiduel », « Assumé » et « Accepté jusqu'au » restent libres. Écarté : une liste fermée de statuts, qui imposerait de réécrire les dix autres lignes.
 - **D2.** [Décision] Seuls les titres `##` datent le contenu : le corps cite des échéances futures.
 - **D3.** [Décision] Le suivi de l'audit reste la source de la fusion, comme l'écrit déjà la page des sprints. C'est un écart avec l'exploration, qui prévoyait de modifier l'exigence de cette page : le constat vient du suivi, non de la page.
-- **D4.** [Décision] La section d'un sprint est exigée dès que son tableau existe : la pull request qui apporte le tableau apporte la section, dont le résultat se complète à l'archivage.
+- **D4.** [Décision] La section d'un sprint est exigée dès que son tableau existe : la pull request qui apporte le tableau apporte la section, dont le résultat se complète à l'archivage. Une campagne FURY écrit le tableau de tous ses sprints dès son départ : les sections 33 à 39 entrent donc avec la règle, et ce changement passe en dernier pour ne pas rougir les autres.
 - **D5.** [Décision] Propriétaire, 28 décembre 2026 : R-23 et R-24 sont clos, avec la limite écrite pour R-24. R-11 reste ouvert.
-- **D6.** [Décision] L'état du projet est rendu exact par une section sur les sprints 22 à 32, qui renvoie au suivi pour le détail. Écarté : le réduire, hors du constat.
-- **D7.** [Décision] Le nombre de constats de la feuille de route se recompte dans la dernière vérification présente sur `main` au moment de la réalisation ; 119 fermés sur 150 est la valeur du 27 décembre.
+- **D6.** [Décision] L'état du projet est rendu exact par une section sur les sprints 22 à 32 et une sur les sprints 33 à 39, qui renvoient au suivi pour le détail. Écarté : le réduire, hors du constat.
+- **D7.** [Décision] Le nombre de constats de la feuille de route se recompte dans la dernière vérification présente dans la branche au moment de la réalisation ; 119 fermés sur 150 est la valeur du 27 décembre. Les constats traités par la campagne sont « implémentés », pas fermés : seule une vérification les ferme. Sans cette vérification dans la branche, le décompte existant garde sa date et le reste est nommé.
 
 Primitives cherchées : `open_risk_rows`, `literal_gate.check` et `STRUCTURED_MUTATIONS` existent ; aucune dépendance nouvelle.
 
@@ -135,7 +135,8 @@ Qualifiée quand l'auto-test est vert sous Linux par la CI et sous Windows en lo
 ## Risques et compromis
 
 - Une campagne qui écrit un tableau sans section rougit → voulu ; le refus nomme le sprint.
-- Une autre PR met le suivi à jour avant celle-ci → la tâche complète seulement ce qui manque.
+- Une autre pull request met le suivi à jour avant celle-ci → la tâche complète seulement ce qui manque.
+- Une fois la règle de date en place, tout titre `##` daté ajouté à `STATUS.md` oblige à avancer l'en-tête → voulu.
 - Les repères exigés par d'autres gates (`#227`, `#228`, SHA, ruleset) sont dans les textes réécrits → les chercher avant d'éditer, rejouer les gates listés.
 
 ## Vérification

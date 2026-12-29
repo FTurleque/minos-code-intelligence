@@ -49,7 +49,7 @@ Aucune.
 - **Gates à rejouer** : `scripts/quality/check-jacoco.py` et son `--self-test`, `scripts/quality/check-ci-wiring.py`, `scripts/quality/check-single-execution.py`, `scripts/docs/check-current-docs.py`.
 - **Plateformes** : mesure et jugement sur Linux et sur Windows.
 - **Documentation durable et diagrammes** : `docs/developer/quality-gates.md`, dossier `controles-de-fusion.md`.
-- **Ordre** : après la fusion de `prouver-les-bornes-et-le-masque-des-sorties` et de `prouver-la-lecture-du-compte-sous-windows`, pour mesurer leurs tests.
+- **Ordre** : après l'intégration de `prouver-les-bornes-et-le-masque-des-sorties` et de `prouver-la-lecture-du-compte-sous-windows`, dont les tests protègent ces classes.
 
 ## Questions ouvertes
 

@@ -32,7 +32,7 @@ Motivation : `proposal.md` (Why). Partie touchée : « Distribution » (`scripts
 
 ## Exigences couvertes
 
-- distribution-docker › Le service Docker de l'explorateur est qualifié sur un index PostgreSQL : D1, D2, D3, D6.
+- distribution-docker › La qualification de l'image de release éprouve l'explorateur sur un index PostgreSQL : D1, D2, D3, D6.
 - distribution-docker › La qualification de l'explorateur échoue sur une exposition élargie : D4.
 - distribution-docker › Le jeton de l'explorateur n'apparaît pas dans les preuves de qualification : D5.
 
@@ -69,7 +69,7 @@ Non applicable : les états sont ceux des conteneurs, suivis par Compose.
 
 ## Persistance et intégrité
 
-Rien n'est conservé hors des preuves. Volume, réseau, conteneurs et dossier de données sont propres à l'exécution, et supprimés.
+Rien n'est conservé hors des preuves. Volume, réseau, conteneurs et dossier de données sont propres à l'exécution, et supprimés. Le volume PostgreSQL est externe au Compose : `docker compose down --volumes` ne le retire pas, le script le supprime par son nom. Le cache de construction, commun au poste, n'est pas purgé.
 
 ## Transactions, concurrence et idempotence
 
@@ -91,7 +91,7 @@ Preuves : `explorer-checks.json` (chaque contrôle et son résultat), `explorer-
 
 ## Performance et mesure
 
-Aucun seuil. La durée ajoutée au workflow est relevée à la première exécution ; sa limite est de 90 minutes.
+Aucun seuil. La durée ajoutée au workflow est relevée à la première exécution, après le push ; sa limite est de 90 minutes.
 
 ## Compatibilité, migration et retour arrière
 
@@ -103,7 +103,7 @@ Aucun effet sur une installation. Retour arrière : retirer l'appel du script.
 
 | Vue | Type réel | Question traitée | Parties montrées | Exigences (capacité › titre) | Destination durable |
 |---|---|---|---|---|---|
-| Composants | flowchart (composants) | Quel fichier fait quoi dans la qualification ? | Distribution, Qualité et gouvernance | distribution-docker › Le service Docker de l'explorateur est qualifié sur un index PostgreSQL | `docs/architecture/diagrams/capacites/distribution-docker.md`, nouvelle vue |
+| Composants | flowchart (composants) | Quel fichier fait quoi dans la qualification ? | Distribution, Qualité et gouvernance | distribution-docker › La qualification de l'image de release éprouve l'explorateur sur un index PostgreSQL | `docs/architecture/diagrams/capacites/distribution-docker.md`, nouvelle vue |
 | Séquence nominale et refus | sequenceDiagram (UML) | Non applicable : script et workflow ; la vue d'activité la remplace | | | |
 | Activité ou décision | flowchart (activité) | Qu'est-ce qui fait échouer la qualification ? | Distribution | les trois exigences | même dossier, nouvelle vue |
 | Domaine | classDiagram (UML) | Non applicable : aucun type du produit | | | |
@@ -116,7 +116,7 @@ Aucun effet sur une installation. Retour arrière : retirer l'appel du script.
 
 ### Quel fichier fait quoi dans la qualification ?
 
-Type : flowchart (vue de composants, adaptation UML) · Portée : cible · Exigences : distribution-docker › Le service Docker de l'explorateur est qualifié sur un index PostgreSQL
+Type : flowchart (vue de composants, adaptation UML) · Portée : cible · Exigences : distribution-docker › La qualification de l'image de release éprouve l'explorateur sur un index PostgreSQL
 
 ```mermaid
 flowchart LR
@@ -131,7 +131,7 @@ flowchart LR
 
 ### Qu'est-ce qui fait échouer la qualification ?
 
-Type : flowchart (activité, adaptation UML) · Portée : cible · Exigences : distribution-docker › Le service Docker de l'explorateur est qualifié sur un index PostgreSQL ; La qualification de l'explorateur échoue sur une exposition élargie ; Le jeton de l'explorateur n'apparaît pas dans les preuves de qualification
+Type : flowchart (activité, adaptation UML) · Portée : cible · Exigences : distribution-docker › La qualification de l'image de release éprouve l'explorateur sur un index PostgreSQL ; La qualification de l'explorateur échoue sur une exposition élargie ; Le jeton de l'explorateur n'apparaît pas dans les preuves de qualification
 
 ```mermaid
 flowchart TB
@@ -208,23 +208,23 @@ flowchart LR
 
 ## Qualification des capacités
 
-Après une exécution verte : service « qualifié sous Linux, PostgreSQL géré, `local-hash` ». Docker Desktop pour Windows et Ollama restent « non qualifiés » sans relevé.
+Ce changement livre l'outil de qualification et garde le service **non qualifié**. Une exécution verte du workflow permettra de proposer « qualifié sous Linux, PostgreSQL géré, `local-hash` » ; l'écrire revient au propriétaire, parce qu'ARCH-0082 accepte la sortie réseau du conteneur « le service restant optionnel et non qualifié ». Docker Desktop pour Windows et Ollama restent « non qualifiés » sans relevé.
 
 ## Risques et compromis
 
 | Risque | Mitigation |
 |---|---|
-| Limite de téléchargement de Docker Hub | l'image PostgreSQL est préchargée dans le pas existant, connecté |
+| Limite de téléchargement de Docker Hub | l'image PostgreSQL est préchargée dans le pas existant, connecté ; son nom est lu dans le Compose par une étape antérieure à la connexion |
 | Des fichiers du compte `10001` ne peuvent pas être supprimés par le runner | nettoyage par un conteneur ponctuel |
 | Attente instable | conditions observées (état sain, ligne d'adresse), jamais une pause fixe |
 
 ## Vérification
 
-`python scripts/ci/test_docker_explorer_checks.py -v` ; `./mvnw -B -ntp -pl minos-app -am test "-Dtest=M29Docker*" "-Dsurefire.failIfNoSpecifiedTests=false"` ; exécution de `docker-release-validation.yml` sur la tête de la PR.
+`python scripts/ci/test_docker_explorer_checks.py -v` ; `./mvnw -B -ntp -pl minos-app -am test "-Dtest=M29Docker*" "-Dsurefire.failIfNoSpecifiedTests=false"` ; exécution du script sous WSL avec Docker si possible. Le workflow est vérifié après la fusion.
 
 ## Documentation durable à mettre à jour
 
-- `docs/user/docker-runtime.md`, limites du service ; `docs/developer/quality-gates.md`.
+- `docs/user/docker-runtime.md`, limites du service ; `docs/user/semantic-explorer.md`, matrice et renvoi au runtime Docker ; `docs/developer/quality-gates.md`.
 - `docs/architecture/diagrams/capacites/distribution-docker.md` : trois vues, traçabilité.
 - `docs/project/governance/STATUS.md`, `docs/project/governance/ROADMAP.md` (étape 8), `docs/user/release-notes/unreleased.md`.
 
@@ -232,10 +232,10 @@ Après une exécution verte : service « qualifié sous Linux, PostgreSQL géré
 
 | Exigence (capacité › titre) | Scénario | Conception ou diagramme | Tâche | Test ou preuve |
 |---|---|---|---|---|
-| distribution-docker › Le service Docker de l'explorateur est qualifié sur un index PostgreSQL | les six scénarios | D1, D2, D3, D6, activité | 1.1, 1.2, 2.1, 2.2, 2.4 | à remplir (4.2) |
-| distribution-docker › La qualification de l'explorateur échoue sur une exposition élargie | Configuration livrée ; Rafale de requêtes refusées | D4, déploiement | 2.2 | à remplir (4.2) |
-| même exigence | Port publié sur toutes les interfaces ; Durcissement retiré | D4 | 1.1, 1.2 | à remplir (4.2) |
-| distribution-docker › Le jeton de l'explorateur n'apparaît pas dans les preuves de qualification | les deux scénarios | D5 | 1.1, 1.2, 2.2 | à remplir (4.2) |
+| distribution-docker › La qualification de l'image de release éprouve l'explorateur sur un index PostgreSQL | les six scénarios | D1, D2, D3, D6, activité | 1.1, 1.2, 2.1, 2.2, 2.4 | à remplir (3.2) |
+| distribution-docker › La qualification de l'explorateur échoue sur une exposition élargie | Configuration livrée ; Rafale de requêtes refusées | D4, déploiement | 2.2 | à remplir (3.2) |
+| même exigence | Port publié sur toutes les interfaces ; Durcissement retiré | D4 | 1.1, 1.2 | à remplir (3.2) |
+| distribution-docker › Le jeton de l'explorateur n'apparaît pas dans les preuves de qualification | les deux scénarios | D5 | 1.1, 1.2, 2.2 | à remplir (3.2) |
 
 ## Questions ouvertes
 

@@ -26,7 +26,7 @@ Toute entrée du catalogue généré absente du catalogue au tag de la dernière
 - **THEN** il se termine avec le code 0
 
 ### Requirement: Les notes de la prochaine version annoncent avec leurs limites les livraisons visibles
-Avant qu'une release soit étiquetée, les notes de sa version SHALL annoncer chaque comportement visible d'un utilisateur livré depuis la release précédente, avec ses limites de qualification et l'action de mise à jour s'il en faut une. Elles SHALL NOT présenter comme nouveau ce que la release précédente contenait déjà. La liste vient d'un rapprochement avec les changements archivés, consigné dans la PR.
+Avant qu'une release soit étiquetée, les notes de sa version SHALL annoncer chaque comportement visible d'un utilisateur livré depuis la release précédente, avec ses limites de qualification et l'action de mise à jour s'il en faut une. Elles SHALL NOT présenter comme nouveau ce que la release précédente contenait déjà. La liste vient d'un rapprochement avec les changements archivés, consigné dans la conception du changement et repris dans sa pull request.
 
 #### Scenario: Explorateur sémantique
 - **GIVEN** l'explorateur livré après la 1.3.0, dont `docs/user/semantic-explorer.md` donne les limites

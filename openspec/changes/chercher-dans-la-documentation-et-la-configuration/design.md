@@ -95,7 +95,7 @@ Non applicable : rien n'est écrit ; formats de snapshot, de vecteurs et schéma
 ## Transactions, concurrence et idempotence
 
 Le corpus en mémoire porte l'identité de ses fichiers (chemin, taille, date de modification), relevée à chaque requête ; si
-elle diffère, il est reconstruit. Une construction par projet et par portée à la fois, comme pour le corpus hybride. Une
+elle diffère, il est reconstruit. Le cache est celui du corpus hybride, extrait de son service ; la clé porte le projet et le genre de corpus. Une construction par projet et par portée à la fois, comme pour le corpus hybride. Une
 modification qui garde taille et date n'est pas vue : limite acceptée, identique à celle d'un outil de construction.
 
 ## Sécurité et isolation
@@ -119,8 +119,8 @@ Compteurs et limitations dans la réponse ; `latencyMillis` n'est pas ajouté, p
 ## Performance et mesure
 
 Chaque requête parcourt l'arbre pour relever tailles et dates, puis lit le corpus en mémoire. La durée est mesurée sur MINOS
-par la tâche 5.1, à froid et à chaud, et consignée sans seuil : aucune source n'en fixe un. La pertinence est mesurée sur la
-catégorie `documentation` du corpus annoté.
+par la tâche 5.1, à froid et à chaud, et consignée sans seuil : aucune source n'en fixe un. La pertinence n'est pas mesurée,
+faute de corpus annoté pour ces fichiers ; elle reste nommée dans la feuille de route.
 
 ## Compatibilité, migration et retour arrière
 
@@ -320,8 +320,8 @@ flowchart LR
 
 [Proposition] Ajouter ces fichiers à l'index sémantique changerait son format, rendrait un index neuf illisible par une
 version antérieure, forcerait une reconstruction, enverrait la configuration à un modèle et consommerait un budget de
-documents que MINOS lui-même dépasse déjà à 768 dimensions. Alternative écartée pour ces raisons ; elle reste possible si la
-mesure montre que les mots ne suffisent pas.
+documents que MINOS lui-même dépasse déjà à 768 dimensions. Alternative écartée pour ces raisons ; elle reste possible si une
+mesure de pertinence montre que les mots ne suffisent pas.
 
 ### D2 — Deux portées, jamais mêlées
 
@@ -333,6 +333,10 @@ cherche un guide ne reçoit pas de configuration sans l'avoir demandé.
 [Décision] « moins les fichiers ignorés par Git ». [Proposition] Un fichier qu'une règle écarte reste écarté même s'il est
 suivi : l'intention écrite est de le tenir à part, et lire l'index Git d'un dépôt non fiable serait une surface de plus.
 Alternative écartée : étendre `ProjectIgnoreRules`, dont la Javadoc refuse une version partielle de la sémantique de Git.
+
+[Existant vérifié] `TrustedRepositoryOpening#openContaining` lève la même `IllegalArgumentException` pour un projet hors de Git et
+pour un `.git` que JGit ne reconnaît pas. [Proposition] Le port rend donc un résultat typé. « Hors de Git » n'est rendu que si aucune
+entrée `.git` n'existe à la racine ni dans un dossier parent ; une entrée présente mais inutilisable refuse la recherche.
 
 ### D4 — Liste des noms de secrets
 
@@ -351,7 +355,11 @@ lignes. Un extrait suit la borne des extraits de code, 768 tokens ; une section 
 ### D6 — Les budgets existants, aucun nouveau
 
 [Existant vérifié] `SourceBudgetPolicy.DEFAULT` pour le parcours, `SemanticIndexBudget.DEFAULT` pour les documents et leur
-contenu, la part `HYBRID_CORPUS` pour le cache.
+contenu, la part `HYBRID_CORPUS` pour le cache. Les deux corpus partagent une seule instance de cache : deux caches de même part
+doubleraient le plafond.
+
+[Existant vérifié] `LocalSourceReader` décode avec remplacement des octets invalides. [Proposition] Cette recherche décode
+strictement et compte le fichier refusé ; le lecteur existant garde son comportement pour `minos_source`.
 
 ### D7 — Un outil nouveau plutôt qu'un argument
 
@@ -365,8 +373,7 @@ ajoutée : pas d'analyseur Markdown, un titre et un bloc de code se reconnaissen
 
 ## Qualification des capacités
 
-Recherche dans la documentation : à qualifier par la mesure. Recherche dans la configuration : **partielle**, aucune mesure
-de pertinence prévue. Aucune des deux n'a de signal sémantique, et la réponse le dit.
+Recherche dans la documentation et recherche dans la configuration : **partielles**, pertinence non mesurée. Aucune des deux n'a de signal sémantique, et la réponse le dit.
 
 ## Risques et compromis
 
@@ -377,7 +384,7 @@ de pertinence prévue. Aucune des deux n'a de signal sémantique, et la réponse
 ## Vérification
 
 `./mvnw -B -ntp -pl minos-engine,minos-integration-git,minos-application,minos-bootstrap,minos-mcp,minos-cli,minos-api,minos-app -am test`
-sous Windows, puis sous Linux ou WSL pour les liens ; gates cités dans la proposition ; relecture par l'agent
+sous Windows, puis sous WSL si possible, et sous Linux par la CI après le push ; gates cités dans la proposition ; relecture par l'agent
 `minos-security-reviewer`.
 
 ## Documentation durable à mettre à jour
@@ -391,11 +398,11 @@ version ; ROADMAP.
 | Exigence (capacité › titre) | Scénario | Conception ou diagramme | Tâche | Test ou preuve |
 |---|---|---|---|---|
 | recherche-semantique › La recherche dans les documents ne lit qu'une liste fermée de formats | Formats admis | D2, activité | 1.1, 1.2, 3.1 | à écrire |
-| idem | Modèle configuré | D1 | 3.1, 3.2 | à écrire |
+| idem | Modèle configuré | D1 | 3.1, 3.3 | à écrire |
 | recherche-semantique › Un fichier au nom de secret est toujours refusé | les trois scénarios | D4, activité | 1.1, 1.2, 3.1 | à écrire |
-| recherche-semantique › Un fichier ignoré n'est jamais lu par la recherche dans les documents | les six scénarios | D3, séquence | 2.1, 2.2, 3.1 | à écrire |
-| recherche-semantique › Un résultat de recherche dans les documents est situé et déclaré | les quatre scénarios | D5, classes | 3.1, 3.2 | à écrire |
-| recherche-semantique › La recherche dans les documents est bornée | les trois scénarios | D6 | 3.1, 3.2 | à écrire |
+| recherche-semantique › Un fichier ignoré n'est jamais lu par la recherche dans les documents | les sept scénarios | D3, séquence | 2.1, 2.2, 3.1 | à écrire |
+| recherche-semantique › Un résultat de recherche dans les documents est situé et déclaré | les quatre scénarios | D5, classes | 3.1, 3.3 | à écrire |
+| recherche-semantique › La recherche dans les documents est bornée | les trois scénarios | D6 | 3.1 à 3.3 | à écrire |
 | surfaces-publiques › Une recherche dans la documentation et la configuration est offerte sur demande | les quatre scénarios | D7, cas d'utilisation | 4.1, 4.2 | à écrire |
 | surfaces-publiques › Le MCP ne lit que les fichiers connus du snapshot actif | les scénarios repris, et Page trouvée par la recherche dans la documentation | D5 | 4.1 | tests existants de `minos_source`, et un à écrire |
 

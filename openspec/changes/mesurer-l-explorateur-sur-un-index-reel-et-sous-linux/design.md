@@ -170,11 +170,11 @@ flowchart TB
 
 ### D2 — Un test du lanceur sur une arborescence factice
 
-[Décision de conception] `scripts/dev/test_run_semantic_benchmark.py`, sur le modèle de `scripts/dev/test_start_test_postgres.py`, copie le script dans un dépôt Git temporaire où `mvnw` et `java` enregistrent leurs arguments. Il tourne dans le job des invariants (Linux, `pwsh`) et dans le job Windows (5.1 et `pwsh`). Un interpréteur attendu et absent fait échouer le test en CI.
+[Décision de conception] `scripts/dev/test_run_semantic_benchmark.py`, sur le modèle de `scripts/dev/test_start_test_postgres.py`, copie le script dans un dépôt Git temporaire où `mvnw` et `java` enregistrent leurs arguments. Les fonctions qui dépendent du système reçoivent la plateforme en paramètre, pour que leurs cas Linux rougissent aussi sous Windows. Il tourne dans le job des invariants (Linux, `pwsh`) et dans le job Windows (5.1 et `pwsh`). Un interpréteur attendu et absent fait échouer le test en CI.
 
 ### D3 — Lire l'index en place, sans copie automatique
 
-[Décision de conception] Copier un `MINOS_HOME` coûterait des gigaoctets et ne vaudrait rien pour PostgreSQL. Le harnais n'écrit pas ; un test le prouve octet pour octet en stockage local. Pour PostgreSQL, la preuve est le relevé manuel 3.3 : le test de fumée n'a pas de serveur.
+[Décision de conception] Copier un `MINOS_HOME` coûterait des gigaoctets et ne vaudrait rien pour PostgreSQL. Le harnais n'écrit pas ; un test le prouve octet pour octet en stockage local. Pour PostgreSQL, rien ne le prouve ici, le test de fumée n'ayant pas de serveur : l'exigence se limite donc au stockage local. Le harnais suit la configuration du produit et ne refuse pas PostgreSQL ; le README dit cet usage « non éprouvé » jusqu'au relevé du propriétaire.
 
 ### D4 — La préparation demande une option
 
@@ -190,7 +190,7 @@ flowchart TB
 
 ## Qualification des capacités
 
-Après ce changement, l'explorateur est « mesuré » sur les seules combinaisons relevées (système, stockage, taille). `STATUS.md` garde « qualification partielle » tant qu'un relevé manque.
+Après ce changement, l'explorateur est « mesuré » sur les seules combinaisons relevées (système, stockage, taille). `STATUS.md` garde « qualification partielle » tant qu'un relevé manque. À l'archivage, seul un relevé réduit et provisoire existe, sous Windows et en stockage local.
 
 ## Risques et compromis
 
@@ -202,7 +202,7 @@ Après ce changement, l'explorateur est « mesuré » sur les seules combinaison
 
 ## Vérification
 
-`./mvnw -B -ntp -pl minos-explorer -am test` ; `python scripts/dev/test_run_semantic_benchmark.py -v` ; relevés manuels du groupe 3.
+`./mvnw -B -ntp -pl minos-explorer -am test` ; `python scripts/dev/test_run_semantic_benchmark.py -v` ; relevé réduit 3.1. Les relevés complets et les parcours sont faits après la fusion (`tasks.md`).
 
 ## Documentation durable à mettre à jour
 
@@ -214,11 +214,10 @@ Après ce changement, l'explorateur est « mesuré » sur les seules combinaison
 
 | Exigence (capacité › titre) | Scénario | Conception ou diagramme | Tâche | Test ou preuve |
 |---|---|---|---|---|
-| exploration-semantique › Le banc de scalabilité produit une référence pour la projection et les routes de l'explorateur | Lancement sous Linux ; Lancement sous Windows ; Sortie dans le dépôt refusée | D1, D2, activité | 1.1, 1.2 | à remplir (4.2) |
-| même exigence | Mesure sur le stockage local ; Deux exécutions comparables | D1 | 3.1, 3.2 | à remplir (4.2) |
+| exploration-semantique › Le banc de scalabilité produit une référence pour la projection et les routes de l'explorateur | Lancement sous Linux ; Lancement sous Windows ; Sortie dans le dépôt refusée | D1, D2, activité | 1.1, 1.2 | à remplir (4.2) ; Linux par la CI après le push |
+| même exigence | Mesure sur le stockage local ; Deux exécutions comparables | D1 | 3.1, exécution réduite sur le stockage local | à remplir (4.2) |
 | même exigence | Banc absent du build | aucun changement | 2.2 | à remplir (4.2) |
 | exploration-semantique › Le banc sémantique mesure un index existant sans le modifier | les scénarios du stockage local | D3, D4, composants, activité | 2.1, 2.2 | à remplir (4.2) |
-| même exigence | Index PostgreSQL existant | D3 | 3.3, manuelle | à remplir (4.2) |
 | exploration-semantique › Le résultat d'un index existant ne nomme ni projet ni chemin | Mesure réussie ; Projet introuvable | D5 | 2.1, 2.2, 2.3 | à remplir (4.2) |
 
 ## Questions ouvertes

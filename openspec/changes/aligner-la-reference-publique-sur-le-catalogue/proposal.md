@@ -36,21 +36,21 @@ Non applicable : l'aide relève de `surfaces-publiques`, le contrôle des docume
 - La commande interne du worker WSL2, qui reste absente de l'aide : ce n'est pas une surface publique.
 - Les nombres d'outils des plans datés (`docs/project/roadmap/`), de l'historique et des notes de version publiées.
 - Le diagramme des cas d'usage de `docs/developer/public-surfaces.md` : `clore-le-chantier-stockage-et-frontieres`, qui
-  laisse à ce changement les nombres d'outils et les codes de sortie. Le second fusionné se rebase.
+  laisse à ce changement les nombres d'outils et les codes de sortie. Celui-ci passe avant.
 - Le nombre d'outils exposés par défaut : `choisir-les-outils-exposes-par-le-mcp`.
 
-Ordre : indépendant. Les changements actifs qui ajoutent une commande (`comparer-deux-snapshots-d-un-projet`,
+Ordre : avant tout changement qui ajoute une commande ou un outil MCP. Les changements actifs qui ajoutent une commande (`comparer-deux-snapshots-d-un-projet`,
 `rendre-la-sante-d-un-depot`) devront ajouter leur ligne d'aide et leur passage dans `docs/user/cli.md` : c'est l'effet
 voulu.
 
 Notes de version : `annoncer-les-commandes-livrees-depuis-la-derniere-release` ajoute un gate qui exige une ligne de note par
-entrée nouvelle du catalogue. Ce changement écrit lui-même celle de ses deux lignes d'aide, dans la PR qui les ajoute. S'il
-fusionne le premier, l'autre la trouve et la garde dans son rapprochement ; s'il fusionne le second, le gate l'exige déjà.
+entrée nouvelle du catalogue. Ce changement écrit lui-même celle de ses deux lignes d'aide, avec leur ajout. Il passe
+le premier : l'autre la trouve et la garde dans son rapprochement.
 
 `product-facts.py` et `test_product_facts.py` sont aussi modifiés par ce même changement, par
 `presenter-la-derniere-release-dans-les-pages-d-accueil` (repères de la 1.0.1 retirés) et par
-`documenter-les-reglages-de-configuration` (relevé des réglages). Fonctions distinctes : fusionner l'un après l'autre, le
-suivant se rebase et rejoue l'auto-test.
+`documenter-les-reglages-de-configuration` (relevé des réglages). Fonctions distinctes : l'un après l'autre, le
+suivant reprend la version du précédent et rejoue l'auto-test.
 
 ## Statut des informations
 

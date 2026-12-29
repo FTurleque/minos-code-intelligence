@@ -13,7 +13,7 @@ Type : outillage de qualification. Partie touchée : « Distribution ».
 - Elle contrôle ce que Docker applique réellement au conteneur : port publié, montages, droits, journal.
 - Ces contrôles sont des fonctions testées sans Docker, sur des descriptions de conteneur volontairement fautives.
 - Le jeton de session n'est ni affiché ni conservé dans les preuves.
-- La documentation passe de « non qualifié » à ce qui aura été réellement exécuté, et rien de plus.
+- La documentation dit que l'outil de qualification existe ; le service reste « non qualifié » jusqu'à une exécution verte et une décision du propriétaire.
 
 ## Capabilities
 
@@ -48,11 +48,11 @@ Aucune.
 
 - **Modules du reactor** : `minos-app`, tests de contrat `M29Docker*` seulement.
 - **Surfaces publiques** : aucune.
-- **ADR** : aucun nouveau. ARCH-0082 et ARCH-0017 respectés.
+- **ADR** : aucun nouveau, aucun modifié. ARCH-0082 et ARCH-0017 respectés ; le service reste « non qualifié », condition sous laquelle ARCH-0082 accepte sa sortie réseau.
 - **Gates à rejouer** : `scripts/quality/check-compose-limits.py`, `check-image-pins.py`, `check-workflow-pins.py`, `check-ci-wiring.py`, `scripts/docs/check-capability-dossiers.py`.
 - **Plateformes** : la qualification automatique est sous Linux ; ses contrôles purs sont testés sur les deux systèmes ; Docker Desktop reste manuel.
 - **Documentation durable et diagrammes** : dossier `distribution-docker.md`, `docs/user/docker-runtime.md`, `STATUS.md`, `ROADMAP.md`.
-- **Autres changements** : indépendant de `mesurer-l-explorateur-sur-un-index-reel-et-sous-linux` ; les deux écrivent dans `STATUS.md` et `ROADMAP.md`, le second fusionné reprend sa branche.
+- **Autres changements** : indépendant de `mesurer-l-explorateur-sur-un-index-reel-et-sous-linux` ; les deux écrivent dans `STATUS.md` et `ROADMAP.md`, le second intégré reprend le texte du premier.
 
 ## Questions ouvertes
 

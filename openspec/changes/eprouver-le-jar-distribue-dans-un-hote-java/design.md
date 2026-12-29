@@ -194,7 +194,7 @@ la plateforme et juge la première ouverture : un pilote déjà chargé dans ce 
 
 ## Qualification des capacités
 
-L'usage du JAR distribué dans un hôte Java devient qualifié pour le backend local sur les deux systèmes. Pour PostgreSQL,
+L'usage du JAR distribué dans un hôte Java devient qualifié pour le backend local, sous Windows par la preuve locale et sous Linux une fois la CI passée. Pour PostgreSQL,
 la découverte et le pilote sont qualifiés ; une session complète contre un serveur depuis un hôte isolé ne l'est pas. OSGi
 et serveurs d'applications restent non qualifiés, et la documentation le dit.
 
@@ -207,7 +207,7 @@ et serveurs d'applications restent non qualifiés, et la documentation le dit.
 
 - `./mvnw -B -ntp -pl minos-storage -am test`
 - `./mvnw -B -ntp -pl minos-app -am verify` : le JAR ombré est construit puis lu par Failsafe.
-- Les tests PostgreSQL réels exigent Docker : `Verify (ubuntu-24.04)` les exécute avec `minos.postgresql.tests.required=true`.
+- Les tests PostgreSQL réels se jouent sur la base de test locale avec `minos.postgresql.tests.required=true`, puis dans `Verify (ubuntu-24.04)` après le push.
 
 ## Documentation durable à mettre à jour
 
@@ -220,6 +220,7 @@ et serveurs d'applications restent non qualifiés, et la documentation le dit.
 | Exigence (capacité › titre) | Scénario | Conception ou diagramme | Tâche | Test ou preuve |
 |---|---|---|---|---|
 | `frontieres-de-modules` › Le pilote PostgreSQL est celui du chargeur de MINOS | Hôte dont le chargeur de contexte ne voit pas le pilote | D1, D4 | 1.1, 1.2 | à écrire : `PostgresDriverLoadingTest` |
+| `frontieres-de-modules` › Le pilote PostgreSQL est celui du chargeur de MINOS | Pilote qui ne reconnaît pas l'URL | Erreurs et reprise | 1.2 | à écrire, avec 1.2 |
 | `frontieres-de-modules` › Le pilote PostgreSQL est celui du chargeur de MINOS | Connexion sur le classpath ordinaire | D1 | 1.3 | tests PostgreSQL existants de `minos-storage`, à rejouer |
 | `frontieres-de-modules` › Les fournisseurs optionnels sont découverts par le chargeur de MINOS | Chargeur de contexte vide, backend PostgreSQL ; Fournisseur absent | — | — | `minos-bootstrap/src/test/java/com/minos/bootstrap/StorageBackendSelectionTest.java`, inchangé |
 | `frontieres-de-modules` › Les fournisseurs optionnels sont découverts par le chargeur de MINOS | Chargeur de contexte vide, identité de chemin | — | — | `minos-engine/src/test/java/com/minos/orchestration/StableFileSystemIdentityDiscoveryTest.java`, inchangé |

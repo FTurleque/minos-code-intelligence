@@ -10,7 +10,7 @@ La feuille de route garde l'idée « Mise à jour quand les fichiers changent : 
 
 Type : fonctionnel, additif, **conditionné à une mesure**. Partie touchée : Découverte et indexation ; Surfaces et contrats.
 
-- Groupe 1 : mesurer la durée d'une mise à jour, le délai et la fiabilité de la détection, par langage et par système. **Le développement s'arrête là si le verdict est défavorable.**
+- Groupe 1 : mesurer la durée d'une mise à jour, le délai et la fiabilité de la détection, par langage et par système. **Le développement s'arrête là si la règle chiffrée, écrite d'avance dans le design (D6), n'est pas tenue.**
 - Ensuite seulement, une commande au premier plan `minos watch <projet>` : elle attend une période de calme après la dernière modification, puis lance l'indexation habituelle, une à la fois, jusqu'à Ctrl+C.
 - Un échec garde le snapshot actif ; une modification pendant l'indexation donne une seule indexation de rattrapage.
 - Le serveur MCP ne surveille ni n'indexe jamais.
@@ -46,7 +46,7 @@ Aucune.
 
 ## Impact
 
-- **Modules** : groupe 1, sources de test et `benchmarks/` seulement ; ensuite `minos-application`, `minos-cli`, `minos-app`.
+- **Modules** : groupe 1, sources de test et `benchmarks/` seulement ; ensuite `minos-application`, `minos-cli`, `minos-app`, et `minos-engine` si la politique d'exclusion ou l'empreinte doivent s'ouvrir davantage.
 - **Surfaces** : CLI, additive (ARCH-0016). MCP, API Java, IntelliJ et NEXUS inchangés.
 - **ADR** : aucun nouveau. ARCH-0017 (MCP sans effet), DATA-0006 (promotion atomique), SEC-0070 et SEC-0074 sont respectés. Un service résident demanderait un ADR ; il est hors périmètre.
 - **Coût d'inversion** : une commande publique, aucun format persisté.
@@ -56,11 +56,11 @@ Aucune.
 
 ### Dépendances et ordre
 
-- Aucun changement n'est un préalable. Le groupe 1 peut commencer seul.
+- Le groupe 1 peut commencer seul, sur un poste au repos. Les groupes suivants viennent après `aligner-la-reference-publique-sur-le-catalogue`, qui réécrit l'aide des commandes.
 - Interaction avec `comparer-deux-snapshots-d-un-projet` : chaque mise à jour consomme un des deux historiques ; trois mises à jour effacent un état de référence. À documenter dans les deux pages.
-- `comparer-deux-snapshots-d-un-projet` et `rendre-la-sante-d-un-depot` touchent aussi `MinosCli`, `MinosCliRunner` et `docs/user/cli.md` : fusionner l'un après l'autre.
+- `comparer-deux-snapshots-d-un-projet` et `rendre-la-sante-d-un-depot` touchent aussi `MinosCli`, `MinosCliRunner` et `docs/user/cli.md` : intégrer l'un après l'autre à la branche de campagne.
 
 ## Questions ouvertes
 
-- [Question] Poursuivre après la mesure : par le propriétaire, si le verdict est défavorable ou incomplet (tâche 1.4).
+- [Question] Rouvrir l'idée après un arrêt : par le propriétaire, au vu de la mesure publiée.
 - [Question] Durée de calme par défaut : fixée par la mesure (tâche 1.4), sans effet sur les exigences.

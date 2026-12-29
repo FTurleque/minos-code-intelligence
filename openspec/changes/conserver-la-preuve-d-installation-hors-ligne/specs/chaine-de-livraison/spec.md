@@ -13,6 +13,11 @@ Toute exécution de la qualification hors ligne qui a commencé SHALL écrire un
 - **WHEN** le script se termine
 - **THEN** la preuve porte le verdict d'échec et le contrôle concerné, le dossier jetable est gardé et le code de sortie est 1
 
+#### Scenario: Dossier jetable impossible à créer
+- **GIVEN** un réseau injoignable et un dossier jetable qui ne peut pas être créé
+- **WHEN** la qualification est lancée
+- **THEN** la preuve porte le verdict d'échec et le code de sortie est 1
+
 #### Scenario: Deux exécutions du même paquet
 - **GIVEN** une preuve déjà écrite pour ce paquet
 - **WHEN** la qualification est exécutée de nouveau

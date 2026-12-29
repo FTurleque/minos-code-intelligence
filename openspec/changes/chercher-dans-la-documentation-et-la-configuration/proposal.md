@@ -43,7 +43,7 @@ Aucune.
 | Les formats, les motifs de noms et la forme des portées | [Proposition] | réversible avant livraison |
 | Un index sémantique ne contient que des documents tirés de symboles | [Existant vérifié] | `minos-application/src/main/java/com/minos/application/semantic/SemanticDocumentFactory.java` |
 | MINOS ne lit que les règles d'exclusion de la racine | [Existant vérifié] | `minos-engine/src/main/java/com/minos/source/ProjectIgnoreRules.java`, Javadoc de `load` |
-| La recherche par mots suffit pour trouver une page | [Question] | mesurée par la tâche 5.1 |
+| La recherche par mots suffit pour trouver une page | [Question] | non mesurée ici, faute de corpus annoté ; reste nommé dans la feuille de route |
 
 ## Impact
 
@@ -53,7 +53,7 @@ Aucune.
 - **Gates à rejouer** : `check-module-boundaries.py`, `check-remote-distributed-consistency.py`, `check-hosted-control-plane-consistency.py` (nombre d'outils), `check-current-docs.py`, `check-comment-language.py` ; scopes JaCoCo à étendre.
 - **Plateformes** : Windows et Linux — mêmes règles ; casse des noms, jonctions et liens se testent sur les deux.
 - **Documentation durable et diagrammes** : dossiers `recherche-semantique.md` et `surfaces-publiques.md`, `docs/user/mcp.md`, `docs/user/cli.md`, `docs/user/java-api.md`, `docs/developer/public-surfaces.md`, notes de version.
-- **Ordre** : `mesurer-la-pertinence-sur-un-corpus-annote` avant la mesure (tâche 5.1). `classer-les-resultats-hybrides-par-rang` est facultatif. `choisir-les-outils-exposes-par-le-mcp` et `aligner-la-reference-publique-sur-le-catalogue` touchent le même catalogue : le second arrivé se rebase et met à jour le nombre d'outils ; `minos_search_documents` n'entre pas dans le catalogue `core`.
+- **Ordre** : après `aligner-la-reference-publique-sur-le-catalogue`, dont le gate contrôle le nombre d'outils ; avant `choisir-les-outils-exposes-par-le-mcp`, qui découpe le catalogue. Aucune dépendance envers `mesurer-la-pertinence-sur-un-corpus-annote` ni `classer-les-resultats-hybrides-par-rang` ; ce dernier touche aussi `HybridSearchService`, le second intégré reprend le texte du premier. Le catalogue passe de 36 à 37 outils ; `minos_search_documents` n'entre pas dans le catalogue `core`.
 
 ## Questions ouvertes
 

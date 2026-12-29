@@ -183,7 +183,7 @@ Un runner Windows non élevé à l'avenir jouerait l'autre moitié : les deux re
 
 ## Vérification
 
-`./mvnw -B -ntp -pl minos-integration-git,minos-mcp -am test` sur un poste Windows non élevé, puis les deux jobs « Verify » de la CI, dont les décomptes sont consignés ici.
+`./mvnw -B -ntp -pl minos-integration-git,minos-mcp -am test` dans un processus Windows non élevé, décomptes consignés ici. Le refus élevé se lit dans les jobs « Verify », après le push.
 
 ## Documentation durable à mettre à jour
 
@@ -193,9 +193,9 @@ Un runner Windows non élevé à l'avenir jouerait l'autre moitié : les deux re
 
 | Exigence (capacité › titre) | Scénario | Conception ou diagramme | Tâche | Test ou preuve |
 |---|---|---|---|---|
-| analyse-git › Le propriétaire attendu d'un dépôt se lit sans écrire quand le fichier témoin est impossible | Processus Windows élevé | D2, D4, séquence | 1.1, 1.3 | à écrire : `ProcessAccountTest` ; journal de la CI Windows |
+| analyse-git › Le propriétaire attendu d'un dépôt se lit sans écrire quand le fichier témoin est impossible | Processus Windows élevé | D2, D4, séquence | 1.2 | à écrire : `ProcessAccountTest` ; joué par la CI Windows, après le push |
 | même exigence | Jeton lu sous Windows | D1 | 1.1, 1.2 | à écrire : `ProcessAccountTest` |
-| même exigence | Cas que le système courant ne peut pas jouer | D2, activité | 1.2, 1.3 | décompte des sautés dans les deux jobs « Verify » |
+| même exigence | Cas que le système courant ne peut pas jouer | D2, activité | 1.2, 2.2 | décompte des sautés sous Windows non élevé ; jobs « Verify » après le push |
 | même exigence | Répertoire de données en lecture seule | D2, D3 | 2.1, 2.2 | `MinosMcpWriteProtectedHomeTest` sous Linux et sur un poste Windows non élevé |
 
 Les autres scénarios gardent leurs preuves dans le dossier de capacité.

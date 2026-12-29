@@ -16,7 +16,7 @@ classe est écarté par décision (ARCH-0087 § 1).
 |---|---|---|---|
 | SH-01 | close le 2026-11-03, « aucun livrable séparé » | issue #335 | états à aligner |
 | SH-08 | port d'ACL livré ; cartographie et garde à livrer | `garder-les-frontieres-des-e-s-et-de-jgit` | ce changement |
-| SH-09 | les surfaces ne nomment que les types du moteur de la liste fermée A11, chacun motivé ; aucun accesseur de la façade ne rend un type du moteur | `check-module-boundaries.py`, vert au HEAD | décision sur `minos-api`, diagramme |
+| SH-09 | les surfaces ne nomment que les types du moteur de la liste fermée A11, chacun motivé ; aucun accesseur de la façade ne rend un type du moteur | `check-module-boundaries.py`, vert au HEAD | évaluation de `minos-api` à écrire, diagramme |
 | SH-10 | découverte par le chargeur de MINOS ; JAR distribué à éprouver, pilote à corriger | `eprouver-le-jar-distribue-dans-un-hote-java` | ce changement |
 | SH-11 | règles par package, ArchUnit et auto-tests en place ; checks exigés nommés | `scripts/architecture/`, `.github/required-checks.json`, `docs/developer/quality-gates.md` | JGit, par le même changement que SH-08 |
 | SH-12 | preuves dispersées | tableau suivant | `VALIDATION.md` |
@@ -25,7 +25,7 @@ classe est écarté par décision (ARCH-0087 § 1).
 
 | Sujet | Preuve | Limite |
 |---|---|---|
-| `clean verify` et PostgreSQL strict sous Linux, `clean verify` sous Windows | `PR Validation`, run 52175955093, commit `7380c26c`, vert ; option `minos.postgresql.tests.required=true` à `.github/workflows/pr-ci.yml:522` | commit antérieur au HEAD : un run du commit de clôture est à relever |
+| `clean verify` et PostgreSQL strict sous Linux, `clean verify` sous Windows | `PR Validation`, run 52175955093, commit `7380c26c`, vert ; option `minos.postgresql.tests.required=true` à `.github/workflows/pr-ci.yml:522` | commit antérieur aux deux changements requis : il ne les couvre pas ; celui de la pull request est à relever après la fusion |
 | Mise à niveau Docker d'une version à la suivante | `Release Promotion Gate`, run 52177955509, commit `4d623b81d`, vert | la version de départ est à lire dans le journal |
 | Même gate lors de la promotion de la 1.3.0 | run 42751424244, commit `8af928467`, vert | version de départ à lire dans le journal |
 | Mise à niveau Windows en place | run 51843176726, commit `74578cd51`, vert | une seule édition de Windows |
@@ -48,12 +48,14 @@ classe est écarté par décision (ARCH-0087 § 1).
 [Décision] Déjà prise à la fermeture de #335. Écrire une carte de départ après l'arrivée n'aurait pas d'usage. Les
 artefacts de relocation sont sans objet, aucun module n'étant publié.
 
-### D2 — Garder `minos-api` en un seul artefact
+### D2 — Constater l'état de `minos-api`, sans décider
 
-[Proposition] ARCH-0042, point 13, laisse la scission ouverte. Elle est écartée : `minos-api` n'est consommé que par
-`minos-app`, et aucun module n'est publié. Les interfaces ne nomment, hors de leur package, que deux aides de
-`minos-domain` : `UsageException` et `Preconditions`. Condition de réexamen : la décision de publier les modules dans un
-dépôt Maven. Écarté : scinder maintenant, un module de plus sans invariant protégé (ARCH-0068 § 1). Choix réversible.
+[Décision] ARCH-0042, point 13, laisse la scission de `minos-api` ouverte, « que cette décision ne ratifie pas ». Ce changement ne
+modifie pas cette décision. Il écrit l'évaluation demandée par SH-09 dans « Écarts constatés » : aucun besoin relevé à ce jour,
+l'option reste ouverte. Faits : `minos-api` n'est consommé que par `minos-app`, et aucun module n'est publié. Les interfaces ne nomment, hors de leur package, que deux aides de
+`minos-domain` : `UsageException` et `Preconditions`. À réexaminer si les modules sont publiés dans un
+dépôt Maven. Autre voie, si le propriétaire l'accepte à une date écrite : ratifier au point 13 « un seul artefact », ce qui change la
+décision et demande la forme prévue par `.claude/rules/adr.md`. Elle n'est pas prise ici.
 
 ### D3 — Reformuler les critères inapplicables, sans les cacher
 
@@ -61,7 +63,7 @@ dépôt Maven. Écarté : scinder maintenant, un module de plus sans invariant p
 
 - SH-07, déplacement de la classe Ollama : écarté par décision, pas fait ; la case reste vide avec sa raison et ne bloque
   pas la clôture ;
-- goldens inchangés : jugé lot par lot, sur la PR de chaque lot, et non sur le HEAD ;
+- goldens inchangés : jugé lot par lot, sur la pull request de chaque lot, déjà fusionnée, et non sur le HEAD ;
 - prompt de reprise : sans objet ; `START-WITH-CLAUDE.md` est marqué historique, pas supprimé ;
 - retour arrière : revenir à la version précédente. Aucun lot du chantier n'a changé de format de stockage ; les formats
   changés depuis par d'autres travaux ont leurs propres règles, à nommer.
@@ -97,7 +99,7 @@ Aucune exigence de spec ne change. Les critères suivis sont ceux de `TASKS.md`.
 | SH-08, SH-10, SH-11 | dépendances | 2.1 | preuves des deux changements, à relever |
 | SH-09, surfaces par cas d'usage | D4 | 1.2 | règle A11, `ModuleArchitectureTest` |
 | SH-09, artefact de contrats | D2 | 1.1 | ARCH-0042, à écrire |
-| SH-12, critères reliés à des preuves | D3 | 2.1, 2.2 | `VALIDATION.md`, à écrire |
+| SH-12, critères reliés à des preuves | D3 | 2.1, 2.2 | `VALIDATION.md`, à écrire ; run de la pull request à ajouter après la fusion |
 | SH-12, états de gouvernance | — | 3.1 à 3.3 | gates documentaires, à rejouer |
 
 ## Questions ouvertes

@@ -40,7 +40,7 @@ Aucune.
 | L'ADR-0041 écarte le `tmpfs` de bubblewrap, qui ne borne pas le nombre d'entrées | [Existant vérifié] | `docs/project/history/adr/0041-*.md`, § 3, ligne L1 |
 | Un `tmpfs` monté avant bubblewrap, dans un espace de noms utilisateur, accepte les deux bornes | [Existant vérifié] pour un essai isolé | essai du 2026-12-28, détaillé au design |
 | Aucun besoin d'indexer du code distant non fiable ; étude courte sous Linux, SEC-0070 inchangé | [Décision] | propriétaire, 2026-12-28 |
-| La piste tient sur Ubuntu 24.04, la cible de qualification | [Question] | objet de l'étude |
+| La piste tient sur Ubuntu 24.04, la cible de qualification | [Question] | reste ouverte : l'étude se fait sous WSL2, sans la restriction AppArmor de la cible |
 
 ## Impact
 
@@ -50,7 +50,7 @@ Aucune.
 - **Gates à rejouer** : gates documentaires de `run_gates.py`.
 - **Plateformes** : étude sous Linux ; rien ne change sous Windows.
 - **Documentation durable et diagrammes** : note sous `docs/project/research/`, `docs/architecture/risks/register.md`, `docs/project/governance/ROADMAP.md`.
-- **Autres changements** : `reconcilier-l-etat-du-projet-et-le-registre-des-risques` écrit aussi dans le registre et la feuille de route ; passer après lui, ou reprendre la branche.
+- **Autres changements** : `reconcilier-l-etat-du-projet-et-le-registre-des-risques` écrit aussi dans le registre et la feuille de route ; passer avant lui, ou reprendre son texte : le second intégré rejoue les gates documentaires.
 
 ## Questions ouvertes
 

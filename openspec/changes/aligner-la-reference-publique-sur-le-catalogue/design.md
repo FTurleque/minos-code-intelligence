@@ -243,6 +243,11 @@ que les absences réelles.
 
 ### D4 — Retirer les nombres faux, contrôler les justes
 
+[Décision] « Document courant » est une liste fermée de racines, écrite dans le script : `README.md`, `docs/user/` sauf les notes
+de version numérotées, `docs/developer/` sauf `generated/`, `docs/architecture/` sauf `adr/`, et `docs/project/governance/`.
+Tout le reste, plans datés et historique compris, n'est pas lu. Au HEAD, ces racines portent neuf nombres : six à 36 et les
+trois périmés que la tâche 3.3 retire.
+
 [Proposition], retenue. Un fait chiffré s'écrit une fois. Limites déclarées : nombre en toutes lettres et sous-ensemble en
 lettres non lus ; un sous-ensemble écrit en chiffres serait refusé, il s'écrit donc en lettres ou sans nombre.
 

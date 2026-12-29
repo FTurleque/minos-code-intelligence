@@ -47,6 +47,11 @@ Une section qui ne peut pas être calculée SHALL être rendue indisponible avec
 - **THEN** la section d'activité est indisponible avec `GIT_ACTIVITY_REFUSED` et ne contient aucune donnée de ce dépôt
 - **AND** aucune sortie ne contient de chemin absolu
 
+#### Scenario: Dépôt Git au format SHA-256
+- **GIVEN** un projet indexé dont le dépôt Git emploie le format d'objets SHA-256
+- **WHEN** la commande est exécutée
+- **THEN** la section d'activité est indisponible avec `GIT_ACTIVITY_REFUSED`, les cycles sont rendus et la commande sort avec le code 0
+
 #### Scenario: Projet jamais indexé
 - **GIVEN** un projet enregistré sans snapshot actif
 - **WHEN** la commande est exécutée

@@ -165,7 +165,7 @@ Aucune capacité de MINOS n'est requalifiée. La page dit d'un réglage propre �
 |---|---|---|---|---|
 | `surfaces-publiques` › Chaque réglage de configuration lu par MINOS est documenté | Réglage non documenté ; Jeton déclaré dans un ensemble ; Famille de variables ; Réglage documenté que le code ne déclare plus ; Exception inutile ; Page absente ou relevé vide | D2, D3, activité | 1.1, 1.2 | à écrire dans `scripts/docs/test_product_facts.py` |
 | idem | Dépôt après correction | composants | 2.1 | `python scripts/docs/product-facts.py --check` |
-| `surfaces-publiques` › La documentation dit d'où chaque réglage est lu | Réglage que le fichier ne porte pas ; Mot de passe PostgreSQL | D4, activité de lecture | 2.1, 2.2 | relecture consignée dans la PR |
+| `surfaces-publiques` › La documentation dit d'où chaque réglage est lu | Réglage que le fichier ne porte pas ; Mot de passe PostgreSQL | D4, activité de lecture | 2.1, 2.2 | relecture consignée dans ce design, « Défauts trouvés » |
 | idem | Page trouvée depuis le guide | D1 | 2.3 | `git grep -n configuration.md docs/user` |
 
 ## Questions ouvertes

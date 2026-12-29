@@ -18,7 +18,8 @@ Relu au commit `010973bbd`.
 | Nom de fichier : empreinte de l'identifiant, puis SHA-256 du contenu | `minos-storage/src/main/java/com/minos/storage/local/store/FileSymbolSnapshotStore.java:378` |
 | L'identifiant en clair est dans l'en-tête, avant les symboles | `minos-storage/src/main/java/com/minos/storage/codec/SnapshotBinaryCodecSupport.java:265`, `:380` |
 | Mettre une vue en cache retire les autres vues du projet | `FileSymbolSnapshotStore.java:297-320` |
-| Le poids se réserve avant tout décodage | `FileSymbolSnapshotStore.java:263` |
+| Le poids se réserve avant tout décodage ; il vient des nombres d'entités et de la taille persistée | `FileSymbolSnapshotStore.java:263`, `:419` |
+| Un fichier de snapshot n'a pas de nombres dans son en-tête : chacun précède sa liste | `SnapshotBinaryCodecSupport.java:377-395` |
 | Les empreintes de fichiers se lisent déjà par identifiant de snapshot | `minos-engine/src/main/java/com/minos/incremental/ProjectFingerprintSnapshotStore.java:21`, `:25` |
 | La comparaison de deux empreintes existe | `minos-engine/src/main/java/com/minos/incremental/ProjectFingerprintService.java:157` |
 | L'empreinte manque si un fichier a changé pendant l'indexation | `minos-application/src/main/java/com/minos/application/indexing/ProjectIndexingUseCase.java:273-279` |
@@ -118,7 +119,7 @@ Un échec interne suit la trace privée existante de la CLI. Aucun journal nouve
 
 ## Performance et volumétrie
 
-Lister lit l'en-tête de trois fichiers environ. Comparer décode l'historique, puis l'actif. Aucun seuil n'a de source : la tâche 3.4 mesure durée et tas sur le corpus du banc de scalabilité et écrit le résultat, sans en faire une borne.
+Lister lit l'en-tête de trois fichiers environ. Comparer lit l'historique deux fois sur fichier (compter, puis décoder), puis l'actif. Aucun seuil n'a de source : la tâche 3.4 mesure durée et tas sur le corpus du banc de scalabilité et écrit le résultat, sans en faire une borne.
 
 ## Compatibilité et migration
 
@@ -203,7 +204,7 @@ sequenceDiagram
       C-->>U: code 1, sortie standard vide
     else s1 conservé
       S->>P: readRetained(projectId, s1, réduction en clés)
-      Note over P: réserve le poids, décode, vérifie, libère, sans cache
+      Note over P: contrôle la taille, compte, réserve le poids, décode, vérifie, libère, sans cache
       alt snapshot effacé, altéré ou trop lourd
         P-->>S: absent ou erreur d'E/S
         S-->>C: refus nommé
@@ -324,7 +325,11 @@ Il n'y a pas de commande de liste : le refus nomme les identifiants, et trois va
 
 ### D4 — Hors du cache, sous le budget
 
-[Proposition] Aucune vue indexée n'est construite pour l'historique, donc le poids réservé vient de la taille persistée et du format (`SnapshotLimits.viewWeightBytes`, nombres d'entités à zéro sur fichier, réels sur PostgreSQL). La règle existante d'éviction sous pression reste celle du budget.
+[Exigence] DATA-0085, point 13 : le poids est le plus grand de la somme des comptes et de la taille amplifiée, plus l'index des arêtes entrantes ; le terme des comptes « ne se retire pas ». Point 15 : le poids se réserve avant de décoder.
+
+[Proposition] Compter, puis réserver. La taille persistée est contrôlée avant toute lecture. Sur fichier, une passe bornée lit ensuite les nombres d'entités : elle parcourt le flux une entité à la fois, sans en garder aucune ni construire de snapshot. PostgreSQL les a déjà en colonnes. Le poids est alors celui de `SnapshotLimits.viewWeightBytes`, réservé avant le décodage qui construit le snapshot et vérifie son empreinte. Écarté : des nombres à zéro, qui sous-estimeraient un corpus riche en relations.
+
+La comparaison ne construit aucune vue indexée et ne garde que des clés. ARCH-0056 est respecté : la vue neutre reste la seule voie de lecture de l'actif, et rien n'est persisté ni mis en cache. Le poids d'une vue majore donc le tas réellement tenu. La règle existante d'éviction sous pression reste celle du budget.
 
 ### D5 — Refus sans bail
 
@@ -340,7 +345,7 @@ Il n'y a pas de commande de liste : le refus nomme les identifiants, et trois va
 
 ## Qualification des capacités
 
-Symboles Java et TypeScript : partielle, mesurée sur un corpus chacun. Autres langages : non qualifiée, dite dans `docs/user/cli.md`. Fichiers : qualifiée quand les deux empreintes existent.
+Symboles Java et TypeScript : partielle, clé mesurée sur un corpus chacun ; la commande est mesurée sur les corpus que 3.4 nomme. Autres langages : non qualifiée, dite dans `docs/user/cli.md`. Fichiers : qualifiée quand les deux empreintes existent.
 
 ## Risques et retour arrière
 
@@ -348,7 +353,7 @@ Symboles Java et TypeScript : partielle, mesurée sur un corpus chacun. Autres l
 |---|---|
 | Un indexeur change ses signatures entre deux versions et tout diffère | Limitation `INDEXER_DIFFERS` |
 | Des surcharges sans signature rendent beaucoup de clés ambiguës | Comptées et déclarées ; corpus à étendre (3.4) |
-| Tas insuffisant sur un grand projet | Refus existant, réservation avant décodage |
+| Tas insuffisant sur un grand projet | Refus existant, réservation avant la construction du snapshot |
 
 ## Vérification
 

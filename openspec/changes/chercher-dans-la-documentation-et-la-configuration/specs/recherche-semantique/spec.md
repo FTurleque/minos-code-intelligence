@@ -36,6 +36,11 @@ La recherche dans les documents SHALL écarter, sans l'ouvrir, tout fichier que 
 - **WHEN** une recherche dans les documents est demandée
 - **THEN** elle échoue par une erreur sans chemin absolu, et aucun fichier n'est ouvert
 
+#### Scenario: Dépôt Git inutilisable
+- **GIVEN** un projet dont la racine, ou un dossier parent, porte une entrée `.git` qui n'est pas un dépôt lisible
+- **WHEN** une recherche dans les documents est demandée
+- **THEN** elle est refusée sans chemin absolu, aucun fichier n'est ouvert et le projet n'est pas déclaré hors de Git
+
 #### Scenario: Projet hors de Git
 - **GIVEN** un projet qui n'est dans aucun dépôt Git
 - **WHEN** une recherche est demandée

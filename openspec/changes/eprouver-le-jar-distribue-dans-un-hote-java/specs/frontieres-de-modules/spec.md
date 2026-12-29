@@ -11,6 +11,11 @@ Le backend PostgreSQL SHALL ouvrir ses connexions avec le pilote chargé par le 
 - **THEN** l'échec porte une cause `org.postgresql.util.PSQLException`, rendue par le pilote
 - **AND** le message ne contient pas « No suitable driver »
 
+#### Scenario: Pilote qui ne reconnaît pas l'URL
+- **GIVEN** une source de connexion dont le pilote ne rend aucune connexion pour l'URL reçue
+- **WHEN** une connexion est demandée
+- **THEN** l'ouverture échoue par `POSTGRES_OPEN_FAILED`, jamais par `POSTGRES_UNREACHABLE`
+
 #### Scenario: Connexion sur le classpath ordinaire
 - **GIVEN** MINOS et le pilote sur le classpath de l'application, et un serveur PostgreSQL de test
 - **WHEN** le backend `postgresql` est ouvert

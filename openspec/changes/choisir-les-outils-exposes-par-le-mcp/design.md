@@ -296,11 +296,11 @@ La taille de `core` s'écrit en lettres dans les documents durables : le gate de
 
 ### D7 — Découper par famille
 
-[Proposition] `MinosMcpTools` garde `TOOL_COUNT`, l'ordre, la fabrique d'outils, les refus et les bornes ; les déclarations et leurs lecteurs d'arguments vont dans une classe par famille (projet et recherche, relations, architecture et impact, analyses avancées, Git, équipe et exécution). Gates qui lisent le fichier : `scripts/docs/product-facts.py:281`, `scripts/quality/check-hosted-control-plane-consistency.py:18`, `scripts/quality/check-runtime-dynamic-consistency.py:16`, `scripts/remediation/check-p0-p2.py:195`, `scripts/remediation/check-post-mne.py:101` ; scopes JaCoCo `m19-m20-mcp-catalogue` et `mcp-mapping` de `scripts/quality/check-jacoco.py`. Chaque gate lit ensuite l'ensemble des fichiers du catalogue : une interdiction ne doit pas perdre une famille.
+[Proposition] `MinosMcpTools` garde `TOOL_COUNT`, l'ordre, la fabrique d'outils, les refus et les bornes ; les déclarations et leurs lecteurs d'arguments vont dans une classe par famille (projet et recherche, relations, architecture et impact, analyses avancées, Git, équipe et exécution). Gates qui lisent le fichier : `scripts/docs/product-facts.py:281`, `scripts/quality/check-hosted-control-plane-consistency.py:18`, `scripts/quality/check-runtime-dynamic-consistency.py:16`, `scripts/remediation/check-p0-p2.py:195`, `scripts/remediation/check-post-mne.py:101` ; scopes JaCoCo `m19-m20-mcp-catalogue` et `mcp-mapping` de `scripts/quality/check-jacoco.py`. Chaque gate lit ensuite l'ensemble des fichiers du catalogue : une interdiction ne doit pas perdre une famille. DATA-0034 cite l'une d'elles par le nom de la classe : sa puce nomme l'ensemble des fichiers du catalogue.
 
 ## Qualification des capacités
 
-Choix en natif : qualifié par tests. En Docker : partielle tant que la tâche 3.4 n'a pas été jouée sur une image reconstruite. Bénéfice pour un assistant : non qualifié.
+Choix en natif : qualifié par tests. En Docker : partielle, prouvée par un transport simulé et un contrat d'image ; l'essai sur une image reconstruite vient après la fusion. Bénéfice pour un assistant : non qualifié, mesure U6-03 `NOT_RUN`.
 
 ## Risques et retour arrière
 
@@ -308,7 +308,7 @@ Choix en natif : qualifié par tests. En Docker : partielle tant que la tâche 3
 |---|---|
 | Un gate d'interdiction ne voit plus une famille déplacée | Mutation par gate (1.3) |
 | `core` pris pour une protection | Phrase explicite dans la page utilisateur |
-| Sonar juge les classes déplacées comme neuves | Tests existants du module, seuil vérifié sur la PR |
+| Sonar juge les classes déplacées comme neuves | Tests existants du module, seuil vérifié après le push |
 
 ## Vérification
 
@@ -316,7 +316,7 @@ Choix en natif : qualifié par tests. En Docker : partielle tant que la tâche 3
 
 ## Documentation durable à mettre à jour
 
-`docs/architecture/diagrams/capacites/surfaces-publiques.md` (six vues), `docs/user/mcp.md`, `docs/user/cli.md`, `docs/user/docker-runtime.md`, `docs/developer/public-surfaces.md`, `docs/user/release-notes/unreleased.md`, `ROADMAP.md`.
+`docs/architecture/diagrams/capacites/surfaces-publiques.md` (six vues), `docs/user/mcp.md`, `docs/user/cli.md`, `docs/user/docker-runtime.md`, `docs/developer/public-surfaces.md`, `docs/architecture/diagrams/seq-mcp-startup.md`, `docs/user/release-notes/unreleased.md`, `ROADMAP.md`, et la puce de DATA-0034.
 
 ## Traçabilité
 
@@ -326,8 +326,8 @@ Choix en natif : qualifié par tests. En Docker : partielle tant que la tâche 3
 | Sans choix, le catalogue MCP complet est inchangé | un scénario | D2 | 1.2, 2.2 | Golden existant ; test des deux lancements à écrire |
 | Un choix d'outils MCP inconnu est refusé avant toute ouverture | deux scénarios | D4, activité | 2.1, 2.2 | À écrire |
 | Un catalogue MCP réduit contient tout outil que ses textes nomment | deux scénarios | D1, domaine | 2.1, 2.2 | À écrire |
-| Un conteneur qui ignore le choix d'outils MCP est refusé | deux scénarios | D5, déploiement | 3.1 à 3.4 | À écrire ; essai réel 3.4 |
+| Un conteneur qui ignore le choix d'outils MCP est refusé | deux scénarios | D5, déploiement | 3.1 à 3.3 | À écrire ; essai réel après la fusion |
 
 ## Questions ouvertes
 
-- [Question] Recommander `core` ? Après la tâche 4.2, par le propriétaire.
+- [Question] Recommander `core` ? Après la mesure U6-03, par le propriétaire.

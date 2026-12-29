@@ -160,10 +160,11 @@ cycles ; la règle ajoute le sens entre politiques et mécanismes.
 
 ## Décisions
 
-### D1 — Garder les primitives dans le moteur
+### D1 — Aucun déplacement utile à ce jour
 
-[Décision] ARCH-0068 § 1 : un module ne se crée pas pour reproduire un package. La cartographie le confirme : sept modules
-partagent ces primitives, et les disperser affaiblirait leur contrôle. Écarté : un module `minos-io`. Condition de
+[Décision] Constat de ce changement, non fin du point 12 d'ARCH-0042, qui reste ouvert : la cartographie ne montre aucun
+déplacement utile à ce jour. ARCH-0068 § 1 : un module ne se crée pas pour reproduire un package. Sept modules partagent ces
+primitives, et les disperser affaiblirait leur contrôle. Écarté : un module `minos-io`. Condition de
 réexamen : un consommateur de ces primitives qui ne doit pas dépendre du moteur.
 
 ### D2 — Une liste de types, pas de packages

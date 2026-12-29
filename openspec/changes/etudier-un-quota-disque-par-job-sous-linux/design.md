@@ -82,19 +82,19 @@ Non applicable : profil court.
 
 ### D2 — Cinq questions, dans l'ordre, avec arrêt
 
-[Décision de conception] La première réponse négative à une question marquée « arrêt » termine l'étude.
+[Décision de conception] La première réponse négative à une question marquée « arrêt » termine l'étude. Une question sans réponse sur la cible ne l'arrête pas, mais interdit la conclusion positive.
 
 | N° | Question | Réponse attendue | Arrêt |
 |---|---|---|---|
 | Q1 | Sur un Ubuntu 24.04 préparé comme le demande déjà `docs/user/remote-indexing.md` (bubblewrap, profil AppArmor `bwrap-userns-restrict`), un compte ordinaire monte-t-il un `tmpfs` borné dans un espace de noms utilisateur, **sans droit ni réglage supplémentaire** ? | commande et sortie ; sinon, le réglage supplémentaire nécessaire | oui, si un droit ou un réglage supplémentaire est exigé |
 | Q2 | Sous bubblewrap, les octets **et** les entrées sont-ils bornés, à la borne exacte et juste au-delà ? | deux essais par dimension | oui |
 | Q3 | Toutes les racines où un provider écrit peuvent-elles tenir dans ce montage, et MINOS peut-il lire l'artefact après la fin du job ? | liste des racines de la supervision, une réponse chacune | oui |
-| Q4 | Que coûte ce montage dans la limite mémoire du job, face au quota actuel de 8 Gio ? | pic mémoire d'un index réel, dans les deux montages | non |
+| Q4 | Que coûte ce montage dans la limite mémoire du job, face au plafond actuel de 8 Gio, qui est une valeur du code et non un besoin mesuré ? | pic mémoire d'un index réel, dans les deux montages | non |
 | Q5 | Une image de fichier montée par `fuse2fs` évite-t-elle ce coût, sans droit d'administrateur ? | oui, non ou non essayé, avec la raison | non |
 
 ### D3 — Borne de l'étude
 
-[Décision de conception] Une journée de travail au plus. Ce qui n'est pas répondu alors est écrit « non répondu ».
+[Décision de conception] Les essais se font sous WSL2 seulement. Ce poste n'a pas d'Ubuntu 24.04 natif, et AppArmor est désactivé dans le noyau de WSL2 : Q1 n'y a donc pas de réponse valable pour la cible. Ce qui n'est pas répondu est écrit « non répondu ».
 
 ### D4 — Trois conclusions possibles
 
@@ -102,7 +102,7 @@ Non applicable : profil court.
 
 - **Négative** : DT-13 est fermée, avec renvoi à la note ; la ligne de la feuille de route est retirée.
 - **Positive** : DT-13 est réécrite en « durcissement Linux possible, sans besoin confirmé » et garde la note pour preuve. Rien n'est implémenté.
-- **Partielle** : DT-13 garde les seules questions sans réponse.
+- **Partielle** : DT-13 garde les seules questions sans réponse. C'est l'issue attendue si Q2 et Q3 tiennent sous WSL2, puisque Q1 reste ouverte.
 
 Dans les trois cas, le mot « portable » disparaît, R-11 reste résiduel et assumé, et seul le propriétaire peut rouvrir SEC-0070.
 
@@ -112,7 +112,7 @@ Non applicable : aucune capacité n'est qualifiée par une étude.
 
 ## Risques et compromis
 
-Non applicable au produit. Risque de l'étude : conclure depuis WSL2 seul ; Q1 exige Ubuntu 24.04 préparé.
+Non applicable au produit. Risque de l'étude : conclure depuis WSL2 seul ; la conclusion positive y est donc interdite.
 
 ## Vérification
 

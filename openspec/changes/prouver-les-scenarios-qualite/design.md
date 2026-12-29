@@ -22,11 +22,11 @@ Commit relu : 010973bbd.
 
 | Scénario | Disposition retenue |
 |---|---|
-| QS-1 | `minos-provider-scip/src/test/java/com/minos/adapter/scip/ingestion/ScipIngestionAdapterTest.java#normalizesEveryScipRelationshipFlagAsASeparateFactualRelation` et `minos-domain/src/test/java/com/minos/domain/CoreDomainInvariantTest.java#nonFactualRelationshipRequiresConfidenceAndEvidence` |
+| QS-1 | `minos-provider-scip/src/test/java/com/minos/adapter/scip/ingestion/ScipIngestionAdapterTest.java#normalizesEveryScipRelationshipFlagAsASeparateFactualRelation` et `minos-domain/src/test/java/com/minos/domain/CoreDomainInvariantTest.java#nonFactualRelationshipRequiresConfidenceAndEvidence`. Le premier test éprouve les drapeaux de relation d'un document SCIP, pas une relation `CALLS` : le stimulus devient « un document SCIP porte une relation entre deux symboles » |
 | QS-2 | Non automatisé : aucune capture réseau n'est faite |
 | QS-3 | Non automatisé : se relit sur le diff de l'ajout d'un provider |
 | QS-4 | `minos-app/src/test/java/com/minos/characterization/A2SurfaceCharacterizationTest.java#cliJsonOutputsAreUnchanged` ; le « replay M14 sur M29 » n'existe pas |
-| QS-5 | Non automatisé : mesure ponctuelle du jalon M15 ; aucun rapport versionné ne porte les 3,88 ms (recherche dans `docs/` et `scripts/`) |
+| QS-5 | Non automatisé : mesure ponctuelle, non rejouée ; aucun rapport versionné ne porte les 3,88 ms (recherche dans `docs/` et `scripts/`). Le banc `e1-in-memory-repeat` est décrit dans `docs/project/history/milestones/m0/RAPPORT_BACKEND_MEMOIRE_E1.md`, alors que la page dit « M15 » : l'origine ne s'affirme pas |
 | QS-6 | `minos-storage/src/test/java/com/minos/storage/local/store/FileSymbolSnapshotStoreIntegrityTest.java#aTruncatedSnapshotIsAChecksumMismatch` ; le code de sortie de `minos mcp` est écrit comme non prouvé |
 | QS-7 | `minos-app/src/test/java/com/minos/app/architecture/ModuleArchitectureTest.java#everyModuleOnlyUsesItsAllowedModules` |
 

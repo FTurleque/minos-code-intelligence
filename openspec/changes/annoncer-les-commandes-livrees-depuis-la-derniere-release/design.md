@@ -109,7 +109,7 @@ Aucune requalification. Les notes reprennent les limites déjà écrites dans `d
 ## Risques et compromis
 
 - Le tag est lu dans l'historique : une étiquette déplacée fausserait la base → les tags `vX.Y.Z` sont immuables.
-- Une annonce fausse passe le gate, qui ne lit que des noms → relecture de la PR.
+- Une annonce fausse passe le gate, qui ne lit que des noms → relecture du changement avant son intégration.
 
 ## Vérification
 
@@ -125,7 +125,7 @@ Aucune requalification. Les notes reprennent les limites déjà écrites dans `d
 |---|---|---|---|---|
 | `chaine-de-livraison` › Une commande ou un outil MCP ajouté depuis la dernière release est annoncé | Ajout non annoncé ; Note renommée avant le tag ; Tag illisible | D1 à D3, activité | 1.1, 1.2 | à écrire dans `scripts/docs/test_product_facts.py` |
 | idem | Dépôt après correction | composants | 2.2 | `python scripts/docs/product-facts.py --check` |
-| `chaine-de-livraison` › Les notes de la prochaine version annoncent avec leurs limites les livraisons visibles | Explorateur sémantique ; Livraison déjà publiée ; Commande ancienne, nouvelle au catalogue | D4, D5 | 2.1, 2.2 | tableau de rapprochement dans la PR |
+| `chaine-de-livraison` › Les notes de la prochaine version annoncent avec leurs limites les livraisons visibles | Explorateur sémantique ; Livraison déjà publiée ; Commande ancienne, nouvelle au catalogue | D4, D5 | 2.1, 2.2 | tableau « Rapprochement » de ce design |
 
 ## Questions ouvertes
 

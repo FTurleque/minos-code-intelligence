@@ -1,8 +1,8 @@
 ## 1. Étude
 
-- [ ] 1.1 Q1 et Q2 sur un hôte Ubuntu 24.04 préparé selon « Prérequis opérateur — sandbox Linux » de `docs/user/remote-indexing.md`, sans autre réglage (machine, machine virtuelle ou runner de CI d'une branche jetable), avec un compte ordinaire ; noter noyau, bubblewrap et réglage AppArmor. Vérifier : pour chaque borne, l'écriture à la borne réussit et la suivante échoue ; en cas d'arrêt, la raison est écrite
+- [ ] 1.1 Q1 et Q2 sous WSL2 (Ubuntu 24.04 du poste), avec un compte ordinaire ; noter noyau, bubblewrap et état d'AppArmor, et étiqueter chaque sortie « WSL2 ». Vérifier : pour chaque borne, l'écriture à la borne réussit et la suivante échoue ; AppArmor étant désactivé sous ce noyau, Q1 est écrite « non répondu sur la cible », sans être tenue pour positive
 - [ ] 1.2 Q3 : relever les racines inscriptibles dans `LinuxBubblewrapWorkerSandboxBackend` et la supervision d'écriture, puis répondre pour chacune. Vérifier : aucune racine relevée n'est sans réponse
-- [ ] 1.3 Q4 et Q5, si l'étude n'est pas arrêtée. Vérifier : chaque chiffre porte sa machine et son nombre d'exécutions, ou la question porte « non répondu »
+- [ ] 1.3 Q4 et Q5. Q4 se mesure sur un index réel si l'un est disponible sous WSL, sinon elle est écrite « non mesurée ». Vérifier : chaque chiffre porte sa machine et son nombre d'exécutions, ou la question porte « non répondu »
 
 ## 2. Textes
 
@@ -13,7 +13,13 @@
 
 - [ ] 3.1 Remplir la matrice du design. Vérifier : chaque ligne renvoie à une section de la note
 - [ ] 3.2 Rejouer `python .claude/scripts/run_gates.py` en entier, `archgate check` et `openspec validate --all --strict`. Vérifier : tout passe
-- [ ] 3.3 Si la conclusion est positive, transmettre au propriétaire la seule question ouverte : garder ou fermer DT-13. Vérifier : la réponse est écrite dans le registre des risques, ou la question y est notée
+- [ ] 3.3 Écrire dans le registre des risques la question que l'étude laisse au propriétaire : essayer Q1 sur un Ubuntu 24.04 natif, ou fermer DT-13. Vérifier : la question y figure, avec un renvoi à la note
+
+## À vérifier après la fusion
+
+Hors des cases : ces preuves n'empêchent pas l'archivage, le pilote les rapporte.
+
+- Propriétaire : répondre à la question de 3.3. Seul un Ubuntu 24.04 natif, avec la restriction AppArmor des espaces de noms, tranche Q1.
 
 ## Workflow follow-up
 

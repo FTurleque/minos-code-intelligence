@@ -1,6 +1,6 @@
 # Tasks
 
-Toutes les tâches portent AUD-DEP-23. Préalable : `reevaluer-les-derogations-osv` fusionné, sinon le gate refuse les dérogations du dépôt.
+Toutes les tâches portent AUD-DEP-23. Préalable : `reevaluer-les-derogations-osv` intégré à la branche de campagne, sinon le gate refuse les dérogations du dépôt.
 
 ## 1. Client OSV partagé
 
@@ -9,7 +9,7 @@ Toutes les tâches portent AUD-DEP-23. Préalable : `reevaluer-les-derogations-o
 ## 2. Forme d'une dérogation
 
 - [ ] 2.1 Rouge : écrire dans `scripts/quality/test_check_osv_waivers.py` les cas de `audit-qualite-code` › Une dérogation OSV mal formée est refusée à chaque pull request, chaque refus apparié à une dérogation acceptée ; constater leur échec
-- [ ] 2.2 Correction selon D1 et D2 : `scripts/quality/check-osv-waivers.py`, docstring comprise (formes lues, verrous non lus, ce que le gate ne prouve pas) ; vérifier que 2.1 passe et qu'un appel réseau pendant le mode statique ferait échouer le test
+- [ ] 2.2 Correction selon D1 et D2 : `scripts/quality/check-osv-waivers.py`, docstring comprise (formes lues, verrous non lus, ce que le gate ne prouve pas), fichiers cherchés par `gate_cli.repository_files` ; vérifier que 2.1 passe et qu'un appel réseau pendant le mode statique ferait échouer le test
 - [ ] 2.3 Câbler le gate et son auto-test dans le job `invariants` de `.github/workflows/pr-ci.yml` ; vérifier par `python scripts/quality/check-ci-wiring.py`, `python scripts/quality/check-workflow-pins.py` et `python scripts/quality/check-osv-waivers.py`
 - [ ] 2.4 Preuve : sur copie, retirer tour à tour chaque règle (échéance, raison, avis répété, autre table, verrou voisin, TOML illisible) puis son appel depuis `main()` ; vérifier que chaque mutation fait échouer l'auto-test
 
@@ -25,8 +25,14 @@ Toutes les tâches portent AUD-DEP-23. Préalable : `reevaluer-les-derogations-o
 
 - [ ] 4.1 Remplir la matrice de traçabilité du design avec les preuves obtenues
 - [ ] 4.2 Rejouer `python .claude/scripts/run_gates.py` et `openspec validate --all --strict` ; vérifier qu'ils passent
-- [ ] 4.3 Ajouter le résultat à la section du sprint dans `docs/project/audits/2026-11-15/SUIVI.md`
-- [ ] 4.4 **(manuelle)** Après la fusion, lancer le workflow `.github/workflows/embedded-tools-advisories.yml` par `workflow_dispatch` et relever la sortie des deux étapes
+- [ ] 4.3 Consigner le résultat dans design.md
+
+## À vérifier après la fusion
+
+Hors des tâches : aucune de ces preuves n'existe avant le push.
+
+- Lancer `.github/workflows/embedded-tools-advisories.yml` par `workflow_dispatch` et relever la sortie des deux étapes.
+- Suivi de l'audit : résultat écrit une fois en fin de campagne.
 
 ## Workflow follow-up
 

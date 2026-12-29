@@ -42,7 +42,7 @@ Ordre : ce changement d'abord, puis `prouver-les-scenarios-qualite`, puis
 `citer-les-adr-en-vigueur-dans-l-architecture`, qui réécrit des lignes des deux premiers. Ce sont des conflits de texte
 évités, pas des dépendances. `lire-l-etendue-d-une-declaration` (suspendu) devra compléter la section 13 bis s'il change un
 format persisté. `presenter-la-derniere-release-dans-les-pages-d-accueil` et `decrire-le-choix-exclusif-du-backend-mcp`
-touchent d'autres sections du même guide ; le premier modifie aussi `check-current-docs.py` : le second fusionné se rebase.
+touchent d'autres sections du même guide ; le premier modifie aussi `check-current-docs.py` : le second intégré reprend la version du premier.
 
 ## Statut des informations
 

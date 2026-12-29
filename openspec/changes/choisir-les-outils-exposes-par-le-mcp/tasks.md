@@ -7,6 +7,7 @@ Origine : feuille de route, « Profils d'outils MCP », et constat AUD-ARC-21 (i
 - [ ] 1.1 Avant déplacement : lister avec le skill `minos-literal-gates` chaque texte de `MinosMcpTools.java` lu par un gate (D7) et confirmer la liste au HEAD ; noter la couverture actuelle des scopes `m19-m20-mcp-catalogue` et `mcp-mapping`
 - [ ] 1.2 Découpage selon D7, sans changer un texte publié ; vérifier par `./mvnw -B -ntp -pl minos-mcp,minos-app -am test`, golden `mcp-all-tools` identique à l'octet (Sans choix, le catalogue MCP complet est inchangé)
 - [ ] 1.3 Adapter les cinq gates et le préfixe du scope JaCoCo à l'ensemble des fichiers du catalogue ; mutations qui doivent rougir : retirer un nom d'outil exigé, écrire un texte interdit dans une classe de famille, retirer un fichier de famille de la liste lue ; vérifier par les auto-tests de ces gates, `python scripts/docs/product-facts.py --check` et `python scripts/quality/check-jacoco.py`
+- [ ] 1.4 DATA-0034, `docs/architecture/adr/DATA-0034-partial-runtime-observations-with-explicit-static-correlation.md`, puce « il interdit `minos_runtime_import` dans `MinosMcpTools` » : écrire « dans tous les fichiers du catalogue MCP », sans changer la décision ; vérifier par `archgate check` et `python scripts/quality/check-runtime-dynamic-consistency.py`
 
 ## 2. Choisir au lancement
 
@@ -19,13 +20,11 @@ Origine : feuille de route, « Profils d'outils MCP », et constat AUD-ARC-21 (i
 - [ ] 3.1 Rouge : tests de `DockerMcpTransport` avec un exécuteur simulé : arguments transmis pour `core`, aucun argument sans option, étiquette absente refusée avec `core` et acceptée sans option, aucune session ouverte après un refus (Un conteneur qui ignore le choix d'outils MCP est refusé)
 - [ ] 3.2 Correction selon D5 : étiquette dans `docker/Dockerfile.mcp` et `docker/Dockerfile.mcp.release`, lecture et refus dans `DockerMcpTransport` ; vérifier par `./mvnw -B -ntp -pl minos-app -am test` et par les gates Docker de `run_gates.py`
 - [ ] 3.3 Rouge puis correction : aucun gate ne lit les étiquettes des Dockerfiles ; un test de contrat de `minos-app`, dans le paquet de tests `com.minos.packaging`, exige `io.minos.mcp.tools` sur les étapes `query` et `admin` de `docker/Dockerfile.mcp.release` et sur `docker/Dockerfile.mcp`, avec une valeur égale aux choix admis ; vérifier qu'il échoue quand l'étiquette est retirée d'une seule étape ou réduite à `all`
-- [ ] 3.4 **(manuelle)** Sur un poste avec Docker, reconstruire l'image de développement, lancer `minos mcp --tools core` et lire `tools/list` ; puis refaire avec un conteneur d'une image publiée antérieure et constater le refus. Ne pas lancer `docker/scripts/prod-mcp.ps1` ni `prod-mcp-release.ps1`
 
 ## 4. Documentation et mesure
 
-- [ ] 4.1 Documentation, avec la taille de `core` écrite en lettres (« quinze outils », D1) : `docs/user/mcp.md` (option, liste de `core`, ni protection ni recommandation, entrée modifiée préservée mais plus gérée par l'installeur), `docs/user/cli.md`, `docs/user/docker-runtime.md`, `docs/developer/public-surfaces.md`, notes `unreleased.md` ; reporter les six vues dans `docs/architecture/diagrams/capacites/surfaces-publiques.md`, preuves par `chemin#membre` ; vérifier par `python scripts/docs/check-current-docs.py`, `python scripts/docs/product-facts.py --check` et `python scripts/docs/check-capability-dossiers.py`
-- [ ] 4.2 **(manuelle)** Mesure U6-03, sur budget de modèle accordé par le propriétaire : mêmes tâches, même modèle et même client, catalogue complet contre `core` ; publier réussite, appels et tokens, résultat négatif compris. Sans budget, écrire `NOT_RUN` et ne rien recommander
-- [ ] 4.3 Remplacer dans `ROADMAP.md` l'idée « Profils d'outils MCP » par ce qui reste : la mesure 4.2 si elle est `NOT_RUN`, rien sinon
+- [ ] 4.1 Documentation, avec la taille de `core` écrite en lettres (« quinze outils », D1) : `docs/user/mcp.md` (option, liste de `core`, ni protection ni recommandation, entrée modifiée préservée mais plus gérée par l'installeur), `docs/user/cli.md`, `docs/user/docker-runtime.md`, `docs/developer/public-surfaces.md`, `docs/architecture/diagrams/seq-mcp-startup.md`, notes `unreleased.md` ; reporter les six vues dans `docs/architecture/diagrams/capacites/surfaces-publiques.md`, preuves par `chemin#membre` ; vérifier par `python scripts/docs/check-current-docs.py`, `python scripts/docs/product-facts.py --check` et `python scripts/docs/check-capability-dossiers.py`
+- [ ] 4.2 Remplacer dans `ROADMAP.md` l'idée « Profils d'outils MCP » par ce qui reste : la mesure U6-03, `NOT_RUN`. Vérifier qu'aucune page ne recommande `core`
 
 ## 5. Clôture
 
@@ -33,6 +32,14 @@ Origine : feuille de route, « Profils d'outils MCP », et constat AUD-ARC-21 (i
 - [ ] 5.2 Rejouer `python .claude/scripts/run_gates.py` en entier et `archgate check` ; vérifier qu'ils passent, et que les règles exécutées sont en nombre non nul
 - [ ] 5.3 Valider les spécifications par `openspec validate --all --strict`
 - [ ] 5.4 Lister les documents à mettre à jour avant archivage (`STATUS.md`, `ROADMAP.md`, notes de version, suivi de AUD-ARC-21) ; vérifier que chacun est fait ou nommé comme reste
+
+## À vérifier après la fusion
+
+Hors des cases : ces preuves n'empêchent pas l'archivage, le pilote les rapporte.
+
+- Propriétaire, sur un poste avec Docker : reconstruire l'image de développement, lancer `minos mcp --tools core` et lire `tools/list` ; refaire avec un conteneur d'une image publiée antérieure et constater le refus. Ne pas lancer `docker/scripts/prod-mcp.ps1` ni `prod-mcp-release.ps1`.
+- Propriétaire, sur un budget de modèle : mesure U6-03, mêmes tâches, même modèle et même client, catalogue complet contre `core` ; publier réussite, appels et tokens, résultat négatif compris. Sans budget, elle reste `NOT_RUN` et rien n'est recommandé.
+- SonarCloud juge la couverture des classes de familles déplacées.
 
 ## Workflow follow-up
 

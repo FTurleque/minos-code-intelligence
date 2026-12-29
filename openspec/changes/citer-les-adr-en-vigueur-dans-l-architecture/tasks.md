@@ -16,7 +16,7 @@
 
 ## 3. Clarification d'ARCH-0072 (AUD-DOC-15)
 
-- [ ] 3.1 Relire les exécuteurs de `scripts/quality/check-java-ast-provider-consistency.py` (`pr-ci.yml`, `check-post-mne.py`, scripts `run-final` des jalons), puis réécrire la ligne 170 d'ARCH-0072 sur le modèle de BE-0089, sans toucher à la décision ; vérifier par ce gate, son `--self-test`, `python scripts/remediation/check-post-mne.py` et `archgate check`
+- [ ] 3.1 Relire les exécuteurs de `scripts/quality/check-java-ast-provider-consistency.py` (`pr-ci.yml`, `check-post-mne.py`, scripts `run-final` des jalons), puis réécrire la ligne 170 d'ARCH-0072 sur le modèle de BE-0089, sans toucher à la décision : le job `invariants` lance le gate, par son auto-test et par `check-post-mne.py`, et les scripts `run-final` des jalons M22 à M26 le lancent aussi ; vérifier par ce gate, son `--self-test`, `python scripts/remediation/check-post-mne.py` et `archgate check`
 
 ## 4. Clôture
 
@@ -27,5 +27,5 @@
 
 ## Workflow follow-up
 
-- Archiver le changement après revue (`openspec archive citer-les-adr-en-vigueur-dans-l-architecture -y`), puis vérifier que la spec garde sa section `## Documentation liée`.
+- Archiver le changement sur la branche de campagne, avant le push (`openspec archive citer-les-adr-en-vigueur-dans-l-architecture -y`), puis vérifier que la spec garde sa section `## Documentation liée`.
 - À l'archivage, ajouter au dossier `controles-de-fusion` une ligne de traçabilité par exigence nouvelle, puis rejouer `check-capability-dossiers.py`.

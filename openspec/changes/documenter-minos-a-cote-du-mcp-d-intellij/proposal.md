@@ -51,7 +51,7 @@ Aucune : ni comportement, ni contrat, ni exigence ne change (`skip_specs: true`)
 
 ### Dépendances et ordre
 
-Aucun préalable. Plusieurs changements actifs retirent chacun leur ligne de `ROADMAP.md`, et `choisir-les-outils-exposes-par-le-mcp` écrit dans `docs/user/mcp.md` : fusionner l'un après l'autre et relire le tableau à chaque fois.
+Aucun préalable. Plusieurs changements actifs retirent chacun leur ligne de `ROADMAP.md`, et `choisir-les-outils-exposes-par-le-mcp` écrit dans `docs/user/mcp.md` : intégrer l'un après l'autre et relire le tableau à chaque fois.
 
 ## Questions ouvertes
 

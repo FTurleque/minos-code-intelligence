@@ -39,7 +39,7 @@ Remplaçants d'après l'index des archives, à confirmer affirmation par affirma
 |---|---|---|---|
 | Règle écrite sans contrôle | `.claude/rules/adr.md` | aucun gate | ce changement |
 | Citation fausse, pas seulement périmée | 02:CO-3 attribue la plateforme Windows à l'ADR 0035, sur le mode équipe | contenu de cet ADR | retrouver la vraie source ou retirer la référence |
-| Gate dit absent de la CI | ARCH-0072:170 | `pr-ci.yml` | clarifier |
+| Gate dit absent de la CI, et liste des jalons incomplète (M22 à M24) | ARCH-0072:170 | `pr-ci.yml` ; `scripts/m25/` et `scripts/m26/`, `run-final` | clarifier |
 | Texte « ADR 0041 » exigé par un gate | `scripts/docs/product-facts.py:151`, `:204`, `:234`, `:246` | archives | hors périmètre, limite déclarée |
 
 ## Exigences couvertes

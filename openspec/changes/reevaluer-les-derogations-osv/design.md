@@ -141,7 +141,7 @@ La deuxième question est ce que le changement ajoute pour `undertow-core` : la 
 
 ## Qualification des capacités
 
-Qualifié quand `osv-scan` est vert sur la PR et que les trois copies dégradées ont échoué en local.
+Qualifié en local quand le scan de l'arbre passe et que les trois copies dégradées ont échoué ; `osv-scan` le confirme sur la PR.
 
 ## Risques et compromis
 

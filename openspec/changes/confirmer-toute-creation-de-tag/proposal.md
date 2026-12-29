@@ -7,7 +7,7 @@ laisser passer les lectures, six motifs de `.claude/settings.json` ne reconnaiss
 les autres ne demandent plus de confirmation hors du mode par défaut, et aucun motif ne vaut pour PowerShell (**AUD-SEC-28**).
 Un tag ainsi créé reste local tant qu'il n'est pas poussé.
 
-À fusionner après `borner-l-accord-d-une-campagne-fury` : les deux changements écrivent la même page et le même dossier, sans
+À intégrer après `borner-l-accord-d-une-campagne-fury` : les deux changements écrivent la même page et le même dossier, sans
 dépendance de code.
 
 ## What Changes

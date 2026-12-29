@@ -51,7 +51,7 @@ Aucune.
 - **Gates à rejouer** : `scripts/architecture/check-module-boundaries.py` (la règle A18 nomme `ImpactAnalysisService`) ; aucun scope JaCoCo ne couvre `com/minos/impact`.
 - **Plateformes** : identique sous Windows et Linux.
 - **Documentation durable et diagrammes** : dossier `tests-lies-et-impact.md`, `docs/user/release-notes/unreleased.md`.
-- **Dépendances** : aucune ; fusionnable seul, dans n'importe quel ordre.
+- **Dépendances** : aucune par le contenu ; après `stabiliser-les-mesures-de-tas`, qui modifie le banc dont se sert la tâche 2.1.
 
 ## Questions ouvertes
 

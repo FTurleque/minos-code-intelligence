@@ -12,7 +12,7 @@ Type : outillage, avec un essai manuel. Partie touchée : « Distribution ».
 - Elle identifie le paquet (nom, version, SHA-256), la date, le système et le verdict, sans chemin du poste.
 - Une répétition réseau joignable porte son propre verdict et son propre code de sortie.
 - La documentation dit ce qui est établi aujourd'hui ; elle n'affirme le critère qu'avec un relevé daté.
-- L'essai réseau coupé reste une tâche du propriétaire.
+- L'essai réseau coupé reste au propriétaire, après la fusion ; d'ici là, les documents disent « outil prêt, essai à faire ».
 
 ## Capabilities
 
@@ -50,7 +50,7 @@ Aucune.
 - **Gates à rejouer** : `scripts/quality/check-twin-script-functions.py` (fonctions d'assertion copiées dans le nouveau test, à déclarer dans `TWINS`) et son auto-test, `scripts/docs/check-capability-dossiers.py`.
 - **Plateformes** : la qualification est propre à Windows ; le test de ses fonctions tourne sous Windows PowerShell 5.1 et PowerShell 7, y compris sous Linux.
 - **Documentation durable et diagrammes** : dossier `chaine-de-livraison.md` et pages citées au design.
-- **Autres changements** : `reconcilier-l-etat-du-projet-et-le-registre-des-risques` et `citer-les-adr-en-vigueur-dans-l-architecture` peuvent toucher les mêmes pages ; le second fusionné reprend sa branche.
+- **Autres changements** : `reconcilier-l-etat-du-projet-et-le-registre-des-risques` et `citer-les-adr-en-vigueur-dans-l-architecture` peuvent toucher les mêmes pages ; le second intégré reprend le texte du premier.
 
 ## Questions ouvertes
 

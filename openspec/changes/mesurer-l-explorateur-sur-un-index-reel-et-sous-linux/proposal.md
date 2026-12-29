@@ -9,9 +9,9 @@ L'étape 8 de la feuille de route attend des mesures de l'explorateur sous Linux
 Type : outillage, avec des relevés manuels. Partie touchée : « Sémantique et explorateur » (tests et banc, aucun code de production).
 
 - Le lanceur `run-semantic-benchmark.ps1` fonctionne aussi sous Linux avec PowerShell 7, sans perdre Windows PowerShell 5.1.
-- Le harnais mesure les routes de l'explorateur sur un index existant, local ou PostgreSQL, sans y écrire ; préparer une projection dans ce répertoire demande une option explicite.
+- Le harnais mesure les routes de l'explorateur sur un index existant, sans y écrire, ce qui est prouvé en stockage local et dit « non éprouvé » pour PostgreSQL ; préparer une projection dans ce répertoire demande une option explicite.
 - Les résultats d'un index existant ne nomment ni projet, ni chemin, ni contenu.
-- Les relevés restants (mesures et parcours) deviennent des tâches manuelles, avec le lieu où les écrire.
+- Un relevé réduit est fait sous Windows ; les relevés complets et les parcours restent au propriétaire, après la fusion, et sont nommés comme écarts.
 - Le plan `docs/project/roadmap/explorateur-vectoriel-2026-11/README.md`, périmé, est corrigé.
 
 ## Capabilities
@@ -50,7 +50,7 @@ Aucune.
 - **Gates à rejouer** : `scripts/quality/check-ci-wiring.py` (test du lanceur ajouté au job des invariants), `scripts/docs/check-capability-dossiers.py`, `scripts/quality/check-jacoco.py` (zone `explorer-surface`).
 - **Plateformes** : c'est l'objet du changement ; Windows PowerShell 5.1, PowerShell 7 sous Windows et sous Linux.
 - **Documentation durable et diagrammes** : `benchmarks/scalability/README.md`, dossier `exploration-semantique.md`, `STATUS.md`, `ROADMAP.md`, plan de novembre.
-- **Autres changements** : indépendant. `reconcilier-l-etat-du-projet-et-le-registre-des-risques` écrit aussi dans `STATUS.md` et `ROADMAP.md` ; le second fusionné reprend sa branche.
+- **Autres changements** : indépendant. `reconcilier-l-etat-du-projet-et-le-registre-des-risques` écrit aussi dans `STATUS.md` et `ROADMAP.md` ; le second intégré reprend le texte du premier.
 
 ## Questions ouvertes
 

@@ -18,14 +18,18 @@ Relevé au commit `010973bbd` ; relire les lignes citées avant de commencer.
 
 - [ ] 3.1 Reporter la cartographie et la vue de packages dans le dossier `stockage-prive-et-secrets`, après avoir relu les consommateurs au HEAD. Vérifier par `python scripts/docs/check-capability-dossiers.py`
 - [ ] 3.2 Décrire les deux règles dans `docs/developer/quality-gates.md` (tableau des fichiers et liste) et dans le paragraphe « Règles du garde » du dossier `frontieres-de-modules`, avec la vue des composants et l'ordre des règles, sans aucun décompte de la politique. Vérifier par `test_check_module_boundaries_documents.py`
-- [ ] 3.3 ARCH-0042, « Écarts constatés », point 12 : cartographie faite, décision D1 et sa condition de réexamen. ARCH-0068 : faire passer JGit des contrôles manuels aux contrôles automatiques et y nommer la règle des primitives. La décision des deux ADR ne change pas. Vérifier par `archgate check`
+- [ ] 3.3 ARCH-0042, « Écarts constatés », point 12 : cartographie de `com.minos.io` faite, constat D1 et sa condition de réexamen, date du relevé refaite, tâches de `TASKS.md` citées sans numéro de ligne. Le point 12 de la décision reste ouvert. ARCH-0068 : ajouter les deux règles aux contrôles automatiques et retirer JGit des contrôles manuels. La décision des deux ADR ne change pas, aucun autre passage n'est touché. Vérifier par `archgate check`
 
 ## 4. Clôture
 
 - [ ] 4.1 Remplir la matrice de traçabilité du design avec les tests réels et le résultat de chaque mutation
 - [ ] 4.2 Rejouer `python .claude/scripts/run_gates.py`, `check-private-io.py` (liste blanche inchangée) et `openspec validate --all --strict`
-- [ ] 4.3 Donner à `clore-le-chantier-stockage-et-frontieres` les preuves de SH-08 et SH-11 ; lister les documents encore à mettre à jour avant archivage
+- [ ] 4.3 Écrire dans `design.md` les preuves de SH-08 et SH-11 que `clore-le-chantier-stockage-et-frontieres` cite (tests, règles, mutations) ; lister les documents encore à mettre à jour avant archivage
 
 ## Workflow follow-up
 
 - Dans le commit d'archivage, ajouter les lignes des deux exigences au dossier `frontieres-de-modules`, puis vérifier que la spec garde sa section `## Documentation liée`.
+
+## À vérifier après la fusion
+
+- Les auto-tests du garde sont verts sous Linux, dans le job `invariants` de la pull request.

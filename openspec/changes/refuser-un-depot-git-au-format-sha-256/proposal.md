@@ -52,7 +52,7 @@ Aucune.
 - **Gates à rejouer** : `scripts/architecture/check-module-boundaries.py` (règle A11, liste des types du moteur nommés par une surface : inchangée), `scripts/quality/check-remote-distributed-consistency.py`, qui exige la chaîne `40-character Git SHA-1` et le motif `[0-9a-fA-F]{40}` (conservés), `scripts/quality/check-jacoco.py` (zone Git), `scripts/docs/check-capability-dossiers.py`.
 - **Plateformes** : identique sous Windows et Linux.
 - **Documentation durable et diagrammes** : dossier `docs/architecture/diagrams/capacites/analyse-git.md`, pages citées dans le design, feuille de route.
-- **Autres changements** : `borner-la-memoire-des-lectures-d-un-depot-analyse` touche le même module (`GitIntelligenceService`) et `garder-les-frontieres-des-e-s-et-de-jgit` le gate de l'ouverture Git. Aucun ordre n'est imposé ; le second fusionné met sa branche à jour et rejoue les tests de `minos-integration-git`. L'exigence sur le sujet des commits n'est pas touchée ici.
+- **Autres changements** : `borner-la-memoire-des-lectures-d-un-depot-analyse` touche le même module (`GitIntelligenceService`) et `garder-les-frontieres-des-e-s-et-de-jgit` le gate de l'ouverture Git. Aucun ordre n'est imposé avec eux ; le second intégré reprend la branche de campagne et rejoue les tests de `minos-integration-git`. `rendre-la-sante-d-un-depot` vient après : son rapport traduit ce refus. L'exigence sur le sujet des commits n'est pas touchée ici.
 
 ## Questions ouvertes
 

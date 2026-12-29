@@ -55,7 +55,10 @@ risques : si la ligne R-06 y change, l'exception correspondante se retire.
 
 - **Modules du reactor** : aucun.
 - **Surfaces publiques** (CLI, API Java, MCP, IntelliJ, NEXUS) : aucune.
-- **ADR** : aucun nouveau ; clarification d'ARCH-0072 sans changement de sens.
+- **ADR** : aucun nouveau ; constatation à la ligne 170 de
+  `docs/architecture/adr/ARCH-0072-graphe-de-programme-honnete-sur-ses-capacites.md`, sans changement de sens.
+- **Effet sur les changements suivants** : une page de `docs/architecture/` ou de `.claude/` qui cite un ADR en vigueur par son
+  seul numéro rougit. Citer l'identifiant complet.
 - **Gates à rejouer** : le nouveau et son auto-test, `check-ci-wiring.py`, `check-single-execution.py`,
   `check-audit-remediation-v2.py`, `check-java-ast-provider-consistency.py`, `check-archived-change-links.py`,
   `check-module-boundaries.py`, `check-capability-dossiers.py`, `archgate check` (local) ; aucun scope JaCoCo.

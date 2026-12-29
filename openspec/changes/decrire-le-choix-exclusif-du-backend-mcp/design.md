@@ -8,7 +8,7 @@ Constat AUD-DOC-02 de la vérification du 27 décembre 2026 de l'audit `docs/pro
 
 - l'écran « Mode MCP » est à choix exclusif, « Un seul backend est actif à la fois. Les clients IA utilisent toujours le même point d'entrée minos.exe mcp. » (`packaging/windows/minos-installer.iss.template:1323-1334`) ;
 - la page des clients IA suit le choix natif comme le choix Docker, et n'est sautée que sans configuration (`ShouldSkipPage`, `:1448`), alors que `mcp.md:122` la réserve au mode natif ;
-- `docs/user/mcp.md:109-120` montre deux cases, `:148` parle d'un mode natif « décoché », `:337` du « candidat 1.0.1 » ;
+- `docs/user/mcp.md:109-120` montre deux cases, `:148` parle d'un mode natif « décoché », `:242` du « setup 1.0.1 » et `:337` du « candidat 1.0.1 » ;
 - `docs/user/README.md:227` présente Docker comme une « option séparée » ;
 - `docs/user/production-installation.md:40`, `:219` et `:423` citent la racine des projets Docker ; sa section 5 et le `README.md` racine décrivent déjà le bon choix.
 

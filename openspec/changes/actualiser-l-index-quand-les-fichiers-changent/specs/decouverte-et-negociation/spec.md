@@ -50,12 +50,18 @@ Les modifications survenues pendant une indexation SHALL donner une seule indexa
 - **THEN** aucun run n'est créé
 
 ### Requirement: Une perte d'événements de fichiers est rattrapée ou refusée
-Quand des événements ont pu être perdus, la surveillance SHALL relire l'arbre et indexer si l'empreinte a changé. Quand elle ne peut pas couvrir tout l'arbre visible, elle SHALL s'arrêter avec le code 1 et une raison actionnable. Elle SHALL NOT continuer en couvrant une partie de l'arbre sans le dire.
+Quand des événements ont pu être perdus, la surveillance SHALL relire l'arbre et indexer seulement si l'empreinte diffère de celle de la dernière tentative. Quand elle ne peut pas couvrir tout l'arbre visible, elle SHALL s'arrêter avec le code 1 et une raison actionnable. Elle SHALL NOT continuer en couvrant une partie de l'arbre sans le dire.
 
 #### Scenario: Débordement
 - **GIVEN** une source d'événements de test qui signale un débordement après une modification non transmise
 - **WHEN** la surveillance traite ce signal
 - **THEN** elle relit l'arbre et exécute une seule indexation
+
+#### Scenario: Débordement après un échec
+- **GIVEN** une surveillance dont la dernière indexation a échoué, et un arbre inchangé depuis
+- **WHEN** la source d'événements signale un débordement
+- **THEN** l'arbre est relu et aucun run n'est créé
+- **AND** le même signal après une modification non transmise donne une seule indexation
 
 #### Scenario: Répertoire créé après le démarrage
 - **GIVEN** un projet surveillé
@@ -68,7 +74,7 @@ Quand des événements ont pu être perdus, la surveillance SHALL relire l'arbre
 - **THEN** la commande sort avec le code 1, nomme la limite et ne rend aucun chemin absolu
 
 ### Requirement: Un échec d'indexation surveillée garde le snapshot actif
-Quand une indexation lancée par la surveillance échoue, le snapshot actif SHALL rester celui d'avant, l'échec SHALL être annoncé avec sa raison publique et la surveillance SHALL continuer. Elle SHALL NOT réessayer avant une nouvelle modification. Un arrêt demandé pendant une indexation SHALL laisser le projet dans un état que `minos index` sait reprendre.
+Quand une indexation lancée par la surveillance échoue, le snapshot actif SHALL rester celui d'avant, l'échec SHALL être annoncé avec sa raison publique et la surveillance SHALL continuer. Elle SHALL NOT réessayer avant une nouvelle modification, signalée ou constatée par une relecture. Un arrêt demandé pendant une indexation SHALL laisser le projet dans un état que `minos index` sait reprendre.
 
 #### Scenario: Provider en échec
 - **GIVEN** un projet surveillé dont le fichier modifié fait échouer l'indexeur

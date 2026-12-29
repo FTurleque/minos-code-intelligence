@@ -41,7 +41,7 @@ Aucune.
 
 - **Modules du reactor** : aucun
 - **Surfaces publiques** (CLI, API Java, MCP, IntelliJ, NEXUS) : aucune
-- **ADR** : aucun ; GEN-0077 fixe déjà la baseline
+- **ADR** : aucun nouveau. `docs/architecture/adr/GEN-0077-socle-d-execution-java-21-et-maven.md` fixe déjà la baseline ; sa liste des contrôles automatiques reçoit la règle 16, sans changer la décision
 - **Gates à rejouer** : `check-toolchain-baseline.py`, `test_check_toolchain_baseline.py`
 - **Plateformes** : Windows et Linux, gate Python sans comportement propre à l'une
 - **Documentation durable et diagrammes** : dossier `socle-d-execution`, `docs/developer/quality-gates.md`

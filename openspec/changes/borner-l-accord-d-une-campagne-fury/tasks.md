@@ -4,7 +4,7 @@
 
 ## 1. Dossier Git et manifeste illisible (AUD-SEC-27)
 
-- [ ] 1.1 Rouge : ajouter à `scripts/quality/test_claude_hooks_worktree.py` les cas de « Une écriture dans le dossier Git demande confirmation », dossier principal et arbre lié, casse différente, avec `.gitignore` et `.gitattributes` acceptés ; constater que les confirmations manquent
+- [ ] 1.1 Rouge : ajouter à `scripts/quality/test_claude_hooks_worktree.py` les cas de « Une écriture dans le dossier Git demande confirmation », dossier principal, arbre lié et dépôt imbriqué (`depot/.git/config`), casse différente, avec `.gitignore` et `.gitattributes` acceptés ; constater que les confirmations manquent
 - [ ] 1.2 Correction selon D1 dans `ASK_RULES` de `.claude/hooks/guard_paths.py` ; vérifier que 1.1 passe
 - [ ] 1.3 Rouge : ajouter les cas de « Un manifeste de campagne dont le résultat n'est pas lisible est refusé » et passer à `deny` la dernière assertion de `test_opening_a_decision_is_confirmed_once_with_its_name` ; constater leur échec
 - [ ] 1.4 Correction selon D2 dans `judge_campaign` de `.claude/hooks/guard_paths.py` ; vérifier que 1.3 passe
@@ -24,8 +24,15 @@
 
 - [ ] 4.1 Remplir la matrice de traçabilité du design avec les noms des tests et le système de chaque exécution
 - [ ] 4.2 Rejouer `python .claude/scripts/run_gates.py` et `openspec validate --all --strict` ; vérifier qu'ils passent
-- [ ] 4.3 Ajouter le résultat à la section du sprint dans `docs/project/audits/2026-11-15/SUIVI.md`
-- [ ] 4.4 **(manuelle)** Le propriétaire supprime du dossier principal le registre `.git/fury/AUDIT-S31-S32.json` si cette campagne, fusionnée par la PR #956, est close
+- [ ] 4.3 Consigner le résultat dans design.md
+
+## À vérifier après la fusion
+
+Hors des tâches : aucune de ces preuves n'existe avant le push.
+
+- Le propriétaire supprime du dossier principal le registre `.git/fury/AUDIT-S31-S32.json`, si cette campagne est close.
+- Les hooks s'exécutent depuis le dossier principal : la règle n'agit qu'une fois `main` mis à jour en local. Constater alors qu'une écriture sous `.git` demande confirmation.
+- Suivi de l'audit : résultat écrit une fois en fin de campagne.
 
 ## Workflow follow-up
 

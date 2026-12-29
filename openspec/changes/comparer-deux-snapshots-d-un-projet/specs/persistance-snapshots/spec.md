@@ -25,7 +25,7 @@ Le port de snapshot SHALL lister les snapshots conservés d'un projet, l'actif d
 - **THEN** la liste ne contient que l'actif et la lecture de tout autre identifiant ne rend rien
 
 ### Requirement: La lecture d'un snapshot historique n'entre pas dans le cache de vues
-La lecture d'un snapshot historique SHALL réserver son poids estimé sur le budget de mémoire des vues avant de décoder, et le libérer à la fin de la lecture. Elle SHALL NOT mettre son résultat en cache ni y remplacer la vue active du projet. Un poids qui ne tient pas dans le budget SHALL être refusé par le message existant de mémoire insuffisante.
+La lecture d'un snapshot historique SHALL réserver son poids estimé, nombres d'entités compris, sur le budget de mémoire des vues avant de construire le snapshot, et le libérer à la fin de la lecture. Elle SHALL NOT mettre son résultat en cache ni y remplacer la vue active du projet. Un poids qui ne tient pas dans le budget SHALL être refusé par le message existant de mémoire insuffisante.
 
 #### Scenario: Vue active toujours servie par le cache
 - **GIVEN** une vue active en cache et un budget qui contient aussi le poids du snapshot historique
@@ -41,4 +41,4 @@ La lecture d'un snapshot historique SHALL réserver son poids estimé sur le bud
 - **GIVEN** un snapshot historique dont le poids estimé dépasse le budget
 - **WHEN** il est lu
 - **THEN** la lecture échoue par une erreur dont le message commence par « insufficient memory to load this snapshot »
-- **AND** aucun octet de sa charge utile n'est décodé
+- **AND** aucun snapshot n'est construit et aucune entité n'est gardée en mémoire

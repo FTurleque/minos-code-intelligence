@@ -51,10 +51,10 @@ Aucune.
 - **Modules du reactor** : `minos-domain`, `minos-engine`, `minos-storage` ; tests de `minos-cli` et `minos-app`.
 - **Surfaces publiques** (CLI, API Java, MCP, IntelliJ, NEXUS) : CLI, deux valeurs ajoutées à `storage.cause` (additif) ; là où la cause était `STORAGE_OPEN_FAILED`, un script qui la comparait lit un code plus précis. API Java inchangée : un échec d'E/S à l'ouverture y garde le message de la façade. Le serveur MCP échoue au démarrage par la même ligne que la CLI. IntelliJ et NEXUS : aucun.
 - **ADR** : aucun nouveau ; SEC-0084 respecté.
-- **Gates à rejouer** : `scripts/quality/check-jacoco.py` (scopes `m30-storage-backend-selection` et `m30-postgresql-pgvector`), `scripts/architecture/check-private-io.py`, `scripts/architecture/check-module-boundaries.py`.
+- **Gates à rejouer** : `scripts/quality/check-jacoco.py` (scopes `m30-storage-backend-selection` et `m30-postgresql-pgvector`), `scripts/architecture/check-private-io.py`, `scripts/architecture/check-module-boundaries.py`, `scripts/remediation/check-post-mne.py` (chaînes exactes de `PostgresJdbcUrlPolicy.java`).
 - **Plateformes** : Windows et Linux — identique.
 - **Documentation durable et diagrammes** : dossiers `persistance-snapshots.md` et `surfaces-publiques.md`, `docs/user/troubleshooting.md`, `docs/user/cli.md`, `docs/user/release-notes/unreleased.md`.
-- **Dépendances** : aucune ; fusionnable seul.
+- **Dépendances** : aucune ; à intégrer avant `documenter-les-reglages-de-configuration`, qui cite ces refus.
 
 ## Questions ouvertes
 

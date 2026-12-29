@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Le banc sémantique mesure un index existant sans le modifier
-Le banc sémantique SHALL pouvoir mesurer les routes de l'explorateur sur l'index `READY` d'un projet d'un `MINOS_HOME` existant, en stockage local ou PostgreSQL. Le harnais SHALL NOT y écrire de projet, de snapshot, d'index ni de projection. La préparation d'une projection SHALL être refusée et nommée dans le résultat, sauf si l'opérateur la demande explicitement. Le résultat SHALL donner l'état de la projection et son nombre de points.
+Le banc sémantique SHALL pouvoir mesurer les routes de l'explorateur sur l'index `READY` d'un projet d'un `MINOS_HOME` existant, en stockage local. Le harnais SHALL NOT y écrire de projet, de snapshot, d'index ni de projection. La préparation d'une projection SHALL être refusée et nommée dans le résultat, sauf si l'opérateur la demande explicitement. Le résultat SHALL donner l'état de la projection et son nombre de points.
 
 #### Scenario: Index local existant
 - **GIVEN** un `MINOS_HOME` de la version courante, avec un projet dont l'index sémantique est `READY`
@@ -12,11 +12,6 @@ Le banc sémantique SHALL pouvoir mesurer les routes de l'explorateur sur l'inde
 - **GIVEN** un index `READY` sans projection préparée
 - **WHEN** le banc est exécuté sans demande de préparation
 - **THEN** le résultat porte l'état « absente » et zéro point, à côté des latences de la route des points
-
-#### Scenario: Index PostgreSQL existant
-- **GIVEN** un `MINOS_HOME` configuré pour PostgreSQL, avec un index `READY`
-- **WHEN** le banc est exécuté sans demande de préparation
-- **THEN** chaque route est mesurée, et le snapshot, la date de construction et le nombre de documents de l'index sont les mêmes avant et après
 
 #### Scenario: Préparation non demandée
 - **GIVEN** la même exécution

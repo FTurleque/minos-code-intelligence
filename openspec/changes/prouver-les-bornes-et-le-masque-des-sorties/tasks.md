@@ -6,7 +6,7 @@
 
 ## 2. Masque d'identité
 
-- [ ] 2.1 AUD-TST-27 (analyse-git › Le MCP retire du sujet d'un commit les adresses et les lignes d'identité) : ajouter à `IdentityMaskTest` une ligne par étiquette avec un nom sans adresse, et le sujet sans deux-points ; voir le cas correspondant rouge en retirant tour à tour chacune des six étiquettes de `IdentityMask.java:21`, restaurer, vérifier le vert
+- [ ] 2.1 AUD-TST-27 (analyse-git › Le MCP retire du sujet d'un commit les adresses et les lignes d'identité) : ajouter à `IdentityMaskTest` une ligne par étiquette avec un nom sans adresse, `By:` seul compris (un mot finissant par `-by` passe par une autre règle), et le sujet sans deux-points ; voir le cas correspondant rouge en retirant tour à tour chacune des six étiquettes de `IdentityMask.java:21`, restaurer, vérifier le vert
 - [ ] 2.2 Ajouter `Co-author:` à la liste de `docs/user/mcp.md` et la preuve à la traçabilité de `docs/architecture/diagrams/capacites/analyse-git.md` ; vérifier par `python scripts/docs/check-current-docs.py` et `python scripts/docs/check-capability-dossiers.py`
 
 ## 3. Cycles entre modules

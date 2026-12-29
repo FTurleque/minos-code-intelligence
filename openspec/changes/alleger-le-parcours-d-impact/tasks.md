@@ -7,7 +7,7 @@
 ## 2. Mesure
 
 - [ ] 2.1 Mesurer octets alloués et durée avant et après, à profondeur 32, limites 1 et 10 000, avec la même JVM et le même tas : sur un graphe synthétique en couches produit par un programme jetable (hors dépôt), et sur le plus gros snapshot réel disponible par `SnapshotScalabilityBenchmark` (procédure : `benchmarks/scalability/run-scalability-benchmark.ps1`) ; consigner commandes, tailles et résultats dans le design, ou « snapshot réel non disponible »
-- [ ] 2.2 Conclure sur D2 dans le design : écrire si un graphe admis par le budget des vues épuise encore le tas ; si oui, le porter en question au propriétaire sans ajouter de plafond ici
+- [ ] 2.2 Conclure sur D2 dans le design : écrire si un graphe admis par le budget des vues épuise encore le tas ; si oui, écrire la question dans « Questions ouvertes » du design, sans ajouter de plafond ici ni attendre la réponse
 
 ## 3. Documentation
 
@@ -17,7 +17,13 @@
 
 - [ ] 4.1 Remplir la matrice de traçabilité du design avec les tests obtenus ; vérifier qu'aucune ligne n'affirme une couverture sans preuve
 - [ ] 4.2 Rejouer `python .claude/scripts/run_gates.py` en entier, `archgate check` et `openspec validate --all --strict` ; vérifier que tout passe
-- [ ] 4.3 Lister les documents à mettre à jour avant archivage (dont le statut d'AUD-PERF-18 dans le suivi de l'audit) ; vérifier que chacun est fait ou nommé comme reste
+- [ ] 4.3 Lister les documents à mettre à jour avant archivage ; vérifier que chacun est fait ou nommé comme reste
+
+## À vérifier après la fusion
+
+Hors des tâches : aucune de ces preuves n'existe avant le push.
+
+- Suivi de l'audit : statut d'AUD-PERF-18, et la question de 2.2 si elle existe, écrits une fois en fin de campagne.
 
 ## Workflow follow-up
 

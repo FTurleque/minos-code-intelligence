@@ -51,7 +51,7 @@ Aucune.
 - **Gates à rejouer** : `check-current-docs.py` et son `--self-test`, `check-current-docs-vertical-extension.py`, `product-facts.py --check`, `test_product_facts.py`, `check-post-mne.py`, `check-post228-hardening.py`, `check-archived-change-links.py`
 - **Plateformes** : Windows et Linux, gates Python sans comportement propre à l'une. Modifier le guide d'installation déclenche `windows-installer.yml`
 - **Documentation durable et diagrammes** : dossier `chaine-de-livraison`, `docs/developer/quality-gates.md`, skill `minos-release-promotion`
-- **Ordre** : à fusionner avant `controler-la-version-de-java-des-pages-de-prerequis`, `reconcilier-l-etat-du-projet-et-le-registre-des-risques` et `decrire-le-choix-exclusif-du-backend-mcp`, qui modifient les mêmes pages ou le même gate
+- **Ordre** : à intégrer à la branche de campagne avant `controler-la-version-de-java-des-pages-de-prerequis`, `reconcilier-l-etat-du-projet-et-le-registre-des-risques` et `decrire-le-choix-exclusif-du-backend-mcp`, qui modifient les mêmes pages ou le même gate. Une version publiée écrite ensuite dans une commande de `docs/user/` est refusée : le dire aux changements qui suivent
 
 ## Questions ouvertes
 

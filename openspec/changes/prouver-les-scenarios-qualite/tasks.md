@@ -8,7 +8,7 @@
 
 ## 2. Correction des pages (AUD-DOC-11)
 
-- [ ] 2.1 Récrire QS-1 à QS-7 de `docs/architecture/arc42/10-exigences-qualite.md` selon les dispositions du design (mesure, seuil et vérification cohérents entre eux) ; relire chaque test cité pour confirmer qu'il prouve la phrase
+- [ ] 2.1 Récrire QS-1 à QS-7 de `docs/architecture/arc42/10-exigences-qualite.md` selon les dispositions du design (stimulus, mesure, seuil et vérification cohérents entre eux ; stimulus de QS-1 et origine de QS-5 compris) ; relire chaque test cité pour confirmer qu'il prouve la phrase
 - [ ] 2.2 Aligner `docs/architecture/quality/scenarios.md` ; vérifier par `python scripts/docs/check-capability-dossiers.py`
 - [ ] 2.3 Corriger les commandes `find-symbol` et `loadActiveQueryView` dans `06-vue-execution.md`, `seq-indexation-nominale.md` et `seq-mcp-startup.md` ; vérifier que `git grep -nE "find-symbol.*--name|loadActiveQueryView" -- docs/architecture` ne rend plus que `adr/ARCH-0056` et la ligne « déprécié » de `capacites/persistance-snapshots.md`, justes toutes deux
 - [ ] 2.4 Documentation : décrire la règle et sa limite dans `docs/developer/quality-gates.md` ; compléter la vue « Que lit le contrôle des dossiers dans un dossier ? » et ajouter la vue d'activité dans `docs/architecture/diagrams/capacites/controles-de-fusion.md`, puis le nombre de diagrammes de l'index
@@ -22,5 +22,5 @@
 
 ## Workflow follow-up
 
-- Archiver le changement après revue (`openspec archive prouver-les-scenarios-qualite -y`), puis vérifier que la spec garde sa section `## Documentation liée`.
+- Archiver le changement sur la branche de campagne, avant le push (`openspec archive prouver-les-scenarios-qualite -y`), puis vérifier que la spec garde sa section `## Documentation liée`.
 - À l'archivage, ajouter au dossier `controles-de-fusion` une ligne de traçabilité par exigence nouvelle, puis rejouer `check-capability-dossiers.py`.

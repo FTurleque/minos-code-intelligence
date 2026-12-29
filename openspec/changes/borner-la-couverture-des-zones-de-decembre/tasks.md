@@ -1,12 +1,11 @@
 ## 1. Mesure
 
-- [ ] 1.1 AUD-TST-30 : vérifier que `prouver-les-bornes-et-le-masque-des-sorties` et `prouver-la-lecture-du-compte-sous-windows` sont dans `main` ; prendre les artefacts `pr-validation-Linux-*` et `pr-validation-Windows-*` d'un run vert de `pr-ci.yml` sur ce `main`, y lire `target/site/jacoco-aggregate/jacoco.xml` et consigner dans le design, par scope et par classe de la table, lignes et branches couvertes sur total ; vérifier que chaque préfixe désigne au moins une classe dans les deux rapports
+- [ ] 1.1 AUD-TST-30 : vérifier que `prouver-les-bornes-et-le-masque-des-sorties` et `prouver-la-lecture-du-compte-sous-windows` sont intégrés à la branche de campagne ; prendre les artefacts `pr-validation-Linux-1` et `pr-validation-Windows-1` du run vert 52184076518 (`main`, commit `010973bbd`, disponibles jusqu'au 2027-01-10), y lire `target/site/jacoco-aggregate/jacoco.xml` et consigner dans le design, par scope et par classe de la table, lignes et branches couvertes sur total ; vérifier que chaque préfixe désigne au moins une classe dans les deux rapports
 
 ## 2. Scopes des zones (controles-de-fusion › Les zones créées après la mesure de référence sont sous un scope nominatif)
 
 - [ ] 2.1 Rouge : ajouter à `ZONE_SCOPES` les trois scopes, avec `ArchitectureRulesReader` comme classe à plancher, et à `scripts/quality/jacoco_gate_self_test.py` les copies privées de chaque scope, nommé en toutes lettres, puis de ce plancher ; vérifier que `python scripts/quality/check-jacoco.py --self-test` échoue en nommant les trois scopes non déclarés
-- [ ] 2.2 Correction : déclarer les trois scopes, leurs planchers et celui d'`ArchitectureRulesReader` selon D1 et D4, mesure, run et date en commentaire ; vérifier que l'auto-test passe et que le gate passe sur les deux rapports de 1.1, chacun sur son système
-- [ ] 2.3 Relever `jacoco-gate.json` des deux jobs « Verify » de la PR ; vérifier que les trois scopes y sont `PASS` avec leur mesure
+- [ ] 2.2 Correction : déclarer les trois scopes, leurs planchers et celui d'`ArchitectureRulesReader` selon D1 et D4, mesure, run et date en commentaire ; vérifier que l'auto-test passe et que le gate passe sur les deux rapports de 1.1, chacun sur son système : celui de Windows sur le poste, celui de Linux dans WSL ou dans l'image `python:3.13-slim`, avec `--skip-scope m29-backend-routing` ; relever dans chaque `jacoco-gate.json` que les trois scopes sont `PASS` avec leur mesure
 
 ## 3. Planchers des classes de frontière (controles-de-fusion › Les classes qui masquent une identité ou lisent le compte du processus gardent un plancher de couverture minimal)
 
@@ -24,6 +23,13 @@
 - [ ] 5.1 Remplir la matrice de traçabilité avec les preuves obtenues ; vérifier qu'aucune ligne n'affirme une couverture sans preuve
 - [ ] 5.2 Rejouer `python .claude/scripts/run_gates.py` en entier, `archgate check` et `openspec validate --all --strict` ; vérifier que tout passe
 - [ ] 5.3 Lister les documents à mettre à jour avant archivage ; vérifier que chacun est fait ou nommé comme reste
+
+## À vérifier après la fusion
+
+Hors des tâches : aucune de ces preuves n'existe avant le push.
+
+- `jacoco-gate.json` des deux jobs « Verify » : les trois scopes et les cinq classes sont `PASS`, avec leur mesure.
+- Si un plancher échoue, le corriger par la mesure de ce run selon D4, sans descendre sous le minimum de `TRUST_BOUNDARY_MINIMUMS`.
 
 ## Workflow follow-up
 

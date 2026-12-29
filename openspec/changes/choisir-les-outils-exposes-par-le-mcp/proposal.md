@@ -42,14 +42,14 @@ Aucune.
 |---|---|---|
 | Une évolution de surface est additive | Exigence | ARCH-0016 |
 | `tools/list` : 32 940 octets pour 36 outils, 16 281 pour les 15 de `core` | Existant vérifié, mesuré le 28 décembre 2026 | design |
-| Le gain pour l'assistant | Question | mesure U6-03, tâche 4.2 |
+| Le gain pour l'assistant | Question | mesure U6-03, `NOT_RUN` sans budget du propriétaire |
 | Deux valeurs, `all` par défaut | Proposition | design, D1 et D2 |
 
 ## Impact
 
 - **Modules** : `minos-mcp`, `minos-cli`, `minos-app`.
 - **Surfaces** : CLI et MCP, additives. API Java, IntelliJ et NEXUS inchangés.
-- **ADR** : aucun nouveau ; ARCH-0016 et ARCH-0017 respectés, ARCH-0042 pour l'entrée `ServiceLoader`.
+- **ADR** : aucun nouveau ; une puce de DATA-0034 clarifiée, décision inchangée ; ARCH-0016 et ARCH-0017 respectés, ARCH-0042 pour l'entrée `ServiceLoader`.
 - **Coût d'inversion** : une option publique et le sens du mot `core`.
 - **Gates** : cinq scripts lisent le texte de `MinosMcpTools.java` et deux scopes JaCoCo le couvrent (liste dans le design).
 - **Plateformes** : Windows et Linux. L'installeur Windows ne reconnaît comme sienne qu'une entrée à l'argument unique `mcp` : une entrée modifiée est préservée, donc plus tenue à jour ni retirée. À documenter.
@@ -58,9 +58,9 @@ Aucune.
 ### Dépendances et ordre
 
 - **Après** `aligner-la-reference-publique-sur-le-catalogue`, qui corrige l'aide et les nombres d'outils que ce changement réécrit.
-- **Après** tout changement actif qui modifie une description d'outil (`prouver-les-bornes-et-le-masque-des-sorties`, `classer-les-resultats-hybrides-par-rang`, `compacter-le-contexte-hybride`) et après `chercher-dans-la-documentation-et-la-configuration`, qui ajoute un 37e outil, hors de `core` ; pour ne découper le catalogue qu'une fois. Si l'un d'eux arrive après, il se rebase sur les classes de familles, et le test de fermeture de `core` est rejoué.
-- Indépendant de `documenter-minos-a-cote-du-mcp-d-intellij`, hors fusion de `docs/user/mcp.md`.
+- **Après** tout changement actif qui modifie une description d'outil (`prouver-les-bornes-et-le-masque-des-sorties`, `classer-les-resultats-hybrides-par-rang`, `compacter-le-contexte-hybride`) et après `chercher-dans-la-documentation-et-la-configuration`, qui ajoute un 37e outil, hors de `core` ; pour ne découper le catalogue qu'une fois. Si l'un d'eux arrive après, il écrit dans les classes de familles, et le test de fermeture de `core` est rejoué.
+- Indépendant de `documenter-minos-a-cote-du-mcp-d-intellij`, hors texte commun de `docs/user/mcp.md`.
 
 ## Questions ouvertes
 
-- [Question] `core` mérite-t-il d'être recommandé, ou proposé par l'installeur ? À trancher par le propriétaire après la tâche 4.2 ; aucune exigence n'en dépend.
+- [Question] `core` mérite-t-il d'être recommandé, ou proposé par l'installeur ? À trancher par le propriétaire après la mesure U6-03 ; aucune exigence n'en dépend.

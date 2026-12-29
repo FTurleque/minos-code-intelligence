@@ -16,8 +16,12 @@
 
 - [ ] 3.1 Remplir la matrice de traçabilité avec les mutations écrites, preuves manquantes nommées
 - [ ] 3.2 Rejouer `python .claude/scripts/run_gates.py` et `openspec validate --all --strict` ; vérifier qu'ils passent
-- [ ] 3.3 Vérifier que `STATUS.md`, `ROADMAP.md` et le suivi de l'audit disent AUD-DOC-07 corrigé, ou nommer le reste
+- [ ] 3.3 Écrire dans `design.md`, section « Pour le suivi de l'audit », la ligne à reporter : AUD-DOC-07 et la part « pages d'accueil » d'AUD-DOC-14, implémenté et archivé par ce changement, ou ce qui reste. `reconcilier-l-etat-du-projet-et-le-registre-des-risques` la reporte dans le suivi ; vérifier que chaque preuve citée existe
 
 ## Workflow follow-up
 
-- Archiver après fusion, puis vérifier que la spec garde sa section `## Documentation liée`.
+- Archiver sur la branche de campagne, avant le push, puis vérifier que la spec garde sa section `## Documentation liée`.
+
+## À vérifier après la fusion
+
+- `windows-installer.yml`, que déclenche une modification de `docs/user/production-installation.md`, est vert sur la pull request.

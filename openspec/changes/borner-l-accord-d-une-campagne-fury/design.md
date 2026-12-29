@@ -98,7 +98,7 @@ Refus d'un manifeste illisible : réécrire le fichier entier. Registre perdu : 
 ## Compatibilité, migration et retour arrière
 
 Les registres existants restent lus. Une campagne close dont le registre subsiste garde son accord jusqu'à ce que le
-propriétaire supprime le fichier (tâche 4.4). Retour arrière : annuler le commit.
+propriétaire supprime le fichier (`tasks.md`, « À vérifier après la fusion »). Retour arrière : annuler le commit.
 
 ## Diagrammes
 

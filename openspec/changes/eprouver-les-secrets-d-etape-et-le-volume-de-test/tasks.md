@@ -18,7 +18,13 @@ Le code est déjà correct : le rouge s'obtient par la mutation, sur une copie d
 
 - [ ] 3.1 Remplir la matrice de traçabilité du design, cas sautés compris, avec le système de chaque exécution
 - [ ] 3.2 Rejouer `python .claude/scripts/run_gates.py` et `openspec validate --all --strict` ; vérifier qu'ils passent
-- [ ] 3.3 Ajouter le résultat à la section du sprint dans `docs/project/audits/2026-11-15/SUIVI.md`
+- [ ] 3.3 Consigner le résultat dans design.md
+
+## À vérifier après la fusion
+
+Hors des tâches : aucune de ces preuves n'existe avant le push.
+
+- Suivi de l'audit : résultat écrit une fois en fin de campagne.
 
 ## Workflow follow-up
 

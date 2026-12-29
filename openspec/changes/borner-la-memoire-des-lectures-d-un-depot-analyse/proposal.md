@@ -44,17 +44,17 @@ Aucune.
 | JGit garde le message brut des commits parcourus tant que rien ne le libère | [Existant vérifié] par essai (JGit 7.8.1) | design, « Performance et mesure » |
 | Les chemins distincts d'une zone ne sont pas comptés dans le budget | [Existant vérifié], relevé en rédigeant | `GitIntelligenceService.java:533-549` |
 | Un objet par ligne lue | [Existant vérifié] | `LocalSourceReader.java:204-225` |
-| Valeurs des bornes (1 024, 256, 4 096 caractères, 16 Mi au total) | [Décision] de conception, modifiables | design, D1 |
+| Valeurs des bornes (1 024, 256, 4 096 caractères ; 16 Mi pour les textes de commit, 32 Mi pour le suivi) | [Décision] de conception, modifiables | design, D1 |
 
 ## Impact
 
 - **Modules du reactor** : `minos-integration-git`, `minos-application` ; tests de `minos-mcp` et `minos-app`.
 - **Surfaces publiques** (CLI, API Java, MCP, IntelliJ, NEXUS) : `git-activity`, API multi-dépôts, `minos_git_activity`, activité par module : une valeur de plus possible dans `limitations`, textes très longs coupés. Recherche de code, `minos_source` et contexte : sorties identiques. IntelliJ et NEXUS : aucun.
-- **ADR** : aucun nouveau. SEC-0083 (ouverture de confiance) inchangé.
+- **ADR** : aucun nouveau. SEC-0083 (ouverture de confiance) inchangé. DATA-0019 respecté : le décompte des auteurs garde l'adresse réelle en interne, sans empreinte.
 - **Gates à rejouer** : `scripts/quality/check-remote-distributed-consistency.py`, `scripts/architecture/check-private-io.py`, `scripts/architecture/check-module-boundaries.py`. Aucun scope JaCoCo ne couvre les deux classes.
 - **Plateformes** : Windows et Linux — identique.
 - **Documentation durable et diagrammes** : dossiers `analyse-git.md` et `surfaces-publiques.md`, `docs/developer/multi-repo-git.md`, `docs/user/release-notes/unreleased.md`.
-- **Dépendances** : aucune bloquante. `prouver-les-bornes-et-le-masque-des-sorties` touche le masque du MCP et `refuser-un-depot-git-au-format-sha-256` l'ouverture du dépôt : autres exigences, ordre libre, conflits de texte possibles dans le dossier `analyse-git.md`.
+- **Dépendances** : après `prouver-les-bornes-et-le-masque-des-sorties`, dont les tests gardent le masque du MCP. Jamais en même temps que `refuser-un-depot-git-au-format-sha-256`, qui touche l'ouverture du dépôt et le même dossier `analyse-git.md`.
 
 ## Questions ouvertes
 

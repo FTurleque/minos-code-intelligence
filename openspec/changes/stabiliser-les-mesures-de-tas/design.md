@@ -171,7 +171,7 @@ flowchart TB
 
 ### D2 — Mesurer la stabilité avant de remplacer
 
-[Décision de conception] `minos-bootstrap` ouvre une application entière ; deux lectures égales n'y sont pas acquises. La première tâche le relève. Si le tas n'y est pas stable, chercher ce qui alloue et l'arrêter avant la mesure ; ne pas introduire de tolérance ni revenir à une pause sans modifier d'abord l'exigence.
+[Décision de conception] `minos-bootstrap` ouvre une application entière ; deux lectures égales n'y sont pas acquises. La première tâche le relève. Si le tas n'y est pas stable, chercher ce qui alloue et l'arrêter avant la mesure ; ne pas introduire de tolérance ni revenir à une pause sans modifier d'abord l'exigence. Sans stabilité obtenue, le change est écarté avec son relevé.
 
 ### D3 — Inclure les outils de mesure
 
@@ -187,7 +187,7 @@ Un échec intermittent si le tas ne se stabilise pas en 20 tours. D'où D2 et le
 
 ## Vérification
 
-`./mvnw -B -ntp -pl minos-engine,minos-storage,minos-bootstrap,minos-provider-scip -am test`, puis les deux jobs « Verify ».
+`./mvnw -B -ntp -pl minos-engine,minos-storage,minos-bootstrap,minos-provider-scip -am test` sous Windows, et sous WSL si le build y passe ; les deux jobs « Verify » après le push.
 
 ## Documentation durable à mettre à jour
 

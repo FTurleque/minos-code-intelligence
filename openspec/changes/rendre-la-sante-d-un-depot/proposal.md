@@ -55,7 +55,7 @@ Aucune.
 
 ### Dépendances et ordre
 
-Aucune dépendance de contenu. `comparer-deux-snapshots-d-un-projet` et `actualiser-l-index-quand-les-fichiers-changent` touchent aussi `MinosCli`, `MinosCliRunner`, `docs/user/cli.md` et `product-facts.md` : fusionner l'un après l'autre.
+Après `refuser-un-depot-git-au-format-sha-256`, dont le refus devient une raison du rapport, et après `aligner-la-reference-publique-sur-le-catalogue`, qui réécrit l'aide des commandes. `comparer-deux-snapshots-d-un-projet` et `actualiser-l-index-quand-les-fichiers-changent` touchent aussi `MinosCli`, `MinosCliRunner`, `docs/user/cli.md` et `product-facts.md` : intégrer l'un après l'autre à la branche de campagne.
 
 ## Questions ouvertes
 

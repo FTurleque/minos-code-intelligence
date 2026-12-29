@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Le texte retenu par l'analyse Git est borné et la coupe est déclarée
-L'activité Git SHALL borner la longueur du sujet, du nom et de l'e-mail d'auteur de chaque commit, celle de chaque chemin, et le total des caractères qu'elle retient. Un texte coupé ou retiré SHALL être déclaré dans `limitations` : `COMMIT_TEXT_TRUNCATED` pour un texte de commit, `PATHS_TRUNCATED`, `FILE_TRACKING_TRUNCATED` ou `ZONE_TRACKING_TRUNCATED` pour ce qui vient des chemins. Un historique sous les bornes SHALL être rendu comme avant.
+L'activité Git SHALL borner la longueur du sujet, du nom et de l'e-mail d'auteur de chaque commit, celle de chaque chemin, et deux totaux, coût fixe de chaque entrée compris : textes de commit, chemins et auteurs suivis. Elle SHALL compter les auteurs distincts par leur identité entière, jamais par une empreinte. Un texte coupé ou retiré SHALL être déclaré dans `limitations`. Un historique sous les bornes SHALL être rendu comme avant.
 
 #### Scenario: Sujet et nom à la borne exacte
 - **GIVEN** un commit au sujet de 1 024 caractères et au nom d'auteur de 256
@@ -24,16 +24,32 @@ L'activité Git SHALL borner la longueur du sujet, du nom et de l'e-mail d'auteu
 - **WHEN** l'activité est analysée
 - **THEN** le fichier compte deux auteurs
 
+#### Scenario: Identité d'auteur au-delà de sa borne
+- **GIVEN** un fichier modifié par un auteur ordinaire, puis par un auteur dont l'e-mail a 4 097 caractères
+- **WHEN** l'activité est analysée
+- **THEN** le fichier compte un auteur et deux commits, et `limitations` contient `FILE_TRACKING_TRUNCATED`
+
 #### Scenario: Chemin trop long
 - **GIVEN** un commit qui modifie un chemin de 4 096 caractères et un autre de 4 097
 - **WHEN** l'activité est analysée
 - **THEN** le premier est rendu, le second n'est ni rendu ni suivi, et `limitations` contient `PATHS_TRUNCATED`
 
-#### Scenario: Total atteint
-- **GIVEN** un budget de test dont le total est atteint au milieu de l'historique
+#### Scenario: Total des textes de commit atteint
+- **GIVEN** un budget de test dont ce total est atteint au milieu de l'historique
 - **WHEN** l'activité est analysée
-- **THEN** chaque commit suivant garde son identifiant et sa date, avec un sujet et un nom vides et sans chemin
-- **AND** `limitations` contient `COMMIT_TEXT_TRUNCATED`, `PATHS_TRUNCATED`, `FILE_TRACKING_TRUNCATED` et `ZONE_TRACKING_TRUNCATED`
+- **THEN** chaque commit suivant garde son identifiant, sa date et ses chemins, avec un sujet et un nom vides
+- **AND** `limitations` contient `COMMIT_TEXT_TRUNCATED`, sans limitation de chemin
+
+#### Scenario: Total du suivi atteint
+- **GIVEN** un budget de test dont ce total est atteint au milieu de l'historique
+- **WHEN** l'activité est analysée
+- **THEN** chaque commit suivant garde son sujet et son nom, sans chemin
+- **AND** `limitations` contient `PATHS_TRUNCATED`, `FILE_TRACKING_TRUNCATED` et `ZONE_TRACKING_TRUNCATED`
+
+#### Scenario: Chemins courts et nombreux
+- **GIVEN** un historique dont la somme des longueurs de chemin tient dans le total du suivi, mais pas avec le coût fixe de chaque entrée
+- **WHEN** l'activité est analysée
+- **THEN** `limitations` contient `ZONE_TRACKING_TRUNCATED` et l'ensemble des chemins suivis cesse de croître
 
 ### Requirement: Un commit parcouru ne garde pas son message en mémoire
 L'analyse de l'activité SHALL libérer le contenu brut de chaque commit dès qu'il est traité, qu'il soit rendu, plus ancien que la date demandée ou lu comme parent. La mémoire du parcours SHALL NOT croître avec la taille des messages déjà parcourus.
