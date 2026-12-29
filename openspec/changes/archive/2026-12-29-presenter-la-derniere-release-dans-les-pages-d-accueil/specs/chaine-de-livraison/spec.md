@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Le README et le guide d'installation présentent la dernière release publiée
-La dernière release est la version la plus haute des sections `## Release X.Y.Z` de `docs/project/governance/STATUS.md`. `README.md` et `docs/user/production-installation.md` SHALL nommer cette version, sa date et sa note, et SHALL NOT nommer une autre version publiée dans un titre. `check-current-docs.py` SHALL échouer sinon, en nommant la page et la version attendue, et quand `STATUS.md` n'a aucune release lisible.
+La dernière release est la version la plus haute des sections `## Release X.Y.Z` de `docs/project/governance/STATUS.md`. `README.md` et `docs/user/production-installation.md` SHALL nommer cette version, sa date et sa note, et SHALL NOT nommer une autre version publiée dans un titre ni sur une ligne contenant « dernière release ». `check-current-docs.py` SHALL échouer sinon, en nommant la page et la version, et si une release de `STATUS.md` est absente ou illisible.
 
 #### Scenario: Page restée sur une release antérieure
 - **GIVEN** l'auto-test du gate, avec un `README.md` puis un guide d'installation où la version, la date ou le lien vers la note de la dernière release est retiré
@@ -13,8 +13,13 @@ La dernière release est la version la plus haute des sections `## Release X.Y.Z
 - **WHEN** l'auto-test est exécuté
 - **THEN** chaque cas est refusé, message nommant la page, la ligne et la version
 
+#### Scenario: Autre version annoncée comme dernière release
+- **GIVEN** le même auto-test, où « La dernière release est la » puis « dernière release ( » du `README.md` sont suivis de 1.0.1, puis où le guide écrit « La dernière release est la 1.0.1 »
+- **WHEN** l'auto-test est exécuté
+- **THEN** chaque cas est refusé, message nommant la page, la ligne et la version
+
 #### Scenario: Release de l'état du projet illisible
-- **GIVEN** le même auto-test, avec un `STATUS.md` sans section `## Release X.Y.Z`, puis une section sans date de publication
+- **GIVEN** le même auto-test, avec un `STATUS.md` sans section `## Release X.Y.Z`, puis une section sans date de publication, puis un titre `## Release MINOS 1.4.0`
 - **WHEN** l'auto-test est exécuté
 - **THEN** chaque cas est refusé, message nommant `STATUS.md`
 

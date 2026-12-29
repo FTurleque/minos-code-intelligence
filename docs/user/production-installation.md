@@ -4,7 +4,7 @@ Ce guide décrit le parcours utilisateur de MINOS sous Windows.
 
 Le parcours normal ne nécessite **ni clone Git, ni Maven, ni JDK pour exécuter MINOS** : la distribution Windows contient son propre runtime Java, **et les indexeurs de MINOS** (voir §2 bis) : après l'installation, aucune commande `tools install` n'est à lancer, y compris sur un poste neuf sans réseau. Ce que la distribution ne contient pas, c'est la toolchain du **projet analysé** (JDK, Git Bash, Go, SDK .NET…) : elle appartient au poste de développement, MINOS la détecte et la nomme (`minos.cmd doctor`) sans l'installer. Voir l'[ADR 0040](../project/history/adr/0040-distribution-auto-portante-indexeurs-embarques.md).
 
-> État au **10 août 2026** : `v1.0.0` et `v1.0.1` sont **publiées et immuables**. `v1.0.1` a été publiée le **9 août 2026** après qualification Windows/Linux, PostgreSQL/pgvector, MCP, IntelliJ, installateur et supply-chain. L'issue #98 (sandbox worker OS réelle) est fermée sur le plan des primitives Linux/Windows, mais la qualification pour du code non fiable reste refusée : `remote index` est fail-closed sur tous les OS (voir le constat A1 de [`../project/audits/archive/2026-09/AUDIT-2026-09.md`](../project/audits/archive/2026-09/AUDIT-2026-09.md)).
+> Dernière release : **1.3.0**, publiée le **10 novembre 2026** ([note de version](release-notes/1.3.0.md)). Le tag, le SHA et les assets de chaque release sont dans [`STATUS.md`](../project/governance/STATUS.md). L'issue #98 (sandbox worker OS réelle) est fermée sur le plan des primitives Linux/Windows, mais la qualification pour du code non fiable reste refusée : `remote index` est fail-closed sur tous les OS (voir le constat A1 de [`../project/audits/archive/2026-09/AUDIT-2026-09.md`](../project/audits/archive/2026-09/AUDIT-2026-09.md)).
 
 ## 1. Parcours recommandé
 
@@ -61,17 +61,17 @@ MINOS-<version>-THIRD-PARTY-NOTICES.txt
 MINOS-<version>-THIRD-PARTY-NOTICES.txt.sha256
 ```
 
-Exemple de vérification :
+Exemple de vérification, où `<version>` est la version téléchargée :
 
 ```powershell
-$Version = '1.0.1'
+$Version = '<version>'
 Get-FileHash ".\MINOS-$Version-windows-x64-setup.exe" -Algorithm SHA256
 Get-Content ".\MINOS-$Version-windows-x64-setup.exe.sha256"
 ```
 
 Les empreintes doivent être identiques. Ne pas exécuter un setup dont le hash ne correspond pas.
 
-Depuis la release qui suit le changement `attester-et-signer-la-release-windows`, chaque fichier d'une release porte aussi une **attestation de provenance** GitHub, vérifiable avec la CLI `gh` :
+Depuis la 1.3.0, chaque fichier d'une release, hors `.sha256`, porte aussi une **attestation de provenance** GitHub, vérifiable avec la CLI `gh` :
 
 ```powershell
 gh attestation verify ".\MINOS-$Version-windows-x64-setup.exe" --repo FTurleque/minos-code-intelligence
@@ -559,16 +559,6 @@ Le désinstalleur écrit toujours son journal dans le dossier temporaire de l'ut
 
 Les smoke/silent uninstall automatisés ne posent pas ce prompt et ne purgent pas les vraies données utilisateur.
 
-## 15. Release 1.0.1 — publiée
+## 15. Dernière release publiée
 
-MINOS **v1.0.1 a été publiée le 9 août 2026** après qualification exact-head Windows/Linux, PostgreSQL/pgvector, scan de vulnérabilités, JaCoCo, MCP, IntelliJ et compilation/smoke du setup.
-
-Tag publié et immuable :
-
-```text
-v1.0.1 → f762025d66e33c40324c811079f1527d122f90f9
-```
-
-La publication finale a publié 10 assets et revérifié les 5 paires payload/SHA-256. Les changements postérieurs ne déplacent jamais ce tag.
-
-Voir [`release-notes/1.0.1.md`](release-notes/1.0.1.md).
+Sa version, sa date et sa note sont en tête de ce guide. Un tag publié n'est jamais déplacé : un défaut se corrige par une release suivante. Les [notes de version](release-notes/) décrivent chaque release.

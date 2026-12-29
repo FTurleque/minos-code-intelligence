@@ -22,21 +22,20 @@ correctifs installateur #122–127 ✅ merged / qualifiés
 #98 sandbox OS worker réelle     ✅ CLOSED / primitives Linux + Windows ; code non fiable refusé (fail-closed)
 ```
 
-La release **1.0.1** corrige le runtime Windows 1.0.0, intègre le backend Docker autonome M29, l'installateur avancé M30, PostgreSQL/pgvector et Ollama, puis applique le hardening sécurité/CI/release issu de l'audit complet.
+La dernière release est la **1.3.0**. Elle ramène le socle à Java 21, embarque les indexeurs dans le setup et le zip complet, indexe un projet Java depuis Windows par une distribution WSL2 (`--via-wsl`) et joint le plugin IntelliJ à la release : voir sa note, [`docs/user/release-notes/1.3.0.md`](docs/user/release-notes/1.3.0.md).
 
-Tag publié et immuable :
+Le tag, le SHA et les assets de chaque release sont consignés dans [`docs/project/governance/STATUS.md`](docs/project/governance/STATUS.md), qui fait foi pour l'état courant. Voir aussi [`docs/project/governance/ROADMAP.md`](docs/project/governance/ROADMAP.md) et les [notes de version](docs/user/release-notes/).
 
-```text
-v1.0.1 → f762025d66e33c40324c811079f1527d122f90f9
-```
+### Livré sur `main`, pas encore dans une version publiée
 
-Release : [MINOS v1.0.1](https://github.com/FTurleque/minos-code-intelligence/releases/tag/v1.0.1).
-
-La publication finale a été effectuée après validation utilisateur réelle du setup Windows. Le workflow transactionnel a reconstruit le candidat exact, rejoué le Plugin Verifier IntelliJ et les smokes Windows, publié **10 assets**, puis re-téléchargé et vérifié les **5 paires payload/SHA-256**.
-
-Les releases 1.1.0, 1.2.0 et 1.3.0 sont publiées depuis ; leurs tags, SHA et assets sont consignés dans [`docs/project/governance/STATUS.md`](docs/project/governance/STATUS.md), qui fait foi pour l'état courant.
-
-Voir [`docs/project/governance/STATUS.md`](docs/project/governance/STATUS.md), [`docs/project/governance/ROADMAP.md`](docs/project/governance/ROADMAP.md), la note de la dernière release [`docs/user/release-notes/1.3.0.md`](docs/user/release-notes/1.3.0.md), celle de [`docs/user/release-notes/1.0.1.md`](docs/user/release-notes/1.0.1.md) et le dossier des [notes de version](docs/user/release-notes/).
+| Capacité | État de qualification |
+|---|---|
+| [Explorateur de l'index sémantique](docs/user/semantic-explorer.md) (`explorer serve`) | Partielle : testé automatiquement sous Windows et Linux, parcours dans un navigateur incomplet ; service Docker non qualifié |
+| [Carte 2D de l'index](docs/user/semantic-explorer.md) (`semantic projection prepare`) | Partielle : parcourue dans Chrome sous Windows seulement, mesurée sur des index synthétiques ; non supportée en Docker |
+| [pgAdmin](docs/user/inspecter-postgresql-avec-pgadmin.md) à côté du PostgreSQL géré | Qualifié sur Docker Desktop sous Windows ; hôte Linux et PostgreSQL externe non supportés |
+| [Impact de fichiers modifiés](docs/user/cli.md#impact-de-fichiers-modifiés) (`change-impact`) | Partielle : surestime, car tous les symboles d'un fichier comptent comme modifiés ; tests liés limités aux conventions reconnues |
+| [Règles d'architecture](docs/user/architecture-graph.md#vérifier-des-règles-darchitecture) (`architecture-check`) | Partielle : juge les dépendances du graphe de modules seulement ; l'absence de violation ne prouve pas la conformité |
+| [Activité et centralité par module](docs/user/architecture-graph.md#rapprocher-activité-et-centralité) (`hotspots`) | Partielle : demande un snapshot qui porte des modules et un dépôt Git lisible ; une liste tronquée est déclarée |
 
 ## Capacités principales
 
@@ -74,7 +73,7 @@ flowchart TB
     APP --> PG[(PostgreSQL / pgvector)]
 ```
 
-## Installation Windows 1.0.1
+## Installation Windows
 
 Le parcours utilisateur normal ne nécessite pas de cloner le dépôt, ni d'installer Java pour exécuter MINOS. Le setup embarque son runtime Java.
 
@@ -138,9 +137,9 @@ La page **Résumé de l'installation** indique avant le lancement : programme/da
 
 Guide complet : [`docs/user/production-installation.md`](docs/user/production-installation.md).
 
-## Runtime Windows corrigé
+## Runtime Windows packagé
 
-Le runtime 1.0.1 est calculé depuis le fat JAR final :
+Le runtime Java embarqué est calculé depuis le fat JAR final :
 
 ```text
 fat JAR
@@ -151,7 +150,7 @@ fat JAR
 → assertion java.xml
 ```
 
-Cela corrige le défaut 1.0.0 `NoClassDefFoundError: org/w3c/dom/Node` sans modifier le tag 1.0.0.
+Depuis la 1.0.1, ce calcul évite le défaut `NoClassDefFoundError: org/w3c/dom/Node` de la 1.0.0.
 
 ## Sécurité et gates de release
 
@@ -193,7 +192,6 @@ La qualification Linux exige en plus un Docker utilisable pour les tests Postgre
 - Docker runtime : [`docs/user/docker-runtime.md`](docs/user/docker-runtime.md)
 - dernière release (1.3.0) : [`docs/user/release-notes/1.3.0.md`](docs/user/release-notes/1.3.0.md)
 - notes de version : [`docs/user/release-notes/`](docs/user/release-notes/)
-- release 1.0.1 : [`docs/user/release-notes/1.0.1.md`](docs/user/release-notes/1.0.1.md)
 
 ## Sandbox worker OS
 

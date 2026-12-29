@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Self-test of product-facts.py: every line of the CLI help is read as a command, known as something else, or refused."""
+"""Self-test of product-facts.py: every line of the CLI help is read as a command, known as something else, or refused,
+and the note of the release 1.0.1 carries the date and the commit of STATUS."""
 from __future__ import annotations
 
 import contextlib
@@ -91,6 +92,34 @@ class CliCommandsTest(unittest.TestCase):
 
     def test_another_closing_sentence_is_refused(self):
         self.assert_refused("Run `minos <command> --help` for command options.", "Read the manual.")
+
+
+class FirstPublishedReleaseTest(unittest.TestCase):
+    """The date and the commit of the release 1.0.1: STATUS is the reference, the note follows it."""
+
+    COMMIT = "a1" * 20
+    STATUS = ("La release **MINOS v1.0.1** a été publiée le **9 août 2026** après validation.\n\n"
+              f"v1.0.1 → {COMMIT}\n")
+    NOTE = f"Date de publication : **9 août 2026**.\n\nv1.0.1 → {COMMIT}\n"
+
+    def assert_note_refused(self, note: str, expected: str) -> None:
+        with self.assertRaises(RuntimeError) as raised:
+            facts.check_release_101_note(self.STATUS, note)
+        self.assertIn("docs/user/release-notes/1.0.1.md", str(raised.exception))
+        self.assertIn(expected, str(raised.exception))
+
+    def test_a_note_with_the_date_and_the_commit_of_status_is_accepted(self):
+        facts.check_release_101_note(self.STATUS, self.NOTE)
+
+    def test_a_note_with_another_commit_is_refused(self):
+        self.assert_note_refused(self.NOTE.replace(self.COMMIT, "b2" * 20), self.COMMIT)
+
+    def test_a_note_with_another_date_is_refused(self):
+        self.assert_note_refused(self.NOTE.replace("9 août", "10 août"), "9 août 2026")
+
+    def test_a_status_without_the_release_is_refused(self):
+        with self.assertRaisesRegex(RuntimeError, "publication date from STATUS"):
+            facts.check_release_101_note("", self.NOTE)
 
 
 class RepositoryTest(unittest.TestCase):

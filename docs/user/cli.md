@@ -582,7 +582,7 @@ Le catalogue exact est généré dans [`product-facts.md`](../developer/generate
 Le binaire `app\minos.exe mcp` de la distribution Windows est désormais directement exercé par les gates de packaging. Une build locale du candidat peut être générée avec :
 
 ```powershell
-.\scripts\release\build-local-windows-candidate.ps1 -Version 1.1.0
+.\scripts\release\build-local-windows-candidate.ps1 -Version '<version>'
 ```
 
 Ce runner ne crée aucun tag, ne publie aucune release et ne déclenche aucun GitHub Actions.

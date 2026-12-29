@@ -129,16 +129,7 @@ def check_authoritative_documentation() -> None:
     readme = read("README.md")
     production = read("docs/user/production-installation.md")
 
-    release_date = require(
-        r"La release \*\*MINOS v1\.0\.1\*\* a été publiée le \*\*([^*]+)\*\*",
-        status,
-        "v1.0.1 publication date from STATUS",
-    )
-    release_sha = require(
-        r"v1\.0\.1 → ([0-9a-f]{40})",
-        status,
-        "v1.0.1 immutable tag SHA from STATUS",
-    )
+    check_release_101_note(status, read("docs/user/release-notes/1.0.1.md"))
     # Audit 2026-09, constat A1 : les primitives #98 existent mais la qualification « code non
     # fiable » est refusée, et depuis l'ADR 0041 (2026-09-26) elle l'est PAR DÉCISION : le quota
     # d'écriture reste supervisé, jamais présenté comme OS_ENFORCED. STATUS doit exposer ce fait
@@ -190,11 +181,6 @@ def check_authoritative_documentation() -> None:
             if marker in documents[path]:
                 raise RuntimeError(f"stale product fact in {path}: {marker}")
 
-    if release_date not in readme or release_date not in production:
-        raise RuntimeError(
-            f"README and production guide must both expose v1.0.1 publication date {release_date}")
-    if release_sha not in readme or release_sha not in production:
-        raise RuntimeError("README and production guide must both expose the immutable v1.0.1 tag SHA")
     # « qualifiée » n'est plus une formulation acceptée pour #98 : l'issue est fermée sur les
     # primitives, la qualification code non fiable est refusée par décision (ADR 0041).
     if not re.search(r"#98[^\n]*(?:CLOSED|fermée|completed)", readme, re.I):
@@ -203,6 +189,23 @@ def check_authoritative_documentation() -> None:
         raise RuntimeError("README must not present #98 as qualified for untrusted code (ADR 0041, A1)")
     if "ADR 0041" not in readme:
         raise RuntimeError("README sandbox section must cite ADR 0041 (closed by decision)")
+
+
+def check_release_101_note(status: str, note: str) -> None:
+    """The note of the release 1.0.1 carries the publication date and the commit that STATUS gives."""
+    date = require(
+        r"La release \*\*MINOS v1\.0\.1\*\* a été publiée le \*\*([^*]+)\*\*",
+        status,
+        "v1.0.1 publication date from STATUS",
+    )
+    commit = require(
+        r"v1\.0\.1 → ([0-9a-f]{40})",
+        status,
+        "v1.0.1 immutable tag SHA from STATUS",
+    )
+    for expected in (f"**{date}**", f"v1.0.1 → {commit}"):
+        if expected not in note:
+            raise RuntimeError(f"docs/user/release-notes/1.0.1.md must expose the fact of STATUS: {expected}")
 
 
 def check_sandbox_claims_match_the_code() -> None:

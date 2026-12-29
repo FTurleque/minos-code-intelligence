@@ -111,7 +111,7 @@ flowchart TD
   R -->|"oui"| L["Dernière release : version la plus haute"]
   L --> P{"README et guide : version, date et note présentes ?"}
   P -->|"non"| KO
-  P -->|"oui"| T{"Aucun titre d'une autre version ?"}
+  P -->|"oui"| T{"Aucun titre ni ligne « dernière release » d'une autre version ?"}
   T -->|"non"| KO
   T -->|"oui"| D{"Dates du README et du tableau Livré égales, une ligne par release ?"}
   D -->|"non"| KO
@@ -153,14 +153,24 @@ Dossier `docs/architecture/diagrams/capacites/chaine-de-livraison.md` et son ind
 
 | Exigence (capacité › titre) | Scénario | Conception ou diagramme | Tâche | Test ou preuve |
 |---|---|---|---|---|
-| `chaine-de-livraison` › Le README et le guide d'installation présentent la dernière release publiée | Page restée sur une release antérieure | D1, activité | 1.1, 1.3 | mutations à écrire dans `STRUCTURED_MUTATIONS` |
-| idem | Titre d'une autre version | D2, activité | 1.1, 1.3 | mutations à écrire |
-| idem | Release de l'état du projet illisible | D1, activité | 1.1, 1.3 | mutations à écrire |
-| idem | Dépôt après correction | composants | 1.4 | `check-current-docs.py`, `product-facts.py --check` |
-| `chaine-de-livraison` › Les dates de release de la feuille de route et du README sont celles de l'état du projet | Date différente ; Release absente ou en double | D1, D5 | 1.1, 1.3 | mutations à écrire |
-| idem | Release sans section | D1 | 1.4 | `check-current-docs.py` sur le dépôt |
-| `chaine-de-livraison` › Une commande de la documentation utilisateur ne fige aucune version publiée | Version figée | D3 | 1.1, 1.3 | mutations à écrire, une par forme |
+| `chaine-de-livraison` › Le README et le guide d'installation présentent la dernière release publiée | Page restée sur une release antérieure | D1, activité | 1.1, 1.3 | `check-current-docs.py`, mutations de `LATEST_RULE` : version, date, puis note retirée de chaque page ; 99.10.0 après 99.9.0 dans `STATUS.md` |
+| idem | Titre d'une autre version | D2, activité | 1.1, 1.3 | `check-current-docs.py`, mutations de `TITLE_RULE` : un titre 1.0.1 par page |
+| idem | Autre version annoncée comme dernière release | D2, activité | 1.1, 1.3 | `check-current-docs.py`, mutations de `ANNOUNCED_RULE` : les deux lignes du README, une ligne du guide |
+| idem | Release de l'état du projet illisible | D1, activité | 1.1, 1.3 | `check-current-docs.py`, mutations de `STATUS_RULE` : aucune section, sans date, en double, version illisible, titre presque juste |
+| idem | Dépôt après correction | composants | 1.2, 1.4 | `check-current-docs.py`, `product-facts.py --check`, `test_product_facts.py` (`FirstPublishedReleaseTest`) |
+| `chaine-de-livraison` › Les dates de release de la feuille de route et du README sont celles de l'état du projet | Date différente ; Release absente ou en double | D1, D5 | 1.1, 1.3 | `check-current-docs.py`, mutations de `DATES_RULE` : 30 août dans chaque document ; ligne 1.3.0 absente, puis en double |
+| idem | Release sans section | D1 | 1.4 | `check-current-docs.py` sur le dépôt : la 1.0.0 n'a pas de section |
+| `chaine-de-livraison` › Une commande de la documentation utilisateur ne fige aucune version publiée | Version figée | D3 | 1.1, 1.3 | `check-current-docs.py`, mutations de `FROZEN_RULE`, une par forme |
 | idem | Ligne de développement ; Note d'une version publiée | D3 | 1.4 | `check-current-docs.py` sur le dépôt |
+
+Chaque mutation déclare la page, la ligne ou la version que le refus doit nommer ; le numéro de ligne est calculé pour les titres, les annonces et les versions figées : `literal_gate.py` le contrôle, couvert par `test_literal_gate.py`. Aucune preuve manquante.
+
+## Pour le suivi de l'audit
+
+| Constat | Statut à reporter | Preuve |
+|---|---|---|
+| AUD-DOC-07 | implémenté ; archivage par le pilote de la campagne | `scripts/docs/check-current-docs.py`, règles `LATEST_RULE`, `TITLE_RULE`, `ANNOUNCED_RULE` et `FROZEN_RULE` ; `README.md`, `docs/user/production-installation.md`, `docs/user/installation.md`, `docs/user/cli.md`, `docs/user/mcp.md` |
+| AUD-DOC-14, part « pages d'accueil » (date de la 1.2.0) | implémenté ; archivage par le pilote de la campagne. Reste : le plan de l'explorateur, porté par `reconcilier-l-etat-du-projet-et-le-registre-des-risques` | `scripts/docs/check-current-docs.py`, règle `DATES_RULE` ; `docs/project/governance/ROADMAP.md`, tableau « Livré » |
 
 ## Questions ouvertes
 

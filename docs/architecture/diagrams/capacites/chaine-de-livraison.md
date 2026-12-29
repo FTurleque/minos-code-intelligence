@@ -3,7 +3,9 @@
 Spec de référence : [openspec/specs/chaine-de-livraison/spec.md](../../../../openspec/specs/chaine-de-livraison/spec.md)
 · Relevé au commit `64d131e4` (2026-11-03) ; vues complétées et relues au commit `1a8223318`
 (2026-12-23) ;
-citations de ligne relues et converties en membres au commit `f46b6014f` (2026-12-24).
+citations de ligne relues et converties en membres au commit `f46b6014f` (2026-12-24) ;
+V6 et V7 relevées sur le commit `2ec445117` (2026-12-29) et le changement
+`presenter-la-derniere-release-dans-les-pages-d-accueil`.
 
 ## Objet et périmètre
 
@@ -17,9 +19,9 @@ artefact. Hors périmètre : la promotion humaine elle-même (`.claude/skills/mi
 
 | Vue | Où, ou pourquoi non applicable |
 |---|---|
-| Composants | V2 |
+| Composants | V2, V6 |
 | Séquence nominale et refus | V4 (plugin et reprise d'une release) ; pour le reste, des scripts et workflows, l'activité remplace la séquence (V1, V3) |
-| Activité ou décision | V1, V3, V5 |
+| Activité ou décision | V1, V3, V5, V7 |
 | Domaine | Non applicable : la capacité produit des fichiers ; aucun type Java du produit ne la porte |
 | États | Non applicable : une release n'a pas d'état tenu par MINOS ; ses étapes sont les jobs de V1 |
 | Persistance | Non applicable : aucune donnée persistée par le produit ; les artefacts et leurs sommes sont dans V2 et V3 |
@@ -203,6 +205,64 @@ Le jar est la seule source : l'image extrait ses fichiers au lieu d'en tenir une
 chaque job `Verify` (`minos-app/src/test/java/com/minos/packaging/ShadedJarNoticesIT.java`). Celui de l'image ne tourne
 que dans la qualification Docker (`scripts/ci/qualify-docker-release.sh#verify_image_licences`), voir l'écart E3.
 
+### Quel gate lit quelle page d'accueil, et où est la référence ?
+
+Type : flowchart (adaptation d'un diagramme de composants UML) · Portée : existant vérifié · Exigences, spec à jour à
+l'archivage : « Le README et le guide d'installation présentent la dernière release publiée », « Les dates de release de la feuille de route et du README sont celles de l'état du projet », « Une commande de la documentation utilisateur ne fige aucune version publiée »
+
+```mermaid
+flowchart LR
+  subgraph reference["Référence"]
+    STATUS["STATUS.md : sections Release X.Y.Z"]
+  end
+  subgraph gates["Job invariants"]
+    CCD["check-current-docs.py"]
+    PF["product-facts.py --check"]
+  end
+  subgraph pages["Pages contrôlées"]
+    README["README.md"]
+    GUIDE["production-installation.md"]
+    ROADMAP["ROADMAP.md : tableau Livré"]
+    USER["docs/user, hors release-notes"]
+    N101["release-notes/1.0.1.md"]
+  end
+  CCD -->|"dernière release et dates"| STATUS
+  PF -->|"date et SHA de la 1.0.1"| STATUS
+  CCD -->|"version, date, note, titres, dates, versions figées"| README
+  CCD -->|"version, date, note, titres"| GUIDE
+  CCD -->|"dates"| ROADMAP
+  CCD -->|"aucune version figée"| USER
+  CCD -->|"repères de la 1.0.1"| N101
+  PF -->|"date et SHA de la 1.0.1"| N101
+```
+
+La référence est un document, pas les tags Git : un clone peut ne pas les avoir. Rien ne prouve donc ici que `STATUS.md`
+connaît le dernier tag publié.
+
+### Quand une page d'accueil est-elle refusée ?
+
+Type : flowchart (adaptation d'un diagramme d'activité UML) · Portée : existant vérifié · Exigences : les trois de la vue
+précédente
+
+```mermaid
+flowchart TD
+  S(["STATUS.md"]) --> R{"Au moins une section Release, chacune lisible, datée et unique ?"}
+  R -->|"non"| KO(["Refus : document, ligne, valeur lue ou attendue"])
+  R -->|"oui"| L["Dernière release : version la plus haute"]
+  L --> P{"README et guide : version, date et note présentes ?"}
+  P -->|"non"| KO
+  P -->|"oui"| T{"Aucun titre ni ligne « dernière release » d'une autre version publiée ?"}
+  T -->|"non"| KO
+  T -->|"oui"| D{"Tableau Livré et README : une ligne par release, à la même date ?"}
+  D -->|"non"| KO
+  D -->|"oui"| V{"Aucune version figée dans docs/user et le README ?"}
+  V -->|"non"| KO
+  V -->|"oui"| OK(["Accepté"])
+```
+
+La décision est celle de `scripts/docs/check-current-docs.py#validate_latest_release`. Les formes d'une version figée sont
+une liste fermée (`scripts/docs/check-current-docs.py#FROZEN_VERSION`) : une version écrite autrement n'est pas vue.
+
 ## Traçabilité
 
 | Exigence | Scénarios couverts | Vue | Preuves | Statut |
@@ -218,6 +278,9 @@ que dans la qualification Docker (`scripts/ci/qualify-docker-release.sh#verify_i
 | Une release publiée par le chemin nominal contient le plugin IntelliJ | contrôle statique ; release réelle et job `release-complete` non testés | V1, V2, V4 | `scripts/quality/test_check_ci_wiring.py#test_a_release_without_the_plugin_call_is_refused`, `scripts/quality/test_check_ci_wiring.py#test_the_repository_publishes_the_plugin_with_its_release` | partielle |
 | La publication du plugin se rejoue pour une release existante | aucun : implémenté dans un workflow à déclenchement manuel, sans test ni gate | V4 | aucune ; implémentation dans `.github/workflows/intellij-plugin-release.yml` | manquante |
 | Chaque release publiée a sa note de version | tous, par les commandes de la spécification rejouées à la clôture du changement ; aucun gate, la copie sans note n'est rejouée qu'à la main | — | `docs/user/release-notes/1.3.0.md`, `docs/user/release-notes/1.2.0.md`, `docs/user/release-notes/1.1.0.md`, `README.md` ; commandes `git tag` et `git grep` des scénarios | partielle |
+| Le README et le guide d'installation présentent la dernière release publiée | tous, par les mutations de l'auto-test et le passage sur le dépôt | V6, V7 | `scripts/docs/check-current-docs.py#published_releases`, `scripts/docs/check-current-docs.py#presentation_problems`, `scripts/docs/check-current-docs.py#other_release_titles`, `scripts/docs/check-current-docs.py#stale_announcements`, `scripts/docs/test_product_facts.py#test_a_note_with_another_commit_is_refused` | couverte |
+| Les dates de release de la feuille de route et du README sont celles de l'état du projet | tous, par les mutations de l'auto-test et le passage sur le dépôt | V6, V7 | `scripts/docs/check-current-docs.py#date_problems` | couverte |
+| Une commande de la documentation utilisateur ne fige aucune version publiée | tous, une mutation par forme lue ; notes et `-SNAPSHOT` par le passage sur le dépôt | V6, V7 | `scripts/docs/check-current-docs.py#frozen_versions`, `scripts/docs/check-current-docs.py#user_pages` | couverte |
 
 ## Écarts
 

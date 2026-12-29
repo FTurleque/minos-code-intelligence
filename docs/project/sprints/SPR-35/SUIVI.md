@@ -3,10 +3,10 @@
 
 Suivi local déclaré par le pilote. CI et fusion non vérifiées.
 
-| Change | Vague | Tâches | État |
-|---|---:|---:|---|
-| presenter-la-derniere-release-dans-les-pages-d-accueil | 1 | 0/9 | Prêt |
-| controler-la-version-de-java-des-pages-de-prerequis | 2 | 0/8 | En attente |
-| decrire-le-choix-exclusif-du-backend-mcp | 3 | 0/7 | En attente |
-| documenter-les-reglages-de-configuration | 6 | 0/9 | En attente |
-| documenter-minos-a-cote-du-mcp-d-intellij | 2 | 0/6 | En attente |
+| Change | Vague | Tâches | État | Relecteur |
+|---|---:|---:|---|---|
+| presenter-la-derniere-release-dans-les-pages-d-accueil | 1 | 9/9 | Intégré localement | fury:reviewer |
+| controler-la-version-de-java-des-pages-de-prerequis | 2 | 0/8 | Prêt | — |
+| decrire-le-choix-exclusif-du-backend-mcp | 3 | 0/7 | En attente | — |
+| documenter-les-reglages-de-configuration | 6 | 0/9 | En attente | — |
+| documenter-minos-a-cote-du-mcp-d-intellij | 2 | 0/6 | En attente | — |

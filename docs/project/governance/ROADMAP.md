@@ -265,7 +265,7 @@ Les étapes livrées sont repliées : un clic sur leur titre les ouvre.
 |---|---|
 | 26 décembre 2026 | Outils pour les assistants IA et recherche améliorée, sur `main` |
 | 10 novembre 2026 | Version 1.3.0 : Java 21, requêtes plus rapides, audit d'octobre corrigé |
-| 30 août 2026 | Version 1.2.0 |
+| 31 août 2026 | Version 1.2.0 |
 | 27 août 2026 | Version 1.1.0 |
 | 9 août 2026 | Version 1.0.1 |
 | 1er août 2026 | Version 1.0.0 |

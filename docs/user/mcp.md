@@ -778,7 +778,7 @@ Le client MCP peut ensuite interroger le snapshot actif. Les capabilities avanc�
 Le runner local sûr est :
 
 ```powershell
-.\scripts\release\build-local-windows-candidate.ps1 -Version 1.1.0
+.\scripts\release\build-local-windows-candidate.ps1 -Version '<version>'
 ```
 
 Il génère le setup de production à vérifier manuellement, mais ne le publie pas, ne crée aucun tag et ne déclenche aucun GitHub Actions.

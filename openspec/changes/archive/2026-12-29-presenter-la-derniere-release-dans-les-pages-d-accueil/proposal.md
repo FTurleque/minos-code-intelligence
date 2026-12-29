@@ -10,7 +10,7 @@ La prose ne peut pas être corrigée seule : deux gates exigent la date, le SHA 
 
 Changement d'outillage et de documentation, partie « Qualité et gouvernance ».
 
-- `check-current-docs.py` lit la dernière release dans `STATUS.md` et l'exige dans le `README.md` et le guide d'installation, dont aucun titre ne nomme plus une autre version publiée.
+- `check-current-docs.py` lit la dernière release dans `STATUS.md` et l'exige dans le `README.md` et le guide d'installation, dont aucun titre ni aucune ligne « dernière release » ne nomme plus une autre version publiée.
 - Le même gate compare les dates de release de la feuille de route et du `README.md` à celles de `STATUS.md`.
 - Le même gate refuse une version publiée figée dans une commande ou un nom de livrable de la documentation utilisateur.
 - `check-current-docs.py` et `product-facts.py` n'exigent plus les repères de la 1.0.1 dans ces deux pages. Ils les gardent dans `STATUS.md`, la feuille de route et la note 1.0.1.
@@ -48,7 +48,8 @@ Aucune.
 - **Modules du reactor** : aucun
 - **Surfaces publiques** (CLI, API Java, MCP, IntelliJ, NEXUS) : aucune
 - **ADR** : aucun
-- **Gates à rejouer** : `check-current-docs.py` et son `--self-test`, `check-current-docs-vertical-extension.py`, `product-facts.py --check`, `test_product_facts.py`, `check-post-mne.py`, `check-post228-hardening.py`, `check-archived-change-links.py`
+- **Module commun des gates littéraux** : `scripts/quality/literal_gate.py` et son test `test_literal_gate.py` ; une mutation déclarée peut nommer ce que le refus doit contenir, les mutations existantes restent valables
+- **Gates à rejouer** : `test_literal_gate.py`, `check-current-docs.py` et son `--self-test`, `check-current-docs-vertical-extension.py`, `product-facts.py --check`, `test_product_facts.py`, `check-post-mne.py`, `check-post228-hardening.py`, `check-archived-change-links.py`
 - **Plateformes** : Windows et Linux, gates Python sans comportement propre à l'une. Modifier le guide d'installation déclenche `windows-installer.yml`
 - **Documentation durable et diagrammes** : dossier `chaine-de-livraison`, `docs/developer/quality-gates.md`, skill `minos-release-promotion`
 - **Ordre** : à intégrer à la branche de campagne avant `controler-la-version-de-java-des-pages-de-prerequis`, `reconcilier-l-etat-du-projet-et-le-registre-des-risques` et `decrire-le-choix-exclusif-du-backend-mcp`, qui modifient les mêmes pages ou le même gate. Une version publiée écrite ensuite dans une commande de `docs/user/` est refusée : le dire aux changements qui suivent
