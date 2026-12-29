@@ -1,0 +1,12 @@
+<!-- FURY AUDIT-S33-S39 -->
+# SPR-35 · AUDIT-S33-S39
+
+Suivi local déclaré par le pilote. CI et fusion non vérifiées.
+
+| Change | Vague | Tâches | État |
+|---|---:|---:|---|
+| presenter-la-derniere-release-dans-les-pages-d-accueil | 1 | 0/9 | Prêt |
+| controler-la-version-de-java-des-pages-de-prerequis | 2 | 0/8 | En attente |
+| decrire-le-choix-exclusif-du-backend-mcp | 3 | 0/7 | En attente |
+| documenter-les-reglages-de-configuration | 6 | 0/9 | En attente |
+| documenter-minos-a-cote-du-mcp-d-intellij | 2 | 0/6 | En attente |
