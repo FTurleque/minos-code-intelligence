@@ -5,7 +5,7 @@ Ce document décrit le parcours **développeur/mainteneur**. Pour utiliser MINOS
 ## Prérequis
 
 ```text
-JDK     24.x uniquement
+JDK     21.x uniquement
 Maven   3, à partir de 3.9, via Maven Wrapper
 Git
 Python  3.x pour plusieurs gates/release helpers

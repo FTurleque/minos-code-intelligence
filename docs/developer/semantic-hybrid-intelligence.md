@@ -267,4 +267,4 @@ M23 ajoute :
 scripts/m23/run-final.ps1
 ```
 
-Le runner M23 vérifie le modèle learned local, le corpus Recall/MRR/nDCG, le reactor Java 24 complet, JaCoCo incluant `semantic-learned-provider`, la release Windows, la parité IntelliJ, les invariants M22 et l'exact-head final.
+Le runner M23 vérifie le modèle learned local, le corpus Recall/MRR/nDCG, le reactor Java 21 complet, JaCoCo incluant `semantic-learned-provider`, la release Windows, la parité IntelliJ, les invariants M22 et l'exact-head final.

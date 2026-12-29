@@ -103,7 +103,7 @@ Une page sans mention est acceptée : le gate ne demande pas d'écrire la versio
 
 ## Décisions
 
-- **D1.** [Décision] Liste fermée propre à cette règle : `README.md`, `docs/user/installation.md`, `production-installation.md`, `troubleshooting.md`, `docker-runtime.md`, `mcp.md`, et dans `docs/developer/` : `README.md`, `testing.md`, `runtime-dynamic-intelligence.md`, `semantic-hybrid-intelligence.md`. Écarté : étendre `MAVEN_DOCUMENTS`, qui soumettrait ces pages à trois autres règles.
+- **D1.** [Décision] Liste fermée propre à cette règle : `README.md`, `docs/user/installation.md`, `production-installation.md`, `troubleshooting.md`, `docker-runtime.md`, `mcp.md`, et dans `docs/developer/` : `README.md`, `testing.md`, `runtime-dynamic-intelligence.md`, `semantic-hybrid-intelligence.md`. Écarté : étendre `MAVEN_DOCUMENTS`, qui soumettrait ces pages à trois autres règles. Écartées aussi : `docs/user/intellij-plugin.md`, qui parle du Java du plugin, `docs/user/nexus.md`, du Java de NEXUS, et `benchmarks/scalability/README.md`, un banc interne qui renvoie à la politique de toolchain.
 - **D2.** [Décision] « JDK » ou « Java » précédé d'une lettre, d'un chiffre ou d'un tiret n'est pas lu : `scip-java` est un outil. Un nombre derrière une ponctuation, une parenthèse ou un crochet n'est pas lu, et une énumération « Java 21 ou 25 » n'est lue que pour son premier majeur : limites déclarées dans la docstring.
 - **D3.** [Décision] La règle ne distingue pas le JDK du produit de celui du projet analysé. Aucune page de la liste n'écrit aujourd'hui un majeur pour ce dernier ; le jour où l'une le ferait, le gate la signalera et la phrase sera tranchée à ce moment.
 
@@ -119,7 +119,7 @@ Une baseline du plugin différente de celle du produit rendrait fausse une menti
 
 ## Vérification
 
-`python scripts/quality/test_check_toolchain_baseline.py`, `python scripts/quality/check-toolchain-baseline.py`, puis `python .claude/scripts/run_gates.py`.
+`python scripts/quality/test_check_toolchain_baseline.py`, `python scripts/quality/check-toolchain-baseline.py`, puis `python .claude/scripts/run_gates.py --fast` ; la série complète est rejouée sur le résultat intégré de la campagne.
 
 ## Documentation durable à mettre à jour
 
@@ -129,10 +129,20 @@ Dossier `docs/architecture/diagrams/capacites/socle-d-execution.md`, `docs/devel
 
 | Exigence (capacité › titre) | Scénario | Conception ou diagramme | Tâche | Test ou preuve |
 |---|---|---|---|---|
-| `socle-d-execution` › La version majeure de Java écrite dans les pages de prérequis est celle de la baseline | Majeur périmé | D1, activité | 1.1, 1.2 | à écrire dans `scripts/quality/test_check_toolchain_baseline.py` |
-| idem | Écriture sans rapport | D2 | 1.1, 1.2 | à écrire, même fichier |
-| idem | Page de la liste absente | activité | 1.1, 1.2 | à écrire, même fichier |
-| idem | Dépôt après correction | composants | 1.3 | `python scripts/quality/check-toolchain-baseline.py` |
+| `socle-d-execution` › La version majeure de Java écrite dans les pages de prérequis est celle de la baseline | Majeur périmé | D1, activité | 1.1, 1.2 | `scripts/quality/test_check_toolchain_baseline.py` : `test_a_stale_major_is_refused_and_the_baseline_accepted_in_the_same_writing`, `test_a_major_on_the_next_line_is_named_by_its_own_line`, `test_every_page_of_the_list_is_read`, `test_a_copy_of_the_installation_page_on_another_major_is_refused` |
+| idem | Écriture sans rapport | D2 | 1.1, 1.2 | même fichier : `test_an_unrelated_writing_is_not_read`, `test_a_later_version_allowed_after_the_baseline_is_accepted` |
+| idem | Page de la liste absente | activité | 1.1, 1.2 | même fichier : `test_a_missing_page_is_refused` |
+| idem | Dépôt après correction | composants | 1.3 | `python scripts/quality/check-toolchain-baseline.py`, code 0 ; `test_the_whole_gate_reports_both_baselines` |
+
+Aucune preuve ne manque en local. L'exécution de l'auto-test sous Linux revient à la CI (job `invariants`).
+
+## Pour le suivi de l'audit
+
+| Constat | Statut à reporter | Preuves |
+|---|---|---|
+| AUD-DOC-06 | Implémenté et archivé par le changement `controler-la-version-de-java-des-pages-de-prerequis` | `docs/user/installation.md` et `docs/developer/semantic-hybrid-intelligence.md` au majeur 21 ; règle 16 de `scripts/quality/check-toolchain-baseline.py` ; classe `JavaMentionTest` de `scripts/quality/test_check_toolchain_baseline.py` |
+
+`reconcilier-l-etat-du-projet-et-le-registre-des-risques` reporte cette ligne dans le suivi, une fois le changement archivé.
 
 ## Questions ouvertes
 

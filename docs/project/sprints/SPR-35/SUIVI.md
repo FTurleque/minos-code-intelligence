@@ -6,7 +6,7 @@ Suivi local déclaré par le pilote. CI et fusion non vérifiées.
 | Change | Vague | Tâches | État | Relecteur |
 |---|---:|---:|---|---|
 | presenter-la-derniere-release-dans-les-pages-d-accueil | 1 | 9/9 | Intégré localement | fury:reviewer |
-| controler-la-version-de-java-des-pages-de-prerequis | 2 | 0/8 | Prêt | — |
-| decrire-le-choix-exclusif-du-backend-mcp | 3 | 0/7 | En attente | — |
+| controler-la-version-de-java-des-pages-de-prerequis | 2 | 8/8 | Intégré localement | fury:reviewer, minos-architecture-reviewer |
+| decrire-le-choix-exclusif-du-backend-mcp | 3 | 0/7 | Prêt | — |
 | documenter-les-reglages-de-configuration | 6 | 0/9 | En attente | — |
 | documenter-minos-a-cote-du-mcp-d-intellij | 2 | 0/6 | En attente | — |
