@@ -38,14 +38,14 @@ Aucune : ni comportement, ni contrat, ni exigence ne change (`skip_specs: true`)
 |---|---|---|
 | Idée retirée, usage documenté | Décision du propriétaire | 28 décembre 2026 |
 | Serveur MCP intégré depuis 2025.2, à activer dans les réglages | Existant vérifié | documentation officielle, `https://www.jetbrains.com/help/idea/mcp-server.html`, lue le 28 décembre 2026 |
-| Il peut modifier des fichiers et lancer des commandes | Existant vérifié | même page, « Supported tools » |
+| Il peut modifier des fichiers et lancer des commandes | Existant vérifié pour les commandes ; modification de fichiers vue dans un résumé automatique | même page, « Supported tools », relue le 29 décembre 2026 (tableau du design) |
 | Le plugin MINOS est un client du protocole CLI | Exigence | ARCH-0027 |
 
 ## Impact
 
 - **Modules et surfaces** : aucun.
 - **ADR** : aucun ; ARCH-0017 et ARCH-0027 sont inchangés.
-- **Gates** : `check-current-docs.py`, `product-facts.py --check`, puis `run_gates.py` complet.
+- **Gates** : `check-current-docs.py`, `product-facts.py --check`, `run_gates.py --fast`, puis la série complète en fin de sprint.
 - **Plateformes** : sans effet.
 - **Documentation durable** : les deux pages utilisateur, la feuille de route et l'étude d'octobre. Le dossier de capacité `client-intellij.md` ne change pas.
 

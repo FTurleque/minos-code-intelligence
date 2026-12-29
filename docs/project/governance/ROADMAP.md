@@ -292,7 +292,6 @@ Ce que l'application ne fait pas encore. Une idée retenue devient une étape.
 | Comparer deux états du code | Voir ce qui a changé entre deux versions | Pouvoir lire un ancien index | [Projet](../history/reconciliations/ROADMAP_2026-12-27.md) |
 | Mise à jour quand les fichiers changent | Un index à jour sans y penser | Mesure du coût | [Projet](../research/minos-evolution-2026-10/ROADMAP.md) |
 | Profils d'outils MCP | Ne montrer à l'assistant que les outils utiles | Mesure sur des tâches réelles | [Projet](../research/minos-evolution-2026-10/ROADMAP.md) |
-| Pont avec l'IDE ouvert | Profiter de l'analyse déjà faite par IntelliJ | Essai concluant | [Projet](../research/minos-evolution-2026-10/ROADMAP.md) |
 | Rapport de santé d'un dépôt | Cycles, zones souvent modifiées et règles non tenues en une page | Accord du propriétaire | Proposition |
 
 **Origine** : « Projet » vient d'un document du dépôt ; « Proposition » est une suggestion de l'assistant, que le propriétaire n'a pas encore examinée.

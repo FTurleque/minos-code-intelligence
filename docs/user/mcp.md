@@ -240,6 +240,8 @@ Dans Copilot Chat, passer en mode **Agent** puis ouvrir la liste des tools MCP. 
 
 Configuration manuelle équivalente : dans Copilot Chat → Agent → outils → **Add MCP Tools / Configure your MCP server**, ajouter le serveur ci-dessus dans le `mcp.json` ouvert par le plugin.
 
+IntelliJ IDEA a aussi son propre serveur MCP, qui peut modifier des fichiers et lancer des commandes : voir [Utiliser MINOS à côté du serveur MCP d'IntelliJ](intellij-plugin.md#utiliser-minos-à-côté-du-serveur-mcp-dintellij).
+
 ## GitHub Copilot CLI
 
 La simple présence de `copilot` dans le `PATH` n'est plus une preuve suffisante.

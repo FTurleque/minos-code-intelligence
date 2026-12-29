@@ -9,4 +9,4 @@ Suivi local déclaré par le pilote. CI et fusion non vérifiées.
 | controler-la-version-de-java-des-pages-de-prerequis | 2 | 8/8 | Intégré localement | fury:reviewer, minos-architecture-reviewer |
 | decrire-le-choix-exclusif-du-backend-mcp | 3 | 7/7 | Intégré localement | fury:reviewer |
 | documenter-les-reglages-de-configuration | 6 | 0/9 | En attente | — |
-| documenter-minos-a-cote-du-mcp-d-intellij | 2 | 0/6 | Prêt | — |
+| documenter-minos-a-cote-du-mcp-d-intellij | 2 | 6/6 | Intégré localement | fury:reviewer |

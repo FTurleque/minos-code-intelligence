@@ -8,4 +8,4 @@ Suivi local déclaré par le pilote. CI et fusion non vérifiées.
 | eprouver-le-jar-distribue-dans-un-hote-java | 8 | 0/13 | En attente | — |
 | garder-les-frontieres-des-e-s-et-de-jgit | 9 | 0/12 | En attente | — |
 | refuser-un-depot-git-au-format-sha-256 | 9 | 0/11 | En attente | — |
-| etudier-un-quota-disque-par-job-sous-linux | 4 | 0/8 | En attente | — |
+| etudier-un-quota-disque-par-job-sous-linux | 4 | 0/8 | Prêt | — |
