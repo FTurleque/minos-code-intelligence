@@ -12,7 +12,7 @@ Le parcours utilisateur normal commence par une **GitHub Release Windows**. Il n
 | Utiliser MINOS directement dans IntelliJ | **[Plugin IntelliJ](intellij-plugin.md)** |
 | **Voir le graphe d'architecture** | **[Visualiser le graphe d'architecture](architecture-graph.md)** |
 | Comprendre `--format text/json/mermaid/dot` | [Référence CLI](cli.md) |
-| Connecter Copilot, Claude ou Codex au MCP natif | [Serveur MCP](mcp.md) |
+| Connecter Copilot, Claude ou Codex à MINOS par MCP | [Serveur MCP](mcp.md) |
 | Comprendre / lancer l'indexation automatique | [Indexation autonome](autonomous-indexing.md) |
 | Activer le retrieval sémantique learned local | [Semantic Retrieval 2.0](../developer/semantic-retrieval-2.md) |
 | Parcourir l'index sémantique dans un navigateur, en lecture seule | [Explorer l'index sémantique](semantic-explorer.md) |
@@ -63,16 +63,15 @@ MINOS-<version>-windows-x64-setup.exe
 installation Windows
    ├── runtime Java MINOS
    ├── CLI
-   ├── MCP natif
    ├── PATH utilisateur optionnel
    ├── plugin IntelliJ optionnel
-   ├── intégrations MCP natives optionnelles
-   │    ├── Copilot JetBrains / IntelliJ
-   │    ├── Copilot CLI
-   │    ├── Claude Code
-   │    ├── Claude Desktop
-   │    └── OpenAI Codex
-   └── MCP Docker optionnel
+   ├── backend MCP, un seul choix : natif, Docker ou aucun
+   └── intégrations des clients IA optionnelles
+        ├── Copilot JetBrains / IntelliJ
+        ├── Copilot CLI
+        ├── Claude Code
+        ├── Claude Desktop
+        └── OpenAI Codex
    ↓
 minos doctor
    ↓
@@ -107,10 +106,9 @@ Le guide couvre :
 - vérification SHA-256 ;
 - installation utilisateur sans droits administrateur ;
 - ajout de MINOS au `PATH` ;
-- MCP natif installé avec MINOS ;
-- choix optionnel des clients MCP natifs dans le setup ;
+- choix d'un seul backend MCP dans le setup : natif, Docker (Docker Desktop déjà démarré) ou aucun ;
+- choix optionnel des clients IA à connecter ;
 - GitHub Copilot JetBrains / CLI, Claude Code, Claude Desktop et Codex ;
-- configuration optionnelle du MCP Docker lorsque Docker Desktop est déjà disponible ;
 - emplacement du programme et de `MINOS_HOME` ;
 - premier démarrage ;
 - providers qualifiés Java, TypeScript, Python, C/C++, C#, Go et Rust, avec leurs contraintes de plateforme ;
@@ -204,7 +202,7 @@ Pour le contrat détaillé et la qualification Recall@3/MRR/nDCG@3 : [Semantic R
 
 ## 4. MCP natif et MCP Docker
 
-Le MCP natif est installé avec MINOS et reste le mode recommandé pour les clients agents :
+Le `setup.exe` propose un choix exclusif : **MCP natif Windows** (recommandé), **MCP Docker** ou **ne pas configurer maintenant**. Un seul backend est actif à la fois. Les clients IA utilisent le même point d'entrée dans les deux modes :
 
 ```text
 command = <installation>\app\minos.exe
@@ -222,11 +220,9 @@ Claude Desktop
 OpenAI Codex
 ```
 
-Docker n'est nécessaire pour aucune de ces intégrations.
+Avec le backend natif, Docker n'est nécessaire pour aucune de ces intégrations.
 
-Le `setup.exe` peut aussi **configurer, construire, démarrer et valider le MCP Docker** si l'utilisateur sélectionne cette option séparée et si Docker Desktop est déjà installé et démarré.
-
-MINOS n'installe pas Docker Desktop lui-même. Si Docker n'est pas disponible pendant le setup, l'installation native reste valide.
+Si l'utilisateur choisit **MCP Docker** à la place du natif, le `setup.exe` configure, construit, démarre et valide ce runtime. Docker Desktop doit déjà être installé et démarré : MINOS ne l'installe pas, et le setup ne bascule pas vers le natif s'il ne répond pas. Il faut alors démarrer Docker ou revenir choisir un autre mode. Les projets s'exposent ensuite un par un : [Projets exposés au runtime Docker](docker-runtime.md#projets-exposés-au-runtime-docker).
 
 Le MCP expose **36 tools read-only**. Le catalogue courant inclut notamment `minos_projects` (la liste des projets enregistrés), `minos_snapshot_freshness` (l'index est-il à jour avec les fichiers du disque), `minos_source` (les lignes d'un fichier source indexé), `minos_git_activity` (l'activité Git récente, sans identité d'auteur), `minos_change_impact` (l'impact et les tests liés de fichiers modifiés), `minos_architecture_graph`, `minos_program_graph`, `minos_impact_v2`, `minos_security_paths`, `minos_semantic_search`, `minos_hybrid_search`, `minos_hybrid_context`, `minos_runtime_sessions`, `minos_runtime_report`, `minos_runtime_symbol` et les cinq vues `minos_team_*`. La liste exacte est générée dans [`product-facts.md`](../developer/generated/product-facts.md).
 

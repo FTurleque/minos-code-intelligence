@@ -106,63 +106,68 @@ Pour un client MCP, ajouter la même variable à son environnement :
 
 Le MCP reste read-only : il peut consulter/rechercher l'index, mais ne déclenche jamais un ré-embedding. La création/synchronisation passe par l'indexation locale ou par l'API Java explicite.
 
-## Configuration automatique depuis `setup.exe` — 1.0.1
+## Configuration automatique depuis `setup.exe`
 
-Le setup ne commence plus par les clients IA. Après le choix du dossier et les tâches Windows, il présente d'abord :
+Après le choix du dossier, des tâches Windows et du type d'installation, le setup affiche l'écran **Mode MCP** (en installation Avancée, les pages des données et du nom du serveur passent avant). Il propose trois options, dont une seule peut être choisie :
 
 ```text
 Mode MCP
 
-☑ MCP natif local — recommandé, sans Docker
-☐ MCP Docker — optionnel, isolation par conteneur
+( ) MCP natif Windows — recommandé
+( ) MCP Docker — isolation renforcée
+( ) Ne pas configurer maintenant
 ```
 
-Le mode natif est sélectionné par défaut et fonctionne sans Docker. Les deux modes peuvent être activés simultanément.
+**Un seul backend est actif à la fois.** Le natif est présélectionné, sauf si une installation précédente utilise Docker : Docker l'est alors. Changer de backend remplace le précédent, sans changer la configuration des clients IA.
 
-Lorsque le mode natif est sélectionné, le setup affiche ensuite :
+| Choix | Suite de l'installation |
+|---|---|
+| MCP natif Windows | page **Clients IA** ; fonctionne sans Docker |
+| MCP Docker | page **Clients IA**, puis page **MCP Docker MINOS** ; Docker Desktop doit être installé et démarré, sinon le setup s'arrête sur cette page sans basculer vers le natif |
+| Ne pas configurer maintenant | ni page **Clients IA**, ni page Docker ; le setup ne change pas de backend |
+
+Dans les trois cas, `minos.exe` est installé et peut être configuré à la main plus tard. Tant qu'aucun backend n'a été enregistré, `minos.exe mcp` utilise le natif.
+
+### Clients IA
+
+La page **Clients IA** est la même pour le natif et pour Docker :
 
 ```text
-Intégrations MCP natives
-Connecter le MCP natif MINOS à vos clients IA détectés
+[ ] GitHub Copilot — JetBrains / IntelliJ
+[ ] GitHub Copilot CLI
+[ ] Claude CLI / Claude Code
+[ ] Claude Desktop
+[ ] OpenAI Codex CLI
+[ ] OpenAI Codex Desktop
 ```
 
-Clients couverts :
+Codex CLI et Codex Desktop partagent la même intégration MINOS : le setup refuse de cocher les deux.
 
-```text
-☐ GitHub Copilot — JetBrains / IntelliJ
-☐ GitHub Copilot CLI
-☐ Claude Code
-☐ Claude Desktop
-☐ OpenAI Codex
-```
-
-Docker n'est requis pour **aucune** de ces intégrations.
-
-Toutes utilisent :
+Tous les clients utilisent le même point d'entrée, quel que soit le backend :
 
 ```text
 <installation>\app\minos.exe mcp
 MINOS_HOME=%LOCALAPPDATA%\MINOS\data
 ```
 
-Si le mode natif est décoché, la page d'intégration des clients IA est ignorée. Le binaire MCP natif reste installé et peut être configuré manuellement plus tard.
+`minos.exe mcp` dirige ensuite la session vers le backend actif.
 
-Si le mode Docker est sélectionné, une page séparée présente le runtime Docker. Elle ne demande **aucune racine des projets** : le runtime ne monte que les projets exposés un par un, après l'installation, par `docker\scripts\prod-mcp-release.ps1 -Action AddProject -ProjectPath <dossier>` (voir [Projets exposés au runtime Docker](docker-runtime.md#projets-exposés-au-runtime-docker)). Chaque projet exposé est monté en lecture seule dans `minos-mcp` et dans `minos-admin`, qui accède au réseau. `/DOCKERPROJECTSROOT`, `install-windows.ps1 -ProjectsRoot` et `switch-mcp-backend.ps1 -ProjectsRoot` sont ignorés avec un avertissement dans le journal.
+### Page MCP Docker MINOS
+
+Cette page demande le dossier des données Docker et le nom de l'instance. En installation Standard, le dossier des données reste `%LOCALAPPDATA%\MINOS\docker-data` : le choisir demande l'installation Avancée. Elle ne demande **aucune racine des projets** : le runtime ne monte que les projets exposés un par un, après l'installation, par `docker\scripts\prod-mcp-release.ps1 -Action AddProject -ProjectPath <dossier>` (voir [Projets exposés au runtime Docker](docker-runtime.md#projets-exposés-au-runtime-docker)). Chaque projet exposé est monté en lecture seule dans `minos-mcp` et dans `minos-admin`, qui accède au réseau. `/DOCKERPROJECTSROOT`, `install-windows.ps1 -ProjectsRoot` et `switch-mcp-backend.ps1 -ProjectsRoot` sont ignorés avec un avertissement dans le journal.
 
 ### Préflight
 
-Les cases ne sont plus de simples tâches Inno statiques.
-
-Le préflight :
+Avant d'afficher la page **Clients IA**, le préflight :
 
 - détecte GitHub Copilot JetBrains / IntelliJ ;
 - refuse un chemin `copilot` identifié comme launcher/shim VS Code avant même le capability probe ;
 - vérifie la capability MCP d'un vrai Copilot CLI ;
 - vérifie la capability MCP de Claude Code ;
 - détecte Claude Desktop ;
-- sélectionne explicitement Codex CLI ou Codex Desktop/config utilisateur ;
+- détecte séparément Codex CLI et Codex Desktop ;
 - désactive un client indisponible et affiche la raison ;
-- laisse toutes les cases disponibles décochées par défaut.
+- laisse décochée la case d'un client disponible ; celle d'un client déjà configuré par MINOS pour cette même installation est cochée et verrouillée.
 
 Exemple :
 
@@ -239,7 +244,7 @@ Configuration manuelle équivalente : dans Copilot Chat → Agent → outils →
 
 La simple présence de `copilot` dans le `PATH` n'est plus une preuve suffisante.
 
-Le setup 1.0.1 :
+Le setup :
 
 1. résout le chemin de la commande ;
 2. rejette les launchers/shims VS Code connus ;
@@ -334,11 +339,11 @@ Quitter complètement Claude Desktop puis le relancer après installation pour r
 
 ## OpenAI Codex
 
-Le candidat 1.0.1 distingue deux modes.
+Le setup propose deux cases, **OpenAI Codex CLI** et **OpenAI Codex Desktop**, dont une seule peut être cochée.
 
 ### Codex CLI
 
-Lorsque `codex mcp --help` prouve la surface MCP attendue, le setup utilise le CLI.
+La case n'est disponible que si `codex mcp --help` prouve la surface MCP attendue. Le setup passe alors par le CLI.
 
 Conceptuellement :
 
@@ -360,7 +365,7 @@ codex mcp list
 
 ### Codex Desktop / configuration utilisateur
 
-Lorsque le préflight choisit `desktop`, MINOS gère un bloc marqué dans :
+Lorsque la case Codex Desktop est cochée, MINOS gère un bloc marqué dans :
 
 ```text
 %USERPROFILE%\.codex\config.toml
@@ -380,7 +385,7 @@ MINOS_HOME = "C:\\Users\\<user>\\AppData\\Local\\MINOS\\data"
 
 Un bloc `[mcp_servers.minos]` existant mais non géré par MINOS n'est jamais écrasé.
 
-Le mode détecté par le préflight (`cli` ou `desktop`) est propagé au configurateur afin que le comportement ne change pas silencieusement entre la page Wizard et l'écriture effective.
+Le mode de la case cochée (`cli` ou `desktop`) est transmis au configurateur : ce qui est écrit correspond au choix fait dans le setup.
 
 ## Configuration portable / manuelle
 

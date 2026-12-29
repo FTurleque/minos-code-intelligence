@@ -2,7 +2,8 @@
 
 Spec de référence : [openspec/specs/distribution-docker/spec.md](../../../../openspec/specs/distribution-docker/spec.md)
 · Relevé au commit `50ec096c` (2026-11-05) ; vues complétées et relues au commit `1a8223318` (2026-12-23) ;
-citations de ligne relues et converties en membres au commit `f46b6014f` (2026-12-24).
+citations de ligne relues et converties en membres au commit `f46b6014f` (2026-12-24) ; guides utilisateur relus
+contre l'installeur au commit `a0c71aeaf` (2026-12-29).
 
 ## Objet et périmètre
 
@@ -476,6 +477,7 @@ Le second refus est celui de `Invoke-ProjectMountMigration`.
 | Le journal des services Docker publiés sur la boucle locale est borné | tous (rotation effective sur un conteneur non observée) | V5 | `scripts/quality/test_check_compose_limits.py#test_the_real_repository_is_bounded_and_wired`, `scripts/quality/test_check_compose_limits.py#test_a_published_service_without_logging_is_refused_by_name`, `scripts/quality/test_check_compose_limits.py#test_a_max_size_without_a_max_file_is_refused_naming_the_key`, `scripts/quality/test_check_compose_limits.py#test_a_driver_other_than_json_file_without_a_size_is_refused` | couverte |
 | Un écart de collation ou d'extension du PostgreSQL géré est signalé | tous, par une doublure de `docker` ; requête jouée aussi sur un conteneur de test à versions altérées, hors de la CI | V11 | `scripts/install/test_mcp_lifecycle_pgadmin.py#VersionCheckTests.test_a_stale_collation_is_reported_with_both_versions_and_the_section`, `scripts/install/test_mcp_lifecycle_pgadmin.py#VersionCheckTests.test_a_stale_vector_extension_is_reported_with_both_versions`, `scripts/install/test_mcp_lifecycle_pgadmin.py#VersionCheckTests.test_equal_versions_print_no_version_warning`, `scripts/install/test_mcp_lifecycle_pgadmin.py#VersionCheckTests.test_a_failed_read_is_said_without_its_message_and_does_not_fail_the_action`, `scripts/install/test_mcp_lifecycle_pgadmin.py#VersionCheckTests.test_without_a_managed_postgresql_no_query_is_sent` | couverte |
 | Le retrait d'un montage nomme les projets encore inscrits | 3/3 (aucun Docker réel) | V3, V12 | `minos-cli/src/test/java/com/minos/cli/DockerRuntimeBootstrapTest.java#removingAMountNamesTheProjectsStillRegisteredUnderIt`, `minos-cli/src/test/java/com/minos/cli/DockerRuntimeBootstrapTest.java#anUnreadableRegistryIsReportedWithoutAPathAndTheMountStaysRemoved`, `minos-cli/src/test/java/com/minos/cli/DockerRuntimeBootstrapTest.java#projectsStoredInPostgresqlAreReportedAsNotListed`, `minos-application/src/test/java/com/minos/application/ProjectPathMappingServiceTest.java#removingAMountNamesTheProjectsUnderIt`, `minos-application/src/test/java/com/minos/application/ProjectPathMappingServiceTest.java#aRemovalStandsWhenTheProjectsCannotBeListed`, `minos-storage/src/test/java/com/minos/storage/local/registry/ProjectMountMigrationTest.java#aTableListsTheProjectsOfItsMountsAndThoseNoMountExposes` | couverte |
+| Le guide utilisateur décrit un seul backend MCP actif et aucune racine des projets | 3/3, par `git grep` et relecture (aucun test automatique ; écran d'un installeur construit non vérifié) | — | `docs/user/mcp.md`, `docs/user/production-installation.md`, `docs/user/README.md`, `docs/user/docker-runtime.md`, comparés à `packaging/windows/minos-installer.iss.template#McpModePage` et `packaging/windows/minos-installer.iss.template#ShouldSkipPage` | partielle |
 
 ## Écarts
 

@@ -37,7 +37,7 @@ Mode MCP — un seul choix
         ↓
 Clients IA détectés
         ↓
-[Docker] racine projets / données / instance
+[Docker] données / instance
         ↓
 Résumé de l'installation
         ↓
@@ -216,7 +216,7 @@ Avancée expose :
 - provider sémantique ;
 - configuration PostgreSQL externe si applicable ;
 - configuration Ollama ;
-- racines et identité du runtime Docker.
+- dossier de données et nom d'instance du runtime Docker.
 
 Les trois axes principaux sont indépendants :
 
@@ -265,6 +265,10 @@ Changer `native ↔ docker` ne nécessite donc pas de réécrire Copilot, Claude
 Si **MCP Docker** est explicitement choisi, Docker Desktop et son daemon Linux doivent être disponibles.
 
 Si Docker ne répond pas, le wizard bloque et indique de démarrer/corriger Docker ou de revenir choisir un autre mode. MINOS ne bascule jamais silencieusement vers le natif.
+
+### Projets du runtime Docker
+
+Le setup ne demande aucun dossier de projets et n'en monte aucun. Après l'installation, chaque projet s'expose un par un, en lecture seule, par `prod-mcp-release.ps1 -Action AddProject -ProjectPath <dossier>` : voir [Projets exposés au runtime Docker](docker-runtime.md#projets-exposés-au-runtime-docker).
 
 ## 6. Stockage
 
@@ -420,7 +424,7 @@ Elle affiche :
 - stockage ;
 - provider sémantique ;
 - clients IA sélectionnés ;
-- racine projets Docker et instance, si applicable ;
+- avec MCP Docker : données et instance Docker, et rappel qu'aucun dossier de projet n'est monté d'office ;
 - PostgreSQL/pgvector géré par MINOS, si applicable ;
 - Ollama Docker géré, si applicable ;
 - téléchargement/provisionnement du modèle Ollama lorsque demandé.

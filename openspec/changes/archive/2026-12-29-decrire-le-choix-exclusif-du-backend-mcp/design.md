@@ -24,15 +24,23 @@ Non applicable : aucun composant, flux ni comportement ne change.
 
 ## Vérification
 
-Les commandes `git grep` des scénarios, `python scripts/docs/check-current-docs.py`, puis `python .claude/scripts/run_gates.py`. Non vérifié : l'écran réel d'un installateur construit.
+Les commandes `git grep` des scénarios, `python scripts/docs/check-current-docs.py`, `python scripts/docs/product-facts.py --check`, `python scripts/docs/check-capability-dossiers.py`, `openspec validate --all --strict` et `python .claude/scripts/run_gates.py --fast` ; la série complète des gates est lancée en fin de sprint, sur le résultat intégré. Non vérifié : l'écran réel d'un installateur construit.
 
 ## Traçabilité
 
 | Exigence (capacité › titre) | Scénario | Conception ou diagramme | Tâche | Test ou preuve |
 |---|---|---|---|---|
-| `distribution-docker` › Le guide utilisateur décrit un seul backend MCP actif et aucune racine des projets | Choix du backend | D1, D2 | 1.1, 1.2 | `git grep` du scénario ; relecture |
-| idem | Racine des projets | D1 | 1.1, 1.3 | `git grep` du scénario |
-| idem | Migration d'un ancien runtime | D1 | 1.3 | relecture de `docs/user/docker-runtime.md` |
+| `distribution-docker` › Le guide utilisateur décrit un seul backend MCP actif et aucune racine des projets | Choix du backend | D1, D2 | 1.1, 1.2 | `git grep` du scénario : 3 lignes au commit `a0c71aeaf`, aucune après ; section « Configuration automatique depuis `setup.exe` » de `docs/user/mcp.md` et section 4 de `docs/user/README.md`, relues contre `packaging/windows/minos-installer.iss.template:1323-1334` et `:1448-1462` |
+| idem | Racine des projets | D1 | 1.1, 1.3 | `git grep` du scénario : 3 lignes au commit `a0c71aeaf`, aucune après ; section « Projets du runtime Docker » de `docs/user/production-installation.md` |
+| idem | Migration d'un ancien runtime | D1 | 1.3 | `docs/user/docker-runtime.md`, section « Mise à jour d'une installation qui montait une racine », non modifiée |
+
+Preuves manquantes : l'écran d'un installateur construit n'a pas été observé, et aucun test automatique ne garde ces phrases (D1).
+
+## Pour le suivi de l'audit
+
+| Constat | Statut à reporter | Preuve |
+|---|---|---|
+| AUD-DOC-02 | Implémenté par `decrire-le-choix-exclusif-du-backend-mcp` ; à dire « archivé » une fois l'archivage fait | `docs/user/mcp.md` (« Configuration automatique depuis `setup.exe` »), `docs/user/README.md` (section 4), `docs/user/production-installation.md` (« Projets du runtime Docker ») ; les deux `git grep` des scénarios ne rendent rien |
 
 ## Questions ouvertes
 
