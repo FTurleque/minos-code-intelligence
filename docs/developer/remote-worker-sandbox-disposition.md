@@ -21,7 +21,7 @@ Le backend Docker MCP recouvre trois plans qui ne partagent ni le même modèle 
 
 | Plan | Rôle | Isolation |
 |---|---|---|
-| **Docker MCP query** (`minos-mcp`) | sert l'index déjà construit aux clients MCP | conteneur `read_only`, `network_mode: none`, non-root |
+| **Docker MCP query** (`minos-mcp`) | sert l'index déjà construit aux clients MCP | conteneur `read_only`, non-root, `network_mode: none` (pile connectée : réseau interne `minos-runtime` seulement) |
 | **Docker MCP admin** (`minos-admin`) | administre (`doctor`, `tools`, `project add`, `index-status`, `semantic`, `hybrid`) ; **n'exécute aucun provider** : `index` y est refusé (`UNSUPPORTED_BY_BACKEND`), `remote index` aussi, avant tout processus fils | conteneur durci (`cap_drop: [ALL]`, non-root, `no-new-privileges`, racine en lecture seule) ; il ne peut pas obtenir de sandbox OS (pas de `bwrap`, user namespaces refusés par le profil seccomp par défaut, cgroup en lecture seule), donc aucun code de projet n'y est compilé ni lancé |
 | **Remote worker** (`LocalIsolatedIndexWorker`) | exécute un provider sur du dépôt/code **non fiable** | exigerait une sandbox OS qualifiée pour le code non fiable (`UNTRUSTED_CODE_SUPPORTED`) ; **aucun backend intégré ne l’est** — Bubblewrap+cgroup v2 et AppContainer sont écartés par décision ([ADR 0041](../project/history/adr/0041-indexation-distante-de-code-non-fiable.md)) — donc refuse fail-closed |
 
@@ -91,12 +91,12 @@ La découverte sonde réellement `bubblewrap`, `prlimit`, les user namespaces, l
 - vérifié par une sonde qui crée, configure et supprime réellement un cgroup avant toute revendication ;
 - créé par run/provider/scope, avant l’exécution, avec `memory.max`, `memory.swap.max`, `pids.max` et `cpu.max` relus depuis le noyau ;
 - rejoint par le processus sandbox **avant** l’exec du code non fiable, donc hérité par tous ses descendants ;
-- invisible et non modifiable depuis la sandbox : `--unshare-all` isole le cgroup namespace et `/sys/fs/cgroup` n’est jamais monté ;
+- non modifiable depuis la sandbox : `--unshare-all` isole le cgroup namespace, et `/sys/fs/cgroup` n’y montre que le cgroup du job, en lecture seule ;
 - détruit par `cgroup.kill` puis supprimé, quel que soit le résultat.
 
 Sans frontière cgroup délégée, le backend Linux n’existe pas : `PlatformDisposition.BLOCKED_NO_AGGREGATE_RESOURCE_JOB_BOUNDARY` est déclaré, le sélecteur retombe sur le backend process-only et l’exécution distante échoue avant le provider. L'absence des primitives namespace/seccomp reste signalée par `BLOCKED_NO_NAMESPACE_SECCOMP_BACKEND`; aucune de ces situations ne déclenche un fallback d'exécution native.
 
-Le scratch `/tmp` de la sandbox est un `tmpfs` privé dont les pages sont comptabilisées dans `memory.max` : son volume et son nombre d’inodes sont donc bornés par la frontière de job elle-même.
+Le scratch `/tmp` de la sandbox est un `tmpfs` privé dont les pages sont comptabilisées dans `memory.max` : son volume et son nombre d’inodes sont donc bornés par la frontière de job elle-même. Le bac à sable a d’autres zones inscriptibles en mémoire : les `tmpfs` que bubblewrap crée pour `/` et pour `/dev`, `/dev/shm` compris. Elles sont elles aussi privées au job et comptées dans `memory.max`. Le superviseur d’écriture ne parcourt aucune de ces zones : il ne couvre que des racines de l’hôte.
 
 ### Windows
 
@@ -110,7 +110,7 @@ La découverte exige Windows PowerShell 5.1 et le lanceur AppContainer. Le lance
 
 ## Quota d’écriture filesystem
 
-Ni Linux ni Windows n’offrent de quota disque par job à un utilisateur non privilégié. MINOS ne prétend donc pas à une garantie OS sur cette dimension : `ProviderWriteQuotaSupervisor` échantillonne, à période bornée (250 ms par défaut), **toutes** les racines rendues accessibles en écriture au provider (workspace, artifact, run) et détruit la frontière de job dès que le budget d’octets **ou** d’entrées est dépassé. Chaque échantillon est lui-même borné — le parcours s’arrête au dépassement — et ne suit jamais les symlinks.
+Ni Linux ni Windows n’offrent de quota disque par job à un utilisateur non privilégié. MINOS ne prétend donc pas à une garantie OS sur cette dimension : `ProviderWriteQuotaSupervisor` échantillonne, à période bornée (250 ms par défaut), **toutes** les racines de l’hôte que MINOS ouvre en écriture au provider (workspace, artifact, run) et détruit la frontière de job dès que le budget d’octets **ou** d’entrées est dépassé. Chaque échantillon est lui-même borné — le parcours s’arrête au dépassement — et ne suit jamais les symlinks. Sous Windows, le dossier privé que le système donne au profil AppContainer est échantillonné à part, par le lanceur, qui termine le Job Object au dépassement.
 
 Le superviseur s’auto-limite : il attend au minimum sa période nominale et, sur une grande workspace, se met en attente proportionnellement au coût — lui-même borné par le budget d’entrées — de son propre parcours. La supervision ne consomme donc jamais plus qu’une fraction bornée d’un cœur, et la latence de détection reste bornée.
 

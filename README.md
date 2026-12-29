@@ -174,11 +174,13 @@ Pré-requis principaux : JDK 21 et Maven Wrapper du dépôt.
 .\mvnw.cmd clean verify
 ```
 
-Sur Linux/macOS :
+Sous Linux :
 
 ```bash
 ./mvnw clean verify
 ```
+
+macOS n'est pas qualifié : la CI ne teste que Windows et Linux.
 
 La qualification Linux exige en plus un Docker utilisable pour les tests PostgreSQL/pgvector.
 

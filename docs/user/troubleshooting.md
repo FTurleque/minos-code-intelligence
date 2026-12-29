@@ -492,11 +492,12 @@ minos.cmd doctor
 minos.cmd mcp
 ```
 
-Dans une configuration MCP, utiliser le launcher directement :
+Ces commandes servent au diagnostic. Dans la configuration d'un client MCP, désigner l'exécutable embarqué, pas `minos.cmd` ([Utiliser MINOS via MCP](mcp.md#mode-recommandé--runtime-natif-windows)) :
 
 ```text
-command = <installation>\minos.cmd
+command = <installation>\app\minos.exe
 args    = mcp
+env     = MINOS_HOME=C:\Users\<user>\AppData\Local\MINOS\data
 ```
 
 Le processus MCP utilise stdout pour le protocole ; ne pas insérer de wrapper qui écrit du texte arbitraire sur stdout.

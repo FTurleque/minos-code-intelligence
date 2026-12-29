@@ -2,13 +2,13 @@
 
 > **État courant : M29 est terminé et intégré.** Les références S3/S4/S5 ci-dessous sont des checkpoints historiques de qualification, pas l'état produit actuel. Le runtime Docker fait partie du routage `native|docker` décrit par [`STATUS.md`](../project/governance/STATUS.md). Les claims de sécurité et de supply-chain restent capability-honest : MINOS ne revendique pas une reproductibilité bit-à-bit du bootstrap Coursier `scip-java` tant que son graphe transitif n'est pas verrouillé par un lockfile possédé par le dépôt.
 
-M29 sépare volontairement le runtime Docker en plusieurs plans afin que l'administration et l'indexation puissent écrire l'état MINOS et les artefacts de build sans rendre le serveur MCP mutable.
+M29 sépare volontairement le runtime Docker en plusieurs plans afin que l'administration puisse écrire l'état MINOS sans rendre le serveur MCP mutable. Aucun de ces plans n'indexe : l'indexation par provider se fait sur l'hôte natif.
 
 ## Plans d'exécution
 
 | Plan | Service Compose | Durée | État MINOS | Provider tools | Projets | Réseau |
 |---|---|---:|---|---|---|---|
-| MCP query | `minos-mcp` | persistant | read-only | read-only | read-only | `none` |
+| MCP query | `minos-mcp` | persistant | read-only | read-only | read-only | `none` (pile connectée : `minos-runtime`, interne) |
 | Administration | `minos-admin` | éphémère | read-write | read-only | read-only | egress (outils, dépendances) |
 | Bootstrap mapping | `minos-bootstrap` | éphémère | read-write | non requis | non requis | `none` |
 | Bootstrap providers | `minos-tools-bootstrap` | éphémère | non requis | initialise le volume géré | non requis | `none` |
@@ -24,7 +24,7 @@ bounded tmpfs
 MINOS_RUNTIME_LOCATION=docker
 ```
 
-Le serveur MCP persistant, les bootstraps et le probe provider gardent `network_mode: none`. Le plan admin est éphémère et dispose d'une sortie réseau ; cette exception ne sert jamais à installer implicitement les providers MINOS. **Il ne lance aucun provider** : faute de sandbox OS réalisable dans le conteneur, chaque provider y est rapporté `UNSUPPORTED_BY_BACKEND` et `minos index` y est refusé (`provider runtime is not ready`), de même que `remote index` ; aucun code de projet n'y est compilé ni exécuté. L'indexation par provider se fait sur l'hôte natif ; le plan Docker administre et sert l'index construit (voir [disposition des sandboxes](../developer/remote-worker-sandbox-disposition.md)).
+Les bootstraps et le probe provider gardent `network_mode: none`, comme le serveur MCP persistant de la pile de base ; dans la pile connectée, `minos-mcp` rejoint le seul réseau interne `minos-runtime`, sans sortie vers l'extérieur. Le plan admin est éphémère et dispose d'une sortie réseau ; cette exception ne sert jamais à installer implicitement les providers MINOS. **Il ne lance aucun provider** : faute de sandbox OS réalisable dans le conteneur, chaque provider y est rapporté `UNSUPPORTED_BY_BACKEND` et `minos index` y est refusé (`provider runtime is not ready`), de même que `remote index` ; aucun code de projet n'y est compilé ni exécuté. L'indexation par provider se fait sur l'hôte natif ; le plan Docker administre et sert l'index construit (voir [disposition des sandboxes](../developer/remote-worker-sandbox-disposition.md)).
 
 Le plan admin n'obtient jamais le droit de modifier le code source. Il écrit état métier, caches et staging uniquement sous `/var/lib/minos`.
 

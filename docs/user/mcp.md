@@ -32,51 +32,21 @@ La CLI et le MCP lisent ainsi le même registre et le même snapshot actif.
 
 `minos.cmd mcp` reste valide pour un lancement manuel, mais les clients MCP sont configurés avec `app\minos.exe` afin d'éviter les différences de lancement des wrappers `.cmd` sous Windows.
 
-## Correctif runtime Windows 1.0.1
+## Runtime Java embarqué sous Windows
 
-La release 1.0.0 Windows pouvait réussir :
-
-```text
-minos --version
-```
-
-puis échouer au bootstrap MCP avec :
-
-```text
-java.lang.NoClassDefFoundError: org/w3c/dom/Node
-```
-
-`org.w3c.dom.Node` est fourni par le module JDK `java.xml`. L'image `jpackage` 1.0.0 avait été créée avec une liste de modules trop étroite.
-
-À partir du candidat 1.0.1, le packaging suit :
-
-```text
-fat JAR exact
-→ JDK 21 jdeps --print-module-deps
-→ modules racines calculés
-→ jpackage --add-modules <liste calculée>
-→ runtime/bin/java --list-modules
-→ contrôle des modules + assertion java.xml
-→ handshake MCP réel
-```
-
-Le runtime livré matérialise aussi sa liste dans :
+L'installation Windows embarque son propre runtime Java : le serveur MCP n'a besoin d'aucun JDK sur le poste. Ce runtime ne contient que les modules nécessaires au JAR livré, dont la liste est dans :
 
 ```text
 <installation>\RUNTIME-MODULES.txt
 ```
 
-Le gate de release ne se contente plus de `--version`. Il lance le binaire packagé et exige :
+Une commande simple comme `minos --version` peut réussir alors qu'un module manque au serveur MCP. Avant publication, un vrai échange MCP (`initialize`, puis `tools/list`) est donc exercé sur la distribution ZIP complète installée et sur une installation setup isolée ; le ZIP lite n'est contrôlé que par `minos --version`.
+
+Si le serveur MCP s'arrête sur l'erreur suivante, le module `java.xml` manque au runtime. C'est le défaut de la release 1.0.0 : installer la dernière release.
 
 ```text
-initialize
-→ notifications/initialized
-→ tools/list
-→ minos_search_code présent
-→ minos_impact présent
+java.lang.NoClassDefFoundError: org/w3c/dom/Node
 ```
-
-Ce handshake est exercé sur la distribution ZIP installée et sur une installation setup isolée.
 
 ## Activer la couche sémantique
 
@@ -449,7 +419,7 @@ java -cp .\target\minos-code-intelligence-1.4.0-SNAPSHOT-all.jar `
   com.minos.mcp.MinosMcpServer
 ```
 
-Attention : un succès avec le JDK complet du checkout ne suffit pas à qualifier l'image `jpackage` Windows. Le runner local de candidat 1.0.1 exerce le binaire packagé.
+Attention : un succès avec le JDK complet du checkout ne suffit pas à qualifier l'image `jpackage` Windows. `scripts\release\build-local-windows-candidate.ps1` exerce le binaire packagé.
 
 ## Catalogue des tools
 

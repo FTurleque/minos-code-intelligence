@@ -7,7 +7,7 @@ M21-S6 étend la surface M18 avec Program Graph, Impact v2, chemins sécurité e
 ## Prérequis
 
 1. installer MINOS normalement ;
-2. vérifier `minos.cmd doctor` sous Windows ou `minos doctor` sous Linux/macOS ;
+2. vérifier `minos.cmd doctor` sous Windows ou `minos doctor` sous Linux (macOS n'est pas qualifié : la CI ne teste que Windows et Linux, voir [Ownership OS des commandes CLI](#ownership-os-des-commandes-cli)) ;
 3. disposer d'un projet local ouvrable par IntelliJ ;
 4. installer le ZIP du plugin produit par le build MINOS.
 
