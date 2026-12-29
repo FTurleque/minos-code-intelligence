@@ -219,6 +219,31 @@ try {
     Assert-True ($CodexSource.Contains('args = ["mcp"]')) 'Codex Desktop contract no longer targets minos.exe mcp.'
     Assert-True ($CodexSource.IndexOf('docker exec', [StringComparison]::OrdinalIgnoreCase) -lt 0) 'Codex MCP manager contains Docker transport logic.'
 
+    # Custom MCP server name (Advanced Setup): the renamed manager adds, keeps and removes that key only.
+    $NamedInvoker = Join-Path $RepoRoot 'scripts\install\invoke-named-mcp-script.ps1'
+    $NamedRoot = Join-Path $Root 'named'
+    $NamedConfig = Join-Path $NamedRoot 'claude_desktop_config.json'
+    Write-Utf8Json -Path $NamedConfig -Value ([pscustomobject][ordered]@{ mcpServers = [pscustomobject]@{ minos = [pscustomobject]@{ command = 'other.exe' } } })
+    foreach ($NamedAction in @('Install', 'Uninstall')) {
+        $NamedParameters = @{
+            InstallRoot = $InstallRoot
+            Action = $NamedAction
+            Strict = $true
+            DataRoot = $DataRoot
+            StatePath = (Join-Path $NamedRoot 'state\mcp-client-integrations.json')
+            LogPath = (Join-Path $NamedRoot 'logs\mcp-clients.log')
+            BackupRoot = (Join-Path $NamedRoot 'backups')
+            CopilotJetBrainsConfigPath = (Join-Path $NamedRoot 'copilot.json')
+            ClaudeDesktopConfigPath = $NamedConfig
+        }
+        if ($NamedAction -eq 'Install') { $NamedParameters['ClaudeDesktop'] = $true }
+        & $NamedInvoker -SourcePath $Manager -McpServerName 'per-so' -Parameters $NamedParameters
+        $NamedServers = (Get-Content -Raw -LiteralPath $NamedConfig | ConvertFrom-Json).mcpServers
+        $ExpectedNames = if ($NamedAction -eq 'Install') { 'minos per-so' } else { 'minos' }
+        Assert-True ((@($NamedServers.PSObject.Properties | ForEach-Object { $_.Name }) -join ' ') -ceq $ExpectedNames) "$NamedAction under a custom server name left unexpected Claude Desktop servers."
+        Assert-True ([string]$NamedServers.minos.command -ceq 'other.exe') "$NamedAction under a custom server name changed another server."
+    }
+
     Write-Host 'MINOS MCP BACKEND-AGNOSTIC CLIENT ROUTING VERIFICATION SUCCESS' -ForegroundColor Green
     Write-Host 'Clients : Copilot JetBrains, Copilot CLI, Claude Code, Claude Desktop, Codex CLI/Desktop'
     Write-Host 'Entry   : minos.exe mcp + MINOS_HOME'

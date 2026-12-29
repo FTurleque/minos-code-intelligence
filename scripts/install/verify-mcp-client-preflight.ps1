@@ -390,6 +390,65 @@ exit /b 1
     Assert-True ((Read-IniValue $CodexBothOutput 'CodexDesktop' 'Available') -eq '1') 'Codex Desktop marker was not detected alongside a compatible CLI.'
     Assert-True ((Read-IniValue $CodexBothOutput 'Codex' 'Mode') -eq 'cli') 'Aggregate Codex mode did not deterministically prefer CLI when both CLI and Desktop are available.'
 
+    # --- Both Codex surfaces available, one integration tracked: only the
+    # surface named by the recorded mode is AlreadyManaged. The wizard checks
+    # and locks every AlreadyManaged row and refuses two checked Codex rows, so
+    # reporting both would leave a page the user can neither fix nor leave.
+    # A state without a usable mode names no surface: neither row is locked. ---
+    $CodexBothStatePath = Join-Path $CodexBothLocalAppData 'MINOS\codex-mcp-integration.json'
+    $CodexBothInstallRoot = Join-Path $CodexBothRoot 'install'
+    $CodexBothDataRoot = Join-Path $CodexBothRoot 'data'
+    New-Item -ItemType Directory -Force -Path (Split-Path -Parent $CodexBothStatePath) | Out-Null
+    foreach ($Case in @(
+        [pscustomobject]@{ Name = 'untracked'; Tracked = $false; Mode = $null; Cli = '0'; Desktop = '0'; Aggregate = '0' },
+        [pscustomobject]@{ Name = 'cli'; Tracked = $true; Mode = 'cli'; Cli = '1'; Desktop = '0'; Aggregate = '1' },
+        [pscustomobject]@{ Name = 'desktop'; Tracked = $true; Mode = 'toml'; Cli = '0'; Desktop = '1'; Aggregate = '1' },
+        [pscustomobject]@{ Name = 'without-mode'; Tracked = $true; Mode = $null; Cli = '0'; Desktop = '0'; Aggregate = '1' },
+        [pscustomobject]@{ Name = 'unknown-mode'; Tracked = $true; Mode = 'other'; Cli = '0'; Desktop = '0'; Aggregate = '1' }
+    )) {
+        Remove-Item -LiteralPath $CodexBothStatePath -Force -ErrorAction SilentlyContinue
+        if ($Case.Tracked) {
+            $CaseState = [ordered]@{ ownership = 'managed'; command = (Join-Path $CodexBothInstallRoot 'app\minos.exe'); dataRoot = $CodexBothDataRoot }
+            if ($null -ne $Case.Mode) { $CaseState['mode'] = $Case.Mode }
+            [System.IO.File]::WriteAllText($CodexBothStatePath, (ConvertTo-Json $CaseState -Depth 4), [System.Text.UTF8Encoding]::new($false))
+        }
+        # Same Codex state, install root and data root arguments as the installer. The wide probe timeout keeps a busy host from hiding the CLI.
+        $CaseOutput = Join-Path $Root "preflight-codex-both-$($Case.Name).ini"
+        & $Detector -OutputPath $CaseOutput -ProbeTimeoutSeconds 20 -CodexStatePath $CodexBothStatePath `
+            -InstallRoot $CodexBothInstallRoot -DataRoot $CodexBothDataRoot
+        foreach ($Section in @('CodexCli', 'CodexDesktop')) {
+            Assert-True ((Read-IniValue $CaseOutput $Section 'Available') -eq '1') "$Section should stay available (Codex state: $($Case.Name))."
+        }
+        Assert-True ((Read-IniValue $CaseOutput 'CodexCli' 'AlreadyManaged') -eq $Case.Cli) "CodexCli AlreadyManaged should be $($Case.Cli) (Codex state: $($Case.Name))."
+        Assert-True ((Read-IniValue $CaseOutput 'CodexDesktop' 'AlreadyManaged') -eq $Case.Desktop) "CodexDesktop AlreadyManaged should be $($Case.Desktop) (Codex state: $($Case.Name))."
+        Assert-True ((Read-IniValue $CaseOutput 'Codex' 'AlreadyManaged') -eq $Case.Aggregate) "Aggregate Codex AlreadyManaged should be $($Case.Aggregate) (Codex state: $($Case.Name))."
+    }
+
+    # --- cli state, but no usable codex command: the CLI row is unavailable
+    # and must not hand its AlreadyManaged flag over to Codex Desktop. ---
+    $CliState = ConvertTo-Json ([ordered]@{ mode = 'cli'; ownership = 'managed'; command = (Join-Path $CodexBothInstallRoot 'app\minos.exe'); dataRoot = $CodexBothDataRoot })
+    [System.IO.File]::WriteAllText($CodexBothStatePath, $CliState, [System.Text.UTF8Encoding]::new($false))
+    $ExpiringBin = Join-Path $Root 'codex-expiring-bin'
+    New-Item -ItemType Directory -Force -Path $ExpiringBin | Out-Null
+    @'
+@echo off
+:wait
+goto wait
+'@ | Set-Content -LiteralPath (Join-Path $ExpiringBin 'codex.cmd') -Encoding ascii
+    foreach ($Case in @(
+        [pscustomobject]@{ Name = 'absent'; Path = $AbsentBin },
+        [pscustomobject]@{ Name = 'expired'; Path = "$ExpiringBin;$AbsentBin" }
+    )) {
+        $env:Path = $Case.Path
+        $CaseOutput = Join-Path $Root "preflight-codex-cli-$($Case.Name).ini"
+        & $Detector -OutputPath $CaseOutput -ProbeTimeoutSeconds 2 -CodexStatePath $CodexBothStatePath `
+            -InstallRoot $CodexBothInstallRoot -DataRoot $CodexBothDataRoot
+        Assert-True ((Read-IniValue $CaseOutput 'CodexCli' 'Available') -eq '0') "CodexCli should be unavailable (codex command: $($Case.Name))."
+        Assert-True ((Read-IniValue $CaseOutput 'CodexCli' 'AlreadyManaged') -eq '0') "An unavailable CodexCli was reported AlreadyManaged (codex command: $($Case.Name))."
+        Assert-True ((Read-IniValue $CaseOutput 'CodexDesktop' 'Available') -eq '1') "CodexDesktop should stay available (codex command: $($Case.Name))."
+        Assert-True ((Read-IniValue $CaseOutput 'CodexDesktop' 'AlreadyManaged') -eq '0') "CodexDesktop was reported AlreadyManaged from a cli state (codex command: $($Case.Name))."
+    }
+
     Write-Host 'MINOS MCP CLIENT PREFLIGHT VERIFICATION SUCCESS' -ForegroundColor Green
 }
 finally {

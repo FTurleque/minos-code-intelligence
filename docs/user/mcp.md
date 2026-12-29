@@ -137,7 +137,8 @@ Avant d'afficher la page **Clients IA**, le préflight :
 - détecte Claude Desktop ;
 - détecte séparément Codex CLI et Codex Desktop ;
 - désactive un client indisponible et affiche la raison ;
-- laisse décochée la case d'un client disponible ; celle d'un client déjà configuré par MINOS pour cette même installation est cochée et verrouillée.
+- laisse décochée la case d'un client disponible ; celle d'un client déjà configuré par MINOS pour cette même installation est cochée et verrouillée ;
+- désactive l'autre case Codex quand Codex CLI ou Codex Desktop est déjà configuré par MINOS.
 
 Exemple :
 
@@ -358,6 +359,26 @@ MINOS_HOME = "C:\\Users\\<user>\\AppData\\Local\\MINOS\\data"
 Un bloc `[mcp_servers.minos]` existant mais non géré par MINOS n'est jamais écrasé.
 
 Le mode de la case cochée (`cli` ou `desktop`) est transmis au configurateur : ce qui est écrit correspond au choix fait dans le setup.
+
+### Passer d'un Codex à l'autre
+
+Le setup ne change pas de mode tant qu'un Codex est configuré : l'autre case reste désactivée. Retirer d'abord l'intégration Codex, puis relancer l'installeur et cocher l'autre case.
+
+**Nom de serveur MCP ou `MINOS_HOME` personnalisé** : ne pas lancer la commande ci-dessous, qui ne connaît que les valeurs par défaut. Utiliser `uninstall-mcp-clients.ps1` (voir [Configuration portable / manuelle](#configuration-portable--manuelle)), qui relit ces deux réglages. Il retire les intégrations de **tous** les clients gérés : recocher dans l'installeur chacun de ceux à garder. Si la commande ci-dessous a déjà été lancée avec un nom personnalisé, l'entrée ajoutée par Codex CLI n'est plus suivie : la retirer par `codex mcp remove <nom>`.
+
+**Codex Desktop configuré sous un nom personnalisé par MINOS 1.3.0 ou une version antérieure** : son `MINOS_HOME` est écrit sous un autre nom de serveur dans `config.toml`, et une mise à jour ne le corrige pas. Lancer `uninstall-mcp-clients.ps1` de la nouvelle version, puis l'installeur, et recocher les clients à garder.
+
+Avec les valeurs par défaut :
+
+```powershell
+$Minos = "$env:LOCALAPPDATA\Programs\MINOS"
+
+& "$Minos\integration\configure-codex-mcp.ps1" `
+  -InstallRoot $Minos `
+  -Action Uninstall
+```
+
+Une entrée Codex CLI que MINOS a trouvée déjà en place n'est pas retirée. La supprimer par `codex mcp remove <nom>` avant de cocher Codex Desktop.
 
 ## Configuration portable / manuelle
 
