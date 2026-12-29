@@ -7,4 +7,4 @@ Suivi local déclaré par le pilote. CI et fusion non vérifiées.
 |---|---:|---:|---|---|
 | aligner-la-reference-publique-sur-le-catalogue | 7 | 0/14 | En attente | — |
 | relire-arc42-contre-le-code | 4 | 14/14 | Intégré localement | minos-spec-verifier, fury:reviewer |
-| prouver-les-scenarios-qualite | 5 | 0/11 | Prêt | — |
+| prouver-les-scenarios-qualite | 5 | 11/11 | Intégré localement | minos-spec-verifier, fury:reviewer |

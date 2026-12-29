@@ -7,7 +7,7 @@ Suivi local déclaré par le pilote. CI et fusion non vérifiées.
 |---|---:|---:|---|---|
 | reevaluer-les-derogations-osv | 5 | 0/8 | Prêt | — |
 | signaler-une-derogation-osv-avant-son-echeance | 6 | 0/13 | En attente | — |
-| borner-l-accord-d-une-campagne-fury | 7 | 0/12 | En attente | — |
+| borner-l-accord-d-une-campagne-fury | 7 | 0/12 | Prêt | — |
 | confirmer-toute-creation-de-tag | 8 | 0/7 | En attente | — |
 | citer-les-adr-en-vigueur-dans-l-architecture | 8 | 0/13 | En attente | — |
 | conserver-la-preuve-d-installation-hors-ligne | 9 | 0/8 | En attente | — |

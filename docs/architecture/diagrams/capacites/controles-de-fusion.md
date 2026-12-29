@@ -3,7 +3,8 @@
 Spec de référence : [openspec/specs/controles-de-fusion/spec.md](../../../../openspec/specs/controles-de-fusion/spec.md)
 · Relevé au commit `64d131e4` (2026-11-04) ; vues complétées et relues au commit `1a8223318`
 (2026-12-23) ;
-citations de ligne relues et converties en membres au commit `f46b6014f` (2026-12-24).
+citations de ligne relues et converties en membres au commit `f46b6014f` (2026-12-24) ;
+vue du contrôle des dossiers complétée et vue des scénarios qualité ajoutée au commit `0f406006e` (2026-12-29).
 
 ## Objet et périmètre
 
@@ -19,8 +20,8 @@ capacité qu'il protège.
 | Vue | Où, ou pourquoi non applicable |
 |---|---|
 | Composants | V2, V11, V14, V18 |
-| Séquence nominale et refus | Non applicable : la capacité est faite de gates et de workflows ; l'activité de chaque famille (V3 à V10, V12, V13, V15 à V17, V19) remplace la séquence, refus compris |
-| Activité ou décision | V1, V3, V4, V5, V6, V7, V8, V9, V10, V12, V13, V15, V16, V17, V19 |
+| Séquence nominale et refus | Non applicable : la capacité est faite de gates et de workflows ; l'activité de chaque famille (V3 à V10, V12, V13, V15 à V17, V19, V20) remplace la séquence, refus compris |
+| Activité ou décision | V1, V3, V4, V5, V6, V7, V8, V9, V10, V12, V13, V15, V16, V17, V19, V20 |
 | Domaine | Non applicable : les gates échangent des listes de messages d'échec ; le seul type partagé, `Fact` de `scripts/quality/literal_gate.py`, est décrit sous V7 |
 | États | Non applicable : un gate rend un verdict en une exécution et ne garde aucun état d'une pull request à l'autre |
 | Persistance | Non applicable : aucun schéma ; les fichiers écrits (`jacoco-gate.json`, preuve de mise à niveau) sont des artefacts d'un run |
@@ -489,7 +490,9 @@ n'est pas lu. Une zone créée plus tard n'a pas de cas tant qu'il n'est pas ajo
 ### Que lit le contrôle des dossiers dans un dossier ?
 
 Type : flowchart (vue de composants, adaptation UML) · Portée : existant vérifié · Exigences : « Un dossier de capacité
-ne cite aucune ligne de fichier » (ajoutée par le changement `citer-les-preuves-de-dossier-par-membre`)
+ne cite aucune ligne de fichier » (ajoutée par le changement `citer-les-preuves-de-dossier-par-membre`) ; ajoutées par le
+changement `prouver-les-scenarios-qualite` : « Un scénario qualité cite une preuve qui existe ou se dit non automatisé »,
+« Les deux relevés des scénarios qualité listent les mêmes scénarios »
 
 ```mermaid
 flowchart LR
@@ -501,16 +504,23 @@ flowchart LR
       EC["Écarts et autres sections"]
     end
   end
+  subgraph DOC["Documentation"]
+    S10["arc42 10 : Méthode de vérification"]
+    SC["quality/scenarios.md : Vérification"]
+  end
   SRC["Fichiers cités du dépôt"]
   G -->|"statuts, chemins, lignes interdites, membres"| TR
   G -->|"types, blocs Mermaid, lignes interdites, membres"| VU
   G -->|"lignes interdites, membres"| EC
+  G -->|"scénarios et preuves"| S10
+  G -->|"scénarios et preuves"| SC
   G -->|"existence, définitions"| SRC
 ```
 
 Les deux règles qui lisent tout le dossier sont `scripts/docs/check-capability-dossiers.py#check_members` et
 `scripts/docs/check-capability-dossiers.py#check_line_citations`. L'existence d'un chemin cité sans membre n'est
-contrôlée que dans la traçabilité.
+contrôlée que dans la traçabilité. Des deux relevés des scénarios qualité, le gate ne lit que les identifiants et la
+vérification (`scripts/docs/check-capability-dossiers.py#check_quality_scenarios`).
 
 ### Quand une citation de dossier est-elle refusée ?
 
@@ -632,6 +642,39 @@ flowchart TD
 La décision est celle de `scripts/docs/product-facts.py#cli_commands`. L'aide propre à chaque commande n'est pas lue, ni
 la correspondance entre le catalogue et les commandes que la CLI accepte.
 
+### Quand un scénario qualité est-il refusé ?
+
+Type : flowchart (adaptation d'un diagramme d'activité UML) · Portée : existant vérifié · Exigences ajoutées par le
+changement `prouver-les-scenarios-qualite` : « Un scénario qualité cite une preuve qui existe ou se dit non automatisé »,
+« Les deux relevés des scénarios qualité listent les mêmes scénarios »
+
+```mermaid
+flowchart TD
+  P(["arc42 10 et quality/scenarios.md"]) --> A{"Présentes, avec au moins un scénario ?"}
+  A -->|"non"| KO(["Refus : page, scénario, citation"])
+  A -->|"oui"| B{"Mêmes identifiants lisibles, chacun une fois ?"}
+  B -->|"non"| KO
+  B -->|"oui"| V{"Une seule vérification, non vide ?"}
+  V -->|"non"| KO
+  V -->|"oui"| N{"Nom de test sans chemin, ou fichier de test sans membre ?"}
+  N -->|"oui"| KO
+  N -->|"non"| C{"Chaque preuve citée existe, membre compris ?"}
+  C -->|"non"| KO
+  C -->|"oui"| L{"Commence par Non automatisé ?"}
+  L -->|"oui"| R{"Raison écrite après deux-points ?"}
+  R -->|"non"| KO
+  R -->|"oui"| OK(["Accepté"])
+  L -->|"non"| D{"Au moins une preuve citée ?"}
+  D -->|"non"| KO
+  D -->|"oui"| OK
+```
+
+La décision est celle de `scripts/docs/check-capability-dossiers.py#verification_problems` pour une vérification, et de
+`#check_quality_scenarios` pour l'accord des deux pages. Le gate cumule ses refus : l'ordre du dessin n'arrête pas la
+lecture. Un titre ou une ligne écrits dans un bloc de code ou un commentaire
+HTML ne comptent pas. Le gate ne juge ni si le test cité prouve le
+scénario, ni si la raison écrite est bonne.
+
 ## Traçabilité
 
 | Exigence | Scénarios couverts | Vue | Preuves | Statut |
@@ -697,6 +740,8 @@ la correspondance entre le catalogue et les commandes que la CLI accepte.
 | Le catalogue généré refuse une ligne de commande qu'il ne sait pas lire | tous ; que chaque commande acceptée par la CLI figure dans l'aide n'est pas vérifié | V18, V19 | `scripts/docs/test_product_facts.py#test_a_single_space_after_the_name_is_refused_and_cited`, `scripts/docs/test_product_facts.py#test_the_real_help_is_read_and_the_catalogue_is_current`, `scripts/docs/test_product_facts.py#test_the_workflow_without_the_step_of_this_self_test_is_refused` | couverte |
 | Le retour à une version antérieure est documenté avec ses conditions | tous ; que les conditions écrites sont celles du code relève de la relecture | V10 | `scripts/docs/check-current-docs.py#validate_rollback_conditions` (mutations du guide et de la section arc42 08 rejouées par `--self-test`), `.github/workflows/pr-ci.yml` (gate et auto-test, job `invariants`) | couverte |
 | Les sections arc42 relues portent la date de leur relecture | tous ; « limite écrite » se relit, aucun gate | V10 | `scripts/docs/check-current-docs.py#validate_reviewed_pages` (une mutation par section et cinq formes refusées, rejouées par `--self-test`), `docs/developer/quality-gates.md` | couverte |
+| Un scénario qualité cite une preuve qui existe ou se dit non automatisé | tous ; que le test cité prouve le scénario relève de la relecture | V14, V20 | `scripts/docs/test_check_capability_dossiers.py#test_rule12_refuses_a_test_cited_by_its_name_alone`, `scripts/docs/test_check_capability_dossiers.py#test_rule12_refuses_a_missing_file_or_member`, `scripts/docs/test_check_capability_dossiers.py#test_rule12_refuses_a_verification_that_is_absent_empty_or_without_reason`, `scripts/docs/test_check_capability_dossiers.py#test_rule12_accepts_a_declared_limit_and_a_proof_that_is_not_a_test`, `scripts/docs/test_check_capability_dossiers.py#test_rules12_and_13_hold_on_the_repository` | couverte |
+| Les deux relevés des scénarios qualité listent les mêmes scénarios | tous | V14, V20 | `scripts/docs/test_check_capability_dossiers.py#test_rule13_refuses_a_scenario_of_one_page_only`, `scripts/docs/test_check_capability_dossiers.py#test_rule13_refuses_a_duplicated_identifier`, `scripts/docs/test_check_capability_dossiers.py#test_rule13_refuses_a_page_that_is_missing_or_without_scenario` | couverte |
 
 `check-jacoco.py` porte son auto-test en option (`--self-test`), exécuté par le job `invariants` ; ses cas sont
 des étiquettes de la fonction `run_self_test` de `scripts/quality/jacoco_gate_self_test.py`, d'où leur nom entre

@@ -62,7 +62,7 @@ sequenceDiagram
     participant Q as Service de requête
     participant Sto as Stockage
 
-    Dev->>CLI: minos find-symbol projet --name MyClass
+    Dev->>CLI: minos find-symbol projet MyClass
     CLI->>Q: findSymbols(projet, critères)
     Q->>Sto: charge la vue du snapshot actif
     Sto-->>Q: vue de requête
@@ -74,4 +74,4 @@ sequenceDiagram
 |---|---|
 | CLI | `FindSymbolCommand` (`minos-cli`) |
 | Service de requête | `ProjectQueryService.findSymbols` (`minos-application`), qui construit un `SymbolQueryService` |
-| Stockage | `CodeKnowledgeSnapshotStore.loadActiveQueryView` ; sans snapshot actif, la requête échoue (« project has no active symbol snapshot ») |
+| Stockage | `CodeKnowledgeSnapshotStore.loadActiveReadView` ; sans snapshot actif, la requête échoue (« project has no active symbol snapshot ») |

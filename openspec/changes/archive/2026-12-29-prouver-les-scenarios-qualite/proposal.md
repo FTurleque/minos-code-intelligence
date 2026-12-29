@@ -57,6 +57,7 @@ Ordre : après `relire-arc42-contre-le-code`, pour éviter des conflits de texte
   `check-archived-change-links.py` ; aucun scope JaCoCo.
 - **Plateformes** : gate identique sous Windows et Linux.
 - **Documentation durable et diagrammes** : `10-exigences-qualite.md`, `06-vue-execution.md`, `quality/scenarios.md`,
+  `01-introduction-objectifs.md` et `08-concepts-transverses.md` (origine des 3,88 ms),
   `seq-indexation-nominale.md`, `seq-mcp-startup.md`, `docs/developer/quality-gates.md`, dossier `controles-de-fusion`.
 - **Effet coûteux à inverser** : aucun.
 

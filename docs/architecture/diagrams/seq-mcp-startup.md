@@ -1,7 +1,6 @@
 # Diagramme — Démarrage du serveur MCP STDIO
 
-> Relu contre le code le 2026-10-07 : le diagramme d'[arc42 § 6.3](../arc42/06-vue-execution.md) (août) nomme un
-> `BackendRouter` qui n'existe pas ; la classe est `McpBackendRouter`. Les noms exacts sont dans les tableaux.
+> Relu contre le code le 2026-10-07. La classe du routeur est `McpBackendRouter`. Les noms exacts sont dans les tableaux.
 > Sources : `MinosLauncher.main` (cas `minos mcp`), `McpLaunchRouteProvider`, `McpBackendRouter`,
 > `McpBackendConfigurationStore`, `MinosMcpServer`, `MinosMcpTools`, ADR-0017, ADR-0037, ADR-0044.
 
@@ -43,7 +42,7 @@ sequenceDiagram
 | Routeur | `McpBackendRouter` (`minos-app`) : valide `MINOS_HOME`, lit la configuration par `McpBackendConfigurationStore.loadOrMigrate` |
 | Application | `MinosApplication.open(home)` (composée par `minos-bootstrap`) ; `ProjectQueryService.findSymbols` |
 | Serveur MCP | `MinosMcpServer.run(application)`, `MinosMcpTools`, `MinosApplicationMcpBackend` (`minos-mcp`) |
-| Stockage | `CodeKnowledgeSnapshotStore.loadActiveQueryView` (`minos-storage`) |
+| Stockage | `CodeKnowledgeSnapshotStore.loadActiveReadView` (`minos-storage`) |
 
 L'application reste ouverte pendant toute la session et n'est fermée qu'une fois, au retour du serveur.
 

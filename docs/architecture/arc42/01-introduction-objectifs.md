@@ -57,6 +57,6 @@ C'est un composant local embarqué, distribué sous la forme d'un shaded JAR et 
 |---------|---------|----------------------|-------|
 | 1 | **Exactitude / Honnêteté** | Une relation retournée doit être traçable jusqu'à sa source ; aucune relation inventée | 0 relation à laquelle manque `ResolutionStatus` ou `Origin` ; 0 relation dérivée ou heuristique à laquelle manque `Evidence` |
 | 2 | **Isolement local** | Aucune donnée de code source ne quitte le poste sans consentement explicite | Aucun appel réseau implicite dans le mode natif |
-| 3 | **Extensibilité du langage** | Ajout d'un provider Python sans modifier `minos-domain` ni `minos-engine` | 0 ligne modifiée dans les modules ≤ `minos-engine` |
-| 4 | **Stabilité des surfaces** | Un consommateur CLI M14 fonctionne avec M29 sans réécriture de sa configuration | 0 breaking change dans les contrats CLI/MCP/API qualifiés |
-| 5 | **Performance de requête** | Requête répétée sur un snapshot déjà en mémoire | p50 ≤ 5 ms, p95 ≤ 10 ms. Une mesure ponctuelle a donné p50 = 3,88 ms et p95 = 5,34 ms ; elle n'est pas rejouée et aucun rapport versionné ne la porte |
+| 3 | **Extensibilité du langage** | Ajout d'un provider pour un langage de plus sans modifier `minos-domain` ni `minos-engine` | 0 ligne modifiée dans les modules ≤ `minos-engine` |
+| 4 | **Stabilité des surfaces** | Un script qui lit le JSON de la CLI fonctionne sans réécriture après une mise à jour | 0 breaking change dans les contrats CLI/MCP/API qualifiés ; aucun test ne rejoue un script sur une ancienne distribution |
+| 5 | **Performance de requête** | Requête répétée sur un snapshot déjà en mémoire | p50 ≤ 5 ms, p95 ≤ 10 ms. La [mesure ponctuelle du 26 juillet 2026](../../project/history/adr/0022-maven-reactor-and-module-boundaries.md#qualification-finale-s2) (p50 = 3,88 ms, p95 = 5,34 ms) rechargeait le snapshot à chaque requête : elle ne décrit pas ce cas et n'est pas rejouée |

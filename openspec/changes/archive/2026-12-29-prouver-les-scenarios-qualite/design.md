@@ -9,7 +9,10 @@ lecture à deux pages de plus. Aucun module Java n'est modifié.
 
 ## État vérifié au HEAD
 
-Commit relu : 010973bbd.
+Commit relu : 010973bbd pour la spécification. Relu au point de départ de l'implémentation, 0f406006e : les faits
+tiennent, sauf l'origine des 3,88 ms. Les sections 01 et 08 d'arc42 disaient aussi qu'aucun rapport ne les porte ; un ADR
+archivé les porte (QS-5 ci-dessous), et les deux sections sont corrigées ici. Les numéros de ligne ci-dessous
+sont ceux d'avant le changement.
 
 | Fait | Preuve |
 |---|---|
@@ -26,9 +29,9 @@ Commit relu : 010973bbd.
 | QS-2 | Non automatisé : aucune capture réseau n'est faite |
 | QS-3 | Non automatisé : se relit sur le diff de l'ajout d'un provider |
 | QS-4 | `minos-app/src/test/java/com/minos/characterization/A2SurfaceCharacterizationTest.java#cliJsonOutputsAreUnchanged` ; le « replay M14 sur M29 » n'existe pas |
-| QS-5 | Non automatisé : mesure ponctuelle, non rejouée ; aucun rapport versionné ne porte les 3,88 ms (recherche dans `docs/` et `scripts/`). Le banc `e1-in-memory-repeat` est décrit dans `docs/project/history/milestones/m0/RAPPORT_BACKEND_MEMOIRE_E1.md`, alors que la page dit « M15 » : l'origine ne s'affirme pas |
+| QS-5 | Non automatisé : aucun contrôle ne rejoue la latence. La mesure est dans `docs/project/history/adr/0022-maven-reactor-and-module-boundaries.md:228-235` (première 22,5657 ms, p50 3,8794, p95 5,3350, 21 chargements ; Windows, OpenJDK 24.0.1, 26/07/2026). `docs/project/history/milestones/m15/M15_S1_BASELINE.md:80-82` dit un chargement du snapshot par requête, avant le cache : elle ne décrit pas « snapshot déjà en mémoire » |
 | QS-6 | `minos-storage/src/test/java/com/minos/storage/local/store/FileSymbolSnapshotStoreIntegrityTest.java#aTruncatedSnapshotIsAChecksumMismatch` ; le code de sortie de `minos mcp` est écrit comme non prouvé |
-| QS-7 | `minos-app/src/test/java/com/minos/app/architecture/ModuleArchitectureTest.java#everyModuleOnlyUsesItsAllowedModules` |
+| QS-7 | `minos-app/src/test/java/com/minos/app/architecture/ModuleArchitectureTest.java#everyModuleOnlyUsesItsAllowedModules`. Une classe de `minos-engine` qui nomme `minos-cli` ne compile pas : le test ne s'exécuterait pas. Le stimulus devient `minos-nexus → minos-engine`, visible au travers de `minos-application` et absent de `scripts/architecture/module-boundaries.json` |
 
 ## Écarts
 
@@ -40,8 +43,8 @@ Commit relu : 010973bbd.
 | `find-symbol … --name` | `06-vue-execution.md:71`, 10:44, `seq-indexation-nominale.md:65` | le symbole est un argument, l'option est `--qualified-name` | corriger |
 | `loadActiveQueryView` | `06-vue-execution.md:83`, `:208`, `seq-indexation-nominale.md:77`, `seq-mcp-startup.md:46` | déprécié : `minos-engine/src/main/java/com/minos/store/CodeKnowledgeSnapshotStore.java:36` ; appelé : `ProjectQueryService.java:103`, `:133`, `:160` | écrire `loadActiveReadView` |
 
-`BackendRouter`, cité par `deployment-native.md:4` et `seq-mcp-startup.md:4`, n'est pas un défaut : ces phrases disent que ce
-nom n'existe pas.
+La note de `seq-mcp-startup.md:3-4` reprochait à arc42 § 6.3 un `BackendRouter` que cette section ne nomme plus : elle est
+corrigée.
 
 ## Exigences couvertes
 
@@ -55,8 +58,8 @@ le déclare déjà comme limite.
 
 ## Responsabilités et frontières des composants
 
-La règle rejoint `check-capability-dossiers.py`, qui possède le lecteur de membres. Elle ne lit que les cellules de
-vérification, pas les pages entières. ARCH-0068 n'est pas concerné.
+La règle rejoint `check-capability-dossiers.py`, qui possède le lecteur de membres. Elle ne lit que les identifiants, les
+cellules de vérification et les liens, pas le reste des pages. ARCH-0068 n'est pas concerné.
 
 ## Modèle de domaine et invariants
 
@@ -75,11 +78,15 @@ Non applicable : aucun cycle de vie.
 
 Aucune option nouvelle ; code 0 ou 1, préfixe `CAPABILITY DOSSIERS FAILED:`. Formes lues :
 
-- `### QS-<n>` puis la première ligne de tableau dont la première cellule est « Méthode de vérification » ;
+- `### QS-<n>` puis l'unique ligne de tableau dont la première cellule est « Méthode de vérification » ;
 - ligne du tableau à colonnes « Réf » et « Vérification » dont la première cellule est `QS-<n>` ;
 - « Non automatisé : <raison> » en début de cellule. Un chemin cité ensuite est contrôlé aussi.
 
-Un texte entre accents graves qui finit par `Test` ou `IT`, sans chemin, est refusé même à côté d'une preuve valide.
+Un mot à majuscule initiale qui finit par `Test`, `Tests` ou `IT`, un mot qui commence par `test_` ou un nom
+`test-….ps1`, sans chemin, est refusé même à côté d'une preuve valide, avec ou sans accents graves ; `@Name` est une
+annotation, ignorée. Un fichier de test cité sans membre est refusé. Un titre ou une ligne
+du relevé où un mot commence par `QS` sans la forme attendue est refusé : il ne disparaît pas en silence. Un bloc de code et
+un commentaire HTML ne sont pas lus. Un lien relatif cassé est refusé, comme dans les dossiers.
 
 ## Persistance et intégrité
 
@@ -163,9 +170,9 @@ flowchart TD
   A -->|"non"| KO(["Refus : page, scénario, citation"])
   A -->|"oui"| B{"Mêmes identifiants, chacun une fois ?"}
   B -->|"non"| KO
-  B -->|"oui"| V{"Cellule de vérification non vide ?"}
+  B -->|"oui"| V{"Une seule vérification, non vide ?"}
   V -->|"non"| KO
-  V -->|"oui"| N{"Nom de test sans chemin ?"}
+  V -->|"oui"| N{"Nom de test sans chemin, ou fichier de test sans membre ?"}
   N -->|"oui"| KO
   N -->|"non"| C{"Chaque preuve citée existe, membre compris ?"}
   C -->|"non"| KO
@@ -204,25 +211,39 @@ Aucune capacité du produit ne change. QS-2, QS-3 et QS-5 sont déclarés non au
 ## Vérification
 
 `python scripts/docs/test_check_capability_dossiers.py -v`, `python scripts/docs/check-capability-dossiers.py`,
-`python .claude/scripts/run_gates.py`. Les tests cités existent mais n'ont pas été exécutés pour cette spécification.
+`python .claude/scripts/run_gates.py --fast` ; le pilote lance la série complète sur le résultat intégré. Les tests Java cités
+ont été relus, pas exécutés pour ce changement : le gate prouve qu'ils existent, la CI qu'ils passent.
+
+Rouge constaté avant la correction des pages : quatorze refus, sept par page, dont `RelationshipNormalizerTest` (QS-1) et
+`SnapshotIntegrityServiceTest` (QS-6) « without its path » dans les deux pages. Retirer l'appel depuis `check()` fait échouer
+l'auto-test ; retirer la lecture des blocs de code, le membre exigé d'un test, le doublon ou la comparaison aussi.
+
+## Suivi de l'audit
+
+AUD-DOC-11 : corrigé par ce changement. Chaque scénario cite une preuve qui existe ou se dit non automatisé, et le gate garde
+ce point.
+
+Preuves manquantes, dites dans les pages et non écrites ici : capture réseau (QS-2), contrôle du diff d'un ajout de provider
+(QS-3), rejeu d'un script sur une ancienne distribution (QS-4), latence rejouée (QS-5), code de sortie et message de
+`minos mcp` sur un snapshot tronqué (QS-6).
 
 ## Documentation durable à mettre à jour
 
-Les cinq pages d'architecture de la proposition, `docs/developer/quality-gates.md`, le dossier `controles-de-fusion` et le
+Les pages d'architecture de la proposition, sections 01 et 08 d'arc42 comprises (origine des 3,88 ms), `docs/developer/quality-gates.md`, le dossier `controles-de-fusion` et le
 nombre de diagrammes de `docs/architecture/diagrams/capacites/README.md`.
 
 ## Traçabilité
 
 | Exigence (capacité › titre) | Scénario | Conception ou diagramme | Tâche | Test ou preuve |
 |---|---|---|---|---|
-| `controles-de-fusion` › Un scénario qualité cite une preuve qui existe ou se dit non automatisé | Test cité par son seul nom | Contrats, activité | 1.1, 1.2 | à écrire |
-| idem | Fichier ou membre absent | activité | 1.1, 1.2 | à écrire |
-| idem | Vérification vide, absente ou sans raison | D2, activité | 1.1, 1.2 | à écrire |
-| idem | Limite déclarée | D2 | 1.1, 1.2 | à écrire |
-| idem | Dépôt conforme | composants | 2.1, 2.2 | commande, à exécuter |
-| `controles-de-fusion` › Les deux relevés des scénarios qualité listent les mêmes scénarios | Scénario présent d'un seul côté | D3, activité | 1.1, 1.2 | à écrire |
-| idem | Identifiant en double | D3 | 1.1, 1.2 | à écrire |
-| idem | Page absente ou sans scénario | Erreurs et reprise | 1.1, 1.2 | à écrire |
+| `controles-de-fusion` › Un scénario qualité cite une preuve qui existe ou se dit non automatisé | Test cité par son seul nom | Contrats, activité | 1.1, 1.2 | `scripts/docs/test_check_capability_dossiers.py#test_rule12_refuses_a_test_cited_by_its_name_alone` |
+| idem | Fichier ou membre absent | activité | 1.1, 1.2 | `scripts/docs/test_check_capability_dossiers.py#test_rule12_refuses_a_missing_file_or_member` |
+| idem | Vérification vide, absente ou sans raison | D2, activité | 1.1, 1.2 | `scripts/docs/test_check_capability_dossiers.py#test_rule12_refuses_a_verification_that_is_absent_empty_or_without_reason` |
+| idem | Limite déclarée | D2 | 1.1, 1.2 | `scripts/docs/test_check_capability_dossiers.py#test_rule12_accepts_a_declared_limit_and_a_proof_that_is_not_a_test` |
+| idem | Dépôt conforme | composants | 2.1, 2.2 | `python scripts/docs/check-capability-dossiers.py`, exécutée ; `scripts/docs/test_check_capability_dossiers.py#test_rules12_and_13_hold_on_the_repository` |
+| `controles-de-fusion` › Les deux relevés des scénarios qualité listent les mêmes scénarios | Scénario présent d'un seul côté | D3, activité | 1.1, 1.2 | `scripts/docs/test_check_capability_dossiers.py#test_rule13_refuses_a_scenario_of_one_page_only` |
+| idem | Identifiant en double | D3 | 1.1, 1.2 | `scripts/docs/test_check_capability_dossiers.py#test_rule13_refuses_a_duplicated_identifier` |
+| idem | Page absente ou sans scénario | Erreurs et reprise | 1.1, 1.2 | `scripts/docs/test_check_capability_dossiers.py#test_rule13_refuses_a_page_that_is_missing_or_without_scenario` |
 
 ## Questions ouvertes
 

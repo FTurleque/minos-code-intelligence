@@ -68,7 +68,7 @@ sequenceDiagram
     participant Q as Service de requête
     participant Sto as Stockage
 
-    Dev->>CLI: minos find-symbol projet --name MyClass
+    Dev->>CLI: minos find-symbol projet MyClass
     CLI->>Q: findSymbols(projet, critères)
     Q->>Sto: charge la vue du snapshot actif
     Sto-->>Q: vue de requête
@@ -80,7 +80,7 @@ sequenceDiagram
 |---|---|
 | CLI | `FindSymbolCommand` (`minos-cli`) |
 | Service de requête | `ProjectQueryService.findSymbols` (`minos-application`), qui construit un `SymbolQueryService` |
-| Stockage | `CodeKnowledgeSnapshotStore.loadActiveQueryView` ; sans snapshot actif, la requête échoue (« project has no active symbol snapshot ») |
+| Stockage | `CodeKnowledgeSnapshotStore.loadActiveReadView` ; sans snapshot actif, la requête échoue (« project has no active symbol snapshot ») |
 
 ---
 
@@ -205,7 +205,7 @@ sequenceDiagram
 | Routeur | `McpBackendRouter` (`minos-app`) : valide `MINOS_HOME`, lit la configuration par `McpBackendConfigurationStore.loadOrMigrate` |
 | Application | `MinosApplication.open(home)` (composée par `minos-bootstrap`) ; `ProjectQueryService.findSymbols` |
 | Serveur MCP | `MinosMcpServer.run(application)`, `MinosMcpTools`, `MinosApplicationMcpBackend` (`minos-mcp`) |
-| Stockage | `CodeKnowledgeSnapshotStore.loadActiveQueryView` (`minos-storage`) |
+| Stockage | `CodeKnowledgeSnapshotStore.loadActiveReadView` (`minos-storage`) |
 
 L'application reste ouverte pendant toute la session et n'est fermée qu'une fois, au retour du serveur.
 

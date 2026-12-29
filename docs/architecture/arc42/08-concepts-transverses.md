@@ -117,7 +117,7 @@
 
 - La `SnapshotReadView` du snapshot actif est construite au premier besoin, mise en cache par le store et partagée en lecture seule : les cas d'usage n'y voient que les lectures de `CodeKnowledgeReader`, jamais l'index mémoire ni ses écritures (ADR-0056). L'ancienne `SnapshotQueryView`, dépréciée, partage la même vue et le même index.
 - Les index en mémoire (symboles, relations) sont reconstruits depuis les facts persistés.
-- **Mesure ponctuelle** d'une requête répétée en mémoire : première = 22,6 ms, p50 = 3,88 ms, p95 = 5,34 ms. Elle n'est pas rejouée et aucun rapport versionné ne la porte : ce n'est pas une référence.
+- **Mesure ponctuelle** d'une requête répétée, [relevée le 26 juillet 2026](../../project/history/adr/0022-maven-reactor-and-module-boundaries.md#qualification-finale-s2) : première = 22,6 ms, p50 = 3,88 ms, p95 = 5,34 ms. Le snapshot était alors rechargé à chaque requête, avant la mise en cache de sa vue. Elle n'est pas rejouée : ce n'est pas une référence.
 - La recherche sémantique linéaire est volontaire ; une structure ANN n'est introduite que sous mesures (BE-0089).
 - L'indexation des providers est un processus externe non bloquant pour la requête.
 
