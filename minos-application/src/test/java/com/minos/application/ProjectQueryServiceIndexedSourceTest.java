@@ -109,6 +109,24 @@ class ProjectQueryServiceIndexedSourceTest {
         assertEquals(500, source.totalFileLines());
     }
 
+    /** The only line is the first and the last one: the lines alone do not tell that its end is missing. */
+    @Test
+    void aSingleLineIsTheFullFileOnlyWhenItIsNotCut() throws IOException {
+        ProjectQueryService service = service(INDEXED);
+        Files.writeString(root.resolve(INDEXED), "x".repeat(256 * 4 + 1));
+        SourceExcerpt cut = service.readIndexedSource("demo", INDEXED, 1, ALL, 256).source();
+        assertEquals(1, cut.startLine());
+        assertEquals(1, cut.endLine());
+        assertTrue(cut.truncated());
+        assertFalse(cut.fullFile());
+
+        Files.writeString(root.resolve(INDEXED), "x".repeat(256 * 4));
+        SourceExcerpt whole = service.readIndexedSource("demo", INDEXED, 1, ALL, 256).source();
+        assertEquals("x".repeat(256 * 4), whole.content());
+        assertFalse(whole.truncated());
+        assertTrue(whole.fullFile());
+    }
+
     @Test
     void aRangeThatEndsBeforeItStartsIsRefusedWithoutReading() {
         UsageException refusal = assertThrows(UsageException.class,

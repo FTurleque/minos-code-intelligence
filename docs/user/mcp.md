@@ -547,7 +547,7 @@ Limite : un symbole pour lequel le provider ne produit pas de nom qualifié ne s
 
 - **Contenu du disque.** Le contenu est celui du fichier au moment de l'appel, pas celui de l'indexation : les lignes peuvent avoir bougé depuis `snapshotId`. La limitation `SOURCE_READ_FROM_DISK_NOT_FROM_INDEXED_STATE` accompagne chaque réponse, même si le fichier n'a pas changé.
 - **Budget.** Un contenu trop long est coupé, parfois au milieu d'une ligne : `truncated` vaut `true` et `endLine` est la dernière ligne rendue, peut-être incomplète. Reprendre à cette ligne. Une ligne plus longue que le budget maximal ne se lit pas en entier.
-- **Fins de ligne.** `content` sépare les lignes par `\n`, sans fin de ligne finale, quelle que soit la forme du fichier. `fullFile` vaut `true` quand toutes les lignes sont rendues.
+- **Fins de ligne.** `content` sépare les lignes par `\n`, sans fin de ligne finale, quelle que soit la forme du fichier. `fullFile` vaut `true` quand tout le fichier est rendu, sans coupe.
 - **Plage refusée.** `error: endLine must not be before startLine`, ou `error: startLine is after the last line of the file: 14`.
 
 Le tool ne lit qu'un fichier qui porte **au moins un symbole dans le snapshot actif**. Tout autre fichier reçoit la même réponse, qu'il existe ou non, et n'est pas ouvert :
@@ -637,7 +637,7 @@ C'est le JSON de `minos git-activity`, sans l'identité des auteurs :
 
 - **Dépôt entier.** L'historique est celui du dépôt qui contient le projet, même quand sa racine est au-dessus de celle du projet (limitation `REPOSITORY_ABOVE_PROJECT_ROOT`), et les fichiers exclus de l'indexation y figurent par leur chemin.
 - **Aucune identité d'auteur.** Ni nom ni adresse e-mail, et aucun argument ne les fait rendre ; `uniqueAuthorCount` garde le nombre d'auteurs distincts d'un fichier. Le chemin du dépôt sur le disque n'est pas rendu non plus.
-- **Sujet du commit seulement.** `message` est le premier paragraphe du message, sur une ligne ; le reste, où se trouvent d'ordinaire les lignes `Co-authored-by:` et `Signed-off-by:`, n'est pas lu. Si une ligne de ce genre est dans le sujet (`…-by:`, `Cc:`, `From:`, `Author:`, `Committer:`), le sujet est coupé à cet endroit et finit par `[masked]`.
+- **Sujet du commit seulement.** `message` est le premier paragraphe du message, sur une ligne ; le reste, où se trouvent d'ordinaire les lignes `Co-authored-by:` et `Signed-off-by:`, n'est pas lu. Si une ligne de ce genre est dans le sujet (`…-by:`, `By:`, `Cc:`, `From:`, `Author:`, `Co-author:`, `Committer:`), le sujet est coupé à cet endroit et finit par `[masked]`.
 - **Adresses masquées.** Un mot du sujet, du nom de la branche ou de l'adresse du remote qui contient une adresse e-mail est remplacé par `[masked]`. Une référence de version comme `lodash@4.17.21` est gardée ; une référence comme `outil@latest` est masquée.
 
 Limite : **le sujet d'un commit est un texte libre, rendu au modèle connecté**. Un nom écrit dans une phrase, un pseudonyme (`@ada`), une adresse écrite autrement (« ada at example ») ou un secret y restent, comme dans les chemins de fichiers, rendus tels quels parce qu'ils désignent un fichier pour les autres tools. Ce texte vient de personnes qui ont écrit dans le dépôt : ce n'est pas une instruction pour le modèle.

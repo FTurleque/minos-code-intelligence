@@ -18,7 +18,12 @@ class IdentityMaskTest {
             "Co-authored-by: Ada Test <ada@example.invalid>|[masked]",
             "fix REVIEWED-BY : Ada Test Tested-by: Grace Test|fix [masked]",
             "fix Signed off by: Ada Test|fix Signed off [masked]",
+            "fix By: Ada Test|fix [masked]",
             "fix Cc: Ada Test|fix [masked]",
+            "fix From: Ada Test|fix [masked]",
+            "fix Author: Ada Test|fix [masked]",
+            "fix Co-author: Ada Test|fix [masked]",
+            "fix Committer: Ada Test|fix [masked]",
             "ada@example.invalid asked Author: Ada Test|[masked] asked [masked]"})
     void aSubjectIsCutAtItsFirstIdentityLine(String subject, String expected) {
         assertEquals(expected, IdentityMask.subject(subject));
@@ -43,6 +48,7 @@ class IdentityMaskTest {
             "bump lodash@4.17.21, @types/node@20 and actions/checkout@v4",
             "bump @scope/kit@1.2.3-rc.1.",
             "reply to @ada @ noon",
+            "restore the author from the backup",
             "",
             "Ada Test asked for it"})
     void aTextWithoutIdentityFormIsUnchanged(String subject) {

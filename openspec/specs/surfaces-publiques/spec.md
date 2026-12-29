@@ -825,7 +825,7 @@ Un `qualifiedName` qui ne désigne aucun symbole non externe du snapshot actif, 
 - **THEN** le symbole du projet est résolu, ce qui prouve que le filtre des externes ne refuse pas tout
 
 ### Requirement: Le MCP rend une plage bornée d'une source du snapshot actif
-L'outil `minos_source` SHALL rendre les lignes `startLine` à `endLine` du fichier `fileId` d'un projet, sous le budget `maxTokens` (256 à 32768, défaut 4000). Sans plage, il SHALL partir de la ligne 1. La réponse SHALL porter `startLine`, `endLine`, `truncated`, `estimatedTokens`, `totalFileLines` et `content`. Un contenu qui dépasse le budget SHALL être coupé et `truncated` SHALL valoir vrai.
+L'outil `minos_source` SHALL rendre les lignes `startLine` à `endLine` du fichier `fileId` d'un projet, sous le budget `maxTokens` (256 à 32768, défaut 4000). Sans plage, il SHALL partir de la ligne 1. La réponse SHALL porter `startLine`, `endLine`, `truncated`, `estimatedTokens`, `totalFileLines` et `content`. Un contenu qui dépasse le budget SHALL être coupé et `truncated` SHALL valoir vrai. `fullFile` SHALL valoir vrai seulement quand tout le fichier est rendu.
 
 #### Scenario: Plage demandée
 - **GIVEN** un projet indexé dont le fichier `src/greeting.ts` a 14 lignes
@@ -850,6 +850,12 @@ L'outil `minos_source` SHALL rendre les lignes `startLine` à `endLine` du fichi
 #### Scenario: Budget hors bornes
 - **WHEN** `minos_source` est appelé avec `maxTokens` à 255, puis à 32769
 - **THEN** chaque réponse est une erreur d'argument, et les valeurs 256 et 32768 sont acceptées
+
+#### Scenario: Ligne unique plus longue que le budget
+- **GIVEN** un fichier indexé d'une seule ligne, dont le contenu dépasse 256 tokens estimés
+- **WHEN** `minos_source` est appelé avec `maxTokens` à 256
+- **THEN** `startLine` et `endLine` valent 1, `truncated` vaut vrai et `fullFile` vaut faux
+- **AND** le même fichier ramené sous le budget est rendu avec `truncated` à faux et `fullFile` à vrai
 
 ### Requirement: Le MCP ne lit que les fichiers connus du snapshot actif
 `minos_source` SHALL refuser tout `fileId` qui ne porte aucun symbole dans le snapshot actif du projet, que le fichier existe ou non sous la racine. Le refus SHALL être une erreur d'argument au texte fixe, identique dans les deux cas, sans le `fileId` reçu ni chemin absolu, et SHALL NOT ouvrir le fichier. Un projet sans snapshot actif SHALL être refusé de la même façon.
@@ -904,7 +910,7 @@ Toute réponse réussie de `minos_source` SHALL porter la limitation `SOURCE_REA
 - **THEN** `content` est le contenu du disque et la même limitation est présente
 
 ### Requirement: Le MCP dit si les sources ont changé depuis l'indexation
-L'outil `minos_snapshot_freshness` SHALL rendre `state` à `FRESH` quand l'empreinte courante de l'arbre égale celle de la dernière indexation, à `STALE` sinon, avec `addedCount`, `modifiedCount`, `removedCount`, `buildDefinitionChanged`, `snapshotId` et au plus `limit` chemins relatifs dans `changedFiles` (1 à 1000, défaut 100). Sans référence d'empreinte lisible, sans snapshot actif ou sans racine disponible, `state` SHALL valoir `UNKNOWN` avec une raison.
+L'outil `minos_snapshot_freshness` SHALL rendre `state` à `FRESH` quand l'empreinte des fichiers de l'arbre égale celle de la dernière indexation, à `STALE` sinon, avec `addedCount`, `modifiedCount`, `removedCount`, `buildDefinitionChanged`, `snapshotId` et au plus `limit` chemins relatifs dans `changedFiles` (1 à 1000, défaut 100). Sans référence d'empreinte lisible, sans snapshot actif ou sans racine disponible, `state` SHALL valoir `UNKNOWN` avec une raison.
 
 #### Scenario: Arbre inchangé
 - **GIVEN** un projet indexé dont aucun fichier n'a changé
@@ -936,6 +942,17 @@ L'outil `minos_snapshot_freshness` SHALL rendre `state` à `FRESH` quand l'empre
 - **GIVEN** un projet dont la racine est connue du test
 - **WHEN** `minos_snapshot_freshness` rend des fichiers modifiés
 - **THEN** aucun chemin rendu n'est absolu et la réponse ne contient pas le chemin de la racine
+
+#### Scenario: Liste coupée au maximum de l'outil
+- **GIVEN** un projet indexé auquel 1000 fichiers ont été ajoutés, puis un de plus
+- **WHEN** la fraîcheur est lue dans chaque état avec `limit` à 1000
+- **THEN** le premier état rend 1000 chemins et `truncated` à faux
+- **AND** le second rend 1000 chemins, `addedCount` à 1001 et `truncated` à vrai
+
+#### Scenario: Empreinte de build différente sans fichier changé
+- **GIVEN** une référence dont les fichiers sont ceux de l'arbre, mais dont l'empreinte de build a été calculée par une autre version de MINOS
+- **WHEN** la fraîcheur est lue
+- **THEN** `state` vaut `FRESH` et `buildDefinitionChanged` vaut faux
 
 ### Requirement: La lecture de fraîcheur n'écrit rien et n'interroge aucun provider
 `minos_snapshot_freshness` SHALL NOT écrire dans `MINOS_HOME`, prendre un bail d'indexation, négocier un provider, inspecter un runtime ni lancer de processus. Il SHALL répondre pendant une indexation, avec l'état du snapshot actif.

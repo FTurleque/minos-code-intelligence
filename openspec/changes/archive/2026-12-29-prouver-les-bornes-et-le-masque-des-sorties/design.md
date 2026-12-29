@@ -204,19 +204,45 @@ Une mutation oubliée dans l'arbre : `git status -- '*/src/main/*'` doit être v
 
 `./mvnw -B -ntp -pl minos-application,minos-mcp -am test`, puis les gates cités par la proposition.
 
+### Mutations vues rouges
+
+Relevé le 2026-12-29 sur la base `2ec445117`, Windows, Java 21 : chaque mutation est appliquée seule dans sa classe, les cinq
+classes de test sont lancées, puis la source est restaurée. Une même exécution porte au plus une mutation par classe.
+
+| Constat | Mutation locale | Test rouge | Sortie |
+|---|---|---|---|
+| AUD-TST-26 | `SnapshotFreshnessService` : `changedFileCount() > MAX_CHANGED_FILES` remplacé par `false` | `aListCutAtTheLargestLimitIsDeclared` | attendu `true`, obtenu `false` |
+| AUD-TST-26 | même classe : `removedCount()` retiré de `complete` | `theRemovedFilesBeyondTheBoundAreDeclared` | attendu `false`, obtenu `true` |
+| AUD-TST-26 | même classe : `projectChanged() &&` retiré | `anotherBuildHashWithoutAChangedFileIsFresh` | `buildDefinitionChanged` attendu `false`, obtenu `true` |
+| AUD-TST-28 | `LocalSourceReader` : `&& !lines.truncated()` retiré | `aSingleLineIsTheFullFileOnlyWhenItIsNotCut` ; `MinosMcpSourceTest#theDefaultBudgetAndTheAcceptedBoundsApply` | attendu `false`, obtenu `true` ; `"fullFile":false` absent |
+| AUD-TST-27 | `IdentityMask` : chacune des six étiquettes retirée tour à tour | `aSubjectIsCutAtItsFirstIdentityLine`, ligne de l'étiquette | attendu `fix [masked]`, obtenu le sujet inchangé, les six fois |
+| AUD-TST-27 | même classe : deux-points rendu facultatif après l'étiquette | `aTextWithoutIdentityFormIsUnchanged` | attendu le sujet inchangé, obtenu `restore the [masked]` (rejoué à la relecture) |
+| AUD-TST-28 | `ArchitectureRuleChecker` : cible acceptée dans un cycle quelconque | `eachStronglyConnectedComponentIsOneViolation` | décompte attendu 4, obtenu 5, avec la dépendance de `c` vers `x` |
+| AUD-TST-28 | même classe : `.limit(CYCLE_SAMPLE_LIMIT)` retiré | `theProofsOfALongCycleAreBoundedAndItsCountIsNot` | 5 preuves attendues, 6 obtenues |
+
+Statut proposé pour AUD-TST-26, AUD-TST-27 et AUD-TST-28 : corrigés par ce changement ; le suivi de l'audit n'est pas modifié ici.
+
+### Résultat des modules
+
+`./mvnw -B -ntp -pl minos-application,minos-mcp -am test`, le 2026-12-29 sous Windows : succès, 4 937 tests, aucun échec,
+395 sautés. `minos-application` : 905 tests, 2 sautés ; `minos-mcp` : 151, aucun sauté. Aucun test sauté n'appartient aux cinq
+classes modifiées ; les autres demandent surtout Linux ou un serveur PostgreSQL, et restent à la CI.
+
 ## Documentation durable à mettre à jour
 
-`docs/user/mcp.md` (étiquettes), `docs/user/cli.md` (borne de cinq preuves), les trois dossiers de capacité.
+`docs/user/mcp.md` (étiquettes), `docs/user/cli.md` (borne de cinq preuves), les trois dossiers de capacité et leur index
+(`docs/architecture/diagrams/capacites/README.md`, nombre de diagrammes). Tous sont faits ; reste pour l'archivage : la
+fusion des trois specs, dont la section « Documentation liée » doit être conservée.
 
 ## Traçabilité
 
 | Exigence (capacité › titre) | Scénario | Conception ou diagramme | Tâche | Test ou preuve |
 |---|---|---|---|---|
-| surfaces-publiques › Le MCP dit si les sources ont changé depuis l'indexation | Liste coupée au maximum de l'outil | D1, séquence | 1.1 | à écrire : `SnapshotFreshnessServiceTest` |
-| même exigence | Empreinte de build différente sans fichier changé | D1, séquence | 1.1 | à écrire : même classe |
-| surfaces-publiques › Le MCP rend une plage bornée d'une source du snapshot actif | Ligne unique plus longue que le budget | D1 | 1.2 | à écrire : `ProjectQueryServiceIndexedSourceTest`, `MinosMcpSourceTest` |
-| analyse-git › Le MCP retire du sujet d'un commit les adresses et les lignes d'identité | Chaque étiquette d'identité, sans adresse ; Mot d'étiquette sans deux-points | D3 | 2.1 | à écrire : `IdentityMaskTest` |
-| program-graph-et-architecture › Un cycle entre modules est rapporté quand la règle le demande | Deux cycles reliés ; Preuves d'un long cycle | D1, activité | 3.1 | à écrire : `ArchitectureRuleCheckerTest` |
+| surfaces-publiques › Le MCP dit si les sources ont changé depuis l'indexation | Liste coupée au maximum de l'outil | D1, séquence | 1.1 | `SnapshotFreshnessServiceTest#aListCutAtTheLargestLimitIsDeclared` ; D2 : `#theRemovedFilesBeyondTheBoundAreDeclared` |
+| même exigence | Empreinte de build différente sans fichier changé | D1, séquence | 1.1 | `SnapshotFreshnessServiceTest#anotherBuildHashWithoutAChangedFileIsFresh` |
+| surfaces-publiques › Le MCP rend une plage bornée d'une source du snapshot actif | Ligne unique plus longue que le budget | D1 | 1.2 | `ProjectQueryServiceIndexedSourceTest#aSingleLineIsTheFullFileOnlyWhenItIsNotCut`, `MinosMcpSourceTest#theDefaultBudgetAndTheAcceptedBoundsApply` |
+| analyse-git › Le MCP retire du sujet d'un commit les adresses et les lignes d'identité | Chaque étiquette d'identité, sans adresse ; Mot d'étiquette sans deux-points | D3 | 2.1 | `IdentityMaskTest#aSubjectIsCutAtItsFirstIdentityLine`, `#aTextWithoutIdentityFormIsUnchanged` |
+| program-graph-et-architecture › Un cycle entre modules est rapporté quand la règle le demande | Deux cycles reliés ; Preuves d'un long cycle | D1, activité | 3.1 | `ArchitectureRuleCheckerTest#eachStronglyConnectedComponentIsOneViolation`, `#theProofsOfALongCycleAreBoundedAndItsCountIsNot` |
 
 Les scénarios repris sans changement gardent leurs preuves dans les dossiers de capacité.
 

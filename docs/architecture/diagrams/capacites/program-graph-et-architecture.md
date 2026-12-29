@@ -2,7 +2,8 @@
 
 Spec de référence : [openspec/specs/program-graph-et-architecture/spec.md](../../../../openspec/specs/program-graph-et-architecture/spec.md)
 · Relevé au commit `3b516b1e` (2026-11-03) ; vues complétées et relues au commit `1a8223318` (2026-12-23) ; vues V8 à V10
-relevées au commit `47f7c05b4` (2026-12-26) ; V7 revue, V11 et V12 relevées le 2026-12-27.
+relevées au commit `47f7c05b4` (2026-12-26) ; V7 revue, V11 et V12 relevées le 2026-12-27 ; V13 relevée sur la
+base `2ec445117` (2026-12-29).
 
 ## Objet et périmètre
 
@@ -21,7 +22,7 @@ Hors périmètre : la précision des providers de graphe eux-mêmes.
 |---|---|
 | Composants | V3, V8 (règles d'architecture), V11 (attribution du module) |
 | Séquence nominale et refus | V1, V9 (règles d'architecture), V12 (import SCIP) |
-| Activité ou décision | V4 (limites et filtre par module), V6 (chemins de sécurité), V7 (attribution du module) |
+| Activité ou décision | V4 (limites et filtre par module), V6 (chemins de sécurité), V7 (attribution du module), V13 (dépendances d'un cycle) |
 | Domaine | V2 (architecture), V5 (graphe de programme), V10 (règles et violations) |
 | États | Non applicable : graphes et vues d'architecture sont des records immuables ; une entrée de cache est remplacée, jamais modifiée (V1) |
 | Persistance | Non applicable : graphe et vue sont calculés depuis le snapshot actif et gardés en mémoire ; la capacité n'écrit aucune table |
@@ -519,6 +520,27 @@ L'identifiant par défaut suit ce qui est publié
 autre snapshot, jamais un conflit sous PostgreSQL. L'importeur vérifie la partie qui vient de l'artefact, aussi pour l'ancienne
 forme (`minos-engine/src/main/java/com/minos/orchestration/ImportedSnapshotId.java#accepts`).
 
+### Quelle dépendance entre modules compte dans un cycle ?
+
+Type : flowchart (diagramme d'activité, adaptation UML) · Portée : existant vérifié · Exigences : « Un cycle entre modules est
+rapporté quand la règle le demande »
+
+```mermaid
+flowchart TB
+  e(["Couple de modules dépendants : source, cible"]) --> s{"source dans un cycle ?"}
+  s -->|"non"| n["non compté"]
+  s -->|"oui"| m{"cible dans le même cycle ?"}
+  m -->|"non, autre cycle compris"| n
+  m -->|"oui"| c["ses dépendances s'ajoutent à dependencyCount"]
+  c --> p{"moins de cinq preuves gardées ?"}
+  p -->|"oui"| g["un de ses identifiants entre dans sampleDependencyIds"]
+  p -->|"non"| f["compté sans preuve"]
+```
+
+Le décompte est complet, les preuves sont bornées
+(`minos-application/src/main/java/com/minos/architecture/ArchitectureRuleChecker.java#cycles`,
+`minos-application/src/test/java/com/minos/architecture/ArchitectureRuleCheckerTest.java#theProofsOfALongCycleAreBoundedAndItsCountIsNot`).
+
 ## Traçabilité
 
 | Exigence | Scénarios couverts | Vue | Preuves | Statut |
@@ -539,7 +561,7 @@ forme (`minos-engine/src/main/java/com/minos/orchestration/ImportedSnapshotId.ja
 | Un chemin assaini reste rapporté et marqué | 2/2 (au niveau du service, pas de l'outil MCP) | V6 | `minos-application/src/test/java/com/minos/program/analysis/ProgramGraphSecurityRulesProvenanceTest.java#aSanitizerOnThePathMarksItAndNeverRemovesIt`, `minos-bootstrap/src/test/java/com/minos/bootstrap/program/analysis/ProgramGraphAnalysisTest.java#impactV2AddsProgramFlowBeyondM8AndSecurityReportsSanitizedObservedPath` | couverte |
 | Les caches du graphe de programme sont plafonnés par une part du tas | 3/3 | V1 | `minos-application/src/test/java/com/minos/program/analysis/ProgramGraphCacheHeapShareTest.java#underASmallHeapBothCeilingsAreTheirShares`, `minos-application/src/test/java/com/minos/program/analysis/ProgramGraphCacheHeapShareTest.java#underALargeHeapBothCeilingsAreTheConfiguredOnes`, `minos-application/src/test/java/com/minos/program/analysis/ProgramGraphCacheHeapShareTest.java#aGraphHeavierThanTheCeilingIsNotKeptAndTheAnswerIsTheSame` | couverte |
 | Une dépendance interdite entre modules est rapportée comme violation | 4/4 | V8, V10 | `minos-application/src/test/java/com/minos/architecture/ArchitectureRuleCheckerTest.java#aForbiddenDependencyOfTheGraphIsAViolationWithItsCountAndItsSample`, `minos-app/src/test/java/com/minos/app/architecture/ArchitectureCheckSurfaceTest.java#aRuleWrittenFromTheArchitectureViewFindsTheDependencyOfItsGraph`, `minos-application/src/test/java/com/minos/architecture/ArchitectureRuleCheckerTest.java#aForbiddenDependencyInTheOtherDirectionIsNotAViolation`, `minos-app/src/test/java/com/minos/app/architecture/ArchitectureCheckSurfaceTest.java#aGraphThatKeepsTheRulesIsNotAProofOfConformity`, `minos-application/src/test/java/com/minos/architecture/ArchitectureRulesReaderTest.java#everythingElseIsRefusedByItsName`, `minos-application/src/test/java/com/minos/output/ArchitectureCheckResultRendererTest.java#theTextNamesEachRuleAndEndsWithTheVerdict`, `minos-app/src/test/java/com/minos/characterization/A2SurfaceCharacterizationTest.java#cliArchitectureCheckOutputsAreUnchanged` | couverte |
-| Un cycle entre modules est rapporté quand la règle le demande | 4/4 | V8, V10 | `minos-application/src/test/java/com/minos/architecture/ArchitectureRuleCheckerTest.java#twoModulesInACycleAreOneViolationWithTheirDependencies`, `minos-application/src/test/java/com/minos/architecture/ArchitectureRuleCheckerTest.java#anAcyclicGraphHasNoCycleViolation`, `minos-application/src/test/java/com/minos/architecture/ArchitectureRuleCheckerTest.java#aCycleIsNotReportedWithoutTheRule`, `minos-application/src/test/java/com/minos/architecture/ArchitectureRuleCheckerTest.java#aCycleOfThreeModulesIsOneViolation` | couverte |
+| Un cycle entre modules est rapporté quand la règle le demande | 6/6 | V8, V10, V13 | `minos-application/src/test/java/com/minos/architecture/ArchitectureRuleCheckerTest.java#twoModulesInACycleAreOneViolationWithTheirDependencies`, `minos-application/src/test/java/com/minos/architecture/ArchitectureRuleCheckerTest.java#anAcyclicGraphHasNoCycleViolation`, `minos-application/src/test/java/com/minos/architecture/ArchitectureRuleCheckerTest.java#aCycleIsNotReportedWithoutTheRule`, `minos-application/src/test/java/com/minos/architecture/ArchitectureRuleCheckerTest.java#aCycleOfThreeModulesIsOneViolation`, `minos-application/src/test/java/com/minos/architecture/ArchitectureRuleCheckerTest.java#eachStronglyConnectedComponentIsOneViolation`, `minos-application/src/test/java/com/minos/architecture/ArchitectureRuleCheckerTest.java#theProofsOfALongCycleAreBoundedAndItsCountIsNot` | couverte |
 | Un fichier de règles d'architecture invalide est refusé avant toute analyse | 5/5 | V9 | `minos-application/src/test/java/com/minos/architecture/ArchitectureRulesReaderTest.java#everythingElseIsRefusedByItsName`, `minos-cli/src/test/java/com/minos/cli/command/ArchitectureCheckCommandTest.java#invalidRulesNameTheirDefectAndNeverReachTheProject`, `minos-application/src/test/java/com/minos/architecture/ArchitectureRuleCheckerTest.java#aRuleOnAModuleThatTheProjectDoesNotHaveIsRefusedAndNamed`, `minos-app/src/test/java/com/minos/characterization/A2SurfaceCharacterizationTest.java#cliArchitectureCheckOutputsAreUnchanged`, `minos-app/src/test/java/com/minos/app/architecture/ArchitectureCheckSurfaceTest.java#withoutValidRulesTheStorageIsNotOpened`, `minos-cli/src/test/java/com/minos/cli/command/ArchitectureCheckCommandTest.java#theRulesAreRequired`, `minos-application/src/test/java/com/minos/architecture/ArchitectureRulesReaderTest.java#theRulesAreOptionalAndTheOrderOfTheKeysIsFree`, `minos-application/src/test/java/com/minos/output/ArchitectureCheckResultRendererTest.java#theVerdictWithoutAViolationIsAnObservationAndSaysWhenNothingWasChecked` | couverte |
 | Une vérification sans violation ne prouve pas la conformité | 3/3 | V9, V10 | `minos-application/src/test/java/com/minos/architecture/ArchitectureRuleCheckerTest.java#theLimitationsAndTheUnassignedDependenciesOfTheGraphAreRepeated`, `minos-app/src/test/java/com/minos/app/architecture/ArchitectureCheckSurfaceTest.java#aGraphThatKeepsTheRulesIsNotAProofOfConformity`, `minos-application/src/test/java/com/minos/architecture/ProjectArchitectureCheckTest.java#aSnapshotWithoutModulesIsRefusedBeforeTheRules`, `minos-app/src/test/java/com/minos/app/architecture/ArchitectureCheckSurfaceTest.java#anIndexWhoseSymbolsRecordNoModuleGivesNoVerdict` | couverte |
 | Un import SCIP explicite renseigne le module de chaque symbole local | 4/4 | V7, V11, V12 | `minos-bootstrap/src/test/java/com/minos/bootstrap/application/ImportedModuleAttributionTest.java#theExplicitImportAttributesTheModulesOfTheAutonomousPath`, `minos-bootstrap/src/test/java/com/minos/bootstrap/application/ImportedModuleAttributionTest.java#anImposedModuleIsThatOfEverySymbolWithoutDiscovery`, `minos-app/src/test/java/com/minos/app/architecture/ArchitectureCheckSurfaceTest.java#anIndexImportedWithoutAModuleOptionGivesAVerdict`, `minos-app/src/test/java/com/minos/app/architecture/HotspotsSurfaceTest.java#theModuleThatChangedComesFirstAndTheSumIsThatOfTheGitActivity`, `minos-provider-scip/src/test/java/com/minos/adapter/scip/ingestion/ScipSymbolSnapshotImporterBehaviorTest.java#aLocalSymbolTakesTheModuleOfItsFileAndTheOthersKeepNone` | couverte |

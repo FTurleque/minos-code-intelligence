@@ -345,7 +345,7 @@ architecture-check <project> --rules <file> [--format <text|json>]
 
 `architecture-check` compare le graphe de modules du snapshot actif aux règles du fichier désigné par `--rules` : dépendances interdites et absence de cycle. Le format du fichier, le rapport et le sens du verdict sont décrits dans [Vérifier des règles d'architecture](architecture-graph.md#vérifier-des-règles-darchitecture).
 
-Clés du JSON : `projectId`, `snapshotId`, `rulesChecked`, `violations` (`type`, `modules`, `dependencyCount`, `sampleDependencyIds`), `unassignedDependencyCount`, `limitations`, `verdict` (`VIOLATIONS` ou `NO_VIOLATION_OBSERVED`).
+Clés du JSON : `projectId`, `snapshotId`, `rulesChecked`, `violations` (`type`, `modules`, `dependencyCount`, `sampleDependencyIds`), `unassignedDependencyCount`, `limitations`, `verdict` (`VIOLATIONS` ou `NO_VIOLATION_OBSERVED`). `dependencyCount` compte toutes les dépendances d'une violation ; `sampleDependencyIds` en nomme cinq au plus.
 
 Codes de sortie : `0` sans violation observée ; `1` avec au moins une violation, le rapport étant alors sur la sortie standard, ou en cas d'échec, sortie standard vide ; `2` sans `--rules`. Aucune violation observée ne prouve pas la conformité. `architecture` ne juge rien et garde son code `0`.
 

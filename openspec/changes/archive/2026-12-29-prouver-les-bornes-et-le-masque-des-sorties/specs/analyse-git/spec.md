@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Le MCP retire du sujet d'un commit les adresses et les lignes d'identité
-`minos_git_activity` SHALL rendre dans `message` le seul sujet du commit. Il SHALL couper ce sujet à sa première ligne d'identité (étiquette finissant par `-by`, ou `Cc`, `From`, `Author`, `Co-author`, `Committer`) et remplacer par `[masked]` chaque mot du sujet, de la branche et du remote qui contient une adresse e-mail. Un nom écrit sans l'une de ces formes et les chemins de fichiers restent rendus ; la documentation SHALL le dire.
+`minos_git_activity` SHALL rendre dans `message` le seul sujet du commit. Il SHALL couper ce sujet à sa première ligne d'identité (étiquette finissant par `-by`, ou `By`, `Cc`, `From`, `Author`, `Co-author`, `Committer`) et remplacer par `[masked]` chaque mot du sujet, de la branche et du remote qui contient une adresse e-mail. Un nom écrit sans l'une de ces formes et les chemins de fichiers restent rendus ; la documentation SHALL le dire.
 
 #### Scenario: Ligne d'identité dans le corps du message
 - **GIVEN** un commit dont le message finit, après une ligne vide, par `Co-authored-by: Grace Test <grace@example.invalid>`
@@ -29,7 +29,7 @@
 - **THEN** il est inchangé
 
 #### Scenario: Chaque étiquette d'identité, sans adresse
-- **GIVEN** les sujets `fix Cc: Ada Test`, `fix From: Ada Test`, `fix Author: Ada Test`, `fix Co-author: Ada Test` et `fix Committer: Ada Test`
+- **GIVEN** les sujets `fix By: Ada Test`, `fix Cc: Ada Test`, `fix From: Ada Test`, `fix Author: Ada Test`, `fix Co-author: Ada Test` et `fix Committer: Ada Test`
 - **WHEN** chaque sujet est rendu pour le MCP
 - **THEN** chacun vaut `fix [masked]`
 
