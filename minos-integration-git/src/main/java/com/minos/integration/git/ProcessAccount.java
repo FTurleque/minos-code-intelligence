@@ -75,7 +75,8 @@ final class ProcessAccount {
         }
     }
 
-    private static Token token() throws IOException {
+    /** Package-private for its test: the one step an elevated process, which is always refused, cannot show. */
+    static Token token() throws IOException {
         try {
             NTSystem token = new NTSystem();
             List<String> groups = new ArrayList<>(List.of(token.getGroupIDs()));

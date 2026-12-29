@@ -369,6 +369,23 @@ Quand MINOS ne peut pas créer son fichier témoin, le propriétaire attendu d'u
 - **WHEN** un dépôt est analysé
 - **THEN** le propriétaire du fichier témoin décide, comme avant, et le compte du processus n'est pas demandé
 
+#### Scenario: Processus Windows élevé
+- **GIVEN** un processus Windows élevé, dont les fichiers neufs appartiennent à un groupe
+- **WHEN** le compte du processus est demandé au système
+- **THEN** la lecture échoue par l'erreur interne qui dit inconnu le propriétaire par défaut d'un jeton élevé, et non par une autre
+- **AND** la réponse de `minos_git_activity` reste le texte fixe, sans cette cause
+
+#### Scenario: Jeton lu sous Windows
+- **GIVEN** un processus Windows, élevé ou non
+- **WHEN** MINOS lit le jeton du processus
+- **THEN** le domaine et le nom lus sont ceux que le système donne pour ce processus, chacun à sa place
+- **AND** ils ne changent pas quand `user.name` désigne un autre compte
+
+#### Scenario: Cas que le système courant ne peut pas jouer
+- **GIVEN** un système dont le processus de test est élevé
+- **WHEN** les tests du compte s'exécutent
+- **THEN** le cas du compte non élevé est compté comme sauté avec sa raison, et le cas du refus est joué
+
 ### Requirement: L'outil Git du MCP a les bornes de la commande et aucune option d'e-mail
 `minos_git_activity` SHALL accepter `days` (1 à 3650, défaut 30), `maxCommits` et `maxFiles` (1 à 10000, défaut 500) et `zoneDepth` (1 à 8, défaut 2), comme `minos git-activity`. Il SHALL NOT accepter d'argument qui rende une identité d'auteur.
 

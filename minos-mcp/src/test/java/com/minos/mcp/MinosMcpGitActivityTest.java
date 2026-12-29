@@ -33,7 +33,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class MinosMcpGitActivityTest {
 
     private static final String TOOL = "minos_git_activity";
-    private static final String REFUSAL = "error: the Git activity of this project cannot be read: its root is absent or "
+    static final String REFUSAL = "error: the Git activity of this project cannot be read: its root is absent or "
             + "unreadable, it is in no Git repository, or MINOS cannot confirm that the repository belongs to the "
             + "account it runs as (ref ";
 
