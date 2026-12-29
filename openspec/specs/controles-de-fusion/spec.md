@@ -1199,6 +1199,11 @@ Dans un workflow déclenché par `pull_request`, une étape reçoit un secret d�
 - **WHEN** le même auto-test est exécuté
 - **THEN** le refus de la configuration du scanner et la relecture écrite de l'action sont exigés
 
+#### Scenario: Valeur que le gate ne lit pas
+- **GIVEN** un job qui lance `./mvnw` et dont une autre étape a, dans son `env:` ou son `with:`, une valeur à étiquette YAML (`!!…`), un alias ou un caractère échappé précédé d'une ligne de commentaire, ou une expression entre guillemets jamais fermée qui référence `secrets`
+- **WHEN** le même auto-test est exécuté
+- **THEN** chaque forme est refusée avec le nom de l'étape, et la même étape seule dans son job est acceptée
+
 ### Requirement: L'index des dossiers donne le nombre réel de diagrammes
 `docs/architecture/diagrams/capacites/README.md` SHALL porter une ligne et une seule par dossier de capacité, dont la colonne « Diagrammes » SHALL être égale au nombre de blocs Mermaid sous `## Vues` du dossier. `check-capability-dossiers.py` SHALL échouer sinon, en nommant le dossier, le nombre annoncé et le nombre compté.
 

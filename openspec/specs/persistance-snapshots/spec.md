@@ -780,7 +780,7 @@ Le mot de passe du serveur PostgreSQL de test des jobs de CI SHALL être génér
 - **THEN** les deux mots de passe transmis diffèrent et aucun n'apparaît dans les arguments de la ligne de commande `docker`
 
 ### Requirement: Le script local démarre le conteneur de test épinglé
-`scripts/dev/start-test-postgres.sh` et `scripts/dev/start-test-postgres.ps1` SHALL démarrer l'image pgvector lue dans sa source unique (défaut de `MINOS_POSTGRES_IMAGE`), liée à `127.0.0.1`, attendre son healthcheck dans un délai borné, puis afficher les propriétés à passer à `mvnw`. Un défaut d'image absent ou non épinglé SHALL faire échouer le script.
+`scripts/dev/start-test-postgres.sh` et `scripts/dev/start-test-postgres.ps1` SHALL démarrer l'image pgvector lue dans sa source unique (défaut de `MINOS_POSTGRES_IMAGE`), liée à `127.0.0.1`, attendre son healthcheck dans un délai borné, puis afficher les propriétés à passer à `mvnw`. Un défaut d'image absent ou non épinglé SHALL faire échouer le script. Un conteneur de test déjà présent SHALL être supprimé avec son volume avant le démarrage.
 
 #### Scenario: Démarrage nominal
 - **GIVEN** un poste avec Docker
@@ -792,6 +792,11 @@ Le mot de passe du serveur PostgreSQL de test des jobs de CI SHALL être génér
 - **GIVEN** un arbre temporaire dont `docker/compose-mcp.connected.yaml` donne à `MINOS_POSTGRES_IMAGE` un défaut sans `@sha256:`
 - **WHEN** l'auto-test du script l'exécute sur cet arbre
 - **THEN** le script échoue avec un code non nul et un message qui nomme `MINOS_POSTGRES_IMAGE`, sans démarrer de conteneur
+
+#### Scenario: Conteneur d'un démarrage précédent
+- **GIVEN** une doublure de `docker` qui enregistre ses arguments
+- **WHEN** `python scripts/dev/test_start_test_postgres.py` lance chaque variante du script sans option
+- **THEN** l'appel `rm -f -v minos-test-postgres` précède l'appel `run`, pour le shell et pour chaque PowerShell présent
 
 ### Requirement: L'arbre de dépendances ne contient ni Testcontainers ni docker-java
 L'arbre de dépendances Maven du réacteur, portée test comprise, SHALL NOT contenir d'artefact `org.testcontainers` ni `com.github.docker-java`.
