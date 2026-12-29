@@ -4,7 +4,7 @@ Suivi de la correction des constats de [`findings.md`](findings.md), dans l'ordr
 
 ## État au 2026-12-28
 
-La vérification du 27/12 (commit `7380c26c`, relevé non encore versionné dans `main`) compte 31 constats ouverts. Deux, AUD-SEC-25 et AUD-PERF-19, sont corrigés par la PR #956 ; leur fermeture revient à l'auditeur. Les 29 autres et les évolutions restantes de la [feuille de route](../../governance/ROADMAP.md) sont **spécifiés, non implémentés** : 39 changements OpenSpec créés, et `lire-l-etendue-d-une-declaration` mis à jour (section « Vérification du 27/12 »).
+La vérification du 27/12 ([`versions/2026-12-27/`](versions/2026-12-27/etat.md), commit `7380c26c`) compte 31 constats ouverts. Deux, AUD-SEC-25 et AUD-PERF-19, sont corrigés par la PR #956 ; leur fermeture revient à l'auditeur. Les 29 autres et les évolutions restantes de la [feuille de route](../../governance/ROADMAP.md) sont **spécifiés, non implémentés** : 39 changements OpenSpec créés, et `lire-l-etendue-d-une-declaration` mis à jour (section « Vérification du 27/12 »).
 
 **Échéance.** `reevaluer-les-derogations-osv` est à fusionner avant le 2027-01-14 : les deux dérogations expirent le 2027-01-15.
 
@@ -573,7 +573,7 @@ Quatre constats Faibles, traités par quatre changements dans une seule PR (camp
 
 ## Vérification du 27/12 — constats restants et évolutions (spécifié le 2026-12-28)
 
-Preuves relues sur `010973bbd`. Aucun changement n'est implémenté. Les numéros de sprint sont ceux de la vérification du 27/12.
+Constats de [`versions/2026-12-27/`](versions/2026-12-27/etat.md), preuves relues sur `010973bbd`. Aucun changement n'est implémenté. Les numéros de sprint sont ceux de la vérification du 27/12.
 
 ### Constats
 
