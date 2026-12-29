@@ -2,6 +2,8 @@
 
 > Preuves : ADR-0001 à ADR-0037, `pom.xml` (reactor), `minos-domain/pom.xml`,
 > `minos-engine/pom.xml`, ADR-0022, ADR-0064, BE-0089.
+>
+> Relu contre le code le 2026-12-29, commit 37522a32f.
 
 ---
 
@@ -11,7 +13,7 @@
 |---|---------|-----|
 | PA-1 | **Agnosticisme du langage et de l'indexeur** : le domaine et le moteur ignorent toute technologie d'indexation spécifique | ADR-0001 |
 | PA-2 | **Négociation par capacités explicites** : un provider déclare ses `IndexerCapability`s ; le moteur sélectionne selon les capacités requises, jamais par nom de langage | ADR-0064 |
-| PA-3 | **Honnêteté des relations** : toute relation produite porte une `Evidence`, un `ResolutionStatus` et une `ProviderReference` | ADR-0010 |
+| PA-3 | **Honnêteté des relations** : toute relation porte un `ResolutionStatus` et une `Origin` (provider, run) ; une `Evidence` est exigée d'une relation dérivée ou heuristique, et le normaliseur SCIP en pose une sur chaque relation factuelle | ADR-0010 |
 | PA-4 | **Local-first** : aucune communication réseau implicite en mode standard | ADR-0001, BE-0089 |
 | PA-5 | **Surfaces read-only** : MCP ne mute ni projet, ni code | ADR-0017 |
 | PA-6 | **Promotion atomique des index** : un snapshot est promu atomiquement ou pas du tout | ADR-0006 |
@@ -39,6 +41,7 @@ minos-nexus           ← adapter NEXUS (contrat JSON export)
 minos-cli             ← surface CLI stable
 minos-api             ← surface API Java publique versionnée
 minos-mcp             ← surface MCP STDIO (SDK Java MCP)
+minos-explorer        ← surface HTTP locale d'exploration, optionnelle et en lecture seule (ARCH-0082)
 minos-app             ← assemblage final distribué (lanceur, JAR ombré, backends optionnels)
 ```
 
@@ -56,10 +59,10 @@ La direction des dépendances est strictement ascendante : les couches basses ig
 | SDK Java MCP | Transport MCP STDIO | `minos-mcp` |
 | JGit | Intégration Git locale | `minos-integration-git` |
 | PostgreSQL / pgvector | Stockage avancé optionnel | `minos-storage` |
-| Jackson | Sérialisation JSON (NEXUS, MCP, output) | `minos-storage`, `minos-application` |
+| Jackson | Sérialisation JSON (NEXUS, MCP, output) | `minos-storage`, `minos-application`, `minos-provider-scip` |
 | JUnit 5 / JaCoCo | Tests et couverture | Tous |
 | Conteneur pgvector de test (`scripts/dev/start-test-postgres.sh`) | Serveur des tests d'intégration PostgreSQL, démarré hors de la JVM | `minos-storage` (tests) |
-| Advanced Installer / JPackage | Distribution Windows | `minos-app` build |
+| Inno Setup et jpackage | Distribution Windows : setup, `minos.exe` et son runtime Java | `packaging/windows/`, `scripts/release/` |
 
 La version d'une bibliothèque se lit dans le `pom.xml` racine ou dans celui du module.
 
@@ -69,11 +72,11 @@ La version d'une bibliothèque se lit dans le `pom.xml` racine ou dans celui du 
 
 | Objectif qualité | Mécanisme | ADR |
 |-----------------|----------|-----|
-| Exactitude | `Evidence`, `ResolutionStatus`, `ProviderCapabilityProfile` sur chaque résultat | ADR-0010 |
+| Exactitude | `ResolutionStatus` et `Origin` sur chaque relation, `Evidence` selon PA-3, `ProviderCapabilityProfile` par provider | ADR-0010 |
 | Isolement local | Aucun SDK réseau dans `minos-domain`/`minos-engine` | ADR-0001 |
 | Extensibilité | `IndexerRegistry`, `IndexerProvider` SPI, `ProviderCapabilityProfile` | ADR-0064 |
 | Stabilité des surfaces | `minos-api` versionné, contrat CLI JSON négocié, MCP read-only | ADR-0016, ADR-0027 |
-| Performance de requête | `SnapshotReadView` en mémoire, index rebuil déclenchés explicitement | ADR-0056 |
+| Performance de requête | `SnapshotReadView` en mémoire, reconstructions d'index déclenchées explicitement | ADR-0056 |
 | Résilience | Promotion atomique des snapshots, intégrité vérifiée, fail-closed | ADR-0006, ADR-0037 |
 | Sécurité tenant | Chiffrement AES-256-GCM, HMAC-SHA-256 audit, clés externes | ADR-0035 |
 

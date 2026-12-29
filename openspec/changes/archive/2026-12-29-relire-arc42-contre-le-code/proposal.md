@@ -64,7 +64,8 @@ touchent d'autres sections du même guide ; le premier modifie aussi `check-curr
   `check-archived-change-links.py` ; aucun scope JaCoCo.
 - **Plateformes** : gate identique sous Windows et Linux ; le guide nomme les chemins des deux.
 - **Documentation durable et diagrammes** : `docs/user/production-installation.md`, sept sections arc42,
-  `docs/architecture/README.md`, `docs/developer/quality-gates.md`, dossier `controles-de-fusion`.
+  `docs/architecture/README.md`, `docs/architecture/diagrams/deployment-native.md` (en-tête),
+  `docs/developer/quality-gates.md`, dossier `controles-de-fusion`.
 - **Effet coûteux à inverser** : aucun.
 
 ## Questions ouvertes

@@ -3,6 +3,8 @@
 > Preuves : ADR-0021, ADR-0037, `minos-app/pom.xml` (shade, jar, failsafe),
 > `scripts/dev/start-test-postgres.sh` (serveur PostgreSQL de test),
 > ADR-0035 (Windows + Linux), ADR-0027 (IntelliJ Java 21).
+>
+> Relu contre le code le 2026-12-29, commit 37522a32f.
 
 ---
 
@@ -10,10 +12,10 @@
 
 | Environnement | Description |
 |--------------|-------------|
-| **Poste développeur Windows** | Installation principale : Advanced Installer / JPackage, `minos.exe` |
-| **Poste développeur Linux / macOS** | Shaded JAR (`minos-code-intelligence-<version>-all.jar`) + wrapper script |
+| **Poste développeur Windows** | Installation principale : setup Inno Setup, `minos.exe` et son runtime Java produits par jpackage |
+| **Poste développeur Linux** | JAR ombré (`minos-code-intelligence-<version>-all.jar`) lancé par `java -jar`. macOS n'est pas qualifié : la CI ne teste que Windows et Linux |
 | **CI (GitHub Actions / pipeline local)** | Build Maven `./mvnw clean verify` ; sous Linux, tests PostgreSQL contre le conteneur pgvector démarré par `scripts/dev/start-test-postgres.sh` (Docker Desktop et le `.ps1` en local Windows) |
-| **Container Docker (opt-in)** | Backend MCP durable, indexation autonome (parité en cours — ADR-0037) |
+| **Container Docker (opt-in)** | Backend de requête MCP, en lecture seule (ADR-0037) ; n'indexe pas (SEC-0074) |
 
 ---
 
@@ -35,7 +37,8 @@ flowchart TB
             app["MinosApplication<br/>moteur, stockage local"]
         end
         home[("MINOS_HOME<br/>backend.properties, stores, tools")]
-        indexers["Indexeurs scip-java,<br/>scip-typescript<br/>(sous-processus)"]
+        indexers["Indexeurs SCIP<br/>(sous-processus confinés)"]
+        wsl["Distribution WSL2<br/>scip-java, depuis Windows"]
         sources[("Sources du projet")]
     end
 
@@ -49,56 +52,49 @@ flowchart TB
     router -.->|"lit"| home
     app --> home
     app -->|"lance"| indexers
+    app -.->|"index --via-wsl"| wsl
     indexers -->|"lisent"| sources
+    wsl -.->|"lit"| sources
 ```
 
 | Élément | Réalisation |
 |---|---|
 | Processus JVM minos | `minos-app` (JAR ombré ou `minos.exe`) ; `MinosLauncher` vient de `minos-cli`, `McpBackendRouter` de `minos-app`, le serveur MCP de `minos-mcp` |
 | MinosApplication | composée par `minos-bootstrap` (ServiceLoader) ; moteur de `minos-engine`, stockage de `minos-storage` (backend local) |
-| MINOS_HOME | répertoires privés : `runtime/backend.properties`, `projects`, `indexing`, `runs`, `locks`, `workspaces`, `hosted-control-plane`, `tools` |
-| Indexeurs | providers gérés sous `MINOS_HOME/tools`, lancés par `minos-runtime-local` et `minos-provider-scip` |
+| MINOS_HOME | répertoires privés, dont `config`, `runtime/backend.properties`, `registry` (projets et workspaces), `symbol-snapshots`, `index-state`, `fingerprint-snapshots`, `semantic-index`, `runtime-observations`, `runs`, `locks`, `hosted-control-plane`, `tools` |
+| Indexeurs | providers du [catalogue généré](../../developer/generated/product-facts.md#providers-qualifiés), lancés par `minos-runtime-local` et `minos-provider-scip` ; outils sous `MINOS_HOME/tools`, sauf ceux que l'opérateur fournit |
+| Distribution WSL2 | sous Windows, scip-java est bloqué en natif et ne tourne que là (SEC-0074, § 7.3 bis) ; sous Linux, c'est un sous-processus comme les autres |
 
 Éléments optionnels non dessinés : backend de stockage PostgreSQL / pgvector (`minos-storage`, `com.minos.storage.postgresql`, câblé par
-`minos-bootstrap`), couche sémantique (`disabled | local-hash | ollama`), plan de contrôle tenant.
+`minos-bootstrap`), couche sémantique (`disabled | local-hash | ollama`), plan de contrôle tenant, explorateur
+sémantique en HTTP sur la boucle locale (`minos-explorer`, ARCH-0082).
 
 ---
 
 ## 7.3 Diagramme de déploiement — Backend Docker (opt-in)
 
 ```mermaid
-graph TB
-    subgraph node_host["«node» Poste hôte (Windows / Linux)"]
-        subgraph proc_minos_host["«node» Processus minos.exe (hôte)"]
-            router_host["«Component»\nMcpBackendRouter\nbackend=docker"]
-        end
-        backend_cfg_host["backend.properties\nformat=1, backend=docker\ncontainer=minos"]
-        router_host --> backend_cfg_host
-    end
-
-    subgraph node_docker["«node» Docker Daemon"]
-        subgraph ctr_minos["«Container» minos (conteneur Docker)"]
-            mcp_docker["«Container»\nminos-mcp\nServeur MCP STDIO"]
-            app_docker["«Container»\nminos-application\nServices applicatifs"]
-            storage_docker["«Container»\nminos-storage\nPersistance locale"]
-        end
-        subgraph vol_minos["«node» Volume Docker MINOS_HOME"]
-            snap_docker["«database»\nSnapshots"]
+flowchart LR
+    agent(["Agent IA<br/>client MCP"])
+    subgraph hote["Poste hôte (Windows ou Linux)"]
+        router["minos mcp, McpBackendRouter<br/>backend=docker"]
+        config[("runtime/backend.properties")]
+        donnees[("Données Docker<br/>MINOS_HOME des conteneurs")]
+        projets[("Projets inscrits")]
+        subgraph demon["Docker Daemon"]
+            mcp["minos-mcp<br/>serveur MCP STDIO"]
         end
     end
-
-    subgraph node_ai_d["«node» Client IA"]
-        ai_client_d["Agent IA"]
-    end
-
-    ai_client_d -->|"MCP STDIO\n(via minos.exe relay)"| router_host
-    router_host -->|"docker exec -i\nSTDIO relay"| mcp_docker
-    mcp_docker --> app_docker
-    app_docker --> storage_docker
-    storage_docker --> snap_docker
-
-    note_parité["⚠ Hypothèse à valider :\nParité fonctionnelle Docker complète\nnon encore acquise (ADR-0037 S1)"]
+    agent -->|"MCP STDIO"| router
+    router -.->|"lit le backend et le nom du conteneur"| config
+    router -->|"docker exec -i"| mcp
+    mcp -->|"lecture seule"| donnees
+    mcp -->|"lecture seule"| projets
 ```
+
+Docker est un backend de **requête**. Aucun conteneur n'exécute de provider, et le plan d'administration (`minos-admin`) refuse
+l'indexation ([SEC-0074](../adr/SEC-0074-java-non-indexable-depuis-windows-voie-wsl2.md)). Les autres conteneurs, les réseaux et les
+volumes de la pile connectée sont dans le [diagramme de déploiement Docker](../diagrams/application/deployment-docker-connecte.md).
 
 ---
 
@@ -139,9 +135,10 @@ flowchart LR
 | Protocole | Usage | Participants |
 |-----------|-------|-------------|
 | STDIO / JSON-RPC 2.0 | Transport MCP | Agent IA ↔ MinosMcpServer |
-| ProcessBuilder / STDIO | Lancement indexeurs | minos-runtime-local → scip-java, scip-typescript |
+| ProcessBuilder / STDIO | Lancement indexeurs | minos-runtime-local → indexeurs SCIP |
 | JDBC | Stockage PostgreSQL (opt-in) | minos-storage (PostgreSQL) → PostgreSQL |
 | JGit (in-process) | Lecture Git | minos-integration-git → dépôt Git local |
 | docker exec -i | Relay STDIO Docker | McpBackendRouter → conteneur MINOS |
-| Fichier local JSON | Export NEXUS | minos-nexus → orchestrateur NEXUS |
-| Fichier binaire v2 | Snapshots MINOS | minos-storage (local) → système de fichiers |
+| JSON / STDOUT | Export NEXUS | minos-nexus → orchestrateur NEXUS |
+| Fichier binaire à format versionné | Snapshots MINOS ([dossier `persistance-snapshots`](../diagrams/capacites/persistance-snapshots.md)) | minos-storage (local) → système de fichiers |
+| HTTP en boucle locale (opt-in) | Exploration de l'index sémantique | navigateur → minos-explorer |

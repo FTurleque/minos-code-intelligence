@@ -206,6 +206,15 @@ Les scripts livrés ne dot-sourcent aucune bibliothèque : la distribution Windo
 - **Corriger** : la section de `STATUS.md` s'écrit après la publication ; les pages d'accueil et la feuille de route changent dans la même PR.
 - **Ce qu'il ne prouve pas** : que `STATUS.md` connaît le dernier tag, qu'une version figée sous une autre forme est absente, ni que le texte d'une page décrit bien la release. En particulier, la section du `README.md` « Livré sur `main`, pas encore dans une version publiée » devient fausse à la release suivante sans que le gate le voie : la relire après la publication. Une annonce coupée par un retour à la ligne entre « dernière release » et sa version n'est pas vue. Les titres soulignés (`===`) ne sont pas lus.
 
+## Retour arrière et relecture d'arc42 (`check-current-docs.py`)
+
+Le même gate garde deux points de la documentation (AUD-DOC-01).
+
+- **Retour à une version antérieure** : `docs/user/production-installation.md` porte une seule section `## 13 bis. Revenir à une version antérieure`. Dans cette section, et non ailleurs dans le guide, une ligne nomme PostgreSQL avec sa sauvegarde, une ligne les snapshots et une ligne l'index sémantique. La section est bornée par les vrais titres : un titre montré dans un bloc de code ne l'ouvre ni ne la ferme. La section arc42 08 y renvoie par un lien et ne contient plus la phrase qui promettait que reprendre le JAR précédent suffit.
+- **Date de relecture** : l'en-tête des sections arc42 01, 02, 03, 04, 07, 08 et 12 porte une seule ligne `> Relu contre le code le AAAA-MM-JJ, commit <7 à 40 chiffres hexadécimaux>.`, à une date qui existe. L'en-tête s'arrête au premier titre de niveau 2.
+- **Corriger** : un format persisté qui change se décrit dans la section 13 bis. Relire une section arc42 en entier avant de changer sa date, et citer un commit qui restera dans l'historique : un commit local disparaît quand la branche est réécrite.
+- **Ce qu'il ne prouve pas** : la date ne prouve pas l'exactitude de la page, elle dit seulement quand la relire ; le gate ne vérifie ni que le commit existe, ni que la date est récente : une date future passe. Seule la forme exacte de la ligne et du titre est reconnue, et un commentaire HTML n'est pas distingué du texte. Il ne vérifie pas que les conditions du retour arrière sont celles du code, et une promesse écrite autrement n'est pas vue.
+
 ## Catalogue généré (`product-facts.py`)
 
 `python scripts/docs/product-facts.py --check` (job `invariants`, auto-test `test_product_facts.py`) compare [le catalogue généré](generated/product-facts.md) aux sources et contrôle les affirmations de quelques documents d'état. Sans option, il réécrit le catalogue.

@@ -2,6 +2,8 @@
 
 > Preuves : `pom.xml` (versions enforcer), ADR-0004, ADR-0005, ADR-0017, ADR-0021, ADR-0035, ADR-0037,
 > `minos-storage/pom.xml`, `scripts/dev/start-test-postgres.sh`, ADR-0022.
+>
+> Relu contre le code le 2026-12-29, commit 37522a32f.
 
 ---
 
@@ -28,7 +30,7 @@
 |-----|-----------|--------|
 | CM-1 | **Local-first** : aucune donnée de code ne quitte le poste en mode standard | Imposée |
 | CM-2 | Agnosticisme du langage et de l'indexeur : aucune décision par `if(java)…if(python)` dans le cœur | Imposée — ADR-0001 |
-| CM-3 | Une relation retournée sans preuve (`Evidence`) est interdite dans les contrats publics | Imposée — ADR-0010 |
+| CM-3 | Une relation dérivée ou heuristique est refusée à la construction (`Relationship`) dès que la preuve (`Evidence`) ou la confiance manque ; une relation factuelle peut n'en porter aucune, et le normaliseur SCIP en pose toujours une | Imposée — ADR-0010 |
 | CM-4 | Aucune suppression d'un ADR accepté ; remplacements uniquement par nouvel ADR | Imposée — politique ADR |
 | CM-5 | Le mode équipe est **opt-in** et n'affecte pas le mode local | Imposée — ADR-0035 |
 
@@ -50,7 +52,7 @@
 |-----|-----------|--------|
 | CO-1 | Versions CI-friendly Maven : `${revision}`, override `-Drevision=<version>` en release | Imposée — ADR-0022 |
 | CO-2 | Tests unitaires Surefire + tests d'intégration Failsafe qualifient chaque jalon | Imposée |
-| CO-3 | Windows est la plateforme de qualification principale ; Linux doit également passer | Imposée — ADR-0035 |
+| CO-3 | Un changement passe la CI sous Windows (Server 2022) et sous Linux (Ubuntu 24.04) | Imposée — ADR-0035 |
 | CO-4 | Le plugin IntelliJ est un client externe Java 21 isolé, pas un module interne | Imposée — ADR-0027 |
 
 ---
@@ -59,4 +61,4 @@
 
 - Utilisation de PostgreSQL/pgvector comme backend de stockage avancé (mesures requises avant promotion — ADR-0025).
 - Recherche sémantique par vecteurs locale (optionnelle, reconstruisible — BE-0089).
-- Mode Docker pour `minos mcp` (parité non encore acquise — ADR-0037).
+- Mode Docker pour `minos mcp` : un backend de requête en lecture seule (ADR-0037). Il n'exécute aucun provider ; indexer reste le rôle du runtime natif ([SEC-0074](../adr/SEC-0074-java-non-indexable-depuis-windows-voie-wsl2.md)).

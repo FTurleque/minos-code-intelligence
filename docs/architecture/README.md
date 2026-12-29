@@ -2,7 +2,7 @@
 
 > Structure arc42 v8 — diagrammes C4 (Mermaid) — ADR Markdown  
 > Version : 1.4.0-SNAPSHOT · Java 21 · Maven multi-module reactor  
-> Dernière mise à jour : 2026-12-01
+> Relecture contre le code : la date et le commit sont en tête des sections 01, 02, 03, 04, 07, 08 et 12 ; les autres sections ne citent pas de commit
 
 ---
 

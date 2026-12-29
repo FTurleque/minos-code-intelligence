@@ -289,7 +289,7 @@ Il n'existe pas de fallback silencieux PostgreSQL→local.
 
 L'historique d'import SCIP (`MINOS_HOME/cli-index-history/<projet>.properties`) reste un fichier de `MINOS_HOME` quel que soit le backend : il n'est pas écrit en base. C'est une preuve secondaire, l'instantané actif fait foi ; un historique absent ou perdu se reconstruit au prochain `import-scip`.
 
-MINOS migre le schéma de la base à l'ouverture, en une transaction. Une base migrée par une version de MINOS est refusée par une version plus ancienne (`PostgreSQL schema is newer than this MINOS runtime`) : revenir à une version antérieure demande la sauvegarde de la base prise avant la mise à jour. Depuis le schéma 5, la base conserve l'offre de reprise d'une indexation interrompue, comme le stockage local ; le schéma 6 tient en plus le nombre de documents de chaque index sémantique ; le schéma 7 enregistre la version des documents de chaque index, sans demander de resynchronisation. Un MINOS plus ancien encore démarré sur la base échoue à écrire un index sémantique jusqu'à son remplacement ; l'index existant reste inchangé. Une étape en échec annule toute la migration et donne `PostgreSQL schema migration to version <n> failed`.
+MINOS migre le schéma de la base à l'ouverture, en une transaction. Une base migrée par une version de MINOS est refusée par une version plus ancienne (`PostgreSQL schema is newer than this MINOS runtime`) : revenir à une version antérieure demande la sauvegarde de la base prise avant la mise à jour ([§13 bis](#13-bis-revenir-à-une-version-antérieure)). Depuis le schéma 5, la base conserve l'offre de reprise d'une indexation interrompue, comme le stockage local ; le schéma 6 tient en plus le nombre de documents de chaque index sémantique ; le schéma 7 enregistre la version des documents de chaque index, sans demander de resynchronisation. Un MINOS plus ancien encore démarré sur la base échoue à écrire un index sémantique jusqu'à son remplacement ; l'index existant reste inchangé. Une étape en échec annule toute la migration et donne `PostgreSQL schema migration to version <n> failed`.
 
 Une base PostgreSQL externe n'est jamais supprimée par l'uninstaller MINOS.
 
@@ -531,6 +531,53 @@ Le switch backend (§11.1) reste rollback-safe et un runtime Docker compatible p
 Quand la nouvelle version change l'image PostgreSQL du runtime Docker, une base existante peut demander une reconstruction de ses index : [Mise à jour d'une installation existante : image PostgreSQL](docker-runtime.md#mise-à-jour-dune-installation-existante--image-postgresql).
 
 En cas d'échec de la mise à jour du programme (§11.2), la version précédente est automatiquement restaurée — aucune action manuelle requise. En cas d'interruption (crash, perte d'alimentation), relancer simplement le setup : la récupération est automatique au prochain lancement.
+
+## 13 bis. Revenir à une version antérieure
+
+Réinstaller l'ancien programme ne suffit pas : la version récente a pu écrire des données que l'ancienne refuse de lire. Le retour sûr repose sur une **sauvegarde prise avant la mise à jour**. MINOS n'en fait aucune lui-même et ne convertit aucune donnée vers un format plus ancien.
+
+### Avant une mise à jour : sauvegarder
+
+1. Fermer les clients MCP, l'IDE et toute commande MINOS en cours. Avec le runtime Docker, arrêter aussi le conteneur de requête par `prod-mcp-release.ps1 -Action Stop`. Cette action n'arrête que lui : le PostgreSQL géré continue de tourner, ce que demande l'étape 3.
+2. Copier **en entier** le dossier de données : `%LOCALAPPDATA%\MINOS\data` sous Windows, `~/.minos` sous Linux, ou le dossier que vous avez choisi (`MINOS_HOME`). Avec le runtime Docker, copier **en plus** `%LOCALAPPDATA%\MINOS\docker-data`, ou le dossier de données Docker que vous avez choisi.
+   - **Garder la copie hors de `%LOCALAPPDATA%\MINOS`** et hors des dossiers copiés : la purge proposée à la désinstallation (§14) supprime ces dossiers en entier, avec tout ce qu'ils contiennent.
+   - La copie contient des extraits du code indexé et peut contenir des secrets : choisir un dossier que votre compte est seul à lire.
+3. Avec le stockage PostgreSQL, faire au même moment une sauvegarde de la base avec l'outil de PostgreSQL (`pg_dump`) ou celui de votre serveur. Ne pas écrire le mot de passe dans la commande.
+   - **PostgreSQL géré par le runtime Docker** : ses données sont dans le volume Docker `<projet Compose>-postgres-data`, pas dans `docker-data`, et il ne publie aucun port. `pg_dump` se lance donc **dans le conteneur**, par `docker exec` ; [Runtime Docker](docker-runtime.md#mise-à-jour-dune-installation-existante--image-postgresql) montre comment repérer ce conteneur et donne le rôle et la base par défaut.
+   - Sous Windows PowerShell 5.1, `>` réécrit la sortie d'un programme et peut rendre la sauvegarde illisible : rediriger depuis l'invite de commandes (`cmd.exe`). Avant la mise à jour, vérifier que le fichier se relit, avec `pg_restore --list` pour une sauvegarde au format `custom` ; si l'outil n'est pas sur le poste, le lancer lui aussi dans le conteneur, par `docker exec -i`, en lui donnant le fichier en entrée. Cette sauvegarde par le conteneur n'a pas été essayée.
+
+### Ce que lit la version visée
+
+| Donnée | Retour à la 1.3.0, depuis une version plus récente | Retour à la 1.2.0 ou à une version plus ancienne, depuis la 1.3.0 ou une version plus récente |
+|---|---|---|
+| Base PostgreSQL | lit le schéma 5 au plus ; une base migrée au-delà est refusée (`PostgreSQL schema is newer than this MINOS runtime`) : restaurer la sauvegarde | lit le schéma 4 au plus (1 pour la 1.0.1) ; une base ouverte par la 1.3.0 ou une version plus récente est refusée : restaurer la sauvegarde |
+| Format des snapshots, stockage local | formats 1 à 3 : lu | formats 1 et 2 seulement ; le format 3, écrit depuis la 1.3.0, est refusé (`unsupported active snapshot pointer version`) : restaurer la copie du dossier de données |
+| Index sémantique, stockage local | `index-v3.bin`, écrit après la 1.3.0, n'est pas vu : l'index est annoncé `MISSING` et se reconstruit au prochain `minos index`, si un provider sémantique est configuré | comme pour la 1.3.0, mais il se reconstruit à partir d'un snapshot lisible |
+| Table des montages Docker (`project-paths.properties`) | formats 1 et 2 : lue | format 1 seulement ; le format 2 est refusé (`unsupported project path mapping format`) : restaurer la copie du dossier de données |
+
+Sous la 1.2.0, `minos index <projet>`, même avec `--force-full`, ne répare pas un snapshot refusé : la commande lit le snapshot actif avant d'indexer.
+
+**Ce qui est vérifié, ce qui est déduit.** Les formats et les refus du tableau sont lus dans le code des versions publiées, de la 1.0.1 à la 1.3.0. Leurs conséquences en sont **déduites** : aucun retour complet n'a été exécuté, ni la lecture d'un snapshot de format 3 par la 1.2.0. Les autres données du dossier (registre, état d'indexation, observations d'exécution, plan d'équipe) n'ont pas été comparées version par version : c'est pourquoi la copie porte sur le dossier entier.
+
+### Revenir avec la sauvegarde
+
+> **PostgreSQL géré par le runtime Docker : ne pas suivre ces étapes telles quelles.** La désinstallation retire le serveur, mais garde son volume si les données sont conservées. D'après le code, l'ancienne version, installée sous le même nom de projet Compose, retrouverait ce volume, donc la base migrée, et la refuserait. MINOS ne fournit aucune commande pour restaurer cette base, et ce parcours n'a pas été essayé. Le plus sûr est de garder la version récente.
+
+Sous Linux, remplacer le JAR par celui de la version visée tient lieu des étapes 2 et 5 ; vérifier son empreinte SHA-256 avant de le lancer.
+
+1. Fermer les clients MCP, l'IDE et les commandes MINOS ; arrêter le runtime Docker s'il est utilisé.
+2. Désinstaller MINOS en répondant **Non / conserver** à la purge des données (§14). Le setup ne compare pas les versions, et l'installation d'une version plus ancienne par-dessus une plus récente n'a pas été essayée.
+3. Renommer le dossier de données actuel, sans le supprimer, puis remettre la copie à sa place, sous le même nom. Ne pas fusionner les deux dossiers. Avec le runtime Docker, faire de même pour `docker-data`.
+4. Avec PostgreSQL, restaurer la sauvegarde dans une base **vide**. La restaurer par-dessus la base migrée peut y laisser le schéma récent. Ne jamais modifier `schema_version` à la main : le schéma resterait celui de la version récente.
+5. Installer la version visée après avoir vérifié son empreinte SHA-256 (§2), avec les mêmes choix de stockage et de dossier de données. Cocher de nouveau les clients IA : la désinstallation a retiré leur configuration MINOS.
+6. Lancer `minos.cmd doctor`, puis `minos.cmd index-status <projet>` et une recherche. Avec le runtime Docker, lancer les mêmes commandes par `prod-mcp-release.ps1 -Action Admin`, par exemple `-Action Admin -MinosArguments @('doctor')`. Ne supprimer l'ancien dossier et l'ancienne base qu'après ce contrôle.
+
+Ce qui a été indexé ou enregistré après la sauvegarde n'y est pas : réindexer les projets concernés.
+
+### Revenir sans sauvegarde
+
+- **Vers la 1.3.0, stockage local** : d'après le code, les snapshots restent lisibles et l'index sémantique est à reconstruire. Les autres données n'ont pas été comparées : copier le dossier de données avant d'essayer.
+- **Dans les autres cas** : garder les données actuelles de côté, partir d'un dossier de données neuf (et d'une base PostgreSQL vide), réinscrire les projets et les réindexer. Les observations d'exécution importées et les données du mode équipe ne se reconstruisent pas par une indexation. Le PostgreSQL géré par le runtime Docker appelle la même réserve que plus haut : son volume garde la base migrée.
 
 ## 14. Désinstallation
 

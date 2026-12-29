@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import datetime
 import json
 import re
 import sys
@@ -539,6 +540,172 @@ STRUCTURED_MUTATIONS.update({
 })
 
 
+# Going back to an earlier version: the conditions live in one section of the installation guide, and the arc42 page of
+# the cross-cutting concepts leads to it. Not proven: that these conditions are the ones of the code.
+ARC42 = "docs/architecture/arc42"
+CONCEPTS = f"{ARC42}/08-concepts-transverses.md"
+ROLLBACK_HEADING = "## 13 bis. Revenir à une version antérieure"
+ROLLBACK_LINK = "](../../user/production-installation.md#13-bis-revenir-à-une-version-antérieure)"
+# Each datum the section has to name: a line of the section holds all the words.
+ROLLBACK_DATA = (("PostgreSQL", "sauvegarde"), ("snapshot",), ("index sémantique",))
+ROLLBACK_PROMISE = re.compile(r"[\s`*>]+".join(("revenir", "au", "JAR", "précédent", "suffit")), re.IGNORECASE)
+
+ROLLBACK_SECTION_RULE = "the installation guide has one rollback section"
+ROLLBACK_DATA_RULE = "the rollback section names each persisted datum"
+ROLLBACK_PROMISE_RULE = "arc42 does not promise a rollback without conditions"
+
+# The arc42 pages read against the code; each header says when. The list is closed: 06 and 10 are not in it.
+REVIEWED_PAGES = tuple(f"{ARC42}/{name}.md" for name in (
+    "01-introduction-objectifs", "02-contraintes", "03-contexte-perimetre", "04-strategie-solution",
+    "07-vue-deploiement", "08-concepts-transverses", "12-glossaire",
+))
+REVIEW_START = "> Relu contre le code"
+REVIEW_LINE = re.compile(rf"{REVIEW_START} le (\d{{4}}-\d{{2}}-\d{{2}}), commit [0-9a-f]{{7,40}}\.")
+REVIEW_FORM = f"'{REVIEW_START} le AAAA-MM-JJ, commit <7 à 40 chiffres hexadécimaux>.'"
+REVIEW_RULE = "reviewed arc42 pages date their review"
+
+
+def rollback_section(guide: str) -> list[tuple[int, str]]:
+    """Numbered lines of the rollback section, bounded by real titles: a `## ` line of a code block is an example."""
+    found = titles(guide)
+    start = next((number for number, title in found if title.rstrip() == ROLLBACK_HEADING), None)
+    if start is None:
+        return []
+    lines = list(enumerate(guide.splitlines(), start=1))
+    end = next((number for number, title in found if number > start and title.startswith("## ")), len(lines) + 1)
+    return lines[start:end - 1]
+
+
+def missing_rollback_data(section: list[tuple[int, str]]) -> list[str]:
+    lines = [single_spaced(line).casefold() for _, line in section]
+    return [" + ".join(words) for words in ROLLBACK_DATA
+            if not any(all(word.casefold() in line for word in words) for line in lines)]
+
+
+def validate_rollback_conditions() -> None:
+    guide = read(PRODUCTION_INSTALL)
+    headings = [number for number, title in titles(guide) if title.rstrip() == ROLLBACK_HEADING]
+    literal_gate.check(ROLLBACK_SECTION_RULE, len(headings) == 1,
+                       f"{PRODUCTION_INSTALL}{f':{headings[-1]}' if headings else ''}: {len(headings)} sections "
+                       f"'{ROLLBACK_HEADING}', expected one")
+    missing = missing_rollback_data(rollback_section(guide))
+    literal_gate.check(ROLLBACK_DATA_RULE, not missing,
+                       f"{PRODUCTION_INSTALL}:{headings[0]}: no line of the section '{ROLLBACK_HEADING}' names: "
+                       f"{', '.join(missing)}")
+
+    concepts = read(CONCEPTS)
+    promises = [concepts.count("\n", 0, match.start()) + 1 for match in ROLLBACK_PROMISE.finditer(concepts)]
+    literal_gate.check(ROLLBACK_PROMISE_RULE, not promises,
+                       f"{CONCEPTS}:{promises[0] if promises else 0}: promises that going back to the previous JAR is "
+                       f"enough, expected a link to '{ROLLBACK_HEADING}'")
+    require(CONCEPTS, concepts, ROLLBACK_LINK)
+
+
+def is_review_line(line: str) -> bool:
+    match = REVIEW_LINE.fullmatch(line.rstrip())
+    try:
+        return match is not None and bool(datetime.date.fromisoformat(match.group(1)))
+    except ValueError:
+        return False
+
+
+def review_problems(page: str, text: str) -> list[str]:
+    """What is wrong with the review line of ``page``: one is expected, before the first `## ` title."""
+    lines = text.splitlines()
+    header = next((index for index, line in enumerate(lines) if line.startswith("## ")), len(lines))
+    stated = [(number, line) for number, line in enumerate(lines[:header], start=1) if line.startswith(REVIEW_START)]
+    if len(stated) != 1:
+        return [f"{page}: {len(stated)} review lines in the header, expected one: {REVIEW_FORM}"]
+    return [f"{page}:{number}: read '{line}', expected {REVIEW_FORM}"
+            for number, line in stated if not is_review_line(line)]
+
+
+def validate_reviewed_pages() -> None:
+    """The review line says when a page was read; it does not prove that the page is right."""
+    problems = [problem for page in REVIEWED_PAGES for problem in review_problems(page, read(page))]
+    literal_gate.check(REVIEW_RULE, not problems, "; ".join(problems))
+
+
+def _line_of(page: str, start: str) -> int:
+    lines = (ROOT / page).read_text(encoding="utf-8").splitlines()
+    return next(number for number, line in enumerate(lines, start=1) if line.startswith(start))
+
+
+def _in_rollback_section(edit):
+    """A mutation of the guide that applies ``edit`` to the lines of the rollback section alone."""
+    def mutate(guide: str) -> str:
+        lines = guide.split("\n")
+        for number, line in rollback_section(guide):
+            lines[number - 1] = edit(line)
+        return "\n".join(lines)
+    return mutate
+
+
+def _forgotten_datum(word: str, named: str) -> tuple:
+    """The rollback section no longer holds ``word``; the rest of the guide still does."""
+    return (PRODUCTION_INSTALL, _in_rollback_section(lambda line: re.sub(re.escape(word), "", line, flags=re.IGNORECASE)),
+            lambda: (f"{PRODUCTION_INSTALL}:{_line_of(PRODUCTION_INSTALL, ROLLBACK_HEADING)}: ", f"names: {named}"))
+
+
+def _example_before_empty_section(guide: str) -> str:
+    """The whole section shown in a code block, then the real one without its text."""
+    example = "\n".join(["~~~~text", ROLLBACK_HEADING, *(line for _, line in rollback_section(guide)), "~~~~", ""])
+    return _in_rollback_section(lambda line: "")(guide).replace(ROLLBACK_HEADING, f"{example}\n{ROLLBACK_HEADING}", 1)
+
+
+def accepted_cases() -> int:
+    """A `## ` line of a code block does not end the rollback section: the data named after it still count."""
+    guide = (ROOT / PRODUCTION_INSTALL).read_text(encoding="utf-8")
+    shown = guide.replace(ROLLBACK_HEADING, f"{ROLLBACK_HEADING}\n\n```text\n## Exemple\n```", 1)
+    missing = missing_rollback_data(rollback_section(shown))
+    if shown == guide or missing:
+        print(f"ACCEPTED CASE FAILED: {PRODUCTION_INSTALL}: a title shown in a code block of the section "
+              f"'{ROLLBACK_HEADING}' hides: {', '.join(missing)}", file=sys.stderr)
+        return 1
+    return 0
+
+
+def _bad_review(page: str, edit) -> tuple:
+    return (page, lambda text: re.sub(rf"(?m)^{REVIEW_START}.*$", lambda match: edit(match.group()), text),
+            lambda: (f"{page}:{_line_of(page, REVIEW_START)}: read ", REVIEW_FORM))
+
+
+STRUCTURED_MUTATIONS.update({
+    ROLLBACK_SECTION_RULE: [
+        (PRODUCTION_INSTALL, _replace(ROLLBACK_HEADING, "## 13 bis. Autre sujet"),
+         _names(f"{PRODUCTION_INSTALL}: 0 sections", ROLLBACK_HEADING)),
+        _appended(PRODUCTION_INSTALL, ROLLBACK_HEADING, "2 sections"),
+        # A title shown in a code block is an example, not the section.
+        (PRODUCTION_INSTALL, _replace(ROLLBACK_HEADING, f"```text\n{ROLLBACK_HEADING}\n```"),
+         _names(f"{PRODUCTION_INSTALL}: 0 sections")),
+    ],
+    ROLLBACK_DATA_RULE: [
+        _forgotten_datum("PostgreSQL", "PostgreSQL + sauvegarde"),
+        _forgotten_datum("sauvegarde", "PostgreSQL + sauvegarde"),
+        _forgotten_datum("snapshot", "snapshot"),
+        _forgotten_datum("index sémantique", "index sémantique"),
+        (PRODUCTION_INSTALL, _example_before_empty_section,
+         _names("names: " + ", ".join(" + ".join(words) for words in ROLLBACK_DATA))),
+    ],
+    ROLLBACK_PROMISE_RULE: [
+        _appended(CONCEPTS, "- Rollback : revenir au JAR précédent suffit.", "previous JAR"),
+        _appended(CONCEPTS, "Pour annuler, **revenir** au JAR\n  précédent suffit.", "previous JAR"),
+    ],
+    REVIEW_RULE: [
+        *((page, lambda text: re.sub(rf"(?m)^{REVIEW_START}.*\n", "", text),
+           _names(f"{page}: 0 review lines in the header")) for page in REVIEWED_PAGES),
+        _bad_review(REVIEWED_PAGES[0], lambda line: line.partition(", commit")[0] + "."),
+        _bad_review(REVIEWED_PAGES[1], lambda line: re.sub(r"\d{4}-\d{2}-\d{2}", "2026-13-40", line)),
+        _bad_review(REVIEWED_PAGES[2], lambda line: re.sub(r"commit \w+", "commit abc123", line)),
+        (CONCEPTS, lambda text: re.sub(rf"(?m)^({REVIEW_START}.*)$", r"\1\n\1", text),
+         _names(f"{CONCEPTS}: 2 review lines in the header")),
+        # Below the header, the line does not date the page.
+        (CONCEPTS, lambda text: re.sub(rf"(?ms)^({REVIEW_START}[^\n]*\n)(.*)", r"\2\1", text),
+         _names(f"{CONCEPTS}: 0 review lines in the header")),
+    ],
+})
+
+
 def validate_ci_contracts() -> None:
     workflow = read(PR_WORKFLOW)
     require_sandbox_qualification_on_every_verify(workflow)
@@ -617,6 +784,8 @@ def evaluate() -> str:
         validate_installer_contract,
         validate_intellij_launcher_path,
         validate_latest_release,
+        validate_rollback_conditions,
+        validate_reviewed_pages,
     )
     for validator in validators:
         validator()
@@ -628,7 +797,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--self-test", action="store_true",
                         help="refuse one in-memory mutation per asserted fact, then exit")
     if parser.parse_args(argv).self_test:
-        return literal_gate.self_test(ROOT, evaluate, STRUCTURED_MUTATIONS)
+        return literal_gate.self_test(ROOT, evaluate, STRUCTURED_MUTATIONS) or accepted_cases()
     return literal_gate.run(ROOT, evaluate, FAILURE_PREFIX)
 
 

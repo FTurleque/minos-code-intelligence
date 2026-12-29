@@ -6,5 +6,5 @@ Suivi local déclaré par le pilote. CI et fusion non vérifiées.
 | Change | Vague | Tâches | État | Relecteur |
 |---|---:|---:|---|---|
 | aligner-la-reference-publique-sur-le-catalogue | 7 | 0/14 | En attente | — |
-| relire-arc42-contre-le-code | 4 | 0/14 | Prêt | — |
-| prouver-les-scenarios-qualite | 5 | 0/11 | En attente | — |
+| relire-arc42-contre-le-code | 4 | 14/14 | Intégré localement | minos-spec-verifier, fury:reviewer |
+| prouver-les-scenarios-qualite | 5 | 0/11 | Prêt | — |

@@ -3,6 +3,8 @@
 > Preuves : `pom.xml` racine, `docs/architecture/adr/README.md`, `docs/architecture/adr/ARCH-0064-*.md`,
 > `docs/project/research/COMPARATIF_FONDATIONS_CODE_INTELLIGENCE.md`,
 > `minos-cli/src/main/java/com/minos/cli/MinosCli.java` (USAGE)
+>
+> Relu contre le code le 2026-12-29, commit 37522a32f.
 
 ---
 
@@ -16,7 +18,9 @@ Il indexe des dépôts de code source privés, normalise les résultats en un mo
 - une **API Java publique** (`minos-api`) ;
 - un **contrat JSON NEXUS** pour l'intégration avec des orchestrateurs externes.
 
-MINOS n'est ni un service cloud, ni un serveur HTTP, ni une base de données clé-en-main.
+MINOS n'est ni un service cloud, ni un serveur HTTP, ni une base de données clé-en-main. Une seule exception : l'explorateur
+sémantique (`minos explorer serve`), surface HTTP optionnelle, en lecture seule et limitée à la boucle locale
+([ARCH-0082](../adr/ARCH-0082-surface-http-locale-optionnelle-de-consultation.md)).
 C'est un composant local embarqué, distribué sous la forme d'un shaded JAR et d'un exécutable natif Windows.
 
 ---
@@ -51,8 +55,8 @@ C'est un composant local embarqué, distribué sous la forme d'un shaded JAR et 
 
 | Priorité | Qualité | Scénario représentatif | Seuil |
 |---------|---------|----------------------|-------|
-| 1 | **Exactitude / Honnêteté** | Une relation retournée doit être traçable jusqu'à une preuve du provider ; aucune relation inventée | 0 relation sans `Evidence` ni `ResolutionStatus` |
+| 1 | **Exactitude / Honnêteté** | Une relation retournée doit être traçable jusqu'à sa source ; aucune relation inventée | 0 relation à laquelle manque `ResolutionStatus` ou `Origin` ; 0 relation dérivée ou heuristique à laquelle manque `Evidence` |
 | 2 | **Isolement local** | Aucune donnée de code source ne quitte le poste sans consentement explicite | Aucun appel réseau implicite dans le mode natif |
 | 3 | **Extensibilité du langage** | Ajout d'un provider Python sans modifier `minos-domain` ni `minos-engine` | 0 ligne modifiée dans les modules ≤ `minos-engine` |
 | 4 | **Stabilité des surfaces** | Un consommateur CLI M14 fonctionne avec M29 sans réécriture de sa configuration | 0 breaking change dans les contrats CLI/MCP/API qualifiés |
-| 5 | **Performance de requête** | Requête repeated p50 ≤ 5 ms sur jeu de test M15 | p50 ≤ 5 ms, p95 ≤ 10 ms (baseline : p50 = 3,88 ms, p95 = 5,34 ms) |
+| 5 | **Performance de requête** | Requête répétée sur un snapshot déjà en mémoire | p50 ≤ 5 ms, p95 ≤ 10 ms. Une mesure ponctuelle a donné p50 = 3,88 ms et p95 = 5,34 ms ; elle n'est pas rejouée et aucun rapport versionné ne la porte |

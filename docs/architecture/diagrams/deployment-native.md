@@ -1,8 +1,8 @@
 # Diagramme — Déploiement : backend natif
 
-> Relu contre le code le 2026-10-07. Il remplace les éléments périmés du diagramme d'[arc42 § 7.2](../arc42/07-vue-deploiement.md) :
-> `BackendRouter` (la classe est `McpBackendRouter`), « fichiers binaires v2 » (les snapshots sont écrits en v3, v1
-> et v2 restent lisibles : ADR-0046) et l'absence de `minos-bootstrap`. Le backend Docker est décrit dans la
+> Relu contre le code le 2026-10-07. [arc42 § 7.2](../arc42/07-vue-deploiement.md) a été relu depuis : il montre aussi
+> scip-java dans une distribution WSL2 sous Windows, et fait foi en cas de différence. Les snapshots sont écrits en v3,
+> v1 et v2 restent lisibles (ADR-0046). Le backend Docker est décrit dans la
 > [variante de seq-mcp-startup.md](seq-mcp-startup.md#2-variante--backend-docker).
 > Sources : `McpBackendRouter`, `McpBackendConfigurationStore`, `MinosApplication.open`, `minos-bootstrap`,
 > `ManagedScipProviderRuntimeManager` (outils sous `MINOS_HOME/tools`), ADR-0017, ADR-0021, ADR-0027, ADR-0037.

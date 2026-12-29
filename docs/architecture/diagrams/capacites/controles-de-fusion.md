@@ -369,7 +369,8 @@ Type : flowchart (adaptation d'un diagramme d'activité UML) · Portée : exista
 courants nomment les rulesets déclarés et aucun risque ouvert ne vise une branche retirée », « Les liens relatifs des
 changements archivés mènent à un fichier du dépôt », « Un lien archivé sans cible n'est toléré que par une liste
 nominative », « Les liens et ancres des documents courants mènent à leur cible », « Une preuve de dossier désigne une
-définition unique »
+définition unique » ; ajoutées par le changement `relire-arc42-contre-le-code` : « Le retour à une version antérieure est
+documenté avec ses conditions », « Les sections arc42 relues portent la date de leur relecture »
 
 ```mermaid
 flowchart TD
@@ -377,6 +378,8 @@ flowchart TD
   I --> L["check-archived-change-links.py"]
   I --> C["check-capability-dossiers.py"]
   D --> D1{"rulesets cités déclarés, aucun risque ouvert sur develop ?"}
+  D --> D2{"retour arrière : une section 13 bis, trois données nommées, arc42 08 y renvoie sans promesse ?"}
+  D --> D3{"sept sections arc42 : une ligne de relecture datée, avec un commit ?"}
   L --> L0{"archives présentes ?"}
   L0 -->|"oui"| L1{"cible archivée existante, à la casse près ?"}
   L1 -->|"non"| L2{"entrée motivée de TOLERATED_LINKS ?"}
@@ -384,12 +387,16 @@ flowchart TD
   C --> C1{"chaque exigence tracée une fois, chaque preuve existante ?"}
   C1 -->|"oui"| C2{"chemin#35;membre : une seule définition ?"}
   D1 -->|"non"| KO["échec : fichier, ligne ou exigence nommés"]
+  D2 -->|"non"| KO
+  D3 -->|"non"| KO
   L0 -->|"non"| KO
   L2 -->|"non, ou entrée périmée"| KO
   L3 -->|"non"| KO
   C1 -->|"non"| KO
   C2 -->|"absente ou homonyme"| KO
   D1 -->|"oui"| OK["documents conformes"]
+  D2 -->|"oui"| OK
+  D3 -->|"oui"| OK
   L1 -->|"oui"| OK
   L2 -->|"oui"| OK
   L3 -->|"oui"| OK
@@ -397,7 +404,9 @@ flowchart TD
 ```
 
 Les trois gates sont indépendants. Les noms de rulesets viennent de `.github/required-checks.json`
-(`scripts/docs/check-current-docs.py#validate_branch_model_documents`). `scripts/docs/check-archived-change-links.py#resolve`
+(`scripts/docs/check-current-docs.py#validate_branch_model_documents`). Le retour arrière est jugé par
+`scripts/docs/check-current-docs.py#validate_rollback_conditions`, la ligne de relecture par
+`scripts/docs/check-current-docs.py#validate_reviewed_pages` : cette date ne prouve pas que la page est exacte. `scripts/docs/check-archived-change-links.py#resolve`
 compare la casse, pour qu'un lien valide sous Windows le soit aussi sous Linux. Une preuve homonyme se cite
 `Classe.membre` (`scripts/docs/check-capability-dossiers.py#member_problem`). Aucun gate ne contrôle les décomptes
 d'auto-test des documents d'état ni les versions écrites dans les vues arc42.
@@ -686,6 +695,8 @@ la correspondance entre le catalogue et les commandes que la CLI accepte.
 | Toute référence au contexte secrets compte comme un secret reçu par l'étape | tous | V6 | `scripts/quality/test_check_workflow_pins.py#test_every_form_of_a_reference_counts_as_a_secret_received_by_the_step`, `scripts/quality/test_check_workflow_pins.py#test_a_secret_written_in_the_script_of_a_step_counts`, `scripts/quality/test_check_workflow_pins.py#test_a_step_that_only_names_secrets_receives_none`, `scripts/quality/test_check_workflow_pins.py#test_the_token_is_recognized_in_every_form_of_its_reference` | couverte |
 | L'index des dossiers donne le nombre réel de diagrammes | tous | V17 | `scripts/docs/test_check_capability_dossiers.py#test_rule11_refuses_a_stale_count_and_names_both_numbers`, `scripts/docs/test_check_capability_dossiers.py#test_rule11_refuses_a_dossier_without_a_row`, `scripts/docs/test_check_capability_dossiers.py#test_rule11_refuses_two_rows_for_one_dossier`, `scripts/docs/test_check_capability_dossiers.py#test_rule11_refuses_an_unreadable_number` | couverte |
 | Le catalogue généré refuse une ligne de commande qu'il ne sait pas lire | tous ; que chaque commande acceptée par la CLI figure dans l'aide n'est pas vérifié | V18, V19 | `scripts/docs/test_product_facts.py#test_a_single_space_after_the_name_is_refused_and_cited`, `scripts/docs/test_product_facts.py#test_the_real_help_is_read_and_the_catalogue_is_current`, `scripts/docs/test_product_facts.py#test_the_workflow_without_the_step_of_this_self_test_is_refused` | couverte |
+| Le retour à une version antérieure est documenté avec ses conditions | tous ; que les conditions écrites sont celles du code relève de la relecture | V10 | `scripts/docs/check-current-docs.py#validate_rollback_conditions` (mutations du guide et de la section arc42 08 rejouées par `--self-test`), `.github/workflows/pr-ci.yml` (gate et auto-test, job `invariants`) | couverte |
+| Les sections arc42 relues portent la date de leur relecture | tous ; « limite écrite » se relit, aucun gate | V10 | `scripts/docs/check-current-docs.py#validate_reviewed_pages` (une mutation par section et cinq formes refusées, rejouées par `--self-test`), `docs/developer/quality-gates.md` | couverte |
 
 `check-jacoco.py` porte son auto-test en option (`--self-test`), exécuté par le job `invariants` ; ses cas sont
 des étiquettes de la fonction `run_self_test` de `scripts/quality/jacoco_gate_self_test.py`, d'où leur nom entre

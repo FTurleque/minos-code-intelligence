@@ -34,6 +34,11 @@ Retour depuis la version en préparation (1.4.0), relevé dans les tags :
 La table des montages Docker (`project-paths.properties`, format 2) est refusée par une version qui ne la connaît pas
 (`docs/user/docker-runtime.md`). La 1.3.0 lit les formats 1 et 2 ; la 1.2.0 n'accepte que le format 1 et lève « unsupported project path mapping format » (`ProjectPathMappingStore.java` dans chaque tag).
 
+Précision relevée le 2026-12-29 : sous la 1.2.0, `minos index`, même avec `--force-full`, lit d'abord le snapshot actif
+(`ProjectIndexStateReconciler`) et refuse donc un pointeur V3. Réindexer ne répare pas ce stockage : il faut la copie du
+dossier de données, ou un dossier neuf. C'est déduit du code du tag, non exécuté. La 1.0.1 lit le schéma 1. Le guide
+écrit ces conditions, et dit ce qui n'a pas été essayé.
+
 ## Écarts
 
 | Écart | Source A | Source B | Suite proposée |
@@ -51,6 +56,24 @@ La table des montages Docker (`project-paths.properties`, format 2) est refusée
 | « toute relation porte une `Evidence` » | 01:54, 02:CM-3, 04:PA-3 | `Relationship.java` | exigée d'une relation non factuelle, posée par le normaliseur SCIP pour le factuel |
 | « p50 = 3,88 ms » donné comme référence du jalon M15 | 01:58, 08:116 | aucun rapport versionné ne porte ces valeurs ; le banc `e1-in-memory-repeat` est décrit dans `docs/project/history/milestones/m0/RAPPORT_BACKEND_MEMOIRE_E1.md`, résultats locaux non versionnés | mesure ponctuelle, non rejouée, sans rapport versionné ; origine non affirmée |
 | macOS présenté comme plateforme | 07:14 | qualification CI : Linux et Windows | dire « non qualifié » ou retirer |
+
+Écarts trouvés pendant la relecture du 2026-12-29 (commit 37522a32f), corrigés dans les mêmes sections :
+
+| Écart | Section | Source |
+|---|---|---|
+| L'export NEXUS décrit comme un fichier, avec `schemaVersion` | 03 § 3.3, 07 § 7.4, 08 | sortie standard ; le champ est `contractVersion` |
+| La CLI JSON décrite comme « newline-delimited » | 03 § 3.3 | un document JSON par commande |
+| `RelationshipDirection` présenté comme un champ de la relation | 08 | critère de recherche, absent de `Relationship` |
+| Erreurs MCP décrites comme des erreurs JSON-RPC | 08 | `MinosMcpTools#toolError` : résultat `isError` |
+| `minos doctor` annoncé avec l'état du snapshot | 08 | `DoctorCommand` ne le rend pas |
+| « replay M14 » dans les tests Failsafe | 08 | aucun test `*IT.java` de ce type |
+| Dossiers de `MINOS_HOME` inexacts, script de lancement Linux inexistant | 07 | `minos-storage`, `scripts/` |
+| Handshake IDE annoncé avec `formatVersion` | 08 | `IdeCommand` : `protocolVersion` |
+| `minos remote index` présenté comme utilisable | 03 § 3.2 et 3.4 | SEC-0070 : refusé sur tous les OS, seul `remote materialize` est utilisable |
+| Glean présenté comme livré en option | 12 | aucun adaptateur dans le code |
+
+L'en-tête de `docs/architecture/diagrams/deployment-native.md` disait remplacer des éléments périmés du § 7.2 : il est
+corrigé, son diagramme ne l'est pas.
 
 ## Exigences couvertes
 
@@ -195,13 +218,15 @@ tableau dans la page 08.
 ### D2 — Règle structurée, bornée à la section
 
 [Proposition], retenue. `literal_gate.check` avec mutations déclarées dans `STRUCTURED_MUTATIONS`. Écarté : un simple
-`require` sur le guide, satisfait par une autre section. Cherché : `literal_gate.py` n'offre pas de lecture de section ;
+`require` sur le guide, satisfait par une autre section. La section est bornée par les titres que rend `titles()`, pas par
+`section_lines()`, qui lit aussi les blocs de code ; les autres règles qui emploient cette fonction ne changent pas. Cherché : `literal_gate.py` n'offre pas de lecture de section ;
 quelques lignes de Python suffisent.
 
 ### D3 — Une date par section, sans prétendre à une preuve
 
-[Décision] Le commit écrit est un commit de `main` : `df0fe505b`, ou le plus récent que la branche contient. Un commit local
-de la campagne disparaît quand son travail est reporté en un commit.
+[Décision] Le commit écrit est `37522a32f`, point de départ de ce changement sur la branche de campagne, qui reste dans
+l'historique. Les commits locaux du changement ne sont pas cités : ils disparaissent quand le travail est réuni en un
+commit. Une fusion de la campagne par « squash » ferait disparaître `37522a32f` lui aussi.
 
 [Proposition], retenue. La date dit quand relire. Écarté : un gate qui périme la date après un délai, sans source pour le
 seuil. La date unique de `docs/architecture/README.md` est remplacée par un renvoi aux sections.
@@ -219,26 +244,34 @@ Aucune capacité du produit ne change. Le guide dit ce qui a été vérifié et 
 ## Vérification
 
 `python scripts/docs/check-current-docs.py` et `--self-test`, `python scripts/docs/check-archived-change-links.py`,
-`python scripts/docs/product-facts.py --check`, `python .claude/scripts/run_gates.py`. Non vérifié : la lecture réelle d'un
-snapshot V3 par la 1.2.0.
+`python scripts/docs/product-facts.py --check`, `python .claude/scripts/run_gates.py --fast` ; la série complète des gates
+est lancée en fin de sprint sur le résultat intégré. Non vérifié : la lecture réelle d'un snapshot V3 par la 1.2.0, un
+retour complet vers une version antérieure, l'installation d'un setup plus ancien par-dessus un plus récent, et la
+restauration du PostgreSQL géré par Docker. Aucun gate ne prouve que les conditions écrites sont celles du code.
+
+## Statut d'audit
+
+AUD-DOC-01 : traité pour le retour arrière et pour les sections 01, 02, 03, 04, 07, 08 et 12. Les sections 06 et 10
+relèvent de `prouver-les-scenarios-qualite`, les numéros d'ADR archivés de `citer-les-adr`.
 
 ## Documentation durable à mettre à jour
 
 `docs/user/production-installation.md`, `docs/architecture/README.md`, sections arc42 01 à 04, 07, 08 et 12,
-`docs/developer/quality-gates.md`, dossier `controles-de-fusion`.
+`docs/architecture/diagrams/deployment-native.md` (en-tête), `docs/developer/quality-gates.md`, dossier
+`controles-de-fusion`.
 
 ## Traçabilité
 
 | Exigence (capacité › titre) | Scénario | Conception ou diagramme | Tâche | Test ou preuve |
 |---|---|---|---|---|
-| `controles-de-fusion` › Le retour à une version antérieure est documenté avec ses conditions | Promesse sans condition | D2, activité | 1.1, 1.2 | `--self-test`, à écrire |
-| idem | Renvoi absent | D1, activité | 1.1, 1.2 | `--self-test`, à écrire |
-| idem | Donnée oubliée dans la section | D2, activité | 1.1, 1.2 | trois mutations, à écrire |
-| idem | Section absente ou en double | D2, activité | 1.1, 1.2 | deux mutations, à écrire |
-| idem | Dépôt conforme | composants | 1.3 | commande, à exécuter |
-| `controles-de-fusion` › Les sections arc42 relues portent la date de leur relecture | Ligne absente | D3, activité | 2.1, 2.4 | sept mutations, à écrire |
-| idem | Date sans commit | D3 | 2.1, 2.4 | mutation, à écrire |
-| idem | Limite écrite | D3 | 2.5 | relecture de la page |
+| `controles-de-fusion` › Le retour à une version antérieure est documenté avec ses conditions | Promesse sans condition | D2, activité | 1.1, 1.2 | `--self-test` : deux mutations de la page 08 |
+| idem | Renvoi absent | D1, activité | 1.1, 1.2 | `--self-test` : mutation du lien affirmé par `require` |
+| idem | Donnée oubliée dans la section | D2, activité | 1.1, 1.2 | `--self-test` : quatre mutations bornées à la section, une section vide précédée d'un exemple complet en bloc de code, et un cas accepté (`## ` dans un bloc de la section) |
+| idem | Section absente ou en double | D2, activité | 1.1, 1.2 | `--self-test` : absente, en double, et montrée dans un bloc de code |
+| idem | Dépôt conforme | composants | 1.3 | `python scripts/docs/check-current-docs.py` réussit |
+| `controles-de-fusion` › Les sections arc42 relues portent la date de leur relecture | Ligne absente | D3, activité | 2.1, 2.4 | `--self-test` : sept mutations, une par page |
+| idem | Date sans commit | D3 | 2.1, 2.4 | `--self-test` : sans commit ; aussi date impossible, commit trop court, ligne en double, ligne hors de l'en-tête |
+| idem | Limite écrite | D3 | 2.5 | relecture de `docs/developer/quality-gates.md` ; aucun gate |
 
 ## Questions ouvertes
 
