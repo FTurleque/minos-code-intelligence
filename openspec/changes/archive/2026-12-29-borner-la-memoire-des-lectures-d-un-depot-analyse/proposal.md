@@ -13,7 +13,9 @@ La limite de 8 Mio des réponses MCP s'applique après coup, une fois la mémoir
 Type : sécurité (disponibilité).
 
 - L'activité Git borne la longueur de chaque texte et le total retenu. Toute coupe se déclare : limitation nouvelle `COMMIT_TEXT_TRUNCATED`, ou limitations existantes pour les chemins, fichiers et zones.
-- Le message brut d'un commit est libéré dès que le commit est traité ou ignoré.
+- Le message brut d'un commit n'est en mémoire que le temps de traiter ce commit.
+- La lecture de chaque commit a un coût borné, et celle de l'historique un total. Au-delà, elle s'arrête et le déclare (`DIFF_SCAN_TRUNCATED` pour un commit, `HISTORY_TRUNCATED` et `HISTORY_SCAN_LIMIT` pour l'historique).
+- Un commit dont l'auteur ou la date sont illisibles n'empêche plus l'analyse : limitation nouvelle `COMMIT_IDENTITY_UNREADABLE`.
 - Un sujet trop long est coupé entre deux mots : une adresse n'est jamais coupée en deux, donc le masque du MCP continue de la reconnaître.
 - La lecture d'un extrait garde un seul texte et la position de ses lignes. Aucune sortie ne change et aucun fichier accepté aujourd'hui n'est refusé.
 
@@ -25,7 +27,7 @@ Aucune.
 
 ### Modified Capabilities
 
-- `analyse-git` : trois exigences ajoutées (texte retenu borné, message brut libéré, coupe du sujet entre deux mots).
+- `analyse-git` : cinq exigences ajoutées (texte retenu borné, message brut libéré, coupe du sujet entre deux mots, coût de lecture borné, identité illisible).
 - `surfaces-publiques` : une exigence ajoutée (mémoire d'une lecture de source).
 
 ## Hors périmètre
@@ -48,8 +50,8 @@ Aucune.
 
 ## Impact
 
-- **Modules du reactor** : `minos-integration-git`, `minos-application` ; tests de `minos-mcp` et `minos-app`.
-- **Surfaces publiques** (CLI, API Java, MCP, IntelliJ, NEXUS) : `git-activity`, API multi-dépôts, `minos_git_activity`, activité par module : une valeur de plus possible dans `limitations`, textes très longs coupés. Recherche de code, `minos_source` et contexte : sorties identiques. IntelliJ et NEXUS : aucun.
+- **Modules du reactor** : `minos-integration-git`, `minos-application` ; tests de `minos-mcp` et `minos-app` ; sources de test de `minos-engine` (`BoundedChildJvm`, lanceur commun des JVM filles).
+- **Surfaces publiques** (CLI, API Java, MCP, IntelliJ, NEXUS) : `git-activity`, API multi-dépôts, `minos_git_activity`, activité par module : deux valeurs de plus possibles dans `limitations`, textes très longs coupés. Recherche de code, `minos_source` et contexte : sorties identiques. IntelliJ et NEXUS : aucun.
 - **ADR** : aucun nouveau. SEC-0083 (ouverture de confiance) inchangé. DATA-0019 respecté : le décompte des auteurs garde l'adresse réelle en interne, sans empreinte.
 - **Gates à rejouer** : `scripts/quality/check-remote-distributed-consistency.py`, `scripts/architecture/check-private-io.py`, `scripts/architecture/check-module-boundaries.py`. Aucun scope JaCoCo ne couvre les deux classes.
 - **Plateformes** : Windows et Linux — identique.

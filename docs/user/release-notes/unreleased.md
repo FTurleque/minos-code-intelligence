@@ -140,6 +140,19 @@ Un appelant qui traitait `INVALID_REQUEST` comme « corrigez votre requête » p
   locale en `http` ou `https` reste rendue.
 - `repositoryId` ne change pas. Voir [API Java](../java-api.md).
 
+## Activité Git : textes très longs
+
+- Un sujet de commit de plus de 1 024 caractères est rendu coupé, entre deux mots, et la réponse le signale par la limitation
+  `COMMIT_TEXT_TRUNCATED`. La règle est la même pour `minos git-activity`, l'API Java et `minos_git_activity`.
+- Un nom d'auteur ou une adresse demandée de plus de 256 caractères, et un chemin de plus de 4 096, ne sont plus rendus en
+  entier non plus : la réponse le signale. Un historique ordinaire est rendu comme avant.
+- Un commit mal formé, dont l'auteur ou la date sont illisibles, n'empêche plus de lire l'activité du dépôt : la réponse le
+  signale par `COMMIT_IDENTITY_UNREADABLE`.
+- La lecture d'un commit au contenu démesuré s'arrête et la réponse le signale par `DIFF_SCAN_TRUNCATED` ; celle d'un
+  historique démesuré aussi, avec `HISTORY_TRUNCATED` et `HISTORY_SCAN_LIMIT`.
+- MINOS emploie moins de mémoire pour lire un long historique et pour lire un fichier source de nombreuses lignes. Le contenu
+  rendu d'une source ne change pas.
+
 ## CLI et MCP : impact de fichiers modifiés
 
 - La commande `minos change-impact` et le tool `minos_change_impact` estiment l'impact potentiel d'un ensemble de fichiers et

@@ -2,7 +2,6 @@ package com.minos.integration.git;
 
 import com.minos.domain.git.ActivityQuery;
 import com.minos.domain.git.ActivityReport;
-import com.minos.domain.git.CommitActivity;
 import com.minos.domain.git.FileActivity;
 import com.minos.domain.git.RepositoryView;
 import com.minos.domain.git.ZoneActivity;
@@ -11,10 +10,10 @@ import com.minos.io.Sha256;
 import org.eclipse.jgit.api.Git;
 import org.eclipse.jgit.api.Status;
 import org.eclipse.jgit.api.errors.GitAPIException;
-import org.eclipse.jgit.api.errors.NoHeadException;
 import org.eclipse.jgit.diff.DiffEntry;
 import org.eclipse.jgit.diff.DiffFormatter;
 import org.eclipse.jgit.lib.Constants;
+import org.eclipse.jgit.lib.ObjectId;
 import org.eclipse.jgit.lib.Repository;
 import org.eclipse.jgit.revwalk.RevCommit;
 import org.eclipse.jgit.revwalk.RevTree;
@@ -23,7 +22,6 @@ import org.eclipse.jgit.submodule.SubmoduleWalk;
 import org.eclipse.jgit.submodule.SubmoduleWalk.IgnoreSubmoduleMode;
 import org.eclipse.jgit.treewalk.EmptyTreeIterator;
 import org.eclipse.jgit.treewalk.TreeWalk;
-import org.eclipse.jgit.treewalk.filter.TreeFilter;
 import org.eclipse.jgit.util.io.DisabledOutputStream;
 
 import java.io.IOException;
@@ -35,15 +33,11 @@ import java.nio.file.attribute.UserPrincipal;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.HashMap;
-import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Locale;
-import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
-import java.util.TreeSet;
 import java.util.function.Supplier;
 
 /**
@@ -100,70 +94,61 @@ public final class GitIntelligenceService implements GitIntelligence {
         try (Repository repository = opened.repository(); Git git = new Git(repository)) {
             RepositoryView repositoryView = repositoryView(repository, git, opened);
             Set<String> limitations = new LinkedHashSet<>(repositoryView.limitations());
-            List<CommitActivity> commits = new ArrayList<>();
-            Map<String, MutableFileActivity> files = new HashMap<>();
-            Map<String, MutableZoneActivity> zones = new HashMap<>();
+            RetainedActivity activity = new RetainedActivity(query, budget, limitations);
             boolean historyTruncated = false;
 
             try (DiffFormatter formatter = new DiffFormatter(DisabledOutputStream.INSTANCE);
                  RevWalk revWalk = new RevWalk(repository)) {
+                // Same order as "git log". The walk reads ahead the parents of the commits it hands over, as many
+                // as the history is wide: no message is kept until the turn of its commit.
+                revWalk.setRetainBody(false);
+                ObjectId head = repository.resolve(Constants.HEAD);
+                if (head != null) revWalk.markStart(revWalk.lookupCommit(head));
                 formatter.setRepository(repository);
                 formatter.setDetectRenames(true);
 
                 int processed = 0;
-                Iterable<RevCommit> history;
-                try {
-                    history = git.log().setMaxCount(MAX_SCANNED_COMMITS + 1).call();
-                } catch (NoHeadException exception) {
-                    limitations.add("UNBORN_HEAD");
-                    history = List.of();
-                }
-
-                int retainedPathCount = 0;
                 int scanned = 0;
                 int consecutiveOlder = 0;
-                for (RevCommit commit : history) {
-                    // Committer dates are not monotone along parent links (clock skew, rebases,
-                    // imported history): one old commit does not prove everything after it is old.
-                    // Old commits are skipped, and the walk only stops on a long run of them, or at a
-                    // hard scan cap, so a hostile history stays bounded without hiding recent commits.
-                    if (++scanned > MAX_SCANNED_COMMITS) {
-                        historyTruncated = true;
-                        limitations.add("HISTORY_TRUNCATED");
-                        limitations.add("HISTORY_SCAN_LIMIT");
-                        break;
-                    }
-                    Instant committedAt = commit.getCommitterIdent().getWhenAsInstant();
-                    if (committedAt.isBefore(query.since())) {
-                        if (++consecutiveOlder >= OLDER_COMMIT_RUN_LIMIT) break;
-                        continue;
-                    }
-                    consecutiveOlder = 0;
-                    if (processed >= query.maxCommits()) {
-                        historyTruncated = true;
-                        limitations.add("HISTORY_TRUNCATED");
-                        break;
-                    }
+                RemainingCost remaining = new RemainingCost(budget.maxTotalDiffWalkCost());
+                for (RevCommit commit : revWalk) {
+                    try {
+                        // Committer dates are not monotone along parent links (clock skew, rebases,
+                        // imported history): one old commit does not prove everything after it is old.
+                        // Old commits are skipped, and the walk only stops on a long run of them, or at a
+                        // hard scan cap, so a hostile history stays bounded without hiding recent commits.
+                        // What reading its commits costs is bounded too, those skipped included.
+                        if (++scanned > MAX_SCANNED_COMMITS || !readBody(revWalk, commit, remaining)) {
+                            historyTruncated = declareScanLimit(limitations);
+                            break;
+                        }
+                        Instant committedAt = activity.committedAt(commit);
+                        if (committedAt.isBefore(query.since())) {
+                            if (++consecutiveOlder >= OLDER_COMMIT_RUN_LIMIT) break;
+                            continue;
+                        }
+                        consecutiveOlder = 0;
+                        if (processed >= query.maxCommits()) {
+                            historyTruncated = true;
+                            limitations.add("HISTORY_TRUNCATED");
+                            break;
+                        }
 
-                    List<String> changedPaths = changedPaths(commit, formatter, revWalk, repository, limitations);
-                    recordActivity(commit, committedAt, changedPaths, query, files, zones, limitations);
-                    List<String> retained = retainedPaths(
-                            changedPaths, budget.maxRetainedChangedPaths() - retainedPathCount, limitations);
-                    retainedPathCount += retained.size();
-                    commits.add(new CommitActivity(
-                            commit.getName(),
-                            committedAt,
-                            commit.getAuthorIdent().getName(),
-                            query.includeAuthorEmails() ? commit.getAuthorIdent().getEmailAddress() : MASKED_AUTHOR_EMAIL,
-                            commit.getShortMessage(),
-                            retained
-                    ));
-                    processed++;
+                        Optional<List<String>> changedPaths =
+                                changedPaths(commit, formatter, revWalk, repository, limitations, remaining);
+                        if (changedPaths.isEmpty()) {
+                            historyTruncated = declareScanLimit(limitations);
+                            break;
+                        }
+                        activity.record(commit, committedAt, changedPaths.orElseThrow());
+                        processed++;
+                    } finally {
+                        commit.disposeBody();
+                    }
                 }
             }
 
-            List<FileActivity> fileActivity = files.values().stream()
-                    .map(MutableFileActivity::freeze)
+            List<FileActivity> fileActivity = activity.files()
                     .sorted(Comparator.comparingInt(FileActivity::commitCount).reversed()
                             .thenComparing(FileActivity::lastChangedAt, Comparator.reverseOrder())
                             .thenComparing(FileActivity::path))
@@ -174,8 +159,7 @@ public final class GitIntelligenceService implements GitIntelligence {
                 fileActivity = fileActivity.subList(0, query.maxFiles());
             }
 
-            List<ZoneActivity> zoneActivity = zones.values().stream()
-                    .map(MutableZoneActivity::freeze)
+            List<ZoneActivity> zoneActivity = activity.zones()
                     .sorted(Comparator.comparingInt(ZoneActivity::commitTouches).reversed()
                             .thenComparing(ZoneActivity::lastChangedAt, Comparator.reverseOrder())
                             .thenComparing(ZoneActivity::zone))
@@ -185,15 +169,28 @@ public final class GitIntelligenceService implements GitIntelligence {
             return new ActivityReport(
                     repositoryView,
                     query,
-                    commits.size(),
+                    activity.commits().size(),
                     historyTruncated,
                     filesTruncated,
-                    commits,
+                    activity.commits(),
                     fileActivity,
                     zoneActivity,
                     List.copyOf(limitations)
             );
         }
+    }
+
+    /** Reads the message of the commit whose turn has come, and answers whether the analysis could afford it. */
+    private static boolean readBody(RevWalk revWalk, RevCommit commit, RemainingCost remaining) throws IOException {
+        revWalk.parseBody(commit);
+        return remaining.spend(commit.getRawBuffer().length / DiffWalkBounds.BYTES_PER_COST);
+    }
+
+    /** Declares that the rest of the history was not read, and answers {@code true}: the history is truncated. */
+    private static boolean declareScanLimit(Set<String> limitations) {
+        limitations.add("HISTORY_TRUNCATED");
+        limitations.add("HISTORY_SCAN_LIMIT");
+        return true;
     }
 
     private static RepositoryView repositoryView(Repository repository, Git git, TrustedRepositoryOpening.Opened opened)
@@ -278,115 +275,83 @@ public final class GitIntelligenceService implements GitIntelligence {
     }
 
     /**
-     * Folds one commit's changed paths into the tracked file and zone activity, within budget.
-     *
-     * <p>An entry that already exists keeps being updated once a map is full: the budget bounds how
-     * many distinct files and zones are <em>tracked</em>, not how accurately the tracked ones are
-     * counted. Refusing an update would understate a file MINOS is already reporting on.</p>
-     */
-    private void recordActivity(
-            RevCommit commit,
-            Instant committedAt,
-            List<String> changedPaths,
-            ActivityQuery query,
-            Map<String, MutableFileActivity> files,
-            Map<String, MutableZoneActivity> zones,
-            Set<String> limitations
-    ) {
-        String author = authorKey(commit);
-        for (String path : changedPaths) {
-            if (!files.containsKey(path) && files.size() >= budget.maxTrackedFiles()) {
-                limitations.add("FILE_TRACKING_TRUNCATED");
-            } else {
-                files.computeIfAbsent(path, MutableFileActivity::new)
-                        .record(commit.getName(), committedAt, author);
-            }
-            String zone = zone(path, query.zoneDepth());
-            if (!zones.containsKey(zone) && zones.size() >= budget.maxTrackedZones()) {
-                limitations.add("ZONE_TRACKING_TRUNCATED");
-            } else {
-                zones.computeIfAbsent(zone, MutableZoneActivity::new).record(path, committedAt);
-            }
-        }
-    }
-
-    /** The prefix of {@code changedPaths} this report is still allowed to retain, whole or none. */
-    private static List<String> retainedPaths(List<String> changedPaths, int remaining, Set<String> limitations) {
-        if (changedPaths.size() <= remaining) {
-            return changedPaths;
-        }
-        limitations.add("PATHS_TRUNCATED");
-        return changedPaths.subList(0, Math.max(0, remaining));
-    }
-
-    /**
      * Returns the changed paths of one commit without ever materializing an unbounded diff.
      *
      * <p>{@code DiffFormatter.scan} answers a fully materialized {@code List<DiffEntry>}: for a
      * commit that touches a million paths it allocates a million entries before any MINOS budget
-     * could look at the result. The diff size is therefore measured first, with a plain {@link
-     * TreeWalk} that counts and stops one entry past the budget -- linear in {@code
-     * min(diffSize, budget)} and constant in memory. Only a commit that fits inside the budget goes
-     * through {@code scan}, which keeps rename detection, and therefore the reported paths, exactly
-     * as they were for every normal commit. A commit over budget falls back to the bounded walk's
-     * own paths and is reported as {@code DIFF_SCAN_TRUNCATED}.</p>
+     * could look at the result. The diff is therefore measured first, with a plain {@link TreeWalk}
+     * that keeps the paths of the diff budget at most and stops one entry past it. What this walk
+     * costs is bounded apart, by {@link DiffWalkBounds}: the paths it hands over do not tell it.
+     * Only a commit that fits inside both budgets goes through
+     * {@code scan}, which keeps rename detection, and therefore the reported paths, exactly as they were
+     * for every normal commit. A commit over one of them is answered with the paths of the bounded
+     * walk and is reported as {@code DIFF_SCAN_TRUNCATED}.</p>
+     *
+     * <p>Empty when the walk spends what the whole analysis may still cost: the commit is then not
+     * reported, since it would seem to change less than it does.</p>
      */
-    private List<String> changedPaths(
+    private Optional<List<String>> changedPaths(
             RevCommit commit,
             DiffFormatter formatter,
             RevWalk revWalk,
             Repository repository,
-            Set<String> limitations
+            Set<String> limitations,
+            RemainingCost remaining
     ) throws IOException {
         RevTree parentTree = commit.getParentCount() == 0
                 ? null
                 : revWalk.parseCommit(commit.getParent(0).getId()).getTree();
-        if (exceedsDiffBudget(repository, parentTree, commit.getTree())) {
-            limitations.add("DIFF_SCAN_TRUNCATED");
-            return boundedChangedPaths(repository, parentTree, commit.getTree());
+        DiffWalkBounds bounds = newBounds(Math.min(budget.maxDiffWalkCost(), remaining.cost));
+        List<String> firstPaths = new ArrayList<>();
+        boolean truncated = readFirstPaths(repository, parentTree, commit.getTree(), bounds, firstPaths);
+        if (!remaining.spend(bounds.cost())) {
+            return Optional.empty();
         }
+        if (bounds.changesLeftOut() > 0) {
+            limitations.add(RetainedActivity.PATHS_TRUNCATED);
+        }
+        if (truncated) {
+            limitations.add("DIFF_SCAN_TRUNCATED");
+            return Optional.of(firstPaths.stream().sorted().toList());
+        }
+        // The scan walks the same trees for the same cost, which the walk above proved to fit.
+        formatter.setPathFilter(newBounds(budget.maxDiffWalkCost()));
         List<DiffEntry> entries = formatter.scan(parentTree, commit.getTree());
-        return entries.stream()
+        return Optional.of(entries.stream()
                 .map(GitIntelligenceService::path)
                 .filter(Objects::nonNull)
                 .distinct()
                 .sorted()
-                .toList();
+                .toList());
     }
 
-    /** Whether this commit's raw diff has more entries than one commit is allowed to cost. */
-    private boolean exceedsDiffBudget(Repository repository, RevTree parentTree, RevTree tree)
+    private DiffWalkBounds newBounds(long maxCost) {
+        return new DiffWalkBounds(budget.maxPathChars(), budget.maxDiffEntriesPerCommit(), maxCost);
+    }
+
+    /** What the analysis may still spend on reading commits, in the unit of {@link DiffWalkBounds}. */
+    private static final class RemainingCost {
+        private long cost;
+
+        private RemainingCost(long total) {
+            this.cost = total;
+        }
+
+        private boolean spend(long spent) {
+            cost -= spent;
+            return cost >= 0;
+        }
+    }
+
+    /**
+     * Adds to {@code paths} the first changed paths in tree order, {@code maxDiffEntriesPerCommit} at most, and answers
+     * whether the commit changes more than one commit may cost. A change left out for its path is a change too.
+     */
+    private boolean readFirstPaths(
+            Repository repository, RevTree parentTree, RevTree tree, DiffWalkBounds bounds, List<String> paths)
             throws IOException {
         int limit = budget.maxDiffEntriesPerCommit();
-        int seen = 0;
-        try (TreeWalk walk = diffWalk(repository, parentTree, tree)) {
-            while (walk.next()) {
-                if (++seen > limit) {
-                    return true;
-                }
-            }
-        }
-        return false;
-    }
-
-    /** The first {@code maxDiffEntriesPerCommit} changed paths in tree order, then sorted. */
-    private List<String> boundedChangedPaths(Repository repository, RevTree parentTree, RevTree tree)
-            throws IOException {
-        int limit = budget.maxDiffEntriesPerCommit();
-        Set<String> paths = new TreeSet<>();
-        try (TreeWalk walk = diffWalk(repository, parentTree, tree)) {
-            while (paths.size() < limit && walk.next()) {
-                paths.add(walk.getPathString());
-            }
-        }
-        return List.copyOf(paths);
-    }
-
-    private static TreeWalk diffWalk(Repository repository, RevTree parentTree, RevTree tree)
-            throws IOException {
-        TreeWalk walk = new TreeWalk(repository);
-        boolean created = false;
-        try {
+        try (TreeWalk walk = new TreeWalk(repository)) {
             walk.setRecursive(true);
             if (parentTree == null) {
                 walk.addTree(new EmptyTreeIterator());
@@ -394,14 +359,15 @@ public final class GitIntelligenceService implements GitIntelligence {
                 walk.addTree(parentTree);
             }
             walk.addTree(tree);
-            walk.setFilter(TreeFilter.ANY_DIFF);
-            created = true;
-            return walk;
-        } finally {
-            if (!created) {
-                walk.close();
+            walk.setFilter(bounds);
+            while (walk.next()) {
+                if (paths.size() == limit) {
+                    return true;
+                }
+                paths.add(walk.getPathString());
             }
         }
+        return bounds.exhausted() || paths.size() + bounds.changesLeftOut() > limit;
     }
 
     private static String path(DiffEntry entry) {
@@ -409,25 +375,6 @@ public final class GitIntelligenceService implements GitIntelligence {
                 ? entry.getOldPath()
                 : entry.getNewPath();
         return DiffEntry.DEV_NULL.equals(candidate) ? null : candidate;
-    }
-
-    private static String authorKey(RevCommit commit) {
-        String email = commit.getAuthorIdent().getEmailAddress();
-        if (email != null && !email.isBlank()) {
-            return email.trim().toLowerCase(Locale.ROOT);
-        }
-        return commit.getAuthorIdent().getName();
-    }
-
-    private static String zone(String path, int depth) {
-        String normalized = path.replace('\\', '/');
-        int slash = normalized.lastIndexOf('/');
-        if (slash < 0) {
-            return "(root)";
-        }
-        String[] segments = normalized.substring(0, slash).split("/");
-        int count = Math.min(depth, segments.length);
-        return String.join("/", java.util.Arrays.copyOf(segments, count));
     }
 
     /** The basis of the repository identity, never rendered: {@link NetworkRemote} decides what the surfaces show. */
@@ -461,7 +408,7 @@ public final class GitIntelligenceService implements GitIntelligence {
         return NetworkRemote.trimGitSuffix(value);
     }
 
-    private static String objectId(org.eclipse.jgit.lib.ObjectId id) {
+    private static String objectId(ObjectId id) {
         return id == null ? null : id.getName();
     }
 
@@ -476,6 +423,15 @@ public final class GitIntelligenceService implements GitIntelligence {
      * costing memory and CPU proportional to the repository rather than to the request. Reaching
      * any of these limits is reported through the report's {@code limitations}, never hidden.</p>
      *
+     * <p>Numbers alone do not bound memory, because the author of a repository chooses the length of its
+     * texts: each text has its own limit, and two separate totals bound what is kept, one for the commit
+     * texts and one for the tracked paths and authors. {@link RetainedActivity} applies them.</p>
+     *
+     * <p>{@code maxDiffWalkCost} bounds the entries that reading the trees of one commit passes over, a
+     * changed directory counting for {@value DiffWalkBounds#DIRECTORY_COST}: its default leaves room for
+     * hundreds of unchanged neighbours around each entry of the largest diff. {@code maxTotalDiffWalkCost}
+     * bounds the sum of these walks and of the messages read over the whole analysis, which ends there.</p>
+     *
      * <p>The defaults are deliberately far above any realistic engineering commit, so a normal
      * repository is analysed exactly as before and only a genuinely adversarial history is
      * bounded.</p>
@@ -484,9 +440,18 @@ public final class GitIntelligenceService implements GitIntelligence {
             int maxDiffEntriesPerCommit,
             int maxTrackedFiles,
             int maxTrackedZones,
-            int maxRetainedChangedPaths
+            int maxRetainedChangedPaths,
+            int maxSubjectChars,
+            int maxAuthorNameChars,
+            int maxAuthorEmailChars,
+            int maxAuthorIdentityChars,
+            int maxPathChars,
+            long maxRetainedCommitTextChars,
+            long maxRetainedTrackingChars,
+            int maxDiffWalkCost,
+            long maxTotalDiffWalkCost
     ) {
-        /** Bounds one commit's diff, the tracked file/zone maps, and the retained per-commit paths. */
+        /** Bounds one commit's diff, the tracked file/zone maps, the retained per-commit paths, and every text. */
         public static final ActivityBudget DEFAULT = new ActivityBudget(2_000, 20_000, 5_000, 50_000);
 
         public ActivityBudget {
@@ -494,62 +459,33 @@ public final class GitIntelligenceService implements GitIntelligence {
             requirePositive(maxTrackedFiles, "maxTrackedFiles");
             requirePositive(maxTrackedZones, "maxTrackedZones");
             requirePositive(maxRetainedChangedPaths, "maxRetainedChangedPaths");
+            requirePositive(maxSubjectChars, "maxSubjectChars");
+            requirePositive(maxAuthorNameChars, "maxAuthorNameChars");
+            requirePositive(maxAuthorEmailChars, "maxAuthorEmailChars");
+            requirePositive(maxAuthorIdentityChars, "maxAuthorIdentityChars");
+            requirePositive(maxPathChars, "maxPathChars");
+            requirePositive(maxRetainedCommitTextChars, "maxRetainedCommitTextChars");
+            requirePositive(maxRetainedTrackingChars, "maxRetainedTrackingChars");
+            requirePositive(maxDiffWalkCost, "maxDiffWalkCost");
+            requirePositive(maxTotalDiffWalkCost, "maxTotalDiffWalkCost");
         }
 
-        private static void requirePositive(int value, String field) {
+        /** The four limits on numbers, with the default value of every other limit. */
+        public ActivityBudget(
+                int maxDiffEntriesPerCommit,
+                int maxTrackedFiles,
+                int maxTrackedZones,
+                int maxRetainedChangedPaths
+        ) {
+            this(maxDiffEntriesPerCommit, maxTrackedFiles, maxTrackedZones, maxRetainedChangedPaths,
+                    1_024, 256, 256, 4_096, 4_096, 16L * 1_024 * 1_024, 32L * 1_024 * 1_024,
+                    1_000_000, 50_000_000);
+        }
+
+        private static void requirePositive(long value, String field) {
             if (value < 1) {
                 throw new IllegalArgumentException(field + " must be greater than zero");
             }
-        }
-    }
-
-    private static final class MutableFileActivity {
-        private final String path;
-        private int commitCount;
-        private final Set<String> authors = new HashSet<>();
-        private Instant lastChangedAt = Instant.EPOCH;
-        private String lastCommitId;
-
-        private MutableFileActivity(String path) {
-            this.path = path;
-        }
-
-        private void record(String commitId, Instant committedAt, String author) {
-            commitCount++;
-            if (author != null && !author.isBlank()) {
-                authors.add(author);
-            }
-            if (committedAt.isAfter(lastChangedAt)) {
-                lastChangedAt = committedAt;
-                lastCommitId = commitId;
-            }
-        }
-
-        private FileActivity freeze() {
-            return new FileActivity(path, commitCount, authors.size(), lastChangedAt, lastCommitId);
-        }
-    }
-
-    private static final class MutableZoneActivity {
-        private final String zone;
-        private int commitTouches;
-        private final Set<String> paths = new HashSet<>();
-        private Instant lastChangedAt = Instant.EPOCH;
-
-        private MutableZoneActivity(String zone) {
-            this.zone = zone;
-        }
-
-        private void record(String path, Instant committedAt) {
-            commitTouches++;
-            paths.add(path);
-            if (committedAt.isAfter(lastChangedAt)) {
-                lastChangedAt = committedAt;
-            }
-        }
-
-        private ZoneActivity freeze() {
-            return new ZoneActivity(zone, commitTouches, paths.size(), lastChangedAt);
         }
     }
 }

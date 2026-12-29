@@ -285,8 +285,11 @@ unassigned: commitTouches=2 changedFiles=1
 - **Chemins de l'historique.** Un fichier supprimé compte à son ancien chemin. Un commit qui renomme un fichier compte au nouveau
   chemin ; les commits antérieurs restent à l'ancien, donc parfois dans un autre module.
 - **Troncature.** Avec `historyTruncated` ou `filesTruncated` à `true`, les nombres sont des minorants et une ligne à zéro ne prouve
-  pas l'absence de changement. La somme des modules et de `unassigned` reste celle des fichiers comptés. `DIFF_SCAN_TRUNCATED`
-  signale de même un commit trop grand pour être lu en entier.
+  pas l'absence de changement. La somme des modules et de `unassigned` reste celle des fichiers comptés. Trois limitations
+  signalent de même une activité incomplète : `DIFF_SCAN_TRUNCATED` (un commit trop grand pour être lu en entier),
+  `PATHS_TRUNCATED` (un chemin trop long n'est pas compté ; il peut aussi s'agir des seuls chemins rendus par commit, que
+  `hotspots` n'affiche pas) et `FILE_TRACKING_TRUNCATED` (plus assez de place pour suivre d'autres fichiers ; il peut aussi
+  s'agir du seul décompte des auteurs).
 - **`NO_MODULE_IN_SNAPSHOT`.** Aucun symbole du snapshot ne porte de module : la liste est vide et toute l'activité est dans
   `unassigned`, même si `architecture` rend un graphe. C'est le cas d'un artefact importé quand la découverte du projet a échoué, ou
   par une version de MINOS qui n'attribuait pas les modules : importer l'artefact de nouveau, ou indexer avec `minos index`.

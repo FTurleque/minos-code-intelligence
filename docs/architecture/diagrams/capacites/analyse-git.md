@@ -4,7 +4,8 @@ Spec de référence : [openspec/specs/analyse-git/spec.md](../../../../openspec/
 · Relevé au commit `3b516b1e` (2026-11-03) ; vues complétées et relues au commit `1a8223318` (2026-12-23) ;
 citations de ligne relues et converties en membres au commit `f46b6014f` (2026-12-24) ; V1, V3 et V7 relues, V8 et V9
 ajoutées sur la base `784b14440` (2026-12-26) ; V10 à V12 relevées au commit `12266ac42` (2026-12-26) ; V4 relue sur la
-base `06ff2ead0` (2026-12-27) ; V1 relue sur la base `1cb3040f2` (2026-12-29).
+base `06ff2ead0` (2026-12-27) ; V1 relue sur la base `1cb3040f2` (2026-12-29) ; V13 à V16 ajoutées sur la base
+`390d33e8a` (2026-12-29).
 
 ## Objet et périmètre
 
@@ -26,10 +27,10 @@ Composants : `GitActivityCommand` (`minos-cli`), `LocalMinosMultiRepositoryApi` 
 
 | Vue | Où, ou pourquoi non applicable |
 |---|---|
-| Composants | V3, V8 (rendu partagé par la CLI et le MCP), V10 (activité par module) |
-| Séquence nominale et refus | V1 (dépôt local), V2 (dépôt distant), V9 (outil MCP), V11 (activité par module) |
-| Activité ou décision | V4 (remote rendu), V5 (mesure du budget), V12 (module d'un fichier) |
-| Domaine | V7 |
+| Composants | V3, V8 (rendu partagé par la CLI et le MCP), V10 (activité par module), V13 (bornes de mémoire) |
+| Séquence nominale et refus | V1 (dépôt local), V2 (dépôt distant), V9 (outil MCP), V11 (activité par module), V14 (contenu d'un commit) |
+| Activité ou décision | V4 (remote rendu), V5 (mesure du budget), V12 (module d'un fichier), V15 (texte choisi par l'auteur) |
+| Domaine | V7, V16 (budget d'activité) |
 | États | V6 (entrée du cache distant) |
 | Persistance | Non applicable : aucune table ; le cache distant est une arborescence privée `remote-cache` (`repositories`, `locks`, `leases`) décrite avec V6 |
 | Packages | Couvert par [module-dependencies.md](../module-dependencies.md) : `minos-integration-git` dépend de `minos-domain` et `minos-engine` |
@@ -497,6 +498,169 @@ La comparaison se fait par répertoire : `core` ne contient pas `core-utils/a.ts
 projet évite d'attribuer à un module un fichier d'un autre projet du même dépôt
 (`minos-app/src/test/java/com/minos/app/architecture/HotspotsSurfaceTest.java#aProjectBelowTheRootOfItsRepositoryKeepsItsModules`).
 
+### Où la mémoire d'une lecture d'un dépôt analysé est-elle bornée ?
+
+Type : flowchart (vue de composants, adaptation UML) · Portée : existant vérifié · Exigences : les cinq exigences sur la lecture bornée de l'historique et
+l'identité illisible, et « La mémoire d'une lecture de source suit sa taille et non son nombre de lignes » (`surfaces-publiques`)
+
+```mermaid
+flowchart LR
+  subgraph surf["Surfaces et contrats"]
+    cli["minos-cli : GitActivityCommand"]
+    api["minos-api : LocalMinosMultiRepositoryApi"]
+    mcp["minos-mcp : MinosMcpTools"]
+  end
+  subgraph intel["Intelligence de code : minos-application"]
+    query["LocalProjectGitQuery"]
+    mask["IdentityMask"]
+    source["LocalSourceReader : un texte et des positions"]
+  end
+  subgraph gitpart["Git et indexation distante : minos-integration-git"]
+    service["GitIntelligenceService : libère chaque commit"]
+    walkbounds["DiffWalkBounds : parcours d'un commit"]
+    retained["RetainedActivity : textes gardés"]
+    budget["ActivityBudget : bornes"]
+  end
+  depot[("Dépôt analysé, non fiable")]
+  cli --> query
+  api --> query
+  mcp --> query
+  mcp --> mask
+  mcp --> source
+  query --> service
+  service --> walkbounds
+  service --> retained
+  retained --> budget
+  service --> depot
+  source -->|"16 Mio au plus"| depot
+```
+
+La borne est posée à la source, avant toute surface : le masque reçoit un sujet déjà coupé entre deux mots. Les ports
+intermédiaires sont omis (`minos-integration-git/src/main/java/com/minos/integration/git/RetainedActivity.java#record`,
+`minos-integration-git/src/main/java/com/minos/integration/git/DiffWalkBounds.java#include`).
+
+### Que garde l'analyse d'un commit, et quand le libère-t-elle ?
+
+Type : sequenceDiagram (UML, séquence) · Portée : existant vérifié · Exigences : « Un commit parcouru ne garde pas son
+message en mémoire », « La lecture des commits a un coût borné », « Un commit à l'identité illisible n'empêche
+pas l'analyse »
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor A as Appelant
+  participant G as GitIntelligenceService
+  participant O as TrustedRepositoryOpening
+  participant J as JGit
+  participant R as RetainedActivity
+  A->>G: analyze(racine, requête)
+  G->>O: openContaining(racine)
+  alt dépôt d'un autre propriétaire
+    O-->>G: refus
+    G-->>A: échec, aucun commit lu
+  else dépôt de confiance
+    O-->>G: dépôt ouvert
+    loop chaque commit parcouru
+      G->>J: commit suivant
+      J-->>G: commit sans son message, parents compris
+      G->>J: parseBody() de ce seul commit
+      opt dans la période demandée
+        G->>J: arbres du commit et du parent, parcours borné
+        G->>R: record : garder les textes bornés
+      end
+      G->>J: disposeBody()
+    end
+    G-->>A: ActivityReport et limitations
+  end
+```
+
+La libération a lieu dans tous les cas, y compris pour un commit ignoré ou un échec du traitement
+(`minos-integration-git/src/main/java/com/minos/integration/git/GitIntelligenceService.java#analyze`). Les commits
+que JGit lit d'avance pour ordonner le parcours n'ont pas de message en mémoire : les bornes portent sur ce que MINOS garde.
+Au-delà du coût total de l'analyse, l'historique s'arrête (`HISTORY_SCAN_LIMIT`).
+Un parcours d'arbres au-delà de son coût s'arrête et donne `DIFF_SCAN_TRUNCATED`
+(`minos-integration-git/src/main/java/com/minos/integration/git/GitIntelligenceService.java#readFirstPaths`) ; un auteur ou une date illisibles
+donnent `COMMIT_IDENTITY_UNREADABLE`
+(`minos-integration-git/src/main/java/com/minos/integration/git/RetainedActivity.java#committedAt`).
+
+### Que devient un texte choisi par l'auteur ?
+
+Type : flowchart (diagramme d'activité, adaptation UML) · Portée : existant vérifié · Exigences : « Le texte retenu par l'analyse Git
+est borné et la coupe est déclarée », « Un sujet de commit coupé finit sur un mot entier »
+
+```mermaid
+flowchart TD
+  debut(["Texte à garder"]) --> long{"dépasse sa borne ?"}
+  long -->|"non"| total{"texte et coût fixe : tiennent dans le total restant de leur nature ?"}
+  long -->|"oui"| nature{"nature du texte"}
+  nature -->|"sujet"| mot{"espacement dans la borne ou juste après ?"}
+  mot -->|"oui"| coupe["Coupé à cet espacement, COMMIT_TEXT_TRUNCATED"]
+  mot -->|"non"| sansmot["Sujet vide, COMMIT_TEXT_TRUNCATED"]
+  nature -->|"nom"| nom["Coupé sans scinder un caractère, COMMIT_TEXT_TRUNCATED"]
+  nature -->|"e-mail demandé"| mail["Valeur masquée, COMMIT_TEXT_TRUNCATED"]
+  nature -->|"identité à compter"| cle(["Non comptée, FILE_TRACKING_TRUNCATED"])
+  nature -->|"chemin"| chemin(["Ni suivi ni rendu, PATHS_TRUNCATED"])
+  coupe --> total
+  sansmot --> total
+  nom --> total
+  mail --> total
+  total -->|"oui"| garde(["Gardé"])
+  total -->|"non"| vide(["Retiré, limitation déclarée"])
+```
+
+Le total se mesure sur le texte après coupe ; au premier refus, il est tenu pour atteint. Une identité à compter n'est jamais
+coupée ni remplacée : deux auteurs se confondraient, ou DATA-0019 serait enfreint
+(`minos-integration-git/src/main/java/com/minos/integration/git/RetainedActivity.java#countAuthor`,
+`minos-integration-git/src/main/java/com/minos/integration/git/RetainedActivity.java#subject`).
+
+### Quelles bornes le budget d'activité porte-t-il ?
+
+Type : classDiagram (UML, classes) · Portée : existant vérifié · Exigences : « Le texte retenu par l'analyse Git
+est borné et la coupe est déclarée »
+
+```mermaid
+classDiagram
+  class GitIntelligenceService {
+    +ActivityReport analyze(Path, ActivityQuery)
+  }
+  class RetainedActivity {
+    ~Instant committedAt(RevCommit)
+    ~void record(RevCommit, Instant, List)
+  }
+  class DiffWalkBounds {
+    ~int changesLeftOut()
+    ~boolean exhausted()
+  }
+  class ActivityBudget {
+    <<record>>
+    +int maxDiffEntriesPerCommit
+    +int maxTrackedFiles
+    +int maxTrackedZones
+    +int maxRetainedChangedPaths
+    +int maxSubjectChars
+    +int maxAuthorNameChars
+    +int maxAuthorEmailChars
+    +int maxAuthorIdentityChars
+    +int maxPathChars
+    +long maxRetainedCommitTextChars
+    +long maxRetainedTrackingChars
+    +int maxDiffWalkCost
+    +long maxTotalDiffWalkCost
+  }
+  class ActivityReport {
+    <<record>>
+    +List~String~ limitations
+  }
+  GitIntelligenceService --> "1" ActivityBudget
+  GitIntelligenceService ..> RetainedActivity : un par analyse
+  GitIntelligenceService ..> DiffWalkBounds : un par parcours d'arbres
+  RetainedActivity --> "1" ActivityBudget
+  GitIntelligenceService ..> ActivityReport : produit
+```
+
+Les valeurs et leur raison sont dans [multi-repo-git.md](../../../developer/multi-repo-git.md#frontière-de-ressources-de-lanalyse)
+(`minos-integration-git/src/main/java/com/minos/integration/git/GitIntelligenceService.java#ActivityBudget`).
+
 ## Traçabilité
 
 | Exigence | Scénarios couverts | Vue | Preuves | Statut |
@@ -522,6 +686,11 @@ projet évite d'attribuer à un module un fichier d'un autre projet du même dé
 | L'activité Git est rendue par module d'architecture | 4/4 | V10, V11, V12 | `minos-app/src/test/java/com/minos/app/architecture/HotspotsSurfaceTest.java#theModuleThatChangedComesFirstAndTheSumIsThatOfTheGitActivity`, `minos-app/src/test/java/com/minos/app/architecture/HotspotsSurfaceTest.java#theCentralityIsThatOfTheArchitectureView`, `minos-app/src/test/java/com/minos/app/architecture/HotspotsSurfaceTest.java#aProjectBelowTheRootOfItsRepositoryKeepsItsModules`, `minos-application/src/test/java/com/minos/application/ProjectHotspotServiceTest.java#theMostChangedModuleComesFirstWithItsCentrality`, `minos-application/src/test/java/com/minos/application/ProjectHotspotServiceTest.java#aFileBelongsToTheDeepestModuleThatContainsIt`, `minos-application/src/test/java/com/minos/application/ProjectHotspotServiceTest.java#aSharedNamePrefixIsNotADirectory`, `minos-cli/src/test/java/com/minos/cli/command/HotspotsCommandTest.java#theWindowGoesFromOneDayToTenYears`, `minos-app/src/test/java/com/minos/characterization/A2SurfaceCharacterizationTest.java#cliHotspotsOutputsAreUnchanged` | couverte |
 | Les signaux d'activité et de centralité restent séparés | 3/3 | V10, V11 | `minos-application/src/test/java/com/minos/application/ProjectHotspotServiceTest.java#aLineHasNoCombinedScore`, `minos-application/src/test/java/com/minos/output/HotspotResultRendererTest.java#theJsonCarriesBothSignalsWithTheirNature`, `minos-application/src/test/java/com/minos/output/HotspotResultRendererTest.java#theTextKeepsTheSignalsApartAndSaysWhatTheActivityIsNot`, `minos-app/src/test/java/com/minos/app/architecture/HotspotsSurfaceTest.java#theModuleThatChangedComesFirstAndTheSumIsThatOfTheGitActivity`, `minos-application/src/test/java/com/minos/application/ProjectHotspotServiceTest.java#theTruncationsAreThoseOfTheActivityReport`, `minos-app/src/test/java/com/minos/app/architecture/HotspotsSurfaceTest.java#aTruncatedReportSaysSoAndKeepsItsOwnSum`, `minos-application/src/test/java/com/minos/application/ProjectHotspotServiceTest.java#theAddressesOfTheAuthorsAreNeverAskedFor`, `minos-app/src/test/java/com/minos/app/architecture/HotspotsSurfaceTest.java#theAuthorIsNamedInNoFormat` | couverte |
 | L'activité hors de tout module est comptée à part | 3/3 | V11, V12 | `minos-application/src/test/java/com/minos/application/ProjectHotspotServiceTest.java#aFileOutsideEveryModuleIsCountedApartAndTheSumIsKept`, `minos-app/src/test/java/com/minos/app/architecture/HotspotsSurfaceTest.java#theModuleThatChangedComesFirstAndTheSumIsThatOfTheGitActivity`, `minos-application/src/test/java/com/minos/application/ProjectHotspotServiceTest.java#aSnapshotThatRecordsNoModuleLeavesTheWholeActivityUnassigned`, `minos-app/src/test/java/com/minos/app/architecture/HotspotsSurfaceTest.java#anIndexWhoseSymbolsRecordNoModuleGivesNoModule`, `minos-app/src/test/java/com/minos/app/architecture/HotspotsSurfaceTest.java#aRenameAndADeletionCountWhereTheGitReportPutsThem` | couverte |
+| Le texte retenu par l'analyse Git est borné et la coupe est déclarée | 9/9 | V13, V15, V16 | `minos-integration-git/src/test/java/com/minos/integration/git/GitIntelligenceRetainedTextTest.java#aSubjectAndANameAtTheirLimitAreKeptWhole`, `minos-integration-git/src/test/java/com/minos/integration/git/GitIntelligenceRetainedTextTest.java#aSubjectAndANameBeyondTheirLimitAreCutWithoutHalfACharacter`, `minos-integration-git/src/test/java/com/minos/integration/git/GitIntelligenceRetainedTextTest.java#anAddressBeyondItsLimitIsMaskedRatherThanCut`, `minos-integration-git/src/test/java/com/minos/integration/git/GitIntelligenceRetainedTextTest.java#longIdentitiesThatDifferByTheirEndAreTwoAuthors`, `minos-integration-git/src/test/java/com/minos/integration/git/GitIntelligenceRetainedTextTest.java#anIdentityBeyondItsLimitIsNotCountedAndTheReportSaysSo`, `minos-integration-git/src/test/java/com/minos/integration/git/GitIntelligenceRetainedTextTest.java#aPathBeyondItsLimitIsNeitherRenderedNorTracked`, `minos-integration-git/src/test/java/com/minos/integration/git/GitIntelligenceRetainedTextTest.java#onceTheTotalOfTheCommitTextsIsReachedTheFactsAreKeptWithoutTexts`, `minos-integration-git/src/test/java/com/minos/integration/git/GitIntelligenceRetainedTextTest.java#onceTheTotalOfTheTrackingIsReachedTheTextsAreKeptWithoutPaths`, `minos-integration-git/src/test/java/com/minos/integration/git/GitIntelligenceRetainedTextTest.java#manyShortPathsReachTheTotalThroughTheFixedCostOfEachEntry` | couverte |
+| Un commit parcouru ne garde pas son message en mémoire | 3/3, en JVM fille | V14 | `minos-integration-git/src/test/java/com/minos/integration/git/GitIntelligenceHeapTest.java#theMessagesOfTheReportedCommitsAreNotKept`, `minos-integration-git/src/test/java/com/minos/integration/git/GitIntelligenceHeapTest.java#theMessagesOfTheCommitsOlderThanTheRequestedDateAreNotKept`, `minos-integration-git/src/test/java/com/minos/integration/git/GitIntelligenceHeapTest.java#theMessagesOfTheCommitsReadAheadAreNotKept` | couverte |
+| La lecture des commits a un coût borné | 6/6, le premier en JVM fille | V14, V16 | `minos-integration-git/src/test/java/com/minos/integration/git/GitIntelligenceDiffWalkTest.java#aTreeOfPathsThatAreAllLeftOutIsReadInABoundedTime`, `minos-integration-git/src/test/java/com/minos/integration/git/GitIntelligenceDiffWalkTest.java#aTreeOfDirectoriesWithoutFilesIsReadInABoundedTime`, `minos-integration-git/src/test/java/com/minos/integration/git/GitIntelligenceDiffWalkTest.java#aLargeOrdinaryCommitIsReadWhole`, `minos-integration-git/src/test/java/com/minos/integration/git/GitIntelligenceDiffWalkTest.java#aCommitIsReadWholeUpToTheExactCostOfItsWalk`, `minos-integration-git/src/test/java/com/minos/integration/git/GitIntelligenceDiffWalkTest.java#anEntryCostsTheSameWhetherItIsHandedOverOrNot`, `minos-integration-git/src/test/java/com/minos/integration/git/GitIntelligenceDiffWalkTest.java#theHistoryIsReadUpToTheExactTotalCostOfTheAnalysis`, `minos-integration-git/src/test/java/com/minos/integration/git/GitIntelligenceDiffWalkTest.java#theMessageOfACommitOlderThanTheRequestedDateIsPartOfTheTotalCost` | couverte |
+| Un commit à l'identité illisible n'empêche pas l'analyse | 3/3 | V14 | `minos-integration-git/src/test/java/com/minos/integration/git/GitIntelligenceUnreadableIdentityTest.java#aCommitWithoutAReadableAuthorIsRenderedWithoutAName`, `minos-integration-git/src/test/java/com/minos/integration/git/GitIntelligenceUnreadableIdentityTest.java#aCommitWithoutAReadableDateIsRenderedAtTheOriginOfTime`, `minos-integration-git/src/test/java/com/minos/integration/git/GitIntelligenceUnreadableIdentityTest.java#aCommitLeftOutForItsUnreadableDateIsDeclared` | couverte |
+| Un sujet de commit coupé finit sur un mot entier | 3/3 | V15 | `minos-app/src/test/java/com/minos/app/mcp/McpGitActivityTest.java#anAddressAcrossTheLimitOfASubjectIsNotRenderedEvenInPart`, `minos-integration-git/src/test/java/com/minos/integration/git/GitIntelligenceRetainedTextTest.java#aCutSubjectKeepsTheWordThatEndsAtTheLimit`, `minos-integration-git/src/test/java/com/minos/integration/git/GitIntelligenceRetainedTextTest.java#aLongSubjectOfOneWordIsEmptyRatherThanCutInsideIt` | couverte |
 
 Le gate `scripts/quality/check-remote-distributed-consistency.py` garde l'ouverture unique du clone distant ; les
 autres preuves sont des tests Java, exécutés par les jobs `Verify` de `pr-ci.yml`.

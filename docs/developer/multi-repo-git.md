@@ -158,9 +158,34 @@ maxDiffEntriesPerCommit   2000
 maxTrackedFiles          20000
 maxTrackedZones           5000
 maxRetainedChangedPaths  50000
+maxDiffWalkCost        1000000
+maxTotalDiffWalkCost  50000000
 ```
 
-La taille du diff d'un commit est **mesurée avant matérialisation** : un `TreeWalk` compte et s'arrête une entrée au-delà du budget (linéaire en `min(taille, budget)`, mémoire constante). Un commit dans le budget passe ensuite par `DiffFormatter.scan`, ce qui conserve la détection de renommage — et donc les chemins restitués — à l'identique pour tout commit normal ; un commit au-delà du budget retombe sur les chemins bornés de cette marche.
+Un nombre d'éléments ne borne pas la mémoire, puisque l'auteur du dépôt choisit la longueur des textes. `RetainedActivity` borne donc aussi chaque texte, en caractères, au moment de le garder :
+
+| Texte | Borne | Au-delà | Limitation |
+|---|---|---|---|
+| sujet de commit (`maxSubjectChars`) | 1 024 | coupé au dernier espacement situé dans la borne ou juste après elle ; vide sans espacement | `COMMIT_TEXT_TRUNCATED` |
+| nom d'auteur rendu (`maxAuthorNameChars`) | 256 | coupé, jamais au milieu d'une paire de substitution | `COMMIT_TEXT_TRUNCATED` |
+| e-mail rendu sur demande (`maxAuthorEmailChars`) | 256 | remplacé par `[masked]` | `COMMIT_TEXT_TRUNCATED` |
+| identité qui sert au décompte des auteurs (`maxAuthorIdentityChars`) | 4 096 | non comptée ; jamais coupée ni remplacée par une empreinte (DATA-0019) | `FILE_TRACKING_TRUNCATED` |
+| chemin (`maxPathChars`) | 4 096 | ni rendu ni suivi | `PATHS_TRUNCATED` |
+
+Deux totaux séparés bornent l'ensemble : 16 Mi caractères pour les textes de commit (`maxRetainedCommitTextChars`), 32 Mi pour les chemins, zones et auteurs suivis (`maxRetainedTrackingChars`). Chaque entrée gardée compte pour sa longueur plus 64 caractères de coût fixe. Au premier texte refusé, le total est tenu pour atteint :
+
+- textes de commit : les commits suivants gardent leur identifiant, leur date et leurs chemins, avec un sujet et un nom vides (`COMMIT_TEXT_TRUNCATED`) ;
+- suivi : plus aucun chemin, fichier, zone ni auteur n'est ajouté (`PATHS_TRUNCATED`, `FILE_TRACKING_TRUNCATED`, `ZONE_TRACKING_TRUNCATED`), et ce qui est déjà suivi continue d'être compté.
+
+`DiffWalkBounds` écarte un chemin nettement trop long pendant la lecture de l'arbre, avant d'en faire un texte.
+
+Seul le commit en cours de traitement a son message en mémoire : il est lu à son tour, puis libéré, et le parcours ne garde ni celui des parents ni celui des commits lus d'avance. Les bornes portent sur ce que MINOS garde.
+
+Un commit dont l'auteur ou le committer est illisible n'empêche pas de lire les autres. Il est rendu sans nom, et son auteur n'est pas compté ; sans date lisible, il prend celle d'après laquelle Git l'ordonne, l'origine des temps à défaut, et peut donc être écarté comme trop ancien. Dans tous les cas, `limitations` contient `COMMIT_IDENTITY_UNREADABLE`.
+
+La taille du diff d'un commit est **mesurée avant matérialisation** : un `TreeWalk` garde les premiers chemins et s'arrête une entrée au-delà de `maxDiffEntriesPerCommit`, un chemin écarté comptant comme les autres. Le coût de ce parcours a sa propre borne, `maxDiffWalkCost` : ce qu'un parcours rend ne dit pas ce qu'il coûte. Chaque entrée vue compte pour 1, qu'elle soit gardée ou non, plus 1 par tranche de 32 octets de son chemin, et chaque répertoire modifié, à lire dans la base d'objets, pour 50. La valeur par défaut laisse 500 unités à chacune des 2 000 entrées du plus grand diff. Un commit dans les deux budgets passe ensuite par `DiffFormatter.scan`, ce qui conserve la détection de renommage — et donc les chemins restitués — à l'identique pour tout commit normal ; un commit au-delà est rendu avec les premiers chemins de cette marche (`DIFF_SCAN_TRUNCATED`).
+
+`maxTotalDiffWalkCost` borne la somme de ces coûts pour l'analyse, avec 1 par tranche de 32 octets de chaque message lu, commits hors période compris. Au-delà, l'historique s'arrête : les commits déjà lus sont rendus avec leurs chemins, celui en cours ne l'est pas, et `limitations` contient `HISTORY_TRUNCATED` et `HISTORY_SCAN_LIMIT`. C'est un travail compté, pas une durée.
 
 Toute limite atteinte est restituée dans `limitations` plutôt que de façonner silencieusement la réponse :
 
@@ -169,9 +194,11 @@ DIFF_SCAN_TRUNCATED
 PATHS_TRUNCATED
 FILE_TRACKING_TRUNCATED
 ZONE_TRACKING_TRUNCATED
+COMMIT_TEXT_TRUNCATED
+COMMIT_IDENTITY_UNREADABLE
 ```
 
-La troncature reste déterministe (ordre d'arbre, puis tri), et les valeurs par défaut sont très au-dessus de tout commit d'ingénierie réaliste : un dépôt normal est analysé exactement comme avant.
+La troncature reste déterministe (ordre d'arbre, puis tri), et les valeurs par défaut sont très au-dessus de tout commit d'ingénierie réaliste : un dépôt normal est analysé en entier. Une limitation ne cite ni texte, ni chemin, ni auteur.
 
 ## Activité par fichier
 
@@ -225,6 +252,8 @@ UNBORN_HEAD
 HISTORY_TRUNCATED
 HISTORY_SCAN_LIMIT
 FILES_TRUNCATED
+COMMIT_TEXT_TRUNCATED
+COMMIT_IDENTITY_UNREADABLE
 REPOSITORY_ABOVE_PROJECT_ROOT
 REPOSITORY_FILTERS_NOT_APPLIED
 SUBMODULES_NOT_ANALYSED

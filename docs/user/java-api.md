@@ -238,12 +238,14 @@ analyzeWorkspace
 
 ### Adresses e-mail des auteurs Git
 
-`analyzeGitActivity` ne rend plus l'adresse e-mail d'un auteur par défaut : `GitCommitDto.authorEmail()` vaut le masque fixe `[masked]` (le composant reste présent, `authorName` est inchangé, le décompte `uniqueAuthorCount` s'appuie toujours sur l'adresse réelle). L'adresse n'est rendue que sur demande explicite, par le cinquième composant de la requête :
+`analyzeGitActivity` ne rend plus l'adresse e-mail d'un auteur par défaut : `GitCommitDto.authorEmail()` vaut le masque fixe `[masked]` (le composant reste présent, le décompte `uniqueAuthorCount` s'appuie toujours sur l'adresse réelle). L'adresse n'est rendue que sur demande explicite, par le cinquième composant de la requête.
+
+Trois textes ne sont pas toujours rendus entiers, et `limitations` le dit. Avec `COMMIT_TEXT_TRUNCATED` : `message` est coupé entre deux mots au-delà de 1 024 caractères, ou vide ; `authorName` est coupé au-delà de 256, ou vide ; `authorEmail` vaut `[masked]`, même demandé, au-delà de 256. Avec `COMMIT_IDENTITY_UNREADABLE`, l'auteur ou la date d'un commit mal formé est illisible : `authorName` peut être vide, `authorEmail` vaut alors `[masked]`, et `committedAt` peut ne pas être la date réelle.
 
 ```java
 // Défaut : authorEmail() == "[masked]" (la signature à quatre composants est conservée)
 new MinosMultiRepositoryApi.GitActivityQuery(since, 100, 100, 2);
-// Demande explicite : authorEmail() rend l'adresse du commit
+// Demande explicite : authorEmail() rend l'adresse du commit, sauf limitation déclarée
 new MinosMultiRepositoryApi.GitActivityQuery(since, 100, 100, 2, true);
 ```
 

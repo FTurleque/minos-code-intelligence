@@ -11,8 +11,7 @@ citations de ligne relues et converties en membres au commit `f46b6014f` (2026-1
 une progression honnête de chaque étape de configuration, sans secret ni texte libre, et le désinstalleur retire
 l'instance Docker, l'intégration Codex et le menu Démarrer sans perdre de données hors purge, en journalisant et
 en annonçant tout échec. Acteurs : l'utilisateur qui installe ou désinstalle ; les scripts PowerShell de
-configuration. Hors périmètre : le contenu de la page Docker, que le changement actif
-`exposer-seulement-les-projets-inscrits-a-docker` modifie (aucune exigence de cette capacité n'est touchée).
+configuration. Hors périmètre : le contenu de la page Docker.
 
 ## Vues
 
@@ -247,16 +246,14 @@ flowchart TD
 
 Une section `[mcp_servers.minos]` sans marqueurs n'est jamais touchée. Un bloc géré que l'utilisateur a modifié est gardé
 avec un avertissement (`scripts/install/configure-codex-mcp.ps1#Uninstall-Toml`), cas que la spec ne nomme pas (écart E5).
-Le retrait avec un état sans mode connu (`scripts/install/configure-codex-mcp.ps1#Uninstall-UnknownMode`) vient du changement actif
-`debloquer-la-page-des-clients-ia`.
+Un état sans mode connu passe par `scripts/install/configure-codex-mcp.ps1#Uninstall-UnknownMode`.
 `packaging/windows/minos-installer.iss.template#RemoveMcpClientIntegrations` recopie chaque avertissement dans le journal
 de désinstallation.
 
 ### Quelle case Codex est cochée ou désactivée à l'ouverture de la page « Clients IA » ?
 
-Type : flowchart (adaptation d'un diagramme d'activité UML) · Portée : changement actif
-`debloquer-la-page-des-clients-ia`, code présent · Exigences : « Une seule case Codex est présentée comme déjà
-configurée », à rattacher à l'archivage
+Type : flowchart (adaptation d'un diagramme d'activité UML) · Portée : existant vérifié · Exigences : « Une seule case Codex est présentée comme déjà
+configurée »
 
 ```mermaid
 flowchart TD
@@ -281,9 +278,7 @@ ne concerne ainsi que des cases que l'utilisateur peut décocher.
 
 ### Que fait la configuration de Codex Desktop selon le bloc et l'état trouvés ?
 
-Type : flowchart (adaptation d'un diagramme d'activité UML) · Portée : changement actif
-`debloquer-la-page-des-clients-ia`, code présent · Exigences : « Configurer Codex Desktop enregistre son mode », à
-rattacher à l'archivage
+Type : flowchart (adaptation d'un diagramme d'activité UML) · Portée : existant vérifié · Exigences : « Configurer Codex Desktop enregistre son mode »
 
 ```mermaid
 flowchart TD

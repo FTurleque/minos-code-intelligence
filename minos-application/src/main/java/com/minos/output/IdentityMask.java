@@ -10,7 +10,7 @@ import java.util.regex.Pattern;
 /**
  * Removes from a text written by a contributor what names a person by its form: an identity line such as
  * {@code Co-authored-by: Name <address>}, and an e-mail address. A name in plain prose has no form to recognise and
- * stays. The text comes from an untrusted repository and has no length limit: every pattern reads it once.
+ * stays. The text comes from an untrusted repository, and nothing here limits its length: every pattern reads it once.
  */
 final class IdentityMask {
 
