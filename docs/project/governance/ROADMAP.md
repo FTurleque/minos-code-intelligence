@@ -104,7 +104,7 @@ Les étapes livrées sont repliées : un clic sur leur titre les ouvre.
 - PostgreSQL et Ollama en option.
 - Indexeurs confinés sous Windows et sous Linux, sans accès au réseau.
 
-**Limite connue** : le code étranger exécuté à distance est refusé tant qu'il n'existe pas de quota disque imposé par le système.
+**Limite connue** : le code étranger exécuté à distance est refusé par décision (SEC-0070) ; un quota d'écriture imposé par le système ne suffirait pas à l'autoriser.
 
 **Repères contrôlés par la CI** (détail dans l'[état du projet](STATUS.md)) :
 
@@ -248,7 +248,7 @@ Les étapes livrées sont repliées : un clic sur leur titre les ouvre.
 | Risque | Effet possible | Ce qui est prévu |
 |---|---|---|
 | Installateur Windows non signé (R-28) | Avertissement « éditeur inconnu » au premier lancement | Accepté jusqu'au 24 octobre 2027 |
-| Pas de quota disque imposé par le système (R-11) | Un code hostile pourrait remplir le disque | Ce code est refusé ; le quota local est surveillé |
+| Pas de quota disque imposé par le système (R-11) | Un code hostile pourrait remplir le disque | Ce code est refusé ; le quota local est surveillé, sous Windows comme sous Linux |
 | Lecture de fichiers moins stricte sous Windows (R-20) | Une substitution de fichier très rapide pourrait passer | Contrôles répétés, garantie forte revendiquée sous Linux seulement |
 | Outils tiers téléchargés (R-10, R-13) | Une dépendance change sans prévenir | Empreintes vérifiées avant exécution |
 
@@ -279,7 +279,7 @@ Ce qui marche déjà et pourrait marcher mieux. Rien n'est engagé ni daté.
 | Mieux classer les résultats | Tenir compte des mots rares et combiner les classements | Mesure préalable sur un corpus annoté | [Projet](../research/minos-evolution-2026-10/ROADMAP.md) |
 | Contexte plus compact | Donner l'utile à l'assistant avec moins de texte | Après le classement | [Projet](../research/minos-evolution-2026-10/ROADMAP.md) |
 | Recherche approchée des vecteurs | Garder des réponses rapides sur de très gros index | Lenteur mesurée (DT-06) | [Projet](../../architecture/risks/register.md) |
-| Quota disque imposé par le système | Pouvoir confiner un code vraiment hostile | Mécanisme portable à trouver (DT-13) | [Projet](../../architecture/risks/register.md) |
+| Quota d'écriture par job, sous Linux seulement | Borner les écritures d'un indexeur par le noyau ; le code distant non fiable reste refusé | Essai concluant sur un Ubuntu 24.04 natif et besoin confirmé (DT-13) | [Étude](../research/QUOTA_DISQUE_PAR_JOB_LINUX.md) |
 | Preuve d'installation hors ligne | Confirmer que les indexeurs livrés suffisent sans réseau | Machine sans réseau | [Projet](../history/adr/0040-distribution-auto-portante-indexeurs-embarques.md) |
 
 ## Idées de fonctionnalités

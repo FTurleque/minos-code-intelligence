@@ -5,7 +5,7 @@ Suivi local déclaré par le pilote. CI et fusion non vérifiées.
 
 | Change | Vague | Tâches | État | Relecteur |
 |---|---:|---:|---|---|
-| reevaluer-les-derogations-osv | 5 | 0/8 | En attente | — |
+| reevaluer-les-derogations-osv | 5 | 0/8 | Prêt | — |
 | signaler-une-derogation-osv-avant-son-echeance | 6 | 0/13 | En attente | — |
 | borner-l-accord-d-une-campagne-fury | 7 | 0/12 | En attente | — |
 | confirmer-toute-creation-de-tag | 8 | 0/7 | En attente | — |

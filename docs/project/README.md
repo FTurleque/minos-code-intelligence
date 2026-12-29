@@ -8,7 +8,7 @@ Cet espace sert à piloter et auditer le projet. Il ne décrit pas comment utili
 | [`roadmap/`](roadmap/) | plans d'exécution des jalons (`M<n>_EXECUTION.md`) et des chantiers datés (`<chantier>-<AAAA-MM>/`) |
 | [`sprints/`](sprints/README.md) | campagnes de sprints : manifeste sous `campaigns/`, tableau de suivi généré par sprint ; [ce que vaut un tableau](sprints/README.md#ce-que-vaut-un-tableau) ; [fiche des agents d'une campagne](fury.md) |
 | [`audits/`](audits/README.md) | audit en cours à la racine, audits clos sous `archive/` |
-| [`research/`](research/) | études et expériences |
+| [`research/`](research/) | études et expériences, dont le [quota disque par job sous Linux](research/QUOTA_DISQUE_PAR_JOB_LINUX.md) |
 | [`history/`](history/README.md) | relevés figés : cadrage C0, retours M0, preuves M0 → M13, réconciliations, validations, [ADR archivés et fiches de mise en œuvre](history/adr/README.md) |
 
 ## Correspondance des anciens chemins

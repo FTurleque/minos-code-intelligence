@@ -52,7 +52,7 @@ Non applicable : aucun code.
 
 ## Sécurité et isolation
 
-Non applicable au produit : la posture de SEC-0070 ne change pas. Les essais n'exécutent que des commandes d'écriture écrites pour l'étude.
+Non applicable au produit : la posture de SEC-0070 ne change pas. Les essais exécutent des commandes d'écriture écrites pour l'étude et une indexation hors ligne d'un projet d'essai du dépôt.
 
 ## Erreurs et reprise
 
@@ -128,8 +128,12 @@ La note répond aux cinq questions, chacune avec sa commande, sa sortie et sa ma
 
 | Exigence (capacité › titre) | Scénario | Conception ou diagramme | Tâche | Test ou preuve |
 |---|---|---|---|---|
-| Aucune (`skip_specs: true`) | Q1 à Q5 | D2, D3 | 1.1 à 1.3 | à remplir (3.1) |
-| Aucune | conclusion et textes | D4 | 2.1, 2.2 | à remplir (3.1) |
+| Aucune (`skip_specs: true`) | Q1, Q2 | D2, D3 | 1.1 | note, « Q1 » et « Q2 », essai A |
+| Aucune | Q3 | D2, D3 | 1.2 | note, « Q3 », essai B |
+| Aucune | Q4, Q5 | D2, D3 | 1.3 | note, « Q4 » et « Q5 », essais C et D |
+| Aucune | conclusion partielle et textes | D4 | 2.1, 2.2, 3.3 | note, « Conclusion » et « Ce qui reste à décider » ; R-11 et DT-13 du registre ; feuille de route |
+
+Note : `docs/project/research/QUOTA_DISQUE_PAR_JOB_LINUX.md`.
 
 ## Questions ouvertes
 

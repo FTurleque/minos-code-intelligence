@@ -54,7 +54,7 @@ La documentation est rangée en trois espaces, un par lecteur, plus le dossier d
 | connaître l'état livré et la progression | [État opérationnel](project/governance/STATUS.md) · [Roadmap](project/governance/ROADMAP.md) |
 | lire le plan d'un jalon ou d'un chantier | [Plans d'exécution](project/roadmap/) |
 | lire un audit | [Audits](project/audits/README.md) |
-| études et expériences | [Études](project/research/) |
+| études et expériences | [Études](project/research/) · [quota disque par job sous Linux](project/research/QUOTA_DISQUE_PAR_JOB_LINUX.md) |
 | consulter un relevé historique (C0, M0 → M13, validations) | [Historique](project/history/README.md) |
 
 Les plans, audits et relevés historiques sont datés : ils ne sont pas réécrits pour leur faire revendiquer un résultat postérieur. Les pages de `user/` et `developer/` décrivent la baseline courante.
