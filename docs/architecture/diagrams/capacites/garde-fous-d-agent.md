@@ -2,14 +2,15 @@
 
 Spec de référence : [openspec/specs/garde-fous-d-agent/spec.md](../../../../openspec/specs/garde-fous-d-agent/spec.md)
 · Relevé au commit `dd4aecd7` (2026-12-06) ; vues complétées et relues au commit `1a8223318` (2026-12-23) ;
-vue des écritures (V3) complétée, vues de la campagne FURY (V5, V6) ajoutées sur la base du commit `109de59e3` (2026-12-30).
+vue des écritures (V3) complétée, vues de la campagne FURY (V5, V6) ajoutées sur la base du commit `109de59e3` (2026-12-30) ;
+cas `git tag` ajouté à la vue des commandes (V1) sur la base du commit `9f43d5199` (2026-12-30).
 
 ## Objet et périmètre
 
 [Exigence] Les hooks de Claude Code versionnés dans `.claude/hooks/` refusent ou font confirmer, avant leur
 exécution, les commandes `git` et `gh` dangereuses lancées par l'agent en Bash ou en PowerShell (push qui met à
 jour `main`, push forcé, `--no-verify`, signature désactivée, `gh pr merge --admin`, modification d'une release ou d'un tag `vX.Y.Z`,
-configuration qui redirige git) et les écritures, par un outil d'édition, des réglages et des hooks de l'agent, du
+commande `git tag` qui n'est pas une lecture, configuration qui redirige git) et les écritures, par un outil d'édition, des réglages et des hooks de l'agent, du
 dossier Git et du manifeste d'une campagne FURY.
 Le garde lit la commande écrite, sans l'interpréter : il énumère ce qu'il juge et déclare tout le reste non
 suivi. Acteurs : l'agent qui propose une commande ou une écriture, Claude Code qui appelle le hook
@@ -42,7 +43,7 @@ sont reconnus quelle que soit l'écriture du programme », « Un programme varia
 commande qui redirige git demande confirmation », « Un refus l'emporte sur une demande de confirmation », « Une
 écriture de configuration git qui redirige git demande confirmation », « Une configuration git passée par
 l'environnement demande confirmation », « Une configuration git qui désactive la signature des commits est
-refusée »
+refusée », « Une commande `git tag` qui n'est pas une lecture demande confirmation »
 
 ```mermaid
 flowchart TD
@@ -63,7 +64,7 @@ flowchart TD
   SUB -->|non| KEEP3["confirmation retenue"] --> NEXT
   SUB -->|oui| RULE{"règle de refus atteinte ? push vers main, motif ou accolades en destination, destination illisible, branche source main ou illisible, push forcé, --no-verify, commit.gpgsign à une valeur fausse (-c ou git config), --admin, release, tag vX.Y.Z"}
   RULE -->|oui| DENY["deny : arrêt immédiat, même après une confirmation retenue"]
-  RULE -->|non| CONF{"cas à confirmer ? reset --hard, clean -f, --force-with-lease, écriture git config d'une clé jugée, valeur illisible de commit.gpgsign, remote set-url --push"}
+  RULE -->|non| CONF{"cas à confirmer ? reset --hard, clean -f, --force-with-lease, écriture git config d'une clé jugée, valeur illisible de commit.gpgsign, remote set-url --push, git tag hors lecture"}
   CONF -->|oui| KEEP4["confirmation retenue"] --> NEXT
   CONF -->|non| NEXT
 ```
@@ -72,7 +73,8 @@ flowchart TD
 `.claude/hooks/_shell.py` découpe la commande et normalise le programme, avec une seule table d'enveloppes pour
 les deux shells. Une confirmation n'est émise qu'après le jugement de toute la commande (`main`) : un refus,
 même placé après, l'emporte. Une erreur interne laisse passer l'action, sauf si une confirmation est déjà
-retenue, auquel cas elle est émise. `.claude/hooks/guard_paths.py` juge à part les écritures des outils
+retenue, auquel cas elle est émise. Pour `git tag`, `.claude/hooks/guard_bash.py#check_git` énumère les lectures et fait confirmer
+tout le reste. `.claude/hooks/guard_paths.py` juge à part les écritures des outils
 d'édition (Edit, Write, MultiEdit, NotebookEdit) : une règle de confirmation, casse ignorée, couvre les hooks et
 les réglages de l'agent. Les deux hooks sont branchés par `.claude/settings.json`.
 
@@ -259,6 +261,7 @@ avec un manifeste approuvé retrouve donc l'accord.
 | Une campagne FURY n'ouvre que les ADR confirmés par le propriétaire | tous | V3, V5, V6 | `scripts/quality/test_claude_hooks_worktree.py#test_the_listed_decisions_pass_in_the_trees_of_the_campaign`, `scripts/quality/test_claude_hooks_worktree.py#test_anything_else_still_asks`, `scripts/quality/test_claude_hooks_worktree.py#test_a_confirmed_decision_asks_again_without_the_plan_that_opens_it`, `scripts/quality/test_claude_hooks_worktree.py#test_a_tree_of_the_right_name_elsewhere_opens_nothing`, `scripts/quality/test_claude_hooks_worktree.py#test_every_form_of_edit_that_opens_a_decision_names_it` | couverte |
 | Un manifeste de campagne dont le résultat n'est pas lisible est refusé | tous | V3 | `scripts/quality/test_claude_hooks_worktree.py#test_an_edit_whose_result_cannot_be_read_is_denied`, `scripts/quality/test_claude_hooks_worktree.py#test_an_unreadable_manifest_rewritten_in_full_is_judged_on_its_content` | couverte |
 | La documentation des garde-fous énumère ce qu'ils jugent | scénario ajouté : fin de l'accord d'une campagne, par relecture du paragraphe « Campagne FURY » | V6 | `docs/developer/ai-configuration.md` | couverte |
+| Une commande `git tag` qui n'est pas une lecture demande confirmation | tous, en Bash et en PowerShell, rejoués en CRLF ; un tag créé sans `git tag` n'est pas suivi (E2) | V1 | `scripts/quality/test_guard_bash_hook.py#test_a_tag_command_that_is_not_a_read_asks_for_confirmation`, `scripts/quality/test_guard_bash_hook.py#TAG_WRITES`, `scripts/quality/test_guard_bash_hook.py#TAG_PRESENTATIONS`, `scripts/quality/test_guard_bash_hook.py#TAG_HIDDEN_NAMES`, `scripts/quality/test_guard_bash_hook.py#TAG_UNREADABLE`, `scripts/quality/test_guard_bash_hook.py#TAG_READS`, `scripts/quality/test_guard_bash_hook.py#TAG_REFUSED` | couverte |
 
 Les deux auto-tests tournent dans le job `invariants` de `pr-ci.yml`, sous Linux. Ils envoient des événements
 JSON au hook sur des dépôts temporaires : aucune commande jugée n'est exécutée.

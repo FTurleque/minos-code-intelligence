@@ -143,6 +143,17 @@ Qualifié pour les commandes que le garde suit déjà ; les écritures non suivi
 
 `python scripts/quality/test_guard_bash_hook.py`, dont les commandes ajoutées sont jouées en Bash et en PowerShell, sous Windows et Linux.
 
+### Résultat (2026-12-30, Windows)
+
+- **Rouge.** Sur le hook du commit `9f43d5199`, 61 commandes à confirmer passent, en Bash comme en PowerShell ; les lectures
+  passent et les refus d'un tag `vX.Y.Z` tiennent déjà.
+- **Vert.** Sur une copie du dépôt qui porte la correction, tout `test_guard_bash_hook.py` passe, rejeu en CRLF compris.
+- **Mutations.** Sur cette copie, chacune des 26 mutations fait échouer le test : les six de la tâche 1.3, sept autres sur la
+  lecture des mots et chaque option de lecture retirée tour à tour.
+- **Précision de D1.** Un mot illisible ne passe qu'après un mode liste : avant lui, il peut tenir une option qui prend ce mode
+  pour valeur. Les accolades et les motifs (`*`, `?`, `[`) comptent comme illisibles.
+- **Linux.** Non joué sur le poste ; le job `invariants` y joue l'auto-test.
+
 ## Documentation durable à mettre à jour
 
 `docs/developer/ai-configuration.md` (tableau des hooks, « Ce que `guard_bash.py` juge », « Non suivis », tableau des règles sans
@@ -152,9 +163,11 @@ Qualifié pour les commandes que le garde suit déjà ; les écritures non suivi
 
 | Exigence (capacité › titre) | Scénario | Conception ou diagramme | Tâche | Test ou preuve |
 |---|---|---|---|---|
-| `garde-fous-d-agent` › Une commande `git tag` qui n'est pas une lecture demande confirmation | Création, déplacement ou suppression ; Option de présentation suivie d'un nom ; Commande que le garde ne lit pas | D1, D2, vue d'activité | 1.1, 1.2 | à écrire : `scripts/quality/test_guard_bash_hook.py` |
-| même exigence | Lecture | D1, vue d'activité | 1.1, 1.2 | à écrire : même auto-test |
-| même exigence | Tag de release | vue d'activité | 1.1 | `scripts/quality/test_guard_bash_hook.py`, cas existants à garder |
+| `garde-fous-d-agent` › Une commande `git tag` qui n'est pas une lecture demande confirmation | Création, déplacement ou suppression ; Option de présentation suivie d'un nom ; Commande que le garde ne lit pas | D1, D2, vue d'activité | 1.1, 1.2 | `test_a_tag_command_that_is_not_a_read_asks_for_confirmation`, cas `TAG_WRITES` ; `TAG_PRESENTATIONS` et `TAG_HIDDEN_NAMES` ; `TAG_UNREADABLE` (Windows, sur copie corrigée) |
+| même exigence | Lecture | D1, vue d'activité | 1.1, 1.2 | même test, cas `TAG_READS` et `TAG_PRESENTATIONS` (Windows) |
+| même exigence | Tag de release | vue d'activité | 1.1 | même test, cas `TAG_REFUSED` ; `GIT_ABBREVIATIONS_REFUSED`, cas existant (Windows) |
+
+Ce test est dans `scripts/quality/test_guard_bash_hook.py`, joué par les classes des deux shells.
 
 ## Questions ouvertes
 

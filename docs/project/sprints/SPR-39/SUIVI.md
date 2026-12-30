@@ -8,7 +8,7 @@ Suivi local déclaré par le pilote. CI et fusion non vérifiées.
 | reevaluer-les-derogations-osv | 5 | 8/8 | Intégré localement | minos-security-reviewer |
 | signaler-une-derogation-osv-avant-son-echeance | 6 | 13/13 | Intégré localement | fury:reviewer, minos-security-reviewer |
 | borner-l-accord-d-une-campagne-fury | 7 | 14/14 | Intégré localement | minos-security-reviewer, fury:reviewer |
-| confirmer-toute-creation-de-tag | 8 | 0/7 | Prêt | — |
+| confirmer-toute-creation-de-tag | 8 | 7/7 | Intégré localement | minos-security-reviewer |
 | citer-les-adr-en-vigueur-dans-l-architecture | 8 | 0/13 | En attente | — |
 | conserver-la-preuve-d-installation-hors-ligne | 9 | 0/8 | En attente | — |
 | mesurer-l-explorateur-sur-un-index-reel-et-sous-linux | 15 | 0/11 | Prêt | — |

@@ -11,7 +11,8 @@ ligne de commande (`-c`, `--config-env`) qui définit un alias, une inclusion, u
 push, écriture `git config` d'une telle clé (ou renommage vers sa section, clé illisible ou sans point, option
 inconnue, éditeur), valeur illisible de `commit.gpgsign`, `git remote set-url --push`, variable d'environnement de
 configuration git (`GIT_CONFIG_COUNT`, `GIT_CONFIG_PARAMETERS`, `GIT_CONFIG_GLOBAL`, `GIT_CONFIG_SYSTEM`) affectée ou
-exportée. Un refus l'emporte sur une confirmation de la même commande : la première confirmation est retenue et
+exportée, toute commande `git tag` qui n'est pas une lecture reconnue (`tag_needs_confirmation`).
+Un refus l'emporte sur une confirmation de la même commande : la première confirmation est retenue et
 émise après le jugement de toute la commande.
 
 Le programme est reconnu par son nom de fichier (`git`, `gh` et les enveloppes de `_shell.WRAPPERS`, quels que
@@ -457,6 +458,45 @@ def remote_push_url(args: list[str]) -> bool:
     return pushes and (sub == "set-url" or any(mark in sub for mark in UNREADABLE_KEY_MARKS))
 
 
+# The options of `git tag` (git 2.51) that only read; any other one asks for confirmation. With a list or verification
+# mode, a name is a pattern or a tag to verify. The presentation options set no mode: a name after them creates a tag.
+TAG_MODES = ("-v", "--verify", "--list", "--contains", "--no-contains", "--merged", "--no-merged", "--points-at")
+TAG_SHORT_MODE = re.compile(r"-[li]*(?:l[li]*|n[0-9]{0,9})")  # `-l`, `-n5`, `-iln`; a negative `-n` asks
+TAG_VALUED_PRESENTATIONS = ("--sort", "--format")
+TAG_PRESENTATIONS = (*TAG_VALUED_PRESENTATIONS, "--column", "--color", "-i", "--ignore-case", "--omit-empty")
+
+
+def tag_needs_confirmation(args: list[str]) -> bool:
+    """Whether a `git tag` command is anything but a read: a name without a list mode, or what the guard cannot read.
+
+    Options are compared as written: an abbreviation asks. A word the guard cannot read asks unless a mode precedes it,
+    since it may hold a name or an option that takes the mode as its value.
+    """
+    # A `#` still there is a quoted name, not a comment: it is read as an unreadable word.
+    args = without_redirections([UNKNOWN if word.startswith("#") else word for word in args])
+    moded = named = options_ended = False
+    index = 0
+    while index < len(args):
+        word = args[index]
+        index += 1
+        if options_ended or not word.startswith("-") or word == "-":
+            named = True
+        elif word == "--":
+            options_ended = True
+        else:
+            name, equals, _ = word.partition("=")
+            if name in TAG_MODES or TAG_SHORT_MODE.fullmatch(word):
+                moded = True
+            elif name not in TAG_PRESENTATIONS:
+                return True
+            elif name in TAG_VALUED_PRESENTATIONS and not equals:
+                word = args[index] if index < len(args) else ""
+                index += 1
+        if not moded and any(mark in word for mark in UNREADABLE_KEY_MARKS):
+            return True
+    return named and not moded
+
+
 def check_git(sub: str, rest: list[str], settings: list[Setting], push: Place, shell: Place) -> None:
     check_configuration(sub, settings)
     rest = full_options(sub, rest)
@@ -481,6 +521,9 @@ def check_git(sub: str, rest: list[str], settings: list[Setting], push: Place, s
     elif sub == "tag":
         if any(a in ("-d", "-f", "--delete", "--force") for a in rest) and any(RELEASE_TAG.match(a) for a in rest):
             permission("deny", "Suppression ou déplacement d'un tag de release refusé : les tags sont immuables.")
+        if tag_needs_confirmation(rest):
+            confirm("Cette commande `git tag` crée, déplace ou supprime un tag, ou le garde ne peut pas la lire : un tag "
+                    "se fait à la demande du propriétaire. Confirmer.")
     elif sub == "reset" and "--hard" in rest:
         confirm("git reset --hard perd le travail local non commité. Confirmer.")
     elif sub == "clean" and any(re.match(r"^-[a-zA-Z]*f", a) or a == "--force" for a in rest):
