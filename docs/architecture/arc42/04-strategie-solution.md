@@ -1,7 +1,7 @@
 # Section 4 — Stratégie de solution
 
-> Preuves : ADR-0001 à ADR-0037, `pom.xml` (reactor), `minos-domain/pom.xml`,
-> `minos-engine/pom.xml`, ADR-0022, ADR-0064, BE-0089.
+> Preuves : ADR cités dans cette section, `pom.xml` (reactor), `minos-domain/pom.xml`,
+> `minos-engine/pom.xml`.
 >
 > Relu contre le code le 2026-12-29, commit 37522a32f.
 
@@ -11,16 +11,16 @@
 
 | # | Principe | ADR |
 |---|---------|-----|
-| PA-1 | **Agnosticisme du langage et de l'indexeur** : le domaine et le moteur ignorent toute technologie d'indexation spécifique | ADR-0001 |
-| PA-2 | **Négociation par capacités explicites** : un provider déclare ses `IndexerCapability`s ; le moteur sélectionne selon les capacités requises, jamais par nom de langage | ADR-0064 |
-| PA-3 | **Honnêteté des relations** : toute relation porte un `ResolutionStatus` et une `Origin` (provider, run) ; une `Evidence` est exigée d'une relation dérivée ou heuristique, et le normaliseur SCIP en pose une sur chaque relation factuelle | ADR-0010 |
-| PA-4 | **Local-first** : aucune communication réseau implicite en mode standard | ADR-0001, BE-0089 |
-| PA-5 | **Surfaces read-only** : MCP ne mute ni projet, ni code | ADR-0017 |
-| PA-6 | **Promotion atomique des index** : un snapshot est promu atomiquement ou pas du tout | ADR-0006 |
-| PA-7 | **Frontières Maven comme garde-fous** : les dépendances interdites ne compilent pas | ADR-0022 |
-| PA-8 | **Fail-closed** : une configuration inconnue ou invalide produit une erreur visible, jamais un fallback silencieux | ADR-0037 |
+| PA-1 | **Agnosticisme du langage et de l'indexeur** : le domaine et le moteur ignorent toute technologie d'indexation spécifique | ARCH-0064 |
+| PA-2 | **Négociation par capacités explicites** : un provider déclare ses `IndexerCapability`s ; le moteur sélectionne selon les capacités requises, jamais par nom de langage | ARCH-0064 |
+| PA-3 | **Honnêteté des relations** : toute relation porte un `ResolutionStatus` et une `Origin` (provider, run) ; une `Evidence` est exigée d'une relation dérivée ou heuristique, et le normaliseur SCIP en pose une sur chaque relation factuelle | DATA-0010 |
+| PA-4 | **Local-first** : aucune communication réseau implicite en mode standard | aucun ADR général ; couche sémantique : BE-0089, points 2 et 10 |
+| PA-5 | **Surfaces read-only** : MCP ne mute ni projet, ni code | ARCH-0017 |
+| PA-6 | **Promotion atomique des index** : un snapshot est promu atomiquement ou pas du tout | DATA-0006 |
+| PA-7 | **Frontières Maven comme garde-fous** : les dépendances interdites ne compilent pas | ARCH-0068 |
+| PA-8 | **Fail-closed** : une configuration inconnue ou invalide produit une erreur visible, jamais un fallback silencieux | ARCH-0069 |
 | PA-9 | **Couche sémantique optionnelle et reconstruisible** : MINOS reste pleinement utilisable sans embeddings | BE-0089 |
-| PA-10 | **Analyse d'impact conservative** : toute limitation est déclarée explicitement dans le rapport | ADR-0010 |
+| PA-10 | **Analyse d'impact conservative** : toute limitation est déclarée explicitement dans le rapport | DATA-0010 |
 
 ---
 
@@ -36,8 +36,8 @@ minos-storage         ← adaptateurs de stockage : local (fichiers, mémoire) e
 minos-provider-scip   ← adapter SCIP : ingestion et lifecycle providers Java/TS/polyglot
 minos-integration-git ← adapter Git (JGit)
 minos-application     ← services applicatifs partagés (architecture, impact, recherche…)
-minos-bootstrap       ← racine de composition : câble les adaptateurs derrière les ports (ADR-0042)
-minos-nexus           ← adapter NEXUS (contrat JSON export)
+minos-bootstrap       ← racine de composition : câble les adaptateurs derrière les ports (ARCH-0042)
+minos-nexus           ← module de contrat NEXUS (export JSON) ; ni surface ni adaptateur (ARCH-0068 § 2)
 minos-cli             ← surface CLI stable
 minos-api             ← surface API Java publique versionnée
 minos-mcp             ← surface MCP STDIO (SDK Java MCP)
@@ -72,21 +72,20 @@ La version d'une bibliothèque se lit dans le `pom.xml` racine ou dans celui du 
 
 | Objectif qualité | Mécanisme | ADR |
 |-----------------|----------|-----|
-| Exactitude | `ResolutionStatus` et `Origin` sur chaque relation, `Evidence` selon PA-3, `ProviderCapabilityProfile` par provider | ADR-0010 |
-| Isolement local | Aucun SDK réseau dans `minos-domain`/`minos-engine` | ADR-0001 |
-| Extensibilité | `IndexerRegistry`, `IndexerProvider` SPI, `ProviderCapabilityProfile` | ADR-0064 |
-| Stabilité des surfaces | `minos-api` versionné, contrat CLI JSON négocié, MCP read-only | ADR-0016, ADR-0027 |
-| Performance de requête | `SnapshotReadView` en mémoire, reconstructions d'index déclenchées explicitement | ADR-0056 |
-| Résilience | Promotion atomique des snapshots, intégrité vérifiée, fail-closed | ADR-0006, ADR-0037 |
-| Sécurité tenant | Chiffrement AES-256-GCM, HMAC-SHA-256 audit, clés externes | ADR-0035 |
+| Exactitude | `ResolutionStatus` et `Origin` sur chaque relation, `Evidence` selon PA-3, `ProviderCapabilityProfile` par provider | DATA-0010, ARCH-0064 |
+| Isolement local | Aucun SDK réseau dans `minos-domain`/`minos-engine` | aucun : se lit dans leurs `pom.xml` |
+| Extensibilité | `IndexerRegistry`, `IndexerProvider` SPI, `ProviderCapabilityProfile` | ARCH-0064 |
+| Stabilité des surfaces | `minos-api` versionné, contrat CLI JSON négocié, MCP read-only | ARCH-0016, ARCH-0017, ARCH-0027 |
+| Performance de requête | `SnapshotReadView` en mémoire, index reconstruits depuis le snapshot au premier besoin | ARCH-0056 |
+| Résilience | Promotion atomique des snapshots, intégrité vérifiée, fail-closed | DATA-0006, ARCH-0069 |
+| Sécurité tenant | Chiffrement AES-256-GCM, HMAC-SHA-256 audit, clés externes | SEC-0071 |
 
 ---
 
 ## 4.5 Liens vers les ADR principaux
 
-- [ADR-0001](../../project/history/adr/0001-language-and-indexer-agnostic-core.md) — Agnosticisme du langage et de l'indexeur
-- [ADR-0064](../adr/ARCH-0064-coeur-agnostique-du-langage-et-de-l-indexeur.md) — Négociation par capacités
-- [ADR-0017](../adr/ARCH-0017-mcp-stdio-read-only.md) — MCP STDIO read-only
-- [ADR-0022](../../project/history/adr/0022-maven-reactor-and-module-boundaries.md) — Reactor Maven et frontières
+- [ARCH-0064](../adr/ARCH-0064-coeur-agnostique-du-langage-et-de-l-indexeur.md) — Agnosticisme du langage et de l'indexeur, négociation par capacités
+- [ARCH-0017](../adr/ARCH-0017-mcp-stdio-read-only.md) — MCP STDIO read-only
+- [ARCH-0068](../adr/ARCH-0068-modules-dependances-et-propriete-des-packages.md) — Reactor Maven et frontières
 - [BE-0089](../adr/BE-0089-recherche-semantique-optionnelle-locale-et-heuristique.md) — Couche sémantique optionnelle
-- [ADR-0037](../../project/history/adr/0037-first-class-native-and-docker-runtime-backends.md) — Backends natif et Docker
+- [ARCH-0069](../adr/ARCH-0069-backends-mcp-natif-et-docker.md) — Backends natif et Docker

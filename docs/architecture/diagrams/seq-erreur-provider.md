@@ -73,4 +73,4 @@ sequenceDiagram
 | Provider SCIP | `ManagedScipProviderRuntimeManager.inspect` et `install` |
 
 Le rapport de `doctor` contient aussi les commandes trouvées, le stockage privé et l'état du sandbox des workers
-(`workerSandbox`, ADR-0041).
+(`workerSandbox`, SEC-0070).

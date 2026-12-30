@@ -2,10 +2,10 @@
 
 > Relu contre le code le 2026-12-29. La voie WSL2 de l'indexation Java sous Windows est détaillée dans
 > [arc42 § 7.3 bis](../arc42/07-vue-deploiement.md). Les snapshots sont écrits en v3,
-> v1 et v2 restent lisibles (ADR-0046). Le backend Docker est décrit dans la
+> v1 et v2 restent lisibles (DATA-0085). Le backend Docker est décrit dans la
 > [variante de seq-mcp-startup.md](seq-mcp-startup.md#2-variante--backend-docker).
 > Sources : `McpBackendRouter`, `McpBackendConfigurationStore`, `MinosApplication.open`, `minos-bootstrap`,
-> `LocalStorageBackend`, `WslIndexWorker`, `ManagedScipProviderRuntimeManager` (outils sous `MINOS_HOME/tools`), ADR-0017, ADR-0021, ADR-0027, ADR-0037.
+> `LocalStorageBackend`, `WslIndexWorker`, `ManagedScipProviderRuntimeManager` (outils sous `MINOS_HOME/tools`), ARCH-0017, ARCH-0027, ARCH-0069.
 
 ```mermaid
 flowchart TB

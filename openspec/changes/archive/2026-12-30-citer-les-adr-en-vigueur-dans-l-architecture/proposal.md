@@ -63,7 +63,7 @@ risques : si la ligne R-06 y change, l'exception correspondante se retire.
   `check-audit-remediation-v2.py`, `check-java-ast-provider-consistency.py`, `check-archived-change-links.py`,
   `check-module-boundaries.py`, `check-capability-dossiers.py`, `archgate check` (local) ; aucun scope JaCoCo.
 - **Plateformes** : gate identique sous Windows et Linux.
-- **Documentation durable et diagrammes** : 21 pages de `docs/architecture/`, ARCH-0072, `docs/developer/quality-gates.md`,
+- **Documentation durable et diagrammes** : 22 pages de `docs/architecture/`, ARCH-0072, `docs/developer/quality-gates.md`,
   `.claude/rules/adr.md`, dossier `controles-de-fusion`. Moins de 40 fichiers.
 - **Effet coûteux à inverser** : aucun.
 

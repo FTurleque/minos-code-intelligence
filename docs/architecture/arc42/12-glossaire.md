@@ -24,11 +24,11 @@
 | Terme | Définition |
 |-------|-----------|
 | **SCIP** | Source Code Intelligence Protocol — protocole Protobuf agnostique du langage pour représenter les résultats d'indexation sémantique (symboles, occurrences, relations) |
-| **Glean** | Fact store open-source de Meta pour la Code Intelligence ; envisagé derrière le port `CodeKnowledgeStore` (ADR-0003), aucun adaptateur n'est livré |
+| **Glean** | Fact store open-source de Meta pour la Code Intelligence ; envisagé derrière le port `CodeKnowledgeStore` (DATA-0085), aucun adaptateur n'est livré |
 | **MCP** | Model Context Protocol — protocole JSON-RPC 2.0 STDIO permettant aux agents IA de consommer MINOS comme fournisseur de contexte |
 | **NEXUS** | Orchestrateur externe consommant l'export JSON de snapshot normalisé MINOS |
 | **Shaded JAR** | JAR autonome contenant MINOS et toutes ses dépendances (produit par `maven-shade-plugin` dans `minos-app`) |
-| **CodeKnowledgeReader** | Port de lecture du moteur : les lectures de la connaissance du code dont ont besoin les cas d'usage de requête, sans écriture (ADR-0056) |
+| **CodeKnowledgeReader** | Port de lecture du moteur : les lectures de la connaissance du code dont ont besoin les cas d'usage de requête, sans écriture (ARCH-0056) |
 | **CodeKnowledgeStore** | Port du moteur qui étend `CodeKnowledgeReader` avec la voie d'écriture de l'ingestion, provider-indépendant |
 | **SnapshotReadView** | Vue de lecture du snapshot actif, construite une fois et mise en cache par le store, permettant des requêtes sans I/O par `CodeKnowledgeReader` |
 | **SnapshotQueryView** | Vue du snapshot actif qui expose l'index mémoire ; dépréciée depuis 1.3.0 au profit de `SnapshotReadView`, conservée sans retrait programmé |

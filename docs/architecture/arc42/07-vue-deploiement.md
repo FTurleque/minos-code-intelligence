@@ -1,8 +1,8 @@
 # Section 7 — Vue de déploiement
 
-> Preuves : ADR-0021, ADR-0037, `minos-app/pom.xml` (shade, jar, failsafe),
+> Preuves : ARCH-0069, `minos-app/pom.xml` (shade, jar, failsafe),
 > `scripts/dev/start-test-postgres.sh` (serveur PostgreSQL de test),
-> ADR-0035 (Windows + Linux), ADR-0027 (IntelliJ Java 21).
+> `docs/developer/TOOLCHAIN_POLICY.md` (Windows + Linux), ARCH-0027 (IntelliJ Java 21).
 >
 > Relu contre le code le 2026-12-29, commit 37522a32f.
 
@@ -15,7 +15,7 @@
 | **Poste développeur Windows** | Installation principale : setup Inno Setup, `minos.exe` et son runtime Java produits par jpackage |
 | **Poste développeur Linux** | JAR ombré (`minos-code-intelligence-<version>-all.jar`) lancé par `java -jar`. macOS n'est pas qualifié : la CI ne teste que Windows et Linux |
 | **CI (GitHub Actions / pipeline local)** | Build Maven `./mvnw clean verify` ; sous Linux, tests PostgreSQL contre le conteneur pgvector démarré par `scripts/dev/start-test-postgres.sh` (Docker Desktop et le `.ps1` en local Windows) |
-| **Container Docker (opt-in)** | Backend de requête MCP, en lecture seule (ADR-0037) ; n'indexe pas (SEC-0074) |
+| **Container Docker (opt-in)** | Backend de requête MCP, en lecture seule (ARCH-0069) ; n'indexe pas (SEC-0074) |
 
 ---
 

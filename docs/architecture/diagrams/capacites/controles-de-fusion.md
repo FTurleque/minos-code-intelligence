@@ -6,7 +6,8 @@ Spec de référence : [openspec/specs/controles-de-fusion/spec.md](../../../../o
 citations de ligne relues et converties en membres au commit `f46b6014f` (2026-12-24) ;
 vue du contrôle des dossiers complétée et vue des scénarios qualité ajoutée au commit `0f406006e` (2026-12-29) ;
 vue de la table des scopes de couverture ajoutée au commit `dca88474d` (2026-12-29) ;
-V18 et V19 relues, V22 ajoutée sur la base `9b4427e94` (2026-12-30).
+V18 et V19 relues, V22 ajoutée sur la base `9b4427e94` (2026-12-30) ;
+V10 complétée et V23 ajoutée sur la base `0c09e773d` (2026-12-30).
 
 ## Objet et périmètre
 
@@ -22,8 +23,8 @@ capacité qu'il protège.
 | Vue | Où, ou pourquoi non applicable |
 |---|---|
 | Composants | V2, V11, V14, V18 |
-| Séquence nominale et refus | Non applicable : la capacité est faite de gates et de workflows ; l'activité de chaque famille (V3 à V10, V12, V13, V15 à V17, V19 à V22) remplace la séquence, refus compris |
-| Activité ou décision | V1, V3, V4, V5, V6, V7, V8, V9, V10, V12, V13, V15, V16, V17, V19, V20, V21, V22 |
+| Séquence nominale et refus | Non applicable : la capacité est faite de gates et de workflows ; l'activité de chaque famille (V3 à V10, V12, V13, V15 à V17, V19 à V23) remplace la séquence, refus compris |
+| Activité ou décision | V1, V3, V4, V5, V6, V7, V8, V9, V10, V12, V13, V15, V16, V17, V19, V20, V21, V22, V23 |
 | Domaine | Non applicable : les gates échangent des listes de messages d'échec ; le seul type partagé, `Fact` de `scripts/quality/literal_gate.py`, est décrit sous V7 |
 | États | Non applicable : un gate rend un verdict en une exécution et ne garde aucun état d'une pull request à l'autre |
 | Persistance | Non applicable : aucun schéma ; les fichiers écrits (`jacoco-gate.json`, preuve de mise à niveau) sont des artefacts d'un run |
@@ -373,13 +374,16 @@ courants nomment les rulesets déclarés et aucun risque ouvert ne vise une bran
 changements archivés mènent à un fichier du dépôt », « Un lien archivé sans cible n'est toléré que par une liste
 nominative », « Les liens et ancres des documents courants mènent à leur cible », « Une preuve de dossier désigne une
 définition unique » ; ajoutées par le changement `relire-arc42-contre-le-code` : « Le retour à une version antérieure est
-documenté avec ses conditions », « Les sections arc42 relues portent la date de leur relecture »
+documenté avec ses conditions », « Les sections arc42 relues portent la date de leur relecture » ; par le changement
+`citer-les-adr-en-vigueur-dans-l-architecture` : « Un document d'architecture ne cite un ADR archivé que par exception
+nommée », « Un ADR en vigueur se cite par son identifiant complet dans les documents d'architecture »
 
 ```mermaid
 flowchart TD
   I["job invariants"] --> D["check-current-docs.py"]
   I --> L["check-archived-change-links.py"]
   I --> C["check-capability-dossiers.py"]
+  I --> A["check-adr-citations.py"]
   D --> D1{"rulesets cités déclarés, aucun risque ouvert sur develop ?"}
   D --> D2{"retour arrière : une section 13 bis, trois données nommées, arc42 08 y renvoie sans promesse ?"}
   D --> D3{"sept sections arc42 : une ligne de relecture datée, avec un commit ?"}
@@ -389,6 +393,7 @@ flowchart TD
   L --> L3{"documents courants : cible et ancre existantes ?"}
   C --> C1{"chaque exigence tracée une fois, chaque preuve existante ?"}
   C1 -->|"oui"| C2{"chemin#35;membre : une seule définition ?"}
+  A --> A1{"chaque ADR cité : en vigueur, identifiant complet, ou exception nommée ?"}
   D1 -->|"non"| KO["échec : fichier, ligne ou exigence nommés"]
   D2 -->|"non"| KO
   D3 -->|"non"| KO
@@ -397,6 +402,7 @@ flowchart TD
   L3 -->|"non"| KO
   C1 -->|"non"| KO
   C2 -->|"absente ou homonyme"| KO
+  A1 -->|"non"| KO
   D1 -->|"oui"| OK["documents conformes"]
   D2 -->|"oui"| OK
   D3 -->|"oui"| OK
@@ -404,9 +410,10 @@ flowchart TD
   L2 -->|"oui"| OK
   L3 -->|"oui"| OK
   C2 -->|"oui"| OK
+  A1 -->|"oui"| OK
 ```
 
-Les trois gates sont indépendants. Les noms de rulesets viennent de `.github/required-checks.json`
+Les quatre gates sont indépendants ; le dernier est détaillé en V23. Les noms de rulesets viennent de `.github/required-checks.json`
 (`scripts/docs/check-current-docs.py#validate_branch_model_documents`). Le retour arrière est jugé par
 `scripts/docs/check-current-docs.py#validate_rollback_conditions`, la ligne de relecture par
 `scripts/docs/check-current-docs.py#validate_reviewed_pages` : cette date ne prouve pas que la page est exacte. `scripts/docs/check-archived-change-links.py#resolve`
@@ -757,6 +764,34 @@ La décision est celle de `scripts/docs/product-facts.py#check_public_reference`
 en toutes lettres et la prose qui entoure une commande ne sont pas lus
 ([gates qualité](../../../developer/quality-gates.md#catalogue-généré-product-factspy)).
 
+### Quand une citation d'ADR est-elle refusée ?
+
+Type : flowchart (adaptation d'un diagramme d'activité UML) · Portée : existant vérifié · Exigences ajoutées par le
+changement `citer-les-adr-en-vigueur-dans-l-architecture` : « Un document d'architecture ne cite un ADR archivé que par
+exception nommée », « Un ADR en vigueur se cite par son identifiant complet dans les documents d'architecture »
+
+```mermaid
+flowchart TD
+  D(["Lecture"]) --> V{"Registre, archives, pages et citations non vides, aucun numéro des deux côtés ?"}
+  V -->|"non"| KO(["Refus"])
+  V -->|"oui"| N{"Pour chaque citation : où est le numéro ?"}
+  N -->|"nulle part"| KO1(["Refus : page, ligne, numéro"])
+  N -->|"archives"| X{"Exception pour cette page et ce numéro ?"}
+  X -->|"non"| KO1
+  X -->|"oui"| OK(["Citation acceptée"])
+  N -->|"registre"| P{"Préfixe présent et exact ?"}
+  P -->|"non"| KO2(["Refus : identifiant attendu"])
+  P -->|"oui"| OK
+  OK --> F{"À la fin : une exception sans raison, ou sans citation ?"}
+  F -->|"oui"| KO3(["Refus : exception nommée"])
+  F -->|"non"| S(["Conforme"])
+```
+
+Les pages lues sont celles de `scripts/docs/check-adr-citations.py#pages`, les formes reconnues celles de
+`scripts/docs/check-adr-citations.py#citations`, la décision est dans `scripts/docs/check-adr-citations.py#refusal`. Tous
+les refus d'une exécution sont listés. Le gate ne juge pas si l'ADR cité porte l'affirmation : la relecture le fait
+([gates qualité](../../../developer/quality-gates.md#citations-dadr-check-adr-citationspy)).
+
 ## Traçabilité
 
 | Exigence | Scénarios couverts | Vue | Preuves | Statut |
@@ -828,6 +863,8 @@ en toutes lettres et la prose qui entoure une commande ne sont pas lus
 | Le guide de la CLI nomme chaque commande du catalogue et chaque opération ide | tous | V18, V22 | `scripts/docs/test_product_facts.py#test_a_command_absent_from_the_guide_is_refused_with_what_to_write`, `scripts/docs/test_product_facts.py#test_a_longer_name_does_not_show_a_command`, `scripts/docs/test_product_facts.py#test_an_ide_operation_absent_from_the_guide_is_refused`, `scripts/docs/test_product_facts.py#test_an_ide_help_without_a_readable_operation_is_refused`, `scripts/docs/test_product_facts.py#test_the_real_help_is_read_and_the_catalogue_is_current`, `scripts/docs/test_product_facts.py#test_the_check_refuses_the_real_guide_without_a_command_or_an_ide_operation` | couverte |
 | Un nombre d'outils MCP écrit dans un document courant est celui du catalogue | tous ; un nombre en toutes lettres n'est pas lu | V18, V22 | `scripts/docs/test_product_facts.py#test_a_stale_number_of_tools_is_refused_with_its_file_line_and_number`, `scripts/docs/test_product_facts.py#test_digits_that_belong_to_a_name_are_not_a_number_of_tools`, `scripts/docs/test_product_facts.py#test_only_the_current_documents_are_read`, `scripts/docs/test_product_facts.py#test_a_place_without_a_current_document_is_refused`, `scripts/docs/test_product_facts.py#test_the_check_refuses_a_stale_number_of_tools_in_a_real_page` | couverte |
 | Le guide des surfaces donne les codes de sortie de la CLI | tous ; les libellés ne sont pas comparés | V18, V22 | `scripts/docs/test_product_facts.py#test_an_exit_code_absent_from_the_list_is_refused`, `scripts/docs/test_product_facts.py#test_an_exit_code_that_the_cli_does_not_have_is_refused`, `scripts/docs/test_product_facts.py#test_an_unreadable_list_of_exit_codes_is_refused`, `scripts/docs/test_product_facts.py#test_unreadable_exit_code_constants_are_refused`, `scripts/docs/test_product_facts.py#test_the_check_refuses_the_real_list_of_exit_codes_without_the_partial_result` | couverte |
+| Un document d'architecture ne cite un ADR archivé que par exception nommée | tous | V10, V23 | `scripts/docs/test_check_adr_citations.py#test_an_archived_adr_is_refused_in_every_form`, `scripts/docs/test_check_adr_citations.py#test_an_archived_adr_is_refused_later_in_an_enumeration`, `scripts/docs/test_check_adr_citations.py#test_an_unknown_number_is_refused`, `scripts/docs/test_check_adr_citations.py#test_an_archived_adr_is_accepted_by_a_named_exception`, `scripts/docs/test_check_adr_citations.py#test_an_exception_without_citation_is_refused`, `scripts/docs/test_check_adr_citations.py#test_an_exception_without_reason_is_refused`, `scripts/docs/test_check_adr_citations.py#test_only_the_guiding_documents_are_read`, `scripts/docs/test_check_adr_citations.py#test_an_empty_registry_is_refused`, `scripts/docs/test_check_adr_citations.py#test_an_empty_archive_is_refused`, `scripts/docs/test_check_adr_citations.py#test_no_page_is_refused`, `scripts/docs/test_check_adr_citations.py#test_a_directory_of_the_scope_without_page_is_refused`, `scripts/docs/test_check_adr_citations.py#test_a_gate_that_ci_does_not_run_is_refused`, `scripts/quality/check-ci-wiring.py#check_self_tests_are_wired` | couverte |
+| Un ADR en vigueur se cite par son identifiant complet dans les documents d'architecture | tous | V10, V23 | `scripts/docs/test_check_adr_citations.py#test_a_number_without_prefix_is_refused_with_the_expected_identifier`, `scripts/docs/test_check_adr_citations.py#test_the_prefix_of_another_domain_is_refused_with_the_expected_identifier`, `scripts/docs/test_check_adr_citations.py#test_the_full_identifier_is_accepted_in_text_and_in_a_link`, `scripts/docs/check-adr-citations.py#check` | couverte |
 
 `check-jacoco.py` porte son auto-test en option (`--self-test`), exécuté par le job `invariants` ; ses cas sont
 des étiquettes de la fonction `run_self_test` de `scripts/quality/jacoco_gate_self_test.py`, d'où leur nom entre

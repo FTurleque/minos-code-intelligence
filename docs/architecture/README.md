@@ -58,7 +58,7 @@ Tous les diagrammes sont en Mermaid. Aucun diagramme ASCII ni image binaire n'es
 
 [Étude arc42 et vue C4 Component](../project/research/minos-evolution-2026-10/README.md) · [Roadmap](../project/research/minos-evolution-2026-10/ROADMAP.md) · [ADR 0048–0054, rejetés](../project/history/adr/README.md).
 
-Ces vues sont une cible proposée, distincte de l'architecture actuellement livrée. La base de conception est develop au 4 octobre 2026, notamment l'ADR-0042 (composition minos-bootstrap).
+Ces vues sont une cible proposée, distincte de l'architecture actuellement livrée. La base de conception est develop au 4 octobre 2026, notamment ARCH-0042 (composition minos-bootstrap).
 
 ## Évolution acceptée — stockage et frontières
 

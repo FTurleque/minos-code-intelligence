@@ -58,7 +58,7 @@ flowchart TB
 
 ## Lecture
 
-- Flèche pleine : dépendance Maven de portée `compile` ; pointillée `runtime` : les surfaces ne voient `minos-bootstrap` qu'à l'exécution (ServiceLoader, ADR 0042), jamais à la compilation.
+- Flèche pleine : dépendance Maven de portée `compile` ; pointillée `runtime` : les surfaces ne voient `minos-bootstrap` qu'à l'exécution (ServiceLoader, ARCH-0042), jamais à la compilation.
 - Les backends local et PostgreSQL partagent `minos-storage`. `minos-bootstrap` ne nomme aucune classe du backend PostgreSQL (règle R1) et le découvre par `ServiceLoader` : il reste optionnel à l'exécution.
 - Les flèches qui partent d'un cadre (« Surfaces », « Adaptateurs ») résument une arête que chaque module du cadre porte : tous dépendent de `minos-engine` (et de `minos-domain`, non redessiné).
 - Aucune flèche ne relie deux surfaces : `minos-nexus` est un module de contrat, qui traduit un résultat applicatif dans le contrat JSON NEXUS ; il dépend de `minos-application` et de `minos-domain` (non redessiné), de `minos-bootstrap` en portée test seulement, et non de `minos-engine`.
@@ -70,4 +70,4 @@ flowchart TB
 - `pom.xml` — liste des 14 modules du reactor
 - `minos-*/pom.xml` — dépendances `com.minos` et leur portée
 - `minos-intellij/src/main/java/com/minos/intellij/protocol/MinosCliClient.java` — client CLI du plugin
-- `AGENTS.md`, ADR 0022, 0042, 0044 — direction des couches et racine de composition
+- `AGENTS.md`, ARCH-0068, ARCH-0042 — direction des couches et racine de composition

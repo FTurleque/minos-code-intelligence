@@ -1,7 +1,7 @@
 # Diagramme — Contexte du système
 
 > Vue de niveau 1 : MINOS et ce qui l'entoure. Détail des acteurs et des interfaces : [arc42 § 3.2 et 3.3](../arc42/03-contexte-perimetre.md).
-> Preuves : ADR-0001, ADR-0017, ADR-0020, ADR-0027, ADR-0033, ADR-0037, `MinosCli.java` (USAGE).
+> Preuves : ARCH-0064, ARCH-0017, ARCH-0020, ARCH-0027, SEC-0070, ARCH-0069, `MinosCli.java` (USAGE).
 
 ```mermaid
 flowchart LR

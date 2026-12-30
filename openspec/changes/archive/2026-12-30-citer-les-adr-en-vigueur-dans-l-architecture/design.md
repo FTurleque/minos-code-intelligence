@@ -9,7 +9,9 @@ Motivation : `proposal.md` (Why). Les ADR en vigueur vivent dans `docs/architect
 
 ## État vérifié au HEAD
 
-Commit relu : 010973bbd. Relevé par un script qui applique la règle de D2.
+Commit relu : 010973bbd. Relevé par un script qui applique la règle de D2. Relevé refait par le gate à 0c09e773d, avant
+correction : 88 citations d'archivés (67 dans arc42, 15 dans les vues, 5 exceptions, 1 nouvelle dans le registre des
+risques, R-11) et 80 formes courtes. Écart avec le tableau : une citation de moins en 07 et en 10, réécrites depuis.
 
 | Fait | Preuve |
 |---|---|
@@ -75,9 +77,13 @@ Non applicable : le cycle de vie d'un ADR ne change pas.
 
 - Commande : `python scripts/docs/check-adr-citations.py [--root <dossier>]`, code 0 ou 1, erreurs sur stderr au format des
   gates de `gate_cli.py`.
-- Formes lues : `ADR NNNN`, `ADR-NNNN` et `<préfixe>-NNNN` pour un préfixe présent dans le registre ou les archives, suivies
-  d'une énumération éventuelle (« , 0042 », « et 0044 », « –0054 »).
-- Non lus : les numéros écrits sans mot « ADR » ni préfixe, les bornes intermédiaires d'un intervalle.
+- Formes lues : `ADR NNNN`, `ADR-NNNN` et `<préfixe>-NNNN` pour un préfixe présent dans le registre ou les archives, quelles
+  que soient la casse, l'emphase et la forme du trait d'union ou de l'espace, suivies d'une énumération éventuelle
+  (« , 0042 », « et 0044 », « –0054 ») dont chaque numéro commence par 0 : une année ou une quantité n'en est pas la suite.
+- Non lus : les numéros écrits sans mot « ADR » ni préfixe, les bornes intermédiaires d'un intervalle, une énumération qui se
+  poursuit autrement (« ainsi que 0044 », un numéro par puce ou par cellule).
+- Câblage : le gate exige sa propre étape et celle de son auto-test dans le job `invariants` (`CI_STEPS`). Il échoue donc dans
+  le dépôt tant que la tâche 2.4 est ouverte.
 - Un chemin de fichier archivé, qui ne porte ni « ADR » ni préfixe devant son numéro, n'est pas une citation ; un chemin de
   fichier préfixé l'est, et son identifiant est alors exact.
 
@@ -223,7 +229,8 @@ Aucune capacité du produit ne change.
 
 `python scripts/docs/test_check_adr_citations.py -v`, `python scripts/docs/check-adr-citations.py`,
 `python scripts/quality/check-ci-wiring.py`, `python scripts/quality/check-java-ast-provider-consistency.py`,
-`archgate check`, `python .claude/scripts/run_gates.py`. Non vérifié ici : que chaque remplaçant porte l'affirmation.
+`archgate check`, `python .claude/scripts/run_gates.py --fast`. Que chaque remplaçant porte l'affirmation se relit à la
+tâche 2.1, sans contrôle automatique.
 
 ## Documentation durable à mettre à jour
 
@@ -234,16 +241,16 @@ dossier `controles-de-fusion` et nombre de diagrammes de l'index.
 
 | Exigence (capacité › titre) | Scénario | Conception ou diagramme | Tâche | Test ou preuve |
 |---|---|---|---|---|
-| `controles-de-fusion` › Un document d'architecture ne cite un ADR archivé que par exception nommée | Citation d'un ADR archivé | D2, activité | 1.1, 1.2 | à écrire |
-| idem | Numéro inconnu | activité | 1.1, 1.2 | à écrire |
-| idem | Exception | D3, activité | 1.1, 1.2 | à écrire |
-| idem | Frontière du périmètre | D1 | 1.1, 1.2 | à écrire |
-| idem | Registre ou archives absents | Erreurs et reprise | 1.1, 1.2 | à écrire |
-| idem | Contrôle câblé | composants | 2.4 | `check-ci-wiring.py`, à exécuter |
-| `controles-de-fusion` › Un ADR en vigueur se cite par son identifiant complet dans les documents d'architecture | Numéro sans préfixe | D2, activité | 1.1, 1.2 | à écrire |
-| idem | Mauvais préfixe | D2 | 1.1, 1.2 | à écrire |
-| idem | Identifiant complet | Contrats | 1.1, 1.2 | à écrire |
-| idem | Dépôt conforme | composants | 2.3 | commande, à exécuter |
+| `controles-de-fusion` › Un document d'architecture ne cite un ADR archivé que par exception nommée | Citation d'un ADR archivé | D2, activité | 1.1, 1.2 | `test_an_archived_adr_is_refused_in_every_form`, `test_an_archived_adr_is_refused_later_in_an_enumeration`, `test_every_citation_is_listed_with_its_own_line`, `test_what_follows_a_citation_is_not_always_a_number_of_adr` |
+| idem | Numéro inconnu | activité | 1.1, 1.2 | `test_an_unknown_number_is_refused`, `test_an_unknown_number_is_refused_in_an_enumeration` |
+| idem | Exception | D3, activité | 1.1, 1.2 | `test_an_archived_adr_is_accepted_by_a_named_exception`, `test_an_exception_without_citation_is_refused`, `test_an_exception_without_reason_is_refused` |
+| idem | Frontière du périmètre | D1 | 1.1, 1.2 | `test_only_the_guiding_documents_are_read` |
+| idem | Registre ou archives absents | Erreurs et reprise | 1.1, 1.2 | `test_an_empty_registry_is_refused`, `test_an_empty_archive_is_refused`, `test_no_page_is_refused`, `test_a_directory_of_the_scope_without_page_is_refused` |
+| idem | Contrôle câblé | composants | 2.4 | `test_a_gate_that_ci_does_not_run_is_refused` ; `check-ci-wiring.py` éprouvé sur une copie, preuve manquante dans le dépôt tant que 2.4 est ouverte |
+| `controles-de-fusion` › Un ADR en vigueur se cite par son identifiant complet dans les documents d'architecture | Numéro sans préfixe | D2, activité | 1.1, 1.2 | `test_a_number_without_prefix_is_refused_with_the_expected_identifier` |
+| idem | Mauvais préfixe | D2 | 1.1, 1.2 | `test_the_prefix_of_another_domain_is_refused_with_the_expected_identifier` |
+| idem | Identifiant complet | Contrats | 1.1, 1.2 | `test_the_full_identifier_is_accepted_in_text_and_in_a_link` |
+| idem | Dépôt conforme | composants | 2.3 | `python scripts/docs/check-adr-citations.py`, vert sur une copie câblée ; dans le dépôt, seules les deux étapes de 2.4 lui manquent |
 
 ## Questions ouvertes
 

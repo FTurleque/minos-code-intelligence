@@ -1,7 +1,7 @@
 # Section 8 — Concepts transverses
 
-> Preuves : ADR-0001, ADR-0006, ADR-0064, ADR-0010, ADR-0017,
-> ADR-0023, ADR-0056, BE-0089, ADR-0035, ADR-0037,
+> Preuves : ARCH-0016, ARCH-0017, ARCH-0020, ARCH-0027, ARCH-0056, ARCH-0064, ARCH-0069,
+> BE-0089, DATA-0006, DATA-0010, DATA-0034, DATA-0085, SEC-0070, SEC-0071,
 > `minos-domain/src/main/java/com/minos/domain/Evidence.java`,
 > `minos-storage/src/main/java/com/minos/storage/codec/SnapshotIntegrityService.java`,
 > `minos-application/src/main/java/com/minos/application/semantic/EmbeddingProvider.java`.
@@ -14,8 +14,8 @@
 
 - **Mode local** : aucune authentification requise pour la CLI, l'API Java et le MCP. MINOS s'exécute dans le contexte de l'utilisateur système.
 - **Explorateur HTTP (optionnel)** : chaque session a son jeton, tiré au démarrage et porté par l'adresse à ouvrir ; une requête d'API sans ce jeton est refusée (ARCH-0082).
-- **Mode équipe (opt-in)** : bearer token `mht1` signé HMAC-SHA-256. Rôles : OWNER, ADMIN, CONTRIBUTOR, VIEWER, AUDITOR. Le tenant identity est dérivé du token, jamais accepté comme paramètre d'appel (ADR-0035).
-- Le token MCP est fourni via la variable d'environnement `MINOS_TEAM_TOKEN`, jamais en argument de tool (ADR-0035).
+- **Mode équipe (opt-in)** : bearer token `mht1` signé HMAC-SHA-256. Rôles : OWNER, ADMIN, CONTRIBUTOR, VIEWER, AUDITOR. Le tenant identity est dérivé du token, jamais accepté comme paramètre d'appel (SEC-0071).
+- Le token MCP est fourni via la variable d'environnement `MINOS_TEAM_TOKEN`, jamais en argument de tool (SEC-0071).
 
 ---
 
@@ -23,11 +23,11 @@
 
 | Mécanisme | Description | ADR |
 |-----------|-------------|-----|
-| Chiffrement tenant | AES-256-GCM par tenant, clé dérivée de `MINOS_TEAM_KEY_<KEY_ID>` | ADR-0035 |
-| Audit chain | HMAC-SHA-256 sur chaque événement d'audit, immuable | ADR-0035 |
-| Fail-closed | Configuration backend inconnue → erreur immédiate, jamais de fallback silencieux | ADR-0037 |
-| MCP read-only | Aucun tool MCP ne mute le code ou le projet | ADR-0017 |
-| Isolation des artefacts distants | Sources GitHub/GitLab épinglées par SHA de commit, artefacts worker vérifiés | ADR-0033 |
+| Chiffrement tenant | AES-256-GCM par tenant, clé dérivée de `MINOS_TEAM_KEY_<KEY_ID>` | SEC-0071 |
+| Audit chain | HMAC-SHA-256 sur chaque événement d'audit ; événements chaînés, une altération est refusée à la lecture | SEC-0071 ; spec [`controle-tenant-heberge`](../../../openspec/specs/controle-tenant-heberge/spec.md) |
+| Fail-closed | Configuration backend inconnue → erreur immédiate, jamais de fallback silencieux | ARCH-0069 |
+| MCP read-only | Aucun tool MCP ne mute le code ou le projet | ARCH-0017 |
+| Isolation des artefacts distants | Sources GitHub/GitLab épinglées par SHA de commit, artefacts worker vérifiés | SEC-0070 |
 
 ---
 
@@ -35,8 +35,8 @@
 
 - **Modèle de domaine** : `Symbol`, `Relationship`, `Evidence`, `SymbolLocation`, `ProgramGraph` — tous dans `minos-domain`, sans dépendance externe.
 - **Snapshots** : sérialisés en binaire dans un format versionné, promus atomiquement, intégrité vérifiée par `SnapshotIntegrityService`. Le format écrit et ceux qui restent lisibles : [dossier `persistance-snapshots`](../diagrams/capacites/persistance-snapshots.md).
-- **Relations** : portent obligatoirement `ResolutionStatus`, `RelationshipKind`, `InformationNature` et `Origin` ; `Evidence` et une confiance sont exigées d'une relation dérivée ou heuristique, et le normaliseur SCIP pose une `Evidence` sur chaque relation factuelle (ADR-0010). `RelationshipDirection` est un critère de recherche, pas un champ de la relation.
-- **Observations runtime** : conservées séparées des facts statiques, corrélées au snapshot exact de référence (ADR-0034).
+- **Relations** : portent obligatoirement `ResolutionStatus`, `RelationshipKind`, `InformationNature` et `Origin` ; `Evidence` et une confiance sont exigées d'une relation dérivée ou heuristique, et le normaliseur SCIP pose une `Evidence` sur chaque relation factuelle (DATA-0010). `RelationshipDirection` est un critère de recherche, pas un champ de la relation.
+- **Observations runtime** : conservées séparées des facts statiques, corrélées au snapshot exact de référence (DATA-0034).
 - **Vecteurs sémantiques** : stockés avec provider/modèle/dimensions et version des documents, alignés sur le snapshot actif (BE-0089).
 
 ---
@@ -45,12 +45,12 @@
 
 | Surface | Contrat | Versionnement |
 |---------|---------|--------------|
-| CLI | `MinosCli.run(String[], Appendable, Appendable)` | Stable depuis M9, breaking changes interdits (ADR-0016) |
-| MCP | SDK Java MCP (version dans le `pom.xml` racine), outils nommés `minos_*` | Tools stables, schémas bornés (ADR-0017) |
-| API Java | `minos-api` artefact Maven | Versionné indépendamment des modèles internes (ADR-0016) |
-| CLI JSON (IDE) | Protocole JSON versionné négocié par `minos ide handshake` | `protocolVersion` explicite (ADR-0027) |
-| NEXUS | Contrat JSON local versionné | `contractVersion` dans chaque export (ADR-0020) |
-| Backend MCP | `backend.properties` format 1 | `formatVersion=1`, fail-closed sur inconnu (ADR-0037) |
+| CLI | `MinosCli.run(String[], Appendable, Appendable)` | Stable depuis M9, breaking changes interdits (ARCH-0016) |
+| MCP | SDK Java MCP (version dans le `pom.xml` racine), outils nommés `minos_*` | Lecture seule ; schémas, résultats et erreurs bornés (ARCH-0017) |
+| API Java | `minos-api` artefact Maven | Versionné indépendamment des modèles internes (ARCH-0016) |
+| CLI JSON (IDE) | Protocole JSON versionné négocié par `minos ide handshake` | `protocolVersion` explicite (ARCH-0027) |
+| NEXUS | Contrat JSON local versionné | `contractVersion` dans chaque export (ARCH-0020) |
+| Backend MCP | `backend.properties` format 1 | `formatVersion=1`, fail-closed sur inconnu (ARCH-0069) |
 
 ---
 
@@ -66,11 +66,11 @@
 
 ## 8.6 Résilience
 
-- **Promotion atomique** des snapshots : un snapshot est visible seulement après promotion complète (ADR-0006).
-- **Snapshot actif en mémoire** (`SnapshotReadView`) : requêtes rapides sans I/O pour chaque appel, par le port de lecture `CodeKnowledgeReader` (ADR-0056).
-- **Indexation incrémentale** : planifiée uniquement sous preuve explicite de capacité provider (ADR-0064).
+- **Promotion atomique** des snapshots : un snapshot est visible seulement après promotion complète (DATA-0006).
+- **Snapshot actif en mémoire** (`SnapshotReadView`) : requêtes rapides sans I/O pour chaque appel, par le port de lecture `CodeKnowledgeReader` (ARCH-0056).
+- **Indexation incrémentale** : planifiée uniquement sous preuve explicite de capacité provider (ARCH-0064).
 - **Compaction et rétention** : `SnapshotCompactionService`, `SnapshotRetentionService` maintiennent la taille sous contrôle.
-- **Fail-closed** sur les configurations inconnues (ADR-0037).
+- **Fail-closed** sur les configurations inconnues (ARCH-0069).
 
 ---
 
@@ -115,7 +115,7 @@
 
 ## 8.10 Performance et concurrence
 
-- La `SnapshotReadView` du snapshot actif est construite au premier besoin, mise en cache par le store et partagée en lecture seule : les cas d'usage n'y voient que les lectures de `CodeKnowledgeReader`, jamais l'index mémoire ni ses écritures (ADR-0056). L'ancienne `SnapshotQueryView`, dépréciée, partage la même vue et le même index.
+- La `SnapshotReadView` du snapshot actif est construite au premier besoin, mise en cache par le store et partagée en lecture seule : les cas d'usage n'y voient que les lectures de `CodeKnowledgeReader`, jamais l'index mémoire ni ses écritures (ARCH-0056). L'ancienne `SnapshotQueryView`, dépréciée, partage la même vue et le même index.
 - Les index en mémoire (symboles, relations) sont reconstruits depuis les facts persistés.
 - **Mesure ponctuelle** d'une requête répétée, [relevée le 26 juillet 2026](../../project/history/adr/0022-maven-reactor-and-module-boundaries.md#qualification-finale-s2) : première = 22,6 ms, p50 = 3,88 ms, p95 = 5,34 ms. Le snapshot était alors rechargé à chaque requête, avant la mise en cache de sa vue. Elle n'est pas rejouée : ce n'est pas une référence.
 - La recherche sémantique linéaire est volontaire ; une structure ANN n'est introduite que sous mesures (BE-0089).
@@ -138,4 +138,4 @@
 - Release par `-Drevision=<version>` sur le reactor Maven.
 - Artefacts : shaded JAR `minos-code-intelligence-<version>-all.jar`, ZIP Windows, setup Windows (Inno Setup).
 - Retour à une version antérieure : reprendre l'ancien programme ne suffit pas, car une version lit les formats de ses aînées, pas l'inverse. Les conditions et la sauvegarde à prendre sont dans le guide d'installation, [« Revenir à une version antérieure »](../../user/production-installation.md#13-bis-revenir-à-une-version-antérieure).
-- La bascule backend (natif → Docker) est transactionnelle : prepare → validate → handshake → écriture atomique (ADR-0037 S7).
+- La bascule backend (natif → Docker) est transactionnelle : prepare → validate → handshake → écriture atomique (ARCH-0069, § 6).

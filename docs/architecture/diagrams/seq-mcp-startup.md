@@ -2,7 +2,7 @@
 
 > Relu contre le code le 2026-12-30. La classe du routeur est `McpBackendRouter`. Les noms exacts sont dans les tableaux.
 > Sources : `MinosLauncher.main` (cas `minos mcp`), `McpLaunchRouteProvider`, `McpBackendRouter`,
-> `McpBackendConfigurationStore`, `McpCommandLine`, `McpToolProfile`, `MinosMcpServer`, `MinosMcpTools`, ADR-0017, ADR-0037, ADR-0044.
+> `McpBackendConfigurationStore`, `McpCommandLine`, `McpToolProfile`, `MinosMcpServer`, `MinosMcpTools`, ARCH-0017, ARCH-0069, ARCH-0068.
 
 ## 1. Backend natif
 

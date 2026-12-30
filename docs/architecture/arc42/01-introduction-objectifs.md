@@ -29,12 +29,12 @@ C'est un composant local embarqué, distribué sous la forme d'un shaded JAR et 
 
 | # | Objectif | Origine |
 |---|----------|---------|
-| OB-1 | Fournir aux développeurs et agents IA un contexte de code précis, borné et traçable, sans envoyer le code source hors du poste local | ADR-0001, BE-0089 |
-| OB-2 | Supporter tout langage et tout indexeur sans modifier le cœur métier | ADR-0001 |
+| OB-1 | Fournir aux développeurs et agents IA un contexte de code précis, borné et traçable, sans envoyer le code source hors du poste local | ARCH-0016 (bornes) ; hors du poste : aucun ADR général, couche sémantique seule : BE-0089, points 2 et 10 |
+| OB-2 | Supporter tout langage et tout indexeur sans modifier le cœur métier | ARCH-0064 |
 | OB-3 | Permettre la navigation de symboles (définitions, références, implémentations, callers/callees, impact) sur des dépôts privés | `MinosCli.java` USAGE |
-| OB-4 | Exposer MINOS comme source de Code Intelligence dans les agents IA (Claude Code, Copilot, Codex…) via MCP | ADR-0017 |
-| OB-5 | Fournir une analyse d'impact conservative et expliquée sur le graphe observé | ADR-0010 |
-| OB-6 | Supporter un mode équipe opt-in avec contrôle tenant, chiffrement et audit | ADR-0035 |
+| OB-4 | Exposer MINOS comme source de Code Intelligence dans les agents IA (Claude Code, Copilot, Codex…) via MCP | ARCH-0017 |
+| OB-5 | Fournir une analyse d'impact conservative et expliquée sur le graphe observé | DATA-0010 |
+| OB-6 | Supporter un mode équipe opt-in avec contrôle tenant, chiffrement et audit | SEC-0071 |
 
 ---
 

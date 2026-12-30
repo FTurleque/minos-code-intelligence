@@ -21,7 +21,7 @@ blocs Mermaid de la section, et le même gate refuse un nombre différent.
 | [client-intellij.md](client-intellij.md) | `client-intellij` | 5 | composants, séquence, activité, packages, cas d'utilisation, déploiement |
 | [confinement-code-non-fiable.md](confinement-code-non-fiable.md) | `confinement-code-non-fiable` | 8 | composants, séquence, activité, états, déploiement |
 | [controle-tenant-heberge.md](controle-tenant-heberge.md) | `controle-tenant-heberge` | 6 | composants, séquence, activité, classes, persistance, cas d'utilisation |
-| [controles-de-fusion.md](controles-de-fusion.md) | `controles-de-fusion` | 22 | composants, activité, contexte |
+| [controles-de-fusion.md](controles-de-fusion.md) | `controles-de-fusion` | 23 | composants, activité, contexte |
 | [decouverte-et-negociation.md](decouverte-et-negociation.md) | `decouverte-et-negociation` | 6 | composants, séquence, activité, classes, états |
 | [distribution-docker.md](distribution-docker.md) | `distribution-docker` | 13 | composants, séquence, activité, classes, états, déploiement, contexte |
 | [exploration-semantique.md](exploration-semantique.md) | `exploration-semantique` | 12 | composants, séquence, activité, classes, états, persistance, déploiement |

@@ -223,6 +223,13 @@ jobs:
       - name: Archived OpenSpec change links gate self-test
         run: python scripts/docs/test_check_archived_change_links.py -v
 
+      # AUD-DOC-10: the architecture documents cite ADRs in force, by their full identifier.
+      - name: ADR citations gate
+        run: python scripts/docs/check-adr-citations.py
+
+      - name: ADR citations gate self-test
+        run: python scripts/docs/test_check_adr_citations.py -v
+
       - name: Milestone artifact reference guard
         run: python scripts/quality/check-milestone-artifact-references.py
 

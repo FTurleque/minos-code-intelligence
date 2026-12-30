@@ -1,6 +1,6 @@
 # Section 10 — Exigences qualité
 
-> Preuves : ADR-0010, ADR-0016, ADR-0022, ADR-0056, ADR-0035.
+> Preuves : DATA-0010, ARCH-0016, ARCH-0068, ARCH-0056, SEC-0071.
 
 ---
 
