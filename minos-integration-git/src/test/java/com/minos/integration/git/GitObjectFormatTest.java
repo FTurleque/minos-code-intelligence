@@ -65,7 +65,7 @@ class GitObjectFormatTest {
         IOException refusal = assertThrows(IOException.class, () -> service.inspect(root));
 
         assertFalse(refusal instanceof UnsupportedObjectFormatException, refusal.getMessage());
-        assertTrue(refusal.getMessage().contains("another-account"), refusal.getMessage());
+        assertTrue(refusal.getMessage().contains("not owned by the account running this process"), refusal.getMessage());
         assertFalse(refusal.getMessage().contains("SHA"), refusal.getMessage());
         assertFalse(refusal.getMessage().contains("format"), refusal.getMessage());
     }

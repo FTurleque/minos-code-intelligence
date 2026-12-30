@@ -104,7 +104,7 @@ class RemoteMaterializationFilterTest {
 
         IOException refused = assertThrows(IOException.class, () -> stranger.materialize(request));
 
-        assertTrue(refused.getMessage().contains("autre-compte"), refused.getMessage());
+        assertTrue(refused.getMessage().contains("not owned by the account running this process"), refused.getMessage());
         assertFalse(refused.getMessage().contains(temp.toString()), "absolute path in the refusal");
     }
 

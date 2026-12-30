@@ -38,12 +38,12 @@ Seuls les filtres de la configuration du dépôt SHALL être écartés ; les fil
 - **THEN** le comportement est celui d'avant le changement : la configuration de l'utilisateur n'est ni lue autrement ni modifiée
 
 ### Requirement: Le propriétaire du dépôt trouvé est contrôlé avant toute lecture de son contenu
-Le dépôt trouvé, directement ou en remontant, SHALL être analysé seulement si le propriétaire de son répertoire Git est celui que le système attribue aux fichiers que le processus MINOS crée. Sinon l'appel SHALL échouer par une erreur actionnable qui nomme le propriétaire attendu et celui trouvé, sans lire index ni objet, ni lancer de statut ; la configuration MAY être chargée avant. Si le propriétaire ne peut pas être lu, l'appel SHALL échouer (fail-closed) avec un message distinct.
+Le dépôt trouvé SHALL être analysé seulement si le propriétaire de son répertoire Git est celui des fichiers que crée le processus. Sinon l'appel SHALL échouer par une erreur qui dit quoi faire et SHALL NOT nommer aucun compte, sans lire index ni objet, ni lancer de statut ; la configuration MAY être chargée avant. Un propriétaire illisible SHALL échouer avec un message distinct.
 
 #### Scenario: Dépôt parent d'un autre propriétaire
 - **GIVEN** un dépôt parent dont le propriétaire diffère du propriétaire attendu (propriétaire injecté par le seam de test)
 - **WHEN** `inspect` est appelé sur un sous-dossier
-- **THEN** l'appel échoue avec un message contenant les deux propriétaires et aucun statut n'est calculé
+- **THEN** l'appel échoue par un message qui demande de changer le propriétaire, sans aucun nom de compte, et aucun statut n'est calculé
 
 #### Scenario: Propriétaire illisible
 - **GIVEN** un système de fichiers dont la lecture du propriétaire lève une `IOException`

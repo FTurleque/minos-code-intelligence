@@ -224,8 +224,8 @@ class GitIntelligenceTrustTest {
 
         IOException refused = assertThrows(IOException.class, () -> service.inspect(root));
 
-        assertTrue(refused.getMessage().contains("autre-compte"), refused.getMessage());
-        assertTrue(refused.getMessage().contains(ownerName(root.resolve(".git"))), refused.getMessage());
+        assertEquals("The Git repository is not owned by the account running this process; "
+                + "change the repository owner before analysing it", refused.getMessage());
         assertFalse(Files.exists(witness));
         assertFalse(refused.getMessage().contains(temp.toString()), "chemin absolu dans le message");
     }
@@ -345,10 +345,6 @@ class GitIntelligenceTrustTest {
         }
         return "\"" + java + "\" -cp \"" + classes + "\" " + TrustWitness.class.getName()
                 + " \"" + witness.toString().replace('\\', '/') + "\"";
-    }
-
-    private static String ownerName(Path path) throws IOException {
-        return Files.getOwner(path).getName();
     }
 
     private static UserPrincipal principal(String name) {

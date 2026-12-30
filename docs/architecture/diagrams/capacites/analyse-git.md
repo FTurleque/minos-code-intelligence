@@ -86,7 +86,7 @@ sequenceDiagram
   alt propriétaire illisible, ou fichier témoin impossible dans un processus Windows élevé
     O-->>C: refus fail-closed, message sans chemin
   else autre propriétaire
-    O-->>C: refus qui nomme les deux comptes
+    O-->>C: refus qui ne nomme aucun compte
   else propriétaire attendu
     O->>FS: relit commonDir/config seul, pour le format et les filtres
     opt format d'objets déclaré autre que sha1
