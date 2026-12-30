@@ -4,7 +4,9 @@
 
 ## Contexte
 
-Motivation : `proposal.md`. Les exigences fixent ce que la surveillance garantit, quel que soit le mécanisme de détection. Le mécanisme et la durée de calme viennent du groupe 1.
+**Changement arrêté après le groupe 1** : la règle de D6 n'est pas tenue, aucun code produit n'est écrit. Ce qui suit décrit la cible étudiée, pas un comportement livré.
+
+Motivation : `proposal.md`. Les exigences fixent ce que la surveillance garantit, quel que soit le mécanisme de détection. Le mécanisme et la durée de calme devaient venir du groupe 1 ; ils ne sont pas fixés, le changement étant arrêté.
 
 ## État vérifié au HEAD
 
@@ -24,7 +26,7 @@ Relu au commit `010973bbd`.
 | Aucun `WatchService` en production | recherche dans `minos-*/src/main` |
 | Une lecture complète de l'arbre : 4 à 26 s sous Windows pour 4 400 fichiers, moins de 2 s sous Linux | `docs/user/mcp.md`, « Coût » |
 
-Non mesuré : durée d'une mise à jour, délai de détection, effet d'une surveillance sur les outils de l'utilisateur. C'est l'objet du groupe 1.
+La durée d'une mise à jour, le délai de détection et l'effet d'une surveillance sur les outils de l'utilisateur ont été mesurés par le groupe 1 : voir « Verdict du 30 décembre 2026 », sous D6.
 
 ## Écarts
 
@@ -69,7 +71,7 @@ Voir la vue « États ».
 
 ## Contrats d'interface
 
-`minos watch <projet> [--quiet-period <secondes>]`. Au premier plan ; sortie texte, une ligne par indexation (résultat, identifiant du snapshot, durée) et une par échec, avec les textes publics de `minos index`. Codes : 0 arrêt demandé ; 1 refus au démarrage, couverture impossible ou stockage en échec ; 2 usage. Bornes et défaut de `--quiet-period` : fixés par la tâche 1.4 et écrits ici avant le groupe 2. Compatibilité : additive.
+`minos watch <projet> [--quiet-period <secondes>]`. Au premier plan ; sortie texte, une ligne par indexation (résultat, identifiant du snapshot, durée) et une par échec, avec les textes publics de `minos index`. Codes : 0 arrêt demandé ; 1 refus au démarrage, couverture impossible ou stockage en échec ; 2 usage. Bornes et défaut de `--quiet-period` : non fixés, le changement étant arrêté. Compatibilité : additive.
 
 ## Persistance et intégrité
 
@@ -312,7 +314,7 @@ flowchart TD
 
 ### D2 — Le mécanisme de détection se choisit sur la mesure
 
-[Question] Deux candidats, sans dépendance nouvelle : `java.nio.file.WatchService` du JDK 21, avec un abonnement par répertoire visible, et une relecture périodique des métadonnées (taille, date) selon la politique d'exclusion. Le premier est rapide mais n'a pas de mode récursif dans l'API publique et dépend de limites du système ; le second est simple et identique partout, mais coûte à chaque passage. La mesure tranche ; à égalité, la relecture périodique. Une bibliothèque tierce est écartée : ce serait l'arbitrage du propriétaire.
+[Sans suite] Deux candidats, sans dépendance nouvelle : `java.nio.file.WatchService` du JDK 21, avec un abonnement par répertoire visible, et une relecture périodique des métadonnées (taille, date) selon la politique d'exclusion. Le premier est rapide mais n'a pas de mode récursif dans l'API publique et dépend de limites du système ; le second est simple et identique partout, mais coûte à chaque passage. La mesure devait trancher ; aucun des deux ne tient la règle de D6. Une bibliothèque tierce est écartée : ce serait l'arbitrage du propriétaire.
 
 Quel que soit le mécanisme, la politique d'exclusion et un budget de parcours neuf (`SourceBudgetPolicy.DEFAULT.tracker`) sont créés à chaque passage, jamais gardés entre deux. Un passage est une relecture périodique, l'ouverture des abonnements, une relecture après perte ou le tri d'une rafale d'événements. Une politique gardée appliquerait d'anciennes règles et grossirait avec la durée ; un budget gardé finirait par refuser un projet sain. Un budget dépassé en un seul passage vaut « couverture impossible » (D4). La modification d'un fichier d'exclusion est elle-même un changement visible.
 
@@ -344,9 +346,21 @@ Quel que soit le mécanisme, la politique d'exclusion et un budget de parcours n
 
 Le premier délai reprend la cible indicative de l'étude d'octobre ; les autres nombres sont des propositions. Minimum à mesurer : TypeScript sur les deux systèmes. Tout autre couple non mesuré est `NOT_RUN` et reste non qualifié, sans arrêter le changement. Si les deux mécanismes tiennent, D2 départage.
 
+#### Verdict du 30 décembre 2026 : s'arrêter
+
+| Critère | Seuil | Windows, `watch-service` | Windows, `polling` | WSL2, `watch-service` | WSL2, `polling` |
+|---|---|---|---|---|---|
+| Modifications manquées | 0 | 0 sur 400, tenu | 0 sur 400, tenu | 0 sur 400, tenu | 0 sur 400, tenu |
+| Opérations bloquées | 0 | 50 sur 100, **non tenu** | 0 sur 100, tenu | 0 sur 100, tenu | 0 sur 100, tenu |
+| Délai médian | 5 s | 2 ms, tenu | 1 352 ms, tenu | moins de 1 ms, tenu | 1 233 ms, tenu |
+| Délai au 95e centile | 10 s | 3 ms, tenu | 1 994 ms, tenu | 1 ms, tenu | 1 952 ms, tenu |
+| Rafales suivies d'une mise à jour finie à temps | la moitié | 4 sur 20, **non tenu** | 3 sur 20, **non tenu** | `NOT_RUN` | `NOT_RUN` |
+
+Le minimum n'est pas mesuré (indexeur TypeScript absent de WSL2), et aucun mécanisme ne tient les cinq critères sous Windows. Chaque raison suffit. Le poste n'était pas au repos : le cinquième critère sous Windows est à remesurer avant toute réouverture ; la première raison n'en dépend pas. Détail, réserves et conditions de réouverture : `docs/project/research/minos-evolution-2026-10/MESURE-ACTUALISATION-AUTOMATIQUE.md`.
+
 ## Qualification des capacités
 
-Non qualifiée jusqu'à la fin du groupe 1. Ensuite, par couple langage et système réellement mesuré ; Java sous Windows natif : non supportée.
+Non supportée : la règle de D6 n'est pas tenue, la commande n'existe pas.
 
 ## Risques et retour arrière
 
@@ -359,22 +373,24 @@ Non qualifiée jusqu'à la fin du groupe 1. Ensuite, par couple langage et syst�
 
 ## Vérification
 
-Groupe 1 : résultats bruts et environnement publiés. Ensuite : `./mvnw -B -ntp -pl minos-application,minos-cli,minos-app -am test` sous Windows, sous WSL si possible et sous Linux par la CI après le push, puis `run_gates.py` complet.
+Groupe 1 : mesure et environnement publiés ; `WatchFeasibilityTest` contrôle la justesse du banc ; il passe sous Windows, et sa preuve sous Linux viendra de la CI après le push. Aucun code produit à vérifier. `run_gates.py` complet avant le push.
 
 ## Documentation durable à mettre à jour
 
-`docs/architecture/diagrams/capacites/decouverte-et-negociation.md` (toutes les vues sauf « La mesure autorise-t-elle la suite ? », propre au changement), `docs/user/autonomous-indexing.md`, `docs/user/cli.md`, `docs/developer/indexing-and-storage.md`, `docs/user/release-notes/unreleased.md`, `product-facts.md`, `ROADMAP.md`. Mesure : `docs/project/research/minos-evolution-2026-10/`.
+Mesure : `docs/project/research/minos-evolution-2026-10/MESURE-ACTUALISATION-AUTOMATIQUE.md`, indexée dans le `README.md` du même dossier ; idée mise à jour dans `docs/project/governance/ROADMAP.md`. Aucun autre document ne change, car aucun comportement n'est livré : ni le dossier `decouverte-et-negociation.md`, ni `docs/user/`, ni les notes de version.
 
 ## Traçabilité
 
+Aucune exigence n'est réalisée ni intégrée : l'archivage se fait avec `--skip-specs`.
+
 | Exigence | Scénario | Conception | Tâche | Test ou preuve |
 |---|---|---|---|---|
-| La surveillance d'un projet est une commande explicite au premier plan | quatre scénarios | D1, D5, composants | 2.1, 2.2, 3.1, 3.2 | À écrire, si le groupe 1 l'autorise |
-| Une rafale de modifications donne une seule indexation | deux scénarios | D3, états | 2.1 à 2.3 | À écrire |
-| Une modification pendant l'indexation donne un seul rattrapage | deux scénarios | D3, états | 2.1, 2.2 | À écrire |
-| Une perte d'événements de fichiers est rattrapée ou refusée | quatre scénarios | D2 à D4, états | 2.1 à 2.3 | À écrire |
-| Un échec d'indexation surveillée garde le snapshot actif | deux scénarios | séquence, états | 2.1, 2.2, 3.3 | À écrire ; arrêt réel 3.3 |
+| La surveillance d'un projet est une commande explicite au premier plan | quatre scénarios | D1, D5, composants | Aucune | Non réalisée |
+| Une rafale de modifications donne une seule indexation | deux scénarios | D3, états | Aucune | Non réalisée |
+| Une modification pendant l'indexation donne un seul rattrapage | deux scénarios | D3, états | Aucune | Non réalisée |
+| Une perte d'événements de fichiers est rattrapée ou refusée | quatre scénarios | D2 à D4, états | Aucune | Non réalisée |
+| Un échec d'indexation surveillée garde le snapshot actif | deux scénarios | séquence, états | Aucune | Non réalisée |
 
 ## Questions ouvertes
 
-- [Question] Mécanisme de détection et durée de calme : tâche 1.4. Les exigences tiennent avec les deux mécanismes.
+- [Question] Rouvrir ou abandonner l'idée : décision du propriétaire, au vu de la mesure. Recommandation : ne pas rouvrir tant qu'une mise à jour d'environ 1 500 fichiers dépasse 30 s.

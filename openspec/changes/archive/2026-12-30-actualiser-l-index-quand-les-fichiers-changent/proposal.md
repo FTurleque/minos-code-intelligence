@@ -41,7 +41,7 @@ Aucune.
 | Mesurer, puis arrêt pour décision si défavorable | Décision du propriétaire | 28 décembre 2026 |
 | Aucun indexeur incrémental | Existant vérifié | `minos-provider-scip/src/main/java/com/minos/adapter/scip/ScipIndexerCatalog.java:240`, `:260`, `:278`, `:323` |
 | Une seule orchestration d'indexation | Exigence | decouverte-et-negociation › Le produit n'a qu'une orchestration d'indexation |
-| Durée de calme par défaut, mécanisme de détection | Question | groupe 1 |
+| Durée de calme par défaut, mécanisme de détection | Sans objet : la règle n'est pas tenue | `docs/project/research/minos-evolution-2026-10/MESURE-ACTUALISATION-AUTOMATIQUE.md` |
 | Commande au premier plan nommée `watch` | Proposition | design, D1 |
 
 ## Impact
@@ -52,7 +52,7 @@ Aucune.
 - **Coût d'inversion** : une commande publique, aucun format persisté.
 - **Gates** : `check-module-boundaries.py`, `check-current-docs.py`, `product-facts.py --check`, `check-capability-dossiers.py`, puis `run_gates.py` complet.
 - **Plateformes** : la détection diffère entre Windows et Linux ; les deux sont mesurées et testées.
-- **Documentation durable** : dossier `decouverte-et-negociation.md`, `docs/user/autonomous-indexing.md`, `docs/user/cli.md`, notes de version, feuille de route.
+- **Documentation durable** : page de mesure et feuille de route. Aucune page d'utilisateur, car aucun comportement n'est livré.
 
 ### Dépendances et ordre
 
@@ -63,4 +63,3 @@ Aucune.
 ## Questions ouvertes
 
 - [Question] Rouvrir l'idée après un arrêt : par le propriétaire, au vu de la mesure publiée.
-- [Question] Durée de calme par défaut : fixée par la mesure (tâche 1.4), sans effet sur les exigences.
