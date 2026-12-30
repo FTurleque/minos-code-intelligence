@@ -5,7 +5,9 @@ Spec de référence : [openspec/specs/chaine-de-livraison/spec.md](../../../../o
 (2026-12-23) ;
 citations de ligne relues et converties en membres au commit `f46b6014f` (2026-12-24) ;
 V6 et V7 relevées sur le commit `2ec445117` (2026-12-29) et le changement
-`presenter-la-derniere-release-dans-les-pages-d-accueil`.
+`presenter-la-derniere-release-dans-les-pages-d-accueil` ;
+V8 et V9 relevées sur le commit `4df97455e` (2026-12-30) et le changement
+`annoncer-les-commandes-livrees-depuis-la-derniere-release`.
 
 ## Objet et périmètre
 
@@ -19,9 +21,9 @@ artefact. Hors périmètre : la promotion humaine elle-même (`.claude/skills/mi
 
 | Vue | Où, ou pourquoi non applicable |
 |---|---|
-| Composants | V2, V6 |
+| Composants | V2, V6, V8 |
 | Séquence nominale et refus | V4 (plugin et reprise d'une release) ; pour le reste, des scripts et workflows, l'activité remplace la séquence (V1, V3) |
-| Activité ou décision | V1, V3, V5, V7 |
+| Activité ou décision | V1, V3, V5, V7, V9 |
 | Domaine | Non applicable : la capacité produit des fichiers ; aucun type Java du produit ne la porte |
 | États | Non applicable : une release n'a pas d'état tenu par MINOS ; ses étapes sont les jobs de V1 |
 | Persistance | Non applicable : aucune donnée persistée par le produit ; les artefacts et leurs sommes sont dans V2 et V3 |
@@ -236,7 +238,7 @@ flowchart LR
   PF -->|"date et SHA de la 1.0.1"| N101
 ```
 
-La référence est un document, pas les tags Git : un clone peut ne pas les avoir. Rien ne prouve donc ici que `STATUS.md`
+Ici, la référence est un document, pas les tags Git : un clone peut ne pas les avoir. Rien ne prouve donc ici que `STATUS.md`
 connaît le dernier tag publié.
 
 ### Quand une page d'accueil est-elle refusée ?
@@ -263,6 +265,46 @@ flowchart TD
 La décision est celle de `scripts/docs/check-current-docs.py#validate_latest_release`. Les formes d'une version figée sont
 une liste fermée (`scripts/docs/check-current-docs.py#FROZEN_VERSION`) : une version écrite autrement n'est pas vue.
 
+### D'où viennent les deux catalogues et les notes comparés ?
+
+Type : flowchart (adaptation d'un diagramme de composants UML) · Portée : existant vérifié · Exigence, spec à jour à
+l'archivage : « Une commande ou un outil MCP ajouté depuis la dernière release est annoncé »
+
+```mermaid
+flowchart LR
+  STATUS["STATUS.md : dernière release"]
+  TAG[("tag vX.Y.Z : product-facts.md")]
+  CAT["catalogue calculé depuis les sources"]
+  NOTES["unreleased.md et notes de versions plus hautes"]
+  PF["product-facts.py --check"]
+  STATUS -->|"nom du tag"| PF
+  TAG -->|"git show"| PF
+  CAT --> PF
+  NOTES --> PF
+```
+
+Ce contrôle demande les tags, au contraire de celui des pages d'accueil. Le job `invariants` clone tout l'historique.
+
+### Quand une entrée du catalogue est-elle refusée ?
+
+Type : flowchart (adaptation d'un diagramme d'activité UML) · Portée : existant vérifié · Exigences : la même, et « Les notes
+de la prochaine version annoncent avec leurs limites les livraisons visibles », dont seul le nom des ajouts est contrôlé
+
+```mermaid
+flowchart TD
+  S(["Dernière release de STATUS.md"]) --> T{"Tag et catalogue du tag lisibles ?"}
+  T -->|"non"| KO(["Refus nommé"])
+  T -->|"oui"| E["Pour chaque entrée du catalogue courant"]
+  E --> A{"Déjà au tag ?"}
+  A -->|"oui"| OK(["Accepté"])
+  A -->|"non"| N{"Nommée dans unreleased.md ou une note plus haute ?"}
+  N -->|"non"| KO
+  N -->|"oui"| OK
+```
+
+La décision est celle de `scripts/docs/product-facts.py#check_announcements`. Elle lit des noms, pas des phrases : l'exactitude
+d'une annonce et les changements sans nouvelle entrée se rapprochent à la main des changements archivés.
+
 ## Traçabilité
 
 | Exigence | Scénarios couverts | Vue | Preuves | Statut |
@@ -281,6 +323,8 @@ une liste fermée (`scripts/docs/check-current-docs.py#FROZEN_VERSION`) : une ve
 | Le README et le guide d'installation présentent la dernière release publiée | tous, par les mutations de l'auto-test et le passage sur le dépôt | V6, V7 | `scripts/docs/check-current-docs.py#published_releases`, `scripts/docs/check-current-docs.py#presentation_problems`, `scripts/docs/check-current-docs.py#other_release_titles`, `scripts/docs/check-current-docs.py#stale_announcements`, `scripts/docs/test_product_facts.py#test_a_note_with_another_commit_is_refused` | couverte |
 | Les dates de release de la feuille de route et du README sont celles de l'état du projet | tous, par les mutations de l'auto-test et le passage sur le dépôt | V6, V7 | `scripts/docs/check-current-docs.py#date_problems` | couverte |
 | Une commande de la documentation utilisateur ne fige aucune version publiée | tous, une mutation par forme lue ; notes et `-SNAPSHOT` par le passage sur le dépôt | V6, V7 | `scripts/docs/check-current-docs.py#frozen_versions`, `scripts/docs/check-current-docs.py#user_pages` | couverte |
+| Une commande ou un outil MCP ajouté depuis la dernière release est annoncé | tous, par un dépôt temporaire étiqueté et le passage sur le dépôt | V8, V9 | `scripts/docs/test_product_facts.py#test_every_addition_that_no_note_names_is_refused_by_its_name`, `scripts/docs/test_product_facts.py#test_the_prose_a_comment_or_a_longer_name_does_not_announce`, `scripts/docs/test_product_facts.py#test_the_note_of_the_next_version_announces_before_its_tag_exists`, `scripts/docs/test_product_facts.py#test_the_note_of_the_latest_release_or_of_an_older_one_does_not_announce`, `scripts/docs/test_product_facts.py#test_an_absent_tag_is_refused_with_the_command_that_fetches_it`, `scripts/docs/test_product_facts.py#test_a_tag_without_a_readable_catalogue_is_refused`, `scripts/docs/test_product_facts.py#test_the_check_refuses_an_addition_that_the_real_notes_do_not_announce` | couverte |
+| Les notes de la prochaine version annoncent avec leurs limites les livraisons visibles | tous, par relecture du rapprochement ; seul le nom des commandes et des outils est tenu par un gate | V9 | `docs/user/release-notes/unreleased.md`, `scripts/docs/product-facts.py#check_announcements` | partielle |
 
 ## Écarts
 

@@ -17,6 +17,29 @@ Statut : **EN PRÉPARATION** — ces notes rejoignent le fichier `<version>.md` 
 - L'état de l'index sémantique peut porter la limitation `SEMANTIC_INDEX_DOCUMENTS_STALE` (état `STALE`) : ses documents
   sont d'une autre version. Une synchronisation le reconstruit et ne recalcule que les vecteurs des contenus modifiés.
 
+## Runtime Docker : base PostgreSQL existante
+
+- L'image du PostgreSQL géré passe de pgvector `0.8.7-pg17` à `1.0.0-pg17`, qui apporte une autre version de la bibliothèque
+  C. **Sur une base existante, les index de texte sont à reconstruire** : sans cela, une recherche peut manquer une ligne.
+  MINOS ne le fait pas lui-même.
+- Après la mise à jour, lancer `prod-mcp-release.ps1 -Action Status`. `Status` et `Start` comparent les versions de la
+  collation et de l'extension `vector` à celles de l'image, et un écart affiche un avertissement. L'installateur ne fait pas ce
+  contrôle, et un serveur PostgreSQL externe n'est jamais interrogé. Marche à suivre :
+  [Image PostgreSQL](../docker-runtime.md#mise-à-jour-dune-installation-existante--image-postgresql).
+- Une installation dont les projets sont dans PostgreSQL et qui montait encore une racine unique est toujours refusée. Le refus
+  vient désormais avant toute écriture quand le poste peut lire les données Docker ; sinon, le message dit que les fichiers du
+  runtime ont déjà été remplacés.
+
+## scip-java : à réinstaller sous Linux et WSL2
+
+- La liste des bibliothèques de scip-java change : Guava passe à `33.7.2-jre`. **Une
+  installation faite par la version précédente est refusée à l'indexation** : relancer `minos tools install scip-java` sous
+  Linux, ou dans la distribution WSL2 qui indexe pour Windows
+  ([mise en place](../production-installation.md#2-ter-indexer-un-projet-java-depuis-windows-par-wsl2)).
+- Sous Windows natif, `minos tools install scip-java` est refusé avant tout téléchargement, avec le code 1. Le message renvoie à
+  `minos index <projet> --via-wsl`, la seule voie pour indexer un projet Java depuis Windows.
+- Quand le JDK du projet ne convient pas, le message nomme `JAVA_HOME` sans afficher sa valeur.
+
 ## Refus nommés à l'ouverture
 
 - Un pointeur de snapshot actif illisible est refusé par un message qui finit par `(active.pointer)`.
@@ -52,6 +75,65 @@ Statut : **EN PRÉPARATION** — ces notes rejoignent le fichier `<version>.md` 
 - Un journal privé, désactivé par défaut (`MINOS_DIAGNOSTIC_LOG=enabled`), garde la pile de chaque échec interne du MCP,
   de la CLI, de l'API Java et de la voie WSL2 sous `MINOS_HOME/logs/internal-failures/`. Voir
   [Diagnostiquer un échec interne](../diagnostic-d-un-echec-interne.md).
+
+## Explorer l'index sémantique dans un navigateur
+
+- La commande `minos explorer serve` ouvre sur le poste une page web en lecture seule. Elle liste les documents de l'index
+  sémantique, montre leur contenu à côté de la source actuelle, lance une recherche et trouve les documents voisins. Voir
+  [Explorer l'index sémantique](../semantic-explorer.md).
+- Elle n'écoute que sur la machine, à une adresse qui porte un jeton valable pour cette exécution : ne pas la partager. Sans
+  cette commande, une installation native n'ouvre aucun port. L'accès depuis une autre machine n'existe pas.
+- Elle est refusée en mode équipe, et sur un poste dont le backend est Docker.
+- **Ce qui n'est pas qualifié** : le parcours complet dans un navigateur n'a pas encore été validé, ni l'usage avec un
+  PostgreSQL externe. Le runtime Docker connecté déclare un service optionnel `minos-explorer`, arrêté par défaut, qui n'est
+  qualifié ni avec des données réelles, ni avec le PostgreSQL géré, ni sur un hôte Linux.
+
+## Carte 2D de l'index sémantique
+
+- `minos semantic projection prepare <projet>` calcule une carte des documents de l'index et `minos semantic projection status <projet>`
+  dit si elle est à jour. La page de `minos explorer serve` l'affiche ; elle ne la calcule jamais. Voir
+  [Carte 2D](../semantic-explorer.md#carte-2d).
+- Deux points proches sur la carte ne sont pas forcément proches dans l'index : la carte est une projection (PCA), et la
+  recherche classe toujours sur les vecteurs d'origine.
+- **Qualification partielle** : essayée dans Chrome sous Windows, mesurée sur des index synthétiques. Un index réel, un modèle
+  d'embeddings appris, la préparation sur PostgreSQL, Linux et les autres navigateurs ne sont pas qualifiés. La carte n'est pas
+  prise en charge dans le runtime Docker.
+
+## API Java : exploration de l'index sémantique
+
+`SemanticExplorationApi` (contrat `1`) lit l'index sémantique sans rien écrire : projets, documents par page, détail d'un
+document, recherche et documents voisins. `SemanticCodeIntelligenceApi` ne change pas. Voir
+[API Java](../java-api.md#exploration-de-lindex-sémantique).
+
+## Runtime Docker : inspecter PostgreSQL avec pgAdmin
+
+- Les actions `EnablePgAdmin`, `StopPgAdmin` et `RemovePgAdmin` de `prod-mcp-release.ps1` gèrent un pgAdmin optionnel, à côté du
+  PostgreSQL géré. Il n'existe pas tant qu'il n'est pas activé, et n'est publié que sur `127.0.0.1`. Voir
+  [Inspecter PostgreSQL avec pgAdmin](../inspecter-postgresql-avec-pgadmin.md).
+- Il se connecte par le rôle `minos_inspect`, limité à la lecture d'une liste fermée de tables, sans le dossier des projets. Il
+  lit le contenu indexé, donc des extraits de code.
+- Qualifié sous Windows avec Docker Desktop et pgAdmin 9.19.0 ; l'image livrée, 9.20.0, n'a pas été requalifiée. Un PostgreSQL
+  externe et un hôte Linux ne sont pas pris en charge.
+- La désinstallation du runtime garde le rôle dans la base : lancer `RemovePgAdmin` avant.
+
+## Runtime Docker : état et retrait d'un projet
+
+- `Status` n'échoue plus quand aucun projet n'est exposé, et liste chaque montage sur sa ligne.
+- `RemoveProject` nomme les projets encore inscrits sous le montage retiré. Si leur liste ne peut pas être établie, une ligne le
+  dit et le retrait reste acquis.
+
+## Mémoire des index chargés
+
+- Les index chargés par un processus partagent un budget, 50 % de sa mémoire Java par défaut. Un index trop lourd est refusé par
+  `insufficient memory to load this snapshot`, avec le code 1 en CLI, au lieu d'épuiser la mémoire du processus. Le réglage est
+  `minos.storage.viewHeapPercent` ou `MINOS_VIEW_HEAP_PERCENT`, de 10 à 80. Voir [Mémoire](../configuration.md#mémoire).
+- Les autres caches sont aussi limités à une part de cette mémoire. Avec peu de mémoire, les données de recherche hybride d'un
+  gros dépôt ne sont plus gardées : elles sont reconstruites à chaque requête, ce qui la ralentit.
+- Dans le runtime Docker, le serveur MCP prend 35 % de la limite du conteneur au lieu de 25 % (`MINOS_MCP_HEAP_PERCENT`). Voir
+  [Limites de ressources](../docker-runtime.md#limites-de-ressources).
+- Avec PostgreSQL dans ce runtime, la zone de travail en mémoire se règle par `MINOS_MCP_SCRATCH_SIZE` (`384m` par défaut). Trop
+  petite, elle donne `insufficient scratch space to load this snapshot`. Sa taille est calculée pour deux processus MCP
+  simultanés, pas mesurée.
 
 ## API Java : reclassement d'une erreur d'argument interne
 
@@ -218,6 +300,18 @@ Un appelant qui traitait `INVALID_REQUEST` comme « corrigez votre requête » p
 - `minos --help` liste désormais `minos mcp` et `minos semantic projection`. `minos mcp` existait déjà : seule sa
   ligne d'aide est nouvelle.
 
+## CLI : indexations à reprendre dans `minos doctor`
+
+- `minos doctor` liste les indexations interrompues que `minos index` peut reprendre, pour tous les projets : section
+  `resumableRuns` en JSON, une ligne `resumableRun[<run>]` par projet en texte. Voir [Référence CLI](../cli.md).
+- La section est absente quand il n'y a rien à reprendre. Le verdict et le code de sortie ne changent pas.
+
+## CLI : valeurs d'un dépôt dans les sorties texte
+
+- Dans un nom de projet, un chemin, une branche ou un symbole, un caractère de contrôle, de formatage ou de séparation de ligne
+  s'affiche `_`, ou sous sa forme échappée (`\uXXXX`) entre guillemets.
+- Une valeur ordinaire, accents et chemins Windows compris, s'affiche comme avant. Le JSON, l'API Java et le MCP ne changent pas.
+
 ## CLI : règles d'architecture
 
 - La commande `minos architecture-check` compare le graphe de modules à un fichier de règles : dépendances interdites et cycles.
@@ -255,6 +349,8 @@ Un appelant qui traitait `INVALID_REQUEST` comme « corrigez votre requête » p
   changés de fichier ou de signature, et fichiers modifiés. Voir [Comparer deux index](../cli.md#comparer-deux-index).
 - Un symbole qui a seulement changé de ligne n'est pas une différence. Les corps de méthode et les relations ne sont pas
   comparés, et chaque rapport le dit.
+- La comparaison est éprouvée sur des index TypeScript et Java. Python, C#, Go, Rust, C et C++ ne sont pas qualifiés : de
+  fausses différences y sont possibles.
 - Elle marche sur le stockage local et sur PostgreSQL. La durée de conservation des index ne change pas : l'actif et les deux
   précédents. Les tools MCP et l'API Java ne changent pas.
 - Une implémentation tierce du port `CodeKnowledgeSnapshotStore` reste valide : ses deux nouvelles méthodes ont un
@@ -318,6 +414,13 @@ Sous Windows, un `file-id` relatif à un lecteur (`C:nom`) est refusé avec `fil
 
 Un genre de symbole inconnu (`kind`) est une erreur d'argument qui nomme l'argument sans recopier la valeur envoyée ; il
 était rendu par l'erreur générique d'exécution d'outil.
+
+## Installateur Windows
+
+- La page des clients IA ne bloque plus quand Codex CLI ou Codex Desktop est déjà configuré : l'autre case est décochée
+  et désactivée, avec sa raison. Ce correctif n'a pas encore été essayé dans un installateur lancé.
+- Un setup lancé depuis PowerShell 7 extrait correctement son paquet lors d'une mise à jour.
+- L'échec d'une mise à jour écrit sa cause dans le journal de l'installateur.
 
 ## API Java : backend PostgreSQL dans une application hôte
 

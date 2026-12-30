@@ -2,13 +2,15 @@
 """Generate/check mechanically verifiable MINOS product facts from source code, documented settings included.
 
 The hand-written public reference is compared to the same sources: the commands of the CLI guide, the numbers of MCP tools
-and the exit codes."""
+and the exit codes. With ``--check``, each command and MCP tool added since the latest release is announced in the notes of
+the next version."""
 
 from __future__ import annotations
 
 import argparse
 import importlib.util
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -64,6 +66,11 @@ WORD_GAP = r"[*_`]*\s[\s*_`]*"
 TOOL_NUMBER = re.compile(
     rf"(?<![^\W_])(?P<number>[0-9]+){WORD_GAP}(?:(?:MCP|read-only){WORD_GAP})*(?:tools|outils)\b", re.I)
 
+# The notes that announce what the catalogue gained since the latest release, and the sections of the catalogue compared.
+RELEASE_NOTES = "docs/user/release-notes"
+UNRELEASED_NOTES = f"{RELEASE_NOTES}/unreleased.md"
+ANNOUNCED_SECTIONS = ("## Catalogue MCP", "## Commandes CLI")
+
 
 def load_script(relative: str):
     """The module of a script of the repository whose file name is not a Python identifier."""
@@ -78,6 +85,7 @@ def load_script(relative: str):
 
 markdown = load_script("scripts/docs/check-capability-dossiers.py")
 mcp_catalogue = load_script("scripts/quality/mcp_catalogue.py")
+current_docs = load_script("scripts/docs/check-current-docs.py")
 
 
 def read(relative: str, root: Path = ROOT) -> str:
@@ -426,12 +434,17 @@ def shown_code(page: str) -> list[str]:
     return [" ".join(code.split()) for code in (*lines, *(span for _, span in markdown.code_spans(text)))]
 
 
+def absent_names(codes: list[str], names: list[str]) -> list[str]:
+    """Each name that none of the single-spaced ``codes`` starts with; `minos` or `minos.cmd` may precede it."""
+    shown = [re.sub(r"^minos(?:\.cmd)? ", "", code) + " " for code in codes]
+    return [name for name in names if not any(code.startswith(f"{name} ") for code in shown)]
+
+
 def guide_failures(page: str, commands: list[str]) -> list[str]:
-    """Each command that no code of the guide starts with; `minos` or `minos.cmd` may precede the name."""
-    shown = [re.sub(r"^minos(?:\.cmd)? ", "", code) + " " for code in shown_code(page)]
+    """Each command that no code of the guide starts with."""
     return [f"{CLI_GUIDE} does not show `{command}`: write its syntax, given by `minos {command.split()[0]} --help`, "
             "at the start of a line of a code block or between backticks"
-            for command in commands if not any(code.startswith(f"{command} ") for code in shown)]
+            for command in absent_names(shown_code(page), commands)]
 
 
 def current_documents(root: Path) -> list[str]:
@@ -495,6 +508,62 @@ def check_public_reference(root: Path) -> None:
         raise RuntimeError("public reference: " + "\n - ".join(["the pages and the sources differ", *failures]))
 
 
+def catalogue_entries(catalogue: str, origin: str) -> list[str]:
+    """The MCP tools, then the commands, that the text of a generated catalogue lists; ``origin`` names it in a refusal."""
+    entries: list[str] = []
+    for title in ANNOUNCED_SECTIONS:
+        listed = [match.group(1) for line in markdown.section(catalogue, title) or []
+                  if (match := re.fullmatch(r"- `([^`]+)`", line))]
+        if not listed:
+            raise RuntimeError(f"cannot read the entries of the section '{title}' of {origin}")
+        entries += listed
+    return entries
+
+
+def git(root: Path, *arguments: str) -> str | None:
+    """The output of a Git command in ``root``, or None when it fails."""
+    try:
+        result = subprocess.run(["git", *arguments], cwd=root, capture_output=True, encoding="utf-8")
+    except FileNotFoundError as error:
+        raise RuntimeError("git is not in the PATH: it reads the catalogue of the latest release") from error
+    return result.stdout if result.returncode == 0 else None
+
+
+def released_catalogue(root: Path, version: str) -> list[str]:
+    """The entries of the catalogue at the tag of the release ``version``."""
+    tag = f"refs/tags/v{version}"
+    if git(root, "rev-parse", "--verify", "--quiet", f"{tag}^{{commit}}") is None:
+        raise RuntimeError(f"cannot read the tag v{version} of the latest release in this clone: "
+                           "run `git fetch --tags`, then this check again; if the tag does not exist yet, "
+                           f"{current_docs.STATUS} names a release that is not published")
+    catalogue = git(root, "show", f"{tag}:{CATALOGUE}")
+    if catalogue is None:
+        raise RuntimeError(f"cannot read {CATALOGUE} at the tag v{version}")
+    return catalogue_entries(catalogue, f"{CATALOGUE} at the tag v{version}")
+
+
+def next_notes(root: Path, latest: str) -> list[str]:
+    """The notes of what follows the release ``latest``: the unreleased ones and those of any higher version, since the
+    pull request of a release renames the first into the second before the tag exists."""
+    return [f"{RELEASE_NOTES}/{path.name}" for path in sorted((root / RELEASE_NOTES).glob("*.md"))
+            if path.name == Path(UNRELEASED_NOTES).name or re.fullmatch(current_docs.VERSION, path.stem)
+            and current_docs.version_key(path.stem) > current_docs.version_key(latest)]
+
+
+def check_announcements(root: Path, catalogue: str) -> None:
+    """Every entry of ``catalogue`` that the latest release did not have is named, between backticks, in the next notes."""
+    latest = max(current_docs.published_releases(read(current_docs.STATUS, root)), key=current_docs.version_key)
+    released = released_catalogue(root, latest)
+    added = [entry for entry in catalogue_entries(catalogue, CATALOGUE) if entry not in released]
+    # An HTML comment is not published, and a code block shows an example: only a code span announces.
+    texts = [re.sub(r"<!--.*?-->", " ", read(note, root), flags=re.S) for note in next_notes(root, latest)]
+    announced = [" ".join(span.split()) for text in texts for _, span in markdown.code_spans(text)]
+    failures = [f"`{entry}` is not in the release {latest} and no note announces it: name it between backticks in "
+                f"{UNRELEASED_NOTES}" for entry in absent_names(announced, added)]
+    if failures:
+        raise RuntimeError("release notes: " + "\n - ".join(["an addition is not announced", *failures]))
+
+
 def render() -> str:
     check_settings(ROOT, INTERNAL_SETTINGS)
     pom = read("pom.xml")
@@ -549,6 +618,8 @@ def main() -> int:
         check_authoritative_documentation()
         check_architecture_doc_version(maven_version)
         check_public_reference(ROOT)
+        if args.check:
+            check_announcements(ROOT, expected)
     except Exception as exception:
         print(f"PRODUCT FACTS ERROR: {exception}", file=sys.stderr)
         return 2

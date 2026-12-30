@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
 """Self-test of product-facts.py: every line of the CLI help is read as a command, known as something else, or refused,
 the note of the release 1.0.1 carries the date and the commit of STATUS, the configuration page names every setting
-that the code declares, and no other, and the public reference gives the commands, the number of MCP tools and the exit
-codes of the sources."""
+that the code declares, and no other, the public reference gives the commands, the number of MCP tools and the exit
+codes of the sources, and the notes of the next version announce what the catalogue gained since the latest release."""
 from __future__ import annotations
 
 import contextlib
 import importlib.util
 import io
+import os
 import re
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -462,7 +464,160 @@ Voir aussi `hybrid status` et `minos ide semantic-search <project> <query>`.
                 self.write(name, text)
 
 
+class AnnouncedAdditionsTest(unittest.TestCase):
+    """The entries added to the catalogue since the latest release, in a small repository tagged by the test itself."""
+
+    CATALOGUE = "docs/developer/generated/product-facts.md"
+    STATUS = "docs/project/governance/STATUS.md"
+    NOTES = "docs/user/release-notes"
+    UNRELEASED = f"{NOTES}/unreleased.md"
+    HEADER = "# MINOS \u2014 prochaine version (non publi\u00e9e)\n"
+    RELEASES = ("## Release 1.9.0\n\nElle a \u00e9t\u00e9 publi\u00e9e le **2 mai 2026**.\n\n"
+                "## Release 1.10.0\n\nElle a \u00e9t\u00e9 publi\u00e9e le **3 mai 2026**.\n")
+    TOOLS = ("minos_projects",)
+    COMMANDS = ("index",)
+    ADDED_TOOLS = (*TOOLS, "minos_source")
+    ADDED_COMMANDS = (*COMMANDS, "explorer serve")
+    ANNOUNCED = "\nLa commande `minos explorer serve --port <n>` et le tool `minos_source`.\n"
+
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+        self.addCleanup(directory.cleanup)
+        self.root = Path(directory.name)
+        # A Git hook exports GIT_DIR, which would name the real repository instead of this one.
+        clean = {name: value for name, value in os.environ.items() if not name.startswith("GIT_")}
+        # Neither the hooks nor the signature of the workstation apply to this repository.
+        clean |= {"GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}
+        environment = mock.patch.dict(os.environ, clean, clear=True)
+        environment.start()
+        self.addCleanup(environment.stop)
+        self.git("init", "--quiet")
+        for name, value in (("user.name", "test"), ("user.email", "test@example.invalid"),
+                            ("commit.gpgSign", "false"), ("tag.gpgSign", "false"), ("core.autocrlf", "false")):
+            self.git("config", "--local", name, value)
+        self.write(self.STATUS, self.RELEASES)
+        self.write(self.CATALOGUE, self.catalogue(self.TOOLS, self.COMMANDS))
+        self.write(self.UNRELEASED, self.HEADER)
+        self.release("v1.10.0")
+
+    def git(self, *arguments: str) -> None:
+        subprocess.run(["git", *arguments], cwd=self.root, check=True, capture_output=True)
+
+    def release(self, tag: str) -> None:
+        """Commit the tree and tag it."""
+        self.git("add", "--all")
+        self.git("commit", "--quiet", "--allow-empty", "--message", tag)
+        self.git("tag", tag)
+
+    def write(self, name: str, text: str) -> None:
+        path = self.root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+
+    @staticmethod
+    def catalogue(tools: tuple[str, ...], commands: tuple[str, ...]) -> str:
+        lines = ["# Facts", "", "## Catalogue MCP", "", f"Nombre de tools : **{len(tools)}**", "",
+                 *(f"- `{tool}`" for tool in tools), "", "## Commandes CLI", "",
+                 *(f"- `{command}`" for command in commands), "", "## Formats calculables", "", "- formats : `text`", ""]
+        return "\n".join(lines)
+
+    def check(self, tools: tuple[str, ...] = ADDED_TOOLS, commands: tuple[str, ...] = ADDED_COMMANDS) -> None:
+        facts.check_announcements(self.root, self.catalogue(tools, commands))
+
+    def assert_refused(self, *expected: str) -> str:
+        with self.assertRaises(RuntimeError) as raised:
+            self.check()
+        message = str(raised.exception)
+        for text in expected:
+            self.assertIn(text, message)
+        self.assertNotIn(self.root.name, message)
+        return message
+
+    def test_a_catalogue_without_addition_needs_no_note(self):
+        self.check(self.TOOLS, self.COMMANDS)
+
+    def test_every_addition_that_no_note_names_is_refused_by_its_name(self):
+        message = self.assert_refused("`explorer serve`", "`minos_source`", self.UNRELEASED, "1.10.0")
+        self.assertNotIn("`index`", message)
+        self.assertNotIn("`minos_projects`", message)
+        self.write(self.UNRELEASED, self.HEADER + self.ANNOUNCED)
+        self.check()
+
+    def test_only_the_addition_that_is_not_announced_is_named(self):
+        self.write(self.UNRELEASED, self.HEADER + "\n`minos_source`\n")
+        self.assertNotIn("minos_source", self.assert_refused("`explorer serve`"))
+
+    def test_the_prose_a_comment_or_a_longer_name_does_not_announce(self):
+        for text in ("minos explorer serve et minos_source", "<!-- `explorer serve` et `minos_source` -->",
+                     "```text\nexplorer serve\nminos_source\n```", "`explorer server` et `minos_sources`",
+                     "`minos explorer` serve et `minos_source_v2`", "`my explorer serve` et `the minos_source`"):
+            with self.subTest(text=text):
+                self.write(self.UNRELEASED, f"{self.HEADER}\n{text}\n")
+                self.assert_refused("`explorer serve`", "`minos_source`")
+
+    def test_a_name_broken_over_two_lines_of_code_announces(self):
+        self.write(self.UNRELEASED, self.HEADER + "\nVoir `minos explorer\nserve` et `minos_source`.\n")
+        self.check()
+
+    def test_the_note_of_the_next_version_announces_before_its_tag_exists(self):
+        self.write(f"{self.NOTES}/1.11.0.md", self.HEADER + self.ANNOUNCED)
+        self.check()
+        (self.root / self.UNRELEASED).unlink()
+        self.check()
+
+    def test_the_note_of_the_latest_release_or_of_an_older_one_does_not_announce(self):
+        for version in ("1.10.0", "1.9.0"):
+            with self.subTest(version=version):
+                self.write(f"{self.NOTES}/{version}.md", self.HEADER + self.ANNOUNCED)
+                self.assert_refused("`explorer serve`", "`minos_source`")
+
+    def test_the_latest_release_is_the_highest_version_of_the_project_state(self):
+        self.write(self.CATALOGUE, self.catalogue(self.ADDED_TOOLS, self.ADDED_COMMANDS))
+        self.release("v1.11.0")
+        self.assert_refused("`explorer serve`")
+        self.write(self.STATUS, "## Release 1.11.0\n\nElle a \u00e9t\u00e9 publi\u00e9e le **4 mai 2026**.\n\n" + self.RELEASES)
+        self.check()
+
+    def test_a_project_state_without_release_is_refused(self):
+        self.write(self.STATUS, "# Statut\n")
+        self.assert_refused(self.STATUS)
+
+    def test_an_absent_tag_is_refused_with_the_command_that_fetches_it(self):
+        self.git("tag", "--delete", "v1.10.0")
+        self.assert_refused("v1.10.0", "git fetch --tags")
+
+    def test_a_branch_named_as_the_release_is_not_its_tag(self):
+        self.git("tag", "--delete", "v1.10.0")
+        self.git("branch", "v1.10.0")
+        self.assert_refused("v1.10.0", "git fetch --tags")
+
+    def test_a_directory_that_is_not_a_repository_is_refused(self):
+        with mock.patch.dict(os.environ, {"GIT_DIR": str(self.root / "absent")}):
+            self.assert_refused("v1.10.0", "git fetch --tags")
+
+    def test_a_tag_without_a_readable_catalogue_is_refused(self):
+        for text in (None, "", "## Catalogue MCP\n\n- `a`\n", "## Commandes CLI\n\n- `a`\n",
+                     "## Catalogue MCP\n\n## Commandes CLI\n\n- `a`\n"):
+            with self.subTest(text=text):
+                self.git("tag", "--delete", "v1.10.0")
+                if text is None:
+                    (self.root / self.CATALOGUE).unlink()
+                else:
+                    self.write(self.CATALOGUE, text)
+                self.release("v1.10.0")
+                self.assert_refused("v1.10.0", self.CATALOGUE)
+
+
 class RepositoryTest(unittest.TestCase):
+
+    def test_the_check_refuses_an_addition_that_the_real_notes_do_not_announce(self):
+        real = facts.render()
+        title = "## Commandes CLI\n\n"
+        self.assertEqual(1, real.count(title))
+        with mock.patch.object(facts, "render", lambda: real.replace(title, title + "- `commande inventee`\n")):
+            code, output = self.check()
+        self.assertEqual(2, code)
+        self.assertIn("`commande inventee`", output)
 
     @staticmethod
     def check() -> tuple[int, str]:
