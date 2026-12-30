@@ -422,6 +422,19 @@ Un genre de symbole inconnu (`kind`) est une erreur d'argument qui nomme l'argum
 - Un setup lancé depuis PowerShell 7 extrait correctement son paquet lors d'une mise à jour.
 - L'échec d'une mise à jour écrit sa cause dans le journal de l'installateur.
 
+## PostgreSQL : droits du compte
+
+- Un compte qui a les droits `USAGE` et `CREATE` sur un schéma déjà créé n'a plus besoin du droit `CREATE` sur la base, si
+  l'extension `vector` est déjà installée.
+- MINOS refuse d'ouvrir une base dont le compte ne peut pas utiliser le schéma configuré (`POSTGRES_PRIVILEGE_REFUSED`) : lui
+  donner les droits `USAGE` et `CREATE` sur ce schéma. Voir [Configurer MINOS](../configuration.md#postgresql).
+
+## MCP : environnement du client Docker
+
+- `minos mcp` avec Docker lance le client `docker` avec un environnement choisi : `DOCKER_HOST`, `DOCKER_CONTEXT`,
+  `DOCKER_CONFIG`, TLS, version d'API, agent SSH et proxy. Si votre installation dépend d'une autre variable, faire ce réglage
+  dans la configuration de Docker. Voir [Utiliser MINOS via MCP](../mcp.md).
+
 ## API Java : backend PostgreSQL dans une application hôte
 
 - Une application Java qui charge le JAR distribué dans son propre chargeur de classes peut ouvrir le backend `postgresql` :

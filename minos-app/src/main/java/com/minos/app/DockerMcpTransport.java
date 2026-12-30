@@ -14,6 +14,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
@@ -49,7 +50,7 @@ final class DockerMcpTransport {
     private final DockerExecutableResolver dockerExecutableResolver;
 
     DockerMcpTransport() {
-        this(new SystemProcessExecutor(), DockerMcpTransport::resolveDockerExecutable);
+        this(new SystemProcessExecutor(System.getenv()), DockerMcpTransport::resolveDockerExecutable);
     }
 
     /** Test seam: fake executors receive the historical logical command name without touching PATH. */
@@ -144,11 +145,28 @@ final class DockerMcpTransport {
         return name;
     }
 
-    private static final class SystemProcessExecutor implements ProcessExecutor {
+    /** Starts the real client; {@code inherited} is the environment of MINOS, from which the one of the client is chosen. */
+    static final class SystemProcessExecutor implements ProcessExecutor {
+        private final Map<String, String> inherited;
+
+        SystemProcessExecutor(Map<String, String> inherited) {
+            this.inherited = Map.copyOf(inherited);
+        }
+
+        /** The client never receives the environment of MINOS as it is. */
+        private ProcessBuilder clientProcess(List<String> command) {
+            Map<String, String> chosen =
+                    MinosApplicationComposers.resolve().hostCommandLocator().dockerClientEnvironment(inherited);
+            ProcessBuilder builder = new ProcessBuilder(command);
+            builder.environment().clear();
+            builder.environment().putAll(chosen);
+            return builder;
+        }
+
         @Override
         public ProcessResult probe(List<String> command, Duration timeout) throws IOException, InterruptedException {
             requireAbsoluteExecutable(command);
-            ProcessBuilder builder = new ProcessBuilder(command);
+            ProcessBuilder builder = clientProcess(command);
             builder.redirectErrorStream(true);
             Process process;
             try {
@@ -224,7 +242,7 @@ final class DockerMcpTransport {
             requireAbsoluteExecutable(command);
             Process process;
             try {
-                process = new ProcessBuilder(command).inheritIO().start();
+                process = clientProcess(command).inheritIO().start();
             } catch (IOException exception) {
                 throw new IOException("Docker backend selected but Docker MCP session cannot be started", exception);
             }

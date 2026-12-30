@@ -144,6 +144,8 @@ Mode MCP
 
 Dans les trois cas, `minos.exe` est installé et peut être configuré à la main plus tard. Tant qu'aucun backend n'a été enregistré, `minos.exe mcp` utilise le natif.
 
+Avec Docker, `minos mcp` lance le client `docker` avec un environnement choisi : les variables usuelles du système, le proxy et les réglages d'accès au démon (`DOCKER_HOST`, `DOCKER_CONTEXT`, `DOCKER_CONFIG`, TLS, version d'API, agent SSH). Si votre installation dépend d'une autre variable, faites ce réglage dans la configuration de Docker (contexte Docker ou fichier `config.json`).
+
 ### Clients IA
 
 La page **Clients IA** est la même pour le natif et pour Docker :

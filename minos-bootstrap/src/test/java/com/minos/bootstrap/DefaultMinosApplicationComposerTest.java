@@ -159,6 +159,8 @@ class DefaultMinosApplicationComposerTest {
         assertEquals(com.minos.runtime.local.process.CommandLocator.find("java"), composer.hostCommandLocator().find("java"));
         assertEquals(com.minos.runtime.local.process.CommandLocator.invocation(Path.of("docker"), "version"),
                 composer.hostCommandLocator().invocation(Path.of("docker"), "version"));
+        assertEquals(java.util.Map.of("DOCKER_CONTEXT", "remote"), composer.hostCommandLocator().dockerClientEnvironment(
+                java.util.Map.of("DOCKER_CONTEXT", "remote", "MINOS_HOME", "home", "UNRELATED", "value")));
     }
 
     @Test

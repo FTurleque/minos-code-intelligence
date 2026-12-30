@@ -125,12 +125,13 @@ def check_postgresql_backend_isolation(root: Path = ROOT, group_id: str | None =
 
 RUNTIME_LOCAL_MODULE = "minos-runtime-local"
 RUNTIME_LOCAL_PACKAGE = "runtime.local"
-RUNTIME_LOCAL_GUARDED_PACKAGES = ("acl", "process", "sandbox", "workspace")
+RUNTIME_LOCAL_GUARDED_PACKAGES = ("acl", "docker", "process", "sandbox", "workspace")
 # The only types of the guarded packages another module may name. The list only grows by a visible edit:
 # every other public type there (icacls launcher and platform access control, process environment, sandbox plan
 # transformer, workspace deletion, cgroup and Job Object ownership) is public for the sub-packages of the module or
 # for ServiceLoader, not for its callers.
 RUNTIME_LOCAL_EXPORTED_TYPES = frozenset({
+    "docker.DockerClientEnvironment",
     "process.BoundedProcessOutput",
     "process.CommandLocator",
     "process.IndexerProcessPlan",

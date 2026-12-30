@@ -8,6 +8,7 @@ import java.io.IOException;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /**
@@ -30,9 +31,12 @@ class PostgresJdbcUrlPolicyShapeTest {
 
     @Test
     void aUrlThatIsNotAValidUriIsRefusedWithoutEchoingIt() {
-        String message = refusal("jdbc:postgresql://127.0.0.1:5432/mi nos", false);
+        IOException refusal = assertThrows(IOException.class,
+                () -> PostgresJdbcUrlPolicy.validate("jdbc:postgresql://127.0.0.1:5432/mi nos", false));
 
-        assertEquals("MINOS_POSTGRES_URL is invalid", message);
+        assertEquals("MINOS_POSTGRES_URL is invalid", refusal.getMessage());
+        assertNull(refusal.getCause(), "a refusal is a fixed text without a cause");
+        assertEquals(0, refusal.getSuppressed().length);
     }
 
     @Test

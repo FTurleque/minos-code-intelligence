@@ -14,6 +14,10 @@ if (-not (Test-Path -LiteralPath $Detector -PathType Leaf)) {
     throw "MCP client detector not found: $Detector"
 }
 
+# For the scenarios whose clients answer at once: wide, so that a busy host does not turn an available client into an
+# absent one. The scenarios that prove the expiry keep their own short timeout.
+$AnsweringProbeTimeoutSeconds = 20
+
 function Assert-True([bool] $Condition, [string] $Message) {
     if (-not $Condition) { throw $Message }
 }
@@ -107,7 +111,7 @@ exit /b 1
 
     $env:Path = "$VsCodeBin;$CliBin;$OldPath"
     $Output = Join-Path $Root 'preflight.ini'
-    & $Detector -OutputPath $Output -ProbeTimeoutSeconds 3
+    & $Detector -OutputPath $Output -ProbeTimeoutSeconds $AnsweringProbeTimeoutSeconds
 
     Assert-True (Test-Path -LiteralPath $Output -PathType Leaf) 'Preflight did not create its INI contract.'
     Assert-True ((Read-IniValue $Output 'CopilotCli' 'Available') -eq '0') 'VS Code copilot shim was incorrectly accepted as Copilot CLI even though its help probe returned success.'
@@ -142,7 +146,7 @@ exit /b 1
     $env:LOCALAPPDATA = $AbsentLocalAppData
     $env:USERPROFILE = $AbsentUserProfile
     $AbsentOutput = Join-Path $Root 'preflight-absent.ini'
-    & $Detector -OutputPath $AbsentOutput -ProbeTimeoutSeconds 3
+    & $Detector -OutputPath $AbsentOutput -ProbeTimeoutSeconds $AnsweringProbeTimeoutSeconds
     Assert-True ((Read-IniValue $AbsentOutput 'CopilotJetBrains' 'Available') -eq '0') 'Absent Copilot JetBrains was incorrectly reported as available.'
     Assert-True ((Read-IniValue $AbsentOutput 'CopilotCli' 'Available') -eq '0') 'Absent Copilot CLI was incorrectly reported as available.'
     Assert-True ((Read-IniValue $AbsentOutput 'ClaudeCode' 'Available') -eq '0') 'Absent Claude CLI / Code was incorrectly reported as available.'
@@ -192,7 +196,7 @@ exit /b 1
     # Without -InstallRoot/-DataRoot: falls back to "tracked at all", the
     # pre-existing behavior every caller that predates those parameters keeps.
     $ManagedOutput = Join-Path $Root 'preflight-already-managed.ini'
-    & $Detector -OutputPath $ManagedOutput -ProbeTimeoutSeconds 3
+    & $Detector -OutputPath $ManagedOutput -ProbeTimeoutSeconds $AnsweringProbeTimeoutSeconds
     Assert-True ((Read-IniValue $ManagedOutput 'CopilotJetBrains' 'Available') -eq '1') 'CopilotJetBrains marker was not detected for the AlreadyManaged scenario.'
     Assert-True ((Read-IniValue $ManagedOutput 'CopilotJetBrains' 'AlreadyManaged') -eq '1') 'A CopilotJetBrains entry already tracked in mcp-client-integrations.json was not reported AlreadyManaged.'
     Assert-True ((Read-IniValue $ManagedOutput 'CodexCli' 'Available') -eq '1') 'CodexCli was not detected for the AlreadyManaged scenario.'
@@ -206,7 +210,7 @@ exit /b 1
     # records: still AlreadyManaged -- passing the parameters must not by
     # itself change the outcome for wiring that is genuinely current.
     $MatchingOutput = Join-Path $Root 'preflight-already-managed-matching.ini'
-    & $Detector -OutputPath $MatchingOutput -ProbeTimeoutSeconds 3 -InstallRoot $ManagedInstallRoot -DataRoot $ManagedDataRoot
+    & $Detector -OutputPath $MatchingOutput -ProbeTimeoutSeconds $AnsweringProbeTimeoutSeconds -InstallRoot $ManagedInstallRoot -DataRoot $ManagedDataRoot
     Assert-True ((Read-IniValue $MatchingOutput 'CopilotJetBrains' 'AlreadyManaged') -eq '1') 'AlreadyManaged wiring-match check rejected a tracked entry whose command/dataRoot exactly match this install.'
     Assert-True ((Read-IniValue $MatchingOutput 'CodexCli' 'AlreadyManaged') -eq '1') 'AlreadyManaged wiring-match check rejected a tracked Codex entry whose command/dataRoot exactly match this install.'
 
@@ -215,7 +219,7 @@ exit /b 1
     # false even though the client is still tracked -- a moved install must
     # never lock a checkbox onto stale wiring the user still needs to fix.
     $MovedOutput = Join-Path $Root 'preflight-already-managed-moved.ini'
-    & $Detector -OutputPath $MovedOutput -ProbeTimeoutSeconds 3 -InstallRoot (Join-Path $Root 'a-different-install') -DataRoot $ManagedDataRoot
+    & $Detector -OutputPath $MovedOutput -ProbeTimeoutSeconds $AnsweringProbeTimeoutSeconds -InstallRoot (Join-Path $Root 'a-different-install') -DataRoot $ManagedDataRoot
     Assert-True ((Read-IniValue $MovedOutput 'CopilotJetBrains' 'Available') -eq '1') 'CopilotJetBrains should remain available after moving the install root.'
     Assert-True ((Read-IniValue $MovedOutput 'CopilotJetBrains' 'AlreadyManaged') -eq '0') 'A tracked entry pointing at a different install root was incorrectly reported AlreadyManaged -- stale wiring must stay unlocked.'
     Assert-True ((Read-IniValue $MovedOutput 'CodexCli' 'AlreadyManaged') -eq '0') 'A tracked Codex entry pointing at a different install root was incorrectly reported AlreadyManaged.'
@@ -231,7 +235,7 @@ exit /b 1
 '@ | Set-Content -LiteralPath (Join-Path $RealCliBin 'copilot.cmd') -Encoding ascii
     $env:Path = "$RealCliBin;$AbsentBin"
     $RealCliOutput = Join-Path $Root 'preflight-real-copilot.ini'
-    & $Detector -OutputPath $RealCliOutput -ProbeTimeoutSeconds 3
+    & $Detector -OutputPath $RealCliOutput -ProbeTimeoutSeconds $AnsweringProbeTimeoutSeconds
     Assert-True ((Read-IniValue $RealCliOutput 'CopilotCli' 'Available') -eq '1') 'A real, non-VS-Code-shim Copilot CLI compatible with MCP was not detected.'
     Assert-True ((Read-IniValue $RealCliOutput 'CopilotCli' 'Mode') -eq 'cli') 'Real Copilot CLI mode should be cli.'
 
@@ -246,7 +250,7 @@ exit /b 3
 '@ | Set-Content -LiteralPath (Join-Path $NoMcpBin 'copilot.cmd') -Encoding ascii
     $env:Path = "$NoMcpBin;$AbsentBin"
     $NoMcpOutput = Join-Path $Root 'preflight-no-mcp-copilot.ini'
-    & $Detector -OutputPath $NoMcpOutput -ProbeTimeoutSeconds 3
+    & $Detector -OutputPath $NoMcpOutput -ProbeTimeoutSeconds $AnsweringProbeTimeoutSeconds
     Assert-True ((Read-IniValue $NoMcpOutput 'CopilotCli' 'Available') -eq '0') 'A Copilot CLI that fails the mcp --help probe was incorrectly reported as available.'
     $NoMcpReason = Read-IniValue $NoMcpOutput 'CopilotCli' 'Reason'
     Assert-True (-not [string]::IsNullOrWhiteSpace($NoMcpReason)) 'A Copilot CLI without MCP support must still report a diagnostic reason.'
@@ -296,7 +300,7 @@ exit 0
     $env:LOCALAPPDATA = $ClassicLocalAppData
     $env:USERPROFILE = $ClassicRoot
     $ClassicOutput = Join-Path $Root 'preflight-claude-desktop-classic.ini'
-    & $Detector -OutputPath $ClassicOutput -ProbeTimeoutSeconds 3
+    & $Detector -OutputPath $ClassicOutput -ProbeTimeoutSeconds $AnsweringProbeTimeoutSeconds
     Assert-True ((Read-IniValue $ClassicOutput 'ClaudeDesktop' 'Available') -eq '1') 'Classic Claude Desktop installation (%APPDATA%\Claude marker) was not detected.'
 
     # --- Claude Desktop, Microsoft Store (MSIX) install ---
@@ -309,7 +313,7 @@ exit 0
     $env:LOCALAPPDATA = $MsixLocalAppData
     $env:USERPROFILE = $MsixRoot
     $MsixOutput = Join-Path $Root 'preflight-claude-desktop-msix.ini'
-    & $Detector -OutputPath $MsixOutput -ProbeTimeoutSeconds 3
+    & $Detector -OutputPath $MsixOutput -ProbeTimeoutSeconds $AnsweringProbeTimeoutSeconds
     Assert-True ((Read-IniValue $MsixOutput 'ClaudeDesktop' 'Available') -eq '1') 'MSIX Claude Desktop installation (LocalCache marker) was not detected.'
 
     # --- Both classic and MSIX markers present: must still detect (the
@@ -324,7 +328,7 @@ exit 0
     $env:LOCALAPPDATA = $BothLocalAppData
     $env:USERPROFILE = $BothRoot
     $BothOutput = Join-Path $Root 'preflight-claude-desktop-both.ini'
-    & $Detector -OutputPath $BothOutput -ProbeTimeoutSeconds 3
+    & $Detector -OutputPath $BothOutput -ProbeTimeoutSeconds $AnsweringProbeTimeoutSeconds
     Assert-True ((Read-IniValue $BothOutput 'ClaudeDesktop' 'Available') -eq '1') 'Claude Desktop was not detected when both classic and MSIX markers are present.'
 
     # --- Claude Code Desktop's embedded CLI (%APPDATA%\Claude\claude-code\<version>\claude.exe),
@@ -341,7 +345,7 @@ exit 0
         $env:LOCALAPPDATA = $EmbeddedLocalAppData
         $env:USERPROFILE = $EmbeddedRoot
         $EmbeddedOutput = Join-Path $Root 'preflight-claude-embedded.ini'
-        & $Detector -OutputPath $EmbeddedOutput -ProbeTimeoutSeconds 3
+        & $Detector -OutputPath $EmbeddedOutput -ProbeTimeoutSeconds $AnsweringProbeTimeoutSeconds
         Assert-True ((Read-IniValue $EmbeddedOutput 'ClaudeCode' 'Available') -eq '1') "Claude Code Desktop's embedded claude.exe (no claude on PATH) was not detected as a compatible CLI."
         Assert-True ((Read-IniValue $EmbeddedOutput 'ClaudeCode' 'Mode') -eq 'cli') 'Embedded Claude CLI mode should be cli.'
     } else {
@@ -359,7 +363,7 @@ exit 0
     $env:LOCALAPPDATA = $CodexDesktopLocalAppData
     $env:USERPROFILE = $CodexDesktopRoot
     $CodexDesktopOutput = Join-Path $Root 'preflight-codex-desktop-only.ini'
-    & $Detector -OutputPath $CodexDesktopOutput -ProbeTimeoutSeconds 3
+    & $Detector -OutputPath $CodexDesktopOutput -ProbeTimeoutSeconds $AnsweringProbeTimeoutSeconds
     Assert-True ((Read-IniValue $CodexDesktopOutput 'CodexCli' 'Available') -eq '0') 'Codex CLI was incorrectly reported as available with no codex command on PATH.'
     Assert-True ((Read-IniValue $CodexDesktopOutput 'CodexDesktop' 'Available') -eq '1') 'Codex Desktop (~/.codex/config.toml marker, no CLI) was not detected.'
     Assert-True ((Read-IniValue $CodexDesktopOutput 'Codex' 'Mode') -eq 'desktop') 'Aggregate Codex mode should fall back to desktop when only the Desktop marker is present.'
@@ -385,7 +389,7 @@ exit /b 1
     $env:LOCALAPPDATA = $CodexBothLocalAppData
     $env:USERPROFILE = $CodexBothRoot
     $CodexBothOutput = Join-Path $Root 'preflight-codex-both.ini'
-    & $Detector -OutputPath $CodexBothOutput -ProbeTimeoutSeconds 3
+    & $Detector -OutputPath $CodexBothOutput -ProbeTimeoutSeconds $AnsweringProbeTimeoutSeconds
     Assert-True ((Read-IniValue $CodexBothOutput 'CodexCli' 'Available') -eq '1') 'Codex CLI was not detected when both CLI and Desktop markers are present.'
     Assert-True ((Read-IniValue $CodexBothOutput 'CodexDesktop' 'Available') -eq '1') 'Codex Desktop marker was not detected alongside a compatible CLI.'
     Assert-True ((Read-IniValue $CodexBothOutput 'Codex' 'Mode') -eq 'cli') 'Aggregate Codex mode did not deterministically prefer CLI when both CLI and Desktop are available.'
@@ -412,9 +416,9 @@ exit /b 1
             if ($null -ne $Case.Mode) { $CaseState['mode'] = $Case.Mode }
             [System.IO.File]::WriteAllText($CodexBothStatePath, (ConvertTo-Json $CaseState -Depth 4), [System.Text.UTF8Encoding]::new($false))
         }
-        # Same Codex state, install root and data root arguments as the installer. The wide probe timeout keeps a busy host from hiding the CLI.
+        # Same Codex state, install root and data root arguments as the installer.
         $CaseOutput = Join-Path $Root "preflight-codex-both-$($Case.Name).ini"
-        & $Detector -OutputPath $CaseOutput -ProbeTimeoutSeconds 20 -CodexStatePath $CodexBothStatePath `
+        & $Detector -OutputPath $CaseOutput -ProbeTimeoutSeconds $AnsweringProbeTimeoutSeconds -CodexStatePath $CodexBothStatePath `
             -InstallRoot $CodexBothInstallRoot -DataRoot $CodexBothDataRoot
         foreach ($Section in @('CodexCli', 'CodexDesktop')) {
             Assert-True ((Read-IniValue $CaseOutput $Section 'Available') -eq '1') "$Section should stay available (Codex state: $($Case.Name))."

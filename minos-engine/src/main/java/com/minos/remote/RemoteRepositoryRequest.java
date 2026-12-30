@@ -16,7 +16,7 @@ import static com.minos.domain.Preconditions.requireText;
 /**
  * Immutable, secret-free description of one remote source revision.
  *
- * <p>M25 intentionally supports the public GitHub and GitLab HTTPS endpoints only. A complete
+ * <p>Only the public GitHub and GitLab HTTPS endpoints are supported, on purpose. A complete
  * commit id is mandatory even when a branch or tag is supplied, so a moving ref can never change
  * the indexed source silently.</p>
  */

@@ -269,6 +269,17 @@ class RuntimeLocalExportRuleTest(unittest.TestCase):
         self.write("minos-engine", "com.minos.io", "Leak", "final class Leak { }", [f"{self.PREFIX}.acl.WindowsIcacls"])
         self.refused("minos-engine/src/main/java/com/minos/io/Leak.java", f"{self.PREFIX}.acl.WindowsIcacls")
 
+    def test_the_docker_package_is_guarded_and_its_exported_type_is_accepted(self):
+        for name in ("DockerClientEnvironment", "Internals"):
+            self.write("minos-runtime-local", f"{self.PREFIX}.docker", name, f"public final class {name} {{ }}")
+        exported = self.EXPORTED | {"docker.DockerClientEnvironment"}
+        self.write("minos-bootstrap", "com.minos.bootstrap", "Docker", "class Docker { }",
+                   [f"{self.PREFIX}.docker.DockerClientEnvironment"])
+        self.assertEqual(3, self.check(exported))
+        self.write("minos-cli", "com.minos.cli", "Leak", "class Leak { }", [f"{self.PREFIX}.docker.Internals"])
+        self.refused("minos-cli/src/main/java/com/minos/cli/Leak.java", f"{self.PREFIX}.docker.Internals",
+                     exported=exported)
+
     def test_an_export_entry_that_names_no_existing_type_is_refused(self):
         self.refused("does not exist", "process.Gone", exported=self.EXPORTED | {"process.Gone"})
 

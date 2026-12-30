@@ -46,7 +46,8 @@ final class PostgresJdbcUrlPolicy {
         try {
             return new URI(value.substring("jdbc:".length()));
         } catch (URISyntaxException exception) {
-            throw new IOException("MINOS_POSTGRES_URL is invalid", exception);
+            // A fixed text without a cause: a refusal never repeats the address.
+            throw new IOException("MINOS_POSTGRES_URL is invalid");
         }
     }
 

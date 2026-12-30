@@ -116,7 +116,7 @@ Ces réglages servent quand le stockage vaut `postgresql`. L'URL, l'utilisateur 
 
 **Fichier de mot de passe.** Un chemin relatif part du dossier de données et doit y rester, liens compris. Un chemin absolu peut désigner un fichier monté par un gestionnaire de secrets, même par un lien. Les espaces et les retours à la ligne autour du mot de passe sont retirés.
 
-**Base.** Le compte doit avoir le droit `CREATE` sur la base, même si le schéma existe déjà. L'extension `vector` peut être créée à l'avance par un administrateur.
+**Base.** Si le schéma n'existe pas, le compte doit avoir le droit `CREATE` sur la base. Un administrateur peut créer à l'avance le schéma et l'extension `vector` : le compte n'a alors pas besoin de ce droit, mais des droits `USAGE` et `CREATE` sur le schéma. Le plus simple est qu'il en soit propriétaire. Sans le droit `USAGE`, MINOS refuse d'ouvrir la base et ne crée aucune table ailleurs.
 
 **Refus.** Un fichier de mot de passe désigné mais inutilisable donne `POSTGRES_CREDENTIAL_FILE_UNAVAILABLE`, même avec le stockage local. L'absence de tout mot de passe donne `POSTGRES_CREDENTIAL_MISSING`. Dans les deux cas, MINOS ne tente aucune connexion. Tous les codes et leurs remèdes : [Le stockage ne s'ouvre pas](troubleshooting.md#le-stockage-ne-souvre-pas).
 

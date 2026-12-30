@@ -61,7 +61,7 @@ flowchart TB
 |---|---|
 | Processus JVM minos | `minos-app` (JAR ombré ou `minos.exe`) ; `MinosLauncher` vient de `minos-cli`, `McpBackendRouter` de `minos-app`, le serveur MCP de `minos-mcp` |
 | MinosApplication | composée par `minos-bootstrap` (ServiceLoader) ; moteur de `minos-engine`, stockage de `minos-storage` (backend local) |
-| MINOS_HOME | répertoires privés, dont `config`, `runtime/backend.properties`, `registry` (projets et workspaces), `symbol-snapshots`, `index-state`, `fingerprint-snapshots`, `semantic-index`, `runtime-observations`, `runs`, `locks`, `hosted-control-plane`, `tools` |
+| MINOS_HOME | répertoires privés, dont `config`, `runtime/backend.properties`, `registry` (projets et workspaces), `symbol-snapshots`, `staged-snapshots`, `index-state`, `fingerprint-snapshots`, `semantic-index`, `semantic-projections`, `runtime-observations`, `cli-index-history`, `runs`, `local-provider-workspaces`, `sandbox`, `wsl-exchange`, `remote-cache`, `distributed-artifacts`, `distributed-workers`, `locks`, `retention-locks`, `remote-index-leases`, `hosted-control-plane`, `logs/internal-failures`, `intellij/process-ownership` (écrit par le plugin sous Windows), `tools` ; avec PostgreSQL, `postgresql-snapshot-scratch`. Chaque dossier apparaît à son premier usage |
 | Indexeurs | providers du [catalogue généré](../../developer/generated/product-facts.md#providers-qualifiés), lancés par `minos-runtime-local` et `minos-provider-scip` ; outils sous `MINOS_HOME/tools`, sauf ceux que l'opérateur fournit |
 | Distribution WSL2 | sous Windows, scip-java est bloqué en natif et ne tourne que là (SEC-0074, § 7.3 bis) ; sous Linux, c'est un sous-processus comme les autres |
 

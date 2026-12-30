@@ -69,25 +69,26 @@ class HybridCorpusWeightTest {
 
     private static void measure(Path temp, String label, List<String[]> vocabularies, int wordsPerLine,
                                 List<String> failures) throws Exception {
-        MinosApplication application = MinosApplication.builder(temp.resolve(label).resolve("home")).build();
-        RegisteredProject project = install(application, Files.createDirectories(temp.resolve(label).resolve("project")),
-                vocabularies, wordsPerLine);
-        MinosApplicationTestAccess.snapshotStore(application).loadActiveKnowledge(project.id());
-        application.semanticIndexService().status(project.id().toString());
-        long before = SettledHeap.bytes();
-        application.hybridSearchService().search(project.id().toString(),
-                new HybridSearchService.HybridRequest("snapshot 漢字 été", 5, 0.0));
-        long retained = SettledHeap.bytes() - before;
-        long estimate = application.hybridSearchService().corpusCacheStats().weightBytes();
-        String line = String.format(Locale.ROOT, "%s estimate=%d retained=%d ratio=%.2f",
-                label, estimate, retained, estimate / (double) retained);
-        if (Boolean.getBoolean(PRINT_PROPERTY)) {
-            System.out.println("CORPUS-WEIGHT " + line);
-            return;
+        try (MinosApplication application = MinosApplication.builder(temp.resolve(label).resolve("home")).build()) {
+            RegisteredProject project = install(application, Files.createDirectories(temp.resolve(label).resolve("project")),
+                    vocabularies, wordsPerLine);
+            MinosApplicationTestAccess.snapshotStore(application).loadActiveKnowledge(project.id());
+            application.semanticIndexService().status(project.id().toString());
+            long before = SettledHeap.bytes();
+            application.hybridSearchService().search(project.id().toString(),
+                    new HybridSearchService.HybridRequest("snapshot 漢字 été", 5, 0.0));
+            long retained = SettledHeap.bytes() - before;
+            long estimate = application.hybridSearchService().corpusCacheStats().weightBytes();
+            String line = String.format(Locale.ROOT, "%s estimate=%d retained=%d ratio=%.2f",
+                    label, estimate, retained, estimate / (double) retained);
+            if (Boolean.getBoolean(PRINT_PROPERTY)) {
+                System.out.println("CORPUS-WEIGHT " + line);
+                return;
+            }
+            if (estimate < retained) failures.add("estimate below retained heap: " + line);
+            Long base = BASE_ASCII_WEIGHTS.get(label);
+            if (base != null && estimate > base) failures.add("ASCII corpus heavier than at d9ae1005 (" + base + "): " + line);
         }
-        if (estimate < retained) failures.add("estimate below retained heap: " + line);
-        Long base = BASE_ASCII_WEIGHTS.get(label);
-        if (base != null && estimate > base) failures.add("ASCII corpus heavier than at d9ae1005 (" + base + "): " + line);
     }
 
     private static RegisteredProject install(MinosApplication application, Path root, List<String[]> vocabularies,
