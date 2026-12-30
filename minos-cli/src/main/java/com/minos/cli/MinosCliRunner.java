@@ -17,6 +17,7 @@ import com.minos.application.LocalProjectGitQuery;
 import com.minos.application.LocalProjectOperations;
 import com.minos.application.LocalProjectSymbolQuery;
 import com.minos.application.ProjectGitQuery;
+import com.minos.application.ProjectHealthQuery;
 import com.minos.application.ProjectHotspotQuery;
 import com.minos.application.ProjectOperations;
 import com.minos.application.ProjectSymbolQuery;
@@ -128,6 +129,8 @@ public final class MinosCliRunner {
                         application.deferred(MinosApplication::architectureQuery)))
                 .architectureCheckQuery(LazyApplication.lazy(ProjectArchitectureCheckQuery.class,
                         application.deferred(MinosApplication::architectureCheckQuery)))
+                .healthQuery(LazyApplication.lazy(ProjectHealthQuery.class,
+                        application.deferred(MinosApplication::healthQuery)))
                 .hotspotQuery(LazyApplication.lazy(ProjectHotspotQuery.class,
                         application.deferred(MinosApplication::hotspotQuery)))
                 .impactQuery(LazyApplication.lazy(ProjectImpactQuery.class,

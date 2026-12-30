@@ -20,6 +20,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
 import java.lang.reflect.Proxy;
+import java.nio.file.AccessDeniedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -42,6 +43,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -68,6 +70,7 @@ class SnapshotFreshnessServiceTest {
     private IOException baselineFailure;
     /** What the read of the tree returns instead of the files of the project, when set. */
     private ProjectFingerprint syntheticTree;
+    private IOException treeFailure;
 
     @BeforeEach
     void indexAProject() throws IOException {
@@ -359,6 +362,44 @@ class SnapshotFreshnessServiceTest {
         assertTrue(changes.complete());
     }
 
+    /** The two reads of one tree fail apart from the storage: the health page only does without its freshness. */
+    @Test
+    void anUnreadableTreeIsToldFromAFailureOfTheStorage() {
+        treeFailure = new AccessDeniedException("src/App.java", null, "cannot be read");
+
+        ProjectTreeUnreadableException unreadable = assertThrows(
+                ProjectTreeUnreadableException.class, () -> service().freshness("demo", LIMIT));
+
+        assertEquals(treeFailure.getMessage(), unreadable.getMessage());
+        assertSame(treeFailure, unreadable.getCause());
+
+        IOException storage = new IOException("storage unreadable");
+        SnapshotFreshnessService broken = service(() -> {
+            throw storage;
+        });
+        assertSame(storage, assertThrows(IOException.class, () -> broken.freshness("demo", LIMIT)));
+    }
+
+    /** The impact of the changes reports the type of a failure whose message is withheld: it must stay the same. */
+    @Test
+    void theChangedFilesFailWithTheFailureOfTheTreeItself() {
+        treeFailure = new AccessDeniedException("src/App.java", null, "cannot be read");
+
+        assertSame(treeFailure, assertThrows(IOException.class, () -> service().changedSince(project, "snapshot-1")));
+    }
+
+    /** An interrupted read says nothing about the files. */
+    @Test
+    void anInterruptedReadOfTheTreeIsNotReportedAsAnUnreadableTree() {
+        treeFailure = new IOException("interrupted");
+        Thread.currentThread().interrupt();
+        try {
+            assertSame(treeFailure, assertThrows(IOException.class, () -> service().freshness("demo", LIMIT)));
+        } finally {
+            assertTrue(Thread.interrupted());
+        }
+    }
+
     /** The added files of a large change never hide the indexed ones, and the cut is declared. */
     @Test
     void theChangedFilesAreBoundedApart() throws IOException {
@@ -461,9 +502,13 @@ class SnapshotFreshnessServiceTest {
     }
 
     private SnapshotFreshnessService service() {
+        return service(() -> Optional.ofNullable(activeSnapshot));
+    }
+
+    private SnapshotFreshnessService service(Answer snapshotId) {
         return new SnapshotFreshnessService(
                 port(ProjectRegistry.class, "listProjects", () -> List.of(project)),
-                port(CodeKnowledgeSnapshotStore.class, "activeSnapshotId", () -> Optional.ofNullable(activeSnapshot)),
+                port(CodeKnowledgeSnapshotStore.class, "activeSnapshotId", snapshotId),
                 port(ProjectFingerprintSnapshotStore.class, "loadActive", () -> {
                     baselineReads.incrementAndGet();
                     if (baselineFailure != null) throw baselineFailure;
@@ -472,6 +517,7 @@ class SnapshotFreshnessServiceTest {
                 fingerprints,
                 projectRoot -> {
                     treeReads.incrementAndGet();
+                    if (treeFailure != null) throw treeFailure;
                     return syntheticTree == null ? fingerprints.capture(projectRoot) : syntheticTree;
                 },
                 nanos::get);

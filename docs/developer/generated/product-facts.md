@@ -78,6 +78,7 @@ Nombre de tools : **37**
 - `related-tests`
 - `architecture`
 - `architecture-check`
+- `health`
 - `hotspots`
 - `impact`
 - `change-impact`

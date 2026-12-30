@@ -2,10 +2,12 @@ package com.minos.output;
 
 import com.minos.application.ModuleHotspot;
 import com.minos.application.ProjectHotspotReport;
+import com.minos.application.UnassignedActivity;
 import com.minos.output.json.DeterministicJson;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 import static com.minos.output.json.DeterministicJson.object;
@@ -34,21 +36,29 @@ public final class HotspotResultRenderer {
                         "maxFiles", report.query().maxFiles()),
                 "historyTruncated", report.historyTruncated(),
                 "filesTruncated", report.filesTruncated(),
-                "modules", report.modules().stream().map(module -> object(
-                        "module", module.module(),
-                        "relativePath", module.relativePath(),
-                        "commitTouches", module.commitTouches(),
-                        "changedFileCount", module.changedFileCount(),
-                        "lastChangedAt", module.lastChangedAt() == null ? null : module.lastChangedAt().toString(),
-                        "incomingModuleCount", module.incomingModuleCount(),
-                        "outgoingModuleCount", module.outgoingModuleCount(),
-                        "incomingDependencyCount", module.incomingDependencyCount(),
-                        "activityNature", module.activityNature().name(),
-                        "centralityNature", module.centralityNature().name())).toList(),
-                "unassigned", object(
-                        "commitTouches", report.unassigned().commitTouches(),
-                        "changedFileCount", report.unassigned().changedFileCount()),
+                "modules", report.modules().stream().map(HotspotResultRenderer::entry).toList(),
+                "unassigned", entry(report.unassigned()),
                 "limitations", report.limitations()));
+    }
+
+    static Map<String, Object> entry(ModuleHotspot module) {
+        return object(
+                "module", module.module(),
+                "relativePath", module.relativePath(),
+                "commitTouches", module.commitTouches(),
+                "changedFileCount", module.changedFileCount(),
+                "lastChangedAt", module.lastChangedAt() == null ? null : module.lastChangedAt().toString(),
+                "incomingModuleCount", module.incomingModuleCount(),
+                "outgoingModuleCount", module.outgoingModuleCount(),
+                "incomingDependencyCount", module.incomingDependencyCount(),
+                "activityNature", module.activityNature().name(),
+                "centralityNature", module.centralityNature().name());
+    }
+
+    static Map<String, Object> entry(UnassignedActivity unassigned) {
+        return object(
+                "commitTouches", unassigned.commitTouches(),
+                "changedFileCount", unassigned.changedFileCount());
     }
 
     private static String text(ProjectHotspotReport report) {
@@ -60,19 +70,18 @@ public final class HotspotResultRenderer {
         lines.add("filesTruncated: " + truncation(report.filesTruncated()));
         lines.add("modules: " + report.modules().size());
         report.modules().forEach(module -> lines.add(line(module)));
-        lines.add("unassigned: commitTouches=" + report.unassigned().commitTouches()
-                + " changedFiles=" + report.unassigned().changedFileCount());
+        lines.add(line(report.unassigned()));
         lines.add("limitations: " + report.limitations());
         lines.add("note: activity is factual and is not architectural or business importance");
         return TerminalText.lines(lines);
     }
 
-    private static String truncation(boolean truncated) {
+    static String truncation(boolean truncated) {
         return truncated ? "true (the counts are lower bounds)" : "false";
     }
 
     /** The path is quoted: the root module has an empty one. */
-    private static String line(ModuleHotspot module) {
+    static String line(ModuleHotspot module) {
         return "- " + TerminalText.quote(module.relativePath())
                 + " activity(" + module.activityNature() + "): commitTouches=" + module.commitTouches()
                 + " changedFiles=" + module.changedFileCount()
@@ -80,5 +89,10 @@ public final class HotspotResultRenderer {
                 + " | centrality(" + module.centralityNature() + "): incomingModules=" + module.incomingModuleCount()
                 + " outgoingModules=" + module.outgoingModuleCount()
                 + " incomingDependencies=" + module.incomingDependencyCount();
+    }
+
+    static String line(UnassignedActivity unassigned) {
+        return "unassigned: commitTouches=" + unassigned.commitTouches()
+                + " changedFiles=" + unassigned.changedFileCount();
     }
 }

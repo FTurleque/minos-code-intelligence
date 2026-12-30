@@ -46,7 +46,7 @@ Aucune.
 ## Impact
 
 - **Modules** : `minos-domain` (type d'erreur), `minos-integration-git`, `minos-application`, `minos-cli`, `minos-app` (golden).
-- **Surfaces** : CLI, additive (ARCH-0016) ; sorties de `hotspots`, `architecture-check` et `git-activity` inchangées à l'octet.
+- **Surfaces** : CLI, additive (ARCH-0016) ; sorties de `hotspots`, `architecture-check` et `git-activity` inchangées à l'octet, sauf deux cas. Un dépôt présent mais inutilisable n'est plus annoncé hors de Git : il est refusé, et l'API Java rend `IO_FAILURE`. Hors de tout dépôt Git, quand le nom du dossier est jugé sensible, le message est remplacé par le nom de la classe d'erreur, qui devient `NotAGitRepositoryException`.
 - **ADR** : aucun nouveau ; ARCH-0016 et ARCH-0072 (factuel, dérivé, indisponible) sont suivis.
 - **Coût d'inversion** : une commande publique ; aucun format persisté.
 - **Gates** : `check-module-boundaries.py`, `check-current-docs.py`, `product-facts.py --check`, `check-remote-distributed-consistency.py`, `check-capability-dossiers.py`, puis `run_gates.py` complet.

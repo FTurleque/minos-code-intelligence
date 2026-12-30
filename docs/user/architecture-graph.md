@@ -294,6 +294,74 @@ unassigned: commitTouches=2 changedFiles=1
   `unassigned`, même si `architecture` rend un graphe. C'est le cas d'un artefact importé quand la découverte du projet a échoué, ou
   par une version de MINOS qui n'attribuait pas les modules : importer l'artefact de nouveau, ou indexer avec `minos index`.
 
+## Lire la santé d'un dépôt
+
+`health` réunit sur une page les cycles entre modules, les dépendances interdites observées, les modules les plus modifiés et, sur
+demande, l'écart entre les fichiers et l'index :
+
+```powershell
+minos.cmd health my-project --rules .\architecture-rules.json --freshness
+```
+
+```text
+project: 7d1c2a52-…
+snapshot: "s-20261230"
+architecture:
+  cycles: 1 observed
+  - "packages/api", "packages/db" dependencies=9
+  forbiddenRulesChecked: 1
+  forbiddenDependencies: 0 observed
+  unassignedDependencies: 0
+  limitations: [OCCURRENCE_REFERENCES_NOT_PROJECTED]
+activity:
+  days: 30
+  historyTruncated: false
+  filesTruncated: false
+  modules: 1 listed of 1 changed (2 in the project)
+  - "packages/api" activity(FACTUAL): commitTouches=12 changedFiles=4 lastChangedAt=2026-12-02T08:00:00Z | centrality(DERIVED): incomingModules=1 outgoingModules=1 incomingDependencies=2
+  unassigned: commitTouches=2 changedFiles=1
+  limitations: [ACTIVITY_IS_NOT_ARCHITECTURAL_OR_BUSINESS_IMPORTANCE, OCCURRENCE_REFERENCES_NOT_PROJECTED]
+freshness:
+  snapshot: "s-20261230"
+  stale: true
+  files: added=0 modified=1 removed=0
+  limitations: [FRESHNESS_FROM_DISK_READ_ENDED_AT_MOST_5_SECONDS_AGO]
+```
+
+- **Des faits, pas une note.** Le rapport ne donne ni score, ni rang, ni verdict. `0 observed` n'est pas une preuve : les
+  `limitations` disent ce que chaque section ne voit pas.
+- **Code de sortie.** `0` dès que le rapport est rendu, même avec un cycle ou une règle non tenue. Pour faire échouer un script,
+  employer [`architecture-check`](#vérifier-des-règles-darchitecture).
+- **Règles.** Les cycles sont cherchés sans fichier. `--rules` prend le même fichier que `architecture-check`, avec les mêmes refus ;
+  sa clé `acyclic` est sans effet ici. Sans dépendance interdite à chercher, donc sans `--rules` ou avec un
+  fichier qui n'en nomme aucune, le texte dit `forbiddenRulesChecked: 0 (no forbidden dependency was given)`.
+- **Modules.** Les dix plus modifiés, parmi ceux qui ont changé. `changedModuleCount` compte ceux qui ont changé et
+  `moduleCount` tous les modules du projet ; `hotspots` donne la liste entière. Les nombres se lisent comme ceux de
+  [`hotspots`](#rapprocher-activité-et-centralité).
+- **Activité incomplète.** Quand une partie de l'activité est laissée de côté, le texte dit `of at least N changed` et le JSON
+  `"changedModuleCountIsLowerBound": true` : d'autres modules ont pu changer sans être ni comptés ni listés, et l'ordre de la liste
+  n'est pas garanti. C'est le cas avec `historyTruncated` ou `filesTruncated` à `true`, et avec les trois limitations citées pour
+  `hotspots`. `health` lit au plus 500 commits et 500 fichiers ; `hotspots --max-commits` et `--max-files` vont plus loin.
+- **Un seul index.** Les cycles, les règles et la répartition par module viennent d'une seule lecture de l'index, que `snapshotId`
+  nomme.
+
+Une section qui ne peut pas être calculée le dit, et les autres sont rendues :
+
+| Raison | Section | Sens |
+|---|---|---|
+| `NO_MODULE_IN_SNAPSHOT` | `architecture` | aucun symbole de l'index ne porte de module ; les règles ne sont pas évaluées |
+| `NOT_A_GIT_REPOSITORY` | `activity` | le projet n'est dans aucun dépôt Git |
+| `GIT_ACTIVITY_REFUSED` | `activity` | l'historique n'a pas pu être lu, par exemple un dépôt d'un autre propriétaire, au format SHA-256, ou dont l'entrée `.git` est illisible ou altérée ; `minos.cmd hotspots my-project` nomme la cause |
+| `NOT_REQUESTED` | `freshness` | `--freshness` n'a pas été donné |
+| `SNAPSHOT_CHANGED` | `freshness` | un autre index est devenu actif pendant la commande : la relancer |
+| `NO_FINGERPRINT_BASELINE` | `freshness` | aucune empreinte des fichiers n'a été gardée pour cet index, par exemple après un import SCIP |
+| `FINGERPRINT_BASELINE_UNREADABLE` | `freshness` | l'empreinte gardée pour cet index est illisible |
+| `PROJECT_TREE_UNREADABLE` | `freshness` | un fichier du projet ne se lit pas, par exemple verrouillé par un autre programme ou sans droit de lecture, ou le projet dépasse les limites de lecture : libérer le fichier ou l'exclure par `.minosignore`, puis relancer |
+| `NO_ACTIVE_SNAPSHOT`, `PROJECT_ROOT_UNAVAILABLE` | `freshness` | l'index ou le dossier du projet a disparu pendant la commande |
+
+Un projet inconnu, jamais indexé ou dont le dossier est absent au départ n'a pas de page : la commande sort avec le code `1` et dit
+pourquoi. C'est aussi le cas quand le stockage de MINOS ne se lit pas.
+
 ## Avec Copilot, Claude ou Codex via MCP
 
 Le serveur MCP MINOS expose :
@@ -378,6 +446,7 @@ Cela permet aussi de récupérer la valeur exacte à fournir à `--module`.
 | Produire un fichier Graphviz | `minos.cmd architecture my-project --format dot` |
 | Vérifier des dépendances interdites et les cycles | `minos.cmd architecture-check my-project --rules <fichier>` |
 | Rapprocher activité Git et centralité par module | `minos.cmd hotspots my-project` |
+| Lire cycles, règles, activité et fraîcheur sur une page | `minos.cmd health my-project` |
 | Limiter Mermaid/DOT à un voisinage | `--module <id|chemin|nom-unique>` |
 | Interroger depuis un agent MCP | `minos_architecture_graph` |
 

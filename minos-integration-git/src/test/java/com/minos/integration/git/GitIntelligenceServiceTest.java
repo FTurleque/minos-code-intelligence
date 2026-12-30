@@ -1,23 +1,32 @@
 package com.minos.integration.git;
 
+import com.minos.diagnostics.PublicErrorMessages;
 import com.minos.domain.git.ActivityQuery;
 import com.minos.domain.git.ActivityReport;
 import com.minos.domain.git.CommitActivity;
+import com.minos.domain.git.NotAGitRepositoryException;
 import com.minos.domain.git.FileActivity;
 import com.minos.domain.git.RepositoryView;
+import com.minos.domain.git.UnsupportedObjectFormatException;
 import com.minos.domain.git.ZoneActivity;
 import org.eclipse.jgit.api.Git;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.PosixFilePermissions;
 import java.time.Instant;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeFalse;
 
 class GitIntelligenceServiceTest {
 
@@ -143,6 +152,87 @@ class GitIntelligenceServiceTest {
                 () -> service.inspect(temp)
         );
         assertTrue(exception.getMessage().contains("not inside a Git repository"));
+    }
+
+    /** The type tells a directory outside any repository apart from every other argument error; the text is unchanged. */
+    @Test
+    void aDirectoryOutsideAnyRepositoryHasItsOwnType(@TempDir Path temp) throws Exception {
+        Path plain = Files.createDirectories(temp.resolve("plain"));
+        GitIntelligenceService service = new GitIntelligenceService();
+        ActivityQuery query = new ActivityQuery(Instant.parse("2026-01-01T00:00:00Z"), 100, 100, 1);
+
+        assertEquals("projectRoot is not inside a Git repository: plain", org.junit.jupiter.api.Assertions.assertThrows(
+                NotAGitRepositoryException.class, () -> service.analyze(plain, query)).getMessage());
+
+        Path file = Files.writeString(plain.resolve("file.txt"), "x");
+        assertEquals(IllegalArgumentException.class, org.junit.jupiter.api.Assertions.assertThrows(
+                IllegalArgumentException.class, () -> service.analyze(file, query)).getClass());
+    }
+
+    /** A repository that is there and cannot be used is refused: "outside Git" would be false. */
+    @Test
+    void aGitEntryThatCannotBeUsedIsRefusedAndNeverReadAsTheAbsenceOfARepository(@TempDir Path temp) throws Exception {
+        for (String defect : List.of("empty-head", "missing-head", "altered-head", "long-head", "empty-directory",
+                "empty-file", "dangling-file", "malformed-file")) {
+            Path root = Files.createDirectories(temp.resolve(defect));
+            Path entry = root.resolve(".git");
+            switch (defect) {
+                case "empty-directory" -> Files.createDirectory(entry);
+                case "empty-file" -> Files.createFile(entry);
+                case "dangling-file" -> Files.writeString(entry, "gitdir: ../nowhere\n");
+                case "malformed-file" -> Files.writeString(entry, "nothing Git writes\n");
+                default -> {
+                    Git.init().setDirectory(root.toFile()).call().close();
+                    Files.delete(entry.resolve("HEAD"));
+                    if (!defect.equals("missing-head")) Files.writeString(entry.resolve("HEAD"), switch (defect) {
+                        case "empty-head" -> "";
+                        case "altered-head" -> "reference: main\n";
+                        default -> "a".repeat(64) + "\n";
+                    });
+                }
+            }
+            assertRefusedWithoutAPath(root, temp);
+            assertRefusedWithoutAPath(Files.createDirectories(root.resolve("module")), temp);
+        }
+    }
+
+    /** JGit does not recognise the detached HEAD of such a repository: its configuration still names the format. */
+    @Test
+    void aSha256RepositoryWithADetachedHeadIsRefusedByTheNameOfItsFormat(@TempDir Path temp) throws Exception {
+        Path root = Files.createDirectories(temp.resolve("sha256"));
+        Git.init().setDirectory(root.toFile()).call().close();
+        Files.writeString(root.resolve(".git/HEAD"), "a".repeat(64) + "\n");
+        Files.writeString(root.resolve(".git/config"),
+                "[core]\n\trepositoryformatversion = 1\n[extensions]\n\tobjectformat = sha256\n");
+
+        IOException refused = assertRefusedWithoutAPath(root, temp);
+
+        assertEquals(UnsupportedObjectFormatException.sha256().getMessage(), refused.getMessage());
+        assertEquals(UnsupportedObjectFormatException.class, refused.getClass());
+    }
+
+    @Test
+    @EnabledOnOs(OS.LINUX)
+    void aGitDirectoryWithoutReadPermissionIsRefused(@TempDir Path temp) throws Exception {
+        assumeFalse("root".equals(System.getProperty("user.name")), "root reads every directory");
+        Path root = Files.createDirectories(temp.resolve("locked"));
+        Git.init().setDirectory(root.toFile()).call().close();
+        Path entry = root.resolve(".git");
+        Files.setPosixFilePermissions(entry, PosixFilePermissions.fromString("---------"));
+        try {
+            assertRefusedWithoutAPath(root, temp);
+        } finally {
+            Files.setPosixFilePermissions(entry, PosixFilePermissions.fromString("rwx------"));
+        }
+    }
+
+    private static IOException assertRefusedWithoutAPath(Path root, Path temp) {
+        ActivityQuery query = new ActivityQuery(Instant.parse("2026-01-01T00:00:00Z"), 100, 100, 1);
+        IOException refused = org.junit.jupiter.api.Assertions.assertThrows(
+                IOException.class, () -> new GitIntelligenceService().analyze(root, query), root.toString());
+        assertFalse(PublicErrorMessages.looksSensitive(refused.getMessage()), refused.getMessage());
+        assertFalse(refused.getMessage().contains(temp.getFileName().toString()), refused.getMessage());
+        return refused;
     }
 
     @Test

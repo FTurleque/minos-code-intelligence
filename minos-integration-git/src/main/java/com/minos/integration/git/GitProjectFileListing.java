@@ -5,16 +5,12 @@ import com.minos.git.ProjectFileListing;
 import com.minos.source.ProjectIgnoreRules;
 import com.minos.source.SourceBudgetPolicy;
 import org.eclipse.jgit.lib.Config;
-import org.eclipse.jgit.lib.Constants;
 import org.eclipse.jgit.lib.Repository;
 import org.eclipse.jgit.util.SystemReader;
 
 import java.io.IOException;
 import java.nio.file.Files;
-import java.nio.file.LinkOption;
-import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
-import java.nio.file.attribute.BasicFileAttributes;
 import java.nio.file.attribute.UserPrincipal;
 import java.util.List;
 import java.util.Objects;
@@ -31,8 +27,6 @@ import java.util.function.Supplier;
  */
 public final class GitProjectFileListing implements ProjectFileListing {
 
-    private static final String UNUSABLE_REPOSITORY =
-            "The Git repository of the project cannot be used, so its ignore rules cannot be applied";
     private static final String CORE = "core";
     private static final String EXCLUDES_FILE = "excludesFile";
     private static final String IGNORE_CASE = "ignoreCase";
@@ -64,8 +58,7 @@ public final class GitProjectFileListing implements ProjectFileListing {
         Objects.requireNonNull(ignoreRules, "ignoreRules");
         Objects.requireNonNull(budget, "budget");
         Path root = realDirectory(Objects.requireNonNull(projectRoot, "projectRoot"));
-        Path workTree = root;
-        while (workTree != null && !holdsGitEntry(workTree)) workTree = workTree.getParent();
+        Path workTree = TrustedRepositoryOpening.nearestGitEntryHolder(root);
         if (workTree == null) return new ProjectTreeWalk(root, ignoreRules, budget, null, false, "").list();
 
         RepositoryRules repositoryRules = repositoryRules(root, workTree);
@@ -98,19 +91,6 @@ public final class GitProjectFileListing implements ProjectFileListing {
         throw new IOException("The project root is not a readable directory");
     }
 
-    /** Whether {@code directory} holds a {@code .git} entry, of any kind and even if it leads nowhere. */
-    static boolean holdsGitEntry(Path directory) throws IOException {
-        try {
-            Files.readAttributes(
-                    directory.resolve(Constants.DOT_GIT), BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS);
-            return true;
-        } catch (NoSuchFileException absent) {
-            return false;
-        } catch (IOException ignored) {
-            throw unusable();
-        }
-    }
-
     /** The rules that hold for the whole work tree, the weakest first: those of the user, then {@code info/exclude}. */
     private RepositoryRules repositoryRules(Path root, Path workTree) throws IOException {
         try (Repository repository = openHeldBy(root, workTree)) {
@@ -122,7 +102,7 @@ public final class GitProjectFileListing implements ProjectFileListing {
             rules.addConfinedFile(repository.getCommonDirectory().toPath(), Path.of("info", "exclude"));
             return new RepositoryRules(rules, conditional);
         } catch (RuntimeException ignored) {
-            throw unusable();
+            throw TrustedRepositoryOpening.unusable();
         }
     }
 
@@ -154,7 +134,7 @@ public final class GitProjectFileListing implements ProjectFileListing {
         } catch (IOException refused) {
             // The refusals of the opening are texts of MINOS; a failure of the file system names an absolute path.
             throw refused.getMessage() == null || PublicErrorMessages.looksSensitive(refused.getMessage())
-                    ? unusable() : refused;
+                    ? TrustedRepositoryOpening.unusable() : refused;
         }
         try {
             // An entry JGit does not recognise sends it above, and a configuration may name another work tree.
@@ -165,7 +145,7 @@ public final class GitProjectFileListing implements ProjectFileListing {
             // Refused below.
         }
         repository.close();
-        throw unusable();
+        throw TrustedRepositoryOpening.unusable();
     }
 
     /**
@@ -203,10 +183,5 @@ public final class GitProjectFileListing implements ProjectFileListing {
     /** Whether Git turns this value into another path: a home directory, its own prefix or a marked path. */
     private static boolean interpolated(String path) {
         return path.startsWith("~") || path.startsWith("%(") || path.startsWith(":(");
-    }
-
-    /** One refusal for every repository that cannot be used; it names neither the path nor the cause. */
-    private static IOException unusable() {
-        return new IOException(UNUSABLE_REPOSITORY);
     }
 }

@@ -170,6 +170,17 @@ Un appelant qui traitait `INVALID_REQUEST` comme « corrigez votre requête » p
   identifiant SHA-256, avant tout accès réseau.
 - L'indexation d'un projet dont le dépôt est en SHA-256 ne change pas, ni la lecture d'un dépôt SHA-1.
 
+## Dépôt Git présent mais inutilisable
+
+- Un projet dont l'entrée `.git` existe mais ne peut pas servir (droits refusés, `HEAD` altéré, fichier `.git` cassé) était
+  annoncé hors de tout dépôt Git. `minos hotspots` et `minos git-activity` disent maintenant que son dépôt est inutilisable :
+  `The Git repository of the project cannot be used: …`. Un script qui comparait l'ancien message doit accepter les deux.
+  Si un dépôt valide se trouve au-dessus, c'est toujours lui qui est lu, avec la limite `REPOSITORY_ABOVE_PROJECT_ROOT`.
+- Avec l'API Java, ce cas est rendu `IO_FAILURE` au lieu de `EXECUTION_FAILURE`.
+- Un dépôt SHA-256 dont la `HEAD` est détachée est refusé par le nom de son format, aussi par `minos_git_activity`. Dans les autres
+  cas, la réponse de ce tool ne change pas.
+- La recherche dans la documentation refuse les mêmes dépôts qu'avant, avec ce même message.
+
 ## CLI et MCP : impact de fichiers modifiés
 
 - La commande `minos change-impact` et le tool `minos_change_impact` estiment l'impact potentiel d'un ensemble de fichiers et
@@ -210,6 +221,18 @@ Un appelant qui traitait `INVALID_REQUEST` comme « corrigez votre requête » p
 - Les fichiers modifiés hors de tout module sont comptés à part. Aucun nom ni adresse d'auteur n'est rendu.
 - Un snapshot dont aucun symbole ne porte de module rend une liste vide et la limitation `NO_MODULE_IN_SNAPSHOT`.
 - `minos git-activity`, `minos architecture`, les tools MCP et l'API Java ne changent pas.
+
+## CLI : santé d'un dépôt
+
+- La commande `minos health` réunit sur une page les cycles entre modules, les dépendances interdites observées, les modules les
+  plus modifiés et, avec `--freshness`, l'écart entre les fichiers et l'index. Voir
+  [Lire la santé d'un dépôt](../architecture-graph.md#lire-la-santé-dun-dépôt).
+- Elle ne donne ni note ni verdict, et sort en `0` dès que la page est rendue. `minos architecture-check` reste la commande qui
+  fait échouer une CI.
+- Une section qui ne peut pas être calculée dit pourquoi ; les autres sont rendues.
+- Quand l'activité lue est incomplète, le nombre de modules modifiés est donné comme un minimum.
+- `minos hotspots`, `minos architecture-check`, les tools MCP et l'API Java gardent leurs réponses,
+  sauf pour un dépôt Git présent mais inutilisable, décrit plus haut.
 
 ## CLI : comparer deux index
 

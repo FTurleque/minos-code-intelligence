@@ -8,7 +8,7 @@ Motivation : `proposal.md`. Le rapport ne calcule rien de nouveau : il assemble 
 
 ## État vérifié au HEAD
 
-Relu au commit `010973bbd`.
+Relu au commit `010973bbd`, puis au commit `9a8253ac2` avant le développement ; les lignes citées sont celles de ce second relevé.
 
 | Fait | Preuve |
 |---|---|
@@ -17,26 +17,26 @@ Relu au commit `010973bbd`.
 | Les cycles se cherchent sans règle : `new ArchitectureRules(List.of(), true)` est valide | `minos-application/src/main/java/com/minos/architecture/ArchitectureRules.java:12` |
 | `hotspots` lit déjà cette vue, puis l'activité Git | `minos-application/src/main/java/com/minos/application/ProjectHotspotService.java:32`, méthode `analyzeHotspots` |
 | Sans module, `hotspots` répond et `architecture-check` refuse | `ProjectHotspotService.java:130` ; `minos-application/src/main/java/com/minos/architecture/LocalProjectArchitectureQuery.java:78` |
-| « Hors Git » est une `IllegalArgumentException` sans type propre | `minos-integration-git/src/main/java/com/minos/integration/git/TrustedRepositoryOpening.java:73` |
-| Un dépôt au propriétaire différent est refusé par une `IOException` | `TrustedRepositoryOpening.java:130-133` |
+| « Hors Git » est une `IllegalArgumentException` sans type propre | `minos-integration-git/src/main/java/com/minos/integration/git/TrustedRepositoryOpening.java:80` |
+| Un dépôt au propriétaire différent est refusé par une `IOException` | `TrustedRepositoryOpening.java:141-144` |
 | La fraîcheur lit tout l'arbre, puis se réutilise 5 secondes | `minos-application/src/main/java/com/minos/application/SnapshotFreshnessService.java:43`, `REUSE_DELAY` |
 | Coût annoncé de cette lecture : 4 à 26 s sous Windows pour 4 400 fichiers, moins de 2 s sous Linux | `docs/user/mcp.md`, « Coût » |
 
-Non mesuré : durée totale de la commande.
+Durée totale de la commande : voir « Performance et volumétrie ».
 
 ## Écarts
 
 | Écart | Source A | Source B | Suite proposée |
 |---|---|---|---|
 | Une même absence de module est une réponse dans une commande et un refus dans l'autre | `ProjectHotspotService.java:130` | `LocalProjectArchitectureQuery.java:78` | Conservé : le rapport la déclare par section |
-| « Hors Git » ne se distingue d'une autre erreur d'argument que par son texte | `TrustedRepositoryOpening.java:73` | exigence de raison stable | D4 |
+| « Hors Git » ne se distingue d'une autre erreur d'argument que par son texte | `TrustedRepositoryOpening.java:80` | exigence de raison stable | D4 |
 
 ## Exigences couvertes
 
 | Exigence | Section |
 |---|---|
 | program-graph-et-architecture › La santé d'un dépôt réunit cycles, règles et activité sans score | D1, D2, D3, D5 |
-| program-graph-et-architecture › Une section de santé indisponible est déclarée sans faire échouer le rapport | D4 |
+| program-graph-et-architecture › Une section de santé indisponible est déclarée sans faire échouer le rapport | D4, D6 |
 | program-graph-et-architecture › Les sections de santé portent sur le même snapshot | D1, D6 |
 
 ## Objectifs et non-objectifs
@@ -75,8 +75,8 @@ Non applicable : le rapport est un record immuable, sans statut persisté.
 | Sortie JSON | `projectId`, `snapshotId`, `architecture`, `activity`, `freshness` |
 | Section | `available` ; faux : `reason` ; vrai : ses champs et `limitations` |
 | `architecture` | `cycles`, `forbiddenRulesChecked`, `forbiddenDependencies`, `unassignedDependencyCount` |
-| `activity` | `days`, `historyTruncated`, `filesTruncated`, `moduleCount`, `modules` (10 au plus), `unassigned` |
-| `freshness` | disponible : `snapshotId`, `stale`, `addedCount`, `modifiedCount`, `removedCount` ; indisponible : `NOT_REQUESTED`, `SNAPSHOT_CHANGED` ou la raison de fraîcheur inconnue |
+| `activity` | `days`, `historyTruncated`, `filesTruncated`, `moduleCount` (tous les modules), `changedModuleCount` (ceux qui ont changé), `changedModuleCountIsLowerBound` (une partie de l'activité a été laissée de côté), `modules` (10 au plus, mêmes clés que `hotspots`), `unassigned` |
+| `freshness` | disponible : `snapshotId`, `stale`, `addedCount`, `modifiedCount`, `removedCount` ; indisponible : `NOT_REQUESTED`, `SNAPSHOT_CHANGED`, `PROJECT_TREE_UNREADABLE` ou la raison de fraîcheur inconnue |
 | Codes | 0 rapport rendu ; 1 échec ou règles invalides ; 2 usage |
 
 Compatibilité : additive. Contrat exécutable : golden `cli-health` de `minos-app`.
@@ -87,7 +87,7 @@ Non applicable : aucune écriture.
 
 ## Transactions, concurrence et idempotence
 
-Une seule vue d'architecture sert trois faits : ils ne peuvent pas venir de deux snapshots. Pour la fraîcheur, l'identifiant rendu est comparé à celui de la vue (D6).
+Une seule vue d'architecture sert trois faits : ils ne peuvent pas venir de deux snapshots. Pour la fraîcheur, l'identifiant rendu est comparé à celui de la vue (D6). Une fraîcheur inconnue ne nomme aucun snapshot : sa raison n'est gardée que si le snapshot de la vue est encore actif, sinon la section dit `SNAPSHOT_CHANGED`. La règle est la même pour un arbre illisible.
 
 ## Sécurité et isolation
 
@@ -100,17 +100,37 @@ Le dépôt passe par l'ouverture Git contrôlée existante ; un refus de propri�
 | Aucun module | `architecture` indisponible ; règles non évaluées ; activité rendue hors module |
 | Hors Git | `activity` indisponible, `NOT_A_GIT_REPOSITORY` |
 | Dépôt au format SHA-256 (`UnsupportedObjectFormatException` de `refuser-un-depot-git-au-format-sha-256`) | `activity` indisponible, `GIT_ACTIVITY_REFUSED` |
-| Autre échec de lecture Git | `activity` indisponible, `GIT_ACTIVITY_REFUSED`, cause dans la trace privée |
+| `.git` présent mais inutilisable : droits refusés, `HEAD` altéré, fichier `.git` cassé | `activity` indisponible, `GIT_ACTIVITY_REFUSED` |
+| Défaut de MINOS après la lecture de l'historique | Code 1 : ce n'est pas un refus de Git |
+| Autre échec de lecture Git | `activity` indisponible, `GIT_ACTIVITY_REFUSED` ; `hotspots` échoue avec la cause |
 | Règles invalides ou module inconnu | Code 1, aucune section |
+| Arbre illisible pendant `--freshness` (fichier verrouillé ou sans droit, limite de lecture dépassée) | `freshness` indisponible, `PROJECT_TREE_UNREADABLE` |
+| Lecture interrompue | Code 1 : elle ne dit rien des fichiers |
+| Activité tronquée | Nombre de modules modifiés rendu comme un minorant (D5) |
 | Projet inconnu, sans snapshot, mémoire insuffisante, stockage en échec | Code 1, message existant |
 
 ## Observabilité et diagnostic
 
-La cause d'un refus Git suit la trace privée existante de la CLI ; le rapport ne rend que la raison.
+Le rapport ne rend que la raison d'une section indisponible, sans référence de diagnostic ni entrée de journal. SEC-0084 n'admet la ligne `diagnostic reference:` qu'après une ligne `error:`, et ne trace que l'échec interne, pas un refus attendu : ici la commande réussit. La cause se lit avec `hotspots`, dont c'est l'échec. Un échec de `health` (code 1) garde la trace existante de la CLI.
 
 ## Performance et volumétrie
 
 Un chargement du snapshot, une découverte et une lecture d'historique bornée, donc le coût de `hotspots`. `--freshness` ajoute la lecture de l'arbre et n'est jamais implicite. Aucun seuil n'a de source.
+
+Mesuré le 30 décembre 2026 sous Windows 10, hors Maven, un processus par commande, médiane de cinq exécutions :
+
+| Projet | `health` | `health --freshness` | Page texte |
+|---|---|---|---|
+| Fixture `typescript-modules` | 5,2 s | 5,2 s | 19 lignes |
+| Ce dépôt (4 694 fichiers, 45 modules découverts) | 14,1 s | 17,4 s | 29 lignes |
+
+Pour `--freshness`, l'empreinte de référence a été capturée sur l'arbre du projet puis publiée et promue pour l'index importé, par
+l'accès de test de l'application : la commande a donc relu et comparé tout l'arbre, comme après une indexation.
+
+Le démarrage du processus est compris, et `hotspots` prend le même temps que `health` (5,5 s et 13,9 s, une exécution). Le second
+projet porte un petit index importé, sans rapport avec ses sources : il mesure la découverte, l'historique Git et la lecture de
+l'arbre, pas le chargement d'un grand snapshot. L'indexation réelle de ce dépôt est `NOT_RUN` : le provider Java ne s'exécute pas
+sous Windows sans la voie WSL2, et rien n'a été installé.
 
 ## Compatibilité et migration
 
@@ -163,6 +183,7 @@ flowchart LR
   svc --> hot
   svc --> gitport
   svc -. "--freshness" .-> fresh
+  svc -. "fraîcheur inconnue" .-> active["Identifiant du snapshot actif"]
   gitport --> jgit
 ```
 
@@ -205,8 +226,10 @@ sequenceDiagram
       end
       S->>F: freshness(projet)
       F-->>S: comparaison du snapshot sN
-      alt sN différent de s3
+      alt sN différent de s3, ou état inconnu et s3 plus actif
         S->>S: fraîcheur indisponible, SNAPSHOT_CHANGED
+      else un fichier de l'arbre ne se lit pas
+        S->>S: fraîcheur indisponible, PROJECT_TREE_UNREADABLE
       end
       S-->>C: rapport
       C-->>U: code 0
@@ -241,6 +264,7 @@ classDiagram
     GIT_ACTIVITY_REFUSED
     NOT_REQUESTED
     SNAPSHOT_CHANGED
+    PROJECT_TREE_UNREADABLE
     raisons de fraîcheur inconnue
   }
   class ArchitectureHealth {
@@ -254,6 +278,8 @@ classDiagram
     +boolean historyTruncated
     +boolean filesTruncated
     +int moduleCount
+    +int changedModuleCount
+    +boolean changedModuleCountIsLowerBound
     +List~ModuleHotspot~ modules
     +UnassignedActivity unassigned
   }
@@ -313,15 +339,15 @@ La CI garde `architecture-check` : c'est lui qui porte un code de sortie de bloc
 
 ### D4 — Un type pour « hors Git »
 
-[Proposition] `NotAGitRepositoryException`, sous-type d'`IllegalArgumentException` dans `com.minos.domain.git`, lancé au même endroit avec le même message : les surfaces existantes ne changent pas. Écarté : reconnaître le texte du message. Toute autre erreur levée par la lecture Git donne `GIT_ACTIVITY_REFUSED`.
+[Proposition] `NotAGitRepositoryException`, sous-type d'`IllegalArgumentException` dans `com.minos.domain.git`, lancé au même endroit avec le même message, et seulement quand aucune entrée `.git` n'existe, de la racine du projet à celle du disque. JGit passe sans rien dire sur une entrée qu'il ne reconnaît pas : elle donne un refus (`IOException` sans chemin), ou le refus SHA-256 existant quand sa configuration déclare ce format, ce qui est le cas d'une `HEAD` détachée. La détection est celle de `GitProjectFileListing`, déplacée dans `TrustedRepositoryOpening`, avec un seul message. Un dépôt parent valide au-dessus d'une entrée non reconnue reste lu, comme avant. Dans ces cas, `hotspots` et `git-activity` changent de message, et l'API Java rend `IO_FAILURE` ; `minos_git_activity` ne change que pour le format SHA-256. Une autre sortie change : quand le nom du dossier est jugé sensible, `hotspots` et `git-activity` taisent le message et rendent à sa place le nom de la classe, donc `NotAGitRepositoryException` au lieu de `IllegalArgumentException`. Écarté : reconnaître le texte du message. Toute autre erreur levée par la lecture Git donne `GIT_ACTIVITY_REFUSED`.
 
 ### D5 — Dix modules
 
-[Proposition] « En une page » borne la liste ; `moduleCount` donne le total et `hotspots` la liste entière. Un module sans commit dans la fenêtre n'est pas listé. Si la page texte dépasse 50 lignes sur les projets de 2.5, la borne est de cinq modules.
+[Proposition] « En une page » borne la liste ; `moduleCount` donne le total et `hotspots` la liste entière. Un module sans commit dans la fenêtre n'est pas listé ; `changedModuleCount` dit combien ont changé, sans quoi une liste de dix ne dirait pas si elle est coupée. Ce nombre est un minorant quand l'activité lue est incomplète : `historyTruncated`, `filesTruncated`, ou l'une des limitations `DIFF_SCAN_TRUNCATED`, `PATHS_TRUNCATED` et `FILE_TRACKING_TRUNCATED`. Un module dont tous les fichiers sont laissés de côté n'est alors ni compté ni listé, et l'ordre n'est pas garanti ; la page le dit (`of at least N changed`, `changedModuleCountIsLowerBound`), et `hotspots --max-files` permet d'aller plus loin. Les cycles et les dépendances interdites ne sont pas coupés, comme dans `architecture-check`. La page texte tient en 29 lignes sur les projets de 2.5 : la borne reste de dix.
 
 ### D6 — Fraîcheur à la demande
 
-[Proposition] Elle peut coûter plusieurs secondes sous Windows. Le service de fraîcheur est inchangé.
+[Proposition] Elle peut coûter plusieurs secondes sous Windows. `ProjectHealthService` relit l'identifiant du snapshot actif quand la fraîcheur manque. Le service de fraîcheur donne un type à l'échec de la lecture de l'arbre (`ProjectTreeUnreadableException`, sous-type d'`IOException`, même message), posé au seul endroit où il lit l'arbre : un échec du registre ou du stockage ne peut pas être pris pour lui et garde le code 1. La réponse de `minos_snapshot_freshness` ne change pas ; la trace de l'opérateur nomme le nouveau type, avec la même cause. `change-impact` reçoit l'échec d'origine : ni sa réponse ni sa trace ne changent.
 
 ### D7 — CLI seule
 
@@ -340,19 +366,32 @@ Cycles et règles : partielle, le graphe ne projette pas toutes les références
 
 ## Vérification
 
-`./mvnw -B -ntp -pl minos-domain,minos-integration-git,minos-application,minos-cli,minos-app -am test`, puis `run_gates.py` complet.
+`./mvnw -B -ntp -pl minos-domain,minos-integration-git,minos-application,minos-cli,minos-mcp,minos-app -am test -Dtest=…` sur les tests touchés, `run_gates.py --fast` et `archgate check`. La suite entière et `run_gates.py` complet reviennent au pilote de la campagne, avant le push.
 
 ## Documentation durable à mettre à jour
 
-`docs/architecture/diagrams/capacites/program-graph-et-architecture.md` (quatre vues), `docs/user/cli.md`, `docs/user/architecture-graph.md`, `docs/user/release-notes/unreleased.md`, `product-facts.md`, `ROADMAP.md`.
+`docs/architecture/diagrams/capacites/program-graph-et-architecture.md` (quatre vues), `docs/user/cli.md`, `docs/user/architecture-graph.md`, `docs/user/release-notes/unreleased.md`, `README.md`, `docs/user/README.md`, `docs/developer/public-surfaces.md`, le dossier `analyse-git.md` (V1), `product-facts.md`, `ROADMAP.md`.
 
 ## Traçabilité
 
 | Exigence | Scénario | Conception | Tâche | Test ou preuve |
 |---|---|---|---|---|
-| La santé d'un dépôt réunit cycles, règles et activité sans score | cinq scénarios | D1 à D3, D5, composants | 1.3, 1.4, 2.1, 2.2 | À écrire : service, commande, golden |
-| Une section de santé indisponible est déclarée sans faire échouer le rapport | cinq scénarios | D4, séquence, domaine | 1.1 à 1.4, 2.1 | À écrire : Git, service, commande |
-| Les sections de santé portent sur le même snapshot | trois scénarios | D1, D6, séquence | 1.3, 1.4 | À écrire : service |
+| La santé d'un dépôt réunit cycles, règles et activité sans score | Projet avec un cycle | D1, D3, composants | 1.3, 1.4, 2.1, 2.2 | `A2SurfaceCharacterizationTest#cliHealthOutputsAreUnchanged` (contrat de sortie, sans cycle), `HealthSurfaceTest#aCycleAndTheActivityOfItsModulesAreOnOnePageAndTheCommandSucceeds`, `ProjectHealthServiceTest#aCycleIsFoundWithoutAnyRuleNextToTheActivityOfItsModules` |
+| | Aucun score | D2 | 2.1 | `HealthSurfaceTest#aCycleAndTheActivityOfItsModulesAreOnOnePageAndTheCommandSucceeds` (toutes les clés, à toute profondeur) |
+| | Règle non tenue | D1, D3 | 1.3, 2.1 | `HealthSurfaceTest#theSectionsRepeatTheFactsOfTheirCommands`, `HealthCommandTest#aCycleAndABrokenRuleAreRenderedAndSucceed` |
+| | Activité tronquée | D5 | 1.3, 1.4 | `ProjectHealthServiceTest#theNumberOfChangedModulesIsALowerBoundWhenSomeActivityWasLeftOut`, `ProjectHealthRendererTest#theTextHasOneSectionForEachSetOfFacts` |
+| | Aucune règle donnée | D2 | 1.3, 1.4 | `ProjectHealthRendererTest#theAbsenceOfRulesIsSaid`, `ProjectHealthServiceTest#withoutRuleNorCycleTheLimitationsOfTheGraphRemain` |
+| | Fichier de règles invalide | Contrats d'interface | 2.1 | `HealthCommandTest#invalidRulesNameTheirDefectAndNeverReachTheProject`, `HealthSurfaceTest#invalidRulesRenderNoSectionAndDoNotOpenTheStorage` |
+| Une section de santé indisponible est déclarée sans faire échouer le rapport | Projet hors de tout dépôt Git | D4 | 1.1 à 1.4 | `GitIntelligenceServiceTest#aDirectoryOutsideAnyRepositoryHasItsOwnType`, `HealthSurfaceTest#outsideGitTheArchitectureRemains` |
+| | Snapshot sans module | D4, séquence | 1.3, 1.4 | `HealthSurfaceTest#anIndexWithoutModuleKeepsTheActivityOutsideEveryModule`, `ProjectHealthServiceTest#aSnapshotWithoutModuleHasNoArchitectureAndItsActivityIsOutsideEveryModule` |
+| | Dépôt Git refusé | D4, sécurité | 1.3, 2.1 | `ProjectHealthServiceTest#aRefusedRepositoryKeepsItsCyclesAndSaysOnlyWhy` (refus simulé ; le contrôle du propriétaire est celui de `GitIntelligenceTrustTest`), `HealthSurfaceTest#aRefusedRepositoryIsNeitherTracedNorReferencedWithTheJournalOn` |
+| | Dépôt Git au format SHA-256 | D4 | 1.3 | `HealthSurfaceTest#aSha256RepositoryIsRefusedAndTheArchitectureRemains` |
+| | Dépôt Git présent mais inutilisable | D4 | 1.1 à 1.4 | `GitIntelligenceServiceTest#aGitEntryThatCannotBeUsedIsRefusedAndNeverReadAsTheAbsenceOfARepository`, `GitIntelligenceServiceTest#aSha256RepositoryWithADetachedHeadIsRefusedByTheNameOfItsFormat`, `HealthSurfaceTest#aDamagedRepositoryIsRefusedAndNotTakenForAProjectOutsideGit` |
+| | Fichier illisible pendant la lecture de la fraîcheur | D6 | 1.3, 1.4 | `HealthSurfaceTest#aFileLockedByAnotherProgramOnlyRemovesTheFreshness` (Windows), `HealthSurfaceTest#aFileWithoutReadPermissionOnlyRemovesTheFreshness` (Linux), `SnapshotFreshnessServiceTest#anUnreadableTreeIsToldFromAFailureOfTheStorage` |
+| | Projet jamais indexé | Erreurs et cas limites | 2.1 | `HealthSurfaceTest#aProjectThatWasNeverIndexedFailsWithoutAnyOutput` |
+| Les sections de santé portent sur le même snapshot | Fraîcheur non demandée | D6 | 1.3, 1.4 | `ProjectHealthServiceTest#theTreeIsNotReadUnlessTheFreshnessIsAskedFor` |
+| | Fraîcheur demandée | D6 | 1.3, 1.4 | `HealthSurfaceTest#theFreshnessCountsTheFilesChangedSinceTheIndexOfTheReport` |
+| | Promotion entre deux lectures | D1, D6 | 1.3, 1.4 | `ProjectHealthServiceTest#aSnapshotPromotedBetweenTheTwoReadsIsNeverComparedInTheNameOfTheReport`, `ProjectHealthServiceTest#anUnknownFreshnessKeepsItsReasonOnlyForTheSnapshotOfTheReport` |
 
 ## Questions ouvertes
 

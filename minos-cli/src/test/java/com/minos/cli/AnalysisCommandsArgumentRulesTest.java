@@ -46,6 +46,13 @@ class AnalysisCommandsArgumentRulesTest {
     }
 
     @Test
+    void health() throws Exception {
+        new CliArgumentRules(home).check(command("health", "health p")
+                .text("--rules", "rules.json").flag("--freshness").integer("--days", 1, 3_650, 5)
+                .choice("--format", "json"));
+    }
+
+    @Test
     void compare() throws Exception {
         new CliArgumentRules(home).check(command("compare", "compare p")
                 .text("--from", "s1").integer("--limit", 1, 1_000, 5).choice("--format", "json"));

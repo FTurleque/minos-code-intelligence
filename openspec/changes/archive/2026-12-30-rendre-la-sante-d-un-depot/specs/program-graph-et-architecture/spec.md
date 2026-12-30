@@ -21,7 +21,12 @@
 #### Scenario: Aucune règle donnée
 - **GIVEN** un projet sans cycle
 - **WHEN** la commande est exécutée sans `--rules`
-- **THEN** le rapport dit qu'aucune règle n'a été vérifiée et reprend les limitations du graphe
+- **THEN** le rapport dit qu'aucune dépendance interdite n'a été donnée et reprend les limitations du graphe
+
+#### Scenario: Activité tronquée
+- **GIVEN** un historique dont une partie des fichiers modifiés dépasse la borne de lecture
+- **WHEN** la commande est exécutée
+- **THEN** le nombre de modules modifiés est rendu comme un minorant, en texte et en JSON
 
 #### Scenario: Fichier de règles invalide
 - **GIVEN** un fichier de règles qui contient une clé inconnue
@@ -29,7 +34,7 @@
 - **THEN** elle sort avec le code 1, nomme la clé et ne rend aucune section
 
 ### Requirement: Une section de santé indisponible est déclarée sans faire échouer le rapport
-Une section qui ne peut pas être calculée SHALL être rendue indisponible avec une raison stable : `NO_MODULE_IN_SNAPSHOT`, `NOT_A_GIT_REPOSITORY`, `GIT_ACTIVITY_REFUSED` ou la raison de fraîcheur inconnue. Elle SHALL NOT être rendue vide ni omise. Un projet inconnu, l'absence de snapshot actif ou un échec du stockage SHALL faire échouer la commande avec le code 1.
+Une section qui ne peut pas être calculée SHALL être rendue indisponible avec une raison stable : `NO_MODULE_IN_SNAPSHOT`, `NOT_A_GIT_REPOSITORY`, `GIT_ACTIVITY_REFUSED`, `PROJECT_TREE_UNREADABLE` ou la raison de fraîcheur inconnue. Elle SHALL NOT être rendue vide ni omise. Un projet inconnu, l'absence de snapshot actif ou un échec du stockage SHALL faire échouer la commande avec le code 1.
 
 #### Scenario: Projet hors de tout dépôt Git
 - **GIVEN** un projet indexé dont la racine n'est dans aucun dépôt Git
@@ -51,6 +56,16 @@ Une section qui ne peut pas être calculée SHALL être rendue indisponible avec
 - **GIVEN** un projet indexé dont le dépôt Git emploie le format d'objets SHA-256
 - **WHEN** la commande est exécutée
 - **THEN** la section d'activité est indisponible avec `GIT_ACTIVITY_REFUSED`, les cycles sont rendus et la commande sort avec le code 0
+
+#### Scenario: Dépôt Git présent mais inutilisable
+- **GIVEN** un projet indexé dont l'entrée `.git` existe et ne peut pas servir, par exemple avec un `HEAD` vide, sans dépôt valide au-dessus
+- **WHEN** la commande est exécutée
+- **THEN** la section d'activité est indisponible avec `GIT_ACTIVITY_REFUSED`, jamais avec `NOT_A_GIT_REPOSITORY`
+
+#### Scenario: Fichier illisible pendant la lecture de la fraîcheur
+- **GIVEN** un projet indexé dont un fichier ne peut pas être lu
+- **WHEN** la commande est exécutée avec `--freshness`
+- **THEN** la section de fraîcheur est indisponible avec `PROJECT_TREE_UNREADABLE`, les autres sont rendues et la commande sort avec le code 0
 
 #### Scenario: Projet jamais indexé
 - **GIVEN** un projet enregistré sans snapshot actif

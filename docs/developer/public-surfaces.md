@@ -276,6 +276,12 @@ Le format des règles est une surface publique, version 1 : clés fermées, lues
 
 Le rattachement des fichiers est décrit dans [`multi-repo-git.md`](multi-repo-git.md#activité-par-module). `ModuleHotspot` n’a aucun composant qui combine les deux signaux ; chacun porte sa nature. Une vue sans module se juge comme le filtre par module (`ModuleFilterGuard.recordsModules`), mais elle donne ici un rapport et non un refus : l’activité reste vraie, sans module à qui l’attribuer.
 
+### Santé d’un dépôt
+
+`health` est une commande de la CLI seulement. Elle lit le fichier de règles comme `architecture-check`, puis appelle `ProjectHealthQuery`, réalisée par `ProjectHealthService`. Une seule vue de `ProjectArchitectureViewQuery` sert les cycles, les règles (`ArchitectureRuleChecker`) et la répartition de l’activité (`ProjectHotspotService.distribute`) : les trois ne peuvent pas venir de deux snapshots. La fraîcheur, lue sur demande par `SnapshotFreshnessService`, n’est gardée que si elle porte sur ce snapshot.
+
+`HealthSection` est scellée : une section a ses faits ou une raison, jamais les deux. Un refus du dépôt Git (`GIT_ACTIVITY_REFUSED`) et un arbre illisible (`ProjectTreeUnreadableException`, `PROJECT_TREE_UNREADABLE`) ne retirent que leur section ; un échec du registre, du stockage ou de MINOS après la lecture Git fait échouer la commande. `ProjectHealthRenderer` ne conclut rien.
+
 ### Impact de fichiers modifiés
 
 `change-impact` et `minos_change_impact` appellent la même requête (`ProjectChangeImpactQuery`, réalisée par `ChangeImpactService`), avec les mêmes bornes et défauts (`ChangeImpactRequest`) et le même rendu (`ChangeImpactResultRenderer`). Le service charge une vue du snapshot actif et y lit tout : symboles non externes des fichiers, parcours unique depuis tous les symboles de départ (`ImpactAnalysisService`), relations `RELATED_TEST` entrantes. Un chemin reçu est une clé du snapshot, jamais un fichier à ouvrir.

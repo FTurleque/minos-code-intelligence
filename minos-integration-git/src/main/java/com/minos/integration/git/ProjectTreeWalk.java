@@ -73,7 +73,7 @@ final class ProjectTreeWalk extends SimpleFileVisitor<Path> {
             // As for Git, a directory a rule names takes its content with it, where the index looks at each file alone.
             return FileVisitResult.SKIP_SUBTREE;
         }
-        if (GitProjectFileListing.holdsGitEntry(directory)) {
+        if (TrustedRepositoryOpening.holdsGitEntry(directory)) {
             // As for Git, the files of a repository inside another are not its own, and their rules are elsewhere.
             nestedRepositories = true;
             return FileVisitResult.SKIP_SUBTREE;

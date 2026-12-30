@@ -152,7 +152,8 @@ public final class MinosApplication implements AutoCloseable {
             ProjectChangeImpactQuery changeImpactQuery,
             ProjectArchitectureCheckQuery architectureCheckQuery,
             ProjectHotspotQuery hotspotQuery,
-            SnapshotComparisonQuery snapshotComparisonQuery
+            SnapshotComparisonQuery snapshotComparisonQuery,
+            ProjectHealthQuery healthQuery
     ) {
     }
 
@@ -242,7 +243,10 @@ public final class MinosApplication implements AutoCloseable {
                 programGraphService, advancedImpactService, securityAnalysisService, workspaceIntelligence,
                 runtimeIntelligenceService, snapshotFreshnessService, changeImpactQuery, architectureQuery,
                 new ProjectHotspotService(architectureQuery, gitQuery()),
-                new SnapshotComparisonService(projectRegistry, snapshotStore, fingerprintStore, fingerprintService));
+                new SnapshotComparisonService(projectRegistry, snapshotStore, fingerprintStore, fingerprintService),
+                new ProjectHealthService(architectureQuery, gitQuery(),
+                        project -> snapshotFreshnessService.freshness(project, 1), snapshotStore::activeSnapshotId,
+                        Clock.systemUTC()));
         this.semantic = new Semantic(
                 semanticIndexService, semanticSearchService, hybridSearchService, hybridContextBuilder,
                 new SemanticCorpusQueryService(projectRegistry, resolver, snapshotStore, semanticIndexService,
@@ -348,6 +352,7 @@ public final class MinosApplication implements AutoCloseable {
     public ProjectArchitectureQuery architectureQuery() { return queries.architectureQuery(); }
     public ProjectArchitectureCheckQuery architectureCheckQuery() { return queries.architectureCheckQuery(); }
     public ProjectHotspotQuery hotspotQuery() { return queries.hotspotQuery(); }
+    public ProjectHealthQuery healthQuery() { return queries.healthQuery(); }
     public ProjectImpactQuery impactQuery() { return queries.impactQuery(); }
     public ProjectChangeImpactQuery changeImpactQuery() { return queries.changeImpactQuery(); }
     public SnapshotComparisonQuery snapshotComparisonQuery() { return queries.snapshotComparisonQuery(); }

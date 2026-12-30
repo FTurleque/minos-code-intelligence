@@ -32,7 +32,7 @@ blocs Mermaid de la section, et le même gate refuse un nombre différent.
 | [installeur-windows.md](installeur-windows.md) | `installeur-windows` | 8 | composants, séquence, activité, états, contexte |
 | [journalisation.md](journalisation.md) | `journalisation` | 6 | composants, séquence, activité, états, persistance |
 | [persistance-snapshots.md](persistance-snapshots.md) | `persistance-snapshots` | 18 | composants, séquence, activité, classes, états, persistance, packages |
-| [program-graph-et-architecture.md](program-graph-et-architecture.md) | `program-graph-et-architecture` | 13 | composants, séquence, activité, classes |
+| [program-graph-et-architecture.md](program-graph-et-architecture.md) | `program-graph-et-architecture` | 17 | composants, séquence, activité, classes, cas d'utilisation |
 | [recherche-semantique.md](recherche-semantique.md) | `recherche-semantique` | 17 | composants, séquence, activité, classes, états, persistance, contexte |
 | [socle-d-execution.md](socle-d-execution.md) | `socle-d-execution` | 5 | composants, activité, déploiement |
 | [stockage-prive-et-secrets.md](stockage-prive-et-secrets.md) | `stockage-prive-et-secrets` | 9 | composants, séquence, activité, classes, packages, contexte |

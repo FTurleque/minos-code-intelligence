@@ -5,6 +5,8 @@ import com.minos.cli.operations.AutonomousIndexOperations;
 import com.minos.cli.operations.RemoteIndexOperations;
 import com.minos.application.MinosApplication;
 import com.minos.application.ProjectGitQuery;
+import com.minos.application.ProjectHealthQuery;
+import com.minos.application.ProjectHealthQuery.HealthRequest;
 import com.minos.application.ProjectHotspotQuery;
 import com.minos.application.ProjectOperations;
 import com.minos.application.ProjectSymbolQuery;
@@ -29,6 +31,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -84,6 +87,7 @@ class CliValidInvocationsTest {
                 .projectOperations(projects)
                 .architectureQuery(recorder(ProjectArchitectureQuery.class))
                 .architectureCheckQuery(recorder(ProjectArchitectureCheckQuery.class))
+                .healthQuery(recorder(ProjectHealthQuery.class))
                 .hotspotQuery(recorder(ProjectHotspotQuery.class))
                 .impactQuery(recorder(ProjectImpactQuery.class))
                 .changeImpactQuery(recorder(ProjectChangeImpactQuery.class))
@@ -123,6 +127,19 @@ class CliValidInvocationsTest {
         String rules = "--rules minos-cli/src/test/resources/architecture-rules/acyclic.json";
         assertReaches("architecture-check p " + rules, reached);
         assertReaches("architecture-check p --format JSON " + rules, reached);
+    }
+
+    @Test
+    void health() throws Exception {
+        String rules = " --rules minos-cli/src/test/resources/architecture-rules/acyclic.json";
+        for (Map.Entry<String, HealthRequest> invocation : Map.of(
+                "health p", new HealthRequest(new ArchitectureRules(List.of(), false), 30, false),
+                "health p --freshness --days 3650 --format JSON" + rules,
+                new HealthRequest(new ArchitectureRules(List.of(), true), 3650, true)).entrySet()) {
+            calls.clear();
+            assertEquals(1, cli().run(invocation.getKey().split(" "), new StringBuilder(), new StringBuilder()));
+            assertEquals(List.of("health[p, " + invocation.getValue() + "]"), calls);
+        }
     }
 
     @Test

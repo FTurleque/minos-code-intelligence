@@ -5,7 +5,8 @@ Spec de référence : [openspec/specs/analyse-git/spec.md](../../../../openspec/
 citations de ligne relues et converties en membres au commit `f46b6014f` (2026-12-24) ; V1, V3 et V7 relues, V8 et V9
 ajoutées sur la base `784b14440` (2026-12-26) ; V10 à V12 relevées au commit `12266ac42` (2026-12-26) ; V4 relue sur la
 base `06ff2ead0` (2026-12-27) ; V1 relue sur la base `1cb3040f2` (2026-12-29) ; V13 à V16 ajoutées sur la base
-`390d33e8a` (2026-12-29) ; V1 à V3, V7, V9 et V14 relues, V17 ajoutée sur la base `9b4427e94` (2026-12-30).
+`390d33e8a` (2026-12-29) ; V1 à V3, V7, V9 et V14 relues, V17 ajoutée sur la base `9b4427e94` (2026-12-30) ; V1 relue sur la base
+`7099ce05b` (2026-12-30).
 
 ## Objet et périmètre
 
@@ -58,8 +59,13 @@ sequenceDiagram
   Q->>S: inspect / analyze
   S->>O: openContaining(projectRoot)
   O->>J: findGitDir(root), sans readEnvironment()
-  alt aucun dépôt trouvé
-    O-->>C: erreur d'usage : pas dans un dépôt Git
+  opt JGit ne reconnaît aucun dépôt
+    O->>FS: cherche une entrée .git, de la racine au sommet du disque
+    alt aucune entrée .git
+      O-->>C: NotAGitRepositoryException : pas dans un dépôt Git
+    else entrée illisible ou non reconnue
+      O-->>C: refus, dépôt inutilisable ou format d'objets nommé
+    end
   end
   O->>J: build() (ouvre le Repository, analyse sa configuration sans rien exécuter)
   opt configuration du dépôt invalide

@@ -50,8 +50,17 @@ public final class ProjectHotspotService implements ProjectHotspotQuery {
         ActivityQuery anonymous =
                 new ActivityQuery(query.since(), query.maxCommits(), query.maxFiles(), query.zoneDepth());
         ArchitectureProjectView project = architecture.getArchitectureProjectView(projectIdentifier);
-        ActivityReport activity = git.analyze(project.projectRoot(), anonymous);
+        return distribute(project, anonymous, git.analyze(project.projectRoot(), anonymous));
+    }
 
+    /**
+     * Gives the files of an activity already read to the modules of a view already read, for a caller that shares that
+     * view with other facts.
+     *
+     * @throws IOException when the root of the project can no longer be resolved
+     */
+    static ProjectHotspotReport distribute(
+            ArchitectureProjectView project, ActivityQuery query, ActivityReport activity) throws IOException {
         ArchitectureIntelligenceView view = project.architecture();
         List<ArchitectureModule> modules = project.recordsModules() ? view.overview().modules() : List.of();
         Map<String, Count> counts = new TreeMap<>();
@@ -70,7 +79,7 @@ public final class ProjectHotspotService implements ProjectHotspotQuery {
         return new ProjectHotspotReport(
                 view.projectId(),
                 view.snapshotId(),
-                anonymous,
+                query,
                 activity.historyTruncated(),
                 activity.filesTruncated(),
                 modules.stream()

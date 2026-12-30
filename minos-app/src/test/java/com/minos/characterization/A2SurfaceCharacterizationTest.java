@@ -446,20 +446,7 @@ class A2SurfaceCharacterizationTest {
         Path home = temp.resolve("home");
         Path repository = Files.createDirectories(temp.resolve("hotspots"));
         Path project = repository.resolve("shop");
-        for (String file : List.of("package.json", "packages/api/package.json", "packages/api/src/greeting-contract.ts",
-                "packages/app/package.json", "packages/app/src/default-greeting-port.ts", SOURCE_FILE)) {
-            write(project.resolve(file), Files.readString(FIXTURE.resolve(file)));
-        }
-        try (Git git = Git.init().setDirectory(repository.toFile()).setInitialBranch("main").call()) {
-            for (int day = 1; day <= 3; day++) {
-                PersonIdent author = new PersonIdent("A2 Characterization", "a2@example.invalid",
-                        java.time.Instant.parse("2026-09-0" + day + "T08:00:00Z"), java.time.ZoneOffset.UTC);
-                write(project.resolve(SOURCE_FILE), "// " + day + "\n");
-                write(repository.resolve("NOTES.md"), day + "\n");
-                git.add().addFilepattern(".").call();
-                git.commit().setMessage("day " + day).setAuthor(author).setCommitter(author).setSign(false).call();
-            }
-        }
+        commitThreeDays(repository, project);
         Transcript transcript = new Transcript(new CharacterizationNormalizer(temp, REPOSITORY));
         transcript.cli(home, "project", "add", project.toString(), "--name", PROJECT, "--format", "json");
         pinProjectIdentity(home);
@@ -478,6 +465,51 @@ class A2SurfaceCharacterizationTest {
         }
         transcript.cli(home, "hotspots", PROJECT, "--days", "3651");
         Golden.assertMatches("cli-hotspots.golden", transcript.text());
+    }
+
+    /** Le projet, sous la racine de son dépôt, et trois commits qui changent chacun un de ses fichiers et un fichier hors de lui. */
+    private static void commitThreeDays(Path repository, Path project) throws Exception {
+        for (String file : List.of("package.json", "packages/api/package.json", "packages/api/src/greeting-contract.ts",
+                "packages/app/package.json", "packages/app/src/default-greeting-port.ts", SOURCE_FILE)) {
+            write(project.resolve(file), Files.readString(FIXTURE.resolve(file)));
+        }
+        try (Git git = Git.init().setDirectory(repository.toFile()).setInitialBranch("main").call()) {
+            for (int day = 1; day <= 3; day++) {
+                PersonIdent author = new PersonIdent("A2 Characterization", "a2@example.invalid",
+                        java.time.Instant.parse("2026-09-0" + day + "T08:00:00Z"), java.time.ZoneOffset.UTC);
+                write(project.resolve(SOURCE_FILE), "// " + day + "\n");
+                write(repository.resolve("NOTES.md"), day + "\n");
+                git.add().addFilepattern(".").call();
+                git.commit().setMessage("day " + day).setAuthor(author).setCommitter(author).setSign(false).call();
+            }
+        }
+    }
+
+    /** Santé d'un projet : jamais indexé, puis indexé sans puis avec règles, fraîcheur demandée et dépôt altéré. */
+    @Test
+    void cliHealthOutputsAreUnchanged(@TempDir Path temp) throws Exception {
+        Path home = temp.resolve("home");
+        Path repository = Files.createDirectories(temp.resolve("health"));
+        Path project = repository.resolve("shop");
+        commitThreeDays(repository, project);
+        String rules = Files.writeString(temp.resolve("rules.json"), "{\"version\":1,\"forbidden\":"
+                + "[{\"from\":\"packages/app\",\"to\":\"packages/api\"}]}").toString();
+        Transcript transcript = new Transcript(new CharacterizationNormalizer(temp, REPOSITORY));
+        transcript.cli(home, "project", "add", project.toString(), "--name", PROJECT, "--format", "json");
+        pinProjectIdentity(home);
+        transcript.cli(home, "health", PROJECT);
+        transcript.cli(home, "import-scip", PROJECT, "--file", SCIP.toString(), "--provider", "scip-typescript",
+                "--provider-version", "0.4.0", "--format", "json");
+        for (String format : List.of("text", "json")) {
+            transcript.cli(home, "health", PROJECT, "--days", "3650", "--format", format);
+            transcript.cli(home, "health", PROJECT, "--days", "3650", "--rules", rules, "--freshness", "--format", format);
+        }
+        Files.writeString(repository.resolve(".git/HEAD"), "");
+        for (String format : List.of("text", "json")) {
+            transcript.cli(home, "health", PROJECT, "--format", format);
+        }
+        transcript.cli(home, "health", PROJECT, "--days", "3651");
+        Golden.assertMatches("cli-health.golden", transcript.text());
     }
 
     /** Deux index du même projet : toutes les lignes décalées, puis un ajout, un retrait, un fichier déplacé, une signature changée. */

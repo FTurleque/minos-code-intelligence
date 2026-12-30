@@ -62,6 +62,7 @@ class MinosCliSurfaceTest {
                 Map.entry("projectOperations", "public"),
                 Map.entry("architectureQuery", "public"),
                 Map.entry("architectureCheckQuery", "package"),
+                Map.entry("healthQuery", "package"),
                 Map.entry("hotspotQuery", "package"),
                 Map.entry("impactQuery", "public"),
                 Map.entry("changeImpactQuery", "package"),

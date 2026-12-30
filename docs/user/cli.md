@@ -363,6 +363,28 @@ Clés du JSON : `projectId`, `snapshotId`, `query` (`since`, `maxCommits`, `maxF
 
 Codes de sortie : `0` avec le rapport ; `1` pour un projet inconnu, sans snapshot actif ou hors d'un dépôt Git lisible, par exemple au [format SHA-256](#activité-git) ; `2` pour une erreur d'usage. Aucun nom ni adresse d'auteur n'est rendu, et aucune option ne les demande.
 
+## Santé d'un dépôt
+
+```text
+health <project> [--rules <file>] [--freshness] [--days <1..3650>] [--format <text|json>]
+```
+
+`health` réunit sur une page les cycles entre modules, les dépendances interdites observées, les dix modules les plus modifiés au plus et, avec `--freshness`, l'écart entre les fichiers et l'index. Ce sont des faits côte à côte, sans note ni verdict. La lecture du rapport et les raisons d'une section indisponible sont décrites dans [Lire la santé d'un dépôt](architecture-graph.md#lire-la-santé-dun-dépôt).
+
+- **`--rules`.** Même fichier que `architecture-check`. Les cycles sont cherchés sans lui.
+- **`--freshness`.** Lit tous les fichiers du projet, comme [`minos_snapshot_freshness`](mcp.md) : de quelques secondes à quelques dizaines de secondes sous Windows sur quelques milliers de fichiers.
+- **`--days`.** 30 jours par défaut ; au plus 500 commits et 500 fichiers sont lus.
+
+Clés du JSON : `projectId`, `snapshotId`, puis `architecture`, `activity` et `freshness`. Chaque section porte `available` ; à `false`, elle n'a que `reason` ; à `true`, ses champs et `limitations`.
+
+| Section | Champs |
+|---|---|
+| `architecture` | `cycles` et `forbiddenDependencies` (`modules`, `dependencyCount`, `sampleDependencyIds`), `forbiddenRulesChecked`, `unassignedDependencyCount` |
+| `activity` | `days`, `historyTruncated`, `filesTruncated`, `moduleCount`, `changedModuleCount`, `changedModuleCountIsLowerBound`, `modules` et `unassigned` (mêmes clés que `hotspots`) |
+| `freshness` | `snapshotId`, `stale`, `addedCount`, `modifiedCount`, `removedCount` |
+
+Codes de sortie : `0` dès que le rapport est rendu, même avec un cycle, une règle non tenue ou une section indisponible ; `1` pour un projet inconnu, sans snapshot actif, un fichier de règles invalide ou un stockage illisible ; `2` pour une erreur d'usage. Pour faire échouer une CI, employer [`architecture-check`](#règles-darchitecture). Pour vérifier l'installation de MINOS et non un projet, employer `doctor`.
+
 ## Impact
 
 ```text
@@ -555,6 +577,14 @@ error: git-activity failed: The Git repository uses the SHA-256 object format; o
 ```
 
 `git rev-parse --show-object-format` donne le format d'un dépôt. L'indexation du projet n'est pas concernée : elle ne lit pas l'historique Git.
+
+**Dépôt présent mais inutilisable.** Quand une entrée `.git` existe, dans le projet ou au-dessus, mais que MINOS ne peut pas s'en servir (droits refusés, `HEAD` altéré, fichier `.git` cassé), les deux commandes échouent avec le code 1. Elles ne disent un projet hors de tout dépôt Git que si aucune entrée `.git` n'existe :
+
+```text
+error: git-activity failed: The Git repository of the project cannot be used: its .git entry is unreadable, damaged or not supported
+```
+
+Si un dépôt valide se trouve au-dessus de l'entrée inutilisable, c'est lui qui est lu, avec la limite `REPOSITORY_ABOVE_PROJECT_ROOT`.
 
 ## Remote & Distributed Indexing
 

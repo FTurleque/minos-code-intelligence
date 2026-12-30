@@ -1,8 +1,10 @@
 package com.minos.integration.git;
 
+import com.minos.domain.git.NotAGitRepositoryException;
 import com.minos.domain.git.UnsupportedObjectFormatException;
 import org.eclipse.jgit.errors.ConfigInvalidException;
 import org.eclipse.jgit.lib.Config;
+import org.eclipse.jgit.lib.Constants;
 import org.eclipse.jgit.lib.Repository;
 import org.eclipse.jgit.storage.file.FileBasedConfig;
 import org.eclipse.jgit.storage.file.FileRepositoryBuilder;
@@ -11,7 +13,10 @@ import java.io.File;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
+import java.nio.file.attribute.BasicFileAttributes;
 import java.nio.file.attribute.UserPrincipal;
 import java.util.Locale;
 import java.util.Objects;
@@ -53,6 +58,8 @@ final class TrustedRepositoryOpening {
     private static final String EXTENSIONS_HEADER = "[extensions]";
     private static final String SHA1 = "sha1";
     private static final String SHA256 = "sha256";
+    private static final String UNUSABLE_REPOSITORY =
+            "The Git repository of the project cannot be used: its .git entry is unreadable, damaged or not supported";
     private static final String INVALID_CONFIGURATION = "The Git repository configuration is invalid";
     private static final Supplier<UserPrincipal> NEW_FILE_OWNER = new NewFileOwner();
 
@@ -66,6 +73,8 @@ final class TrustedRepositoryOpening {
     /**
      * Opens the repository that contains {@code projectRoot}, found by walking up from it, with the filters
      * of the repository's own configuration set aside.
+     *
+     * @throws NotAGitRepositoryException when neither {@code projectRoot} nor a directory above holds a {@code .git} entry
      */
     Opened openContaining(Path projectRoot) throws IOException {
         Objects.requireNonNull(projectRoot, "projectRoot");
@@ -78,9 +87,60 @@ final class TrustedRepositoryOpening {
         FileRepositoryBuilder builder = new FileRepositoryBuilder()
                 .findGitDir(root.toFile());
         if (builder.getGitDir() == null) {
-            throw new IllegalArgumentException("projectRoot is not inside a Git repository: " + leafName(root));
+            Path holder = nearestGitEntryHolder(root);
+            if (holder == null) throw new NotAGitRepositoryException(leafName(root));
+            throw refusalOfUnrecognizedEntry(holder, root);
         }
         return adopt(builder, root, FilterPolicy.REPOSITORY_DECLARED);
+    }
+
+    /**
+     * The closest directory, {@code root} or one above, that holds a {@code .git} entry of any kind; {@code null} only
+     * when there is none.
+     */
+    static Path nearestGitEntryHolder(Path root) throws IOException {
+        Path directory = root;
+        while (directory != null && !holdsGitEntry(directory)) directory = directory.getParent();
+        return directory;
+    }
+
+    /** Whether {@code directory} holds a {@code .git} entry, of any kind and even if it leads nowhere. */
+    static boolean holdsGitEntry(Path directory) throws IOException {
+        try {
+            Files.readAttributes(
+                    directory.resolve(Constants.DOT_GIT), BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS);
+            return true;
+        } catch (NoSuchFileException absent) {
+            return false;
+        } catch (IOException ignored) {
+            throw unusable();
+        }
+    }
+
+    /** One refusal for every repository that cannot be used; it names neither the path nor the cause. */
+    static IOException unusable() {
+        return new IOException(UNUSABLE_REPOSITORY);
+    }
+
+    /**
+     * JGit passes over an entry it does not recognise, such as that of a SHA-256 repository with a detached
+     * {@code HEAD}: when its configuration can be trusted and read, the format it declares tells why.
+     */
+    private IOException refusalOfUnrecognizedEntry(Path holder, Path root) {
+        Path entry = holder.resolve(Constants.DOT_GIT);
+        if (Files.isDirectory(entry)) {
+            FileRepositoryBuilder builder = new FileRepositoryBuilder()
+                    .setWorkTree(holder.toFile())
+                    .setGitDir(entry.toFile());
+            try {
+                adopt(builder, root, FilterPolicy.REPOSITORY_DECLARED).repository().close();
+            } catch (UnsupportedObjectFormatException format) {
+                return format;
+            } catch (IOException | RuntimeException ignored) {
+                // Refused below: the message of the file system would name the absolute path.
+            }
+        }
+        return unusable();
     }
 
     /**
@@ -90,8 +150,8 @@ final class TrustedRepositoryOpening {
     Opened openExact(Path repositoryRoot) throws IOException {
         Objects.requireNonNull(repositoryRoot, "repositoryRoot");
         Path root = repositoryRoot.toRealPath();
-        Path gitDirectory = root.resolve(".git");
-        if (!Files.isDirectory(gitDirectory, java.nio.file.LinkOption.NOFOLLOW_LINKS)) {
+        Path gitDirectory = root.resolve(Constants.DOT_GIT);
+        if (!Files.isDirectory(gitDirectory, LinkOption.NOFOLLOW_LINKS)) {
             throw new IOException("The materialized repository has no Git directory: " + leafName(root));
         }
         FileRepositoryBuilder builder = new FileRepositoryBuilder()
