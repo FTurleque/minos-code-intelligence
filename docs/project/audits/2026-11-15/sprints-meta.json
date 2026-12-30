@@ -49,8 +49,8 @@
       12
     ],
     "composition": {
-      "Faible": 7,
-      "Moyenne": 1
+      "Moyenne": 1,
+      "Faible": 7
     },
     "ordre_interne": [],
     "statuts": {
@@ -128,8 +128,8 @@
       7
     ],
     "composition": {
-      "Faible": 4,
-      "Moyenne": 1
+      "Moyenne": 1,
+      "Faible": 4
     },
     "ordre_interne": [],
     "statuts": {
@@ -161,8 +161,8 @@
     },
     "ordre_interne": [],
     "statuts": {
-      "Fermé avec réserve": 5,
-      "Fermé": 2
+      "Fermé avec réserve": 6,
+      "Fermé": 1
     },
     "fermes": 7
   },
@@ -560,7 +560,147 @@
       4
     ],
     "statuts": {
+      "Fermé avec réserve": 2,
+      "Fermé": 2
+    },
+    "fermes": 4
+  },
+  {
+    "numero": 31,
+    "titre": "Déjà porté par la campagne AUDIT-S30-S32 (SPR-31)",
+    "pourquoi": "Deux défauts dont le correctif est écrit sur la branche fury/AUDIT-S31-S32 et n'est pas dans main au 7380c26c. Aucun travail nouveau : ils se ferment à la vérification qui suit la fusion. Les numéros 24 à 30 et 32 sont ceux de sprints du mainteneur qui ne portent aucun constat de l'audit.",
+    "sortie": "Dans main, l'adresse de remote rendue suit une grammaire fermée et null sinon ; une mesure Windows de la fraîcheur sur le même corpus est écrite et passe sous le délai d'un client MCP.",
+    "constats": [
+      "AUD-PERF-19",
+      "AUD-SEC-25"
+    ],
+    "ordre_interne": [],
+    "charge_jours": [
+      1.25,
+      4
+    ],
+    "composition": {
+      "Moyenne": 1,
+      "Faible": 1
+    },
+    "statuts": {
+      "Ouvert": 2
+    },
+    "fermes": 0
+  },
+  {
+    "numero": 33,
+    "titre": "Dispositif : dérogations, garde-fous et preuves manquantes",
+    "pourquoi": "D'abord ce qui a une date (deux dérogations OSV au 2027-01-15, dont l'expiration bloque toute PR), puis les garde-fous d'agent et les tests qui laissent survivre des régressions du code livré depuis le 25/12. Presque aucun code applicatif.",
+    "sortie": "Chaque dérogation OSV est renouvelée ou retirée, avec sa raison et sa date au suivi ; une écriture par outil sous .git/ et toute création de tag demandent confirmation ; chaque mutant nommé dans les constats rougit un test ; les zones créées depuis le 25/12 ont un scope JaCoCo ou une dispense écrite.",
+    "constats": [
+      "AUD-DEP-23",
+      "AUD-SEC-27",
+      "AUD-SEC-28",
+      "AUD-TST-26",
+      "AUD-TST-27",
+      "AUD-TST-28",
+      "AUD-TST-29",
+      "AUD-TST-30",
+      "AUD-TST-31"
+    ],
+    "ordre_interne": [
+      "AUD-DEP-23 en premier (échéance du 2027-01-15)"
+    ],
+    "charge_jours": [
+      2.25,
+      9
+    ],
+    "composition": {
+      "Faible": 9
+    },
+    "statuts": {
+      "Ouvert": 9
+    },
+    "fermes": 0
+  },
+  {
+    "numero": 34,
+    "titre": "Bornes des lectures et message d'un secret absent",
+    "pourquoi": "Les fichiers touchés ici (analyse Git, lecture de source, impact, réglages PostgreSQL) ont vu leurs preuves renforcées au sprint 33. À faire après la fusion de SPR-31, qui modifie aussi l'analyse Git.",
+    "sortie": "Texte des commits, nombre de lignes d'une source et symboles visités ont chacun une borne testée et une limitation déclarée dans la réponse ; un secret PostgreSQL absent, vide ou illisible a une cause nommée dans la sortie de doctor.",
+    "constats": [
+      "AUD-SEC-24",
+      "AUD-SEC-26",
+      "AUD-QUA-36",
+      "AUD-PERF-18"
+    ],
+    "ordre_interne": [
+      "AUD-SEC-24 après la fusion de SPR-31 (mêmes fichiers)"
+    ],
+    "charge_jours": [
+      1.75,
+      6
+    ],
+    "composition": {
+      "Faible": 4
+    },
+    "statuts": {
       "Ouvert": 4
+    },
+    "fermes": 0
+  },
+  {
+    "numero": 35,
+    "titre": "Documentation utilisateur et projet",
+    "pourquoi": "Après le code, pour ne pas la réécrire deux fois. Pages d'installation, réglages, notes de version, statut, risques, suivi et feuille de route.",
+    "sortie": "Une personne qui part de README installe la dernière release avec le bon JDK et trouve chaque réglage PostgreSQL ; STATUS, ROADMAP, registre des risques et suivi donnent le même état pour chaque sprint, au HEAD de fin de sprint.",
+    "constats": [
+      "AUD-DOC-02",
+      "AUD-DOC-03",
+      "AUD-DOC-04",
+      "AUD-DOC-05",
+      "AUD-DOC-06",
+      "AUD-DOC-07",
+      "AUD-DOC-12",
+      "AUD-DOC-13",
+      "AUD-DOC-14"
+    ],
+    "ordre_interne": [],
+    "charge_jours": [
+      2.25,
+      9
+    ],
+    "composition": {
+      "Faible": 9
+    },
+    "statuts": {
+      "Ouvert": 9
+    },
+    "fermes": 0
+  },
+  {
+    "numero": 36,
+    "titre": "Documentation d'architecture et développeur",
+    "pourquoi": "En dernier : elle décrit le code tel que les sprints précédents l'ont laissé. arc42 d'abord, parce que sa procédure de retour arrière est fausse.",
+    "sortie": "arc42, contrats publics, scénarios qualité et ADR décrivent le code au HEAD de fin de sprint ; aucune page courante ne cite un ADR archivé comme décision en vigueur, un test inexistant ou un nombre d'outils recopié.",
+    "constats": [
+      "AUD-DOC-01",
+      "AUD-DOC-08",
+      "AUD-DOC-09",
+      "AUD-DOC-10",
+      "AUD-DOC-11",
+      "AUD-DOC-15",
+      "AUD-DOC-16"
+    ],
+    "ordre_interne": [
+      "AUD-DOC-01 en premier (procédure de retour arrière)"
+    ],
+    "charge_jours": [
+      3.25,
+      11
+    ],
+    "composition": {
+      "Moyenne": 1,
+      "Faible": 6
+    },
+    "statuts": {
+      "Ouvert": 7
     },
     "fermes": 0
   }
