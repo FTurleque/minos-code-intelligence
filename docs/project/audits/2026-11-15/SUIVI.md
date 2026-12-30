@@ -760,7 +760,7 @@ Preuves reportées depuis les designs :
 | `eprouver-le-jar-distribue-dans-un-hote-java` | aucun | Implémenté et archivé |
 | `garder-les-frontieres-des-e-s-et-de-jgit` | aucun | Implémenté et archivé |
 | `refuser-un-depot-git-au-format-sha-256` | aucun | Implémenté et archivé |
-| `etudier-un-quota-disque-par-job-sous-linux` | aucun | Étude partielle, sous WSL2 seulement, archivée ; question DT-13 au propriétaire |
+| `etudier-un-quota-disque-par-job-sous-linux` | aucun | Étude partielle, sous WSL2 seulement, archivée ; DT-13 close sans essai le 2026-12-30 (décision du propriétaire) |
 
 ## Sprint 38 — Évolutions de la feuille de route (implémenté et archivé, pull request de la campagne, numéro à compléter après la fusion)
 

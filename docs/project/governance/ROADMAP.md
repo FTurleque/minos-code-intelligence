@@ -243,8 +243,7 @@ Aucune ne bloque une étape.
 
 | N° | Décision du propriétaire | Ce qu'elle débloque | Sans réponse |
 |---|---|---|---|
-| 1 | Essayer le quota d'écriture sous un Ubuntu natif, ou fermer la question (DT-13) | La suite de l'étude | Rien ne change : le code étranger reste refusé |
-| 2 | Rouvrir ou abandonner la mise à jour quand les fichiers changent | L'idée correspondante | L'index se met à jour à la demande |
+| 1 | Rouvrir ou abandonner la mise à jour quand les fichiers changent | L'idée correspondante | L'index se met à jour à la demande |
 
 ## Risques
 
@@ -283,7 +282,7 @@ Ce qui marche déjà et pourrait marcher mieux. Rien n'est engagé ni daté.
 | Contexte plus compact | Donner l'utile à l'assistant avec moins de texte | Après le classement | [Projet](../research/minos-evolution-2026-10/ROADMAP.md) |
 | Mesurer la recherche dans les documents | Savoir si elle trouve la bonne page, et si le sens des mots l'aiderait | Corpus annoté de pages et de fichiers de configuration | [Projet](../../architecture/diagrams/capacites/recherche-semantique.md) |
 | Recherche approchée des vecteurs | Garder des réponses rapides sur de très gros index | Lenteur mesurée (DT-06) | [Projet](../../architecture/risks/register.md) |
-| Quota d'écriture par job, sous Linux seulement | Borner les écritures d'un indexeur par le noyau ; le code distant non fiable reste refusé | Essai concluant sur un Ubuntu 24.04 natif et besoin confirmé (DT-13) | [Étude](../research/QUOTA_DISQUE_PAR_JOB_LINUX.md) |
+| Quota d'écriture par job, sous Linux seulement | Borner les écritures d'un indexeur par le noyau ; le code distant non fiable reste refusé | Besoin confirmé et essai concluant sur un Ubuntu 24.04 natif, jamais fait (DT-13 close sans essai le 30 décembre 2026) | [Étude](../research/QUOTA_DISQUE_PAR_JOB_LINUX.md) |
 | Lire les dépôts Git au format SHA-256 | L'activité Git de ces dépôts, refusée aujourd'hui | Une version de JGit qui lit ce format (étape 10) | [Projet](../history/reconciliations/ROADMAP_2026-12-27.md) |
 | Preuve d'installation hors ligne | Confirmer que l'indexeur TypeScript livré suffit sans réseau, sous Windows (scip-typescript seulement). Outil prêt, essai hors ligne à faire | Paquet Windows complet et réseau coupé par le propriétaire | [Projet](../../architecture/adr/BE-0091-providers-scip-polyglottes-livres-dans-le-paquet.md) |
 

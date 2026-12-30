@@ -109,9 +109,9 @@ Créer une image ext4 réussit sans droit (essai C). La monter par le noyau éch
 - Windows est hors du sujet : l'ADR-0041, § 3.2, y a écarté les trois mécanismes étudiés.
 - Un quota par job ne rouvre pas à lui seul l'indexation distante de code non fiable : il faudrait un besoin confirmé et un ADR qui remplace SEC-0070.
 
-## Ce qui reste à décider
+## Décision du propriétaire
 
-La question posée au propriétaire est dans le [registre des risques](../../architecture/risks/register.md), sous DT-13 : essayer Q1 sur un Ubuntu 24.04 natif, ou fermer DT-13.
+Le 30 décembre 2026, le propriétaire clôt DT-13 **sans essai** sur Ubuntu 24.04 natif (voir le [registre des risques](../../architecture/risks/register.md)). La conclusion reste partielle : la faisabilité sur la cible de qualification n'est ni établie ni écartée.
 
 ## Rejouer les essais
 
