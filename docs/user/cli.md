@@ -361,7 +361,7 @@ Défauts : 30 jours, 500 commits, 500 fichiers, comme `git-activity`.
 
 Clés du JSON : `projectId`, `snapshotId`, `query` (`since`, `maxCommits`, `maxFiles`), `historyTruncated`, `filesTruncated`, `modules` (`module`, `relativePath`, `commitTouches`, `changedFileCount`, `lastChangedAt`, `incomingModuleCount`, `outgoingModuleCount`, `incomingDependencyCount`, `activityNature`, `centralityNature`), `unassigned` (`commitTouches`, `changedFileCount`), `limitations`. `lastChangedAt` est `null` pour un module sans changement dans la fenêtre.
 
-Codes de sortie : `0` avec le rapport ; `1` pour un projet inconnu, sans snapshot actif ou hors d'un dépôt Git lisible ; `2` pour une erreur d'usage. Aucun nom ni adresse d'auteur n'est rendu, et aucune option ne les demande.
+Codes de sortie : `0` avec le rapport ; `1` pour un projet inconnu, sans snapshot actif ou hors d'un dépôt Git lisible, par exemple au [format SHA-256](#activité-git) ; `2` pour une erreur d'usage. Aucun nom ni adresse d'auteur n'est rendu, et aucune option ne les demande.
 
 ## Impact
 
@@ -503,6 +503,14 @@ minos.cmd git-activity <projet> [--days 30] [--max-commits 500] [--max-files 500
 
 Activité factuelle du dépôt du projet (commits, fichiers, zones). En JSON, chaque commit porte `authorName` et `authorEmail` : **l'adresse e-mail est masquée par défaut** (`"authorEmail":"[masked]"`) et n'est rendue qu'avec `--include-author-emails`. Le masquage ne change pas le décompte des auteurs distincts d'un fichier (`uniqueAuthorCount`). Un sujet de plus de 1 024 caractères est coupé entre deux mots, un nom de plus de 256 est coupé, une adresse demandée de plus de 256 est rendue `[masked]` ; le sujet et le nom peuvent aussi être rendus vides. `limitations` contient alors `COMMIT_TEXT_TRUNCATED`. Un commit mal formé, à l'auteur ou à la date illisibles, est signalé par `COMMIT_IDENTITY_UNREADABLE`. Dans la section `repository`, `workTree` est le chemin absolu du dépôt (la CLI est locale) ; `originRemote` n'est rendu que pour une adresse réseau reconnue : une URL `https`, `http`, `ssh` ou `git` à hôte et chemin, ou une forme SCP `utilisateur@hôte:chemin`, sans identifiants, requête, fragment, suffixe `.git` ni barre finale. L'hôte et le chemin s'écrivent en lettres et chiffres ASCII, avec `-`, `.`, `_` (hors hôte d'une URL) et, pour le chemin, `~`, `+`, `/` et des échappements comme `%20`. Toute autre valeur (chemin local, partage UNC, autre schéma, adresse IPv6, caractère accentué, plus de 2 048 caractères…) est rendue `null`, avec la limitation `ORIGIN_REMOTE_NOT_DISCLOSED`. C'est aussi le cas en `ssh`, en `git` et en forme SCP quand l'hôte désigne la machine elle-même (`localhost`, `127.0.0.1`…) ; en `http` et `https`, une forge locale reste rendue. Une forme SCP dont l'hôte est dans une liste fermée de noms (`git`, `file`, `smb`…) est tue. Deux limites : le nom propre de la machine n'est pas reconnu, et un secret écrit dans un segment ordinaire du chemin est indiscernable d'un nom, donc rendu ; seuls les identifiants placés devant l'hôte sont retirés.
 
+**Dépôts SHA-256.** MINOS lit l'historique des dépôts Git au format d'objets SHA-1, celui que Git emploie par défaut. Un dépôt créé avec `git init --object-format=sha256` est refusé, avec le code 1 et sans résultat partiel, par `git-activity` comme par `hotspots` :
+
+```text
+error: git-activity failed: The Git repository uses the SHA-256 object format; only SHA-1 repositories are read
+```
+
+`git rev-parse --show-object-format` donne le format d'un dépôt. L'indexation du projet n'est pas concernée : elle ne lit pas l'historique Git.
+
 ## Remote & Distributed Indexing
 
 M25 ajoute les opérations remote sur révision immuable. Exemple conceptuel :
@@ -512,7 +520,7 @@ minos.cmd remote materialize https://github.com/acme/project --ref main `
   --commit 0123456789abcdef0123456789abcdef01234567 --format json
 ```
 
-L'indexation remote exige le commit exact et conserve provenance/bundle vérifié.
+L'indexation remote exige le commit exact, un SHA-1 complet de 40 caractères, et conserve provenance/bundle vérifié. Un commit SHA-256 (64 caractères) est refusé avant tout accès réseau.
 
 La disposition sécurité est :
 

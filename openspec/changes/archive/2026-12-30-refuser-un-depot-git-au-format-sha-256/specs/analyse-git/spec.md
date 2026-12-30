@@ -51,6 +51,11 @@ Quand un dépôt déclare un format d'objets autre que SHA-1, toute lecture Git 
 - **WHEN** son activité est lue
 - **THEN** elle est refusée pour son format
 
+#### Scenario: Déclaration sur la ligne de l'en-tête
+- **GIVEN** un dépôt, avec ou sans commit, dont la configuration écrit une clé sur la ligne de l'en-tête `[extensions]`
+- **WHEN** son activité est lue
+- **THEN** elle est refusée pour un format inconnu, quelle que soit la valeur écrite
+
 ### Requirement: Un commit distant de 64 caractères est refusé avant tout accès réseau
 Quand le commit attendu d'un dépôt distant est un identifiant hexadécimal de 64 caractères, la demande SHALL être refusée avant tout accès réseau et avant toute écriture dans le cache distant, par un message qui dit que c'est un identifiant SHA-256 et que seuls les dépôts SHA-1 sont pris en charge.
 

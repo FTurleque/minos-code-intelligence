@@ -160,6 +160,16 @@ Un appelant qui traitait `INVALID_REQUEST` comme « corrigez votre requête » p
 - MINOS emploie moins de mémoire pour lire un long historique et pour lire un fichier source de nombreuses lignes. Le contenu
   rendu d'une source ne change pas.
 
+## Dépôts Git au format SHA-256 : refus clair
+
+- MINOS lit l'historique des dépôts Git au format d'objets SHA-1 seulement. Un dépôt SHA-256 est refusé par un message qui le
+  dit, sur `minos git-activity`, `minos hotspots`, l'API Java (`IO_FAILURE`) et `minos_git_activity`. Il échouait auparavant
+  par un message interne.
+- Un dépôt SHA-256 **sans commit** était rendu comme un historique vide : il est maintenant refusé aussi.
+- `minos remote materialize` et `minos remote index` refusent un `--commit` de 64 caractères en disant que c'est un
+  identifiant SHA-256, avant tout accès réseau.
+- L'indexation d'un projet dont le dépôt est en SHA-256 ne change pas, ni la lecture d'un dépôt SHA-1.
+
 ## CLI et MCP : impact de fichiers modifiés
 
 - La commande `minos change-impact` et le tool `minos_change_impact` estiment l'impact potentiel d'un ensemble de fichiers et

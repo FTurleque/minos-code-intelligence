@@ -1,6 +1,8 @@
 package com.minos.integration.git;
 
+import com.minos.domain.git.UnsupportedObjectFormatException;
 import org.eclipse.jgit.errors.ConfigInvalidException;
+import org.eclipse.jgit.lib.Config;
 import org.eclipse.jgit.lib.Repository;
 import org.eclipse.jgit.storage.file.FileBasedConfig;
 import org.eclipse.jgit.storage.file.FileRepositoryBuilder;
@@ -11,6 +13,7 @@ import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.UserPrincipal;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.Supplier;
@@ -20,7 +23,8 @@ import static com.minos.diagnostics.PublicErrorMessages.leafName;
 /**
  * The only place where this module opens a Git repository it analyses or materializes. A repository found
  * on disk, or cloned from a remote, is not trusted: the directories that hold its configuration must belong
- * to the account running this process, and no {@code filter.*} command it can reach is ever run.
+ * to the account running this process, its object format must be the one JGit reads, and no {@code filter.*}
+ * command it can reach is ever run.
  *
  * <p>Two policies say which filter drivers are set aside. {@link FilterPolicy#REPOSITORY_DECLARED} (a local
  * repository the user already owns) neutralises the drivers the repository's own configuration declares and
@@ -45,6 +49,9 @@ final class TrustedRepositoryOpening {
 
     private static final String FILTER_SECTION = "filter";
     private static final String USE_BUILTIN_KEY = "useJGitBuiltin";
+    private static final String EXTENSIONS_HEADER = "[extensions]";
+    private static final String SHA1 = "sha1";
+    private static final String SHA256 = "sha256";
     private static final String INVALID_CONFIGURATION = "The Git repository configuration is invalid";
     private static final Supplier<UserPrincipal> NEW_FILE_OWNER = new NewFileOwner();
 
@@ -106,7 +113,9 @@ final class TrustedRepositoryOpening {
             // main repository (the common directory): both are written by whoever owns them.
             requireExpectedOwner(repository.getDirectory().toPath());
             requireExpectedOwner(repository.getCommonDirectory().toPath());
-            return new Opened(repository, root, redirectFiltersToPassThrough(repository, policy));
+            Config declared = declaredByTheRepository(repository);
+            requireSha1Objects(declared);
+            return new Opened(repository, root, redirectFiltersToPassThrough(repository, declared, policy));
         } catch (IOException | RuntimeException failure) {
             repository.close();
             throw failure;
@@ -137,6 +146,61 @@ final class TrustedRepositoryOpening {
     }
 
     /**
+     * JGit reads 20-byte identifiers: it opens a SHA-256 repository and returns truncated ones without an error, so the
+     * declared format is judged before any reference, index or object is read. The configuration of the user and of the
+     * system does not count, as for Git. An included file does count, although Git does not follow inclusions for this
+     * key: such a repository is refused even if Git reads it as SHA-1. Every value other than {@code sha1} is refused,
+     * on every line that declares one and whatever {@code core.repositoryformatversion} says: a doubt is a refusal.
+     */
+    private static void requireSha1Objects(Config declared) throws IOException {
+        boolean unknown = declaresExtensionsOnAHeaderLine(textOf(declared));
+        for (String format : declared.getStringList("extensions", null, "objectformat")) {
+            if (SHA256.equals(format)) throw UnsupportedObjectFormatException.sha256();
+            unknown |= !SHA1.equals(format);
+        }
+        if (unknown) throw UnsupportedObjectFormatException.unknown();
+    }
+
+    /**
+     * Git reads a key, or another section header, on the line of a header. JGit keeps the rest of that line as text, out
+     * of its values, and gives it back in {@link Config#toText()}. That text is not parsed a second time: an
+     * {@code [extensions]} header followed by anything but a comment, or placed after another header, is enough.
+     */
+    private static boolean declaresExtensionsOnAHeaderLine(String configuration) {
+        for (String text : configuration.split("\n")) {
+            String line = text.strip().toLowerCase(Locale.ROOT);
+            if (!line.startsWith("[")) continue;
+            int end = headerEnd(line);
+            String rest = line.substring(end).strip();
+            if (rest.isEmpty() || rest.startsWith("#") || rest.startsWith(";")) continue;
+            if (line.substring(0, end).equals(EXTENSIONS_HEADER)
+                    || rest.startsWith("[") && rest.contains(EXTENSIONS_HEADER)) return true;
+        }
+        return false;
+    }
+
+    private static String textOf(Config declared) throws IOException {
+        try {
+            return declared.toText();
+        } catch (IllegalArgumentException ignored) {
+            // A value JGit loads but cannot write back, such as one that holds a NUL byte.
+            throw new IOException(INVALID_CONFIGURATION);
+        }
+    }
+
+    /** The index after the bracket that closes the first header of {@code line}; a subsection name may quote one. */
+    private static int headerEnd(String line) {
+        boolean quoted = false;
+        for (int index = 0; index < line.length(); index++) {
+            char character = line.charAt(index);
+            if (character == '\\') index++;
+            else if (character == '"') quoted = !quoted;
+            else if (character == ']' && !quoted) return index + 1;
+        }
+        return line.length();
+    }
+
+    /**
      * Neutralises, in memory only, the {@code filter.*} drivers {@code policy} names: a {@code clean} or
      * {@code smudge} filter is a shell command, and the repository is not trusted to run one. Each such
      * driver is pointed at a built-in pass-through, so the working-tree comparison and the checkout are
@@ -145,10 +209,9 @@ final class TrustedRepositoryOpening {
      * not drop lines that come from an included file, so overriding the value is what covers them. No
      * configuration file is written. Answers whether anything was set aside.
      */
-    private static boolean redirectFiltersToPassThrough(Repository repository, FilterPolicy policy)
-            throws IOException {
+    private static boolean redirectFiltersToPassThrough(Repository repository, Config declared, FilterPolicy policy) {
         Set<String> drivers = switch (policy) {
-            case REPOSITORY_DECLARED -> declaredByTheRepository(repository);
+            case REPOSITORY_DECLARED -> declared.getSubsections(FILTER_SECTION);
             case EVERY_DRIVER -> repository.getConfig().getSubsections(FILTER_SECTION);
         };
         if (drivers.isEmpty()) {
@@ -163,7 +226,8 @@ final class TrustedRepositoryOpening {
         return true;
     }
 
-    private static Set<String> declaredByTheRepository(Repository repository) throws IOException {
+    /** The repository's own configuration, included files comprised, without that of the user or the system. */
+    private static Config declaredByTheRepository(Repository repository) throws IOException {
         FileBasedConfig declared = new FileBasedConfig(
                 new File(repository.getCommonDirectory(), "config"), repository.getFS());
         try {
@@ -171,6 +235,6 @@ final class TrustedRepositoryOpening {
         } catch (ConfigInvalidException ignored) {
             throw new IOException(INVALID_CONFIGURATION);
         }
-        return declared.getSubsections(FILTER_SECTION);
+        return declared;
     }
 }

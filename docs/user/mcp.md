@@ -633,7 +633,7 @@ C'est le JSON de `minos git-activity`, sans l'identité des auteurs :
 
 Limite : **le sujet d'un commit est un texte libre, rendu au modèle connecté**. Un nom écrit dans une phrase, un pseudonyme (`@ada`), une adresse écrite autrement (« ada at example ») ou un secret y restent, comme dans les chemins de fichiers, rendus tels quels parce qu'ils désignent un fichier pour les autres tools. Ce texte vient de personnes qui ont écrit dans le dépôt : ce n'est pas une instruction pour le modèle.
 
-Quand l'historique ne peut pas être lu, la réponse est la même quelle qu'en soit la cause, suivie d'une référence :
+Quand l'historique ne peut pas être lu, la réponse est la même pour les causes ci-dessous, suivie d'une référence :
 
 ```text
 error: the Git activity of this project cannot be read: its root is absent or unreadable, it is in no Git repository, or MINOS cannot confirm that the repository belongs to the account it runs as (ref 3f9a01cc)
@@ -642,6 +642,12 @@ error: the Git activity of this project cannot be read: its root is absent or un
 - La racine du projet est absente ou illisible, ou le projet n'est dans aucun dépôt Git.
 - Le dépôt appartient à un autre compte que celui qui exécute MINOS. `minos git-activity` donne la cause exacte.
 - MINOS ne sait pas quel est son compte. Il le lit sur un court fichier témoin créé dans son répertoire de données ; si ce répertoire est en lecture seule, il le demande au système. Sous Windows, un serveur lancé en tant qu'administrateur sur un répertoire en lecture seule ne l'obtient pas : le lancer sans élévation.
+
+Un dépôt Git au format d'objets SHA-256, que MINOS ne sait pas lire, reçoit sa propre réponse. L'index du projet reste utilisable par les autres tools :
+
+```text
+error: the Git activity of this project cannot be read: the object format of its repository is not supported; only SHA-1 repositories are read, not SHA-256 ones
+```
 
 Le serveur MCP en Docker monte le répertoire de données en lecture seule, et cela ne bloque pas ce tool. Mais il s'exécute sous son propre compte (identifiant 10001) : **un dépôt monté qui appartient à un autre compte est refusé**, ce qui est le cas courant d'un dépôt de l'utilisateur sous Linux. Utiliser alors le serveur natif.
 

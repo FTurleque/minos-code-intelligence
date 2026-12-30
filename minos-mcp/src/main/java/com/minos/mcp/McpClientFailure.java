@@ -1,5 +1,6 @@
 package com.minos.mcp;
 
+import com.minos.domain.git.UnsupportedObjectFormatException;
 import com.minos.impact.ChangedFilesUnavailableException;
 
 import java.io.IOException;
@@ -64,8 +65,9 @@ interface McpClientFailure {
     }
 
     /**
-     * The history of a project was not read. The text covers every cause without telling them apart: the refusal of a
-     * repository names accounts of the machine, and the message of a file system failure holds a path.
+     * The history of a project was not read. The text covers these causes without telling them apart: the refusal of a
+     * repository names accounts of the machine, and the message of a file system failure holds a path. An unsupported
+     * object format is neither: {@link GitObjectFormatUnsupported} says it.
      */
     final class GitActivityUnreadable extends IOException implements Traced {
         private static final long serialVersionUID = 1L;
@@ -85,6 +87,21 @@ interface McpClientFailure {
         @Override
         public Exception failure() {
             return failure;
+        }
+    }
+
+    /** The repository of a project is not in the SHA-1 object format: the client gets the whole cause, so no reference. */
+    final class GitObjectFormatUnsupported extends IOException implements McpClientFailure {
+        private static final long serialVersionUID = 1L;
+
+        GitObjectFormatUnsupported(UnsupportedObjectFormatException refusal) {
+            super("the Git activity of this project cannot be read: the object format of its repository is not "
+                    + "supported; only SHA-1 repositories are read, not SHA-256 ones", refusal);
+        }
+
+        @Override
+        public String clientMessage() {
+            return getMessage();
         }
     }
 

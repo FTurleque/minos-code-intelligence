@@ -31,6 +31,7 @@ public record RemoteRepositoryRequest(
 ) {
 
     private static final Pattern SHA1 = Pattern.compile("[0-9a-fA-F]{40}");
+    private static final Pattern SHA256 = Pattern.compile("[0-9a-fA-F]{64}");
     private static final Pattern ENVIRONMENT_VARIABLE = Pattern.compile("[A-Z_][A-Z0-9_]{0,127}");
     private static final Pattern REFERENCE = Pattern.compile("[A-Za-z0-9][A-Za-z0-9._/-]{0,254}");
 
@@ -38,6 +39,10 @@ public record RemoteRepositoryRequest(
         Objects.requireNonNull(host, "host");
         repositoryUri = canonicalUri(Objects.requireNonNull(repositoryUri, "repositoryUri"), host);
         reference = canonicalReference(reference);
+        if (expectedCommit != null && SHA256.matcher(expectedCommit).matches()) {
+            throw new IllegalArgumentException(
+                    "expectedCommit is a SHA-256 object identifier; only SHA-1 repositories are supported");
+        }
         if (expectedCommit == null || !SHA1.matcher(expectedCommit).matches()) {
             throw new IllegalArgumentException("expectedCommit must be a complete 40-character Git SHA-1");
         }

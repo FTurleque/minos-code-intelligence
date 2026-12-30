@@ -1,11 +1,11 @@
 # Feuille de route — MINOS
 
-Mise à jour : 27 décembre 2026 · Version publiée : 1.3.0 (10 novembre 2026) · En préparation : 1.4.0
+Mise à jour : 30 décembre 2026 · Version publiée : 1.3.0 (10 novembre 2026) · En préparation : 1.4.0
 
 ## En bref
 
 - **But** : comprendre un dépôt de code sur le poste, sans envoi à l'extérieur, et répondre à un développeur ou à son assistant IA.
-- **Où on en est** : l'application est complète et publiée. Cinq étapes sur dix sont livrées, et les outils pour assistants IA attendent la version 1.4.0.
+- **Où on en est** : l'application est complète et publiée. Six étapes sur dix sont livrées, et les outils pour assistants IA attendent la version 1.4.0.
 - **Prochaine étape** : fusionner la campagne d'audit en cours, puis publier la 1.4.0.
 - **Ce qui bloque** : une décision sur la lecture du corps entier d'une déclaration, dont la mesure a dépassé le seuil fixé.
 
@@ -22,9 +22,9 @@ Mise à jour : 27 décembre 2026 · Version publiée : 1.3.0 (10 novembre 2026) 
 | 7. Stockage et frontières du code | Un seul module de stockage, des couches nettes | En cours | 6 / 12 |
 | 8. Explorer l'index dans un navigateur | Voir ce que la recherche par le sens a indexé, et sa carte 2D | En cours | |
 | 9. Lire une déclaration entière | Chercher dans le corps d'une méthode, pas seulement dans son nom | À décider | 0 / 18 |
-| 10. Dépôts Git au format SHA-256 | Indexer les deux formats de dépôts Git | À faire | 0 / 4 |
+| 10. Dépôts Git au format SHA-256 | Refuser clairement un format que MINOS ne sait pas lire | Livré | |
 
-L'avancement compte les constats fermés (étape 6), les tâches du plan (7), du changement OpenSpec (9) et les critères (10).
+L'avancement compte les constats fermés (étape 6), les tâches du plan (7) et du changement OpenSpec (9).
 
 ```mermaid
 flowchart LR
@@ -34,7 +34,7 @@ flowchart LR
     audit --> version["Version 1.4.0"]
     explorateur --> version
     decision(["Décision n° 1"]) --> etendue["Étape 9 : déclaration entière<br/>À décider"]
-    socle --> git["Étape 10 : Git SHA-256<br/>À faire"]
+    socle --> git["Étape 10 : Git SHA-256<br/>Livrée"]
 ```
 
 ## Prochaines actions
@@ -219,22 +219,22 @@ Les étapes livrées sont repliées : un clic sur leur titre les ouvre.
 
 **Détail** : [changement](../../../openspec/changes/lire-l-etendue-d-une-declaration/proposal.md).
 
-### 10. Dépôts Git au format SHA-256 — À faire
+<details>
+<summary><strong>10. Dépôts Git au format SHA-256 — Livré</strong></summary>
 
-**Pourquoi** : Git accepte un second format d'identifiants, plus long que celui que MINOS a éprouvé (GIT-OID-01).
+**Pourquoi** : Git accepte un second format d'identifiants, plus long, que MINOS ne sait pas lire (GIT-OID-01).
 
-**Reste**
+- Un dépôt SHA-256 est refusé par un message qui nomme son format, au lieu d'échouer obscurément ou de passer pour vide.
+- Un commit distant au format SHA-256 est refusé avant tout accès au réseau.
+- Les révisions d'un dépôt SHA-1 sont comparées à celles de Git par un test.
 
-- [ ] Détecter le format de chaque dépôt et signaler ceux qui ne sont pas pris en charge
-- [ ] Garder les identifiants complets dans le stockage et dans toutes les sorties
-- [ ] Tester deux dépôts réels, un par format, et relire les index existants
-- [ ] Documenter les versions de Git et les limites vérifiées
+**Terminée quand** : un dépôt SHA-256 est refusé en nommant son format, et les révisions d'un dépôt SHA-1 sont celles de Git.
 
-**Terminée quand** : les deux formats s'indexent et se mettent à jour, avec les mêmes révisions que Git.
+**Limite connue** : l'historique d'un dépôt SHA-256 n'est pas lu, parce que JGit, la bibliothèque Git de MINOS, ne sait pas le lire. Un test échouera le jour où une version de JGit le permettra : cette étape sera alors rouverte pour lire ce format. L'indexation d'un tel projet n'est pas touchée.
 
-**Dépend de** : rien ; aucune version cible.
+**Détail** : [lecture d'un dépôt Git](../../developer/multi-repo-git.md), [critères d'origine](../history/reconciliations/ROADMAP_2026-12-27.md).
 
-**Détail** : [critères d'origine](../history/reconciliations/ROADMAP_2026-12-27.md).
+</details>
 
 ## Décisions attendues
 
@@ -280,6 +280,7 @@ Ce qui marche déjà et pourrait marcher mieux. Rien n'est engagé ni daté.
 | Contexte plus compact | Donner l'utile à l'assistant avec moins de texte | Après le classement | [Projet](../research/minos-evolution-2026-10/ROADMAP.md) |
 | Recherche approchée des vecteurs | Garder des réponses rapides sur de très gros index | Lenteur mesurée (DT-06) | [Projet](../../architecture/risks/register.md) |
 | Quota d'écriture par job, sous Linux seulement | Borner les écritures d'un indexeur par le noyau ; le code distant non fiable reste refusé | Essai concluant sur un Ubuntu 24.04 natif et besoin confirmé (DT-13) | [Étude](../research/QUOTA_DISQUE_PAR_JOB_LINUX.md) |
+| Lire les dépôts Git au format SHA-256 | L'activité Git de ces dépôts, refusée aujourd'hui | Une version de JGit qui lit ce format (étape 10) | [Projet](../history/reconciliations/ROADMAP_2026-12-27.md) |
 | Preuve d'installation hors ligne | Confirmer que les indexeurs livrés suffisent sans réseau | Machine sans réseau | [Projet](../history/adr/0040-distribution-auto-portante-indexeurs-embarques.md) |
 
 ## Idées de fonctionnalités

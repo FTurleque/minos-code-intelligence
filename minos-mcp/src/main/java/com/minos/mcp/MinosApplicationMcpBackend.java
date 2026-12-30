@@ -21,6 +21,7 @@ import com.minos.domain.SymbolKind;
 import com.minos.domain.SymbolSearchCriteria;
 import com.minos.domain.git.ActivityQuery;
 import com.minos.domain.git.ActivityReport;
+import com.minos.domain.git.UnsupportedObjectFormatException;
 import com.minos.impact.ChangedFilesUnavailableException;
 import com.minos.impact.ImpactAnalysisRequest;
 import com.minos.output.AdvancedAnalysisResultRenderer;
@@ -265,6 +266,8 @@ final class MinosApplicationMcpBackend implements MinosMcpBackend {
     private ActivityReport analyzed(Path root, ActivityQuery query) throws Exception {
         try {
             return new LocalProjectGitQuery(application).analyze(root, query);
+        } catch (UnsupportedObjectFormatException refusal) {
+            throw new McpClientFailure.GitObjectFormatUnsupported(refusal);
         } catch (IOException | IllegalArgumentException failure) {
             // The two types the Git adapter refuses a repository with; any other failure stays an internal one.
             if (Thread.currentThread().isInterrupted()) throw failure;

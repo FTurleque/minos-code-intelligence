@@ -282,6 +282,10 @@ new MinosMultiRepositoryApi.GitActivityQuery(since, 100, 100, 2, true);
 
 Un appelant qui lisait l'adresse sans le demander doit passer `true`. Dans `GitRepositoryDto`, `workTree` est le chemin absolu du dépôt ; `originRemote` n'est rendu que pour une adresse réseau reconnue : une URL `https`, `http`, `ssh` ou `git` à hôte et chemin, ou une forme SCP `utilisateur@hôte:chemin`, sans identifiants, requête, fragment, suffixe `.git` ni barre finale. L'hôte et le chemin s'écrivent en lettres et chiffres ASCII, avec `-`, `.`, `_` (hors hôte d'une URL) et, pour le chemin, `~`, `+`, `/` et des échappements comme `%20`. Toute autre valeur (chemin local, partage UNC, autre schéma, adresse IPv6, caractère accentué, plus de 2 048 caractères…) est rendue `null`, avec la limitation `ORIGIN_REMOTE_NOT_DISCLOSED`. C'est aussi le cas en `ssh`, en `git` et en forme SCP quand l'hôte désigne la machine elle-même (`localhost`, `127.0.0.1`…) ; en `http` et `https`, une forge locale reste rendue. Une forme SCP dont l'hôte est dans une liste fermée de noms (`git`, `file`, `smb`…) est tue. Deux limites : le nom propre de la machine n'est pas reconnu, et un secret écrit dans un segment ordinaire du chemin est indiscernable d'un nom, donc rendu ; seuls les identifiants placés devant l'hôte sont retirés.
 
+### Dépôts Git au format SHA-256
+
+`inspectGit` et `analyzeGitActivity` ne lisent que les dépôts au format d'objets SHA-1. Un dépôt SHA-256, même sans commit, échoue avec `IO_FAILURE` et le message `The Git repository uses the SHA-256 object format; only SHA-1 repositories are read`, sans résultat partiel. L'indexation du projet n'est pas concernée.
+
 ### Registre abîmé : lister et résoudre un espace de travail sans rien taire
 
 `listWorkspaces` et `getWorkspace` sont **stricts** : une seule entrée de registre illisible les fait échouer, comme avant. Leur

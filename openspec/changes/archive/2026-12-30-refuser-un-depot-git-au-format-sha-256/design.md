@@ -158,12 +158,13 @@ sequenceDiagram
   Client->>Backend: minos_git_activity
   Backend->>Service: analyze(root, query)
   Service->>Ouverture: openContaining(root)
+  Ouverture->>Depot: configuration, analysée sans rien exécuter
   Ouverture->>Depot: propriétaire des répertoires Git
   alt propriétaire non confirmé
     Ouverture-->>Backend: IOException
     Backend-->>Client: texte fixe commun et référence
   else propriétaire attendu
-    Ouverture->>Depot: configuration du dépôt
+    Ouverture->>Ouverture: format déclaré par le dépôt
     alt format autre que SHA-1
       Ouverture-->>Backend: UnsupportedObjectFormatException
       Backend-->>Client: texte fixe qui nomme le format
@@ -176,6 +177,8 @@ sequenceDiagram
   end
 ```
 
+L'ordre est celui de SEC-0083, point 2 : configuration analysée, propriétaire contrôlé, format jugé. Une configuration illisible est donc refusée avant le contrôle du propriétaire, par le message existant.
+
 ### Comment la valeur déclarée est-elle jugée ?
 
 Type : flowchart (activité, adaptation UML) · Portée : cible · Exigences : analyse-git › Un dépôt au format d'objets non pris en charge est refusé en nommant le format
@@ -183,9 +186,11 @@ Type : flowchart (activité, adaptation UML) · Portée : cible · Exigences : a
 ```mermaid
 flowchart TB
   lire["extensions.objectformat, configuration du dépôt seule"] --> present{"valeur déclarée ?"}
-  present -->|"non"| ok["dépôt SHA-1 : suite de l'ouverture"]
+  present -->|"non"| entete{"clé écrite sur la ligne d'un en-tête extensions ?"}
+  entete -->|"non"| ok["dépôt SHA-1 : suite de l'ouverture"]
+  entete -->|"oui"| r2
   present -->|"oui"| sha1{"égale à sha1 ?"}
-  sha1 -->|"oui"| ok
+  sha1 -->|"oui"| entete
   sha1 -->|"non"| sha256{"égale à sha256 ?"}
   sha256 -->|"oui"| r1["refus : format SHA-256"]
   sha256 -->|"non"| r2["refus : format inconnu, valeur non reprise"]
@@ -228,11 +233,17 @@ classDiagram
 
 ### D2 — Lire la configuration du dépôt seulement
 
-[Décision de conception] Git ne lit cette extension que là. Une valeur posée dans la configuration de l'utilisateur ferait refuser tous ses dépôts.
+[Décision de conception] Comme Git, MINOS ne tient pas compte de la configuration de l'utilisateur ni du système : une valeur posée là ferait refuser tous les dépôts.
+
+Un écart avec Git est voulu : Git ne suit pas les inclusions pour cette clé, MINOS si. Un dépôt dont un fichier inclus déclare `sha256` est donc refusé, alors que Git le lit en SHA-1. Dans le doute, le contrôle échoue ; Git n'écrit jamais cette clé dans un fichier inclus.
 
 ### D3 — Refuser toute valeur autre que `sha1`, même en version de format 0
 
 [Décision de conception] Dans le doute, le contrôle échoue. La valeur n'est pas reprise dans le message.
+
+Git lit aussi une clé écrite sur la ligne de l'en-tête (`[extensions] objectformat = sha256`), et plusieurs en-têtes sur une même ligne. JGit garde la fin de cette ligne comme un texte et n'en fait pas une valeur. MINOS refuse donc un en-tête `[extensions]` suivi d'autre chose qu'un blanc ou un commentaire, ou placé après un autre en-tête, pour un format inconnu.
+
+La valeur de cette ligne n'est pas lue : `sha1` y est refusé aussi. Écarté : réécrire la ligne pour la donner à JGit, soit une seconde lecture du format de configuration pour une forme que Git n'écrit pas de lui-même. Remède pour l'utilisateur : placer la clé sur sa propre ligne.
 
 ### D4 — Refuser, sans résultat dégradé
 
@@ -252,7 +263,7 @@ classDiagram
 
 ### D8 — Des dépôts créés par l'exécutable Git
 
-[Décision de conception] Seul Git crée un vrai dépôt SHA-256. Les tests de la sentinelle et de l'égalité des révisions le lancent avec une configuration isolée (`GIT_CONFIG_NOSYSTEM`, `GIT_CONFIG_GLOBAL` vide). Git absent ou trop ancien fait **échouer** ces tests ; un saut ne prouverait rien. Les tests de refus écrivent la configuration eux-mêmes et n'ont pas besoin de Git.
+[Décision de conception] Seul Git crée un vrai dépôt SHA-256. Les tests de la sentinelle et de l'égalité des révisions le lancent avec une configuration isolée (`GIT_CONFIG_NOSYSTEM`, `GIT_CONFIG_GLOBAL` propre au test, sans maintenance automatique, références au format `files`) et un délai maximal. Git absent ou trop ancien fait **échouer** ces tests ; un saut ne prouverait rien. Les tests de refus écrivent la configuration eux-mêmes et n'ont pas besoin de Git.
 
 ## Qualification des capacités
 
@@ -275,19 +286,62 @@ Lecture de l'activité Git : qualifiée pour les dépôts SHA-1, sous Windows et
 - `docs/architecture/diagrams/capacites/analyse-git.md` : vues V1, V3, V7, V9, une vue nouvelle, traçabilité.
 - `docs/developer/multi-repo-git.md`, `docs/developer/remote-distributed-indexing.md`, `docs/developer/public-surfaces.md` (texte du MCP).
 - `docs/user/cli.md`, `docs/user/mcp.md`, `docs/user/java-api.md`, `docs/user/remote-indexing.md` ; `docs/user/release-notes/unreleased.md`.
-- `docs/project/governance/ROADMAP.md`, étape 10 : son critère actuel demande d'indexer les deux formats, ce que la décision D4 écarte. Il devient le refus clair ; la lecture attend JGit.
+- `docs/project/governance/ROADMAP.md`, étape 10 : son ancien critère demandait d'indexer les deux formats, ce que la décision D4 écarte. Il devient le refus clair ; la lecture attend JGit.
+
+Bilan : tous faits, plus les vues V2 et V14 du dossier et les codes de sortie de `hotspots` dans `docs/user/cli.md`. Reste à l'archivage : déplacer dans « Traçabilité » les lignes de « Exigences à rattacher à l'archivage » du dossier.
+
+## Réalisation
+
+Faits de « État vérifié au HEAD » relus au commit `9b4427e94`, avant toute modification. `borner-la-memoire-des-lectures-d-un-depot-analyse` a déplacé les lignes de `GitIntelligenceService` (`:93-98` pour l'ouverture, `:105` et `:204` pour `HEAD`) ; les faits tiennent, et ses tests passent sans changement.
+
+Rouges observés avant la correction, par Maven :
+
+- `GitObjectFormatTest` : 10 échecs sur 14, « nothing was thrown ». Un dépôt JGit qui déclare SHA-256 était lu comme un autre ; les quatre tests verts étaient les deux lectures SHA-1, le propriétaire et la configuration de l'utilisateur.
+- `GitRevisionParityTest#aRepositoryThatGitCreatedInSha256IsRefused` : un vrai dépôt SHA-256 sans commit était accepté.
+- `GitObjectFormatSurfacesTest` (3), `HotspotsSurfaceTest` (1) et `MinosMcpGitActivityTest` (1) : résultat rendu, ou texte commun du MCP.
+- `RemoteRepositoryRequestTest` (1) et `RemoteCommitFormatTest` (2) : message existant au lieu du message dédié.
+
+Après relecture, la déclaration sur la ligne de l'en-tête : `GitObjectFormatTest#aDeclarationOnTheLineOfAHeaderIsRefused` échouait dans ses 10 cas, « nothing was thrown ». Ce rouge et le vert qui suit ont été obtenus sans Maven : `javac --release 21` des fichiers modifiés sur une copie des classes déjà compilées, puis le lanceur JUnit sur les classes de test touchées. `git config --list` lit bien la valeur sur cette ligne, après un ou deux en-têtes.
+
+Précisions apportées en réalisant, sans changer une décision :
+
+- D3 : toutes les lignes qui déclarent le format comptent, pas seulement la dernière. Un dépôt qui écrit `sha256` puis `sha1` est refusé. Une clé vide ou sans valeur est un format inconnu.
+- D5 : le second texte du MCP est `the Git activity of this project cannot be read: the object format of its repository is not supported; only SHA-1 repositories are read, not SHA-256 ones`. Il commence comme le premier et vaut pour les deux refus.
+- D7 : si un JGit futur refuse le format au lieu de rendre un identifiant tronqué, la sentinelle reste verte, puisqu'il ne lit toujours pas. Un second test l'applique en permanence à un dépôt SHA-1 et vérifie qu'elle échoue avec ses instructions.
+- D8 : les tests cherchent l'exécutable dans le `PATH` et échouent s'il manque ; un test le prouve sur un chemin de recherche sans Git.
+
+Mutations tuées, une à la fois, fichier restauré après chacune ; celles de la ligne d'en-tête, sans Maven, sur une copie temporaire :
+
+| Mutation | Test qui échoue |
+|---|---|
+| Format jugé avant le propriétaire | `GitObjectFormatTest#theOwnerIsRefusedBeforeTheFormat` |
+| Refus limité à `sha256` | `GitObjectFormatTest#anyOtherValueIsRefusedWithoutBeingRepeated` |
+| Refus seulement si `core.repositoryformatversion` dépasse 0 | `GitObjectFormatTest#theDeclarationCountsEvenWhenTheVersionOfTheRepositoryIsZero` |
+| Configuration effective au lieu de celle du dépôt | `GitObjectFormatTest#theConfigurationOfTheUserDoesNotDecideTheFormat` |
+| Dernière déclaration seule | `GitObjectFormatTest#aSecondDeclarationDoesNotHideTheFirst` |
+| Ligne d'en-tête non contrôlée | `GitObjectFormatTest#aDeclarationOnTheLineOfAHeaderIsRefused` |
+| Ligne d'en-tête : casse conservée | `GitObjectFormatTest#aDeclarationOnTheLineOfAHeaderIsRefused` |
+| Ligne d'en-tête : second en-tête ignoré | `GitObjectFormatTest#aDeclarationOnTheLineOfAHeaderIsRefused` |
+| Ligne d'en-tête : guillemets ou échappement d'une sous-section ignorés (deux mutations) | `GitObjectFormatTest#aDeclarationOnTheLineOfAHeaderIsRefused` |
+| Ligne d'en-tête : commentaire refusé | `GitObjectFormatTest#aHeaderFollowedByNoDeclarationIsRead` |
+| Ligne d'en-tête : `[extensions]` cherché dans une valeur | `GitObjectFormatTest#aHeaderFollowedByNoDeclarationIsRead` |
+| Ligne d'en-tête : sous-section d'`extensions` refusée | `GitObjectFormatTest#aHeaderFollowedByNoDeclarationIsRead` |
+| Message SHA-256 rendu de 63 à 65 caractères | `RemoteRepositoryRequestTest#anyOtherLengthOrCharacterKeepsTheExistingRefusal` |
+| Identifiants de Git altérés dans la comparaison (2.1) | les deux comparaisons de `GitRevisionParityTest` |
 
 ## Traçabilité
 
+Exécutés sous Windows ; aucun test cité n'est sauté. Linux : job « Verify (ubuntu-24.04) », après le push.
+
 | Exigence (capacité › titre) | Scénario | Conception ou diagramme | Tâche | Test ou preuve |
 |---|---|---|---|---|
-| analyse-git › Le format d'objets d'un dépôt est lu avant tout objet Git | Dépôt sans déclaration de format ; Dépôt qui déclare SHA-1 ; Propriétaire refusé d'abord ; Arbre de travail lié | D1, D2, séquence | 1.1, 1.2 | à remplir (3.2) |
-| analyse-git › Un dépôt au format d'objets non pris en charge est refusé en nommant le format | Activité d'un dépôt SHA-256 ; Dépôt SHA-256 sans commit ; Valeur de format inconnue ; Version de format du dépôt restée à zéro | D3, D4, activité | 1.1, 1.2 | à remplir (3.2) |
-| même exigence | Activité par module | D4 | 1.3 | à remplir (3.2) |
-| analyse-git › Un commit distant de 64 caractères est refusé avant tout accès réseau | Commit de 64 caractères ; Longueur voisine ; Commit SHA-1 complet | D6 | 1.4 | à remplir (3.2) |
-| analyse-git › Les révisions rendues pour un dépôt SHA-1 sont celles de Git | Comparaison avec Git ; Références compactées | D8 | 2.1 | à remplir (3.2) |
-| analyse-git › Un dépôt que le MCP ne peut pas lire reçoit un refus sans cause | Format d'objets non pris en charge ; les trois scénarios existants | D5, séquence, domaine | 1.3 | à remplir (3.2) |
-| Aucune : décision du propriétaire | JGit lit SHA-256 | D7 | 2.2 | à remplir (3.2) |
+| analyse-git › Le format d'objets d'un dépôt est lu avant tout objet Git | Dépôt sans déclaration de format ; Dépôt qui déclare SHA-1 ; Propriétaire refusé d'abord ; Arbre de travail lié | D1, D2, séquence | 1.1, 1.2 | `GitObjectFormatTest#aRepositoryThatDeclaresNoFormatIsRead`, `#aRepositoryThatDeclaresSha1IsRead`, `#theOwnerIsRefusedBeforeTheFormat`, `#aLinkedWorkTreeIsJudgedOnTheCommonConfiguration` ; fichier inclus : `#aDeclarationInAnIncludedFileIsRefused` ; configuration de l'utilisateur : `#theConfigurationOfTheUserDoesNotDecideTheFormat` |
+| analyse-git › Un dépôt au format d'objets non pris en charge est refusé en nommant le format | Activité d'un dépôt SHA-256 ; Dépôt SHA-256 sans commit ; Valeur de format inconnue ; Version de format du dépôt restée à zéro ; Déclaration sur la ligne de l'en-tête | D3, D4, activité | 1.1, 1.2 | `GitObjectFormatSurfacesTest#theCommandFailsWithTheCauseAndPrintsNoResult`, `#theJavaApiReportsAnInputFailureWithTheCause` ; `GitObjectFormatTest#aSha256RepositoryIsRefusedByTheNameOfItsFormat`, `#aSha256RepositoryWithoutACommitIsNotAnEmptyHistory`, `#anyOtherValueIsRefusedWithoutBeingRepeated`, `#theDeclarationCountsEvenWhenTheVersionOfTheRepositoryIsZero`, `#aSecondDeclarationDoesNotHideTheFirst`, `#aDeclarationOnTheLineOfAHeaderIsRefused`, `#aHeaderFollowedByNoDeclarationIsRead`, `#theOpeningOfAMaterializedRepositoryAppliesTheSameRefusal` ; `GitRevisionParityTest#aRepositoryThatGitCreatedInSha256IsRefused` |
+| même exigence | Activité par module | D4 | 1.3 | `HotspotsSurfaceTest#aSha256RepositoryIsRefusedWithoutTheCentralityAlone` |
+| analyse-git › Un commit distant de 64 caractères est refusé avant tout accès réseau | Commit de 64 caractères ; Longueur voisine ; Commit SHA-1 complet | D6 | 1.4 | `RemoteRepositoryRequestTest#aSha256CommitIsRefusedByTheNameOfItsFormat`, `#anyOtherLengthOrCharacterKeepsTheExistingRefusal`, `#aCommitOfFortyCharactersIsAccepted` ; sans entrée de cache : `RemoteCommitFormatTest#materializeRefusesASha256CommitWithoutACacheEntry`, `#indexRefusesASha256CommitWithoutACacheEntry` |
+| analyse-git › Les révisions rendues pour un dépôt SHA-1 sont celles de Git | Comparaison avec Git ; Références compactées | D8 | 2.1 | `GitRevisionParityTest#theRevisionsOfASha1RepositoryAreThoseOfGit`, `#theRevisionsAreTheSameOnceReferencesAndObjectsArePacked`, `#anAbsentGitIsAFailureAndNotASkippedTest`, `#aGitThatDoesNotEndIsStoppedAndNamed` |
+| analyse-git › Un dépôt que le MCP ne peut pas lire reçoit un refus sans cause | Format d'objets non pris en charge ; les trois scénarios existants | D5, séquence, domaine | 1.3 | `MinosMcpGitActivityTest#anUnsupportedObjectFormatIsSaidWithoutAReference`, `GitObjectFormatSurfacesTest#theMcpToolSaysThatTheFormatIsNotSupported` ; existants, inchangés : `McpGitActivityTest#aProjectOutsideAnyRepositoryIsRefusedWithoutItsPath`, `MinosMcpGitActivityTest#aRepositoryThatIsNotReadGetsOneAnswerWithoutTheReason`, `#anUnexpectedFailureStaysOpaque` |
+| Aucune : décision du propriétaire | JGit lit SHA-256 | D7 | 2.2 | `JGitSha256SentinelTest#jgitDoesNotReadASha256RepositoryYet`, `#theSentinelFailsWithItsInstructionsOnARepositoryThatJGitReads` |
 
 ## Questions ouvertes
 
