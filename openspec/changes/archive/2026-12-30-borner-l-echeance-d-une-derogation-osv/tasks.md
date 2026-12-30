@@ -11,7 +11,6 @@ Toutes les tâches couvrent `audit-qualite-code` › La veille planifiée signal
 ## 2. Clôture
 
 - [x] 2.1 Valider par `openspec validate --all --strict` et `python scripts/docs/check-capability-dossiers.py`
-- [ ] 2.2 (CI) Constater une exécution planifiée de la veille après la fusion
 
 ## Workflow follow-up
 

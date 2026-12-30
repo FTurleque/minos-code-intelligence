@@ -19,17 +19,36 @@ n'ouvre rien.
 Les motifs s'appliquent au chemin du fichier dans son arbre de travail (dossier principal ou
 `.claude/worktrees/<nom>`).
 
+Contrairement aux autres hooks, une erreur interne (entrée illisible, module voisin qui ne s'importe pas, exception)
+demande confirmation au lieu de laisser passer l'écriture.
+
 Voir docs/developer/ai-configuration.md.
 """
 from __future__ import annotations
 
 import json
 import re
+import sys
 from pathlib import Path
 
-from _campaign import (CAMPAIGNS, OPENED_BY_A_CAMPAIGN, campaign_of, confirmed_files, is_manifest, opened_files,
-                       read_json)
-from _common import is_ordinary, locate, permission, project_root, read_event, resolved_path
+
+def ask_on_internal_error(error: Exception) -> None:
+    """Demande confirmation puis termine. N'emploie aucun module voisin : l'un d'eux peut être la cause.
+
+    Le motif ne porte que le type de l'erreur : son message peut citer un chemin absolu."""
+    reason = (f"guard_paths.py a échoué ({type(error).__name__}) et n'a pas pu juger cette écriture : "
+              "relire le chemin et le contenu visés avant de la confirmer.")
+    print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "ask",
+                                             "permissionDecisionReason": reason}}))
+    sys.exit(0)
+
+
+try:
+    from _campaign import (CAMPAIGNS, OPENED_BY_A_CAMPAIGN, campaign_of, confirmed_files, is_manifest, opened_files,
+                           read_json)
+    from _common import is_ordinary, locate, permission, project_root, resolved_path
+except Exception as error:
+    ask_on_internal_error(error)
 
 DENY_PREFIXES = (
     ("target/", "fichier généré par Maven : le régénérer par le build"),
@@ -155,7 +174,7 @@ def judge_git_folder(path: str) -> None:
 
 
 def main() -> None:
-    event = read_event()
+    event = json.loads(sys.stdin.buffer.read().decode("utf-8"))
     tool_input = event.get("tool_input") or {}
     written, cwd = tool_input.get("file_path") or tool_input.get("notebook_path") or "", event.get("cwd") or ""
     if not written:
@@ -192,4 +211,7 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except Exception as error:  # SystemExit passe : une décision déjà émise reste
+        ask_on_internal_error(error)

@@ -4,7 +4,8 @@ Règle de conduite : un hook ne doit jamais bloquer le travail par accident. Tou
 (entrée illisible, git absent, délai dépassé) laisse passer l'action ; seuls les refus explicites
 écrits dans les gardes sont émis. L'un d'eux est fermé par défaut : un push dont la branche source
 ne peut pas être lue est refusé (`guard_bash.py`). Une demande de confirmation retenue par `guard_bash.py`
-est émise même si une erreur interne survient ensuite ; `permission` termine le processus.
+est émise même si une erreur interne survient ensuite ; `permission` termine le processus. `guard_paths.py`
+fait exception : une erreur interne y demande confirmation.
 """
 from __future__ import annotations
 

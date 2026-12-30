@@ -157,7 +157,7 @@ Conditions complètes : [JDK et Maven de `scip-java`](troubleshooting.md#linux--
 
 | Propriété / variable | Effet | Défaut | Valeurs admises | Fichier |
 |---|---|---|---|---|
-| `minos.tools.offline`<br>`MINOS_TOOLS_OFFLINE` | Interdit à MINOS de télécharger des outils. | téléchargement permis | `1`, `true`, `yes` ou `on` pour interdire ; toute autre valeur laisse le défaut | non |
+| `minos.tools.offline`<br>`MINOS_TOOLS_OFFLINE` | Interdit à MINOS de télécharger les artefacts épinglés ; npm, Coursier et `go install` ne le lisent pas. | téléchargement permis | `1`, `true`, `yes` ou `on` pour interdire ; toute autre valeur laisse le défaut | non |
 | `minos.embedded.tools`<br>`MINOS_EMBEDDED_TOOLS_DIR` | Remplace le dossier des outils livrés avec MINOS. Sert à l'image Docker et aux essais. | le dossier `tools` de l'installation | un dossier `tools` complet fourni par MINOS, que seul un compte de confiance peut modifier. Dossier absent ou lien : aucun outil livré n'est utilisé. Dossier sans manifeste valide : les outils livrés sont refusés | non |
 | `MINOS_SANDBOX_CGROUP_ROOT` (variable seule) | Linux : désigne le groupe de contrôle délégué où MINOS limite les indexeurs. | le groupe du processus MINOS | un dossier sous `/sys/fs/cgroup`, délégué au compte MINOS ; sinon MINOS essaie le défaut | non |
 

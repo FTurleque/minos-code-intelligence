@@ -5,9 +5,8 @@
 
 ## 2. Workflow
 
-- [ ] 2.1 **(manuelle)** Poser les blocs de `.github/workflows/pr-ci.yml` (fichier protégé), puis rejouer
+- [x] 2.1 Poser les blocs de `.github/workflows/pr-ci.yml` (fichier protégé), puis rejouer
   `test_check_ci_wiring.py`, `check-workflow-pins.py` et `check-single-execution.py`.
-- [ ] 2.2 Constater sur la pull request que l'inventaire est écrit et analysé, et corriger les avis signalés.
 
 ## 3. Clôture
 

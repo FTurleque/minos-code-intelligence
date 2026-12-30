@@ -263,7 +263,6 @@ class GuardPathsTest(HookCase):
         self.assertEqual("ask", self.judge(self.tree / "openspec/specs/a.ipynb", field="notebook_path")[0])
 
 
-@unittest.skipUnless(os.name == "nt", "chemins de Windows")
 class GuardPathsInternalErrorTest(HookCase):
     """guard_paths.py asks instead of letting a write through when it cannot judge it."""
 
@@ -310,6 +309,7 @@ class GuardPathsInternalErrorTest(HookCase):
         self.assertEqual({}, self.guard("{}"))
 
 
+@unittest.skipUnless(os.name == "nt", "chemins de Windows")
 class SameFileTest(HookCase):
     """Un fichier du dépôt garde sa règle, quelle que soit l'écriture de son chemin."""
 
