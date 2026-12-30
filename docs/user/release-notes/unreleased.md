@@ -425,6 +425,8 @@ Un appelant qui traitait `INVALID_REQUEST` comme « corrigez votre requête » p
   détectée : écarter ce fichier par `.minosignore` avant de relier un agent.
 - Une règle d'exclusion que MINOS ne peut pas lire ou appliquer refuse la recherche. Dans le runtime Docker, le fichier
   d'exclusion Git de votre compte n'est pas lu : reporter ses règles dans le `.minosignore` du projet.
+- Une règle comme `a**/x.md` écarte les `x.md` à toute profondeur sous les dossiers qui commencent par `a`. Git 2.56 garde les
+  fichiers des sous-dossiers : la recherche en lit alors moins que ce que Git suit.
 - Les recherches de code ne changent pas, et `minos_source` refuse toujours ces fichiers. Voir
   [Serveur MCP](../mcp.md#recherche-dans-la-documentation-et-la-configuration).
 

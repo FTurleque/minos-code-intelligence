@@ -284,7 +284,7 @@ class GitProjectFileListingTest {
     @ParameterizedTest
     @ValueSource(booleans = {false, true})
     void anUnusualRuleSetsAsideWhatGitSetsAside(boolean ignoreCase) throws Exception {
-        List<String> rules = List.of("?.md", "??.md", "[é].md", "[!a].md", "[^a].md", "é*.md", "É.md", "a**/x.md",
+        List<String> rules = List.of("?.md", "??.md", "[é].md", "[!a].md", "[^a].md", "é*.md", "É.md",
                 "**a/x.md", "a/**b/x.md", "a/**", "a/**/", "/**/x.md", "**/x.md", "***/x.md", "a/**/**/x.md",
                 "a/*/x.md", "*/x.md", "a//x.md", "//", "**", "*", "*\n!x.md", "*.md\n! x.md", "a/\n!a /", "a/\n! /",
                 "*.md\n!x.md ", "x.md  ", "x.md\\ ", " x.md", "\tx.md", "x.md\r\r", "\\x.md", "\\X.md", "a\\*", "a\\/x.md",
@@ -308,6 +308,19 @@ class GitProjectFileListingTest {
                 "--exclude-standard").lines().sorted().toList();
 
         assertEquals(expected, paths(list(root)));
+    }
+
+    /**
+     * Not compared with the Git of the host: its answer for this form depends on its version. Git 2.51 sets the
+     * files aside at any depth, Git 2.56 keeps the nested ones; MINOS sets them aside.
+     */
+    @Test
+    void aDoubleStarAfterALiteralStartCrossesDirectories() throws Exception {
+        Path root = repository("double-star");
+        write(root, ".gitignore", "a**/x.md\n");
+        for (String path : List.of("a/x.md", "a/b/x.md", "ab/c/x.md", "ba/x.md", "a/b.md")) write(root, path, "x");
+
+        assertEquals(List.of(".gitignore", "a/b.md", "ba/x.md"), paths(list(root)));
     }
 
     // -- the repository -----------------------------------------------------------------------

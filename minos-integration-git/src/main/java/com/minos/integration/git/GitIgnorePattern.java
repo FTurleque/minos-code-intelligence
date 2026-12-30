@@ -130,6 +130,7 @@ final class GitIgnorePattern {
         if (start < end && line[start] == '/') start++;
         int literalEnd = literalEnd(line, start, end);
         // Git compares the text before the first wildcard apart, then reads the rest as a pattern of its own.
+        // So a**/x.md crosses directories, as with Git 2.51; Git 2.56 does not, and more is set aside here.
         if (nameOnly && literalEnd < end) literalEnd = start;
         Compiler compiler = new Compiler(end - literalEnd);
         compiler.compile(line, literalEnd, end, ignoreCase);
