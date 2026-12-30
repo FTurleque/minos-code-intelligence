@@ -584,7 +584,9 @@ error: git-activity failed: The Git repository uses the SHA-256 object format; o
 error: git-activity failed: The Git repository of the project cannot be used: its .git entry is unreadable, damaged or not supported
 ```
 
-Si un dépôt valide se trouve au-dessus de l'entrée inutilisable, c'est lui qui est lu, avec la limite `REPOSITORY_ABOVE_PROJECT_ROOT`.
+Si un dépôt valide se trouve au-dessus de l'entrée inutilisable, c'est lui qui est lu, avec la limite `REPOSITORY_ABOVE_PROJECT_ROOT`. Quand les droits de l'entrée sont refusés, la commande échoue sans chercher au-dessus.
+
+**Limites de lecture.** Un dépôt dont la configuration dépasse 1 Mio, 64 inclusions, 256 filtres ou 8 192 octets par ligne est refusé, comme un dépôt qui désigne un emplacement réseau étranger au projet (`gitdir`, `core.worktree`, objets empruntés). Sont aussi refusés un dépôt au format de références `reftable`, que MINOS ne lit pas, et un dépôt dont un fichier interne n'est pas un fichier ordinaire ; un fichier dédupliqué par Windows Server est dans ce cas. Quand comparer le dossier de travail au dernier commit demande plus que ce que MINOS s'autorise à lire, `clean` vaut `false` et `limitations` contient `WORK_TREE_STATUS_NOT_ESTABLISHED` : l'état est alors inconnu, pas forcément modifié. `SUBMODULES_NOT_ANALYSED` signale un dépôt qui déclare des sous-modules : `clean` ne tient pas compte de leur contenu.
 
 ## Remote & Distributed Indexing
 

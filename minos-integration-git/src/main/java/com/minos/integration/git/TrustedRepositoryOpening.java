@@ -2,12 +2,12 @@ package com.minos.integration.git;
 
 import com.minos.domain.git.NotAGitRepositoryException;
 import com.minos.domain.git.UnsupportedObjectFormatException;
-import org.eclipse.jgit.errors.ConfigInvalidException;
 import org.eclipse.jgit.lib.Config;
 import org.eclipse.jgit.lib.Constants;
 import org.eclipse.jgit.lib.Repository;
-import org.eclipse.jgit.storage.file.FileBasedConfig;
+import org.eclipse.jgit.lib.RepositoryCache.FileKey;
 import org.eclipse.jgit.storage.file.FileRepositoryBuilder;
+import org.eclipse.jgit.util.FS;
 
 import java.io.File;
 import java.io.IOException;
@@ -53,6 +53,7 @@ final class TrustedRepositoryOpening {
     record Opened(Repository repository, Path root, boolean filtersNotApplied) {
     }
 
+    private static final String CONFIGURATION = "config";
     private static final String FILTER_SECTION = "filter";
     private static final String USE_BUILTIN_KEY = "useJGitBuiltin";
     private static final String EXTENSIONS_HEADER = "[extensions]";
@@ -60,7 +61,6 @@ final class TrustedRepositoryOpening {
     private static final String SHA256 = "sha256";
     private static final String UNUSABLE_REPOSITORY =
             "The Git repository of the project cannot be used: its .git entry is unreadable, damaged or not supported";
-    private static final String INVALID_CONFIGURATION = "The Git repository configuration is invalid";
     private static final Supplier<UserPrincipal> NEW_FILE_OWNER = new NewFileOwner();
 
     private final Supplier<UserPrincipal> expectedOwner;
@@ -84,14 +84,13 @@ final class TrustedRepositoryOpening {
         }
         // No readEnvironment(): GIT_DIR, GIT_WORK_TREE and GIT_CEILING_DIRECTORIES must not redirect
         // the analysis to a repository other than the one under the requested root.
-        FileRepositoryBuilder builder = new FileRepositoryBuilder()
-                .findGitDir(root.toFile());
-        if (builder.getGitDir() == null) {
+        File gitDirectory = new RepositoryPlaces(root, FS.DETECTED).gitDirectoryFrom(root);
+        if (gitDirectory == null) {
             Path holder = nearestGitEntryHolder(root);
             if (holder == null) throw new NotAGitRepositoryException(leafName(root));
             throw refusalOfUnrecognizedEntry(holder, root);
         }
-        return adopt(builder, root, FilterPolicy.REPOSITORY_DECLARED);
+        return adopt(new FileRepositoryBuilder().setGitDir(gitDirectory), root, FilterPolicy.REPOSITORY_DECLARED);
     }
 
     /**
@@ -115,6 +114,11 @@ final class TrustedRepositoryOpening {
         } catch (IOException ignored) {
             throw unusable();
         }
+    }
+
+    /** Whether JGit takes {@code directory} for a repository; none is opened, and its places were judged before. */
+    static boolean isRecognised(File directory, FS fs) {
+        return FileKey.isGitRepository(directory, fs);
     }
 
     /** One refusal for every repository that cannot be used; it names neither the path nor the cause. */
@@ -161,13 +165,20 @@ final class TrustedRepositoryOpening {
     }
 
     private Opened adopt(FileRepositoryBuilder builder, Path root, FilterPolicy policy) throws IOException {
+        // JGit reads the configuration, inclusions comprised, as it builds the repository, and goes where it says: the
+        // limits and the places are checked first.
+        FS fs = FS.DETECTED;
+        RepositoryPlaces places = new RepositoryPlaces(root, fs);
+        File commonDirectory = places.commonDirectory(builder.getGitDir());
+        places.requireBeforeBuilding(builder.getGitDir(), commonDirectory,
+                DeclaredConfiguration.read(new File(commonDirectory, CONFIGURATION), fs));
         Repository repository;
         try {
-            repository = builder.build();
+            repository = builder.setFS(fs).setGitCommonDir(commonDirectory).build();
         } catch (IllegalArgumentException ignored) {
             // JGit reports an unreadable configuration with the absolute path of the file, and the
             // repository is not trusted: the refusal names neither the path nor the parser failure.
-            throw new IOException(INVALID_CONFIGURATION);
+            throw new IOException(DeclaredConfiguration.INVALID);
         }
         try {
             // A linked worktree keeps its own git dir but shares configuration, objects and hooks with the
@@ -176,6 +187,7 @@ final class TrustedRepositoryOpening {
             requireExpectedOwner(repository.getCommonDirectory().toPath());
             Config declared = declaredByTheRepository(repository);
             requireSha1Objects(declared);
+            places.requireBeforeReading(builder.getGitDir(), commonDirectory);
             return new Opened(repository, root, redirectFiltersToPassThrough(repository, declared, policy));
         } catch (IOException | RuntimeException failure) {
             repository.close();
@@ -264,7 +276,7 @@ final class TrustedRepositoryOpening {
             return declared.toText();
         } catch (IllegalArgumentException ignored) {
             // A value JGit loads but cannot write back, such as one that holds a NUL byte.
-            throw new IOException(INVALID_CONFIGURATION);
+            throw new IOException(DeclaredConfiguration.INVALID);
         }
     }
 
@@ -298,17 +310,18 @@ final class TrustedRepositoryOpening {
             return false;
         }
         PassThroughFilter.register();
+        Config effective = repository.getConfig();
         for (String driver : drivers) {
-            repository.getConfig().setString(FILTER_SECTION, driver, "clean", PassThroughFilter.COMMAND);
-            repository.getConfig().setString(FILTER_SECTION, driver, "smudge", PassThroughFilter.COMMAND);
-            repository.getConfig().setBoolean(FILTER_SECTION, driver, USE_BUILTIN_KEY, false);
+            effective.setString(FILTER_SECTION, driver, "clean", PassThroughFilter.COMMAND);
+            effective.setString(FILTER_SECTION, driver, "smudge", PassThroughFilter.COMMAND);
+            effective.setBoolean(FILTER_SECTION, driver, USE_BUILTIN_KEY, false);
         }
         return true;
     }
 
     /** The repository's own configuration, included files comprised, without that of the user or the system. */
     static Config declaredByTheRepository(Repository repository) throws IOException {
-        return load(repository, new File(repository.getCommonDirectory(), "config"));
+        return DeclaredConfiguration.read(new File(repository.getCommonDirectory(), CONFIGURATION), repository.getFS());
     }
 
     /**
@@ -316,16 +329,6 @@ final class TrustedRepositoryOpening {
      * whatever {@code extensions.worktreeConfig} says.
      */
     static Config declaredByTheWorktree(Repository repository) throws IOException {
-        return load(repository, new File(repository.getDirectory(), "config.worktree"));
-    }
-
-    private static Config load(Repository repository, File file) throws IOException {
-        FileBasedConfig declared = new FileBasedConfig(file, repository.getFS());
-        try {
-            declared.load();
-        } catch (ConfigInvalidException ignored) {
-            throw new IOException(INVALID_CONFIGURATION);
-        }
-        return declared;
+        return DeclaredConfiguration.read(new File(repository.getDirectory(), "config.worktree"), repository.getFS());
     }
 }

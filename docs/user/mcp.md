@@ -659,7 +659,7 @@ Quand le snapshot actif n'a pas d'empreinte utilisable, l'appel sans `files` éc
 error: the files changed since the index cannot be determined: NO_FINGERPRINT_BASELINE; name the changed files in the files argument
 ```
 
-**Lire l'activité Git.** `minos_git_activity` lit l'historique du dépôt Git qui contient le projet. Il compte des changements : un fichier souvent modifié n'est pas pour autant important.
+**Lire l'activité Git.** `minos_git_activity` lit l'historique du dépôt Git qui contient le projet. Il compte des changements : un fichier souvent modifié n'est pas pour autant important. Avec la limite `WORK_TREE_STATUS_NOT_ESTABLISHED`, `clean` vaut `false` parce que l'état du dossier de travail n'a pas pu être établi. Avec `SUBMODULES_NOT_ANALYSED`, le dépôt déclare des sous-modules et `clean` ne tient pas compte de leur contenu.
 
 | Argument | Valeur |
 |---|---|

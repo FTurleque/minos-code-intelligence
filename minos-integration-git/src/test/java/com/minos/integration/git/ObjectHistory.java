@@ -14,8 +14,12 @@ import org.eclipse.jgit.lib.RefUpdate;
 import org.eclipse.jgit.lib.Repository;
 import org.eclipse.jgit.lib.TreeFormatter;
 
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.OutputStream;
+import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -24,6 +28,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.zip.DeflaterOutputStream;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -132,6 +137,29 @@ final class ObjectHistory implements AutoCloseable {
         return this;
     }
 
+    /** One commit of {@code levels} directories, each in the previous one, of about {@code bytes} bytes each. */
+    ObjectHistory commitOfNestedDirectories(int levels, int bytes) throws IOException {
+        try (ObjectInserter inserter = git.getRepository().newObjectInserter()) {
+            ObjectId content = inserter.insert(Constants.OBJ_BLOB, new byte[0]);
+            ObjectId tree = null;
+            for (int level = 0; level < levels; level++) tree = inserter.insert(paddedTree(content, bytes, tree));
+            head = insertRaw(inserter, tree, List.of(), IDENTITY, IDENTITY, "nested directories");
+            inserter.flush();
+        }
+        publishHead();
+        return this;
+    }
+
+    /** A tree of about {@code bytes} bytes, whose first entry is the directory {@code first} unless it is null. */
+    static TreeFormatter paddedTree(ObjectId content, int bytes, ObjectId first) {
+        TreeFormatter tree = new TreeFormatter(bytes + 1_024);
+        if (first != null) tree.append("a", FileMode.TREE, first);
+        for (int entry = 0; entry * 228 < bytes; entry++) {
+            tree.append("f" + "n".repeat(192) + String.format(Locale.ROOT, "%07d", entry), FileMode.REGULAR_FILE, content);
+        }
+        return tree;
+    }
+
     /** A commit that merges {@code parents} root commits, each with a message of its own that ends with {@code body}. */
     ObjectHistory mergeOfRoots(int parents, String body) throws IOException {
         try (ObjectInserter inserter = git.getRepository().newObjectInserter()) {
@@ -195,5 +223,40 @@ final class ObjectHistory implements AutoCloseable {
     @Override
     public void close() {
         git.close();
+    }
+
+    /** A blob alone in its pack, whose header declares {@code size}, any number there, whatever it holds. */
+    static ObjectId packedDeclaring(Repository repository, long size) throws IOException {
+        ObjectId id = ObjectId.fromString(String.format(Locale.ROOT, "cd%038x", size));
+        ByteArrayOutputStream pack = new ByteArrayOutputStream();
+        pack.write(ByteBuffer.allocate(12).put("PACK".getBytes(StandardCharsets.US_ASCII)).putInt(2).putInt(1).array());
+        long left = size >>> 4;
+        pack.write((int) (Constants.OBJ_BLOB << 4 | size & 15 | (left == 0 ? 0 : 0x80)));
+        for (; left != 0; left >>>= 7) pack.write((int) (left & 0x7f | (left >>> 7 == 0 ? 0 : 0x80)));
+        try (OutputStream content = new DeflaterOutputStream(pack)) {
+            content.write("a\n".getBytes(StandardCharsets.US_ASCII));
+        }
+        byte[] checksum = new byte[Constants.OBJECT_ID_LENGTH];
+        pack.write(checksum);
+        ByteBuffer index = ByteBuffer.allocate(8 + 256 * 4 + 28 + 2 * checksum.length).putInt(0xFF744F63).putInt(2);
+        for (int bucket = 0; bucket < 256; bucket++) index.putInt(bucket < 0xcd ? 0 : 1);
+        byte[] raw = new byte[checksum.length];
+        id.copyRawTo(raw, 0);
+        index.put(raw).putInt(0).putInt(12);
+        Path packs = Files.createDirectories(repository.getDirectory().toPath().resolve("objects/pack"));
+        Files.write(packs.resolve("pack-" + id.name() + ".pack"), pack.toByteArray());
+        Files.write(packs.resolve("pack-" + id.name() + ".idx"), index.array());
+        return id;
+    }
+
+    /** A loose object of {@code type} whose header declares {@code size}, whatever it holds. */
+    static ObjectId declaring(Repository repository, String type, long size) throws IOException {
+        ObjectId id = ObjectId.fromString(String.format(Locale.ROOT, "ab%038x", size));
+        Path file = repository.getDirectory().toPath().resolve("objects").resolve("ab").resolve(id.name().substring(2));
+        Files.createDirectories(file.getParent());
+        try (OutputStream content = new DeflaterOutputStream(Files.newOutputStream(file))) {
+            content.write((type + " " + size + "\0a\n").getBytes(StandardCharsets.US_ASCII));
+        }
+        return id;
     }
 }

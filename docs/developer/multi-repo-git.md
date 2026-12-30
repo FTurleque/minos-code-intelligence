@@ -186,6 +186,12 @@ Un commit dont l'auteur ou le committer est illisible n'empêche pas de lire les
 
 La taille du diff d'un commit est **mesurée avant matérialisation** : un `TreeWalk` garde les premiers chemins et s'arrête une entrée au-delà de `maxDiffEntriesPerCommit`, un chemin écarté comptant comme les autres. Le coût de ce parcours a sa propre borne, `maxDiffWalkCost` : ce qu'un parcours rend ne dit pas ce qu'il coûte. Chaque entrée vue compte pour 1, qu'elle soit gardée ou non, plus 1 par tranche de 32 octets de son chemin, et chaque répertoire modifié, à lire dans la base d'objets, pour 50. La valeur par défaut laisse 500 unités à chacune des 2 000 entrées du plus grand diff. Un commit dans les deux budgets passe ensuite par `DiffFormatter.scan`, ce qui conserve la détection de renommage — et donc les chemins restitués — à l'identique pour tout commit normal ; un commit au-delà est rendu avec les premiers chemins de cette marche (`DIFF_SCAN_TRUNCATED`).
 
+Trois autres limites sont fixées dans le code, et donnent la même réponse pour un commit :
+
+- **Arbres ouverts ensemble** (`OpenTrees`) : 16 Mio pour un répertoire, ceux qui le contiennent et leurs équivalents dans le parent. Leur taille est lue avant leur contenu.
+- **Arbres lus** : 256 Mio par commit. Pour toute l'analyse, 16 Gio ; au-delà l'historique s'arrête comme pour `maxTotalDiffWalkCost`.
+- **Renommages** (`RenameSearch`) : 2 Gio d'octets lus par commit et 8 Gio par analyse, une comparaison de deux fichiers comptant pour 512 octets. Au-delà de 400 fichiers ajoutés ou supprimés, seuls les fichiers de même contenu sont appariés. `diff.renameLimit` et `diff.renames` ne sont pas lus.
+
 `maxTotalDiffWalkCost` borne la somme de ces coûts pour l'analyse, avec 1 par tranche de 32 octets de chaque message lu, commits hors période compris. Au-delà, l'historique s'arrête : les commits déjà lus sont rendus avec leurs chemins, celui en cours ne l'est pas, et `limitations` contient `HISTORY_TRUNCATED` et `HISTORY_SCAN_LIMIT`. C'est un travail compté, pas une durée.
 
 Toute limite atteinte est restituée dans `limitations` plutôt que de façonner silencieusement la réponse :
@@ -200,6 +206,20 @@ COMMIT_IDENTITY_UNREADABLE
 ```
 
 La troncature reste déterministe (ordre d'arbre, puis tri), et les valeurs par défaut sont très au-dessus de tout commit d'ingénierie réaliste : un dépôt normal est analysé en entier. Une limitation ne cite ni texte, ni chemin, ni auteur.
+
+### Limites de la configuration et du dossier de travail
+
+Avant que JGit n'ouvre le dépôt, `DeclaredConfiguration` lit sa configuration dans des limites fixes : 1 Mio en tout, chaque inclusion comptant à chaque lecture, 64 inclusions, 8 192 octets par ligne et 256 pilotes de filtre. Une inclusion doit mener à un fichier local ordinaire. Un dépôt hors de ces limites est refusé, avec un message sans chemin.
+
+`RepositoryPlaces` cherche le dépôt en remontant et juge chaque chemin que celui-ci désigne avant que JGit ne le suive : `gitdir`, `commondir`, `core.worktree`, objets empruntés (`objects/info/alternates`, 64 au plus, à chaque niveau). Le fichier qui désigne un chemin fait 64 Kio au plus ; `packed-refs` 32 Mio, `shallow` 8 Mio. Le chemin doit mener à un endroit local, liens compris ; un chemin qui remonte (`..`) depuis un répertoire absent est refusé. Sous Linux, un projet que l'utilisateur a placé sous `/dev/shm` est lu ; le reste de `/dev`, `/proc` et `/sys` reste refusé. Un projet placé sur un partage Windows peut désigner un chemin du même serveur et du même partage. Les worktrees liés, les sous-modules et `git clone --shared` ou `--reference` local sont lus normalement.
+
+`HEAD` et les références qu'elle suit (cinq au plus) sont jugées une à une : nom valide sous `refs/`, fichier ordinaire. `HEAD` contient un identifiant ou une référence ; la branche nommée peut ne pas encore exister. Les autres références ne sont pas lues par nom. `ObjectFiles` juge les fichiers de chaque répertoire d'objets : ordinaires, 1 000 000 au plus dont 10 000 dans `pack`, 1 Gio d'index en tout, 256 octets par nom de pack dans l'index commun, et un index n'annonce pas plus que ce que son fichier contient. Un index dont la structure est fausse rend le dépôt inutilisable. Un très grand dépôt demande un tas Java à sa mesure.
+
+Le format de références `reftable` est refusé : JGit 7.8 rend la branche du dépôt principal pour un worktree lié.
+
+`clean` vient de `WorkTreeState`, qui rend le même résultat que l'état calculé par JGit sans garder les différences. Il lit l'index (128 Mio, 500 000 entrées), les répertoires, les règles d'exclusion, les attributs et le contenu des fichiers à comparer dans des limites fixes. La limite de contenu, 8 Gio, compte chaque fichier et l'objet enregistré : elle permet de relire environ 4 Gio de fichiers. Un fichier de règles que la configuration du dépôt place hors du dossier de travail n'est pas lu ; celui de l'utilisateur l'est. `core.attributesFile` relatif est lu depuis le dossier de travail ; une valeur du dépôt qui commence par `~` ou `%(` donne un état non établi, comme un `.gitignore` qui est un lien ou qui n'est pas en UTF-8. Un fichier que Windows range à part (déduplication) ne se distingue pas d'un fichier spécial : s'il faut le relire, l'état est non établi ; dans le répertoire Git, il fait refuser le dépôt. Quand la réponse ne peut pas être établie, `clean` vaut `false` et `limitations` contient `WORK_TREE_STATUS_NOT_ESTABLISHED`. `validateCheckout` refuse alors un dépôt distant.
+
+Ces limites sont des quantités de travail, pas des durées.
 
 ## Activité par fichier
 
@@ -258,6 +278,7 @@ COMMIT_IDENTITY_UNREADABLE
 REPOSITORY_ABOVE_PROJECT_ROOT
 REPOSITORY_FILTERS_NOT_APPLIED
 SUBMODULES_NOT_ANALYSED
+WORK_TREE_STATUS_NOT_ESTABLISHED
 ```
 
 Exemples workspace :

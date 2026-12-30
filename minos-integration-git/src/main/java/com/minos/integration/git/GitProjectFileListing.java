@@ -152,7 +152,7 @@ public final class GitProjectFileListing implements ProjectFileListing {
      * {@code core.excludesFile}, or its default place. A file the repository itself names is content that is not
      * trusted: it must lie in the work tree, and it is not even looked for elsewhere, on a network share for instance.
      */
-    private static void addConfiguredExcludes(GitIgnoreRules rules, Repository repository, Path workTree)
+    static void addConfiguredExcludes(GitIgnoreRules rules, Repository repository, Path workTree)
             throws IOException {
         String declared = TrustedRepositoryOpening.declaredByTheRepository(repository)
                 .getString(CORE, null, EXCLUDES_FILE);
@@ -181,7 +181,7 @@ public final class GitProjectFileListing implements ProjectFileListing {
     }
 
     /** Whether Git turns this value into another path: a home directory, its own prefix or a marked path. */
-    private static boolean interpolated(String path) {
+    static boolean interpolated(String path) {
         return path.startsWith("~") || path.startsWith("%(") || path.startsWith(":(");
     }
 }

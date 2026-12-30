@@ -6,7 +6,7 @@ citations de ligne relues et converties en membres au commit `f46b6014f` (2026-1
 ajoutées sur la base `784b14440` (2026-12-26) ; V10 à V12 relevées au commit `12266ac42` (2026-12-26) ; V4 relue sur la
 base `06ff2ead0` (2026-12-27) ; V1 relue sur la base `1cb3040f2` (2026-12-29) ; V13 à V16 ajoutées sur la base
 `390d33e8a` (2026-12-29) ; V1 à V3, V7, V9 et V14 relues, V17 ajoutée sur la base `9b4427e94` (2026-12-30) ; V1 relue sur la base
-`7099ce05b` (2026-12-30).
+`7099ce05b` (2026-12-30) ; V1, V2, V13, V14 et V16 relues, V18 ajoutée sur la base `b2303d09e` (2026-12-30).
 
 ## Objet et périmètre
 
@@ -30,7 +30,7 @@ et refus `UnsupportedObjectFormatException` (`minos-domain`), câblage par `Defa
 |---|---|
 | Composants | V3, V8 (rendu partagé par la CLI et le MCP), V10 (activité par module), V13 (bornes de mémoire) |
 | Séquence nominale et refus | V1 (dépôt local), V2 (dépôt distant), V9 (outil MCP), V11 (activité par module), V14 (contenu d'un commit) |
-| Activité ou décision | V4 (remote rendu), V5 (mesure du budget), V12 (module d'un fichier), V15 (texte choisi par l'auteur), V17 (format d'objets) |
+| Activité ou décision | V4 (remote rendu), V5 (mesure du budget), V12 (module d'un fichier), V15 (texte choisi par l'auteur), V17 (format d'objets), V18 (chemin désigné par le dépôt) |
 | Domaine | V7, V16 (budget d'activité) |
 | États | V6 (entrée du cache distant) |
 | Persistance | Non applicable : aucune table ; le cache distant est une arborescence privée `remote-cache` (`repositories`, `locks`, `leases`) décrite avec V6 |
@@ -58,7 +58,10 @@ sequenceDiagram
   C->>Q: inspect ou analyze(projectRoot)
   Q->>S: inspect / analyze
   S->>O: openContaining(projectRoot)
-  O->>J: findGitDir(root), sans readEnvironment()
+  O->>FS: remonte de la racine au sommet, chaque chemin désigné jugé avant JGit (RepositoryPlaces)
+  opt chemin désigné qui n'est pas local
+    O-->>C: refus, message sans chemin
+  end
   opt JGit ne reconnaît aucun dépôt
     O->>FS: cherche une entrée .git, de la racine au sommet du disque
     alt aucune entrée .git
@@ -66,6 +69,10 @@ sequenceDiagram
     else entrée illisible ou non reconnue
       O-->>C: refus, dépôt inutilisable ou format d'objets nommé
     end
+  end
+  O->>FS: configuration du dépôt et inclusions, lues dans des limites fixes ; dossier de travail désigné, jugé
+  opt limite dépassée, ou inclusion qui n'est pas un fichier local ordinaire
+    O-->>C: refus, message sans chemin
   end
   O->>J: build() (ouvre le Repository, analyse sa configuration sans rien exécuter)
   opt configuration du dépôt invalide
@@ -85,8 +92,12 @@ sequenceDiagram
     opt format d'objets déclaré autre que sha1
       O-->>C: refus qui nomme le format, sans la valeur lue
     end
+    O->>FS: taille des listes, objets empruntés à chaque niveau
+    opt limite dépassée, ou endroit qui n'est pas local
+      O-->>C: refus, message sans chemin
+    end
     O->>J: filter.* déclarés vers PassThroughFilter en mémoire
-    S->>J: status(), remote, historique borné
+    S->>J: état du dossier de travail (WorkTreeState), remote, historique, tous bornés
     S-->>C: RepositoryView, limitations déclarées, e-mails masqués par défaut
   end
 ```
@@ -102,9 +113,20 @@ est celui d'un fichier témoin de `MINOS_HOME`
 (`minos-integration-git/src/main/java/com/minos/integration/git/NewFileOwner.java#get`) ; si ce répertoire est en lecture seule, c'est le
 compte du processus, demandé au système
 (`minos-integration-git/src/main/java/com/minos/integration/git/ProcessAccount.java#read`), refusé sous Windows si le jeton est élevé (écart E7). Les pilotes `filter.<nom>.clean|smudge`
-déclarés par la configuration du dépôt sont redirigés en mémoire vers le filtre neutre avant tout `status()`, avec
+déclarés par la configuration du dépôt sont redirigés en mémoire vers le filtre neutre avant toute lecture du dossier de travail, avec
 `useJGitBuiltin` forcé à faux ; la limitation `REPOSITORY_FILTERS_NOT_APPLIED` le déclare. L'appel `build()`
-précède le contrôle du propriétaire : voir l'écart E1.
+précède le contrôle du propriétaire : voir l'écart E1. Avant lui, la configuration du dépôt et ses inclusions sont lues dans des
+limites de taille, de nombre et de longueur de ligne
+(`minos-integration-git/src/main/java/com/minos/integration/git/DeclaredConfiguration.java#read`), et une inclusion n'est
+suivie que vers un fichier local ordinaire
+(`minos-integration-git/src/main/java/com/minos/integration/git/LocalFileLookup.java#regularFile`). Les autres chemins que
+le dépôt désigne suivent la même règle (V18).
+
+L'état `clean` se calcule sans garder la liste des différences
+(`minos-integration-git/src/main/java/com/minos/integration/git/WorkTreeState.java#of`). L'index, le parcours, les règles
+d'exclusion, les attributs et le contenu relu ont chacun leur limite
+(`minos-integration-git/src/main/java/com/minos/integration/git/WorkTreeLimits.java#DEFAULT`). Au-delà, `clean` vaut faux
+et `WORK_TREE_STATUS_NOT_ESTABLISHED` le déclare ; un dépôt distant dans ce cas est refusé.
 
 ### Dans quel ordre un dépôt distant est-il cloné, extrait puis revalidé ?
 
@@ -122,13 +144,13 @@ sequenceDiagram
   M->>C: cloneRepository(request, destination, secret, budget)
   C->>R: clone sans extraction (objets et HEAD)
   C->>O: openExact(destination)
-  alt propriétaire inattendu ou illisible, ou format autre que SHA-1
+  alt propriétaire inattendu ou illisible, format autre que SHA-1, limite dépassée ou chemin qui n'est pas local
     O-->>C: refus, répertoire temporaire supprimé par le matérialiseur
   else propriétaire attendu
     O->>R: tous les filter.* de la configuration effective vers PassThroughFilter, useJGitBuiltin à faux
     C->>R: extraction de HEAD (contenu brut), moniteur de budget
     M->>O: openExact(destination) pour la revalidation
-    M->>R: HEAD, état propre, origine
+    M->>R: HEAD, état propre (refus s'il n'est pas établi), origine
   end
 ```
 
@@ -554,8 +576,11 @@ flowchart LR
     source["LocalSourceReader : un texte et des positions"]
   end
   subgraph gitpart["Git et indexation distante : minos-integration-git"]
-    service["GitIntelligenceService : libère chaque commit"]
+    service["GitIntelligenceService"]
+    history["HistoryWalk : libère chaque commit"]
     walkbounds["DiffWalkBounds : parcours d'un commit"]
+    renames["RenameSearch : coût des renommages"]
+    worktree["WorkTreeState : état du dossier de travail"]
     retained["RetainedActivity : textes gardés"]
     budget["ActivityBudget : bornes"]
   end
@@ -566,10 +591,14 @@ flowchart LR
   mcp --> mask
   mcp --> source
   query --> service
-  service --> walkbounds
-  service --> retained
+  service --> history
+  service --> worktree
+  history --> walkbounds
+  history --> renames
+  history --> retained
   retained --> budget
-  service --> depot
+  history --> depot
+  worktree --> depot
   source -->|"16 Mio au plus"| depot
 ```
 
@@ -613,11 +642,12 @@ sequenceDiagram
 ```
 
 La libération a lieu dans tous les cas, y compris pour un commit ignoré ou un échec du traitement
-(`minos-integration-git/src/main/java/com/minos/integration/git/GitIntelligenceService.java#analyze`). Les commits
+(`minos-integration-git/src/main/java/com/minos/integration/git/HistoryWalk.java#truncates`). Les commits
 que JGit lit d'avance pour ordonner le parcours n'ont pas de message en mémoire : les bornes portent sur ce que MINOS garde.
 Au-delà du coût total de l'analyse, l'historique s'arrête (`HISTORY_SCAN_LIMIT`).
-Un parcours d'arbres au-delà de son coût s'arrête et donne `DIFF_SCAN_TRUNCATED`
-(`minos-integration-git/src/main/java/com/minos/integration/git/GitIntelligenceService.java#readFirstPaths`) ; un auteur ou une date illisibles
+Un parcours d'arbres au-delà de son coût, ou une recherche de renommages au-delà du sien
+(`minos-integration-git/src/main/java/com/minos/integration/git/RenameSearch.java#changes`), s'arrête et donne `DIFF_SCAN_TRUNCATED`
+(`minos-integration-git/src/main/java/com/minos/integration/git/HistoryWalk.java#readFirstPaths`) ; un auteur ou une date illisibles
 donnent `COMMIT_IDENTITY_UNREADABLE`
 (`minos-integration-git/src/main/java/com/minos/integration/git/RetainedActivity.java#committedAt`).
 
@@ -661,6 +691,12 @@ classDiagram
   class GitIntelligenceService {
     +ActivityReport analyze(Path, ActivityQuery)
   }
+  class HistoryWalk {
+    ~boolean truncates()
+  }
+  class RenameSearch {
+    ~Optional changes(RevTree, RevTree, TreeFilter)
+  }
   class RetainedActivity {
     ~Instant committedAt(RevCommit)
     ~void record(RevCommit, Instant, List)
@@ -690,8 +726,11 @@ classDiagram
     +List~String~ limitations
   }
   GitIntelligenceService --> "1" ActivityBudget
+  GitIntelligenceService ..> HistoryWalk : un par analyse
   GitIntelligenceService ..> RetainedActivity : un par analyse
-  GitIntelligenceService ..> DiffWalkBounds : un par parcours d'arbres
+  HistoryWalk --> "1" RetainedActivity
+  HistoryWalk --> "1" RenameSearch
+  HistoryWalk ..> DiffWalkBounds : un par parcours d'arbres
   RetainedActivity --> "1" ActivityBudget
   GitIntelligenceService ..> ActivityReport : produit
 ```
@@ -729,6 +768,38 @@ JGit rendrait un identifiant tronqué sans erreur : aucun résultat partiel n'es
 `minos-integration-git/src/test/java/com/minos/integration/git/JGitSha256SentinelTest.java#jgitDoesNotReadASha256RepositoryYet`
 échouera le jour où JGit lira ce format, et son message dit quoi faire.
 
+### Un chemin désigné par le dépôt est-il suivi ?
+
+Type : flowchart (diagramme d'activité, adaptation UML) · Portée : existant vérifié · Exigence du changement
+`borner-la-lecture-d-un-depot-git` : « Un chemin désigné par le dépôt analysé mène à un endroit local »
+
+```mermaid
+flowchart TD
+  lire(["Fichier qui désigne un chemin"]) --> taille{"dans sa limite ?"}
+  taille -->|"non"| refus(["Refus, message sans chemin"])
+  taille -->|"oui"| racine{"racine locale, ou celle du projet ?"}
+  racine -->|"non"| refus
+  racine -->|"oui"| pas["Composant suivant"]
+  pas --> lien{"lien ?"}
+  lien -->|"oui"| racine
+  lien -->|"non"| genre{"fichier ou répertoire ordinaire ?"}
+  genre -->|"non"| refus
+  genre -->|"oui"| fin{"dernier composant ?"}
+  fin -->|"non"| pas
+  fin -->|"oui"| suivi(["Suivi"])
+```
+
+La règle vaut pour `gitdir`, `commondir`, `core.worktree`, les objets empruntés à chaque niveau et les entrées principales du
+répertoire Git (`minos-integration-git/src/main/java/com/minos/integration/git/RepositoryPlaces.java#requireBeforeBuilding`,
+`minos-integration-git/src/main/java/com/minos/integration/git/RepositoryPlaces.java#requireBeforeReading`). Sous Windows, la racine d'un
+chemin, serveur et partage compris, se compare sans tenir compte de la casse, et avant toute lecture
+(`minos-integration-git/src/main/java/com/minos/integration/git/LocalFileLookup.java#isLocal`). Un composant absent
+arrête la recherche sans refus, sauf si le chemin remonte ensuite (`..`).
+
+Les fichiers des répertoires d'objets suivent la même règle, dans des limites de nombre et de taille
+(`minos-integration-git/src/main/java/com/minos/integration/git/ObjectFiles.java#require`), comme les références que `HEAD` suit. Le format
+de références `reftable` est refusé.
+
 ## Traçabilité
 
 | Exigence | Scénarios couverts | Vue | Preuves | Statut |
@@ -763,6 +834,10 @@ JGit rendrait un identifiant tronqué sans erreur : aucun résultat partiel n'es
 | Un dépôt au format d'objets non pris en charge est refusé en nommant le format | 6/6 | V3, V7, V17 | `minos-app/src/test/java/com/minos/app/mcp/GitObjectFormatSurfacesTest.java#theCommandFailsWithTheCauseAndPrintsNoResult`, `minos-app/src/test/java/com/minos/app/mcp/GitObjectFormatSurfacesTest.java#theJavaApiReportsAnInputFailureWithTheCause`, `minos-app/src/test/java/com/minos/app/architecture/HotspotsSurfaceTest.java#aSha256RepositoryIsRefusedWithoutTheCentralityAlone`, `minos-integration-git/src/test/java/com/minos/integration/git/GitObjectFormatTest.java#aSha256RepositoryIsRefusedByTheNameOfItsFormat`, `minos-integration-git/src/test/java/com/minos/integration/git/GitObjectFormatTest.java#aSha256RepositoryWithoutACommitIsNotAnEmptyHistory`, `minos-integration-git/src/test/java/com/minos/integration/git/GitObjectFormatTest.java#anyOtherValueIsRefusedWithoutBeingRepeated`, `minos-integration-git/src/test/java/com/minos/integration/git/GitObjectFormatTest.java#theDeclarationCountsEvenWhenTheVersionOfTheRepositoryIsZero`, `minos-integration-git/src/test/java/com/minos/integration/git/GitObjectFormatTest.java#aSecondDeclarationDoesNotHideTheFirst`, `minos-integration-git/src/test/java/com/minos/integration/git/GitObjectFormatTest.java#aDeclarationOnTheLineOfAHeaderIsRefused`, `minos-integration-git/src/test/java/com/minos/integration/git/GitObjectFormatTest.java#aHeaderFollowedByNoDeclarationIsRead`, `minos-integration-git/src/test/java/com/minos/integration/git/GitObjectFormatTest.java#theOpeningOfAMaterializedRepositoryAppliesTheSameRefusal`, `minos-integration-git/src/test/java/com/minos/integration/git/GitRevisionParityTest.java#aRepositoryThatGitCreatedInSha256IsRefused` | couverte |
 | Un commit distant de 64 caractères est refusé avant tout accès réseau | 3/3 | V2 | `minos-engine/src/test/java/com/minos/remote/RemoteRepositoryRequestTest.java#aSha256CommitIsRefusedByTheNameOfItsFormat`, `minos-engine/src/test/java/com/minos/remote/RemoteRepositoryRequestTest.java#anyOtherLengthOrCharacterKeepsTheExistingRefusal`, `minos-engine/src/test/java/com/minos/remote/RemoteRepositoryRequestTest.java#aCommitOfFortyCharactersIsAccepted`, `minos-cli/src/test/java/com/minos/cli/RemoteCommitFormatTest.java#materializeRefusesASha256CommitWithoutACacheEntry`, `minos-cli/src/test/java/com/minos/cli/RemoteCommitFormatTest.java#indexRefusesASha256CommitWithoutACacheEntry` | couverte |
 | Les révisions rendues pour un dépôt SHA-1 sont celles de Git | 2/2, avec l'exécutable Git ; son absence fait échouer les tests | V14 | `minos-integration-git/src/test/java/com/minos/integration/git/GitRevisionParityTest.java#theRevisionsOfASha1RepositoryAreThoseOfGit`, `minos-integration-git/src/test/java/com/minos/integration/git/GitRevisionParityTest.java#theRevisionsAreTheSameOnceReferencesAndObjectsArePacked`, `minos-integration-git/src/test/java/com/minos/integration/git/GitRevisionParityTest.java#anAbsentGitIsAFailureAndNotASkippedTest` | couverte |
+| La lecture d'un dépôt analysé tient dans des limites fixes | 6/6 | V1, V13, V14 | `minos-integration-git/src/test/java/com/minos/integration/git/DeclaredConfigurationTest.java#theNumberOfInclusionsIsExact`, `minos-integration-git/src/test/java/com/minos/integration/git/DeclaredConfigurationTest.java#theLengthOfALineIsExact`, `minos-integration-git/src/test/java/com/minos/integration/git/DeclaredConfigurationTest.java#theNumberOfFilterDriversIsExact`, `minos-integration-git/src/test/java/com/minos/integration/git/DeclaredConfigurationTest.java#theVolumeOfTheFileIsExact`, `minos-integration-git/src/test/java/com/minos/integration/git/RepositoryPlacesTest.java#theListsKeptWholeHaveALimit`, `minos-integration-git/src/test/java/com/minos/integration/git/OpenTreesTest.java#theAnalysisDeclaresTheTreesBeyondTheLimit`, `minos-integration-git/src/test/java/com/minos/integration/git/OpenTreesTest.java#theTreesOfTheWholeAnalysisAreWeighed`, `minos-integration-git/src/test/java/com/minos/integration/git/RenameSearchTest.java#aCommitWhoseRenamesCostTooMuchKeepsItsFirstPathsAndIsDeclared`, `minos-integration-git/src/test/java/com/minos/integration/git/RenameSearchTest.java#theLimitOfTheRepositoryConfigurationIsNotUsed` | couverte |
+| Un chemin désigné par le dépôt analysé mène à un endroit local | 8/8 ; le partage du projet est prouvé sur la comparaison des racines, sans serveur | V1, V18 | `minos-integration-git/src/test/java/com/minos/integration/git/RepositoryPlacesTest.java#aLinkedWorktreeIsRead`, `minos-integration-git/src/test/java/com/minos/integration/git/RepositoryPlacesTest.java#aSubmoduleIsRead`, `minos-integration-git/src/test/java/com/minos/integration/git/RepositoryPlacesTest.java#aRepositoryThatBorrowsItsObjectsIsRead`, `minos-integration-git/src/test/java/com/minos/integration/git/RepositoryPlacesTest.java#aBareRepositoryIsRead`, `minos-integration-git/src/test/java/com/minos/integration/git/RepositoryPlacesTest.java#theGitDirectoryIsLocal`, `minos-integration-git/src/test/java/com/minos/integration/git/RepositoryPlacesTest.java#theSharedDirectoryIsLocal`, `minos-integration-git/src/test/java/com/minos/integration/git/RepositoryPlacesTest.java#theWorkTreeIsLocal`, `minos-integration-git/src/test/java/com/minos/integration/git/RepositoryPlacesTest.java#theObjectDirectoriesAreLocalAtEveryLevel`, `minos-integration-git/src/test/java/com/minos/integration/git/RepositoryPlacesTest.java#aPlaceOnTheShareOfTheProjectIsAccepted`, `minos-integration-git/src/test/java/com/minos/integration/git/RepositoryPlacesTest.java#theNumberOfObjectDirectoriesIsExact`, `minos-integration-git/src/test/java/com/minos/integration/git/RepositoryPlacesTest.java#aFileThatNamesAPlaceHasALimit`, `minos-integration-git/src/test/java/com/minos/integration/git/DeclaredConfigurationTest.java#anInclusionInASystemDirectoryIsRefused`, `minos-integration-git/src/test/java/com/minos/integration/git/RepositoryPlacesTest.java#aProjectInTheSharedMemoryIsRead`, `minos-integration-git/src/test/java/com/minos/integration/git/RepositoryPlacesTest.java#aPathThatGoesBackUpFromNothingIsRefused` | couverte |
+| Les fichiers internes d'un dépôt analysé sont ordinaires | 6/6 | V1, V18 | `minos-integration-git/src/test/java/com/minos/integration/git/ObjectFilesTest.java#aPackedRepositoryWithEveryIndexIsRead`, `minos-integration-git/src/test/java/com/minos/integration/git/ObjectFilesTest.java#anIndexOfTheFirstVersionIsRead`, `minos-integration-git/src/test/java/com/minos/integration/git/ObjectFilesTest.java#aLinkedObjectFileIsJudgedByWhereItLeads`, `minos-integration-git/src/test/java/com/minos/integration/git/ObjectFilesTest.java#aSpecialFileAmongTheObjectsIsRefused`, `minos-integration-git/src/test/java/com/minos/integration/git/ObjectFilesTest.java#theAnalysisRefusesAnIndexThatAnnouncesMoreThanItHolds`, `minos-integration-git/src/test/java/com/minos/integration/git/ObjectFilesTest.java#eachLimitIsExact`, `minos-integration-git/src/test/java/com/minos/integration/git/RepositoryPlacesTest.java#theReferenceHeadNamesIsAnOrdinaryFile`, `minos-integration-git/src/test/java/com/minos/integration/git/RepositoryPlacesTest.java#headIsAnIdentifierOrAReference`, `minos-integration-git/src/test/java/com/minos/integration/git/RepositoryPlacesTest.java#aRepositoryInTheReftableFormatIsRefused` | couverte |
+| Un état du dossier de travail non établi est déclaré | 6/6 | V1, V2 | `minos-integration-git/src/test/java/com/minos/integration/git/WorkTreeStateTest.java#everyKindOfDifferenceIsSeen`, `minos-integration-git/src/test/java/com/minos/integration/git/WorkTreeStateTest.java#eachLimitIsExact`, `minos-integration-git/src/test/java/com/minos/integration/git/WorkTreeStateTest.java#aStateThatIsNotEstablishedIsDeclared`, `minos-integration-git/src/test/java/com/minos/integration/git/WorkTreeStateTest.java#aDifferenceSeenBeforeTheLimitIsStillADifference`, `minos-integration-git/src/test/java/com/minos/integration/git/WorkTreeStateTest.java#aConfiguredFileOutsideTheWorkTreeIsNotRead`, `minos-integration-git/src/test/java/com/minos/integration/git/IndexFileLimitsTest.java#theAnalysisDeclaresAnIndexBeyondTheLimits`, `minos-integration-git/src/test/java/com/minos/integration/git/RemoteMaterializationFilterTest.java#aCheckoutWhoseStateIsNotEstablishedIsRefused` | couverte |
 
 Le gate `scripts/quality/check-remote-distributed-consistency.py` garde l'ouverture unique du clone distant ; les
 autres preuves sont des tests Java, exécutés par les jobs `Verify` de `pr-ci.yml`.

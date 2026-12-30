@@ -272,11 +272,33 @@ Un appelant qui traitait `INVALID_REQUEST` comme « corrigez votre requête » p
 - Un projet dont l'entrée `.git` existe mais ne peut pas servir (droits refusés, `HEAD` altéré, fichier `.git` cassé) était
   annoncé hors de tout dépôt Git. `minos hotspots` et `minos git-activity` disent maintenant que son dépôt est inutilisable :
   `The Git repository of the project cannot be used: …`. Un script qui comparait l'ancien message doit accepter les deux.
-  Si un dépôt valide se trouve au-dessus, c'est toujours lui qui est lu, avec la limite `REPOSITORY_ABOVE_PROJECT_ROOT`.
+  Si un dépôt valide se trouve au-dessus, c'est toujours lui qui est lu, avec la limite `REPOSITORY_ABOVE_PROJECT_ROOT`, sauf
+  quand les droits de l'entrée sont refusés : la commande échoue alors.
 - Avec l'API Java, ce cas est rendu `IO_FAILURE` au lieu de `EXECUTION_FAILURE`.
 - Un dépôt SHA-256 dont la `HEAD` est détachée est refusé par le nom de son format, aussi par `minos_git_activity`. Dans les autres
   cas, la réponse de ce tool ne change pas.
 - La recherche dans la documentation refuse les mêmes dépôts qu'avant, avec ce même message.
+
+## Dépôts Git : limites de lecture
+
+- La configuration d'un dépôt analysé est lue dans des limites fixes ; au-delà, le dépôt est refusé. Un fichier inclus doit être
+  un fichier local ordinaire.
+- Les autres emplacements qu'un dépôt désigne (`gitdir`, `commondir`, `core.worktree`, objets empruntés) doivent être locaux, ou
+  sur le même partage que le projet. Les worktrees liés, les sous-modules et `git clone --shared` local ne changent pas.
+- Les fichiers internes d'un dépôt doivent être des fichiers ordinaires, dans des limites de nombre et de taille. Un très
+  grand dépôt demande un tas Java à sa mesure. Un fichier
+  dédupliqué par Windows Server ne se distingue pas d'un fichier spécial : dans le répertoire Git, le dépôt est refusé ; dans le
+  dossier de travail, l'état peut être déclaré non établi.
+- Un dépôt au format de références `reftable` est refusé par un message qui le nomme : MINOS ne lit pas ce format.
+- `clean` vaut `false` avec la nouvelle limite `WORK_TREE_STATUS_NOT_ESTABLISHED` quand l'état du dossier de travail ne peut pas
+  être établi, par exemple si la configuration du dépôt place ses règles d'exclusion hors de ce dossier. Un dépôt distant dans ce
+  cas est refusé.
+- Le coût de la recherche des renommages est fixé par MINOS : `diff.renameLimit` n'est plus lu. Un commit
+  au-delà est signalé par `DIFF_SCAN_TRUNCATED`.
+- Un dépôt qui déclare des sous-modules (`.gitmodules`) porte la nouvelle limite `SUBMODULES_NOT_ANALYSED` : `clean` ne dit rien
+  du contenu des sous-modules. Pour connaître l'état de l'un d'eux, lancer `git status` dans son dossier.
+- `minos remote materialize` garde le contenu enregistré dans le dépôt distant, sans appliquer de filtre Git, même
+  configuré sur le poste. Un fichier suivi par Git LFS y est donc un fichier pointeur, pas son contenu.
 
 ## CLI et MCP : impact de fichiers modifiés
 

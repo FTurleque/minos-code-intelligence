@@ -211,10 +211,12 @@ class GitIntelligenceServiceTest {
         assertEquals(UnsupportedObjectFormatException.class, refused.getClass());
     }
 
+    /** The one above, which is valid, is not read in its place. */
     @Test
     @EnabledOnOs(OS.LINUX)
     void aGitDirectoryWithoutReadPermissionIsRefused(@TempDir Path temp) throws Exception {
         assumeFalse("root".equals(System.getProperty("user.name")), "root reads every directory");
+        Git.init().setDirectory(temp.toFile()).call().close();
         Path root = Files.createDirectories(temp.resolve("locked"));
         Git.init().setDirectory(root.toFile()).call().close();
         Path entry = root.resolve(".git");

@@ -7,36 +7,22 @@ import com.minos.domain.git.RepositoryView;
 import com.minos.domain.git.ZoneActivity;
 import com.minos.git.GitIntelligence;
 import com.minos.io.Sha256;
-import org.eclipse.jgit.api.Git;
-import org.eclipse.jgit.api.Status;
-import org.eclipse.jgit.api.errors.GitAPIException;
-import org.eclipse.jgit.diff.DiffEntry;
-import org.eclipse.jgit.diff.DiffFormatter;
 import org.eclipse.jgit.lib.Constants;
 import org.eclipse.jgit.lib.ObjectId;
 import org.eclipse.jgit.lib.Repository;
-import org.eclipse.jgit.revwalk.RevCommit;
-import org.eclipse.jgit.revwalk.RevTree;
-import org.eclipse.jgit.revwalk.RevWalk;
-import org.eclipse.jgit.submodule.SubmoduleWalk;
-import org.eclipse.jgit.submodule.SubmoduleWalk.IgnoreSubmoduleMode;
-import org.eclipse.jgit.treewalk.EmptyTreeIterator;
-import org.eclipse.jgit.treewalk.TreeWalk;
-import org.eclipse.jgit.util.io.DisabledOutputStream;
 
 import java.io.IOException;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.attribute.UserPrincipal;
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
-import java.util.Optional;
 import java.util.Set;
 import java.util.function.Supplier;
 
@@ -47,11 +33,6 @@ import java.util.function.Supplier;
  * Commit frequency is never promoted to architectural or business importance.</p>
  */
 public final class GitIntelligenceService implements GitIntelligence {
-
-    /** Commits visited, kept or skipped, before the walk gives up; a visit without a diff is cheap. */
-    static final int MAX_SCANNED_COMMITS = 200_000;
-    /** Consecutive commits older than {@code since} after which the rest of the history is taken as older too. */
-    static final int OLDER_COMMIT_RUN_LIMIT = 1_000;
 
     private final ActivityBudget budget;
     private final TrustedRepositoryOpening opening;
@@ -80,72 +61,24 @@ public final class GitIntelligenceService implements GitIntelligence {
     }
 
     @Override
-    public RepositoryView inspect(Path projectRoot) throws IOException, GitAPIException {
+    public RepositoryView inspect(Path projectRoot) throws IOException {
         TrustedRepositoryOpening.Opened opened = opening.openContaining(projectRoot);
-        try (Repository repository = opened.repository(); Git git = new Git(repository)) {
-            return repositoryView(repository, git, opened);
+        try (Repository repository = opened.repository()) {
+            return repositoryView(repository, opened);
         }
     }
 
     @Override
-    public ActivityReport analyze(Path projectRoot, ActivityQuery query) throws IOException, GitAPIException {
+    public ActivityReport analyze(Path projectRoot, ActivityQuery query) throws IOException {
         Objects.requireNonNull(query, "query");
         TrustedRepositoryOpening.Opened opened = opening.openContaining(projectRoot);
-        try (Repository repository = opened.repository(); Git git = new Git(repository)) {
-            RepositoryView repositoryView = repositoryView(repository, git, opened);
+        try (Repository repository = opened.repository()) {
+            RepositoryView repositoryView = repositoryView(repository, opened);
             Set<String> limitations = new LinkedHashSet<>(repositoryView.limitations());
             RetainedActivity activity = new RetainedActivity(query, budget, limitations);
-            boolean historyTruncated = false;
-
-            try (DiffFormatter formatter = new DiffFormatter(DisabledOutputStream.INSTANCE);
-                 RevWalk revWalk = new RevWalk(repository)) {
-                // Same order as "git log". The walk reads ahead the parents of the commits it hands over, as many
-                // as the history is wide: no message is kept until the turn of its commit.
-                revWalk.setRetainBody(false);
-                ObjectId head = repository.resolve(Constants.HEAD);
-                if (head != null) revWalk.markStart(revWalk.lookupCommit(head));
-                formatter.setRepository(repository);
-                formatter.setDetectRenames(true);
-
-                int processed = 0;
-                int scanned = 0;
-                int consecutiveOlder = 0;
-                RemainingCost remaining = new RemainingCost(budget.maxTotalDiffWalkCost());
-                for (RevCommit commit : revWalk) {
-                    try {
-                        // Committer dates are not monotone along parent links (clock skew, rebases,
-                        // imported history): one old commit does not prove everything after it is old.
-                        // Old commits are skipped, and the walk only stops on a long run of them, or at a
-                        // hard scan cap, so a hostile history stays bounded without hiding recent commits.
-                        // What reading its commits costs is bounded too, those skipped included.
-                        if (++scanned > MAX_SCANNED_COMMITS || !readBody(revWalk, commit, remaining)) {
-                            historyTruncated = declareScanLimit(limitations);
-                            break;
-                        }
-                        Instant committedAt = activity.committedAt(commit);
-                        if (committedAt.isBefore(query.since())) {
-                            if (++consecutiveOlder >= OLDER_COMMIT_RUN_LIMIT) break;
-                            continue;
-                        }
-                        consecutiveOlder = 0;
-                        if (processed >= query.maxCommits()) {
-                            historyTruncated = true;
-                            limitations.add("HISTORY_TRUNCATED");
-                            break;
-                        }
-
-                        Optional<List<String>> changedPaths =
-                                changedPaths(commit, formatter, revWalk, repository, limitations, remaining);
-                        if (changedPaths.isEmpty()) {
-                            historyTruncated = declareScanLimit(limitations);
-                            break;
-                        }
-                        activity.record(commit, committedAt, changedPaths.orElseThrow());
-                        processed++;
-                    } finally {
-                        commit.disposeBody();
-                    }
-                }
+            boolean historyTruncated;
+            try (HistoryWalk walk = new HistoryWalk(repository, query, budget, activity, limitations)) {
+                historyTruncated = walk.truncates();
             }
 
             List<FileActivity> fileActivity = activity.files()
@@ -180,21 +113,8 @@ public final class GitIntelligenceService implements GitIntelligence {
         }
     }
 
-    /** Reads the message of the commit whose turn has come, and answers whether the analysis could afford it. */
-    private static boolean readBody(RevWalk revWalk, RevCommit commit, RemainingCost remaining) throws IOException {
-        revWalk.parseBody(commit);
-        return remaining.spend(commit.getRawBuffer().length / DiffWalkBounds.BYTES_PER_COST);
-    }
-
-    /** Declares that the rest of the history was not read, and answers {@code true}: the history is truncated. */
-    private static boolean declareScanLimit(Set<String> limitations) {
-        limitations.add("HISTORY_TRUNCATED");
-        limitations.add("HISTORY_SCAN_LIMIT");
-        return true;
-    }
-
-    private static RepositoryView repositoryView(Repository repository, Git git, TrustedRepositoryOpening.Opened opened)
-            throws IOException, GitAPIException {
+    private static RepositoryView repositoryView(Repository repository, TrustedRepositoryOpening.Opened opened)
+            throws IOException {
         Path workTree = repository.isBare()
                 ? repository.getDirectory().toPath().toAbsolutePath().normalize()
                 : repository.getWorkTree().toPath().toRealPath();
@@ -207,15 +127,12 @@ public final class GitIntelligenceService implements GitIntelligence {
         String branch = detached || fullBranch == null ? null : Repository.shortenRefName(fullBranch);
         boolean shallow = repository.getDirectory() != null
                 && Files.isRegularFile(repository.getDirectory().toPath().resolve("shallow"));
-        // The status never descends into a submodule: JGit would open it itself, outside the trusted opening.
-        Status status = repository.isBare()
-                ? null
-                : git.status().setIgnoreSubmodules(IgnoreSubmoduleMode.ALL).call();
-        boolean clean = status == null || status.isClean();
+        WorkTreeState state = repository.isBare() ? WorkTreeState.CLEAN : WorkTreeState.of(repository);
 
         List<String> limitations = new ArrayList<>(
                 historyLimitations(remote, disclosed, head == null, detached, shallow));
         limitations.addAll(scopeLimitations(repository, opened, workTree));
+        if (state == WorkTreeState.NOT_ESTABLISHED) limitations.add(WorkTreeState.LIMITATION);
 
         String identityBasis = remote == null ? "path:" + workTree : "remote:" + remote;
         return new RepositoryView(
@@ -226,7 +143,7 @@ public final class GitIntelligenceService implements GitIntelligence {
                 head,
                 detached,
                 shallow,
-                clean,
+                state == WorkTreeState.CLEAN,
                 limitations
         );
     }
@@ -268,113 +185,11 @@ public final class GitIntelligenceService implements GitIntelligence {
         if (opened.filtersNotApplied()) {
             limitations.add("REPOSITORY_FILTERS_NOT_APPLIED");
         }
-        if (!repository.isBare() && SubmoduleWalk.containsGitModulesFile(repository)) {
+        if (!repository.isBare() && Files.exists(
+                repository.getWorkTree().toPath().resolve(Constants.DOT_GIT_MODULES), LinkOption.NOFOLLOW_LINKS)) {
             limitations.add("SUBMODULES_NOT_ANALYSED");
         }
         return limitations;
-    }
-
-    /**
-     * Returns the changed paths of one commit without ever materializing an unbounded diff.
-     *
-     * <p>{@code DiffFormatter.scan} answers a fully materialized {@code List<DiffEntry>}: for a
-     * commit that touches a million paths it allocates a million entries before any MINOS budget
-     * could look at the result. The diff is therefore measured first, with a plain {@link TreeWalk}
-     * that keeps the paths of the diff budget at most and stops one entry past it. What this walk
-     * costs is bounded apart, by {@link DiffWalkBounds}: the paths it hands over do not tell it.
-     * Only a commit that fits inside both budgets goes through
-     * {@code scan}, which keeps rename detection, and therefore the reported paths, exactly as they were
-     * for every normal commit. A commit over one of them is answered with the paths of the bounded
-     * walk and is reported as {@code DIFF_SCAN_TRUNCATED}.</p>
-     *
-     * <p>Empty when the walk spends what the whole analysis may still cost: the commit is then not
-     * reported, since it would seem to change less than it does.</p>
-     */
-    private Optional<List<String>> changedPaths(
-            RevCommit commit,
-            DiffFormatter formatter,
-            RevWalk revWalk,
-            Repository repository,
-            Set<String> limitations,
-            RemainingCost remaining
-    ) throws IOException {
-        RevTree parentTree = commit.getParentCount() == 0
-                ? null
-                : revWalk.parseCommit(commit.getParent(0).getId()).getTree();
-        DiffWalkBounds bounds = newBounds(Math.min(budget.maxDiffWalkCost(), remaining.cost));
-        List<String> firstPaths = new ArrayList<>();
-        boolean truncated = readFirstPaths(repository, parentTree, commit.getTree(), bounds, firstPaths);
-        if (!remaining.spend(bounds.cost())) {
-            return Optional.empty();
-        }
-        if (bounds.changesLeftOut() > 0) {
-            limitations.add(RetainedActivity.PATHS_TRUNCATED);
-        }
-        if (truncated) {
-            limitations.add("DIFF_SCAN_TRUNCATED");
-            return Optional.of(firstPaths.stream().sorted().toList());
-        }
-        // The scan walks the same trees for the same cost, which the walk above proved to fit.
-        formatter.setPathFilter(newBounds(budget.maxDiffWalkCost()));
-        List<DiffEntry> entries = formatter.scan(parentTree, commit.getTree());
-        return Optional.of(entries.stream()
-                .map(GitIntelligenceService::path)
-                .filter(Objects::nonNull)
-                .distinct()
-                .sorted()
-                .toList());
-    }
-
-    private DiffWalkBounds newBounds(long maxCost) {
-        return new DiffWalkBounds(budget.maxPathChars(), budget.maxDiffEntriesPerCommit(), maxCost);
-    }
-
-    /** What the analysis may still spend on reading commits, in the unit of {@link DiffWalkBounds}. */
-    private static final class RemainingCost {
-        private long cost;
-
-        private RemainingCost(long total) {
-            this.cost = total;
-        }
-
-        private boolean spend(long spent) {
-            cost -= spent;
-            return cost >= 0;
-        }
-    }
-
-    /**
-     * Adds to {@code paths} the first changed paths in tree order, {@code maxDiffEntriesPerCommit} at most, and answers
-     * whether the commit changes more than one commit may cost. A change left out for its path is a change too.
-     */
-    private boolean readFirstPaths(
-            Repository repository, RevTree parentTree, RevTree tree, DiffWalkBounds bounds, List<String> paths)
-            throws IOException {
-        int limit = budget.maxDiffEntriesPerCommit();
-        try (TreeWalk walk = new TreeWalk(repository)) {
-            walk.setRecursive(true);
-            if (parentTree == null) {
-                walk.addTree(new EmptyTreeIterator());
-            } else {
-                walk.addTree(parentTree);
-            }
-            walk.addTree(tree);
-            walk.setFilter(bounds);
-            while (walk.next()) {
-                if (paths.size() == limit) {
-                    return true;
-                }
-                paths.add(walk.getPathString());
-            }
-        }
-        return bounds.exhausted() || paths.size() + bounds.changesLeftOut() > limit;
-    }
-
-    private static String path(DiffEntry entry) {
-        String candidate = entry.getChangeType() == DiffEntry.ChangeType.DELETE
-                ? entry.getOldPath()
-                : entry.getNewPath();
-        return DiffEntry.DEV_NULL.equals(candidate) ? null : candidate;
     }
 
     /** The basis of the repository identity, never rendered: {@link NetworkRemote} decides what the surfaces show. */
