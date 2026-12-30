@@ -153,14 +153,24 @@ services:
   # back only those two capabilities instead of the full default set.
   minos-data-bootstrap:
     <<: *limits-job
-    # Query image: only sh, chown and chmod.
+    # Query image: only sh, mkdir, chown and chmod.
     image: "${MINOS_QUERY_IMAGE:?MINOS_QUERY_IMAGE is required}"
     entrypoint: [/bin/sh, -c]
     command:
       - |
         set -eu
-        chown 10001:10001 /var/lib/minos
+        # The query plane mounts a tmpfs on this directory of a data root it holds read-only: it must exist here.
+        # Root without DAC_OVERRIDE writes only in a directory it owns: it takes the data root, and always hands it back.
+        trap 'chown 10001:10001 /var/lib/minos' EXIT
+        chown 0:0 /var/lib/minos
         chmod 700 /var/lib/minos
+        if [ -L /var/lib/minos/postgresql-snapshot-scratch ]; then
+          echo "MINOS Docker data root: postgresql-snapshot-scratch is a link, not a directory." >&2
+          exit 1
+        fi
+        mkdir -p /var/lib/minos/postgresql-snapshot-scratch
+        chown 10001:10001 /var/lib/minos/postgresql-snapshot-scratch
+        chmod 700 /var/lib/minos/postgresql-snapshot-scratch
         echo "MINOS Docker data root ownership prepared."
     user: "0:0"
     init: true

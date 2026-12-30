@@ -564,9 +564,8 @@ if ($SemanticProvider -eq 'ollama') {
 #   * PostgresCodeKnowledgeSnapshotStore creates MINOS_HOME/postgresql-snapshot-scratch on
 #     construction. The query plane mounts MINOS data read-only and overlays a tmpfs there,
 #     and runc cannot create that mountpoint inside a read-only bind -- so the directory has
-#     to exist beforehand. The admin plane runs as uid 10001 with the data mount writable, so
-#     letting MINOS create it here is what also gets the 0700/owner invariant right (neither
-#     the Windows host side nor root-without-DAC_OVERRIDE can).
+#     to exist beforehand. minos-data-bootstrap creates it during the base Install; the admin
+#     plane, which runs as uid 10001 with the data mount writable, checks it here.
 #   * It surfaces a bad PostgreSQL/Ollama configuration here, with MINOS's own diagnostics,
 #     instead of as an opaque MCP handshake timeout later.
 # The base workflow's own admin runs all happen before this script rewrites the storage

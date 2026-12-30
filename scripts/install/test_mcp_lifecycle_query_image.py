@@ -920,5 +920,33 @@ class PostgresqlMigrationRefusalTests(PowerShellCase):
         self.assert_forms(tuple((SINGLE_ROOT_MAPPING, settings, refused) for settings, refused in STORAGE_FORMS))
 
 
+DATA_ROOT = "/var/lib/minos"
+
+
+def data_tmpfs_targets(compose: str) -> set[str]:
+    """The tmpfs mounted below the data root: each one needs its directory in the data bind."""
+    return set(re.findall(rf"^ {{6}}- ({DATA_ROOT}/[^:\s]+):", compose, re.MULTILINE))
+
+
+def data_bootstrap_lines(compose: str) -> list[str]:
+    block = re.search(r"^  minos-data-bootstrap:\n(.*?)(?=^  \S|^\S|\Z)", compose, re.MULTILINE | re.DOTALL)
+    return [line.strip() for line in block.group(1).splitlines()] if block else []
+
+
+class DataMountpointTests(unittest.TestCase):
+    """The query plane mounts the data root read-only: runc cannot create a mountpoint in it (local storage, new data)."""
+
+    def test_the_data_bootstrap_of_both_files_creates_every_tmpfs_mountpoint(self):
+        texts = {name: (ROOT / "docker" / name).read_text(encoding="utf-8") for name in COMPOSE_FILES}
+        # Both bootstraps: a runtime installed with one file is later switched to the other.
+        targets = set().union(*(data_tmpfs_targets(text) for text in texts.values()))
+        self.assertTrue(targets, "no tmpfs below the data root: this test checks nothing")
+        for name, text in texts.items():
+            lines = data_bootstrap_lines(text)
+            for target in sorted(targets):
+                for command in (f"mkdir -p {target}", f"chown 10001:10001 {target}", f"chmod 700 {target}"):
+                    self.assertIn(command, lines, name)
+
+
 if __name__ == "__main__":
     sys.exit(unittest.main(verbosity=2))

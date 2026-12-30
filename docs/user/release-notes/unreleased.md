@@ -511,3 +511,9 @@ Le port interne `com.minos.application.MinosApplicationComposer` gagne aussi des
 fournisseurs embarqués et pour l'historique d'import, qu'une implémentation tierce du port doit ajouter (rupture de
 source) : voir les sections « Fournisseurs embarqués câblés par la racine de composition » et « Port de l'historique
 d'import » de [API Java, « Ruptures »](../java-api.md#ruptures).
+
+## Runtime Docker : stockage local et dossier de données neuf
+
+- `minos-mcp` et `minos-explorer` de `compose-mcp.connected.yaml` ne démarraient pas avec le stockage local et un dossier de
+  données neuf (`read-only file system` sur `postgresql-snapshot-scratch`). `minos-data-bootstrap` crée maintenant ce point
+  de montage. Relancer l'installateur, ou `prod-mcp-release.ps1 -Action Validate`, sur une installation concernée.
