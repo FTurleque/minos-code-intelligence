@@ -58,11 +58,11 @@ Même format. Les clés gérées viennent d'abord, les lignes conservées ensuit
 
 ## Transactions, concurrence et idempotence
 
-Un second passage donne le même fichier. La configuration Docker rétablit le fichier trouvé quand elle échoue ; les services gérés gardent leur restauration.
+Un second passage donne le même fichier. La configuration Docker rétablit le fichier trouvé quand elle échoue avant l'enregistrement, au passage suivant si le script est tué ; les services gérés gardent leur restauration.
 
 ## Sécurité et isolation
 
-Aucun secret lu en plus. Les droits d'un fichier existant sont conservés par la réécriture. Les messages de refus ne portent aucun chemin.
+La copie du fichier, qui peut porter un mot de passe, est restreinte à l'utilisateur avant d'être écrite. Les droits d'un fichier existant sont conservés par la réécriture. Les messages de refus ne portent aucun chemin.
 
 ## Erreurs et reprise
 
@@ -124,7 +124,7 @@ Les clés que l'écrivain ne gère pas ne passent par aucune de ces branches : e
 
 ### D1 — Recopier les lignes non gérées, sans réécrire les propriétés
 
-[Décision] La fonction `Get-PreservedPropertiesLines` lit les clés comme `java.util.Properties` et recopie les lignes physiques. Écarté : charger puis réécrire toutes les propriétés, qui perd commentaires et forme.
+[Décision] La fonction `Read-PropertiesEntries` lit clés et valeurs comme `java.util.Properties` ; la conservation et la lecture du stockage en partent. Écarté : charger puis réécrire toutes les propriétés, qui perd commentaires et forme.
 
 ### D2 — Un choix explicite est une page affichée ou un paramètre
 
@@ -133,6 +133,10 @@ Les clés que l'écrivain ne gère pas ne passent par aucune de ces branches : e
 ### D3 — Refuser une base Docker non gérée sans choix
 
 [Proposition] Les services gérés remplaceraient son adresse ; le refus ne modifie rien. Écarté : la remplacer en silence, ou la conserver dans un runtime qui ne la configure pas.
+
+### D4 — Une copie sur disque, restaurée au démarrage
+
+[Décision] La configuration Docker copie le fichier à côté de lui, droits réduits à l'utilisateur, avant de le neutraliser ; elle la retire quand le marqueur est écrit. Écarté : relire le stockage du marqueur, qui ne rend ni le compte ni le schéma. Compromis : une modification à la main faite entre un passage tué et le suivant est remplacée par la copie.
 
 ## Qualification des capacités
 
@@ -165,6 +169,11 @@ Dossier `installeur-windows` (vue, traçabilité), `docs/user/configuration.md`,
 | Choix explicite | Base Docker non gérée | D3 | 1.3 | `test_the_docker_configuration_refuses_to_replace_an_unmanaged_database` |
 | Choix explicite | Échec de la configuration Docker | D3 | 1.3 | `test_a_failed_docker_configuration_restores_the_settings` |
 | Choix explicite | Gabarit de l'installeur | D2 | 1.4 | `verify-installer-template.ps1` |
+| Choix explicite | Mot de passe en clair | D1 | 1.6 | `test_a_password_in_clear_follows_the_storage`, `test_the_docker_writers_drop_a_password_in_clear` |
+| Choix explicite | Noms de la base gérée | D2 | 1.6 | `test_the_managed_database_keeps_its_user_database_and_schema` |
+| Choix explicite | Script tué pendant le workflow | D4 | 1.6 | `test_a_killed_configuration_is_repaired_by_the_next_one` |
+| Choix explicite | Démarrage en échec après un choix local | D4 | 1.6 | `test_a_failed_start_after_a_local_choice_keeps_local` |
+| Choix explicite | Stockage écrit avec des échappements | D1 | 1.6 | `test_the_storage_is_read_as_the_filter_reads_it` |
 
 ## Questions ouvertes
 

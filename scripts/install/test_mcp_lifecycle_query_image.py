@@ -946,6 +946,13 @@ class DataMountpointTests(unittest.TestCase):
             for target in sorted(targets):
                 for command in (f"mkdir -p {target}", f"chown 10001:10001 {target}", f"chmod 700 {target}"):
                     self.assertIn(command, lines, name)
+            # Root without DAC_OVERRIDE: the data root is taken before the directory is made, and handed back by a
+            # trap set first, so that a failure after the take never leaves it owned by root.
+            order = ["trap 'chown 10001:10001 /var/lib/minos' EXIT", "chown 0:0 /var/lib/minos",
+                     "chmod 700 /var/lib/minos"] + [f"mkdir -p {target}" for target in sorted(targets)]
+            for command in order:
+                self.assertIn(command, lines, name)
+            self.assertEqual(order, sorted(order, key=lines.index), name)
 
 
 if __name__ == "__main__":

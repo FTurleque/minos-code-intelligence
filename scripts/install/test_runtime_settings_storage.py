@@ -145,29 +145,33 @@ def invoke(executable: str, script: Path, arguments: list[str], environment=None
 
 
 def configure_docker(executable: str, work: Path, settings: str, extra: tuple[str, ...] = (),
-                     workflow_fails: bool = False) -> tuple[int, str, str, str | None]:
+                     workflow_fails: bool = False, workflow: str = "") -> tuple[int, str, str, str | None]:
     """Runs the real Docker configurator with recording workflows.
 
     Returns the exit code, the output, the settings the base workflow saw and the storage given to the managed services.
     """
     install = work / "install"
     scripts = install / "docker" / "scripts"
-    scripts.mkdir(parents=True)
-    (install / "lib").mkdir()
+    again = scripts.exists()
+    scripts.mkdir(parents=True, exist_ok=True)
+    (install / "lib").mkdir(exist_ok=True)
     (install / "VERSION").write_text("version=1.3.0\ncommit=test\n", encoding="ascii")
     (install / "lib" / "minos.jar").write_bytes(b"jar")
     data = work / "docker-data"
-    seed(data, settings)
-    failure = "throw 'base workflow failed'\n" if workflow_fails else ""
+    if not again:
+        seed(data, settings)
+    failure = "throw 'base workflow failed'\n" if workflow_fails else workflow
     (scripts / "prod-mcp-release.ps1").write_text(
         "param($Action, $DataRoot)\n"
         "if ($Action -eq 'Install') { Copy-Item -LiteralPath (Join-Path $DataRoot 'config\\minos.properties') "
         "-Destination (Join-Path $PSScriptRoot 'seen.properties') }\n" + failure, encoding="ascii")
     (scripts / "configure-m30-docker-services.ps1").write_text(
-        "param($StorageBackend)\n"
-        "Set-Content -LiteralPath (Join-Path $PSScriptRoot 'm30.txt') -Value $StorageBackend\n", encoding="ascii")
+        "param($StorageBackend, $PostgresUser, $PostgresDatabase, $PostgresSchema)\n"
+        "Set-Content -LiteralPath (Join-Path $PSScriptRoot 'm30.txt') -Value $StorageBackend\n"
+        "Set-Content -LiteralPath (Join-Path $PSScriptRoot 'names.txt') "
+        "-Value \"$PostgresUser,$PostgresDatabase,$PostgresSchema\"\n", encoding="ascii")
     bin_directory = work / "bin"
-    bin_directory.mkdir()
+    bin_directory.mkdir(exist_ok=True)
     (bin_directory / "docker.cmd").write_text("@echo off\r\nexit /b 0\r\n", encoding="ascii")
     environment = dict(os.environ, PATH=str(bin_directory) + os.pathsep + os.environ.get("PATH", ""))
     completed = invoke(executable, DOCKER_CONFIGURATOR,
@@ -185,8 +189,8 @@ EXTRACT = r"""$ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 $ast = [System.Management.Automation.Language.Parser]::ParseFile('%SCRIPT%', [ref]$null, [ref]$null)
 $found = @($ast.FindAll({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] }, $true) |
-    Where-Object { @('Get-PreservedPropertiesLines', 'Write-MinosProperties') -contains $_.Name })
-if ($found.Count -ne 2) { throw "functions not found: $($found.Count)" }
+    Where-Object { @('Read-PropertiesEntries', 'Get-PreservedPropertiesLines', 'Write-MinosProperties') -contains $_.Name })
+if ($found.Count -ne 3) { throw "functions not found: $($found.Count)" }
 foreach ($definition in $found) { . ([scriptblock]::Create($definition.Extent.Text)) }
 $values = [ordered]@{ 'minos.storage.backend' = 'postgresql'; 'minos.semantic.provider' = 'disabled' }
 Write-MinosProperties -Path '%TARGET%' -Values $values
@@ -343,6 +347,105 @@ class HandSettingsPreservationTest(unittest.TestCase):
 
 
 HandSettingsPreservationTest.for_each_runtime = RuntimeSettingsStorageTest.for_each_runtime
+
+
+def settings_of(work: Path) -> str:
+    return (work / "docker-data" / "config" / "minos.properties").read_text(encoding="utf-8")
+
+
+@unittest.skipUnless(WINDOWS, SKIP_REASON)
+class UpdateEdgeCasesTest(unittest.TestCase):
+
+    for_each_runtime = RuntimeSettingsStorageTest.for_each_runtime
+    native = HandSettingsPreservationTest.native
+
+    def test_a_password_in_clear_follows_the_storage(self):
+        def check(executable, work):
+            content = EXTERNAL_POSTGRESQL + "minos.postgres.password=old-fixture\n"
+            kept, _ = self.native(executable, work / "kept", content)
+            self.assertIn("minos.postgres.password=old-fixture", kept)
+            local, _ = self.native(executable, work / "local", content, "-StorageBackend", "local")
+            self.assertEqual([], [line for line in local if line.startswith("minos.postgres.")])
+            managed, _ = self.native(executable, work / "managed",
+                                     MANAGED_POSTGRESQL + "minos.postgres.password=old-fixture\n")
+            self.assertEqual([], [line for line in managed if line.startswith("minos.postgres.")])
+            password = work / "password.txt"
+            password.write_text("new-fixture\n", encoding="utf-8")
+            readable_by_users(work / "host" / "data" / "secrets")
+            host, _ = self.native(executable, work / "host", content, "-StorageBackend", "postgresql",
+                                  "-PostgresUrl", "jdbc:postgresql://localhost:5433/minos", "-PostgresUser", "minos",
+                                  "-PostgresPasswordSourcePath", str(password))
+            self.assertEqual([], [line for line in host if line.startswith("minos.postgres.password=")])
+
+        self.for_each_runtime(check)
+
+    def test_the_docker_writers_drop_a_password_in_clear(self):
+        def check(executable, work):
+            code, output, seen, _ = configure_docker(
+                executable, work / "base", MANAGED_POSTGRESQL + "minos.postgres.password=old-fixture\n")
+            self.assertEqual(0, code, output)
+            self.assertNotIn("old-fixture", seen)
+            target = seed(work, "minos.postgres.password=old-fixture\n")
+            harness = work / "case.ps1"
+            harness.write_text(EXTRACT.replace("%SCRIPT%", str(M30)).replace("%TARGET%", str(target)),
+                               encoding="utf-8-sig")
+            completed = invoke(executable, harness, [])
+            self.assertEqual(0, completed.returncode, completed.stdout + completed.stderr)
+            self.assertNotIn("old-fixture", target.read_text(encoding="utf-8"))
+
+        self.for_each_runtime(check)
+
+    def test_the_managed_database_keeps_its_user_database_and_schema(self):
+        def check(executable, work):
+            content = ("minos.storage.backend=postgresql\nminos.postgres.managed=true\n"
+                       "minos.postgres.url=jdbc:postgresql://minos-postgres:5432/code\n"
+                       "minos.postgres.user=reader\nminos.postgres.schema=team_a\n")
+            code, output, _, _ = configure_docker(executable, work, content)
+            self.assertEqual(0, code, output)
+            names = (work / "install" / "docker" / "scripts" / "names.txt").read_text(encoding="utf-8")
+            self.assertEqual("reader,code,team_a", names.strip())
+
+        self.for_each_runtime(check)
+
+    def test_a_killed_configuration_is_repaired_by_the_next_one(self):
+        def check(executable, work):
+            code, output, _, _ = configure_docker(executable, work, MANAGED_POSTGRESQL,
+                                                  workflow="Stop-Process -Id $PID -Force\n")
+            self.assertNotEqual(0, code, output)
+            self.assertIn("minos.storage.backend=local", settings_of(work), "the process died half way")
+            code, output, _, managed = configure_docker(executable, work, MANAGED_POSTGRESQL)
+            self.assertEqual(0, code, output)
+            self.assertEqual("postgresql", managed, output)
+            self.assertEqual(["minos.properties"],
+                             [path.name for path in (work / "docker-data" / "config").iterdir()])
+
+        self.for_each_runtime(check)
+
+    def test_a_failed_start_after_a_local_choice_keeps_local(self):
+        def check(executable, work):
+            code, output, _, _ = configure_docker(
+                executable, work, MANAGED_POSTGRESQL, ("-StorageBackend", "local", "-Start"),
+                workflow="if ($Action -eq 'Start') { throw 'start failed' }\n")
+            self.assertNotEqual(0, code, output)
+            self.assertIn("minos.storage.backend=local", settings_of(work))
+            self.assertNotIn("minos.postgres.", settings_of(work))
+            marker = (work / "install" / ".docker-mcp-managed").read_text(encoding="ascii")
+            self.assertIn("storageBackend=local", marker)
+
+        self.for_each_runtime(check)
+
+    def test_the_storage_is_read_as_the_filter_reads_it(self):
+        def check(executable, work):
+            forms = ("minos.storage\\.backend=postgresql\n",
+                     "minos.storage.backend=postgre\\\n    sql\n",
+                     "minos.storage.\\u0062ackend=postgre\\u0073ql\n")
+            for index, form in enumerate(forms):
+                content = EXTERNAL_POSTGRESQL.replace("minos.storage.backend=postgresql\n", form)
+                lines, state = self.native(executable, work / str(index), content)
+                self.assertEqual("postgresql", state["storageBackend"], form)
+                self.assertIn("minos.postgres.user=minos", lines, form)
+
+        self.for_each_runtime(check)
 
 
 if __name__ == "__main__":

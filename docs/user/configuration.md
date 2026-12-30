@@ -65,7 +65,7 @@ minos.semantic.dimensions=768
 - `\` est un caractère d'échappement : écrire un chemin Windows avec `/` ou `\\`.
 - Une clé inconnue, ou un réglage que le fichier ne porte pas, est ignorée **sans message**.
 
-Sous Windows, chaque passage de l'installateur, mise à jour comprise, réécrit dans ce fichier les seules clés de stockage et de recherche sémantique qu'il gère. Les autres lignes, commentaires compris, sont conservées. Le stockage ne change que si vous le choisissez à la page « Stockage » de l'installation avancée ; en mode Standard ou silencieux, il reste celui du fichier (`local` sur une première installation). La recherche sémantique, elle, suit toujours l'assistant. Un fichier qui n'est pas en UTF-8 ou dépasse 256 Kio est refusé sans être modifié.
+Sous Windows, chaque passage de l'installateur, mise à jour comprise, réécrit dans ce fichier les seules clés de stockage et de recherche sémantique qu'il gère. Les autres lignes, commentaires compris, sont conservées ; `minos.postgres.password` suit les clés de stockage et disparaît quand le stockage est réécrit. Le stockage ne change que si vous le choisissez à la page « Stockage » de l'installation avancée ; en mode Standard ou silencieux, il reste celui du fichier (`local` sur une première installation). La recherche sémantique, elle, suit toujours l'assistant. Un fichier qui n'est pas en UTF-8 ou dépasse 256 Kio est refusé sans être modifié.
 
 Pour contrôler le résultat, lancer `minos doctor` : il dit si le stockage s'ouvre et ce qui manque aux indexeurs.
 

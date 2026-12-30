@@ -5,6 +5,7 @@
 - [x] 1.3 Même exigence, dossier Docker : stockage géré reconduit, base non gérée refusée, fichier rétabli sur échec ; `test_docker_script_contexts.py` passe un choix explicite dans son harnais (16 tests verts)
 - [x] 1.4 Installeur : stockage transmis depuis une page affichée seulement ; `verify-installer-template.ps1` vert, gabarit rendu compilé par ISCC
 - [ ] 1.5 **(manuelle)** Mettre à jour une installation réelle avec un réglage ajouté à la main
+- [x] 1.6 Relecture sécurité : mot de passe en clair géré comme le stockage, noms de la base gérée transmis, copie sur disque, engagement au marqueur, lecture décodée ; tests rouges puis 20 verts sous les deux PowerShell
 
 ## 2. Documentation
 

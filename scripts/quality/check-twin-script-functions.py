@@ -61,15 +61,17 @@ TWINS = (
     # The private files of pgAdmin (docker\scripts\mcp-lifecycle.ps1) are written by the same four ACL helpers.
     ("Require-Identifier", (_DOCKER_SERVICES, _RUNTIME_SETTINGS)),
     ("Read-BoundedUtf8", (_DOCKER_SERVICES, _RUNTIME_SETTINGS)),
-    ("Restrict-FileToCurrentUser", (_DOCKER_SERVICES, _RUNTIME_SETTINGS, _DOCKER_LIFECYCLE)),
+    ("Restrict-FileToCurrentUser", (_DOCKER_SERVICES, _RUNTIME_SETTINGS, _DOCKER_LIFECYCLE,
+                                    "docker/scripts/configure-docker-mcp.ps1")),
     ("Get-FileAccessSecurity", (_DOCKER_SERVICES, _RUNTIME_SETTINGS, _DOCKER_LIFECYCLE)),
     ("Assert-FileRestrictedToCurrentUser", (_DOCKER_SERVICES, _RUNTIME_SETTINGS, _DOCKER_LIFECYCLE)),
     ("Write-PrivateSecretFile", (_DOCKER_SERVICES, _RUNTIME_SETTINGS, _DOCKER_LIFECYCLE)),
     # Early refusal of a single-root runtime stored in PostgreSQL, checked by both entry points of an Install.
-    # The native home reads its recorded storage with it too.
-    ("Get-PropertiesLineValue", ("docker/scripts/configure-docker-mcp.ps1", _DOCKER_LIFECYCLE, _RUNTIME_SETTINGS)),
+    ("Get-PropertiesLineValue", ("docker/scripts/configure-docker-mcp.ps1", _DOCKER_LIFECYCLE)),
     # The settings added by hand to minos.properties, kept by every writer of the installation.
+    ("Read-PropertiesEntries", ("docker/scripts/configure-docker-mcp.ps1", _DOCKER_SERVICES, _RUNTIME_SETTINGS)),
     ("Get-PreservedPropertiesLines", ("docker/scripts/configure-docker-mcp.ps1", _DOCKER_SERVICES, _RUNTIME_SETTINGS)),
+    ("Get-PropertiesEntryValue", ("docker/scripts/configure-docker-mcp.ps1", _RUNTIME_SETTINGS)),
     # Ceiling overrides kept across a restart of the Docker MCP runtime.
     ("Test-CeilingOverride", ("docker/scripts/mcp-lifecycle.ps1", "docker/scripts/prod-mcp.ps1")),
     ("Get-PreservedCeilingOverrides", ("docker/scripts/mcp-lifecycle.ps1", "docker/scripts/prod-mcp.ps1")),

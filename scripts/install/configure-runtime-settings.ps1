@@ -75,22 +75,27 @@ function Require-Identifier([string] $Value, [string] $Name) {
     }
 }
 
-function Get-PreservedPropertiesLines([string] $Path, [string[]] $ManagedKeys) {
-    # What an update must keep of an existing minos.properties: every line that sets no key of the installer, as
-    # written (comments included). The keys are read as java.util.Properties reads them. A file MINOS could not
-    # read (not UTF-8, over 256 KiB) is refused here rather than rewritten.
+function Read-PropertiesEntries([string] $Path) {
+    # The logical lines of a minos.properties: Key and Value decoded as java.util.Properties decodes them (Key is
+    # $null for a comment or a blank line), Lines as written. A file MINOS could not read (not UTF-8, over 256 KiB)
+    # is refused.
     if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) { return , @() }
     if ((Get-Item -LiteralPath $Path -Force).Length -gt 262144) { throw 'minos.properties exceeds 256 KiB.' }
     $Utf8 = [System.Text.UTF8Encoding]::new($false, $true)
     $Physical = @($Utf8.GetString([System.IO.File]::ReadAllBytes($Path)).TrimStart([char]0xFEFF) -split "\r\n|\n|\r")
-    $Kept = New-Object System.Collections.Generic.List[string]
+    $Unescape = {
+        param($Escape)
+        if ($Escape.Groups[1].Success) { return [string][char][Convert]::ToInt32($Escape.Groups[1].Value, 16) }
+        return $Escape.Groups[2].Value
+    }
+    $Entries = New-Object System.Collections.Generic.List[object]
     $Index = 0
     while ($Index -lt $Physical.Count) {
         $Block = @($Physical[$Index])
         $Joined = $Physical[$Index] -replace '^[ \t\f]+', ''
         $Index++
         if ($Joined -eq '' -or $Joined -match '^[#!]') {
-            if ($Joined -notlike '# MINOS runtime configuration managed by*') { $Kept.Add($Block[0]) }
+            $Entries.Add([pscustomobject]@{ Key = $null; Value = $Joined; Lines = $Block })
             continue
         }
         while ($Joined -match '(?<!\\)(?:\\\\)*\\$' -and $Index -lt $Physical.Count) {
@@ -99,27 +104,34 @@ function Get-PreservedPropertiesLines([string] $Path, [string[]] $ManagedKeys) {
             $Index++
         }
         $Name = [regex]::Match($Joined, '^(?:\\.|[^\\=: \t\f])*').Value
-        $Name = [regex]::Replace($Name, '\\u([0-9A-Fa-f]{4})|\\(.)', {
-            param($Escape)
-            if ($Escape.Groups[1].Success) { return [string][char][Convert]::ToInt32($Escape.Groups[1].Value, 16) }
-            return $Escape.Groups[2].Value
-        })
-        if ($ManagedKeys -cnotcontains $Name) { foreach ($Line in $Block) { $Kept.Add($Line) } }
+        $Rest = $Joined.Substring($Name.Length) -replace '^[ \t\f]*[=:]?[ \t\f]*', ''
+        $Entries.Add([pscustomobject]@{
+                Key = [regex]::Replace($Name, '\\u([0-9A-Fa-f]{4})|\\(.)', $Unescape)
+                Value = [regex]::Replace($Rest, '\\u([0-9A-Fa-f]{4})|\\(.)', $Unescape).Trim()
+                Lines = $Block
+            })
+    }
+    return , $Entries.ToArray()
+}
+
+function Get-PreservedPropertiesLines([string] $Path, [string[]] $ManagedKeys) {
+    # What an update must keep of an existing minos.properties: every line that sets no key of the installer, as
+    # written, comments included.
+    $Kept = New-Object System.Collections.Generic.List[string]
+    foreach ($Entry in (Read-PropertiesEntries $Path)) {
+        if ($null -eq $Entry.Key) {
+            if ($Entry.Value -notlike '# MINOS runtime configuration managed by*') { $Kept.Add($Entry.Lines[0]) }
+        }
+        elseif ($ManagedKeys -cnotcontains $Entry.Key) { foreach ($Line in $Entry.Lines) { $Kept.Add($Line) } }
     }
     while ($Kept.Count -gt 0 -and $Kept[$Kept.Count - 1].Trim() -eq '') { $Kept.RemoveAt($Kept.Count - 1) }
     return , $Kept.ToArray()
 }
 
-function Get-PropertiesLineValue([string[]] $Lines, [string] $Key) {
-    $Pattern = '^[ \t\f]*' + [regex]::Escape($Key) + '(?:[ \t\f]*[=:][ \t\f]*|[ \t\f]+|$)(.*)$'
+function Get-PropertiesEntryValue([string] $Path, [string] $Key) {
+    # The value MINOS reads for a key (the last one wins), '' when the file does not set it.
     $Value = ''
-    $Continued = $false
-    foreach ($Line in $Lines) {
-        $IsContinuation = $Continued
-        $IsComment = -not $IsContinuation -and $Line -match '^[ \t\f]*[#!]'
-        $Continued = -not $IsComment -and $Line -match '(?<!\\)(?:\\\\)*\\$'
-        if (-not $IsContinuation -and $Line -cmatch $Pattern) { $Value = $Matches[1].Trim() }
-    }
+    foreach ($Entry in (Read-PropertiesEntries $Path)) { if ($Entry.Key -ceq $Key) { $Value = $Entry.Value } }
     return $Value
 }
 
@@ -312,21 +324,17 @@ New-Item -ItemType Directory -Force -Path $DataRoot | Out-Null
 
 $ConfigurationPath = Join-Path $DataRoot 'config\minos.properties'
 $StorageKeys = @('minos.storage.backend', 'minos.postgres.managed', 'minos.postgres.url', 'minos.postgres.user',
-    'minos.postgres.passwordFile', 'minos.postgres.schema')
+    'minos.postgres.password', 'minos.postgres.passwordFile', 'minos.postgres.schema')
 $ManagedKeys = @('minos.semantic.provider', 'minos.semantic.model', 'minos.semantic.dimensions', 'minos.semantic.endpoint')
 if ($PSBoundParameters.ContainsKey('SemanticTimeoutSeconds')) { $ManagedKeys += 'minos.semantic.timeoutSeconds' }
-$ExistingLines = [string[]]@()
-if (Test-Path -LiteralPath $ConfigurationPath -PathType Leaf) {
-    # Read first, and refused here if MINOS could not read it: nothing is written for such a file.
-    $null = Get-PreservedPropertiesLines -Path $ConfigurationPath -ManagedKeys @()
-    $ExistingLines = [string[]]@(Get-Content -LiteralPath $ConfigurationPath -Encoding UTF8)
-}
+# Read first, and refused here if MINOS could not read it: nothing is written for such a file.
+$null = Read-PropertiesEntries $ConfigurationPath
 $KeptStorage = ''
 if ($StorageBackend -eq '') {
-    $KeptStorage = Get-PropertiesLineValue $ExistingLines 'minos.storage.backend'
+    $KeptStorage = Get-PropertiesEntryValue $ConfigurationPath 'minos.storage.backend'
     # The database managed by Docker answers on the Docker network only: it never stays in the native home.
-    if ((Get-PropertiesLineValue $ExistingLines 'minos.postgres.managed') -eq 'true' -or
-            (Get-PropertiesLineValue $ExistingLines 'minos.postgres.url') -match '//minos-postgres\\?[:/]') {
+    if ((Get-PropertiesEntryValue $ConfigurationPath 'minos.postgres.managed') -eq 'true' -or
+            (Get-PropertiesEntryValue $ConfigurationPath 'minos.postgres.url') -match '//minos-postgres[:/]') {
         $KeptStorage = ''
     }
 }
@@ -396,7 +404,7 @@ if ($SemanticProvider -eq 'ollama') {
     $Configuration['minos.semantic.dimensions'] = [string]$SemanticDimensions
     $Configuration['minos.semantic.endpoint'] = $SemanticEndpoint
     if ($ManagedKeys -contains 'minos.semantic.timeoutSeconds' -or
-            (Get-PropertiesLineValue $ExistingLines 'minos.semantic.timeoutSeconds') -eq '') {
+            (Get-PropertiesEntryValue $ConfigurationPath 'minos.semantic.timeoutSeconds') -eq '') {
         $Configuration['minos.semantic.timeoutSeconds'] = [string]$SemanticTimeoutSeconds
     }
 }

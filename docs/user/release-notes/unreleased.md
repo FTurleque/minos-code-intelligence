@@ -521,7 +521,9 @@ d'import » de [API Java, « Ruptures »](../java-api.md#ruptures).
 ## Windows : la mise à jour conserve les réglages ajoutés à la main
 
 - L'installateur ne remplace plus tout `config\minos.properties` : il réécrit ses clés de stockage et de recherche
-  sémantique et garde les autres lignes.
+  sémantique et garde les autres lignes. `minos.postgres.password` est retiré quand le stockage est réécrit.
+- Pendant la configuration Docker, une copie `minos.properties.before-update` est gardée à côté du fichier ; un passage
+  interrompu est réparé par le suivant.
 - Le stockage ne change que sur un choix à la page « Stockage » de l'installation avancée. En mode Standard ou silencieux,
   un PostgreSQL déjà choisi reste en place.
 - Les scripts `configure-runtime-settings.ps1`, `switch-mcp-backend.ps1` et `configure-docker-mcp.ps1` sans

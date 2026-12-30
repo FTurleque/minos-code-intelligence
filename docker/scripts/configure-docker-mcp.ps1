@@ -92,22 +92,27 @@ function Get-PropertiesLineValue([string[]] $Lines, [string] $Key) {
     return $Value
 }
 
-function Get-PreservedPropertiesLines([string] $Path, [string[]] $ManagedKeys) {
-    # What an update must keep of an existing minos.properties: every line that sets no key of the installer, as
-    # written (comments included). The keys are read as java.util.Properties reads them. A file MINOS could not
-    # read (not UTF-8, over 256 KiB) is refused here rather than rewritten.
+function Read-PropertiesEntries([string] $Path) {
+    # The logical lines of a minos.properties: Key and Value decoded as java.util.Properties decodes them (Key is
+    # $null for a comment or a blank line), Lines as written. A file MINOS could not read (not UTF-8, over 256 KiB)
+    # is refused.
     if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) { return , @() }
     if ((Get-Item -LiteralPath $Path -Force).Length -gt 262144) { throw 'minos.properties exceeds 256 KiB.' }
     $Utf8 = [System.Text.UTF8Encoding]::new($false, $true)
     $Physical = @($Utf8.GetString([System.IO.File]::ReadAllBytes($Path)).TrimStart([char]0xFEFF) -split "\r\n|\n|\r")
-    $Kept = New-Object System.Collections.Generic.List[string]
+    $Unescape = {
+        param($Escape)
+        if ($Escape.Groups[1].Success) { return [string][char][Convert]::ToInt32($Escape.Groups[1].Value, 16) }
+        return $Escape.Groups[2].Value
+    }
+    $Entries = New-Object System.Collections.Generic.List[object]
     $Index = 0
     while ($Index -lt $Physical.Count) {
         $Block = @($Physical[$Index])
         $Joined = $Physical[$Index] -replace '^[ \t\f]+', ''
         $Index++
         if ($Joined -eq '' -or $Joined -match '^[#!]') {
-            if ($Joined -notlike '# MINOS runtime configuration managed by*') { $Kept.Add($Block[0]) }
+            $Entries.Add([pscustomobject]@{ Key = $null; Value = $Joined; Lines = $Block })
             continue
         }
         while ($Joined -match '(?<!\\)(?:\\\\)*\\$' -and $Index -lt $Physical.Count) {
@@ -116,15 +121,64 @@ function Get-PreservedPropertiesLines([string] $Path, [string[]] $ManagedKeys) {
             $Index++
         }
         $Name = [regex]::Match($Joined, '^(?:\\.|[^\\=: \t\f])*').Value
-        $Name = [regex]::Replace($Name, '\\u([0-9A-Fa-f]{4})|\\(.)', {
-            param($Escape)
-            if ($Escape.Groups[1].Success) { return [string][char][Convert]::ToInt32($Escape.Groups[1].Value, 16) }
-            return $Escape.Groups[2].Value
-        })
-        if ($ManagedKeys -cnotcontains $Name) { foreach ($Line in $Block) { $Kept.Add($Line) } }
+        $Rest = $Joined.Substring($Name.Length) -replace '^[ \t\f]*[=:]?[ \t\f]*', ''
+        $Entries.Add([pscustomobject]@{
+                Key = [regex]::Replace($Name, '\\u([0-9A-Fa-f]{4})|\\(.)', $Unescape)
+                Value = [regex]::Replace($Rest, '\\u([0-9A-Fa-f]{4})|\\(.)', $Unescape).Trim()
+                Lines = $Block
+            })
+    }
+    return , $Entries.ToArray()
+}
+
+function Get-PreservedPropertiesLines([string] $Path, [string[]] $ManagedKeys) {
+    # What an update must keep of an existing minos.properties: every line that sets no key of the installer, as
+    # written, comments included.
+    $Kept = New-Object System.Collections.Generic.List[string]
+    foreach ($Entry in (Read-PropertiesEntries $Path)) {
+        if ($null -eq $Entry.Key) {
+            if ($Entry.Value -notlike '# MINOS runtime configuration managed by*') { $Kept.Add($Entry.Lines[0]) }
+        }
+        elseif ($ManagedKeys -cnotcontains $Entry.Key) { foreach ($Line in $Entry.Lines) { $Kept.Add($Line) } }
     }
     while ($Kept.Count -gt 0 -and $Kept[$Kept.Count - 1].Trim() -eq '') { $Kept.RemoveAt($Kept.Count - 1) }
     return , $Kept.ToArray()
+}
+
+function Get-PropertiesEntryValue([string] $Path, [string] $Key) {
+    # The value MINOS reads for a key (the last one wins), '' when the file does not set it.
+    $Value = ''
+    foreach ($Entry in (Read-PropertiesEntries $Path)) { if ($Entry.Key -ceq $Key) { $Value = $Entry.Value } }
+    return $Value
+}
+
+function Restrict-FileToCurrentUser([string] $Path) {
+    $Identity = [System.Security.Principal.WindowsIdentity]::GetCurrent()
+    $Sid = $Identity.User.Value
+    & icacls.exe $Path /inheritance:r /grant:r "*${Sid}:F" | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "Unable to restrict file ACL: $Path" }
+}
+
+# The settings found before a run are kept beside the file while the base workflow neutralises them, so that a run
+# that dies half way (power cut, killed process) is repaired by the next one.
+function Save-SettingsBackup([string] $Path) {
+    $Partial = "$Path.before-update.tmp"
+    New-Item -ItemType File -Path $Partial -Force | Out-Null
+    try {
+        # The copy may hold a password: it is restricted before anything is written into it.
+        if ($env:OS -eq 'Windows_NT') { Restrict-FileToCurrentUser $Partial }
+        [System.IO.File]::WriteAllBytes($Partial, [System.IO.File]::ReadAllBytes($Path))
+        Move-Item -LiteralPath $Partial -Destination "$Path.before-update" -Force
+    }
+    finally { Remove-Item -LiteralPath $Partial -Force -ErrorAction SilentlyContinue }
+}
+
+function Restore-SettingsBackup([string] $Path) {
+    $Backup = "$Path.before-update"
+    if (-not (Test-Path -LiteralPath $Backup -PathType Leaf)) { return }
+    # Written in place: the access list of the settings file is kept.
+    [System.IO.File]::WriteAllBytes($Path, [System.IO.File]::ReadAllBytes($Backup))
+    Remove-Item -LiteralPath $Backup -Force
 }
 
 $InstallRoot = [System.IO.Path]::GetFullPath($InstallRoot)
@@ -140,8 +194,8 @@ $LogPath = [System.IO.Path]::GetFullPath($LogPath)
 New-Item -ItemType Directory -Force -Path (Split-Path -Parent $LogPath) | Out-Null
 
 $TranscriptStarted = $false
-# The settings found before this run, put back when it fails: the base workflow neutralises them on the way.
-$PreviousSettings = $null
+# True while the neutralised settings are on disk and the new configuration is not committed yet.
+$RestorePending = $false
 try {
     try { Start-Transcript -LiteralPath $LogPath -Append | Out-Null; $TranscriptStarted = $true } catch { }
 
@@ -225,8 +279,8 @@ try {
     # Install, which reads the registry. With PostgreSQL storage, the registry is only reachable once the connected
     # services run, after that Install: this migration is a declared limit, refused before anything changes.
     $MappingFile = Join-Path $DockerDataRoot 'runtime\project-paths.properties'
-    $PreviousPostgresql = (Test-Path -LiteralPath $BaseProperties -PathType Leaf) -and
-        (Get-PropertiesLineValue (Get-Content -LiteralPath $BaseProperties) 'minos.storage.backend') -eq 'postgresql'
+    Restore-SettingsBackup $BaseProperties
+    $PreviousPostgresql = (Get-PropertiesEntryValue $BaseProperties 'minos.storage.backend') -eq 'postgresql'
     $SingleRootMapping = (Test-Path -LiteralPath $MappingFile -PathType Leaf) -and
         (Get-PropertiesLineValue (Get-Content -LiteralPath $MappingFile) 'formatVersion') -match '^\+?0*1$'
     if ($PreviousPostgresql -and $SingleRootMapping) {
@@ -237,14 +291,23 @@ try {
         return
     }
     $Preserved = Get-PreservedPropertiesLines -Path $BaseProperties -ManagedKeys @('minos.storage.backend',
-        'minos.postgres.managed', 'minos.postgres.url', 'minos.postgres.user', 'minos.postgres.passwordFile',
-        'minos.postgres.schema', 'minos.semantic.provider', 'minos.semantic.model', 'minos.semantic.dimensions',
+        'minos.postgres.managed', 'minos.postgres.url', 'minos.postgres.user', 'minos.postgres.password',
+        'minos.postgres.passwordFile', 'minos.postgres.schema', 'minos.semantic.provider', 'minos.semantic.model', 'minos.semantic.dimensions',
         'minos.semantic.endpoint')
+    # The names of the managed database already in use: the configurator of the services would write its defaults.
+    $ManagedNames = @{}
+    if ($PreviousPostgresql -and (Get-PropertiesEntryValue $BaseProperties 'minos.postgres.managed') -eq 'true') {
+        $ManagedNames['PostgresUser'] = Get-PropertiesEntryValue $BaseProperties 'minos.postgres.user'
+        $ManagedNames['PostgresSchema'] = Get-PropertiesEntryValue $BaseProperties 'minos.postgres.schema'
+        if ((Get-PropertiesEntryValue $BaseProperties 'minos.postgres.url') -match '^jdbc:postgresql://minos-postgres:5432/([^?]+)') {
+            $ManagedNames['PostgresDatabase'] = $Matches[1]
+        }
+    }
     if ([string]::IsNullOrWhiteSpace($StorageBackend)) {
         # No explicit choice: the storage recorded for this runtime is kept, never returned to local.
         $StorageBackend = 'local'
         if ($PreviousPostgresql) {
-            if ((Get-PropertiesLineValue (Get-Content -LiteralPath $BaseProperties) 'minos.postgres.managed') -ne 'true') {
+            if ((Get-PropertiesEntryValue $BaseProperties 'minos.postgres.managed') -ne 'true') {
                 Fail-Or-Warn ('This MINOS Docker runtime uses a PostgreSQL database that MINOS does not manage, and no ' +
                     'storage was chosen: nothing was changed. Run this configuration again with -StorageBackend local ' +
                     'or -StorageBackend postgresql (managed database).')
@@ -255,7 +318,8 @@ try {
     }
     New-Item -ItemType Directory -Force -Path (Split-Path -Parent $BaseProperties) | Out-Null
     if (Test-Path -LiteralPath $BaseProperties -PathType Leaf) {
-        $PreviousSettings = [System.IO.File]::ReadAllBytes($BaseProperties)
+        Save-SettingsBackup $BaseProperties
+        $RestorePending = $true
     }
     [System.IO.File]::WriteAllLines($BaseProperties, [string[]](@(
         '# MINOS runtime configuration managed by the Windows installer',
@@ -287,6 +351,11 @@ try {
             SemanticDimensions = $SemanticDimensions
             Start = $Start
         }
+        if ($StorageBackend -eq 'postgresql') {
+            foreach ($Name in $ManagedNames.Keys) {
+                if ($ManagedNames[$Name] -ne '') { $ServiceParameters[$Name] = $ManagedNames[$Name] }
+            }
+        }
         if ($ProvisionOllamaModel) { $ServiceParameters['ProvisionOllamaModel'] = $true }
         if (-not [string]::IsNullOrWhiteSpace($ProgressPath)) { $ServiceParameters['ProgressPath'] = $ProgressPath }
         & $M30Services @ServiceParameters
@@ -305,6 +374,9 @@ semanticModel=$SemanticModel
 semanticDimensions=$SemanticDimensions
 configuredAt=$([DateTime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ'))
 "@ | Set-Content -LiteralPath $ManagedMarker -Encoding ascii
+    # Committed: a later failure (the start of the query plane) keeps the settings that the marker now describes.
+    $RestorePending = $false
+    Remove-Item -LiteralPath "$BaseProperties.before-update" -Force -ErrorAction SilentlyContinue
 
     if ($Start -and -not $NeedsM30Services) {
         # Validate re-runs the exact same data/tools/admin sequence Install just ran
@@ -316,7 +388,6 @@ configuredAt=$([DateTime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ'))
         Invoke-DockerWorkflow -Action Start
     }
 
-    $PreviousSettings = $null
     Write-Host 'MINOS Docker MCP setup SUCCESS' -ForegroundColor Green
     Write-Host 'Projects : none mounted until exposed with prod-mcp-release.ps1 -Action AddProject -ProjectPath <folder>'
     Write-Host "Storage  : $StorageBackend"
@@ -329,6 +400,6 @@ catch {
     Write-Warning "See $LogPath"
 }
 finally {
-    if ($null -ne $PreviousSettings) { [System.IO.File]::WriteAllBytes($BaseProperties, $PreviousSettings) }
+    if ($RestorePending) { Restore-SettingsBackup $BaseProperties }
     if ($TranscriptStarted) { try { Stop-Transcript | Out-Null } catch { } }
 }
