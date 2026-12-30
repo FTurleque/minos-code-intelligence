@@ -1,5 +1,5 @@
 ---
-id: BE-0065
+id: BE-0091
 title: "Qualifier les providers SCIP sur preuve et les livrer dans le paquet"
 domain: backend
 rules: false
@@ -39,6 +39,8 @@ Livraison des outils, étudiée le 2026-09-24 ([ADR-0040](../../project/history/
 
 L'option A est retenue. L'option B affaiblirait l'isolation locale et la reproductibilité. Le choix s'inverserait si les licences de redistribution interdisaient d'embarquer les outils : un composant non redistribuable reste en téléchargement et n'entre pas dans la charge.
 
+Repli par téléchargement automatique d'un composant absent ou corrompu, écarté le 2026-12-30 : MINOS n'ouvre aucune connexion que l'utilisateur n'a pas demandée. `minos tools install` couvre l'ajout et la mise à niveau.
+
 Intégration des langages, options écartées le 2026-07-28 (ADR-0032) :
 
 - **Ajouter des branches par langage dans le cœur** — les surfaces divergeraient à chaque nouvel écosystème.
@@ -55,7 +57,7 @@ Avis transitif de scip-java, options écartées le 2026-11-10 (changement `force
 
 ## Decision
 
-**Statut : acceptée (2026-10-23).** Origine : décision du propriétaire, consolidation d'ADR-0032 et d'ADR-0040. Réunit aussi SEC-0080 (décision du propriétaire du 2026-11-11, risque R-29, constat AUD-DEP-03).
+**Statut : acceptée (2026-12-30).** Origine : décision du propriétaire, qui reprend BE-0065 (consolidation d'ADR-0032, d'ADR-0040 et de SEC-0080) et retire le repli par téléchargement automatique (point 11).
 
 ### Intégration d'un provider
 
@@ -84,14 +86,14 @@ Avis transitif de scip-java, options écartées le 2026-11-10 (changement `force
     - Le provider Rust exige un `cargo` et un `rustc` compatibles et la version épinglée de `rust-analyzer`. MINOS ne modifie pas la toolchain Rust de l'utilisateur. L'installation reste explicitement non supportée si MINOS ne peut gérer l'indexeur de façon reproductible.
     - Les toolchains du projet analysé ne sont pas installées et aucun JDK n'est embarqué. L'indexation Java exige sur le poste un JDK complet et, pour la chaîne Windows, Git Bash, PowerShell 5.1 et `csc.exe`.
     - Sous Windows natif, scip-java est `BLOCKED` ([SEC-0074](SEC-0074-java-non-indexable-depuis-windows-voie-wsl2.md)). Un projet Java s'indexe depuis Windows par la seule voie WSL2.
-11. **Téléchargements épinglés.** MINOS télécharge automatiquement un composant absent du paquet (plateforme non couverte), corrompu, ou dont une version plus récente est explicitement demandée. Les conditions sont strictes :
+11. **Téléchargement sur demande explicite, épinglé.** MINOS ne télécharge un outil que lorsque l'utilisateur demande son installation (`minos tools install`) : aucun repli automatique ne comble un composant absent ou corrompu, et le provider est alors déclaré indisponible avec sa raison. Un téléchargement demandé suit des conditions strictes :
     - la version et le SHA-256 attendus viennent du catalogue, jamais du serveur ;
     - MINOS fait le téléchargement, jamais un provider en cours d'exécution : la politique de sortie réseau `DENY` des providers ne change pas ;
     - les hôtes sont en liste blanche, en HTTPS, sans redirection hors liste ;
     - le téléchargement est borné et journalisé ;
     - en cas d'échec, le provider est déclaré indisponible avec sa raison, sans dégrader l'index.
 
-    Un mode `--offline` et la variable `MINOS_TOOLS_OFFLINE=1` désactivent ce repli. Ce point n'est réalisé qu'en partie : voir « Écarts constatés ».
+    La variable `MINOS_TOOLS_OFFLINE=1` interdit tout téléchargement. Ce point n'est réalisé qu'en partie : voir « Écarts constatés ».
 12. **Intégrité de ce qui est exécuté.** Il y a trois natures de composant :
     - les artefacts épinglés sont comparés au SHA-256 du catalogue ;
     - les arbres assemblés à la construction sont comparés au manifeste du paquet, marqués (`.minos-integrity.sha256`) et revérifiés à chaque inspection ;
@@ -124,7 +126,7 @@ flowchart LR
     catalogue["catalogue embedded-tools.json"] --> build["construction du paquet"]
     build --> payload["installation : tools/ en lecture seule"]
     payload -->|"copie vérifiée par SHA-256"| home["MINOS_HOME/tools"]
-    catalogue -->|"téléchargement épinglé"| home
+    catalogue -->|"tools install : téléchargement épinglé"| home
     home -->|"revérifié avant usage"| provider["provider confiné, réseau DENY"]
     provider -->|SCIP| ingestion["ingestion et snapshot communs"]
 ```
@@ -152,6 +154,7 @@ Une installation existante ne demande aucune étape de migration : l'amorçage c
 - Ne pas fabriquer de relation absente en amont.
 - Ne pas maintenir dans les surfaces des tables de capacités par langage codées en dur.
 - Ne pas faire d'installation globale npm, dotnet, go ou rust, ni modifier la toolchain Rust ou les toolchains du projet analysé.
+- Ne pas télécharger un outil sans demande d'installation de l'utilisateur.
 - Ne pas faire télécharger un outil par un provider en cours d'exécution, ni remplacer par un téléchargement un artefact embarqué altéré.
 - Ne rien exécuter depuis un emplacement modifiable sans élévation.
 - Ne pas présenter `tools install` comme une étape de démarrage.
@@ -211,14 +214,14 @@ Revenir à une installation manuelle consiste à ne livrer que la variante lite,
 |---|---|---|---|---|
 | Avis OSV sur un composant du catalogue ou un jar du verrou | un avis | chaque semaine | propriétaire | montée de catalogue qualifiée, forçage nominatif (points 17 à 23) ou dérogation datée |
 | Version d'un provider | tout changement | à chaque montée | relecteur de la PR | réévaluer le profil et la disposition |
-| Repli par téléchargement automatique (point 11) | non réalisé | non datée | propriétaire | trancher entre dette et abandon |
 
 ### Écarts constatés
 
-Relevés le 2026-10-23, preuves relues le 2026-12-22. La décision reste en vigueur tant qu'un ADR ou une correction du code n'a pas tranché.
+Relevés le 2026-10-23, preuves relues le 2026-12-22, sauf mention. La décision reste en vigueur tant qu'un ADR ou une correction du code n'a pas tranché.
 
-- Point 11 : le téléchargement automatique de repli n'est pas réalisé. `minos tools install` télécharge des artefacts épinglés et vérifiés, et seule la variable `MINOS_TOOLS_OFFLINE=1` interdit tout téléchargement. L'option de CLI `--offline` n'existe pas (`minos-provider-scip/src/main/java/com/minos/adapter/scip/runtime/install/ToolsNetworkPolicy.java:15`). Le propriétaire n'a pas tranché entre dette et abandon.
-- Point 15 : ADR-0040 prévoyait `check-tools-manifest.py` comme extension de `scripts/release/check-supply-chain.py`. C'est un gate autonome du job `invariants` (`.github/workflows/pr-ci.yml:137`), et `check-supply-chain.py` ne le cite pas.
+- Point 11, relevé le 2026-12-30 : aucune liste blanche d'hôtes n'est appliquée et les redirections sont suivies (`minos-provider-scip/src/main/java/com/minos/adapter/scip/runtime/install/PinnedArtifactSource.java:191`).
+- Point 11, relevé le 2026-12-30 : `MINOS_TOOLS_OFFLINE` ne borne que les artefacts épinglés (`minos-provider-scip/src/main/java/com/minos/adapter/scip/runtime/install/PinnedArtifactSource.java:118`). La résolution Coursier de scip-java et `go install` de scip-go ne la lisent pas, et scip-go est vérifié par `sum.golang.org`, pas par une empreinte du catalogue (`minos-provider-scip/src/main/java/com/minos/adapter/scip/runtime/install/ManagedPolyglotScipRuntimeManager.java:299`).
+- Point 15 : ADR-0040 prévoyait `check-tools-manifest.py` comme extension de `scripts/release/check-supply-chain.py`. C'est un gate autonome du job `invariants` (`.github/workflows/pr-ci.yml:140`), et `check-supply-chain.py` ne le cite pas.
 - Point 10 : le paquet Windows livre le classpath de scip-java alors que scip-java y est `BLOCKED` en natif (`minos-provider-scip/src/main/java/com/minos/adapter/scip/runtime/install/ManagedScipProviderRuntimeManager.java:98`). ADR-0040 tenait le critère « machine neuve sans réseau » pour Java si les prérequis du poste sont présents. Ni ADR-0040 ni SEC-0074 ne traitent ce rapport.
 
 ## References
@@ -228,4 +231,4 @@ Relevés le 2026-10-23, preuves relues le 2026-12-22. La décision reste en vigu
 - Changement OpenSpec : `openspec/changes/archive/2026-11-10-forcer-guava-dans-le-classpath-de-scip-java/` ; capacité `installation-des-providers` ; registre des risques : [`register.md`](../risks/register.md) (R-29).
 - Origine de chaque point dans les ADR remplacés : [fiche BE-0065](../../project/history/adr/mise-en-oeuvre/BE-0065.md) ; forçage de guava et preuve d'acceptation : [fiche SEC-0080](../../project/history/adr/mise-en-oeuvre/SEC-0080.md).
 - Décisions liées : [ARCH-0064](ARCH-0064-coeur-agnostique-du-langage-et-de-l-indexeur.md) (cœur agnostique, SPI et profils), [BE-0089](BE-0089-recherche-semantique-optionnelle-locale-et-heuristique.md) (couche sémantique), [ARCH-0072](ARCH-0072-graphe-de-programme-honnete-sur-ses-capacites.md) (capacités avancées), [SEC-0061](SEC-0061-deux-niveaux-de-confidentialite-pour-l-ecriture-de-fichiers-prives.md) (E/S privées), [SEC-0070](SEC-0070-code-non-fiable-confinement-et-indexation-distante.md) (confinement, réseau `DENY`), [SEC-0074](SEC-0074-java-non-indexable-depuis-windows-voie-wsl2.md) (Java depuis Windows).
-- Remplace : [ADR-0032](../../project/history/adr/0032-evidence-gated-polyglot-scip-providers.md) (dispositions finales du jalon M24), [ADR-0040](../../project/history/adr/0040-distribution-auto-portante-indexeurs-embarques.md) (contexte daté, plan en lots, mise en œuvre détaillée), [SEC-0080](../../project/history/adr/SEC-0080-forcage-nominatif-d-une-dependance-du-verrou-de-scip-java.md) (points 17 à 23).
+- Remplace : [BE-0065](../../project/history/adr/BE-0065-providers-scip-polyglottes-livres-dans-le-paquet.md) (tous les points, aux mêmes numéros ; seul le point 11 change de sens), qui a remplacé [ADR-0032](../../project/history/adr/0032-evidence-gated-polyglot-scip-providers.md) (dispositions finales du jalon M24), [ADR-0040](../../project/history/adr/0040-distribution-auto-portante-indexeurs-embarques.md) (contexte daté, plan en lots, mise en œuvre détaillée), [SEC-0080](../../project/history/adr/SEC-0080-forcage-nominatif-d-une-dependance-du-verrou-de-scip-java.md) (points 17 à 23).

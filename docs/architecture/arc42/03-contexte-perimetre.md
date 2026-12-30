@@ -1,6 +1,6 @@
 # Section 3 — Contexte et périmètre
 
-> Preuves : ARCH-0017, ARCH-0020, ARCH-0027, ARCH-0069, BE-0065, SEC-0070, `MinosCli.java` (USAGE),
+> Preuves : ARCH-0017, ARCH-0020, ARCH-0027, ARCH-0069, BE-0091, SEC-0070, `MinosCli.java` (USAGE),
 > `minos-mcp/pom.xml`, `minos-nexus/pom.xml`, `minos-integration-git/pom.xml`.
 >
 > Relu contre le code le 2026-12-29, commit 37522a32f.
@@ -28,7 +28,7 @@ Il **ne stocke pas** de code sur un serveur distant et **ne s'authentifie pas** 
 | Docker Daemon | `«Software System»` | → MINOS | Backend de requête MCP optionnel (ARCH-0069) ; n'exécute aucun provider ([SEC-0074](../adr/SEC-0074-java-non-indexable-depuis-windows-voie-wsl2.md)) |
 | Indexeur SCIP Java | `«Software System»` | → MINOS | Processus externe produisant un artefact `.scip` ; bloqué sous Windows natif, lancé dans une distribution WSL2 (SEC-0074) |
 | Indexeur SCIP TypeScript | `«Software System»` | → MINOS | Processus externe produisant un artefact `.scip` |
-| Indexeurs SCIP polyglottes (Go, Rust, C/C++, .NET, Python) | `«Software System»` | → MINOS | Processus externes, qualifiés avec contraintes (BE-0065) ; versions, langages et capacités dans le [catalogue généré](../../developer/generated/product-facts.md#providers-qualifiés) |
+| Indexeurs SCIP polyglottes (Go, Rust, C/C++, .NET, Python) | `«Software System»` | → MINOS | Processus externes, qualifiés avec contraintes (BE-0091) ; versions, langages et capacités dans le [catalogue généré](../../developer/generated/product-facts.md#providers-qualifiés) |
 | PostgreSQL / pgvector | `«Software System»` | ↔ MINOS | Backend de stockage avancé optionnel |
 
 ---

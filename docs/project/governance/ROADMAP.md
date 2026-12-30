@@ -285,7 +285,7 @@ Ce qui marche déjà et pourrait marcher mieux. Rien n'est engagé ni daté.
 | Recherche approchée des vecteurs | Garder des réponses rapides sur de très gros index | Lenteur mesurée (DT-06) | [Projet](../../architecture/risks/register.md) |
 | Quota d'écriture par job, sous Linux seulement | Borner les écritures d'un indexeur par le noyau ; le code distant non fiable reste refusé | Essai concluant sur un Ubuntu 24.04 natif et besoin confirmé (DT-13) | [Étude](../research/QUOTA_DISQUE_PAR_JOB_LINUX.md) |
 | Lire les dépôts Git au format SHA-256 | L'activité Git de ces dépôts, refusée aujourd'hui | Une version de JGit qui lit ce format (étape 10) | [Projet](../history/reconciliations/ROADMAP_2026-12-27.md) |
-| Preuve d'installation hors ligne | Confirmer que l'indexeur TypeScript livré suffit sans réseau, sous Windows (scip-typescript seulement). Outil prêt, essai hors ligne à faire | Paquet Windows complet et réseau coupé par le propriétaire | [Projet](../../architecture/adr/BE-0065-providers-scip-polyglottes-livres-dans-le-paquet.md) |
+| Preuve d'installation hors ligne | Confirmer que l'indexeur TypeScript livré suffit sans réseau, sous Windows (scip-typescript seulement). Outil prêt, essai hors ligne à faire | Paquet Windows complet et réseau coupé par le propriétaire | [Projet](../../architecture/adr/BE-0091-providers-scip-polyglottes-livres-dans-le-paquet.md) |
 
 ## Idées de fonctionnalités
 
