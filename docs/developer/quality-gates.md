@@ -227,6 +227,16 @@ Le même gate garde deux points de la documentation (AUD-DOC-01).
 - **Corriger** : un format persisté qui change se décrit dans la section 13 bis. Relire une section arc42 en entier avant de changer sa date, et citer un commit qui restera dans l'historique : un commit local disparaît quand la branche est réécrite.
 - **Ce qu'il ne prouve pas** : la date ne prouve pas l'exactitude de la page, elle dit seulement quand la relire ; le gate ne vérifie ni que le commit existe, ni que la date est récente : une date future passe. Seule la forme exacte de la ligne et du titre est reconnue, et un commentaire HTML n'est pas distingué du texte. Il ne vérifie pas que les conditions du retour arrière sont celles du code, et une promesse écrite autrement n'est pas vue.
 
+## Documents d'état (`check-current-docs.py`)
+
+Le même gate refuse trois retards des documents d'état (AUD-DOC-03, AUD-DOC-04, AUD-DOC-05, AUD-DOC-14).
+
+- **Registre des risques** : dans le tableau des risques actifs de `docs/architecture/risks/register.md`, aucun statut ne contient « en qualification » ni « en cours ». Un workflow cité, par un fichier `.yml` ou après le mot « workflow » entre accents graves ou guillemets, existe dans `.github/workflows/`, par son fichier ou par son nom. Un tableau illisible est refusé.
+- **Date de l'état du projet** : la date écrite après « mis à jour le » en tête de `STATUS.md` n'est pas antérieure à la plus récente des dates des titres `##`, écrites `AAAA-MM-JJ` ou `J mois AAAA`.
+- **Sprints** : chaque dossier `SPR-<n>` de `docs/project/sprints/` a une section `## Sprint <n>` dans un `SUIVI.md` de `docs/project/audits/`, archives comprises. Les numéros repartent à 1 à chaque audit : une section archivée de même numéro satisfait la règle à la place de celle de l'audit en cours.
+- **Corriger** : écrire le statut acquis ou déplacer le risque dans les risques résolus ; avancer l'en-tête quand on ajoute un titre daté ; ajouter la section dans la pull request qui apporte le tableau du sprint.
+- **Ce qu'il ne prouve pas** : que la prose est vraie. Un statut transitoire écrit autrement, un workflow cité sans le mot ni extension, une date hors d'un titre `##` et le contenu d'une section de sprint ne sont pas lus.
+
 ## Catalogue généré (`product-facts.py`)
 
 `python scripts/docs/product-facts.py --check` (job `invariants`, auto-test `test_product_facts.py`) compare [le catalogue généré](generated/product-facts.md) aux sources et contrôle les affirmations de quelques documents d'état. Sans option, il réécrit le catalogue.

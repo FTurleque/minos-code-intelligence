@@ -7,7 +7,8 @@ citations de ligne relues et converties en membres au commit `f46b6014f` (2026-1
 vue du contrôle des dossiers complétée et vue des scénarios qualité ajoutée au commit `0f406006e` (2026-12-29) ;
 vue de la table des scopes de couverture ajoutée au commit `dca88474d` (2026-12-29) ;
 V18 et V19 relues, V22 ajoutée sur la base `9b4427e94` (2026-12-30) ;
-V10 complétée et V23 ajoutée sur la base `0c09e773d` (2026-12-30).
+V10 complétée et V23 ajoutée sur la base `0c09e773d` (2026-12-30) ;
+V24 et V25 ajoutées sur la base `9f341a80d` (2026-12-30).
 
 ## Objet et périmètre
 
@@ -22,9 +23,9 @@ capacité qu'il protège.
 
 | Vue | Où, ou pourquoi non applicable |
 |---|---|
-| Composants | V2, V11, V14, V18 |
-| Séquence nominale et refus | Non applicable : la capacité est faite de gates et de workflows ; l'activité de chaque famille (V3 à V10, V12, V13, V15 à V17, V19 à V23) remplace la séquence, refus compris |
-| Activité ou décision | V1, V3, V4, V5, V6, V7, V8, V9, V10, V12, V13, V15, V16, V17, V19, V20, V21, V22, V23 |
+| Composants | V2, V11, V14, V18, V24 |
+| Séquence nominale et refus | Non applicable : la capacité est faite de gates et de workflows ; l'activité de chaque famille (V3 à V10, V12, V13, V15 à V17, V19 à V23, V25) remplace la séquence, refus compris |
+| Activité ou décision | V1, V3, V4, V5, V6, V7, V8, V9, V10, V12, V13, V15, V16, V17, V19, V20, V21, V22, V23, V25 |
 | Domaine | Non applicable : les gates échangent des listes de messages d'échec ; le seul type partagé, `Fact` de `scripts/quality/literal_gate.py`, est décrit sous V7 |
 | États | Non applicable : un gate rend un verdict en une exécution et ne garde aucun état d'une pull request à l'autre |
 | Persistance | Non applicable : aucun schéma ; les fichiers écrits (`jacoco-gate.json`, preuve de mise à niveau) sont des artefacts d'un run |
@@ -792,6 +793,54 @@ Les pages lues sont celles de `scripts/docs/check-adr-citations.py#pages`, les f
 les refus d'une exécution sont listés. Le gate ne juge pas si l'ADR cité porte l'affirmation : la relecture le fait
 ([gates qualité](../../../developer/quality-gates.md#citations-dadr-check-adr-citationspy)).
 
+### Quel document d'état est comparé à quelle source ?
+
+Type : flowchart (vue de composants, adaptation UML) · Portée : existant vérifié · Exigences ajoutées par le changement
+`reconcilier-l-etat-du-projet-et-le-registre-des-risques` : « Le registre des risques ne garde ni statut transitoire ni workflow absent », « L'état du projet n'est pas daté avant sa section la plus récente », « Le suivi d'audit nomme chaque sprint qui a un tableau »
+
+```mermaid
+flowchart LR
+  CCD["check-current-docs.py"]
+  subgraph etat["Documents d'état"]
+    REG["register.md : risques actifs"]
+    STATUS["STATUS.md : en-tête et titres"]
+    SUIVI["audits/**/SUIVI.md : titres de sprint"]
+  end
+  subgraph sources["Sources comparées"]
+    WF[".github/workflows/"]
+    SPR["docs/project/sprints/SPR-n/"]
+  end
+  CCD --> REG
+  CCD --> STATUS
+  CCD --> SUIVI
+  CCD --> WF
+  CCD --> SPR
+```
+
+L'état du projet est comparé à lui-même : son en-tête contre ses titres.
+
+### Quand un document d'état est-il refusé ?
+
+Type : flowchart (adaptation d'un diagramme d'activité UML) · Portée : existant vérifié · Exigences : les trois mêmes
+
+```mermaid
+flowchart TD
+  S(["evaluate"]) --> R{"Tableau des risques actifs lu, sans statut transitoire ?"}
+  R -->|"non"| KO(["Refus : document, ligne ou titre, valeur"])
+  R -->|"oui"| W{"Chaque workflow cité existe ?"}
+  W -->|"non"| KO
+  W -->|"oui"| D{"En-tête daté, pas avant le titre le plus récent ?"}
+  D -->|"non"| KO
+  D -->|"oui"| P{"Chaque SPR-n a sa section Sprint n ?"}
+  P -->|"non"| KO
+  P -->|"oui"| OK(["Accepté"])
+```
+
+Les décisions sont `scripts/docs/check-current-docs.py#validate_risk_register`,
+`scripts/docs/check-current-docs.py#validate_state_date` et `scripts/docs/check-current-docs.py#validate_sprint_sections`.
+Les trois règles sont indépendantes et leurs refus se cumulent : l'ordre du dessin n'arrête pas la lecture
+([gates qualité](../../../developer/quality-gates.md#documents-détat-check-current-docspy)).
+
 ## Traçabilité
 
 | Exigence | Scénarios couverts | Vue | Preuves | Statut |
@@ -865,6 +914,9 @@ les refus d'une exécution sont listés. Le gate ne juge pas si l'ADR cité port
 | Le guide des surfaces donne les codes de sortie de la CLI | tous ; les libellés ne sont pas comparés | V18, V22 | `scripts/docs/test_product_facts.py#test_an_exit_code_absent_from_the_list_is_refused`, `scripts/docs/test_product_facts.py#test_an_exit_code_that_the_cli_does_not_have_is_refused`, `scripts/docs/test_product_facts.py#test_an_unreadable_list_of_exit_codes_is_refused`, `scripts/docs/test_product_facts.py#test_unreadable_exit_code_constants_are_refused`, `scripts/docs/test_product_facts.py#test_the_check_refuses_the_real_list_of_exit_codes_without_the_partial_result` | couverte |
 | Un document d'architecture ne cite un ADR archivé que par exception nommée | tous | V10, V23 | `scripts/docs/test_check_adr_citations.py#test_an_archived_adr_is_refused_in_every_form`, `scripts/docs/test_check_adr_citations.py#test_an_archived_adr_is_refused_later_in_an_enumeration`, `scripts/docs/test_check_adr_citations.py#test_an_unknown_number_is_refused`, `scripts/docs/test_check_adr_citations.py#test_an_archived_adr_is_accepted_by_a_named_exception`, `scripts/docs/test_check_adr_citations.py#test_an_exception_without_citation_is_refused`, `scripts/docs/test_check_adr_citations.py#test_an_exception_without_reason_is_refused`, `scripts/docs/test_check_adr_citations.py#test_only_the_guiding_documents_are_read`, `scripts/docs/test_check_adr_citations.py#test_an_empty_registry_is_refused`, `scripts/docs/test_check_adr_citations.py#test_an_empty_archive_is_refused`, `scripts/docs/test_check_adr_citations.py#test_no_page_is_refused`, `scripts/docs/test_check_adr_citations.py#test_a_directory_of_the_scope_without_page_is_refused`, `scripts/docs/test_check_adr_citations.py#test_a_gate_that_ci_does_not_run_is_refused`, `scripts/quality/check-ci-wiring.py#check_self_tests_are_wired` | couverte |
 | Un ADR en vigueur se cite par son identifiant complet dans les documents d'architecture | tous | V10, V23 | `scripts/docs/test_check_adr_citations.py#test_a_number_without_prefix_is_refused_with_the_expected_identifier`, `scripts/docs/test_check_adr_citations.py#test_the_prefix_of_another_domain_is_refused_with_the_expected_identifier`, `scripts/docs/test_check_adr_citations.py#test_the_full_identifier_is_accepted_in_text_and_in_a_link`, `scripts/docs/check-adr-citations.py#check` | couverte |
+| Le registre des risques ne garde ni statut transitoire ni workflow absent | tous, par les mutations de l'auto-test | V24, V25 | `scripts/docs/check-current-docs.py#validate_risk_register` (auto-test `--self-test`) | couverte |
+| L'état du projet n'est pas daté avant sa section la plus récente | tous, par les mutations de l'auto-test et le dépôt | V24, V25 | `scripts/docs/check-current-docs.py#validate_state_date` (auto-test `--self-test`) | couverte |
+| Le suivi d'audit nomme chaque sprint qui a un tableau | tous, par les mutations de l'auto-test et le dépôt | V24, V25 | `scripts/docs/check-current-docs.py#validate_sprint_sections` (auto-test `--self-test`) | couverte |
 
 `check-jacoco.py` porte son auto-test en option (`--self-test`), exécuté par le job `invariants` ; ses cas sont
 des étiquettes de la fonction `run_self_test` de `scripts/quality/jacoco_gate_self_test.py`, d'où leur nom entre

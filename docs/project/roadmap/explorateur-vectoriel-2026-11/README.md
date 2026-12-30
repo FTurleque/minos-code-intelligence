@@ -1,6 +1,6 @@
 # Plan de réalisation — pgAdmin et explorateur vectoriel (novembre 2026)
 
-**Plan de novembre 2026, décisions prises le 2026-11-13.** Les lots 1, 2, 2b et 3 sont implémentés ; aucun n'est qualifié en entier. L'état livré et les relevés qui manquent sont dans [`STATUS.md`](../../governance/STATUS.md), section « État produit ». Le reste de cette page garde le plan tel qu'il a été décidé.
+**Plan de novembre 2026, décisions prises le 2026-11-13.** Les lots 1, 2, 2b et 3 sont implémentés, et leurs trois changements archivés le 14 novembre 2026 ; aucun lot n'est qualifié en entier. L'état livré et les relevés qui manquent sont dans [`STATUS.md`](../../governance/STATUS.md), section « État produit ». Le reste de cette page garde le plan tel qu'il a été décidé.
 
 - Étude : [`docs/project/research/explorateur-vectoriel-2026-11/`](../../research/explorateur-vectoriel-2026-11/README.md)
 - Exigences et tâches : trois changements OpenSpec, archivés — `inspecter-postgresql-avec-pgadmin` (lot 1), `explorer-l-index-semantique-dans-un-navigateur` (décision, lots 2 et 2b), `projeter-l-index-semantique-en-2d` (lots 3 et 4)

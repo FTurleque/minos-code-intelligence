@@ -706,6 +706,162 @@ STRUCTURED_MUTATIONS.update({
 })
 
 
+# State documents that fall behind: a transitional risk status, a cited workflow that is gone, a project state dated
+# before its own latest section, a sprint board without its section in an audit follow-up. Not proven: that the prose
+# is true, nor that a section says what the sprint delivered.
+ACTIVE_RISKS_SECTION = "## Risques actifs / résiduels"
+TRANSIENT_STATUS = re.compile(r"en\s+qualification|en\s+cours", re.IGNORECASE)
+WORKFLOW_DIRECTORY = ".github/workflows"
+# A workflow is cited by a `.yml` file name, or by the quoted name that follows the word "workflow".
+CITED_WORKFLOW = re.compile(r"\b[Ww]orkflows?\s+(?:`([^`\n]+)`|«\s*([^»\n]+?)\s*»)|(?<![\w.-])([\w-][\w.-]*\.yml)\b")
+WORKFLOW_NAME = re.compile(r"(?m)^name:[ \t]*['\"]?(.*?)['\"]?[ \t]*$")
+MONTHS = ("janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre",
+          "décembre")
+WRITTEN_DATE = re.compile(rf"(?<![\d-])(\d{{4}}-\d{{2}}-\d{{2}})(?![\d-])|\b(1er|\d{{1,2}}) ({'|'.join(MONTHS)}) (\d{{4}})\b",
+                          re.IGNORECASE)
+HEADER_DATE = "mis à jour le "
+AUDITS = "docs/project/audits"
+SPRINTS = "docs/project/sprints"
+SPRINT_BOARD = re.compile(r"SPR-(\d+)")
+SPRINT_SECTION = re.compile(r"(?m)^## Sprint (\d+)\b")
+
+RISK_TABLE_RULE = "the active risk table is readable"
+RISK_STATUS_RULE = "no active risk keeps a transitional status"
+WORKFLOW_RULE = "workflows cited by the risk register exist"
+STATE_DATE_RULE = "the project state is not dated before its latest section"
+SPRINT_RULE = "the audit follow-up names every sprint that has a board"
+
+
+def table_cells(line: str) -> list[str]:
+    return [cell.strip() for cell in re.split(r"(?<!\\)\|", line.strip())[1:-1]]
+
+
+def active_risk_statuses(register: str) -> list[tuple[int, str, str]] | None:
+    """(line, reference, status) of each active risk; None when the table cannot be read."""
+    rows = [(number, table_cells(line)) for number, line in section_lines(register, ACTIVE_RISKS_SECTION)
+            if line.startswith("|")]
+    if len(rows) < 3 or "Statut" not in rows[0][1]:
+        return None
+    header, risks = rows[0][1], rows[2:]
+    if any(len(cells) != len(header) or not cells[0].startswith("R-") for _, cells in risks):
+        return None
+    column = header.index("Statut")
+    return [(number, cells[0], cells[column]) for number, cells in risks]
+
+
+def missing_workflows(register: str) -> list[str]:
+    files = sorted((literal_gate.root() / WORKFLOW_DIRECTORY).glob("*.yml"))
+    contents = {path.name: read(f"{WORKFLOW_DIRECTORY}/{path.name}") for path in files}
+    names = {name for content in contents.values() for name in WORKFLOW_NAME.findall(content)}
+    problems = []
+    for match in CITED_WORKFLOW.finditer(register):
+        cited = next(group for group in match.groups() if group).strip()
+        known = cited.rpartition("/")[2] in contents if cited.endswith(".yml") else cited in names
+        if not known:
+            line = register.count("\n", 0, match.start()) + 1
+            problems.append(f"{RISK_REGISTER}:{line}: cites the workflow '{cited}', absent from {WORKFLOW_DIRECTORY}/")
+    return problems
+
+
+def validate_risk_register() -> None:
+    register = read(RISK_REGISTER)
+    statuses = active_risk_statuses(register)
+    literal_gate.check(RISK_TABLE_RULE, statuses is not None,
+                       f"{RISK_REGISTER}: the table of the section '{ACTIVE_RISKS_SECTION}' cannot be read: expected a "
+                       "header with a 'Statut' column and one full row per risk")
+    transient = [f"{RISK_REGISTER}:{number}: {reference} keeps the transitional status '{status}'"
+                 for number, reference, status in statuses if TRANSIENT_STATUS.search(status)]
+    literal_gate.check(RISK_STATUS_RULE, not transient, "; ".join(transient))
+    missing = missing_workflows(register)
+    literal_gate.check(WORKFLOW_RULE, not missing, "; ".join(missing))
+
+
+def written_dates(text: str) -> list[tuple[datetime.date, str]]:
+    """The dates of ``text``, written `AAAA-MM-JJ` or `J mois AAAA`; an impossible date is ignored."""
+    found = []
+    for match in WRITTEN_DATE.finditer(text):
+        iso, day, month, year = match.groups()
+        try:
+            date = (datetime.date.fromisoformat(iso) if iso else
+                    datetime.date(int(year), MONTHS.index(month.casefold()) + 1, int(day.removesuffix("er"))))
+        except ValueError:
+            continue
+        found.append((date, match.group()))
+    return found
+
+
+def header_date(status: str) -> tuple[datetime.date, str] | None:
+    """The date written after « mis à jour le » before the first `## ` title."""
+    header = status.split("\n## ", 1)[0].replace("*", "").replace("\u00a0", " ")
+    _, found, after = header.partition(HEADER_DATE)
+    match = WRITTEN_DATE.match(after) if found else None
+    return next(iter(written_dates(match.group())), None) if match else None
+
+
+def validate_state_date() -> None:
+    status = read(STATUS)
+    stated = header_date(status)
+    later = [] if stated is None else [
+        f"{STATUS}:{number}: the header says '{stated[1]}', before '{written}' of the title '{title.rstrip()}'"
+        for number, title in titles(status) if title.startswith("## ")
+        for date, written in written_dates(title) if date > stated[0]]
+    literal_gate.check(STATE_DATE_RULE, stated is not None and not later,
+                       "; ".join(later) if later else
+                       f"{STATUS}: no date after '{HEADER_DATE.strip()}' before the first section")
+
+
+def validate_sprint_sections() -> None:
+    root = literal_gate.root()
+    boards = sorted(int(match.group(1)) for path in (root / SPRINTS).iterdir()
+                    if path.is_dir() and (match := SPRINT_BOARD.fullmatch(path.name)))
+    followups = sorted(path.relative_to(root).as_posix() for path in (root / AUDITS).rglob("SUIVI.md"))
+    sections = {int(number) for followup in followups for number in SPRINT_SECTION.findall(read(followup))}
+    missing = [f"SPR-{number}" for number in boards if number not in sections]
+    literal_gate.check(SPRINT_RULE, bool(boards) and not missing,
+                       f"{AUDITS}: no section '## Sprint <n>' in a SUIVI.md for: {', '.join(missing)}" if missing
+                       else f"{SPRINTS}: no sprint board found")
+
+
+AUDIT_FOLLOWUP = "docs/project/audits/2026-11-15/SUIVI.md"
+
+
+def _risk_row(status: str) -> tuple:
+    """A mutation that adds an active risk with ``status`` above R-04."""
+    row = f"| R-99 | Essai | Faible | Faible | Faible | {status} | Aucune. |\n"
+    return (RISK_REGISTER, _replace("| R-04 |", f"{row}| R-04 |"),
+            lambda: (f"{RISK_REGISTER}:{_line_of(RISK_REGISTER, '| R-04 ')}: ", "R-99", status))
+
+
+def _later_title(title: str) -> tuple:
+    def names() -> tuple[str, ...]:
+        return header_date((ROOT / STATUS).read_text(encoding="utf-8"))[1], "2099", title
+    return STATUS, _append(title), names
+
+
+STRUCTURED_MUTATIONS.update({
+    RISK_TABLE_RULE: [
+        (RISK_REGISTER, _replace(ACTIVE_RISKS_SECTION, "## Autres risques")),
+        (RISK_REGISTER, _replace("| Statut |", "| Situation |")),
+        (RISK_REGISTER, _replace("| R-04 |", "| R-04 | colonne en trop |")),
+    ],
+    RISK_STATUS_RULE: [_risk_row("Remédiation en qualification"), _risk_row("Traitement en cours")],
+    WORKFLOW_RULE: [
+        _appended(RISK_REGISTER, "Le workflow `Post-228 Hardening Invariants` joue ces tests.",
+                  "'Post-228 Hardening Invariants'"),
+        _appended(RISK_REGISTER, "Voir `disparu.yml`.", "'disparu.yml'"),
+    ],
+    STATE_DATE_RULE: [
+        _later_title("## Étude du 25 décembre 2099"),
+        _later_title("## Étude (2099-12-25)"),
+        (STATUS, _replace(HEADER_DATE, "revu le "), _names(f"{STATUS}: no date after")),
+    ],
+    SPRINT_RULE: [
+        (AUDIT_FOLLOWUP, _replace("## Sprint 30 ", "## Bilan 30 "), _names("SPR-30")),
+        (AUDIT_FOLLOWUP, _replace("## Sprint 30 ", "## Sprint 3 "), _names("SPR-30")),
+    ],
+})
+
+
 def validate_ci_contracts() -> None:
     workflow = read(PR_WORKFLOW)
     require_sandbox_qualification_on_every_verify(workflow)
@@ -786,6 +942,9 @@ def evaluate() -> str:
         validate_latest_release,
         validate_rollback_conditions,
         validate_reviewed_pages,
+        validate_risk_register,
+        validate_state_date,
+        validate_sprint_sections,
     )
     for validator in validators:
         validator()

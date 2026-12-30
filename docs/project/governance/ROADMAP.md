@@ -7,7 +7,7 @@ Mise à jour : 30 décembre 2026 · Version publiée : 1.3.0 (10 novembre 2026) 
 - **But** : comprendre un dépôt de code sur le poste, sans envoi à l'extérieur, et répondre à un développeur ou à son assistant IA.
 - **Où on en est** : l'application est complète et publiée. Six étapes sur dix sont livrées, et les outils pour assistants IA attendent la version 1.4.0.
 - **Prochaine étape** : fusionner la campagne d'audit en cours, puis publier la 1.4.0.
-- **Ce qui bloque** : une décision sur la lecture du corps entier d'une déclaration, dont la mesure a dépassé le seuil fixé.
+- **Ce qui bloque** : rien pour la campagne en cours ; la lecture du corps entier d'une déclaration attend un nouveau classement des résultats.
 
 ## Vue d'ensemble
 
@@ -18,10 +18,10 @@ Mise à jour : 30 décembre 2026 · Version publiée : 1.3.0 (10 novembre 2026) 
 | 3. Gros projets et IntelliJ (M15 à M20) | Montée en charge, plugin, recherche par le sens | Livré | |
 | 4. Production (M21 à M30) | Docker, installateur, PostgreSQL, code étranger confiné | Livré | |
 | 5. Outils pour les assistants IA | Projets, source, fraîcheur et activité Git, lisibles par MCP | Livré | |
-| 6. Corrections de l'audit de novembre | Défauts de sécurité, de tests et de documentation fermés | En cours | 126 / 130 |
+| 6. Corrections de l'audit de novembre | Défauts de sécurité, de tests et de documentation fermés | En cours | 119 / 150 |
 | 7. Stockage et frontières du code | Un seul module de stockage, des couches nettes | En cours | 9 / 12 |
 | 8. Explorer l'index dans un navigateur | Voir ce que la recherche par le sens a indexé, et sa carte 2D | En cours | |
-| 9. Lire une déclaration entière | Chercher dans le corps d'une méthode, pas seulement dans son nom | À décider | 0 / 18 |
+| 9. Lire une déclaration entière | Chercher dans le corps d'une méthode, pas seulement dans son nom | Suspendue | 0 / 21 |
 | 10. Dépôts Git au format SHA-256 | Refuser clairement un format que MINOS ne sait pas lire | Livré | |
 
 L'avancement compte les constats fermés (étape 6), les tâches du plan (7) et du changement OpenSpec (9).
@@ -33,7 +33,7 @@ flowchart LR
     socle --> explorateur["Étape 8 : explorer l'index<br/>En cours"]
     audit --> version["Version 1.4.0"]
     explorateur --> version
-    decision(["Décision n° 1"]) --> etendue["Étape 9 : déclaration entière<br/>À décider"]
+    classement["Nouveau classement des résultats"] --> etendue["Étape 9 : déclaration entière<br/>Suspendue"]
     socle --> git["Étape 10 : Git SHA-256<br/>Livrée"]
 ```
 
@@ -41,11 +41,11 @@ flowchart LR
 
 | Ordre | Action | Qui | Étape |
 |---|---|---|---|
-| 1 | Fusionner la campagne d'audit en cours (PR #956) | Propriétaire | 6 |
-| 2 | Faire vérifier les quatre constats encore ouverts | Assistant | 6 |
-| 3 | Trancher la lecture d'une déclaration entière | Propriétaire | 9 |
-| 4 | Parcourir l'explorateur dans un navigateur, sur un index réel | Propriétaire | 8 |
-| 5 | Relever les derniers essais automatiques du stockage, après la fusion | Assistant | 7 |
+| 1 | Fusionner la campagne d'audit en cours, avant le 14 janvier 2027 (deux dérogations de sécurité expirent le 15) | Propriétaire | 6 |
+| 2 | Faire vérifier les 31 constats que la dernière vérification laisse ouverts | Assistant | 6 |
+| 3 | Essayer l'installation sans réseau, l'explorateur dans un navigateur et sur un index réel, et son service Docker | Propriétaire | 8 |
+| 4 | Relever les derniers essais automatiques du stockage, après la fusion | Assistant | 7 |
+| 5 | Écrire le brouillon du corpus annoté, puis le relire : préalable au nouveau classement des résultats | Assistant, puis propriétaire | 9 |
 | 6 | Préparer la version 1.4.0 et ses notes | Assistant | 6 et 8 |
 
 ## Étapes en détail
@@ -139,17 +139,17 @@ Les étapes livrées sont repliées : un clic sur leur titre les ouvre.
 
 **Fait**
 
-- 126 des 130 constats ne sont plus ouverts.
-- Les corrections des sprints 1 à 30 sont fusionnées.
+- 119 des 150 constats sont fermés, d'après la vérification du 27 décembre 2026.
+- Deux des 31 constats restants sont traités sur `main`, et les 29 autres par la campagne en cours.
 
 **Reste**
 
-- [ ] Fusionner la dernière campagne : lecture des fichiers plus rapide sous Windows, modules des index importés, adresse Git filtrée
-- [ ] Faire confirmer ou fermer les quatre constats ouverts, tous faibles
+- [ ] Fusionner la campagne en cours
+- [ ] Faire confirmer ou fermer ces 31 constats par une nouvelle vérification
 
 **Terminée quand** : une vérification de l'audit ne laisse aucun constat ouvert.
 
-**Dépend de** : la fusion de la PR #956.
+**Dépend de** : la fusion de la campagne en cours.
 
 **Détail** : [suivi de l'audit](../audits/2026-11-15/SUIVI.md).
 
@@ -200,23 +200,23 @@ Les étapes livrées sont repliées : un clic sur leur titre les ouvre.
 
 **Détail** : [plan](../roadmap/explorateur-vectoriel-2026-11/README.md), [décision](../../architecture/adr/ARCH-0082-surface-http-locale-optionnelle-de-consultation.md).
 
-### 9. Lire une déclaration entière — À décider
+### 9. Lire une déclaration entière — Suspendue
 
 **Pourquoi** : la recherche ne voit presque jamais le corps d'une méthode, seulement les lignes de son nom.
 
 **Fait**
 
-- Changement spécifié, puis essayé pendant la campagne en cours.
+- Changement spécifié, puis essayé au sprint 32 (27 décembre 2026).
 - Mesure défavorable : avec l'index sémantique, les noms de types se retrouvent moins bien (0,790 contre 0,838).
 
 **Reste**
 
-- [ ] Choisir : abandonner, revoir la méthode ou accepter la baisse
-- [ ] Si le travail reprend, faire accepter la décision sur le nouveau format de données
+- [ ] Reprendre après le nouveau classement des résultats, puis refaire la mesure (décision du 28 décembre 2026)
+- [ ] Faire accepter la décision sur le nouveau format de données
 
 **Terminée quand** : le corps d'une déclaration est trouvé sans dégrader la recherche des noms.
 
-**Dépend de** : décision n° 1.
+**Dépend de** : le nouveau classement des résultats (« Mieux classer les résultats »).
 
 **Détail** : [changement](../../../openspec/changes/lire-l-etendue-d-une-declaration/proposal.md).
 
@@ -239,10 +239,12 @@ Les étapes livrées sont repliées : un clic sur leur titre les ouvre.
 
 ## Décisions attendues
 
+Aucune ne bloque une étape.
+
 | N° | Décision du propriétaire | Ce qu'elle débloque | Sans réponse |
 |---|---|---|---|
-| 1 | Abandonner, revoir ou accepter la lecture d'une déclaration entière | L'étape 9 | La recherche reste limitée au nom |
-| 2 | Fusionner la campagne d'audit en cours | L'étape 6 et la 1.4.0 | Quatre corrections restent hors de `main` |
+| 1 | Essayer le quota d'écriture sous un Ubuntu natif, ou fermer la question (DT-13) | La suite de l'étude | Rien ne change : le code étranger reste refusé |
+| 2 | Rouvrir ou abandonner la mise à jour quand les fichiers changent | L'idée correspondante | L'index se met à jour à la demande |
 
 ## Risques
 

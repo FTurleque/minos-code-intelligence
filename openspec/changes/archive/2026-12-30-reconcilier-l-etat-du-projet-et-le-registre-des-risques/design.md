@@ -151,11 +151,11 @@ Qualifiée quand l'auto-test est vert sous Linux par la CI et sous Windows en lo
 
 | Exigence (capacité › titre) | Scénario | Conception ou diagramme | Tâche | Test ou preuve |
 |---|---|---|---|---|
-| `controles-de-fusion` › Le registre des risques ne garde ni statut transitoire ni workflow absent | Statut transitoire ; Workflow absent ; Tableau illisible | D1, activité | 1.1, 1.2 | mutations à écrire dans `STRUCTURED_MUTATIONS` |
+| `controles-de-fusion` › Le registre des risques ne garde ni statut transitoire ni workflow absent | Statut transitoire ; Workflow absent ; Tableau illisible | D1, activité | 1.1, 1.2 | `STRUCTURED_MUTATIONS` de `check-current-docs.py`, rejouées par `--self-test` |
 | idem | Dépôt après correction | D5 | 2.3 | `check-current-docs.py` |
-| `controles-de-fusion` › L'état du projet n'est pas daté avant sa section la plus récente | En-tête en retard ; En-tête sans date | D2, activité | 1.1, 1.2 | mutations à écrire |
+| `controles-de-fusion` › L'état du projet n'est pas daté avant sa section la plus récente | En-tête en retard ; En-tête sans date | D2, activité | 1.1, 1.2 | mutations de la règle de date, rejouées par `--self-test` |
 | idem | Date dans le corps | D2 | 2.1 | `check-current-docs.py` |
-| `controles-de-fusion` › Le suivi d'audit nomme chaque sprint qui a un tableau | Sprint sans section | D4, activité | 1.1, 1.2 | mutation à écrire |
+| `controles-de-fusion` › Le suivi d'audit nomme chaque sprint qui a un tableau | Sprint sans section | D4, activité | 1.1, 1.2 | mutations de la règle de sprint (section retirée, numéro préfixe), rejouées par `--self-test` |
 | idem | Sprint écarté ; Dossier d'une autre forme | D3, D4 | 2.4 | relecture ; `check-current-docs.py` |
 
 ## Questions ouvertes

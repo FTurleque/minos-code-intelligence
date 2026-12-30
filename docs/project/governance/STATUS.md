@@ -1,6 +1,6 @@
 # État courant — MINOS
 
-État produit revérifié le : **7 octobre 2026** ; mis à jour le **13 octobre 2026** (sprints 1 et 2 de l'audit du 10 octobre, sprint 3 en partie). Planification additionnelle : **5 octobre 2026**. Releases revérifiées le : **1er décembre 2026**.
+État produit revérifié le : **7 octobre 2026** ; mis à jour le **30 décembre 2026** (sprints 22 à 39). Planification additionnelle : **5 octobre 2026**. Releases revérifiées le : **1er décembre 2026**.
 
 Ce fichier est la synthèse autoritative de l'état produit courant. Les réconciliations détaillées antérieures restent archivées sous [`history/reconciliations/`](../history/reconciliations/). Une capacité présente sur une branche ou une PR n'est dite intégrée dans `main` qu'après merge ; le présent document décrit néanmoins les garanties du HEAD qui le contient afin qu'il reste exact avant et après fusion.
 
@@ -29,7 +29,7 @@ Le sprint 2 (« failles de sécurité et observabilité », 7 constats) est **co
 - **Journalisation** : le jar ombré lie SLF4J à `java.util.logging` (stderr ; stdout reste réservé au protocole MCP) ; les échecs des tâches d'arrière-plan du plugin sont journalisés dans `idea.log` ; les journaux de récupération de MINOS ne portent ni chemin absolu ni cause, sous garde (`check-private-io.py`).
 - **Scripts Windows** : le mot de passe PostgreSQL est écrit dans un fichier déjà restreint et vérifié ; le lanceur de développement `minos.cmd` ne cherche plus `java` dans le répertoire courant.
 
-Preuves, écarts avec le critère de sortie et suite à ouvrir : [`docs/project/audits/archive/2026-10-10/SUIVI.md`](../audits/archive/2026-10-10/SUIVI.md). Capacités OpenSpec créées ou étendues par l'archivage : voir `openspec/specs/`. Les sprints 3 et 4 sont traités (sections suivantes) ; les sprints 5 à 11 (chaîne de release, couverture réelle, sorties publiques, confinement et E/S privées, orchestration d'indexation, frontières d'architecture, hygiène) restent à traiter.
+Preuves, écarts avec le critère de sortie et suite à ouvrir : [`docs/project/audits/archive/2026-10-10/SUIVI.md`](../audits/archive/2026-10-10/SUIVI.md). Capacités OpenSpec créées ou étendues par l'archivage : voir `openspec/specs/`. Les sprints 3 à 11 sont traités (sections suivantes).
 
 ## Audit 2026-10-10 — sprint 3 (2026-10-13, restes mis à jour le 2026-10-16)
 
@@ -204,8 +204,40 @@ Changements de l'[étude d'amélioration](../history/reconciliations/ROADMAP_202
 | 25 | `rendre-l-activite-git-par-le-mcp` | outil MCP `minos_git_activity`, sans nom ni adresse d'auteur ; répond sur un répertoire de données en lecture seule, sauf processus Windows élevé |
 | 26 | `diagnostiquer-un-stockage-postgresql-indisponible` | un échec d'ouverture PostgreSQL porte un code de cause sans donnée de connexion ; `doctor` rend son rapport, les autres commandes y renvoient |
 | 28 | `estimer-l-impact-de-fichiers-modifies` | commande `change-impact` et outil MCP `minos_change_impact` : symboles potentiellement touchés et tests liés de 500 fichiers au plus ; tous les symboles d'un fichier comptent comme modifiés |
-| 28 | `verifier-des-regles-d-architecture` | commande `architecture-check` : dépendances interdites et cycles entre modules, code 1 en cas de violation ; l'absence de violation n'est pas une preuve de conformité ; index importé refusé |
+| 28 | `verifier-des-regles-d-architecture` | commande `architecture-check` : dépendances interdites et cycles entre modules, code 1 en cas de violation ; l'absence de violation n'est pas une preuve de conformité ; un snapshot sans aucun module est refusé |
 | 28 | `croiser-activite-git-et-centralite` | commande `hotspots` : activité Git et centralité de chaque module, sans score ni identité d'auteur |
+
+## Sprints 22 à 32 (2026-12-27)
+
+Les sprints 22 à 31 sont fusionnés et archivés ; le 32 est écarté. Les sprints 24, 25, 26 et 28 sont dans la table de la section précédente.
+
+- **Refus nommés et documents sémantiques versionnés** (sprint 22, PR #939), décrits plus haut ; les reprises de textes et de banc qui ont suivi sont dans la PR #941.
+- **Reprises de la vérification du 25 décembre** (sprint 23, PR #945) : secret d'un `env:` de job, migration PostgreSQL refusée, nombre de diagrammes des dossiers.
+- **Outils MCP, impact et règles d'architecture** (sprints 24 à 28, PR #946, #947, #948 et #950).
+- **Recherche hybride** (sprint 30, PR #951) : les mots d'un identifiant composé sont reconnus, et les scores comme l'ordre des résultats changent ; le contexte hybride rend un élément par symbole, avec ses lignes de source quand elles sont classées.
+- **Lecture sous Windows, adresse Git et index importés** (sprint 31, PR #956) : ouverture confinée plus rapide sous Windows, adresse d'un dépôt distant rendue seulement quand elle est reconnue, modules attribués aux symboles d'un index importé.
+- **Lecture d'une déclaration entière** (sprint 32) : écartée de la campagne, aucune tâche livrée. Le changement reste actif et suspendu jusqu'au nouveau classement des résultats.
+
+Détail : [`docs/project/audits/2026-11-15/SUIVI.md`](../audits/2026-11-15/SUIVI.md).
+
+## Campagne AUDIT-S33-S39 — sprints 33 à 39 (2026-12-30)
+
+Les changements de la campagne sont implémentés ; ils sont archivés avec elle. Les constats qu'ils traitent ne sont pas fermés : seule une vérification de l'audit les ferme. Les contrôles de la CI de la campagne ne sont pas relevés ici.
+
+- **Lectures bornées** : mémoire des lectures d'un dépôt Git analysé, configuration et fichiers internes du dépôt, lecture des sources ; mot de passe PostgreSQL indisponible nommé ; impact qui alloue moins.
+- **Surfaces** : recherche dans la documentation et la configuration, `minos compare`, `minos health`, `minos mcp --tools core`, refus d'un dépôt au format SHA-256, pilote PostgreSQL chargé par MINOS dans une application Java hôte.
+- **Gates et garde-fous** : dérogations OSV réévaluées (échéance au 2027-04-15) et signalées avant leur terme, accord d'une campagne et création d'étiquette soumis à confirmation, bornes et planchers de couverture, frontières des entrées-sorties et de JGit.
+- **Documentation** : arc42 relu contre le code, renvois aux ADR en vigueur, pages d'installation et de configuration, notes de la prochaine version.
+- **Installateur Windows** : la page des clients IA ne bloque plus quand un Codex est déjà configuré ; non essayée dans un installateur lancé.
+
+Restent au propriétaire, et rien de ce qui suit n'est qualifié :
+
+- l'essai d'installation hors ligne ;
+- les relevés complets de l'explorateur (jeux complets, Linux, PostgreSQL, index réel) ;
+- la qualification du service Docker de l'explorateur ;
+- le parcours de l'explorateur dans un navigateur.
+
+Reportés à une campagne suivante, non faits : `mesurer-la-pertinence-sur-un-corpus-annote`, `classer-les-resultats-hybrides-par-rang` et `compacter-le-contexte-hybride`. La mise à jour automatique de l'index n'a pas de code : sa [mesure](../research/minos-evolution-2026-10/MESURE-ACTUALISATION-AUTOMATIQUE.md) ne tient pas la règle fixée.
 
 ## État produit
 
@@ -217,10 +249,10 @@ Changements de l'[étude d'amélioration](../history/reconciliations/ROADMAP_202
 - **PR #227** : provider egress, provenance `CommandLocator`, reparse private storage et contrat de fallback confinement **intégrés**.
 - **#224–#248** : campagne de confinement provider/filesystem, provenance, egress, installateur et Windows non-admin intégrée.
 - **#258/#260** : audit du 28 août 2026 — politique sécurité, Dependabot, CODEOWNERS futur, toolchain, couverture, confinement secrets/fingerprints, simplification des qualifications historiques et hardening exact-head intégrés dans la ligne `develop` auditée.
-- **Audit du 10 octobre 2026, sprints 1 à 9** : constats corrigés et intégrés dans `develop` (voir les sections dédiées ci-dessus).
+- **Audit du 10 octobre 2026, sprints 1 à 11** : constats corrigés et intégrés dans `develop` (voir les sections dédiées ci-dessus).
 - Ligne de développement : **1.4.0-SNAPSHOT** (`<revision>` du `pom.xml`).
 - **Installation hors ligne sous Windows** ([ADR BE-0065](../../architecture/adr/BE-0065-providers-scip-polyglottes-livres-dans-le-paquet.md), scip-typescript seulement) : **outil prêt, essai hors ligne à faire**. `scripts/release/qualify-offline-install.ps1` conserve une preuve datée, rattachée au paquet par son SHA-256 ; aucune version n'a encore été essayée réseau coupé. Commande, sur le poste sans réseau : `powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts\release\qualify-offline-install.ps1 -Package <ZIP complet>`, puis `$LASTEXITCODE` ; une interruption par Ctrl+C ne laisse pas de preuve. La version, le SHA-256, la date et le verdict de l'essai se consignent ici.
-- **Exploration de l'index sémantique** (ARCH-0082, changement `explorer-l-index-semantique-dans-un-navigateur`) : module `minos-explorer`, commande `minos explorer serve` (page locale en lecture seule, boucle locale, jeton de session), `SemanticExplorationApi` v1, lectures paginées du port vectoriel sur les deux stockages. Testé automatiquement sous Windows et Linux ; **parcours dans un navigateur partiel** (2026-11-14, Windows, navigateur intégré : 18 états sur 24 conformes ; non parcourus : provider indisponible, index obsolète, snapshot changé en cours, index absent, aucun document, message d'arrêt ; Linux non fait). Service Compose `minos-explorer` déclaré et **non qualifié** (relevé sur Docker Desktop avec un `MINOS_HOME` vide seulement ; sortie réseau du conteneur non coupée) ; son outil de qualification existe (`scripts/ci/qualify-docker-explorer.sh`), son exécution dans la CI et la décision du propriétaire restent à venir. Voir [`docs/user/semantic-explorer.md`](../../user/semantic-explorer.md).
+- **Exploration de l'index sémantique** (ARCH-0082, changement `explorer-l-index-semantique-dans-un-navigateur`) : module `minos-explorer`, commande `minos explorer serve` (page locale en lecture seule, boucle locale, jeton de session), `SemanticExplorationApi` v1, lectures paginées du port vectoriel sur les deux stockages. Testé automatiquement sous Windows et Linux ; **parcours dans un navigateur partiel** (2026-11-14, Windows, navigateur intégré : 18 états sur 24 conformes ; non parcourus : provider indisponible, index obsolète, snapshot changé en cours, index absent, aucun document, message d'arrêt ; Linux non fait). Service Compose `minos-explorer` déclaré et **non qualifié** (relevé sur Docker Desktop avec un `MINOS_HOME` vide seulement ; sortie réseau du conteneur non coupée) ; son outil de qualification (`scripts/ci/qualify-docker-explorer.sh`) est appelé par `.github/workflows/docker-release-validation.yml` ; une exécution verte sous Linux, le relevé sous Docker Desktop et la décision du propriétaire restent à obtenir. Voir [`docs/user/semantic-explorer.md`](../../user/semantic-explorer.md).
 - **Carte 2D de l'index sémantique** (changement `projeter-l-index-semantique-en-2d`) : commandes `minos semantic projection prepare` et `status`, projection PCA en Java sans dépendance, calculée par la commande seule (lecture des vecteurs par lots sur les deux stockages, budget de mémoire, échantillon reproductible), cache fichier `semantic-projections/` publié atomiquement et lié à l'identité de l'index, deux routes HTTP en lecture, carte Canvas 2D dans la page. Testée automatiquement sous Windows ; Linux et PostgreSQL par la CI. **Qualification partielle** : états parcourus dans Chrome sous Windows le 2026-11-14 (15 lignes sur 15, 42 documents `local-hash`) ; mesures sous Windows sur des corpus synthétiques `local-hash` de 1 000 à 100 000 documents, rendu de 100 000 points dans Chrome compris ; seuils décidés par le propriétaire (préparation en 30 s au plus pour 25 000 documents). Non parcourus ni mesurés : Linux, les autres navigateurs, un index réel, PostgreSQL, un modèle appris ; carte en runtime Docker non supportée. Le lanceur du banc sémantique est écrit pour Windows et Linux (non éprouvé sous Linux) et le banc sait mesurer un index existant sans l'écrire (prouvé en stockage local) ; seul relevé des routes consigné par ce changement : réduit et provisoire, sous Windows, en stockage local ; des mesures partielles antérieures figurent en E11 et E13 du dossier `exploration-semantique` ; aucun relevé complet, aucun sous Linux, aucun sur un index réel. Relevés restant au propriétaire : jeux complets sous Windows et sous Linux, en stockage local et sous PostgreSQL ; un index réel sur les deux stockages ; dans un navigateur, les six états restants, la carte et son survol sous Windows, les 24 états et la carte sous Linux. UMAP, WebGL et 3D : non livrés, sans engagement.
 
 ## Release 1.0.1
@@ -316,7 +348,7 @@ Les replays M15/M28 historiques sont isolés dans `.github/workflows/historical-
 
 Le runtime Docker peut démarrer **pgAdmin** pour inspecter son PostgreSQL géré ([guide](../../user/inspecter-postgresql-avec-pgadmin.md)) : service optionnel (profil `pgadmin`) publié sur `127.0.0.1` seulement, rôle `minos_inspect` limité à `SELECT` sur une liste fermée de tables et de colonnes, actions `EnablePgAdmin`, `StopPgAdmin`, `RemovePgAdmin`. Qualifié le 2026-11-13 sur Docker Desktop (Windows, Docker 29.9.3, pgAdmin 9.19.0) : activation, arrêt et retrait rejoués sur un runtime jetable, droits du rôle testés contre PostgreSQL réel (`PostgresInspectionRoleTest`). Limites : hôte Windows et PostgreSQL géré seulement ; les actions n'ont pas été rejouées sur une installation faite par l'installateur.
 
-`.github/workflows/docker-release-validation.yml` qualifie à chaque candidat l'image provider-complete Linux/amd64 exacte, puis éprouve le service optionnel `minos-explorer` sur un index PostgreSQL ; ce service reste non qualifié, puis éprouve le service optionnel `minos-explorer` sur un index PostgreSQL ; ce service reste non qualifié.
+`.github/workflows/docker-release-validation.yml` qualifie à chaque candidat l'image provider-complete Linux/amd64 exacte, puis éprouve le service optionnel `minos-explorer` sur un index PostgreSQL ; ce service reste non qualifié.
 
 La qualification réelle **Docker MCP A → B** tourne sur un runner **GitHub-hosted `ubuntu-24.04`** standard — aucun runner auto-hébergé, aucune machine personnelle, aucun repository d'infrastructure privé (le dépôt est public). `scripts/ci/qualify-docker-upgrade.ps1` (pwsh, portable) construit deux commits/JAR distincts, chacun avec son propre Dockerfile/Compose, pilote le cœur portable `docker/scripts/mcp-lifecycle.ps1` (extrait de `prod-mcp-release.ps1`, qui reste l'interface produit Windows inchangée pour les utilisateurs), les providers/Compose réels, indexe un projet fixture, exécute le handshake MCP avant/après upgrade, vérifie la persistance du `MINOS_HOME` et s'assure qu'un candidat suivant invalide ne remplace pas le candidat B qualifié.
 
