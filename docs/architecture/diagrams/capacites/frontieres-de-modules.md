@@ -2,7 +2,7 @@
 
 Spec de référence : [openspec/specs/frontieres-de-modules/spec.md](../../../../openspec/specs/frontieres-de-modules/spec.md)
 · Relevé au commit `87d24b8f` (2026-11-27) ; vues et traçabilité complétées depuis, aux archivages (le dernier au commit `0e969844c`, 2026-12-12) ; vues complétées et relues au commit `1a8223318` (2026-12-23) ;
-citations de ligne relues et converties en membres au commit `f46b6014f` (2026-12-24).
+citations de ligne relues et converties en membres au commit `f46b6014f` (2026-12-24) ; V6 complétée et V9 ajoutée le 2026-12-30.
 
 ## Objet et périmètre
 
@@ -21,7 +21,7 @@ La vue détaillée des dépendances réelles entre POM est générée :
 
 | Vue | Où, ou pourquoi non applicable |
 |---|---|
-| Composants | V1 (modules), V2 (façade), V7 (services, par partie de l'application), V8 (politique et ses lecteurs) |
+| Composants | V1 (modules), V2 (façade), V7 (services, par partie de l'application), V8 (politique et ses lecteurs), V9 (chargeurs dans une application hôte) |
 | Séquence nominale et refus | V6 (ouverture par la racine de composition) |
 | Activité ou décision | V3 (ordre des règles), V4 (cliquet) |
 | Domaine | Non applicable : la capacité n'a pas de type métier ; ses données sont les sections de `module-boundaries.json`, montrées avec leurs lecteurs en V8 |
@@ -229,6 +229,8 @@ sequenceDiagram
   participant D as DefaultMinosApplicationComposer
   participant B as StorageBackendSelection
   participant P as StorageBackendProvider
+  participant F as PostgresConnectionFactory
+  participant V as org.postgresql.Driver
   S->>A: open(home)
   A->>C: resolve()
   alt aucune racine, ou plusieurs
@@ -242,7 +244,15 @@ sequenceDiagram
       B-->>A: LocalStorageBackend, sans découverte
     else autre backend, un seul fournisseur
       B->>P: open(configuration)
-      P-->>A: StorageBackend
+      P->>F: première connexion (backend postgresql)
+      F->>V: connect(url, propriétés)
+      alt serveur joint
+        V-->>F: connexion
+        P-->>A: StorageBackend
+      else connexion refusée, ou URL non reconnue
+        V-->>F: échec du pilote, ou aucune connexion
+        P-->>S: StorageOpenFailure, code de la cause
+      end
     else aucun fournisseur, ou plusieurs
       B-->>S: IOException, aucun repli
     end
@@ -257,7 +267,7 @@ sequenceDiagram
 sur le disque. `minos-bootstrap/src/main/java/com/minos/bootstrap/StorageBackendSelection.java#open` compare
 l'identifiant sans casse et ne choisit jamais par ordre de découverte. Le backend local n'est pas découvert :
 aucune classe PostgreSQL n'est chargée. Si la configuration échoue après l'ouverture du backend, il est refermé
-et l'erreur est relancée : un fournisseur d'embeddings configuré mais absent fait donc échouer l'ouverture. Les retours vers `MinosApplication` passent par la racine ; la vue les raccourcit.
+et l'erreur est relancée : un fournisseur d'embeddings configuré mais absent fait donc échouer l'ouverture. Un pilote qui ne reconnaît pas l'URL donne `POSTGRES_OPEN_FAILED`, jamais `POSTGRES_UNREACHABLE`. Les retours vers `MinosApplication` passent par la racine ; la vue les raccourcit.
 
 ### Quels services sont découverts à l'exécution, et dans quelles parties de l'application vivent-ils ?
 
@@ -342,6 +352,44 @@ fichier : `scripts/architecture/module_boundary_policy.py#load_policy` et
 (`scripts/architecture/module_boundary_documents.py#check_architecture_test_policy`) garde l'unicité. Les tables que
 seul le garde utilise restent dans son code.
 
+### Dans une application Java hôte, quel chargeur rend quel service ?
+
+Type : flowchart (vue de composants, adaptation Mermaid) · Portée : existant vérifié · Exigences : « Les fournisseurs optionnels sont découverts par le chargeur de MINOS », « Des fournisseurs en double sont refusés »
+
+```mermaid
+flowchart LR
+  subgraph hote["Application Java hôte"]
+    tccl["Chargeur de contexte du thread : ne voit pas MINOS"]
+    dm["JDK : DriverManager"]
+  end
+  subgraph jar["Chargeur isolé : JAR distribué (Surfaces, Composition, Persistance)"]
+    api["LocalMinosApi (minos-api)"]
+    comp["MinosApplicationComposers"]
+    sel["StorageBackendSelection"]
+    pg["PostgresStorageBackendProvider"]
+    fab["PostgresConnectionFactory"]
+    pil["org.postgresql.Driver"]
+    acl["PlatformAccessControlDiscovery"]
+    ide["StableFileSystemIdentity"]
+    rt["WindowsIcaclsAccessControl, WindowsExecutionPathIdentityProvider"]
+  end
+  api --> comp
+  comp -->|"chargeur de MINOS"| sel
+  sel -->|"chargeur de MINOS"| pg
+  pg --> fab
+  fab -->|"appel direct"| pil
+  acl -->|"chargeur de MINOS"| rt
+  ide -->|"chargeur de MINOS"| rt
+  comp -.->|"jamais lu"| tccl
+  fab -.->|"jamais demandé"| dm
+```
+
+Aucune découverte ne sort du chargeur isolé. `DriverManager` ne cherche les pilotes qu'une fois par JVM, avec le chargeur de
+contexte du moment : `minos-storage/src/main/java/com/minos/storage/postgresql/support/PostgresConnectionFactory.java`
+appelle donc le pilote elle-même. Le pilote s'inscrit encore de lui-même dans ce registre quand il est chargé, et MINOS ne
+l'en retire pas. Une session complète sur un serveur depuis un hôte isolé, un conteneur OSGi et un serveur d'applications ne
+sont pas éprouvés.
+
 ## Traçabilité
 
 | Exigence | Scénarios couverts | Vue | Preuves | Statut |
@@ -366,8 +414,8 @@ seul le garde utilise restent dans son code.
 | Les surfaces n'assemblent pas le cycle d'indexation | construction hors des surfaces : aucun garde automatisé | V1 | `scripts/architecture/test_check_module_boundaries.py#test_the_application_layer_may_not_depend_on_an_adapter`, `minos-app/src/test/java/com/minos/app/architecture/ModuleArchitectureTest.java#applicationOnlyKnowsPorts` | partielle |
 | Une classe publique de production est référencée par la production ou déclarée | tous | V3 | `scripts/architecture/test_check_module_boundaries_packages.py#test_public_class_without_caller_is_refused`, `scripts/architecture/test_check_module_boundaries_packages.py#test_class_named_only_by_a_test_is_refused`, `scripts/architecture/test_check_module_boundaries_packages.py#test_repository_list_matches_the_head` | couverte |
 | La liste des classes sans appelant est un cliquet justifié | tous | — | `scripts/architecture/test_check_module_boundaries_packages.py#test_stale_entry_is_refused`, `scripts/architecture/test_check_module_boundaries_packages.py#test_entry_without_reason_is_refused` | couverte |
-| Les fournisseurs optionnels sont découverts par le chargeur de MINOS | tous | V6, V7 | `minos-bootstrap/src/test/java/com/minos/bootstrap/StorageBackendSelectionTest.java#emptyContextClassLoaderStillFindsThePostgresqlProvider`, `minos-runtime-local/src/test/java/com/minos/runtime/local/sandbox/WindowsExecutionPathIdentityProviderTest.java#emptyContextClassLoaderStillEstablishesTheAuthorization` | couverte |
-| Des fournisseurs en double sont refusés | refus du lancement d'un provider prouvé jusqu'à l'identité indisponible | V6 | `minos-bootstrap/src/test/java/com/minos/bootstrap/StorageBackendSelectionTest.java#twoProvidersOfTheRequestedIdAreRefusedByName`, `minos-engine/src/test/java/com/minos/orchestration/StableFileSystemIdentityDiscoveryTest.java#twoProvidersMakeTheIdentityUnavailable` | partielle |
+| Les fournisseurs optionnels sont découverts par le chargeur de MINOS | tous | V6, V7, V9 | `minos-app/src/test/java/com/minos/packaging/ShadedJarEmbeddedHostIT.java#theLocalApiOpensANewHomeListsNothingAndReleasesIt`, `minos-app/src/test/java/com/minos/packaging/ShadedJarEmbeddedHostIT.java#thePostgresqlBackendReportsTheRefusalOfTheDriverOfTheJar`, `minos-app/src/test/java/com/minos/packaging/ShadedJarEmbeddedHostIT.java#thePathIdentityIsCapturedByTheProviderOfTheJar`, `minos-app/src/test/java/com/minos/packaging/ShadedJarEmbeddedHostIT.java#aJarWithoutItsProviderRefusesPostgresqlAndOpensNoOtherBackend`, `minos-bootstrap/src/test/java/com/minos/bootstrap/StorageBackendSelectionTest.java#emptyContextClassLoaderStillFindsThePostgresqlProvider`, `minos-runtime-local/src/test/java/com/minos/runtime/local/sandbox/WindowsExecutionPathIdentityProviderTest.java#emptyContextClassLoaderStillEstablishesTheAuthorization` | couverte |
+| Des fournisseurs en double sont refusés | refus du lancement d'un provider prouvé jusqu'à l'identité indisponible | V6, V9 | `minos-app/src/test/java/com/minos/packaging/ShadedJarEmbeddedHostIT.java#aProviderAddedBesideTheJarIsRefusedByNameAndTheLocalBackendStillOpens`, `minos-bootstrap/src/test/java/com/minos/bootstrap/StorageBackendSelectionTest.java#twoProvidersOfTheRequestedIdAreRefusedByName`, `minos-engine/src/test/java/com/minos/orchestration/StableFileSystemIdentityDiscoveryTest.java#twoProvidersMakeTheIdentityUnavailable` | partielle |
 | Aucune découverte de service de production n'omet le chargeur | tous | V7 | `scripts/architecture/test_check_module_boundaries_adapters.py#test_a_one_argument_call_in_production_is_refused_with_file_and_line`, `scripts/architecture/test_check_module_boundaries_adapters.py#test_the_real_tree_passes_a_loader_at_every_site` | couverte |
 | Les types du moteur nommés par une surface le sont par liste fermée | tous (exemple de la spec périmé, E5) | V4 | `scripts/architecture/test_check_module_boundaries_ratchets.py#test_an_imported_type_outside_the_list_is_refused_naming_surface_file_and_type`, `scripts/architecture/test_check_module_boundaries_ratchets.py#EngineTypesNamedBySurfaceRuleTest.test_a_dead_entry_is_refused`, `minos-app/src/test/java/com/minos/app/architecture/ModuleArchitectureTest.java#surfacesUseOnlyListedEngineTypes` | couverte |
 | Le lancement de processus hors du runtime local est tenu par liste fermée | tous | V3 | `scripts/architecture/test_check_module_boundaries_ratchets.py#test_a_process_builder_in_an_unlisted_engine_class_is_refused`, `scripts/architecture/test_check_module_boundaries_ratchets.py#test_the_real_tree_launches_no_process_in_the_inner_layers` | couverte |
@@ -460,6 +508,7 @@ seul le garde utilise restent dans son code.
 | Les clauses `throws` de la façade sont lues en entier | tous | — | `scripts/architecture/test_check_module_boundaries_facade.py#test_the_composition_root_in_a_throws_clause_is_refused`, `scripts/architecture/test_check_module_boundaries_facade.py#test_each_engine_type_of_a_throws_clause_is_reported`, `scripts/architecture/test_check_module_boundaries_facade.py#test_a_signature_ended_by_a_semicolon_as_last_member_is_read`, `scripts/architecture/test_check_module_boundaries_facade.py#test_a_signature_end_with_unclosed_parentheses_fails_closed`, `scripts/architecture/test_check_module_boundaries_facade.py#test_a_signature_without_body_or_semicolon_fails_closed` | couverte |
 | Les clauses de supertypes de la façade sont lues sans refus à tort | tous | — | `scripts/architecture/test_check_module_boundaries_facade.py#test_a_wildcard_bound_of_a_type_argument_is_no_extends_clause`, `scripts/architecture/test_check_module_boundaries_facade.py#test_an_implemented_generic_interface_is_read_without_its_type_arguments`, `scripts/architecture/test_check_module_boundaries_facade.py#test_a_type_parameter_section_after_a_blank_is_read`, `scripts/architecture/test_check_module_boundaries_facade.py#test_a_name_ending_with_a_clause_keyword_is_no_clause`, `scripts/architecture/test_check_module_boundaries_facade.py#test_a_name_starting_with_a_clause_keyword_is_no_clause`, `scripts/architecture/test_check_module_boundaries_facade.py#test_a_permitted_subclass_is_no_implemented_type`, `scripts/architecture/test_check_module_boundaries_facade.py#test_a_closing_chevron_balanced_by_a_later_opening_one_fails_closed` | couverte |
 | Seul le type du JDK admis passe la liste fermée des supertypes | tous (un type ajouté au paquet de la façade par une dépendance hors reactor n'est pas lu) | — | `scripts/architecture/test_check_module_boundaries_facade.py#test_a_qualified_or_imported_homonym_of_the_jdk_interface_is_refused`, `scripts/architecture/test_check_module_boundaries_facade.py#test_a_same_package_homonym_of_the_jdk_interface_is_refused`, `scripts/architecture/test_check_module_boundaries_facade.py#test_the_jdk_interface_is_accepted_however_it_is_written` | couverte |
+| Le pilote PostgreSQL est celui du chargeur de MINOS | tous | V6, V9 | `minos-storage/src/test/java/com/minos/storage/postgresql/support/PostgresDriverLoadingTest.java#theFirstConnectionUsesTheDriverOfTheLoaderOfMinos`, `minos-storage/src/test/java/com/minos/storage/postgresql/support/PostgresDriverLoadingTest.java#aDriverThatDoesNotRecognizeTheUrlIsNotAnUnreachableServer`, `minos-app/src/test/java/com/minos/packaging/ShadedJarEmbeddedHostIT.java#thePostgresqlBackendReportsTheRefusalOfTheDriverOfTheJar`, `minos-storage/src/test/java/com/minos/storage/postgresql/support/PostgresConnectionFactoryPoolTest.java#aSessionOfTheProductionDriverHasTheTimeoutTheSchemaAndTheNameOfMinos` | couverte |
 
 Le garde et ses auto-tests tournent dans le job `invariants` de `pr-ci.yml` ; les tests ArchUnit dans les jobs
 `Verify` (Linux et Windows).

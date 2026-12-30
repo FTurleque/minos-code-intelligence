@@ -55,6 +55,37 @@ composition est résolue avant tout le reste, sans effet de bord. Elle est cherc
 classes de MINOS, jamais dans le chargeur de contexte du thread : un hôte qui positionne un autre chargeur
 de contexte ne peut ni la masquer ni en substituer une autre.
 
+### MINOS dans le chargeur de classes de votre application
+
+Une application peut charger le JAR distribué dans un chargeur de classes à part, sans donner ce chargeur au thread. MINOS
+n'utilise alors que ce que son propre chargeur voit : racine de composition, backend de stockage, contrôle d'accès et
+identité de chemin sous Windows, et pilote PostgreSQL.
+
+Le parent de ce chargeur ne doit voir ni MINOS ni un pilote PostgreSQL. C'est le cas éprouvé :
+
+```java
+new URLClassLoader(new URL[] {minosJar}, ClassLoader.getPlatformClassLoader())
+```
+
+Sans second argument, `URLClassLoader` prend pour parent le chargeur de votre application, et Java cherche d'abord chez le
+parent : si votre application contient un pilote PostgreSQL, c'est lui que MINOS emploie, dans sa version. Sur un classpath
+ordinaire qui contient deux pilotes, le premier l'emporte.
+
+| Usage | État |
+|---|---|
+| JAR distribué dans un chargeur isolé comme ci-dessus, backend `local` : ouvrir l'API, lister les projets, fermer | éprouvé par un test |
+| Même hôte, backend `postgresql` : trouver le backend et le pilote | éprouvé par un test, jusqu'au refus d'un serveur arrêté |
+| Même hôte, backend `postgresql` : travailler sur un serveur démarré | non éprouvé |
+| Fournisseur MINOS chargé par un autre chargeur que celui du JAR | non pris en charge |
+| Conteneur OSGi, serveur d'applications | non éprouvé |
+
+Un second fournisseur du backend `postgresql` placé à côté du JAR, dans le même chargeur, fait refuser l'ouverture de ce
+backend ; le message nomme les deux classes. Le backend `local` s'ouvre toujours.
+
+Fermer l'API (`close()`) avant de fermer le chargeur. Le pilote PostgreSQL s'inscrit de lui-même dans le registre JDBC de la
+JVM quand il est chargé : une application qui recharge MINOS plusieurs fois avec ce backend garde donc l'ancien chargeur en
+mémoire.
+
 ## Enregistrer un projet
 
 ```java

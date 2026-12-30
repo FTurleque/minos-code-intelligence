@@ -76,7 +76,7 @@ Aucune signature ni aucun code d'erreur nouveau. Le contrat de `ConnectionSource
 
 ## Sécurité et isolation
 
-La politique d'URL (`PostgresJdbcUrlPolicy`) reste appliquée avant toute connexion. Un hôte ne peut plus substituer son
+La politique d'URL (`PostgresJdbcUrlPolicy`) reste appliquée avant toute connexion. Si le parent du chargeur de MINOS ne voit pas de pilote PostgreSQL, un hôte ne peut plus substituer son
 propre pilote PostgreSQL par `DriverManager`. Aucun message public ne gagne d'URL : la cause du pilote reste une cause.
 
 ## Erreurs et reprise
@@ -202,11 +202,12 @@ et serveurs d'applications restent non qualifiés, et la documentation le dit.
 
 - Une différence entre `Driver.connect` et `DriverManager` : les tests PostgreSQL stricts de `Verify (ubuntu-24.04)` la verraient.
 - Un JAR verrouillé sous Windows : le test ferme le chargeur et l'API avant la fin.
+- Le pilote s'inscrit de lui-même dans `DriverManager` quand sa classe est chargée, avant comme après ce changement. MINOS ne l'en retire pas : ce registre appartient à la JVM. Un hôte qui recharge MINOS avec ce backend garde l'ancien chargeur en mémoire ; `docs/user/java-api.md` le dit.
 
 ## Vérification
 
-- `./mvnw -B -ntp -pl minos-storage -am test`
-- `./mvnw -B -ntp -pl minos-app -am verify` : le JAR ombré est construit puis lu par Failsafe.
+- Tests du package `com.minos.storage.postgresql` sur la base de test ; `ShadedJarEmbeddedHostIT` et `ShadedJarCompositionRootIT` par `./mvnw -pl minos-app -am verify` : le JAR ombré est construit puis lu par Failsafe. Résultats dans « Réalisation ».
+- Les suites complètes reviennent au pilote de la campagne, avant le push.
 - Les tests PostgreSQL réels se jouent sur la base de test locale avec `minos.postgresql.tests.required=true`, puis dans `Verify (ubuntu-24.04)` après le push.
 
 ## Documentation durable à mettre à jour
@@ -215,21 +216,41 @@ et serveurs d'applications restent non qualifiés, et la documentation le dit.
 `docs/user/release-notes/unreleased.md`, ARCH-0042 (point 6), dossiers `frontieres-de-modules` et
 `stockage-prive-et-secrets`.
 
+## Réalisation
+
+Faits de « État vérifié au HEAD » relus au commit `0ab7d78b9` : inchangés, sauf les lignes de `PostgresConnectionFactory.java` (appel en ligne 71, classe `08` en lignes 601 à 603).
+
+Comparaison de `DriverManager.getConnection` et de `Driver.connect` : le pilote lit lui-même le délai `DriverManager.getLoginTimeout()`, reçoit les mêmes propriétés et rend la même exception. Seul l'appel direct peut rendre `null`, ce que `openRawConnection` refuse sans état SQL.
+
+| Preuve | Résultat, sous Windows, Java 21 |
+|---|---|
+| Rouge de 1.1 | `java.sql.SQLException`, « No suitable driver found », au lieu de `PSQLException` ; le contrôle positif passait déjà |
+| Rouge de 1.2 | `NullPointerException` au lieu de `StorageOpenFailure` |
+| Tests du package `com.minos.storage.postgresql`, base réelle, mode strict | 454 réussis, aucun sauté ; puis les six classes de connexion, avec les deux tests ajoutés ensuite : 189 réussis, aucun sauté |
+| `ShadedJarEmbeddedHostIT` | 7 réussis, aucun sauté |
+| Mutation : contexte du thread dans `StorageBackendSelection#minosClassLoader` | 2 tests rouges sur 7 : « provider is not available » au lieu du refus attendu |
+| Mutation : contexte du thread dans `MinosApplicationComposers#resolve` | 4 tests rouges sur 7 : « composition root is missing » |
+| Mutation : retour à `DriverManager` | 1 test rouge sur 7 : `java.sql.SQLException`, « No suitable driver found », au lieu de `PSQLException`, sous le même code `POSTGRES_UNREACHABLE` |
+
+Preuves de SH-10 à citer par `clore-le-chantier-stockage-et-frontieres` : `PostgresDriverLoadingTest` et `ShadedJarEmbeddedHostIT`, commits `f23480e37` et `22fe8c01e` de la branche de travail (la campagne les réunit en un commit : citer celui de la fusion), sous Windows. **Linux n'est pas prouvé avant la CI.** Statut proposé pour SH-10 : faite, sous réserve du passage de `Verify (ubuntu-24.04)`. Non éprouvés et déclarés comme tels : une session complète sur un serveur depuis un hôte isolé, OSGi, un serveur d'applications.
+
+Documentation : faite (`java-api.md`, `unreleased.md`, ARCH-0042 point 6, dossiers des deux capacités). `troubleshooting.md` relu, inchangé : `POSTGRES_UNREACHABLE` garde son sens. Reste à l'archivage : la ligne de « Exigences à rattacher à l'archivage » du dossier `frontieres-de-modules`.
+
 ## Traçabilité
 
 | Exigence (capacité › titre) | Scénario | Conception ou diagramme | Tâche | Test ou preuve |
 |---|---|---|---|---|
-| `frontieres-de-modules` › Le pilote PostgreSQL est celui du chargeur de MINOS | Hôte dont le chargeur de contexte ne voit pas le pilote | D1, D4 | 1.1, 1.2 | à écrire : `PostgresDriverLoadingTest` |
-| `frontieres-de-modules` › Le pilote PostgreSQL est celui du chargeur de MINOS | Pilote qui ne reconnaît pas l'URL | Erreurs et reprise | 1.2 | à écrire, avec 1.2 |
-| `frontieres-de-modules` › Le pilote PostgreSQL est celui du chargeur de MINOS | Connexion sur le classpath ordinaire | D1 | 1.3 | tests PostgreSQL existants de `minos-storage`, à rejouer |
+| `frontieres-de-modules` › Le pilote PostgreSQL est celui du chargeur de MINOS | Hôte dont le chargeur de contexte ne voit pas le pilote | D1, D4 | 1.1, 1.2 | `PostgresDriverLoadingTest#theFirstConnectionUsesTheDriverOfTheLoaderOfMinos` |
+| `frontieres-de-modules` › Le pilote PostgreSQL est celui du chargeur de MINOS | Pilote qui ne reconnaît pas l'URL | Erreurs et reprise | 1.2 | `PostgresDriverLoadingTest#aDriverThatDoesNotRecognizeTheUrlIsNotAnUnreachableServer` |
+| `frontieres-de-modules` › Le pilote PostgreSQL est celui du chargeur de MINOS | Connexion sur le classpath ordinaire | D1 | 1.3 | `PostgresConnectionFactoryPoolTest#aSessionOfTheProductionDriverHasTheTimeoutTheSchemaAndTheNameOfMinos`, `PostgresDriverLoadingTest#theDriverReceivesTheUrlAndThePropertiesOfTheConfiguration` ; tests PostgreSQL de `minos-storage` rejoués |
 | `frontieres-de-modules` › Les fournisseurs optionnels sont découverts par le chargeur de MINOS | Chargeur de contexte vide, backend PostgreSQL ; Fournisseur absent | — | — | `minos-bootstrap/src/test/java/com/minos/bootstrap/StorageBackendSelectionTest.java`, inchangé |
 | `frontieres-de-modules` › Les fournisseurs optionnels sont découverts par le chargeur de MINOS | Chargeur de contexte vide, identité de chemin | — | — | `minos-engine/src/test/java/com/minos/orchestration/StableFileSystemIdentityDiscoveryTest.java`, inchangé |
-| `frontieres-de-modules` › Les fournisseurs optionnels sont découverts par le chargeur de MINOS | JAR distribué dans un hôte Java, backend local ; backend PostgreSQL | D2, D4 | 2.1 | à écrire : `ShadedJarEmbeddedHostIT` |
-| `frontieres-de-modules` › Les fournisseurs optionnels sont découverts par le chargeur de MINOS | JAR distribué dans un hôte Java sous Windows, identité de chemin | D2 | 2.2 | à écrire : `ShadedJarEmbeddedHostIT` |
-| `frontieres-de-modules` › Les fournisseurs optionnels sont découverts par le chargeur de MINOS | JAR distribué privé de son fournisseur | D3 | 2.3 | à écrire : `ShadedJarEmbeddedHostIT` |
-| `frontieres-de-modules` › Des fournisseurs en double sont refusés | Doublon ajouté à côté du JAR distribué | D3 | 2.3 | à écrire : `ShadedJarEmbeddedHostIT` |
+| `frontieres-de-modules` › Les fournisseurs optionnels sont découverts par le chargeur de MINOS | JAR distribué dans un hôte Java, backend local ; backend PostgreSQL | D2, D4 | 2.1 | `ShadedJarEmbeddedHostIT#theLocalApiOpensANewHomeListsNothingAndReleasesIt`, `#thePostgresqlBackendReportsTheRefusalOfTheDriverOfTheJar` |
+| `frontieres-de-modules` › Les fournisseurs optionnels sont découverts par le chargeur de MINOS | JAR distribué dans un hôte Java sous Windows, identité de chemin | D2 | 2.2 | `ShadedJarEmbeddedHostIT#thePathIdentityIsCapturedByTheProviderOfTheJar`, `#theJarDeclaresOnePathIdentityProvider` |
+| `frontieres-de-modules` › Les fournisseurs optionnels sont découverts par le chargeur de MINOS | JAR distribué privé de son fournisseur | D3 | 2.3 | `ShadedJarEmbeddedHostIT#aJarWithoutItsProviderRefusesPostgresqlAndOpensNoOtherBackend` |
+| `frontieres-de-modules` › Des fournisseurs en double sont refusés | Doublon ajouté à côté du JAR distribué | D3 | 2.3 | `ShadedJarEmbeddedHostIT#aProviderAddedBesideTheJarIsRefusedByNameAndTheLocalBackendStillOpens` |
 | `frontieres-de-modules` › Des fournisseurs en double sont refusés | les trois scénarios repris | — | — | `StorageBackendSelectionTest`, `StableFileSystemIdentityDiscoveryTest`, inchangés |
-| `stockage-prive-et-secrets` › Le mécanisme d'ACL Windows est un port découvert, fail-closed | JAR distribué | D2 | 2.2 | à écrire : `ShadedJarEmbeddedHostIT` |
+| `stockage-prive-et-secrets` › Le mécanisme d'ACL Windows est un port découvert, fail-closed | JAR distribué | D2 | 2.2 | `ShadedJarEmbeddedHostIT#theAccessControlOfTheJarIsTheOnlyOneDiscovered` |
 
 ## Questions ouvertes
 

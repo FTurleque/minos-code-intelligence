@@ -242,6 +242,16 @@ Sous Windows, un `file-id` relatif à un lecteur (`C:nom`) est refusé avec `fil
 Un genre de symbole inconnu (`kind`) est une erreur d'argument qui nomme l'argument sans recopier la valeur envoyée ; il
 était rendu par l'erreur générique d'exécution d'outil.
 
+## API Java : backend PostgreSQL dans une application hôte
+
+- Une application Java qui charge le JAR distribué dans son propre chargeur de classes peut ouvrir le backend `postgresql` :
+  MINOS appelle le pilote livré dans le JAR. Il le cherchait par `DriverManager` et pouvait ne pas le trouver ; l'échec
+  portait alors le code `POSTGRES_UNREACHABLE`, comme un serveur arrêté.
+- Un pilote PostgreSQL apporté par l'application n'est plus utilisé, si le parent du chargeur de MINOS ne le voit pas.
+  Lancé par `java -jar`, MINOS ne change pas.
+- Ce qui est éprouvé et ce qui ne l'est pas :
+  [API Java](../java-api.md#minos-dans-le-chargeur-de-classes-de-votre-application).
+
 ## API Java : accesseurs internes de `MinosApplication` retirés
 
 Rupture d'une classe interne, sans changement de `com.minos.api` ni d'aucune sortie de la CLI, du MCP, du plugin IntelliJ

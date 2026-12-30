@@ -306,7 +306,7 @@ Chaque entrée de la liste nominative SHALL nommer un seul type et porter une ra
 - **THEN** il échoue en nommant l'entrée
 
 ### Requirement: Les fournisseurs optionnels sont découverts par le chargeur de MINOS
-La découverte du backend de stockage optionnel et celle du fournisseur d'identité de chemin SHALL utiliser le chargeur de classes qui a chargé MINOS, et SHALL NOT dépendre du chargeur de contexte du thread. Un fournisseur absent SHALL produire le refus existant, jamais un mode dégradé.
+La découverte du backend de stockage optionnel et celle du fournisseur d'identité de chemin SHALL utiliser le chargeur de classes qui a chargé MINOS, et SHALL NOT dépendre du chargeur de contexte du thread. La règle SHALL valoir aussi pour le JAR distribué chargé par une application Java hôte. Un fournisseur absent SHALL produire le refus existant, jamais un mode dégradé.
 
 #### Scenario: Chargeur de contexte vide, backend PostgreSQL
 - **GIVEN** un thread dont le chargeur de contexte ne voit aucun service, et le fournisseur PostgreSQL sur le chemin de classes de MINOS
@@ -323,8 +323,28 @@ La découverte du backend de stockage optionnel et celle du fournisseur d'identi
 - **WHEN** ce backend est sélectionné
 - **THEN** l'ouverture échoue en disant que le fournisseur n'est pas disponible, et aucun autre backend n'est ouvert à sa place
 
+#### Scenario: JAR distribué dans un hôte Java, backend local
+- **GIVEN** le JAR distribué dans un chargeur isolé, un thread dont le chargeur de contexte ne voit pas MINOS, et un `MINOS_HOME` neuf
+- **WHEN** l'hôte construit `LocalMinosApi` sur ce répertoire et liste les projets
+- **THEN** la liste est vide, sans erreur, et la fermeture libère le répertoire
+
+#### Scenario: JAR distribué dans un hôte Java, backend PostgreSQL
+- **GIVEN** le même hôte, et une configuration `postgresql` dont le port local est fermé
+- **WHEN** le backend est ouvert
+- **THEN** le fournisseur du JAR est choisi et l'ouverture échoue avec le code `POSTGRES_UNREACHABLE`, dont la cause vient du pilote du JAR
+
+#### Scenario: JAR distribué dans un hôte Java sous Windows, identité de chemin
+- **GIVEN** le même hôte, sous Windows
+- **WHEN** l'identité physique d'une racine de projet est capturée
+- **THEN** elle est rendue par l'unique fournisseur déclaré dans le JAR
+
+#### Scenario: JAR distribué privé de son fournisseur
+- **GIVEN** le même hôte, dont le chargeur ne rend aucune déclaration `StorageBackendProvider`
+- **WHEN** le backend `postgresql` est ouvert
+- **THEN** l'ouverture échoue en disant que le fournisseur n'est pas disponible, et le répertoire de stockage local n'est pas créé
+
 ### Requirement: Des fournisseurs en double sont refusés
-Deux fournisseurs de stockage de l'identifiant demandé, comparé sans casse avec `Locale.ROOT`, SHALL faire échouer l'ouverture avec un message qui nomme leurs classes. Plus d'un fournisseur d'identité de chemin SHALL rendre l'identité indisponible, donc le lancement refusé. Aucun fournisseur SHALL NOT être choisi par ordre de découverte.
+Deux fournisseurs de stockage de l'identifiant demandé, comparé sans casse avec `Locale.ROOT`, SHALL faire échouer l'ouverture avec un message qui nomme leurs classes. Plus d'un fournisseur d'identité de chemin SHALL rendre l'identité indisponible, donc le lancement refusé. Un fournisseur SHALL NOT être choisi par ordre de découverte.
 
 #### Scenario: Deux fournisseurs de stockage de même identifiant
 - **GIVEN** un chargeur qui expose deux fournisseurs d'identifiant `postgresql`
@@ -340,6 +360,11 @@ Deux fournisseurs de stockage de l'identifiant demandé, comparé sans casse ave
 - **GIVEN** un chargeur qui expose deux fournisseurs d'identité de chemin, sur un système sans identité de fichier native
 - **WHEN** une autorisation de chemin d'exécution est capturée
 - **THEN** aucune autorisation n'est rendue et le lancement d'un provider local est refusé
+
+#### Scenario: Doublon ajouté à côté du JAR distribué
+- **GIVEN** le JAR distribué et un second élément de classpath qui déclare un fournisseur d'identifiant `postgresql`, dans le même chargeur isolé
+- **WHEN** l'hôte ouvre le backend `postgresql`, puis le backend `local`
+- **THEN** la première ouverture échoue en nommant les deux classes, sans chemin absolu, et la seconde aboutit
 
 ### Requirement: Aucune découverte de service de production n'omet le chargeur
 Tout appel `ServiceLoader.load` des sources de production du reactor SHALL passer un chargeur de classes explicite. Le garde de frontières SHALL échouer sur un appel à un seul argument, en nommant le fichier et la ligne. Ni la spécification ni le dossier de la capacité n'écrivent le nombre de découvertes : il se lit dans la sortie du garde.
@@ -2208,6 +2233,25 @@ Hors des relevés figés (`docs/project/history/`, `docs/project/audits/`, archi
 - **GIVEN** une copie de travail où le Javadoc de classe de `MinosApplication` redevient « Long-lived composition root for one MINOS home »
 - **WHEN** la même commande est exécutée
 - **THEN** elle rend cette ligne et se termine avec le code 0, ce que la revue refuse
+
+### Requirement: Le pilote PostgreSQL est celui du chargeur de MINOS
+Le backend PostgreSQL SHALL ouvrir ses connexions avec le pilote chargé par le chargeur de classes de MINOS. Il SHALL NOT dépendre du chargeur de contexte du thread, du chargeur système ni du registre `DriverManager`. Un pilote introuvable SHALL NOT être annoncé comme un serveur injoignable.
+
+#### Scenario: Hôte dont le chargeur de contexte ne voit pas le pilote
+- **GIVEN** MINOS et le pilote PostgreSQL dans un chargeur isolé, un thread dont le chargeur de contexte est celui de la plateforme, et une URL dont le port local est fermé
+- **WHEN** une connexion est demandée
+- **THEN** l'échec porte une cause `org.postgresql.util.PSQLException`, rendue par le pilote
+- **AND** le message ne contient pas « No suitable driver »
+
+#### Scenario: Pilote qui ne reconnaît pas l'URL
+- **GIVEN** une source de connexion dont le pilote ne rend aucune connexion pour l'URL reçue
+- **WHEN** une connexion est demandée
+- **THEN** l'ouverture échoue par `POSTGRES_OPEN_FAILED`, jamais par `POSTGRES_UNREACHABLE`
+
+#### Scenario: Connexion sur le classpath ordinaire
+- **GIVEN** MINOS et le pilote sur le classpath de l'application, et un serveur PostgreSQL de test
+- **WHEN** le backend `postgresql` est ouvert
+- **THEN** la connexion aboutit avec les mêmes propriétés qu'avant : délais, schéma courant et nom d'application
 
 ## Documentation liée
 
