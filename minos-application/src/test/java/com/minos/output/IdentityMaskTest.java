@@ -52,7 +52,10 @@ class IdentityMaskTest {
             "ping ada,@example.invalid|ping [masked]",
             "from ada@[192.168.10.20] today|from [masked] today",
             "from Ada <ada@[IPv6:2001:db8::1]>|from Ada <[masked]>",
-            "from ada@10.1.2-mail.example.invalid|from [masked]"})
+            "from ada@10.1.2-mail.example.invalid|from [masked]",
+            "thank \"ada lovelace\"@example.invalid|thank [masked]",
+            "thank 'ada lovelace'@example.invalid|thank [masked]",
+            "thank (ada).@example.invalid|thank [masked]"})
     void anAddressAroundPunctuationOrWithAnUnusualDomainIsMasked(String subject, String expected) {
         assertEquals(expected, IdentityMask.subject(subject));
     }
@@ -65,6 +68,7 @@ class IdentityMaskTest {
             "reply to @ada @ noon",
             "reply (@ada) and [@grace](@grace)",
             "fix(core):@types/node@20, then a,@scope/kit",
+            "fix(core):@annotation.name and keep;@annotation.name",
             "bump kit@1.2.3+build.7 and kit@2.0.0-beta.1",
             "restore the author from the backup",
             "",

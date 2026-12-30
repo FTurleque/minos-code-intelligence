@@ -32,9 +32,9 @@ final class IdentityMask {
             Pattern.compile("[\\p{L}\\p{N}-]{1,63}+(?:\\.[\\p{L}\\p{N}-]{1,63}+){1,8}+");
     private static final Pattern DOMAIN_LITERAL = Pattern.compile("\\[[^\\[\\]\\s]{1,255}+\\]");
     /** Punctuation that may stand between the local part of an address and its at sign. */
-    private static final String BEFORE_AT = ")]}>,;:";
-    private static final String CLOSING_BRACKETS = ")]}>";
-    private static final String OPENING_BRACKETS = "([{<";
+    private static final String BEFORE_AT = ")]}>,.\"'";
+    private static final String CLOSING_MARKS = ")]}>\"'";
+    private static final String OPENING_MARKS = "([{<\"'";
     private static final String DELIMITERS = "<>()[]{},;:";
     /** How far the local part of an address is looked for before its at sign. */
     private static final int MAX_LOCAL_PART = 256;
@@ -102,14 +102,14 @@ final class IdentityMask {
         return start;
     }
 
-    /** The start of what precedes the at sign: its run of characters, extended to the bracket its last one closes. */
+    /** The start of what precedes the at sign: its run of characters, extended to the bracket or quote its last one closes. */
     private static int startOfEnclosedLocalPart(String text, int at, int floor) {
         int lowest = Math.max(floor, at - MAX_LOCAL_PART);
         int start = at;
-        int closing = CLOSING_BRACKETS.indexOf(text.charAt(at - 1));
+        int closing = CLOSING_MARKS.indexOf(text.charAt(at - 1));
         if (closing >= 0) {
-            char opening = OPENING_BRACKETS.charAt(closing);
-            int found = at - 1;
+            char opening = OPENING_MARKS.charAt(closing);
+            int found = at - 2;
             while (found >= lowest && text.charAt(found) != opening) found--;
             if (found >= lowest) start = found;
         }
