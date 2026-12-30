@@ -13,8 +13,8 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /**
- * MINOS-AUD-C06 : tout échec d'ouverture d'une façade de l'API Java est une {@link MinosApi.MinosApiException} classée
- * et redactée, jamais une exception d'exécution brute.
+ * Every failure to open a facade of the Java API is a classified and redacted {@link MinosApi.MinosApiException}, never
+ * a raw runtime exception.
  */
 class OpenFailureTranslationTest {
     private static final String BACKEND_PROPERTY = "minos.storage.backend";

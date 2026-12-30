@@ -79,7 +79,7 @@ Entrée directe équivalente :
 java -cp $minos com.minos.mcp.MinosMcpServer
 ```
 
-Attention : un succès avec le JDK complet de développement ne prouve pas que le runtime `jpackage` Windows est complet. Depuis 1.0.1, la qualification Windows teste explicitement le MCP dans le runtime packagé.
+Attention : un succès avec le JDK complet de développement ne prouve pas que le runtime `jpackage` Windows est complet. La qualification Windows teste explicitement le MCP dans le runtime packagé.
 
 ## Construire une distribution Windows
 

@@ -9,7 +9,7 @@ M29 sépare volontairement le runtime Docker en plusieurs plans afin que l'admin
 | Plan | Service Compose | Durée | État MINOS | Provider tools | Projets | Réseau |
 |---|---|---:|---|---|---|---|
 | MCP query | `minos-mcp` | persistant | read-only | read-only | read-only | `none` (pile connectée : `minos-runtime`, interne) |
-| Administration | `minos-admin` | éphémère | read-write | read-only | read-only | egress (outils, dépendances) |
+| Administration | `minos-admin` | éphémère | read-write | read-only | read-only | sortie permise ; aucun provider n'y est lancé |
 | Bootstrap mapping | `minos-bootstrap` | éphémère | read-write | non requis | non requis | `none` |
 | Bootstrap providers | `minos-tools-bootstrap` | éphémère | non requis | initialise le volume géré | non requis | `none` |
 | Probe providers | `minos-provider-probe` | éphémère | non requis | read-only | non requis | `none` |
