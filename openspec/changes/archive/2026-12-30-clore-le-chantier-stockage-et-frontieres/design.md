@@ -53,7 +53,8 @@ artefacts de relocation sont sans objet, aucun module n'étant publié.
 [Décision] ARCH-0042, point 13, laisse la scission de `minos-api` ouverte, « que cette décision ne ratifie pas ». Ce changement ne
 modifie pas cette décision. Il écrit l'évaluation demandée par SH-09 dans « Écarts constatés » : aucun besoin relevé à ce jour,
 l'option reste ouverte. Faits : `minos-api` n'est consommé que par `minos-app`, et aucun module n'est publié. Les interfaces ne nomment, hors de leur package, que deux aides de
-`minos-domain` : `UsageException` et `Preconditions`. À réexaminer si les modules sont publiés dans un
+`minos-domain`, `UsageException` et `Preconditions`, et, depuis la campagne, `DocumentSearchService` de `minos-application` : deux
+bornes de `DocumentSearchApi`. À réexaminer si les modules sont publiés dans un
 dépôt Maven. Autre voie, si le propriétaire l'accepte à une date écrite : ratifier au point 13 « un seul artefact », ce qui change la
 décision et demande la forme prévue par `.claude/rules/adr.md`. Elle n'est pas prise ici.
 
@@ -84,9 +85,11 @@ Non applicable : profil court. Le diagramme de `public-surfaces.md` est corrigé
 ## Vérification
 
 - Chaque ligne de `VALIDATION.md` cite un test, un fichier, un commit ou un run ; un critère sans preuve s'écrit « non prouvé ».
-- `check-current-docs.py`, `product-facts.py --check` et `check-capability-dossiers.py`, puis `run_gates.py` complet : des
-  auto-tests lisent les vrais documents.
-- Non vérifié pour cette spécification : le contenu des journaux des runs, et la version de départ des mises à niveau Docker.
+- `check-current-docs.py`, `product-facts.py --check` et `check-capability-dossiers.py`, puis `run_gates.py --fast`. Le pilote
+  de la campagne lance `run_gates.py` complet sur le résultat intégré : des auto-tests lisent les vrais documents.
+- Journaux lus à la réalisation (2026-12-30) : les mises à niveau Docker partent d'un commit de `main`, pas d'une version
+  publiée. Résultats et limites dans `VALIDATION.md`.
+- Non vérifié : un run du plugin IntelliJ. SH-09 reste donc ouverte, comme SH-10 (Linux) et SH-12.
 
 ## Traçabilité
 
@@ -96,11 +99,14 @@ Aucune exigence de spec ne change. Les critères suivis sont ceux de `TASKS.md`.
 |---|---|---|---|
 | SH-01, baseline et cartographie | D1 | 3.1 | issue #335 |
 | SH-07, déplacement de la classe Ollama | D3 | 3.1 | ARCH-0087 § 1, règle A19 du garde |
-| SH-08, SH-10, SH-11 | dépendances | 2.1 | preuves des deux changements, à relever |
+| SH-08, SH-11 | dépendances | 2.1 | `019cb7d6b` : `IoPrimitiveIsolationRuleTest`, `JgitOwnershipRuleTest`, verts en local ; passage en CI à relever |
+| SH-10 | dépendances | 2.1 | `a6b8f0c23` : `ShadedJarEmbeddedHostIT`, `PostgresDriverLoadingTest`, verts sous Windows ; Linux à relever |
 | SH-09, surfaces par cas d'usage | D4 | 1.2 | règle A11, `ModuleArchitectureTest` |
-| SH-09, artefact de contrats | D2 | 1.1 | ARCH-0042, à écrire |
-| SH-12, critères reliés à des preuves | D3 | 2.1, 2.2 | `VALIDATION.md`, à écrire ; run de la pull request à ajouter après la fusion |
-| SH-12, états de gouvernance | — | 3.1 à 3.3 | gates documentaires, à rejouer |
+| SH-09, plugin compatible | — | 2.1 | non prouvé : aucun run du plugin relevé |
+| SH-09, artefact de contrats | D2 | 1.1 | ARCH-0042, « Écarts constatés », point 13 |
+| SH-12, critères reliés à des preuves | D3 | 2.1, 2.2 | `VALIDATION.md` ; run de la pull request à ajouter après la fusion |
+| SH-12, retour arrière | D3 | 2.3 | `VALIDATION.md`, « Retour arrière » : établi par lecture, non exécuté |
+| SH-12, états de gouvernance | — | 3.1 à 3.3 | `check-current-docs.py`, `product-facts.py --check` |
 
 ## Questions ouvertes
 

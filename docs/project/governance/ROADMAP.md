@@ -19,7 +19,7 @@ Mise à jour : 30 décembre 2026 · Version publiée : 1.3.0 (10 novembre 2026) 
 | 4. Production (M21 à M30) | Docker, installateur, PostgreSQL, code étranger confiné | Livré | |
 | 5. Outils pour les assistants IA | Projets, source, fraîcheur et activité Git, lisibles par MCP | Livré | |
 | 6. Corrections de l'audit de novembre | Défauts de sécurité, de tests et de documentation fermés | En cours | 126 / 130 |
-| 7. Stockage et frontières du code | Un seul module de stockage, des couches nettes | En cours | 6 / 12 |
+| 7. Stockage et frontières du code | Un seul module de stockage, des couches nettes | En cours | 9 / 12 |
 | 8. Explorer l'index dans un navigateur | Voir ce que la recherche par le sens a indexé, et sa carte 2D | En cours | |
 | 9. Lire une déclaration entière | Chercher dans le corps d'une méthode, pas seulement dans son nom | À décider | 0 / 18 |
 | 10. Dépôts Git au format SHA-256 | Refuser clairement un format que MINOS ne sait pas lire | Livré | |
@@ -45,7 +45,7 @@ flowchart LR
 | 2 | Faire vérifier les quatre constats encore ouverts | Assistant | 6 |
 | 3 | Trancher la lecture d'une déclaration entière | Propriétaire | 9 |
 | 4 | Parcourir l'explorateur dans un navigateur, sur un index réel | Propriétaire | 8 |
-| 5 | Finir la séparation des entrées-sorties et des façades | Assistant | 7 |
+| 5 | Relever les derniers essais automatiques du stockage, après la fusion | Assistant | 7 |
 | 6 | Préparer la version 1.4.0 et ses notes | Assistant | 6 et 8 |
 
 ## Étapes en détail
@@ -162,21 +162,20 @@ Les étapes livrées sont repliées : un clic sur leur titre les ouvre.
 - Un seul module de stockage, avec un format commun aux deux bases.
 - Lecture par un contrat neutre et indexation déplacée hors de la ligne de commande.
 - Adaptateurs construits en un seul endroit.
+- Frontières des entrées-sorties et de la bibliothèque Git gardées par un contrôle automatique (SH-08, SH-11).
+- Carte de départ (SH-01) close sans document séparé : la fusion des modules l'a absorbée.
 
 **Reste**
 
-- [ ] Dresser la carte de départ de la migration (SH-01)
-- [ ] Finir de séparer les règles et les entrées-sorties du moteur (SH-08)
-- [ ] Clarifier les autres façades publiques (SH-09)
-- [ ] Tester la découverte des services depuis une application Java hôte (SH-10)
-- [ ] Renforcer les règles d'architecture en CI (SH-11)
-- [ ] Qualifier l'ensemble et écrire le guide de reprise (SH-12)
+- [ ] Relever un essai du plugin IntelliJ ; les autres façades sont prouvées (SH-09)
+- [ ] Confirmer sous Linux que MINOS s'ouvre depuis une application Java hôte, déjà prouvé sous Windows (SH-10)
+- [ ] Relever l'essai complet de la campagne sur les deux systèmes (SH-12)
 
-**Terminée quand** : les douze tâches sont faites et la reprise est documentée.
+**Terminée quand** : les douze tâches sont faites ou closes par décision, chacune avec sa preuve.
 
-**Dépend de** : rien.
+**Dépend de** : la fusion de la campagne qui porte ces derniers changements.
 
-**Détail** : [plan](../roadmap/storage-hexagonal-2026-10/README.md), [tâches](../roadmap/storage-hexagonal-2026-10/TASKS.md).
+**Détail** : [plan](../roadmap/storage-hexagonal-2026-10/README.md), [tâches](../roadmap/storage-hexagonal-2026-10/TASKS.md), [preuves](../roadmap/storage-hexagonal-2026-10/VALIDATION.md).
 
 ### 8. Explorer l'index dans un navigateur — En cours
 

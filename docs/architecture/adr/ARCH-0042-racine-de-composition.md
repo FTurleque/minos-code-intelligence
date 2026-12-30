@@ -216,10 +216,10 @@ Autres contrôles :
 
 ### Écarts constatés
 
-Relevés au 2026-12-22 ; la décision reste celle ci-dessus.
+Relevés au 2026-12-30 ; la décision reste celle ci-dessus.
 
 - **Point 12, partiel.** Le lancement d'`icacls` a quitté le moteur, mais les autres mécanismes concrets y restent, par exemple `minos-engine/src/main/java/com/minos/io/PrivateLocalStorage.java` et `DurableAtomicFile.java`. La cartographie de `com.minos.io`, relevée le 2026-12-30, est faite ([dossier `stockage-prive-et-secrets`](../diagrams/capacites/stockage-prive-et-secrets.md)) et ne montre aucun déplacement utile à ce jour : plusieurs modules partagent ces primitives, et un module ne se crée pas pour reproduire un package (ARCH-0068, § 1). À réexaminer si un consommateur de ces primitives ne doit pas dépendre du moteur (tâche SH-08, `docs/project/roadmap/storage-hexagonal-2026-10/TASKS.md`).
-- **Point 13, partiel.** Les façades de certaines capacités et l'évaluation d'un artefact de contrats pour l'API ne sont pas traitées (tâche SH-09, `docs/project/roadmap/storage-hexagonal-2026-10/TASKS.md:198`).
+- **Point 13, option ouverte.** Relevé le 2026-12-30 : les surfaces et `minos-nexus` ne nomment du moteur que les types de la liste fermée d'A11, chacun avec sa raison, et la façade n'en rend aucun. L'option de scinder `minos-api` en deux artefacts est évaluée, et aucun besoin n'est relevé : dans le reactor, seul `minos-app` dépend de `minos-api`, et aucun module n'est publié dans un dépôt Maven. Hors de leur package, les interfaces publiques nomment seulement `UsageException` et `Preconditions` (`minos-domain`), et `DocumentSearchService` (`minos-application`) pour deux bornes. L'option reste ouverte. À réexaminer si les modules sont publiés dans un dépôt Maven (tâche SH-09, `docs/project/roadmap/storage-hexagonal-2026-10/TASKS.md`).
 
 ## References
 

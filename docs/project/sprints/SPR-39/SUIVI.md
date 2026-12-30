@@ -14,5 +14,5 @@ Suivi local déclaré par le pilote. CI et fusion non vérifiées.
 | mesurer-l-explorateur-sur-un-index-reel-et-sous-linux | 15 | 0/11 | En attente | — |
 | qualifier-le-service-docker-de-l-explorateur | 16 | 0/11 | En attente | — |
 | annoncer-les-commandes-livrees-depuis-la-derniere-release | 10 | 9/9 | Intégré localement | fury:reviewer |
-| clore-le-chantier-stockage-et-frontieres | 10 | 0/11 | Prêt | — |
-| reconcilier-l-etat-du-projet-et-le-registre-des-risques | 11 | 0/11 | En attente | — |
+| clore-le-chantier-stockage-et-frontieres | 10 | 11/11 | Intégré localement | minos-architecture-reviewer, minos-spec-verifier |
+| reconcilier-l-etat-du-projet-et-le-registre-des-risques | 11 | 0/11 | Prêt | — |

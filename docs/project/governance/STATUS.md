@@ -6,7 +6,7 @@ Ce fichier est la synthèse autoritative de l'état produit courant. Les réconc
 
 ## Planification additionnelle — 2026-10-05
 
-Les ADR 0055–0057 sont acceptés comme direction, sans revendiquer leur implémentation. [Suivi du chantier storage/hexagonal](../roadmap/storage-hexagonal-2026-10/README.md). La présence de ce plan ne signifie pas la clôture des audits. Les preuves d'implémentation seront ajoutées dans le suivi des tâches.
+Les ADR 0055–0057 ont fixé la direction du [chantier storage/hexagonal](../roadmap/storage-hexagonal-2026-10/README.md). L'état de sa mise en œuvre, preuve par preuve, est dans [`VALIDATION.md`](../roadmap/storage-hexagonal-2026-10/VALIDATION.md) ; restent ouvertes SH-09 (run du plugin IntelliJ), SH-10 (passage sous Linux) et SH-12 (qualification). Ce chantier ne signifie pas la clôture des audits.
 
 ## Audit 2026-10-10 — sprint 1 (2026-10-10)
 
@@ -156,7 +156,7 @@ Les quatre phases du chantier (AUD-ARC-01, -05, -08, -12) sont **fusionnées dan
 - **A13** : un seul couple, `minos-provider-scip` → `minos-runtime-local` (9 types, 28 fichiers), justifié par écrit ; le provider SCIP ne nomme plus le stockage.
 - **Stockage** : un seul module `minos-storage` (reactor à 14 modules), codec commun dans `com.minos.storage.codec`, backends isolés par des règles de packages.
 
-Reste au plan du chantier hexagonal : SH-12. Détail et preuves : [`docs/project/audits/archive/2026-10-10/SUIVI.md`](../audits/archive/2026-10-10/SUIVI.md).
+Reste au plan du chantier hexagonal : voir [`VALIDATION.md`](../roadmap/storage-hexagonal-2026-10/VALIDATION.md). Détail et preuves de l'audit : [`docs/project/audits/archive/2026-10-10/SUIVI.md`](../audits/archive/2026-10-10/SUIVI.md).
 
 ## Audit 2026-11-15 — sprint 1 (2026-11-15)
 

@@ -10,24 +10,31 @@ Les facts mécaniquement calculables — version, catalogue MCP, commandes CLI, 
 classDiagram
     class MinosApplication {
       <<application facade>>
+      projectInspectionService()
       projectQueryService()
       architectureQuery()
       architectureCheckQuery()
       hotspotQuery()
+      healthQuery()
       impactQuery()
       changeImpactQuery()
       snapshotComparisonQuery()
+      snapshotFreshnessService()
       programGraphService()
       advancedImpactService()
       securityAnalysisService()
       semanticIndexService()
       semanticSearchService()
+      semanticCorpusQueryService()
+      semanticProjectionService()
       hybridSearchService()
       hybridContextBuilder()
+      documentSearchService()
       workspaceIntelligence()
       runtimeIntelligenceService()
       teamControlPlane()
       projectIndexing()
+      projectIndexingViaWsl()
       remoteIndexing()
       knowledgeExport()
     }
@@ -35,6 +42,7 @@ classDiagram
     class MinosIdeProtocolV1 { <<external JSON protocol>> }
     class MinosIntellijPlugin { <<Java 21 client>> }
     class MinosApi { <<public interface v1>> }
+    class MinosMultiRepositoryApi { <<public multi-repository interface v1>> }
     class ProviderPlatformApi { <<public provider diagnostics v1>> }
     class AdvancedCodeIntelligenceApi { <<public advanced analysis v1>> }
     class SemanticCodeIntelligenceApi { <<public semantic/hybrid v1>> }
@@ -42,6 +50,7 @@ classDiagram
     class DocumentSearchApi { <<public document search v1>> }
     class MinosTeamApi { <<public team control plane>> }
     class MinosMcpServer { <<read-only adapter>> }
+    class ExplorerSession { <<optional read-only local HTTP surface>> }
     class NexusExportService { <<structured contract v1>> }
     class NexusSemanticSignalService { <<semantic signals v2 - non qualifié>> }
 
@@ -49,6 +58,7 @@ classDiagram
     MinosIdeProtocolV1 --> MinosApplication
     MinosIntellijPlugin --> MinosIdeProtocolV1
     MinosApi --> MinosApplication
+    MinosMultiRepositoryApi --|> MinosApi
     ProviderPlatformApi --> MinosApplication
     AdvancedCodeIntelligenceApi --> MinosApplication
     SemanticCodeIntelligenceApi --> MinosApplication
@@ -56,9 +66,12 @@ classDiagram
     DocumentSearchApi --> MinosApplication
     MinosTeamApi --> MinosApplication
     MinosMcpServer --> MinosApplication
+    ExplorerSession --> MinosApplication
     NexusExportService --> MinosApplication
     NexusSemanticSignalService --> MinosApplication
 ```
+
+Le diagramme montre les cas d’usage que rend la façade. Les accesseurs publics de `minos-application/src/main/java/com/minos/application/MinosApplication.java` font foi. Il omet l’ouverture, la fermeture, `home()`, `storageBackendId()` et `semanticVectorStore()`, qui rend un port de `minos-domain`. L’explorateur est décrit dans son [dossier de capacité](../architecture/diagrams/capacites/exploration-semantique.md).
 
 `MinosApplication` est la composition locale partagée d’un `MINOS_HOME`. Les stores, caches, runtimes provider et services ne doivent pas être reconstruits par les transports.
 
