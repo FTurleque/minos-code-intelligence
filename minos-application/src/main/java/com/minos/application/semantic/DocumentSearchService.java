@@ -6,6 +6,7 @@ import com.minos.diagnostics.UsageException;
 import com.minos.git.ProjectFileListing;
 import com.minos.io.BoundedInputStream;
 import com.minos.io.ConfinedFileOpener;
+import com.minos.io.Sha256;
 import com.minos.registry.RegisteredProject;
 import com.minos.source.DocumentAdmission;
 import com.minos.source.DocumentScope;
@@ -28,10 +29,8 @@ import java.nio.file.Path;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.security.DigestOutputStream;
 import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.HexFormat;
 import java.util.List;
 import java.util.Objects;
 import java.util.PriorityQueue;
@@ -174,12 +173,7 @@ public final class DocumentSearchService {
 
     /** What the corpus of these files is known by: their paths, sizes and dates. */
     private static String identity(List<ProjectFileListing.ListedFile> files) throws IOException {
-        MessageDigest digest;
-        try {
-            digest = MessageDigest.getInstance("SHA-256");
-        } catch (NoSuchAlgorithmException impossible) {
-            throw new IllegalStateException("SHA-256 is required by the Java platform", impossible);
-        }
+        MessageDigest digest = Sha256.newDigest();
         try (DataOutputStream output = new DataOutputStream(
                 new DigestOutputStream(OutputStream.nullOutputStream(), digest))) {
             for (ProjectFileListing.ListedFile file : files) {
@@ -189,7 +183,7 @@ public final class DocumentSearchService {
                 output.writeLong(file.lastModified().to(TimeUnit.NANOSECONDS));
             }
         }
-        return HexFormat.of().formatHex(digest.digest());
+        return Sha256.hex(digest);
     }
 
     private CachedDocuments corpus(RegisteredProject project, DocumentScope scope, Selection selection)
