@@ -16,7 +16,7 @@ blocs Mermaid de la section, et le même gate refuse un nombre différent.
 | Dossier | Capacité | Diagrammes | Vues dessinées |
 |---|---|---|---|
 | [analyse-git.md](analyse-git.md) | `analyse-git` | 18 | composants, séquence, activité, classes, états, contexte |
-| [audit-qualite-code.md](audit-qualite-code.md) | `audit-qualite-code` | 7 | composants, activité, classes, contexte |
+| [audit-qualite-code.md](audit-qualite-code.md) | `audit-qualite-code` | 8 | composants, activité, classes, contexte |
 | [chaine-de-livraison.md](chaine-de-livraison.md) | `chaine-de-livraison` | 11 | composants, séquence, activité, contexte |
 | [client-intellij.md](client-intellij.md) | `client-intellij` | 5 | composants, séquence, activité, packages, cas d'utilisation, déploiement |
 | [confinement-code-non-fiable.md](confinement-code-non-fiable.md) | `confinement-code-non-fiable` | 8 | composants, séquence, activité, états, déploiement |

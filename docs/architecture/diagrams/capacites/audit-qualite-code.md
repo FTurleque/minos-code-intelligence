@@ -143,6 +143,20 @@ inférieur au maximum (`scripts/quality/check-comment-language.py#check`). La co
 `scripts/quality/comment-language.json`. Les règles du cache et des opérations bornées sont dans
 `scripts/quality/check-bounded-helpers.py#check`.
 
+### Quand l'inventaire Maven résolu fait-il échouer la pull request ?
+
+Type : flowchart (activité ou décision, adaptation Mermaid) · Portée : cible, portée par le changement `scanner-l-inventaire-maven-resolu`
+
+```mermaid
+flowchart TD
+  B(["clean verify réussi, Ubuntu"]) --> W["makeAggregateBom : target/sbom/minos.cdx.json"]
+  W --> G{"Au moins un composant tiers versionné ?"}
+  G -->|"non"| E(["Échec"])
+  G -->|"oui"| S{"OSV-Scanner signale un avis, ou échoue ?"}
+  S -->|"oui"| E
+  S -->|"non"| OK(["Succès"])
+```
+
 ### Comment le cache partagé tient-il ses bornes, et qui l'utilise ?
 
 Type : classDiagram · Portée : existant vérifié · Exigences : « Un cache LRU pondéré n'est écrit qu'une fois », « Le cache partagé tient ses bornes et son poids », « Le cache partagé refuse un poids ou une borne invalide »
