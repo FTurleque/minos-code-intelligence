@@ -13,6 +13,6 @@ Suivi local déclaré par le pilote. CI et fusion non vérifiées.
 | conserver-la-preuve-d-installation-hors-ligne | 9 | 0/8 | En attente | — |
 | mesurer-l-explorateur-sur-un-index-reel-et-sous-linux | 15 | 0/11 | En attente | — |
 | qualifier-le-service-docker-de-l-explorateur | 16 | 0/11 | En attente | — |
-| annoncer-les-commandes-livrees-depuis-la-derniere-release | 10 | 0/9 | En attente | — |
+| annoncer-les-commandes-livrees-depuis-la-derniere-release | 10 | 0/9 | Prêt | — |
 | clore-le-chantier-stockage-et-frontieres | 10 | 0/11 | En attente | — |
 | reconcilier-l-etat-du-projet-et-le-registre-des-risques | 11 | 0/11 | En attente | — |
