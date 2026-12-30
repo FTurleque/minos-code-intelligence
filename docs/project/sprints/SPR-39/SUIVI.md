@@ -5,8 +5,8 @@ Suivi local déclaré par le pilote. CI et fusion non vérifiées.
 
 | Change | Vague | Tâches | État | Relecteur |
 |---|---:|---:|---|---|
-| reevaluer-les-derogations-osv | 5 | 0/8 | Prêt | — |
-| signaler-une-derogation-osv-avant-son-echeance | 6 | 0/13 | En attente | — |
+| reevaluer-les-derogations-osv | 5 | 8/8 | Intégré localement | minos-security-reviewer |
+| signaler-une-derogation-osv-avant-son-echeance | 6 | 0/13 | Prêt | — |
 | borner-l-accord-d-une-campagne-fury | 7 | 0/12 | Prêt | — |
 | confirmer-toute-creation-de-tag | 8 | 0/7 | En attente | — |
 | citer-les-adr-en-vigueur-dans-l-architecture | 8 | 0/13 | En attente | — |

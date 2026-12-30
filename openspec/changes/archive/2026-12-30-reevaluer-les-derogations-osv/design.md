@@ -33,7 +33,7 @@ et de `verification-metadata.xml` (281) n'ont aucun avis.
 Dans OSV-Scanner v2.7.0 (`internal/config/config.go`, `shouldIgnoreTimestamp`), une dérogation agit tant que sa date est
 postérieure à l'instant présent : au premier instant du 2027-01-15, elle n'agit plus.
 
-Non mesuré : OSV-Scanner n'a pas été exécuté pour cette spécification ; la fiche Red Hat de CVE-2026-3260 n'était pas lisible.
+Relus le 2026-12-30 au commit `109de59e3` : mêmes faits, mêmes versions. Non lu : la fiche Red Hat de CVE-2026-3260, qui n'était pas lisible le 2026-12-28.
 
 ## Écarts
 
@@ -63,7 +63,7 @@ configuration et de la prose changent.
 
 ## Contrats d'interface
 
-Forme retenue, celle d'OSV-Scanner : `[[IgnoredVulns]]` avec `id`, `ignoreUntil`, `reason`.
+Forme retenue, celle d'OSV-Scanner : `[[IgnoredVulns]]` avec `id`, `ignoreUntil` (D7), `reason`.
 
 ## Sécurité et isolation
 
@@ -138,10 +138,13 @@ La deuxième question est ce que le changement ajoute pour `undertow-core` : la 
 - **D3.** [Proposition] Écrire la raison telle qu'elle est : outil de build non livré ; la plage de GitHub s'arrête avant 2.4.0.Beta1 et OSV, faute de version corrigée déclarée, signale toutes les versions. Ne pas écrire que 2.4.4.Final est corrigée : aucune source lue ne le dit.
 - **D4.** [Décision] Échéance au 2027-04-15 (propriétaire, 2026-12-28), trois mois comme la précédente.
 - **D5.** [Proposition] Garder l'exclusion `**/osv-scanner.toml` de `minos-provider-scip/pom.xml` : elle évite de livrer une future dérogation.
+- **D6.** [Proposition] Juger le scan local sur les avis restants, pas sur le seul code de sortie : avec les `scan-args` exacts, il vaut 127 sans aucun avis, avant comme après le changement (voir « Relevé du 2026-12-30 »). Écarté : ajouter `--no-resolve` à `pr-ci.yml`, hors périmètre.
+
+- **D7.** [Décision] Garder `ignoreUntil` : les deux versions le lisent, et l'échéance est prouvée en v2.7.0. Le passage à `effectiveUntil` se fera dans un changement ultérieur, prouvé en v2.7.1. Écarté : changer de clé sans pouvoir l'essayer, une échéance ignorée rendrait la dérogation sans fin ou sans effet.
 
 ## Qualification des capacités
 
-Qualifié en local quand le scan de l'arbre passe et que les trois copies dégradées ont échoué ; `osv-scan` le confirme sur la PR.
+Qualifié en local le 2026-12-30 : aucun avis restant sur l'arbre, échec des trois copies dégradées, en v2.7.0. `osv-scan`, en v2.7.1, reste à constater sur la PR.
 
 ## Risques et compromis
 
@@ -154,18 +157,62 @@ Qualifié en local quand le scan de l'arbre passe et que les trois copies dégra
 OSV-Scanner v2.7.0 en local, par Docker, avec les `scan-args` de `pr-ci.yml`, sur l'arbre et sur trois copies ; puis `osv-scan`
 sur la PR. L'état de la base OSV change sans prévenir : dater chaque relevé.
 
+### Relevé du 2026-12-30
+
+API OSV et Maven Central, 09:45 UTC : GHSA-c6wh-w8c3-cv3g vise `glob` de 14.0.0 inclus à 14.0.6 exclu (fiche modifiée le
+2026-12-21), aucun avis pour 7.2.3 ; GHSA-3x3v-w654-m28m est le seul avis rendu pour `undertow-core` 2.4.4.Final (fiche modifiée
+le 2026-09-10, `last_known_affected_version_range` `< 2.4.0.Beta1`, aucune borne de fin) ; 2.4.4.Final est la dernière version publiée.
+
+OSV-Scanner v2.7.0 (`ghcr.io/google/osv-scanner`, digest `sha256:4f3b7e2c64b9d38a5febc5a7e4a3dfef1d1362f726dea7a2ef4762b46469fcd0`),
+`scan source` avec les `scan-args` de `pr-ci.yml`, arbre extrait par `git archive` et monté en lecture seule, 09:46 à 09:50 UTC :
+
+| Arbre | Résultat | Code |
+|---|---|---|
+| Origine, dérogations actuelles | aucun avis restant ; « has unused ignores: GHSA-c6wh-w8c3-cv3g » pour le fichier du provider | 127 |
+| Sans aucun `osv-scanner.toml` | GHSA-3x3v-w654-m28m seul, sur `buildscript-gradle.lockfile` et `verification-metadata.xml` | 1 |
+| Corrigé | aucun avis restant ; « GHSA-3x3v-w654-m28m and 1 alias have been filtered out because: » suivi de la raison, deux fois | 127 |
+| Corrigé, avec `--no-resolve` en plus | « No issues found », même avis filtré | 0 |
+| Dérogation nommant un autre avis | `undertow-core` 2.4.4.Final et GHSA-3x3v-w654-m28m, deux fois | 1 |
+| Échéance au 2026-12-30 | `undertow-core` 2.4.4.Final et GHSA-3x3v-w654-m28m, deux fois | 1 |
+
+Sources lues dans les six cas : `scip-python-package-lock.json` (61 paquets), `scip-typescript-package-lock.json` (5),
+`gradle.lockfile` (13), `buildscript-gradle.lockfile` (77), `verification-metadata.xml` (281) et les `pom.xml`.
+
+Le code 127 ne vient pas d'un avis : la résolution transitive des `pom.xml` cherche les modules `com.minos` en version de
+développement, qui ne sont pas publiés, et l'analyse se dit incomplète. Il existait avant ce changement.
+
+### Ce que montre la CI
+
+Journal du run 52534134921 (job 162534903138, `main` au commit `cf07f733a`, 2026-12-29), relu le 2026-12-30, avant ce changement :
+
+- La CI lance OSV-Scanner **v2.7.1** (image `osv-scanner-action:v2.7.1`), comme le dit le commentaire de `pr-ci.yml:21`. Les essais locaux sont en v2.7.0.
+- v2.7.1 lit `ignoreUntil`, mais le déclare déprécié au profit d'`effectiveUntil`, que `[[IgnoredVulns]]` ne connaît pas en v2.7.0 : voir D7.
+- La résolution transitive y échoue pour les 13 mêmes modules et le scanner sort aussi en 127. L'étape continue, le rapporteur lit le JSON et rend « No issues found », le job est vert.
+
+Ce que le job juge dans le reactor :
+
+- **Établi.** Les `pom.xml` sont lus sans les dépendances transitives de 13 modules. « Filtered 6 local/unscannable package/s » figure dans le journal de la CI et en local. En v2.7.0, `--all-packages` montre exactement six entrées sans version, toutes des dépendances directes dont la version vient d'un BOM importé ; écrire la version de l'une d'elles dans une copie fait tomber le compte à cinq. Trois autres dépendances directes, dont le module donne la version par une propriété du POM parent, n'apparaissent pas du tout ; écrite en clair dans une copie, la version de l'une d'elles la fait apparaître.
+- **Non établi.** La CI ne nomme pas les six entrées filtrées : leur identité y est déduite du même compte et du même nombre de paquets par `pom.xml`. La cause dans le code d'OSV-Scanner n'a pas été lue.
+
+Ces dépendances relèvent d'OWASP Dependency-Check, lancé à la demande par `code-audit.yml` sur le classpath que Maven résout. Étendre
+le contrôle de PR est hors périmètre. Aucun des verrous que visent les dérogations n'est concerné : ils sont lus en entier.
+
 ## Documentation durable à mettre à jour
 
 `docs/developer/supply-chain.md` (« Verrous npm », puce « OSV » des verrous Gradle), dossier `audit-qualite-code`, suivi de l'audit.
+
+Bilan du 2026-12-30 : `supply-chain.md`, le dossier et le commentaire de `.github/workflows/pr-ci.yml` sont faits. Restent le
+suivi de l'audit, écrit en fin de campagne, et, à l'archivage, le déplacement dans « Traçabilité » de la ligne de « Exigences à
+rattacher à l'archivage ».
 
 ## Traçabilité
 
 | Exigence (capacité › titre) | Scénario | Conception ou diagramme | Tâche | Test ou preuve |
 |---|---|---|---|---|
-| `audit-qualite-code` › Une dérogation OSV ne couvre qu'un avis, avec sa raison et son échéance | Avis dérogé | D2, D4, vue d'activité | 1.3, 1.5 | manquante : sortie d'OSV-Scanner |
-| même exigence | Autre avis de la même version | D2, vue d'activité | 1.3 | manquante : copie dégradée |
-| même exigence | Échéance atteinte | vue d'activité | 1.3 | manquante : copie dégradée |
-| même exigence | Dérogation devenue inutile | D1, vue de composants | 1.2, 1.5 | manquante : sortie d'OSV-Scanner |
+| `audit-qualite-code` › Une dérogation OSV ne couvre qu'un avis, avec sa raison et son échéance | Avis dérogé | D2, D4, D6, vue d'activité | 1.3, 1.5 | « Relevé du 2026-12-30 », lignes « Corrigé » ; verdict d'`osv-scan` à constater sur la PR |
+| même exigence | Autre avis de la même version | D2, vue d'activité | 1.3 | « Relevé du 2026-12-30 », « Dérogation nommant un autre avis » |
+| même exigence | Échéance atteinte | vue d'activité | 1.3 | « Relevé du 2026-12-30 », « Échéance au 2026-12-30 » |
+| même exigence | Dérogation devenue inutile | D1, vue de composants | 1.2, 1.5 | « Relevé du 2026-12-30 », ligne « Corrigé » et sources lues |
 
 ## Questions ouvertes
 

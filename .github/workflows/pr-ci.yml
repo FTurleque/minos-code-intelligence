@@ -18,7 +18,7 @@ concurrency:
 jobs:
   vulnerability-scan:
     name: Dependency vulnerability gate
-    uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable.yml@d3c1414ded37de590f207572e37a7d180f1d0ef7 # commit sans tag (v2.7.0 + 2 commits), appelle osv-scanner-action v2.7.0
+    uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable.yml@d3c1414ded37de590f207572e37a7d180f1d0ef7 # commit sans tag (v2.7.0 + 2 commits), appelle osv-scanner-action v2.7.1
     with:
       # The scanner recognises an npm lockfile by its file name (package-lock.json). The two lockfiles shipped
       # with the product are prefixed with the name of their tool, so --recursive does not see them: each is
@@ -27,8 +27,8 @@ jobs:
       # AUD-DEP-04: minos-intellij/gradle.lockfile (what the plugin ships and tests with) is scanned. The lock of the
       # plugin's build script classpath (buildscript-gradle.lockfile) and gradle/verification-metadata.xml are scanned
       # too: --experimental-exclude only excludes directories. Jackson and jsoup are raised there by build.gradle.kts;
-      # undertow-core, with no fixed version, is waived there (minos-intellij/osv-scanner.toml, expiring). The npm
-      # lockfiles have their own expiring waivers in the osv-scanner.toml of their directory.
+      # one advisory that declares no fixed version, on undertow-core, is waived there by its identifier until
+      # 2027-04-15 (minos-intellij/osv-scanner.toml and its copy in gradle/). The npm lockfiles have no waiver.
       scan-args: |-
         --recursive
         --experimental-exclude=g:**/fixtures/**

@@ -20,9 +20,9 @@ chaque PR dans le job `invariants`.
 
 | Vue | Où, ou pourquoi non applicable |
 |---|---|
-| Composants | V2 |
+| Composants | V2, V5 (dérogations OSV) |
 | Séquence nominale et refus | Non applicable : la capacité est faite de workflows et de scripts, décrits par leurs décisions (V1, V3) |
-| Activité ou décision | V1 (audit à la demande), V3 (gardes statiques) |
+| Activité ou décision | V1 (audit à la demande), V3 (gardes statiques), V6 (verdict d'`osv-scan`) |
 | Domaine | V4 (cache pondéré partagé, seul type de production que la capacité spécifie) |
 | États | Non applicable : chaque exécution repart de zéro ; un rapport est complet ou ne l'est pas, sans cycle de vie |
 | Persistance | Non applicable : les rapports sont des artefacts de CI, et les bases figées des fichiers versionnés sous `quality/` |
@@ -178,6 +178,53 @@ utilisateurs sont dans `minos-storage` (`BudgetedViewCache`, `FileSemanticVector
 autres). Les deux cartes à ordre d'accès admises ailleurs sont déclarées par nom dans
 `scripts/quality/check-bounded-helpers.py`.
 
+### Quel fichier de dérogation agit sur quel verrou ?
+
+Type : flowchart (vue de composants, adaptation Mermaid) · Portée : existant vérifié · Exigences : « Une dérogation OSV ne couvre qu'un avis, avec sa raison et son échéance » ()
+
+```mermaid
+flowchart LR
+  subgraph gouv["Qualité et gouvernance"]
+    scan["pr-ci.yml, vulnerability-scan : osv-scan"]
+  end
+  subgraph prov["Providers : minos-provider-scip"]
+    npm["scip-python-package-lock.json, scip-typescript-package-lock.json"]
+  end
+  subgraph plug["Plugin IntelliJ : minos-intellij"]
+    locks["gradle.lockfile, buildscript-gradle.lockfile"]
+    w1["osv-scanner.toml"]
+    meta["gradle/verification-metadata.xml"]
+    w2["gradle/osv-scanner.toml"]
+  end
+  scan --> npm
+  scan --> locks
+  scan --> meta
+  w1 -->|"GHSA-3x3v-w654-m28m"| locks
+  w2 -->|"GHSA-3x3v-w654-m28m"| meta
+```
+
+OSV-Scanner n'applique un `osv-scanner.toml` qu'aux verrous de son dossier, d'où les deux copies identiques. Les verrous
+npm livrés n'ont pas de dérogation. Raison et échéance :
+[chaîne d'approvisionnement](../../../developer/supply-chain.md#dépendances-du-plugin-intellij--verrou-et-sommes-aud-dep-04).
+
+### Quand un avis fait-il échouer osv-scan ?
+
+Type : flowchart (activité ou décision, adaptation Mermaid) · Portée : existant vérifié · Exigences : « Une dérogation OSV ne couvre qu'un avis, avec sa raison et son échéance » ()
+
+```mermaid
+flowchart TD
+  A(["OSV rend un avis pour une version verrouillée"]) --> F{"Dérogation dans le dossier du verrou ?"}
+  F -->|"non"| KO(["Échec : paquet et avis nommés"])
+  F -->|"oui"| I{"Même identifiant d'avis ?"}
+  I -->|"non"| KO
+  I -->|"oui"| D{"Échéance encore à venir ?"}
+  D -->|"non"| KO
+  D -->|"oui"| OK(["Avis ignoré, raison affichée"])
+```
+
+La dérogation se juge par identifiant d'avis : un nouvel avis sur une version déjà dérogée fait échouer le contrôle. Le jour
+même de l'échéance, elle n'agit plus.
+
 ## Traçabilité
 
 | Exigence | Scénarios couverts | Vue | Preuves | Statut |
@@ -211,6 +258,7 @@ autres). Les deux cartes à ordre d'accès admises ailleurs sont déclarées par
 | Le tableau d'état de la mutation suit la liste des modules du reactor | 4/4 | V3 | `scripts/quality/audit-report-summary.py#mutation_status_problems`, `scripts/quality/audit-report-summary.py#mutation_status_self_test` (`mutation-status --check` et `--self-test`, job `invariants`) | couverte |
 | Une mesure de mutation antérieure à une fusion de modules n'est pas reportée sur le module fusionné | 2/3 ; « Rapport produit par le workflow d'audit » attend une exécution de `.github/workflows/code-audit.yml` sur `main` | — | `docs/developer/quality/code-audit-couverture.md` (lignes `minos-storage` et `minos-explorer` « non exécuté »), `scripts/quality/audit-report-summary.py#mutation_status_self_test` | partielle |
 | Le point d'entrée du gate des jalons exécute chacune de ses règles | tous ; « appel retiré » constaté sur des copies mutées, hors de la CI | — | `scripts/quality/check-milestone-identifiers.py#entry_point_problems` | couverte |
+| Une dérogation OSV ne couvre qu'un avis, avec sa raison et son échéance | 4/4, constatés à la main en local le 2026-12-30 avec OSV-Scanner v2.7.0 (la CI lance v2.7.1) sur l'arbre et des copies dégradées ; aucun test automatique | V5, V6 | `minos-intellij/osv-scanner.toml`, `minos-intellij/gradle/osv-scanner.toml`, `.github/workflows/pr-ci.yml` (job `vulnerability-scan`) | partielle |
 
 Les gardes statiques portent leur auto-test en option (`--self-test`), exécuté par le job `invariants`.
 
