@@ -14,7 +14,8 @@ dossier de capacité.
 
 Changement d'outillage, partie « Qualité et gouvernance ».
 
-- `guard_paths.py` demande confirmation pour toute écriture par un outil d'édition sous un segment `.git`.
+- `guard_paths.py` demande confirmation pour toute écriture par un outil d'édition sous un segment `.git`, dans le dépôt ou hors de lui.
+- Il refuse un chemin dont l'écriture n'est pas celle d'un fichier ordinaire du dépôt ; `post_edit.py` l'ignore.
 - L'édition d'un manifeste dont le résultat n'est pas calculable est refusée au lieu d'être soumise à confirmation sans nommer
   les ADR ouverts.
 - Les règles de la campagne deviennent des exigences, et leurs auto-tests couvrent les mutations qui survivent aujourd'hui.
@@ -28,7 +29,7 @@ Aucune.
 
 ### Modified Capabilities
 
-- `garde-fous-d-agent` : trois exigences ajoutées (dossier Git, portée d'une campagne, manifeste illisible) ; « La documentation des garde-fous énumère ce qu'ils jugent » complétée
+- `garde-fous-d-agent` : quatre exigences ajoutées (dossier Git, chemin ordinaire, portée d'une campagne, manifeste illisible) ; « La documentation des garde-fous énumère ce qu'ils jugent » complétée
 
 ## Hors périmètre
 

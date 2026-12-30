@@ -1,14 +1,16 @@
 # Capacité `garde-fous-d-agent` — dossier durable
 
 Spec de référence : [openspec/specs/garde-fous-d-agent/spec.md](../../../../openspec/specs/garde-fous-d-agent/spec.md)
-· Relevé au commit `dd4aecd7` (2026-12-06) ; vues complétées et relues au commit `1a8223318` (2026-12-23).
+· Relevé au commit `dd4aecd7` (2026-12-06) ; vues complétées et relues au commit `1a8223318` (2026-12-23) ;
+vue des écritures (V3) complétée, vues de la campagne FURY (V5, V6) ajoutées sur la base du commit `109de59e3` (2026-12-30).
 
 ## Objet et périmètre
 
 [Exigence] Les hooks de Claude Code versionnés dans `.claude/hooks/` refusent ou font confirmer, avant leur
 exécution, les commandes `git` et `gh` dangereuses lancées par l'agent en Bash ou en PowerShell (push qui met à
 jour `main`, push forcé, `--no-verify`, signature désactivée, `gh pr merge --admin`, modification d'une release ou d'un tag `vX.Y.Z`,
-configuration qui redirige git) et les écritures, par un outil d'édition, des réglages et des hooks de l'agent.
+configuration qui redirige git) et les écritures, par un outil d'édition, des réglages et des hooks de l'agent, du
+dossier Git et du manifeste d'une campagne FURY.
 Le garde lit la commande écrite, sans l'interpréter : il énumère ce qu'il juge et déclare tout le reste non
 suivi. Acteurs : l'agent qui propose une commande ou une écriture, Claude Code qui appelle le hook
 (`PreToolUse`), l'utilisateur qui confirme ou non. Références :
@@ -21,12 +23,12 @@ par un outil MCP ; les réglages hors dépôt.
 
 | Vue | Où, ou pourquoi non applicable |
 |---|---|
-| Composants | V2 |
+| Composants | V2 ; V5 pour l'accord d'une campagne FURY |
 | Séquence nominale et refus | Non applicable : un hook reçoit un événement et rend une décision, sans autre échange ; V1 et V3 montrent le cas nominal et les refus |
 | Activité ou décision | V1 (commandes), V3 (écritures), V4 (gates de configuration) |
 | Domaine | Non applicable : les gardes manipulent des mots et des chemins ; leurs règles sont des tables de constantes, sans modèle d'objets |
-| États | Non applicable : chaque événement est jugé seul ; une confirmation retenue ne vit que le temps d'une commande (V1) |
-| Persistance | Non applicable : les hooks n'écrivent aucun fichier ; la mémoire d'agent est du Markdown versionné, contrôlé en V4 |
+| États | V6 (un ADR et l'accord d'une campagne FURY) ; ailleurs, chaque événement est jugé seul, et une confirmation retenue ne vit que le temps d'une commande (V1) |
+| Persistance | Non applicable : `post_edit.py` n'écrit qu'un fichier, le registre des ADR confirmés d'une campagne FURY (`.git/fury/<campagne>.json`), une liste JSON de chemins sans relation, montrée en V5 et V6 ; la mémoire d'agent est du Markdown versionné, contrôlé en V4 |
 | Packages | Non applicable : quelques scripts Python à plat, dont les liens sont en V2 |
 | Cas d'utilisation | Non applicable : l'agent n'appelle pas les gardes, Claude Code les déclenche ; les déclencheurs sont en V2 |
 | Déploiement | Non applicable : les hooks s'exécutent depuis le dépôt cloné, sans installation propre ; poste et CI sont distingués en V2 |
@@ -108,23 +110,38 @@ flowchart LR
 ```
 
 `.claude/settings.json` branche les hooks et épingle les marketplaces. `guard_bash.py` et `guard_paths.py` peuvent
-refuser ou faire confirmer ; `session_start.py` et `post_edit.py` n'ajoutent que du contexte. Les gates et les
+refuser ou faire confirmer ; `session_start.py` et `post_edit.py` ne décident rien : ils ajoutent du contexte, et
+`post_edit.py` tient le registre d'une campagne FURY (V5). Les gates et les
 auto-tests des hooks tournent en CI, dans `.github/workflows/pr-ci.yml` (job `invariants`). Le ruleset reste
 l'autorité : les hooks ne protègent que le poste.
 
 ### Quelle décision le garde rend-il pour une écriture par un outil d'édition ?
 
-Type : flowchart (activité ou décision, adaptation Mermaid) · Portée : existant vérifié · Exigences : « Les réglages et les hooks de l'agent ne se modifient pas sans confirmation », « Un dossier daté d'audit est figé dès qu'il existe »
+Type : flowchart (activité ou décision, adaptation Mermaid) · Portée : existant vérifié · Exigences : « Les réglages et les hooks de l'agent ne se modifient pas sans confirmation », « Un dossier daté d'audit est figé dès qu'il existe », « Une écriture dans le dossier Git demande confirmation », « Un chemin qui n'est pas celui d'un fichier ordinaire du dépôt est refusé », « Une campagne FURY n'ouvre que les ADR confirmés par le propriétaire », « Un manifeste de campagne dont le résultat n'est pas lisible est refusé »
 
 ```mermaid
 flowchart TD
   EV["Edit, Write, MultiEdit ou NotebookEdit : chemin et contenu"] --> LOC{"fichier dans le dépôt ?"}
-  LOC -->|"non"| PASS["passe : le hook ne dit rien"]
-  LOC -->|"oui"| GEN{"sortie de build ou document généré ?"}
+  LOC -->|"non"| OUT{"segment .git ?"}
+  OUT -->|"non"| PASS["passe : le hook ne dit rien"]
+  OUT -->|"oui"| ASK3["ask : confirmation de l'utilisateur"]
+  LOC -->|"oui"| ORD{"chemin écrit comme celui d'un fichier ordinaire ?"}
+  ORD -->|"non"| DENY0["deny : nommer le fichier par son chemin ordinaire"]
+  ORD -->|"oui"| GEN{"sortie de build ou document généré ?"}
   GEN -->|"oui"| DENY1["deny"]
   GEN -->|"non"| SEC{"contenu qui ressemble à un secret ?"}
   SEC -->|"oui"| DENY2["deny"]
-  SEC -->|"non"| RULE{"règle de confirmation atteinte ? hooks et réglages de l'agent, specs et archives OpenSpec, dossiers datés d'audit, workflows, ADR, goldens"}
+  SEC -->|"non"| GIT{"segment .git ?"}
+  GIT -->|"oui"| ASK3
+  GIT -->|"non"| MAN{"manifeste d'une campagne FURY ?"}
+  MAN -->|"oui"| CALC{"contenu final calculable ?"}
+  CALC -->|"non"| DENY3["deny : réécrire le fichier entier"]
+  CALC -->|"oui"| OPENS{"ouvre un ADR non confirmé ?"}
+  OPENS -->|"oui"| ASK2["ask : ADR nommés"]
+  OPENS -->|"non"| RULE
+  MAN -->|"non"| OPENED{"ADR ouvert par la campagne de cet arbre ? (V6)"}
+  OPENED -->|"oui"| PASS
+  OPENED -->|"non"| RULE{"règle de confirmation atteinte ? hooks et réglages de l'agent, specs et archives OpenSpec, dossiers datés d'audit, workflows, ADR, goldens"}
   RULE -->|"non"| PASS
   RULE -->|"oui"| NEW{"nouvel ADR, ou fichier d'un dossier daté qui n'existe pas encore ?"}
   NEW -->|"oui"| PASS
@@ -133,8 +150,11 @@ flowchart TD
 
 `.claude/hooks/guard_paths.py#main` suit cet ordre ; `ASK_RULES` porte la liste complète des chemins à confirmer, dont
 la vue ne cite que les principaux. Le chemin est résolu dans l'arbre de travail du fichier
-(`.claude/hooks/_common.py#locate`). Les hooks et les réglages sont reconnus sans tenir compte de la casse. Un
-dossier daté est libre à sa création, puis figé.
+(`.claude/hooks/_common.py#locate`). Les hooks, les réglages et un segment `.git` sont reconnus sans tenir compte de la
+casse. Un dossier daté est libre à sa création, puis figé ; ni la création libre ni une
+campagne ne lèvent la règle `.git`, seule à valoir aussi hors du dépôt.
+`.claude/hooks/guard_paths.py#judge_campaign` juge le manifeste d'une campagne sur son contenu final, que `text_after`
+calcule pour une écriture complète comme pour une édition simple, globale ou multiple.
 
 ### Quand les gates refusent-ils la configuration et la mémoire de l'agent ?
 
@@ -162,6 +182,52 @@ flowchart TD
 les contrôles sont montrés l'un après l'autre. La version de la CLI installée sur le poste n'est pas jugée ici : `.claude/hooks/session_start.py#version_gap`
 la compare au début de session et signale un écart, sans bloquer. La véracité d'une leçon relève de la revue.
 
+### Qui écrit et qui lit l'accord d'une campagne FURY ?
+
+Type : flowchart (vue de composants, adaptation Mermaid) · Portée : existant vérifié · Exigences : « Une campagne FURY n'ouvre que les ADR confirmés par le propriétaire », « Une écriture dans le dossier Git demande confirmation »
+
+```mermaid
+flowchart LR
+  agent(["Agent, outil d'édition"])
+  owner(["Propriétaire"])
+  subgraph gouv["Qualité et gouvernance (.claude/hooks)"]
+    gp["guard_paths.py"]
+    pe["post_edit.py"]
+    ca["_campaign.py"]
+  end
+  man["Manifeste de campagne, dans l'arbre de travail"]
+  reg["Registre .git/fury/campagne.json, dans le dossier principal"]
+  agent -->|"avant l'écriture"| gp
+  agent -->|"après l'écriture acceptée"| pe
+  gp --> ca
+  pe --> ca
+  ca -->|"lit"| man
+  ca -->|"lit ; écrit pour post_edit.py"| reg
+  gp -->|"ask : ADR ouverts nommés, ou segment .git"| owner
+```
+
+`.claude/hooks/_campaign.py#remember_confirmation`, appelée par `post_edit.py` seul, écrit le registre après une écriture acceptée
+du manifeste. La règle `.git` protège ce registre des outils d'édition ; le shell et les outils MCP ne sont pas suivis (E2).
+
+### Quand un ADR est-il ouvert par une campagne FURY, et quand cesse-t-il de l'être ?
+
+Type : stateDiagram · Portée : existant vérifié · Exigences : « Une campagne FURY n'ouvre que les ADR confirmés par le propriétaire », « La documentation des garde-fous énumère ce qu'ils jugent »
+
+```mermaid
+stateDiagram-v2
+  state "Protégé : chaque écriture demande confirmation" as Protege
+  state "Confirmé : inscrit au registre de la campagne" as Confirme
+  [*] --> Protege
+  Protege --> Confirme : écriture acceptée d'un manifeste approuvé qui le liste
+  Confirme --> Protege : écriture acceptée d'un manifeste non approuvé ou qui ne le liste plus
+  Confirme --> Protege : registre supprimé
+  Confirme --> Confirme : arbre de travail supprimé
+```
+
+Un ADR confirmé ne s'écrit sans demande que dans un arbre de la campagne, sous `.claude/worktrees`, dont un manifeste approuvé,
+au nom de cette campagne, le liste : `.claude/hooks/guard_paths.py#opened_by_the_campaign` relit ce manifeste à chaque écriture. Un arbre recréé
+avec un manifeste approuvé retrouve donc l'accord.
+
 ## Traçabilité
 
 | Exigence | Scénarios couverts | Vue | Preuves | Statut |
@@ -188,6 +254,11 @@ la compare au début de session et signale un écart, sans bloquer. La véracit�
 | Un dossier daté d'audit est figé dès qu'il existe | tous | V3 | `scripts/quality/test_claude_hooks_worktree.py#test_a_file_added_to_an_existing_dated_version_asks`, `scripts/quality/test_claude_hooks_worktree.py#test_a_new_dated_version_of_an_audit_is_created_freely_but_an_existing_one_is_frozen`, `scripts/quality/test_claude_hooks_worktree.py#test_a_versions_folder_of_the_archive_is_not_created_freely` | couverte |
 | Les règles de version de la CLI OpenSpec sont tenues par leurs auto-tests | tous | V4 | `scripts/quality/test_check_agent_plugins.py#test_a_missing_section_rule_or_version_is_refused`, `scripts/quality/test_check_agent_plugins.py#test_a_cli_version_followed_by_a_suffix_is_refused`, `scripts/quality/test_claude_hooks_worktree.py#test_a_missing_failing_or_unreadable_cli_leaves_the_rest_of_the_context` | couverte |
 | Un push forcé est refusé, par option comme par refspec | tous, en Bash et en PowerShell, rejoués en CRLF ; un `+` apporté par une expansion dans la source n'est pas suivi (E2) | V1 | `scripts/quality/test_guard_bash_hook.py#test_a_refspec_that_forces_the_push_is_refused_as_a_forced_push`, `scripts/quality/test_guard_bash_hook.py#FORCED_REFSPECS`, `scripts/quality/test_guard_bash_hook.py#UNFORCED_REFSPECS` | couverte |
+| Une écriture dans le dossier Git demande confirmation | tous, dossier principal et arbre lié, dépôt imbriqué compris | V3, V5 | `scripts/quality/test_claude_hooks_worktree.py#test_a_git_folder_outside_the_repository_asks_too`, `scripts/quality/test_claude_hooks_worktree.py#test_a_session_started_in_a_tree_keeps_the_git_folder_of_the_main_folder`, `scripts/quality/test_claude_hooks_worktree.py#test_a_confirmed_name_under_a_git_folder_still_asks`, `scripts/quality/test_claude_hooks_worktree.py#test_a_git_folder_or_file_asks_at_any_level_whatever_its_case`, `scripts/quality/test_claude_hooks_worktree.py#test_a_name_that_only_starts_or_ends_like_the_git_folder_passes` | couverte |
+| Un chemin qui n'est pas celui d'un fichier ordinaire du dépôt est refusé | tous | V3 | `scripts/quality/test_claude_hooks_worktree.py#test_a_path_that_is_not_the_one_of_an_ordinary_file_is_denied`, `scripts/quality/test_claude_hooks_worktree.py#test_a_manifest_written_by_an_unusual_path_confirms_nothing`, `scripts/quality/test_claude_hooks_worktree.py#test_an_ordinary_path_is_not_mistaken_for_another_one`, `scripts/quality/test_claude_hooks_worktree.py#test_an_absolute_windows_path_is_judged_like_any_other`, `scripts/quality/test_claude_hooks_worktree.py#SameFileTest.test_a_file_of_the_repository_keeps_its_rule`, `scripts/quality/test_claude_hooks_worktree.py#test_a_session_started_in_a_tree_judges_the_files_of_the_main_folder_too`, `scripts/quality/test_claude_hooks_worktree.py#test_a_tree_outside_the_main_folder_is_judged_with_it` | couverte |
+| Une campagne FURY n'ouvre que les ADR confirmés par le propriétaire | tous | V3, V5, V6 | `scripts/quality/test_claude_hooks_worktree.py#test_the_listed_decisions_pass_in_the_trees_of_the_campaign`, `scripts/quality/test_claude_hooks_worktree.py#test_anything_else_still_asks`, `scripts/quality/test_claude_hooks_worktree.py#test_a_confirmed_decision_asks_again_without_the_plan_that_opens_it`, `scripts/quality/test_claude_hooks_worktree.py#test_a_tree_of_the_right_name_elsewhere_opens_nothing`, `scripts/quality/test_claude_hooks_worktree.py#test_every_form_of_edit_that_opens_a_decision_names_it` | couverte |
+| Un manifeste de campagne dont le résultat n'est pas lisible est refusé | tous | V3 | `scripts/quality/test_claude_hooks_worktree.py#test_an_edit_whose_result_cannot_be_read_is_denied`, `scripts/quality/test_claude_hooks_worktree.py#test_an_unreadable_manifest_rewritten_in_full_is_judged_on_its_content` | couverte |
+| La documentation des garde-fous énumère ce qu'ils jugent | scénario ajouté : fin de l'accord d'une campagne, par relecture du paragraphe « Campagne FURY » | V6 | `docs/developer/ai-configuration.md` | couverte |
 
 Les deux auto-tests tournent dans le job `invariants` de `pr-ci.yml`, sous Linux. Ils envoient des événements
 JSON au hook sur des dépôts temporaires : aucune commande jugée n'est exécutée.

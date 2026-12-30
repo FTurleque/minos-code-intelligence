@@ -26,7 +26,7 @@ blocs Mermaid de la section, et le même gate refuse un nombre différent.
 | [distribution-docker.md](distribution-docker.md) | `distribution-docker` | 13 | composants, séquence, activité, classes, états, déploiement, contexte |
 | [exploration-semantique.md](exploration-semantique.md) | `exploration-semantique` | 10 | composants, séquence, activité, classes, états, persistance, déploiement |
 | [frontieres-de-modules.md](frontieres-de-modules.md) | `frontieres-de-modules` | 10 | composants, séquence, activité, packages |
-| [garde-fous-d-agent.md](garde-fous-d-agent.md) | `garde-fous-d-agent` | 4 | composants, activité, contexte |
+| [garde-fous-d-agent.md](garde-fous-d-agent.md) | `garde-fous-d-agent` | 6 | composants, activité, états, contexte |
 | [indexation-java-via-wsl.md](indexation-java-via-wsl.md) | `indexation-java-via-wsl` | 6 | composants, séquence, activité, classes, états, déploiement |
 | [installation-des-providers.md](installation-des-providers.md) | `installation-des-providers` | 6 | composants, séquence, activité, états, contexte |
 | [installeur-windows.md](installeur-windows.md) | `installeur-windows` | 8 | composants, séquence, activité, états, contexte |

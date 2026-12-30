@@ -3,7 +3,7 @@
 ## ADDED Requirements
 
 ### Requirement: Une écriture dans le dossier Git demande confirmation
-Le garde des écritures SHALL demander confirmation avant toute écriture par un outil d'édition dont le chemin, dans le dépôt, a un segment `.git`, dossier ou fichier, à tout niveau et sans tenir compte de la casse. Un nom qui commence seulement par `.git`, comme `.gitignore` ou `.github`, SHALL NOT être visé par cette règle.
+Le garde des écritures SHALL demander confirmation avant toute écriture par un outil d'édition dont le chemin résolu, dans le dépôt ou hors de lui, a un segment `.git`, dossier ou fichier, à tout niveau et sans tenir compte de la casse. Un nom qui commence seulement par `.git`, comme `.gitignore` ou `.github`, SHALL NOT être visé par cette règle.
 
 #### Scenario: Registre d'une campagne et configuration Git
 - **GIVEN** un dépôt de test et un arbre de travail lié
@@ -14,6 +14,29 @@ Le garde des écritures SHALL demander confirmation avant toute écriture par un
 - **GIVEN** le même dépôt de test
 - **WHEN** le même auto-test soumet une écriture de `.gitignore` et de `.gitattributes`
 - **THEN** chacune passe sans question
+
+#### Scenario: Dossier Git hors du dépôt de la session
+- **GIVEN** un second dépôt à côté du dépôt de test, puis une session démarrée dans l'arbre de travail lié
+- **WHEN** le même auto-test soumet une écriture de la configuration Git du second dépôt, puis du dépôt principal
+- **THEN** chacune demande confirmation, et une écriture ordinaire hors du dépôt passe sans question
+
+### Requirement: Un chemin qui n'est pas celui d'un fichier ordinaire du dépôt est refusé
+Le garde des écritures SHALL refuser, avant toute autre règle, un chemin dont l'écriture n'est pas celle d'un fichier ordinaire du dépôt. Le motif SHALL demander le chemin ordinaire. Un fichier que le garde situe dans le dépôt SHALL garder sa règle quelle que soit l'écriture de son chemin, dossier principal compris pour une session démarrée dans un arbre lié. Le registre d'une campagne SHALL NOT changer après l'écriture d'un chemin refusé.
+
+#### Scenario: Chemin qui n'est pas celui d'un fichier ordinaire
+- **GIVEN** un dépôt de test et un arbre de travail lié
+- **WHEN** `python scripts/quality/test_claude_hooks_worktree.py` soumet ces chemins au garde, puis au hook qui suit une écriture
+- **THEN** le garde refuse chacun, et aucun ADR n'est inscrit au registre
+
+#### Scenario: Chemin ordinaire
+- **GIVEN** le même dépôt de test
+- **WHEN** le même auto-test soumet des fichiers ordinaires, par chemin absolu ou relatif
+- **THEN** chacun est jugé selon les autres règles, et passe s'il n'est pas protégé
+
+#### Scenario: Session démarrée dans un arbre de travail lié
+- **GIVEN** une session dont le dossier de projet est l'arbre de travail lié
+- **WHEN** le même auto-test soumet un fichier protégé de cet arbre, puis du dossier principal
+- **THEN** chacun demande confirmation, et une écriture ordinaire hors du dépôt passe sans question
 
 ### Requirement: Une campagne FURY n'ouvre que les ADR confirmés par le propriétaire
 Dans un arbre `.claude/worktrees/fury-<campagne>` ou `fury-<campagne>-c<rang>`, un ADR existant SHALL s'écrire sans demande seulement s'il est à la fois confirmé pour cette campagne et listé par un manifeste de l'arbre qui la nomme et dont `approved` vaut le booléen `true`. Tout autre fichier protégé SHALL garder sa règle, même listé. Une écriture de manifeste qui ouvre un ADR non confirmé SHALL demander confirmation en le nommant.
@@ -47,7 +70,7 @@ Dans un arbre `.claude/worktrees/fury-<campagne>` ou `fury-<campagne>-c<rang>`, 
 Le garde SHALL refuser une édition d'un manifeste de campagne dont il ne peut pas calculer le contenu final. Le motif SHALL nommer le manifeste et demander de réécrire le fichier entier. Une écriture du fichier entier SHALL rester jugée sur son contenu.
 
 #### Scenario: Texte à remplacer introuvable ou manifeste illisible
-- **GIVEN** un manifeste où le texte à remplacer est absent, puis un manifeste qui n'est pas de l'UTF-8
+- **GIVEN** un manifeste où le texte à remplacer est absent, un manifeste qui n'est pas de l'UTF-8, puis un manifeste qui n'existe pas
 - **WHEN** `python scripts/quality/test_claude_hooks_worktree.py` soumet une édition de chacun
 - **THEN** chacune est refusée, avec un motif qui demande de réécrire le fichier entier
 
