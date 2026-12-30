@@ -81,7 +81,9 @@ Nombre de tools : **36**
 - `impact`
 - `change-impact`
 - `semantic status`
+- `semantic projection`
 - `hybrid status`
+- `mcp`
 - `ide handshake`
 - `git-activity`
 - `nexus-export`

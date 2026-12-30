@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Self-test of product-facts.py: every line of the CLI help is read as a command, known as something else, or refused,
-the note of the release 1.0.1 carries the date and the commit of STATUS, and the configuration page names every setting
-that the code declares, and no other."""
+the note of the release 1.0.1 carries the date and the commit of STATUS, the configuration page names every setting
+that the code declares, and no other, and the public reference gives the commands, the number of MCP tools and the exit
+codes of the sources."""
 from __future__ import annotations
 
 import contextlib
@@ -257,17 +258,218 @@ class SettingsTest(unittest.TestCase):
         self.check()
 
 
+class PublicReferenceTest(unittest.TestCase):
+    """The CLI guide, the numbers of MCP tools and the listed exit codes, compared to the sources of a small tree."""
+
+    GUIDE = "docs/user/cli.md"
+    SURFACES = "docs/developer/public-surfaces.md"
+    CLI = "minos-cli/src/main/java/com/minos/cli/MinosCli.java"
+    IDE = "minos-cli/src/main/java/com/minos/cli/command/IdeIntelligenceCommand.java"
+    CODES = "minos-cli/src/main/java/com/minos/cli/support/CliExitCodes.java"
+    COMMANDS = """Usage: minos <command> [arguments]
+
+Code intelligence:
+  index          Index a project
+  index-status   Show the active snapshot
+  hybrid status  Show the hybrid readiness
+
+Run `minos <command> --help` for command options.
+"""
+    IDE_HELP = """Usage: minos ide <operation> ...
+
+Operations:
+  program-graph <project> [--max-nodes N]
+  semantic-search <project> <query>
+"""
+    SHOWN = """# Guide
+
+```text
+index <project>
+minos index-status <project>
+minos.cmd ide program-graph <project>
+```
+
+Voir aussi `hybrid status` et `minos ide semantic-search <project> <query>`.
+"""
+    LISTED = "# Surfaces\n\nCodes de sortie stables :\n\n```text\n0 success\n1 failure\n```\n"
+
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.root = Path(directory.name)
+        self.write(self.CLI, source(self.COMMANDS))
+        self.write(self.IDE, source(self.IDE_HELP))
+        self.write(self.CODES, "public static final int SUCCESS = 0;\npublic static final int FAILURE = 1;\n")
+        self.write("minos-mcp/src/main/java/com/minos/mcp/MinosMcpTools.java",
+                   'static final int TOOL_COUNT = 3; tool("a"); tool("b"); tool("c");\n')
+        self.write(self.GUIDE, self.SHOWN)
+        self.write(self.SURFACES, self.LISTED)
+        for name in ("README.md", "docs/developer/README.md", "docs/architecture/README.md",
+                     "docs/project/governance/STATUS.md"):
+            self.write(name, "Le MCP a 3 outils.\n")
+
+    def write(self, name: str, text: str) -> None:
+        path = self.root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+
+    def assert_accepted(self) -> None:
+        facts.check_public_reference(self.root)
+
+    def assert_refused(self, *expected: str) -> str:
+        """The tree is refused, and the message holds each of ``expected`` and no path of the machine."""
+        with self.assertRaises(RuntimeError) as raised:
+            facts.check_public_reference(self.root)
+        message = str(raised.exception)
+        for text in expected:
+            self.assertIn(text, message)
+        self.assertNotIn(self.root.name, message)
+        return message
+
+    def test_a_tree_that_agrees_is_accepted(self):
+        self.assert_accepted()
+
+    def test_a_command_absent_from_the_guide_is_refused_with_what_to_write(self):
+        self.write(self.GUIDE, self.SHOWN.replace("`hybrid status`", "hybrid status"))
+        message = self.assert_refused(f"{self.GUIDE} does not show `hybrid status`", "`minos hybrid --help`")
+        self.assertEqual(1, message.count("does not show"))
+
+    def test_every_absent_command_is_named_at_once(self):
+        self.write(self.GUIDE, "# Guide\n")
+        self.assertEqual(5, self.assert_refused().count("does not show"))
+
+    def test_a_longer_name_does_not_show_a_command(self):
+        for other in ("index-status <project>", "index_v2", "index: READY", "index.bin", "reindex", "the index"):
+            with self.subTest(other=other):
+                self.write(self.GUIDE, self.SHOWN.replace("index <project>", other))
+                message = self.assert_refused(f"{self.GUIDE} does not show `index`:")
+                self.assertEqual(1, message.count("does not show"))
+
+    def test_a_name_in_a_comment_or_in_the_prose_does_not_show_a_command(self):
+        for hidden in ("<!-- `index` -->", "index <project>", "<!--\n```text\nindex <project>\n```\n-->"):
+            with self.subTest(hidden=hidden):
+                self.write(self.GUIDE, self.SHOWN.replace("index <project>\n", "") + f"\n{hidden}\n")
+                self.assert_refused("does not show `index`:")
+
+    def test_an_ide_operation_absent_from_the_guide_is_refused(self):
+        self.write(self.GUIDE, self.SHOWN.replace("ide program-graph", "program-graph"))
+        self.assert_refused("does not show `ide program-graph`", "`minos ide --help`")
+
+    def test_an_ide_help_without_a_readable_operation_is_refused(self):
+        for old, new, expected in ((self.IDE_HELP, "Usage: minos ide <operation> ...\n", "operations of the help of ide"),
+                                   (self.IDE_HELP.partition("Operations:\n")[2], "", "no operation in the help of ide"),
+                                   ("  semantic-search", "  [semantic-search]", "[semantic-search] <project> <query>")):
+            with self.subTest(new=new):
+                self.write(self.IDE, source(self.IDE_HELP.replace(old, new)))
+                self.assert_refused(expected)
+
+    def test_a_stale_number_of_tools_is_refused_with_its_file_line_and_number(self):
+        for text in ("2 tools", "**2** outils", "**2 read-only MCP tools**", "2 MCP Tools", "2\ntools"):
+            with self.subTest(text=text):
+                self.write("docs/developer/mcp.md", f"# MCP\n\nIl expose {text}.\n")
+                self.assert_refused("docs/developer/mcp.md:3 announces 2 tools, the MCP catalogue has 3",
+                                    "docs/developer/generated/product-facts.md")
+                self.write("docs/developer/mcp.md", f"# MCP\n\nIl expose {text.replace('2', '3')}.\n")
+                self.assert_accepted()
+
+    def test_digits_that_belong_to_a_name_are_not_a_number_of_tools(self):
+        self.write("docs/user/team.md", "Five M27 tools are read-only.\n")
+        self.assert_accepted()
+        self.write("docs/user/team.md", "Five 27 tools are read-only.\n")
+        self.assert_refused("docs/user/team.md:1 announces 27 tools")
+
+    def test_only_the_current_documents_are_read(self):
+        for name in ("docs/user/release-notes/1.0.1.md", "docs/project/roadmap/plan.md", "docs/project/history/m10.md",
+                     "docs/architecture/adr/BE-0001-x.md", "docs/developer/generated/product-facts.md", "openspec/x.md"):
+            self.write(name, "Le MCP a 2 outils.\n")
+        self.assert_accepted()
+        for name in ("docs/user/release-notes/unreleased.md", "README.md", "docs/user/mcp.md", "docs/developer/a/b.md",
+                     "docs/architecture/diagrams/x.md", "docs/project/governance/ROADMAP.md"):
+            with self.subTest(name=name):
+                self.write(name, "Le MCP a 2 outils.\n")
+                self.assert_refused(f"{name}:1 announces 2 tools")
+                self.write(name, "Le MCP a des outils.\n")
+
+    def test_a_place_without_a_current_document_is_refused(self):
+        for name in ("README.md", "docs/architecture/README.md", "docs/project/governance/STATUS.md"):
+            with self.subTest(name=name):
+                text = (self.root / name).read_text(encoding="utf-8")
+                (self.root / name).unlink()
+                self.assert_refused(f"no current document in {name.removesuffix('/README.md').removesuffix('/STATUS.md')}")
+                self.write(name, text)
+
+    def test_an_exit_code_absent_from_the_list_is_refused(self):
+        self.write(self.SURFACES, self.LISTED.replace("1 failure\n", ""))
+        self.assert_refused(f"{self.SURFACES} does not list the exit code 1, declared by {self.CODES}: add its line")
+
+    def test_an_exit_code_that_the_cli_does_not_have_is_refused(self):
+        self.write(self.SURFACES, self.LISTED.replace("1 failure\n", "1 failure\n4 other\n"))
+        self.assert_refused(f"{self.SURFACES} lists the exit code 4, which {self.CODES} does not declare: remove its line")
+
+    def test_an_unreadable_list_of_exit_codes_is_refused(self):
+        for page in ("# Surfaces\n", self.LISTED.replace("0 success\n1 failure\n", "\n"),
+                     self.LISTED.replace("1 failure", "un failure"),
+                     self.LISTED.replace("stables :\n", "stables :\n\nVoir plus loin.\n")):
+            with self.subTest(page=page):
+                self.write(self.SURFACES, page)
+                self.assert_refused(f"exit codes of {self.SURFACES}")
+
+    def test_unreadable_exit_code_constants_are_refused(self):
+        for code in ("final class CliExitCodes { }\n", "// public static final int SUCCESS = 0;\n",
+                     "public static final int SUCCESS = 0;\npublic static final int FAILURE = SUCCESS + 1;\n",
+                     "public static final int SUCCESS = 0;\npublic final static int FAILURE = SUCCESS + 1;\n"):
+            with self.subTest(code=code):
+                self.write(self.CODES, code)
+                self.assert_refused(f"exit codes of {self.CODES}")
+
+    def test_an_absent_source_or_guide_is_refused(self):
+        for name in (self.CLI, self.IDE, self.CODES, self.GUIDE, self.SURFACES):
+            with self.subTest(name=name):
+                text = (self.root / name).read_text(encoding="utf-8")
+                (self.root / name).unlink()
+                self.assert_refused(f"missing {name}")
+                self.write(name, text)
+
+
 class RepositoryTest(unittest.TestCase):
 
-    def test_the_real_help_is_read_and_the_catalogue_is_current(self):
-        output, argv = io.StringIO(), sys.argv
-        sys.argv = ["product-facts.py", "--check"]
-        try:
+    @staticmethod
+    def check() -> tuple[int, str]:
+        """The exit code and the output of `product-facts.py --check` on the repository."""
+        output = io.StringIO()
+        with mock.patch.object(sys, "argv", ["product-facts.py", "--check"]):
             with contextlib.redirect_stdout(output), contextlib.redirect_stderr(output):
-                code = facts.main()
-        finally:
-            sys.argv = argv
-        self.assertEqual(0, code, output.getvalue())
+                return facts.main(), output.getvalue()
+
+    def check_with(self, name: str, old: str, new: str) -> tuple[int, str]:
+        """The same check when ``old`` becomes ``new`` in the text of the real file ``name``, which stays unchanged."""
+        text = facts.read(name)
+        self.assertTrue(old in text, f"{name} no longer holds {old!r}")
+        read = facts.read
+        mutated = lambda relative, *root: text.replace(old, new) if relative == name else read(relative, *root)
+        with mock.patch.object(facts, "read", mutated):
+            return self.check()
+
+    def test_the_real_help_is_read_and_the_catalogue_is_current(self):
+        code, output = self.check()
+        self.assertEqual(0, code, output)
+
+    def test_the_check_refuses_the_real_guide_without_a_command_or_an_ide_operation(self):
+        for name in ("hybrid status", "ide program-graph"):
+            with self.subTest(name=name):
+                code, output = self.check_with("docs/user/cli.md", name, "absent")
+                self.assertEqual(2, code)
+                self.assertIn(f"docs/user/cli.md does not show `{name}`", output)
+
+    def test_the_check_refuses_a_stale_number_of_tools_in_a_real_page(self):
+        code, output = self.check_with("docs/user/mcp.md", "# ", "2 outils\n# ")
+        self.assertEqual(2, code)
+        self.assertIn("docs/user/mcp.md:1 announces 2 tools", output)
+
+    def test_the_check_refuses_the_real_list_of_exit_codes_without_the_partial_result(self):
+        code, output = self.check_with("docs/developer/public-surfaces.md", "\n3 partial result", "")
+        self.assertEqual(2, code)
+        self.assertIn("docs/developer/public-surfaces.md does not list the exit code 3", output)
 
     def test_the_catalogue_is_not_rendered_when_a_real_setting_is_undocumented(self):
         internal = {name: reason for name, reason in facts.INTERNAL_SETTINGS.items() if name != "minos.tools.platform"}

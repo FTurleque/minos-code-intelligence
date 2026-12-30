@@ -116,8 +116,9 @@ Codes de sortie stables :
 
 ```text
 0 success
-1 execution failure / diagnostic action required
+1 execution failure / diagnostic action required / architecture rule broken
 2 usage error
+3 partial result: valid for what was read, unreadable registry entries were counted and ignored
 ```
 
 Les mutations restent explicites : une recherche ou une lecture ne déclenche ni indexation, ni import runtime, ni mutation team cachée.

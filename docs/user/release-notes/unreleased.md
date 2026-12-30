@@ -177,6 +177,11 @@ Un appelant qui traitait `INVALID_REQUEST` comme « corrigez votre requête » p
 - `minos impact`, `minos change-impact`, `minos ide impact-v2`, `minos_impact`, `minos_impact_v2`, `minos_change_impact` et l'API
   Java en profitent. Leurs résultats, leur ordre et leurs limitations ne changent pas.
 
+## CLI : aide générale
+
+- `minos --help` liste désormais `minos mcp` et `minos semantic projection`. `minos mcp` existait déjà : seule sa
+  ligne d'aide est nouvelle.
+
 ## CLI : règles d'architecture
 
 - La commande `minos architecture-check` compare le graphe de modules à un fichier de règles : dépendances interdites et cycles.

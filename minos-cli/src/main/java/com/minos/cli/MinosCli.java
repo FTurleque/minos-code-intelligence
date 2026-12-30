@@ -93,9 +93,11 @@ public final class MinosCli {
               impact             Analyze potential impact from a symbol
               change-impact      Analyze potential impact of changed files
               semantic status    Show semantic vector-index readiness
+              semantic projection  Prepare or read the 2D projection of the semantic index
               hybrid status      Show hybrid readiness and structured fallback mode
 
             Integration:
+              mcp                Start the read-only MCP server on STDIO
               ide handshake      Negotiate the versioned external IDE protocol
               git-activity       Show factual Git file/zone activity for a project
               nexus-export       Export the active normalized snapshot as NEXUS contract JSON

@@ -62,7 +62,7 @@ Le store ne supprime jamais une session historique lors d’un changement de sna
 
 `RuntimeCommand` expose l’import administratif et trois lectures. `MinosApplication` crée une seule instance de store/service par `MINOS_HOME` et permet l’injection pour les tests.
 
-Le MCP passe à 26 tools avec `minos_runtime_sessions`, `minos_runtime_report` et `minos_runtime_symbol`. Les schémas imposent les mêmes bornes que le service et utilisent `sessionId`/`symbolId` explicitement. `MinosApplicationMcpBackend` appelle directement le service, sans réexécuter la CLI.
+Le MCP expose `minos_runtime_sessions`, `minos_runtime_report` et `minos_runtime_symbol`. Les schémas imposent les mêmes bornes que le service et utilisent `sessionId`/`symbolId` explicitement. `MinosApplicationMcpBackend` appelle directement le service, sans réexécuter la CLI.
 
 `RuntimeIntelligenceRenderer` produit un JSON déterministe, incluant toujours nature, exhaustivité, snapshot et limitations. Le MCP ne peut pas importer une session.
 

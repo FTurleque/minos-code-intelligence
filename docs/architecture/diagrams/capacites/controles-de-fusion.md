@@ -5,7 +5,8 @@ Spec de référence : [openspec/specs/controles-de-fusion/spec.md](../../../../o
 (2026-12-23) ;
 citations de ligne relues et converties en membres au commit `f46b6014f` (2026-12-24) ;
 vue du contrôle des dossiers complétée et vue des scénarios qualité ajoutée au commit `0f406006e` (2026-12-29) ;
-vue de la table des scopes de couverture ajoutée au commit `dca88474d` (2026-12-29).
+vue de la table des scopes de couverture ajoutée au commit `dca88474d` (2026-12-29) ;
+V18 et V19 relues, V22 ajoutée sur la base `9b4427e94` (2026-12-30).
 
 ## Objet et périmètre
 
@@ -21,8 +22,8 @@ capacité qu'il protège.
 | Vue | Où, ou pourquoi non applicable |
 |---|---|
 | Composants | V2, V11, V14, V18 |
-| Séquence nominale et refus | Non applicable : la capacité est faite de gates et de workflows ; l'activité de chaque famille (V3 à V10, V12, V13, V15 à V17, V19 à V21) remplace la séquence, refus compris |
-| Activité ou décision | V1, V3, V4, V5, V6, V7, V8, V9, V10, V12, V13, V15, V16, V17, V19, V20, V21 |
+| Séquence nominale et refus | Non applicable : la capacité est faite de gates et de workflows ; l'activité de chaque famille (V3 à V10, V12, V13, V15 à V17, V19 à V22) remplace la séquence, refus compris |
+| Activité ou décision | V1, V3, V4, V5, V6, V7, V8, V9, V10, V12, V13, V15, V16, V17, V19, V20, V21, V22 |
 | Domaine | Non applicable : les gates échangent des listes de messages d'échec ; le seul type partagé, `Fact` de `scripts/quality/literal_gate.py`, est décrit sous V7 |
 | États | Non applicable : un gate rend un verdict en une exécution et ne garde aucun état d'une pull request à l'autre |
 | Persistance | Non applicable : aucun schéma ; les fichiers écrits (`jacoco-gate.json`, preuve de mise à niveau) sont des artefacts d'un run |
@@ -598,13 +599,24 @@ ne compte pas. La colonne « Vues dessinées » n'est pas lue.
 
 ### Quels fichiers le générateur du catalogue et son auto-test relient-ils ?
 
-Type : flowchart (vue de composants, adaptation UML) · Portée : existant vérifié · Règle : le catalogue généré refuse
-une ligne de commande qu'il ne sait pas lire
+Type : flowchart (vue de composants, adaptation UML) · Portée : existant vérifié · Exigences : « Le catalogue
+généré refuse une ligne de commande qu'il ne sait pas lire » ; ajoutées par le changement
+`aligner-la-reference-publique-sur-le-catalogue` : « Le guide de la CLI nomme chaque commande du catalogue et chaque
+opération ide », « Un nombre d'outils MCP écrit dans un document courant est celui du catalogue », « Le guide des surfaces
+donne les codes de sortie de la CLI »
 
 ```mermaid
 flowchart LR
   subgraph PROD["Produit"]
     AIDE["MinosCli : USAGE"]
+    IDE["IdeIntelligenceCommand : USAGE"]
+    OUTILS["MinosMcpTools : TOOL_COUNT"]
+    CODES["CliExitCodes"]
+  end
+  subgraph DOC["Documentation"]
+    GUIDE["docs/user/cli.md"]
+    SURF["public-surfaces.md"]
+    PAGES["documents courants"]
   end
   subgraph QG["Qualité et gouvernance"]
     GEN["product-facts.py"]
@@ -613,13 +625,21 @@ flowchart LR
     JOB["pr-ci.yml, job invariants"]
   end
   AIDE -->|"commandes"| GEN
+  IDE -->|"opérations"| GEN
+  OUTILS -->|"outils"| GEN
+  CODES -->|"codes de sortie"| GEN
+  GEN -.->|"compare les commandes et opérations montrées"| GUIDE
+  GEN -.->|"compare les codes listés"| SURF
+  GEN -.->|"compare les nombres d'outils"| PAGES
   GEN -->|"génère, compare avec --check"| CAT
   JOB -->|"--check"| GEN
   JOB -->|"exécute"| TEST
   TEST -.->|"aides de test et aide réelle"| GEN
 ```
 
-Le générateur lit aussi les versions, les tools MCP, les providers et les formats, non dessinés ici. Le câblage de
+Le générateur lit aussi les versions, les providers, les formats et les réglages, non dessinés ici. Il ne lit pas le routage de
+la CLI : l'accord entre l'aide et les commandes acceptées est tenu par
+`minos-cli/src/test/java/com/minos/cli/StableCliHelpTest.java#theCommandTableMatchesTheTopLevelUsage`. Le câblage de
 l'auto-test est tenu par `scripts/quality/check-ci-wiring.py#check_self_tests_are_wired`.
 
 ### Que devient chaque ligne de l'aide de la CLI ?
@@ -640,8 +660,8 @@ flowchart TD
   C -->|"non"| KO(["Échec, ligne citée"])
 ```
 
-La décision est celle de `scripts/docs/product-facts.py#cli_commands`. L'aide propre à chaque commande n'est pas lue, ni
-la correspondance entre le catalogue et les commandes que la CLI accepte.
+La décision est celle de `scripts/docs/product-facts.py#cli_commands`. L'aide propre à chaque commande n'est pas lue,
+sauf la liste d'opérations de `ide` (V22).
 
 ### Quand un scénario qualité est-il refusé ?
 
@@ -705,6 +725,38 @@ Une entrée de `scripts/quality/check-jacoco.py#ZONE_SCOPES` est jugée par
 est aussi jugée sur son plancher. Le retrait d'un préfixe sans plancher de classe n'est pas vu : la classe retombe sous
 le scope `global`, et la relecture de la table est le seul contrôle.
 
+### Quand la référence publique est-elle refusée ?
+
+Type : flowchart (adaptation d'un diagramme d'activité UML) · Portée : existant vérifié · Exigences ajoutées par le
+changement `aligner-la-reference-publique-sur-le-catalogue` : « Le guide de la CLI nomme chaque commande du catalogue et
+chaque opération ide », « Un nombre d'outils MCP écrit dans un document courant est celui du catalogue », « Le guide des
+surfaces donne les codes de sortie de la CLI »
+
+```mermaid
+flowchart TD
+  S(["product-facts.py --check"]) --> L{"Aides, codes et catalogue lisibles, documents trouvés ?"}
+  L -->|"non"| KO(["Échec : élément nommé, code 2"])
+  L -->|"oui"| G{"Chaque commande et opération ide montrée dans cli.md ?"}
+  G -->|"non"| E["Écart noté : fichier, valeur, geste à faire"]
+  G -->|"oui"| N{"Chaque nombre d'outils égal au catalogue ?"}
+  E --> N
+  N -->|"non"| E2["Écart noté"]
+  N -->|"oui"| C{"Mêmes codes de sortie des deux côtés ?"}
+  E2 --> C
+  C -->|"non"| E3["Écart noté"]
+  C -->|"oui"| B{"Au moins un écart noté ?"}
+  E3 --> B
+  B -->|"oui"| KO2(["Échec : tous les écarts, code 2"])
+  B -->|"non"| J{"Catalogue généré à jour ?"}
+  J -->|"non"| KO1(["Échec : régénérer, code 1"])
+  J -->|"oui"| OK(["Conforme"])
+```
+
+La décision est celle de `scripts/docs/product-facts.py#check_public_reference`. Les documents courants sont la liste fermée
+`scripts/docs/product-facts.py#CURRENT_DOCUMENTS`. Sans `--check`, les mêmes refus empêchent la régénération. Un nombre écrit
+en toutes lettres et la prose qui entoure une commande ne sont pas lus
+([gates qualité](../../../developer/quality-gates.md#catalogue-généré-product-factspy)).
+
 ## Traçabilité
 
 | Exigence | Scénarios couverts | Vue | Preuves | Statut |
@@ -767,12 +819,15 @@ le scope `global`, et la relecture de la table est le seul contrôle.
 | L'env d'un conteneur ou d'un service de job suit la règle de l'env de job | tous | V6, V16 | `scripts/quality/test_check_workflow_pins.py#test_the_env_of_a_container_or_of_a_service_is_judged_like_the_env_of_the_job`, `scripts/quality/test_check_workflow_pins.py#test_the_registry_credentials_of_a_container_or_of_a_service_are_accepted`, `scripts/quality/test_check_workflow_pins.py#test_a_container_or_services_the_gate_cannot_read_is_refused` | couverte |
 | Toute référence au contexte secrets compte comme un secret reçu par l'étape | tous | V6 | `scripts/quality/test_check_workflow_pins.py#test_every_form_of_a_reference_counts_as_a_secret_received_by_the_step`, `scripts/quality/test_check_workflow_pins.py#test_a_secret_written_in_the_script_of_a_step_counts`, `scripts/quality/test_check_workflow_pins.py#test_a_step_that_only_names_secrets_receives_none`, `scripts/quality/test_check_workflow_pins.py#test_the_token_is_recognized_in_every_form_of_its_reference` | couverte |
 | L'index des dossiers donne le nombre réel de diagrammes | tous | V17 | `scripts/docs/test_check_capability_dossiers.py#test_rule11_refuses_a_stale_count_and_names_both_numbers`, `scripts/docs/test_check_capability_dossiers.py#test_rule11_refuses_a_dossier_without_a_row`, `scripts/docs/test_check_capability_dossiers.py#test_rule11_refuses_two_rows_for_one_dossier`, `scripts/docs/test_check_capability_dossiers.py#test_rule11_refuses_an_unreadable_number` | couverte |
-| Le catalogue généré refuse une ligne de commande qu'il ne sait pas lire | tous ; que chaque commande acceptée par la CLI figure dans l'aide n'est pas vérifié | V18, V19 | `scripts/docs/test_product_facts.py#test_a_single_space_after_the_name_is_refused_and_cited`, `scripts/docs/test_product_facts.py#test_the_real_help_is_read_and_the_catalogue_is_current`, `scripts/docs/test_product_facts.py#test_the_workflow_without_the_step_of_this_self_test_is_refused` | couverte |
+| Le catalogue généré refuse une ligne de commande qu'il ne sait pas lire | tous | V18, V19 | `scripts/docs/test_product_facts.py#test_a_single_space_after_the_name_is_refused_and_cited`, `scripts/docs/test_product_facts.py#test_the_real_help_is_read_and_the_catalogue_is_current`, `scripts/docs/test_product_facts.py#test_the_workflow_without_the_step_of_this_self_test_is_refused` | couverte |
 | Le retour à une version antérieure est documenté avec ses conditions | tous ; que les conditions écrites sont celles du code relève de la relecture | V10 | `scripts/docs/check-current-docs.py#validate_rollback_conditions` (mutations du guide et de la section arc42 08 rejouées par `--self-test`), `.github/workflows/pr-ci.yml` (gate et auto-test, job `invariants`) | couverte |
 | Les sections arc42 relues portent la date de leur relecture | tous ; « limite écrite » se relit, aucun gate | V10 | `scripts/docs/check-current-docs.py#validate_reviewed_pages` (une mutation par section et cinq formes refusées, rejouées par `--self-test`), `docs/developer/quality-gates.md` | couverte |
 | Un scénario qualité cite une preuve qui existe ou se dit non automatisé | tous ; que le test cité prouve le scénario relève de la relecture | V14, V20 | `scripts/docs/test_check_capability_dossiers.py#test_rule12_refuses_a_test_cited_by_its_name_alone`, `scripts/docs/test_check_capability_dossiers.py#test_rule12_refuses_a_missing_file_or_member`, `scripts/docs/test_check_capability_dossiers.py#test_rule12_refuses_a_verification_that_is_absent_empty_or_without_reason`, `scripts/docs/test_check_capability_dossiers.py#test_rule12_accepts_a_declared_limit_and_a_proof_that_is_not_a_test`, `scripts/docs/test_check_capability_dossiers.py#test_rules12_and_13_hold_on_the_repository` | couverte |
 | Les deux relevés des scénarios qualité listent les mêmes scénarios | tous | V14, V20 | `scripts/docs/test_check_capability_dossiers.py#test_rule13_refuses_a_scenario_of_one_page_only`, `scripts/docs/test_check_capability_dossiers.py#test_rule13_refuses_a_duplicated_identifier`, `scripts/docs/test_check_capability_dossiers.py#test_rule13_refuses_a_page_that_is_missing_or_without_scenario` | couverte |
 | Les classes qui masquent une identité ou lisent le compte du processus gardent un plancher de couverture minimal | tous ; le jugement des deux systèmes est rejoué sur les rapports du run 52184076518, les jobs `Verify` du changement restent à lire | V4, V21 | `scripts/quality/check-jacoco.py#TRUST_BOUNDARY_MINIMUMS`, `scripts/quality/check-jacoco.py#trust_boundary_floor_problems`, `scripts/quality/jacoco_gate_self_test.py#run_self_test` (cas « real table floors the trust-boundary classes », « removed floor of … is refused », « … removed from its scope is refused », « lowered floors of … are refused » pour chacune des quatre classes, et « eroded identity mask » de `--self-test`) | couverte |
+| Le guide de la CLI nomme chaque commande du catalogue et chaque opération ide | tous | V18, V22 | `scripts/docs/test_product_facts.py#test_a_command_absent_from_the_guide_is_refused_with_what_to_write`, `scripts/docs/test_product_facts.py#test_a_longer_name_does_not_show_a_command`, `scripts/docs/test_product_facts.py#test_an_ide_operation_absent_from_the_guide_is_refused`, `scripts/docs/test_product_facts.py#test_an_ide_help_without_a_readable_operation_is_refused`, `scripts/docs/test_product_facts.py#test_the_real_help_is_read_and_the_catalogue_is_current`, `scripts/docs/test_product_facts.py#test_the_check_refuses_the_real_guide_without_a_command_or_an_ide_operation` | couverte |
+| Un nombre d'outils MCP écrit dans un document courant est celui du catalogue | tous ; un nombre en toutes lettres n'est pas lu | V18, V22 | `scripts/docs/test_product_facts.py#test_a_stale_number_of_tools_is_refused_with_its_file_line_and_number`, `scripts/docs/test_product_facts.py#test_digits_that_belong_to_a_name_are_not_a_number_of_tools`, `scripts/docs/test_product_facts.py#test_only_the_current_documents_are_read`, `scripts/docs/test_product_facts.py#test_a_place_without_a_current_document_is_refused`, `scripts/docs/test_product_facts.py#test_the_check_refuses_a_stale_number_of_tools_in_a_real_page` | couverte |
+| Le guide des surfaces donne les codes de sortie de la CLI | tous ; les libellés ne sont pas comparés | V18, V22 | `scripts/docs/test_product_facts.py#test_an_exit_code_absent_from_the_list_is_refused`, `scripts/docs/test_product_facts.py#test_an_exit_code_that_the_cli_does_not_have_is_refused`, `scripts/docs/test_product_facts.py#test_an_unreadable_list_of_exit_codes_is_refused`, `scripts/docs/test_product_facts.py#test_unreadable_exit_code_constants_are_refused`, `scripts/docs/test_product_facts.py#test_the_check_refuses_the_real_list_of_exit_codes_without_the_partial_result` | couverte |
 
 `check-jacoco.py` porte son auto-test en option (`--self-test`), exécuté par le job `invariants` ; ses cas sont
 des étiquettes de la fonction `run_self_test` de `scripts/quality/jacoco_gate_self_test.py`, d'où leur nom entre

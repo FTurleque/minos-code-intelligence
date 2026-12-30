@@ -1,15 +1,20 @@
 #!/usr/bin/env python3
-"""Generate/check mechanically verifiable MINOS product facts from source code, documented settings included."""
+"""Generate/check mechanically verifiable MINOS product facts from source code, documented settings included.
+
+The hand-written public reference is compared to the same sources: the commands of the CLI guide, the numbers of MCP tools
+and the exit codes."""
 
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import re
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-OUTPUT = ROOT / "docs" / "developer" / "generated" / "product-facts.md"
+CATALOGUE = "docs/developer/generated/product-facts.md"
+OUTPUT = ROOT / CATALOGUE
 
 # Lines of the CLI help that are not commands: a closed list, any other line must be read as a command.
 USAGE_LINE = "Usage: minos <command> [arguments]"
@@ -45,9 +50,41 @@ INTERNAL_SETTINGS = {
         "sentence of the NEXUS contract, not a setting",
 }
 
+# The public reference written by hand, and the sources it is compared to.
+CLI_SOURCE = "minos-cli/src/main/java/com/minos/cli/MinosCli.java"
+IDE_SOURCE = "minos-cli/src/main/java/com/minos/cli/command/IdeIntelligenceCommand.java"
+EXIT_CODES_SOURCE = "minos-cli/src/main/java/com/minos/cli/support/CliExitCodes.java"
+MCP_SOURCE = "minos-mcp/src/main/java/com/minos/mcp/MinosMcpTools.java"
+CLI_GUIDE = "docs/user/cli.md"
+SURFACES_GUIDE = "docs/developer/public-surfaces.md"
+# The documents whose numbers of tools must be current: a closed list of files and directories, then what it leaves out.
+CURRENT_DOCUMENTS = ("README.md", "docs/user", "docs/developer", "docs/architecture", "docs/project/governance")
+NOT_CURRENT = re.compile(r"docs/user/release-notes/[0-9].*|docs/developer/generated/.*|docs/architecture/adr/.*")
+# `36 tools`, `**36** outils`, `36 read-only MCP tools`; not `M27 tools`, where the digits belong to a name.
+WORD_GAP = r"[*_`]*\s[\s*_`]*"
+TOOL_NUMBER = re.compile(
+    rf"(?<![^\W_])(?P<number>[0-9]+){WORD_GAP}(?:(?:MCP|read-only){WORD_GAP})*(?:tools|outils)\b", re.I)
 
-def read(relative: str) -> str:
-    return (ROOT / relative).read_text(encoding="utf-8")
+
+def load_script(relative: str):
+    """The module of a script of the repository whose file name is not a Python identifier."""
+    path = ROOT / relative
+    name = path.stem.replace("-", "_")
+    spec = importlib.util.spec_from_file_location(name, path)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+markdown = load_script("scripts/docs/check-capability-dossiers.py")
+
+
+def read(relative: str, root: Path = ROOT) -> str:
+    path = root / relative
+    if not path.is_file():
+        raise RuntimeError(f"missing {relative}")
+    return path.read_text(encoding="utf-8")
 
 
 def require(pattern: str, text: str, label: str, flags: int = 0) -> str:
@@ -353,25 +390,118 @@ def check_settings(root: Path, internal: dict[str, str]) -> None:
         raise RuntimeError("settings: " + "\n - ".join(["the page and the code differ", *failures]))
 
 
+def mcp_tool_names(source: str) -> list[str]:
+    declared = int(require(r"TOOL_COUNT\s*=\s*(\d+)", source, "MCP tool count"))
+    names = re.findall(r'tool\("([^"]+)"', source)
+    if len(names) != declared:
+        raise RuntimeError(f"MCP TOOL_COUNT={declared} but {len(names)} tool specifications were derived")
+    return names
+
+
+def ide_operations(source: str) -> list[str]:
+    """The operations that the help of `ide` lists: the lines under `Operations:`, up to an empty line or the end."""
+    usage = require(r'private static final String USAGE = """(.*?)"""', source, "help of ide", re.S)
+    operations: list[str] = []
+    for line in require(r"\n *Operations:\n(.*?)(?:\n *\n|\Z)", usage, "operations of the help of ide", re.S).splitlines():
+        if not line.strip():
+            continue
+        match = re.match(r"\s*([a-z][a-z0-9-]*)(?: |$)", line)
+        if not match:
+            raise RuntimeError(f"cannot read this operation of the help of ide, expected 'name <arguments>': {line.strip()}")
+        operations.append(match.group(1))
+    if not operations:
+        raise RuntimeError(f"no operation in the help of ide, {IDE_SOURCE}")
+    return operations
+
+
+def shown_code(page: str) -> list[str]:
+    """The lines of the code blocks and the code spans of a Markdown page, single-spaced, without its HTML comments."""
+    text = re.sub(r"<!--.*?-->", " ", page, flags=re.S)
+    lines = [content for _, content, kind in markdown.classified_lines(text.splitlines()) if kind == markdown.INSIDE]
+    return [" ".join(code.split()) for code in (*lines, *(span for _, span in markdown.code_spans(text)))]
+
+
+def guide_failures(page: str, commands: list[str]) -> list[str]:
+    """Each command that no code of the guide starts with; `minos` or `minos.cmd` may precede the name."""
+    shown = [re.sub(r"^minos(?:\.cmd)? ", "", code) + " " for code in shown_code(page)]
+    return [f"{CLI_GUIDE} does not show `{command}`: write its syntax, given by `minos {command.split()[0]} --help`, "
+            "at the start of a line of a code block or between backticks"
+            for command in commands if not any(code.startswith(f"{command} ") for code in shown)]
+
+
+def current_documents(root: Path) -> list[str]:
+    documents: list[str] = []
+    for name in CURRENT_DOCUMENTS:
+        paths = [root / name] if (root / name).is_file() else (root / name).rglob("*.md")
+        found = sorted(relative for relative in (path.relative_to(root).as_posix() for path in paths)
+                       if not NOT_CURRENT.fullmatch(relative))
+        if not found:
+            raise RuntimeError(f"no current document in {name}: correct CURRENT_DOCUMENTS if it moved")
+        documents += found
+    return documents
+
+
+def tool_number_failures(root: Path, count: int) -> list[str]:
+    """Each number of tools of a current document that is not the number of the catalogue."""
+    failures: list[str] = []
+    for document in current_documents(root):
+        text = read(document, root)
+        failures += [f"{document}:{text.count(chr(10), 0, match.start()) + 1} announces {match['number']} tools, the MCP "
+                     f"catalogue has {count}: remove the number and link to {CATALOGUE}, or write {count}; "
+                     "write the number of a subset in letters"
+                     for match in TOOL_NUMBER.finditer(text) if int(match["number"]) != count]
+    return failures
+
+
+def declared_exit_codes(source: str) -> set[int]:
+    code = JAVA_LITERAL_OR_COMMENT.sub(lambda match: match["literal"] or " ", source)
+    values = re.findall(r"public\s+(?:static\s+final|final\s+static)\s+int\s+\w+\s*=\s*([^;]*?)\s*;", code)
+    if not values or not all(value.isdecimal() for value in values):
+        raise RuntimeError(f"cannot read the exit codes of {EXIT_CODES_SOURCE}, expected 'public static final int NAME = 0;'")
+    return {int(value) for value in values}
+
+
+def listed_exit_codes(page: str) -> set[int]:
+    block = require(r"^Codes de sortie stables\s*:\s*\n```\w*\n(.*?)^```", page,
+                    f"exit codes of {SURFACES_GUIDE}, expected a code block after 'Codes de sortie stables :'", re.S | re.M)
+    lines = [line for line in block.splitlines() if line.strip()]
+    codes = [re.match(r"([0-9]+)\s+\S", line) for line in lines]
+    if not lines or not all(codes):
+        raise RuntimeError(f"cannot read the exit codes of {SURFACES_GUIDE}, expected 'code description' on each line")
+    return {int(code.group(1)) for code in codes}
+
+
+def exit_code_failures(page: str, source: str) -> list[str]:
+    declared, listed = declared_exit_codes(source), listed_exit_codes(page)
+    return [f"{SURFACES_GUIDE} does not list the exit code {code}, declared by {EXIT_CODES_SOURCE}: "
+            "add its line to the block 'Codes de sortie stables'" for code in sorted(declared - listed)] + [
+            f"{SURFACES_GUIDE} lists the exit code {code}, which {EXIT_CODES_SOURCE} does not declare: "
+            "remove its line" for code in sorted(listed - declared)]
+
+
+def check_public_reference(root: Path) -> None:
+    """The commands of the CLI guide, the numbers of MCP tools and the listed exit codes are those of the sources."""
+    commands = cli_commands(read(CLI_SOURCE, root))
+    commands += [f"ide {operation}" for operation in ide_operations(read(IDE_SOURCE, root))]
+    failures = guide_failures(read(CLI_GUIDE, root), commands)
+    failures += tool_number_failures(root, len(mcp_tool_names(read(MCP_SOURCE, root))))
+    failures += exit_code_failures(read(SURFACES_GUIDE, root), read(EXIT_CODES_SOURCE, root))
+    if failures:
+        raise RuntimeError("public reference: " + "\n - ".join(["the pages and the sources differ", *failures]))
+
+
 def render() -> str:
     check_settings(ROOT, INTERNAL_SETTINGS)
     pom = read("pom.xml")
     api = read("minos-api/src/main/java/com/minos/api/MinosApi.java")
-    mcp = read("minos-mcp/src/main/java/com/minos/mcp/MinosMcpTools.java")
-    cli = read("minos-cli/src/main/java/com/minos/cli/MinosCli.java")
     symbol_formats_source = read("minos-application/src/main/java/com/minos/output/SymbolOutputFormat.java")
     architecture_formats_source = read("minos-cli/src/main/java/com/minos/cli/command/ArchitectureOutputFormat.java")
     providers = read("minos-provider-scip/src/main/java/com/minos/adapter/scip/ScipIndexerCatalog.java")
 
     version = require(r"<revision>([^<]+)</revision>", pom, "product version")
     api_version = require(r'CONTRACT_VERSION\s*=\s*"([^"]+)"', api, "API contract version")
-    declared_tool_count = int(require(r"TOOL_COUNT\s*=\s*(\d+)", mcp, "MCP tool count"))
-    tool_names = re.findall(r'tool\("([^"]+)"', mcp)
-    if len(tool_names) != declared_tool_count:
-        raise RuntimeError(
-            f"MCP TOOL_COUNT={declared_tool_count} but {len(tool_names)} tool specifications were derived")
-
-    commands = cli_commands(cli)
+    tool_names = mcp_tool_names(read(MCP_SOURCE))
+    commands = cli_commands(read(CLI_SOURCE))
     provider_values = provider_facts(providers)
     symbol_formats = enum_values(symbol_formats_source, "SymbolOutputFormat")
     architecture_formats = enum_values(architecture_formats_source, "ArchitectureOutputFormat")
@@ -381,7 +511,7 @@ def render() -> str:
         "> Ce fichier est généré depuis les sources par `scripts/docs/product-facts.py`.",
         "> Ne pas modifier manuellement.", "",
         "## Versions", "", f"- version Maven : `{version}`", f"- contrat API Java : `v{api_version}`", "",
-        "## Catalogue MCP", "", f"Nombre de tools : **{declared_tool_count}**", "",
+        "## Catalogue MCP", "", f"Nombre de tools : **{len(tool_names)}**", "",
     ]
     lines.extend(f"- `{name}`" for name in tool_names)
     lines.extend(["", "## Commandes CLI", ""])
@@ -413,6 +543,7 @@ def main() -> int:
         maven_version = require(r"<revision>([^<]+)</revision>", read("pom.xml"), "product version")
         check_authoritative_documentation()
         check_architecture_doc_version(maven_version)
+        check_public_reference(ROOT)
     except Exception as exception:
         print(f"PRODUCT FACTS ERROR: {exception}", file=sys.stderr)
         return 2

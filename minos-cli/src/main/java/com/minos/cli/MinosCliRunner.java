@@ -32,6 +32,7 @@ import com.minos.nexus.NexusExportService;
 
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Properties;
@@ -46,6 +47,11 @@ public final class MinosCliRunner {
     private static final String SEMANTIC_COMMAND = "semantic";
     private static final String HYBRID_COMMAND = "hybrid";
     private static final String MCP_COMMAND = "mcp";
+    /**
+     * The public commands that {@link MinosLauncher} routes before the route table. Its internal command is not one of
+     * them: it is not public, so the general help does not name it.
+     */
+    static final List<String> LAUNCHER_COMMANDS = List.of(MCP_COMMAND, ExplorerCommandLine.NAME);
     private static final String LONG_HELP = "--help";
     private static final String MCP_USAGE = """
             Usage: minos mcp
@@ -167,8 +173,7 @@ public final class MinosCliRunner {
     }
 
     private static boolean isKnownCommand(String name) {
-        return STATELESS_HELP_CLI.hasCommand(name) || isRetrievalCommand(name) || MCP_COMMAND.equals(name)
-                || ExplorerCommandLine.NAME.equals(name);
+        return STATELESS_HELP_CLI.hasCommand(name) || isRetrievalCommand(name) || LAUNCHER_COMMANDS.contains(name);
     }
 
     static int runStatelessHelp(String[] arguments, Appendable output, Appendable error) throws IOException {
@@ -202,8 +207,8 @@ public final class MinosCliRunner {
     }
 
     /**
-     * Names of the commands of the CLI that answer {@code --help} without opening {@code MINOS_HOME}
-     * ({@code mcp}, a launcher command that is not part of the CLI usage, answers it too).
+     * Names of the commands that this runner runs, all of which answer {@code --help} without opening
+     * {@code MINOS_HOME}. The {@link #LAUNCHER_COMMANDS} answer it too; the general help lists both.
      */
     static Set<String> statelessHelpCommands() {
         Set<String> names = new java.util.LinkedHashSet<>(STATELESS_HELP_CLI.commandNames());

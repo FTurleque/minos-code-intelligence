@@ -434,6 +434,19 @@ $env:MINOS_SEMANTIC_ENDPOINT='http://127.0.0.1:11434/api/embed'
 
 Voir `docs/developer/semantic-retrieval-2.md` pour les limitations et gates.
 
+### `semantic status` et `hybrid status`
+
+```text
+semantic status <project> [--format <text|json>]
+hybrid status <project> [--format <text|json>]
+```
+
+`semantic status` rend l'état de l'index sémantique du projet : `READY`, `STALE` (l'index ne décrit plus le snapshot actif, le
+modèle ou la version des documents), `MISSING`, `NO_ACTIVE_SNAPSHOT` ou `DISABLED`. `hybrid status` dit avec quels signaux la
+recherche hybride répondrait : `READY_WITH_SEMANTIC`, `READY_STRUCTURED_FALLBACK` (sans signal sémantique) ou
+`NO_ACTIVE_SNAPSHOT`. Les deux portent leurs `limitations`, ne synchronisent rien et sortent en `0` quel que soit l'état
+rendu.
+
 ### `semantic projection`
 
 ```bash
@@ -462,6 +475,25 @@ d'erreur. `--port` (0 à 65535, défaut 0 : port libre choisi par le système) e
 refuse de démarrer en mode équipe et sur un poste dont le backend est Docker. Codes de sortie : `0` arrêt
 demandé, `1` port indisponible, `2` erreur d'usage ou démarrage refusé. Détail :
 [Explorer l'index sémantique](semantic-explorer.md).
+
+## Protocole IDE
+
+```text
+ide handshake [--format <text|json>]
+ide program-graph <project> [--max-nodes N] [--max-edges N]
+ide impact-v2 <project> <symbolId> [--max-depth N] [--max-results N]
+ide security-paths <project> [--source-node <nodeId>] [--max-depth N] [--max-results N]
+ide semantic-index-status <project>
+ide semantic-index-sync <project>
+ide semantic-search <project> <query> [--limit N] [--minimum-score SCORE]
+ide hybrid-search <project> <query> [--limit N] [--minimum-score SCORE]
+ide hybrid-context <project> <query> [--max-documents N] [--max-tokens N] [--max-tokens-per-document N]
+```
+
+Ces opérations servent aux clients IDE, dont le [plugin IntelliJ](intellij-plugin.md). `ide handshake` rend la version du
+protocole et les capacités offertes, en JSON par défaut. Les huit autres ne rendent que du JSON : elles acceptent
+`--format json` et refusent `--format text` (code 2). `ide semantic-index-sync` est la seule qui écrit : elle construit ou met à
+jour l'index sémantique du projet.
 
 ## Activité Git
 

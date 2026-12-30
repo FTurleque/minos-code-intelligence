@@ -229,7 +229,7 @@ Recouvrements non traités : les signatures d'un `FILE` et les `CHUNK` du même 
 
 API Java additive : `SemanticCodeIntelligenceApi` v1.
 
-Le MCP expose 23 tools au total. La couche sémantique expose :
+La couche sémantique expose quatre tools MCP ([catalogue complet](generated/product-facts.md#catalogue-mcp)) :
 
 ```text
 minos_semantic_index_status

@@ -8,7 +8,8 @@ V14 relue, V16 et V17 ajoutées sur la base `561319bb9` (2026-12-25) ; V6 relue,
 `6fb832e40` (2026-12-26) ; V6 relue, V21 à V23 ajoutées sur la base `ed66e9512` (2026-12-26) ;
 V6 relue sur la base `784b14440` (2026-12-26) ; V7 relue, V24 ajoutée sur la base `0a664457e` (2026-12-26) ;
 V22 relue sur la base `2ec445117` (2026-12-29) ; V25 ajoutée sur la base `390d33e8a` (2026-12-29) ; V26
-ajoutée sur la base `78edbddd5` (2026-12-29) ; V27 et V28 ajoutées sur la base `0ab7d78b9` (2026-12-30).
+ajoutée sur la base `78edbddd5` (2026-12-29) ; V27 et V28 ajoutées sur la base `0ab7d78b9` (2026-12-30) ; V29
+ajoutée sur la base `9b4427e94` (2026-12-30).
 
 ## Objet et périmètre
 
@@ -23,7 +24,7 @@ plugin IntelliJ via la CLI). Hors périmètre : le contenu fonctionnel de chaque
 | Vue | Où, ou pourquoi non applicable |
 |---|---|
 | Composants | V1, V11 (liste des projets), V14 (textes publiés par le MCP), V16 (symbole désigné par son nom), V18 (lecture d'une source), V21 (fraîcheur du snapshot), V27 (réglages et leur documentation) |
-| Séquence nominale et refus | V2 (MCP), V7 (CLI), V8 (API Java), V12 (liste des projets), V15 (textes publiés par le MCP), V19 (lecture d'une source), V22 (fraîcheur du snapshot), V24 (`doctor`, stockage indisponible), V25 (mémoire d'une lecture de source), V26 (mot de passe PostgreSQL indisponible) |
+| Séquence nominale et refus | V2 (MCP), V7 (CLI), V8 (API Java), V12 (liste des projets), V15 (textes publiés par le MCP), V19 (lecture d'une source), V22 (fraîcheur du snapshot), V24 (`doctor`, stockage indisponible), V25 (mémoire d'une lecture de source), V26 (mot de passe PostgreSQL indisponible), V29 (aide générale) |
 | Activité ou décision | V3, V10, V17 (symbole désigné par son nom), V20 (lecture d'une source), V28 (réglages et leur documentation) |
 | Domaine | V9 (contrat Java) |
 | États | V23 (fraîcheur du snapshot : états constatés, non gérés) ; pour le reste, une requête ne laisse aucun état propre à la surface |
@@ -984,6 +985,43 @@ Tous les écarts sont rendus en une fois (`scripts/docs/product-facts.py#check_s
 `MINOS_TEAM_KEY_<ID>`, vaut pour le préfixe déclaré (`scripts/docs/product-facts.py#documented_settings`). Où MINOS lit un
 réglage, et dans quel ordre : [Configurer MINOS](../../../user/configuration.md#où-écrire-un-réglage).
 
+### Comment l'aide générale est-elle rendue ?
+
+Type : sequenceDiagram (UML, séquence) · Portée : existant vérifié · Exigence ajoutée par le changement
+`aligner-la-reference-publique-sur-le-catalogue` : « L'aide générale nomme chaque commande publique acceptée »
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor U as Utilisateur du terminal
+  participant L as MinosLauncher
+  participant C as MinosCli
+  participant R as MinosCliRunner
+  alt minos --help
+    U->>L: --help
+    L->>C: usage()
+    C-->>L: texte, une ligne au moins par commande publique
+    L-->>U: stdout, code 0
+  else minos mcp --help
+    U->>L: mcp --help
+    L->>R: isStatelessHelpRequest, runStatelessHelp
+    R-->>L: usage de mcp
+    L-->>U: stdout, code 0
+  else commande inconnue
+    U->>L: nom inconnu
+    L->>R: run
+    R->>C: run
+    C-->>U: erreur d'usage sur stderr, code 2
+  end
+```
+
+Aucune des deux aides n'ouvre `MINOS_HOME`. Les commandes acceptées sont celles de
+`minos-cli/src/main/java/com/minos/cli/MinosCliRunner.java#statelessHelpCommands`, plus les commandes publiques du lanceur,
+`minos-cli/src/main/java/com/minos/cli/MinosCliRunner.java#LAUNCHER_COMMANDS`. La commande interne du worker WSL2 n'est dans
+aucune des deux listes ni dans l'aide. Le test compare le premier mot de chaque ligne, dans les deux sens, et exige en plus
+la ligne `semantic projection` ; le second mot des autres lignes n'est pas comparé au routage. Une commande routée par le lanceur sans être dans
+`LAUNCHER_COMMANDS` n'est pas vue.
+
 ## Traçabilité
 
 | Exigence | Scénarios couverts | Vue | Preuves | Statut |
@@ -1042,6 +1080,7 @@ réglage, et dans quel ordre : [Configurer MINOS](../../../user/configuration.md
 | Un refus de configuration PostgreSQL reste lisible en sortie publique | tous ; « Autre commande » en deux parties : le code avec le produit assemblé, la ligne d'échec avec un échec injecté | V24, V26 | `minos-app/src/test/java/com/minos/app/PostgresConfigurationRefusalTest.java#doctorNamesAnAbsentPasswordFileInBothFormatsWithoutItsPath`, `minos-app/src/test/java/com/minos/app/PostgresConfigurationRefusalTest.java#anotherCommandFailsWithTheCodeOfTheUnavailablePassword`, `minos-cli/src/test/java/com/minos/cli/StorageUnavailableCliTest.java#anotherCommandNamesAnUnavailablePassword`, `minos-app/src/test/java/com/minos/app/PostgresConfigurationRefusalTest.java#doctorNamesTheSettingWhoseUrlLacksTheExpectedPrefix`, `minos-app/src/test/java/com/minos/app/PostgresConfigurationRefusalTest.java#doctorNamesTheTlsRuleAnExternalServerBreaks`, `minos-app/src/test/java/com/minos/app/PostgresConfigurationRefusalTest.java#doctorWithholdsOnlyTheNameOfAParameterThatLooksLikeASecret`, `minos-storage/src/test/java/com/minos/storage/postgresql/support/PostgresJdbcUrlPolicyShapeTest.java#theNameOfAParameterThatLooksLikeASecretIsWithheldAndTheRefusalStaysReadable`, `minos-storage/src/test/java/com/minos/storage/postgresql/support/PostgresJdbcUrlPolicyShapeTest.java#whatHasNotTheShapeOfAParameterNameIsWithheld` | couverte |
 | Chaque réglage de configuration lu par MINOS est documenté | tous | V27, V28 | `scripts/docs/test_product_facts.py#test_a_setting_absent_from_the_page_is_refused_with_its_source`, `scripts/docs/test_product_facts.py#test_a_whole_property_literal_is_a_setting_wherever_it_stands`, `scripts/docs/test_product_facts.py#test_a_token_declared_in_a_set_is_a_setting_and_a_diagnostic_code_is_not`, `scripts/docs/test_product_facts.py#test_a_family_is_compared_with_and_without_its_last_underscore`, `scripts/docs/test_product_facts.py#test_a_documented_name_that_the_code_does_not_declare_is_refused`, `scripts/docs/test_product_facts.py#test_an_internal_name_is_accepted_and_a_useless_exception_is_refused`, `scripts/docs/test_product_facts.py#test_an_absent_page_is_refused`, `scripts/docs/test_product_facts.py#test_sources_without_any_setting_are_refused`, `scripts/docs/test_product_facts.py#test_the_real_help_is_read_and_the_catalogue_is_current` | couverte |
 | La documentation dit d'où chaque réglage est lu | tous par relecture contre le code, comme l'exigence le demande ; aucun test | — | `docs/user/configuration.md`, `docs/user/README.md`, `docs/user/troubleshooting.md` | couverte |
+| L'aide générale nomme chaque commande publique acceptée | tous | V29 | `minos-cli/src/test/java/com/minos/cli/StableCliHelpTest.java#theTopLevelHelpHasTheLinesOfTheLauncherCommandsWithoutOpeningMinosHome`, `minos-cli/src/test/java/com/minos/cli/StableCliHelpTest.java#theCommandTableMatchesTheTopLevelUsage`, `minos-cli/src/test/java/com/minos/cli/StableCliHelpTest.java#aCommandWithoutItsOwnLineIsNamed`, `minos-cli/src/test/java/com/minos/cli/StableCliHelpTest.java#aLineWithoutAnAcceptedCommandIsNamed`, `minos-cli/src/test/java/com/minos/cli/WslWorkerLaunchTest.java` | couverte |
 
 ## Écarts
 

@@ -9,7 +9,7 @@ catalogue des commandes. Le changement complète l'aide, puis compare trois page
 
 ## État vérifié au HEAD
 
-Commit relu : 010973bbd.
+Commit relu : 9b4427e94, avant toute modification.
 
 | Fait | Preuve |
 |---|---|
@@ -79,11 +79,11 @@ La sortie reste sur stdout, code 0. Aucun nom, option ni code n'est retiré (ARC
 
 Formes lues par `product-facts.py` :
 
-- guide : ligne de bloc de code ou texte entre accents graves qui commence par le nom, `minos ` admis devant, et suivi d'autre
-  chose qu'une lettre, un chiffre ou un tiret ;
+- guide : ligne de bloc de code ou texte entre accents graves qui commence par le nom, `minos ` ou `minos.cmd ` admis devant, et
+  suivi d'une espace ou de la fin ; un commentaire HTML ne compte pas ;
 - opérations `ide` : lignes de la section « Operations: » de l'aide d'`IdeIntelligenceCommand` ;
 - nombre d'outils : chiffres non précédés d'une lettre ni d'un chiffre, puis « MCP » ou « read-only » facultatifs, puis
-  « tools » ou « outils » ;
+  « tools » ou « outils », gras Markdown admis entre les mots ;
 - codes : bloc de code qui suit « Codes de sortie stables : », et constantes `public static final int` de `CliExitCodes`.
 
 Erreur : `PRODUCT FACTS ERROR: …`, code 2, comme les autres dérivations du script.
@@ -106,7 +106,8 @@ Une source ou une liste illisible échoue ; elle n'est jamais lue comme « rien 
 
 ## Observabilité
 
-Les messages nomment la commande, le code ou le fichier et la ligne.
+Les messages nomment le fichier, la commande, le code ou la ligne, et le geste à faire. Les écarts des trois listes sont rendus
+ensemble.
 
 ## Performance et mesure
 
@@ -213,17 +214,22 @@ flowchart TD
   S(["product-facts.py --check"]) --> L{"Aides, codes et catalogue lisibles, documents trouvés ?"}
   L -->|"non"| KO(["Échec : élément nommé, code 2"])
   L -->|"oui"| G{"Chaque commande et opération ide montrée dans cli.md ?"}
-  G -->|"non"| KO
+  G -->|"non"| E1["Écart noté : fichier, valeur, geste à faire"]
   G -->|"oui"| N{"Chaque nombre d'outils égal au catalogue ?"}
-  N -->|"non"| KO
+  E1 --> N
+  N -->|"non"| E2["Écart noté"]
   N -->|"oui"| E{"Mêmes codes de sortie des deux côtés ?"}
-  E -->|"non"| KO
-  E -->|"oui"| C{"Catalogue généré à jour ?"}
+  E2 --> E
+  E -->|"non"| E3["Écart noté"]
+  E -->|"oui"| B{"Au moins un écart noté ?"}
+  E3 --> B
+  B -->|"oui"| KO2(["Échec : tous les écarts, code 2"])
+  B -->|"non"| C{"Catalogue généré à jour ?"}
   C -->|"non"| KO1(["Échec : régénérer, code 1"])
   C -->|"oui"| OK(["Conforme"])
 ```
 
-La dernière question est l'existant ; les trois précédentes s'y ajoutent.
+La dernière question est l'existant ; les précédentes s'y ajoutent.
 
 ## Décisions
 
@@ -273,8 +279,7 @@ Aucune capacité nouvelle. `semantic projection` garde ses limites déclarées d
 ## Vérification
 
 `./mvnw -B -ntp -pl minos-cli -am test`, `python scripts/docs/test_product_facts.py -v`,
-`python scripts/docs/product-facts.py --check`, `python .claude/scripts/run_gates.py`. Aucun test n'a été exécuté pour cette
-spécification.
+`python scripts/docs/product-facts.py --check`, `python .claude/scripts/run_gates.py`. Ce qui a été lancé : « Réalisation ».
 
 ## Documentation durable à mettre à jour
 
@@ -285,20 +290,48 @@ l'index des dossiers.
 
 | Exigence (capacité › titre) | Scénario | Conception ou diagramme | Tâche | Test ou preuve |
 |---|---|---|---|---|
-| `surfaces-publiques` › L'aide générale nomme chaque commande publique acceptée | Commandes traitées par le lanceur | D1, séquence | 1.1, 1.2 | `StableCliHelpTest`, à écrire |
-| idem | Commande acceptée sans ligne propre | D2 | 1.1 | `StableCliHelpTest`, à écrire |
-| idem | Ligne sans commande | D2 | 1.1 | `StableCliHelpTest`, à écrire |
-| idem | Commande interne | Sécurité | 1.2 | `WslWorkerLaunchTest`, existant, à rejouer |
-| `controles-de-fusion` › Le guide de la CLI nomme chaque commande du catalogue et chaque opération ide | Commande absente | D3, activité | 2.1, 2.2 | à écrire |
-| idem | Préfixe d'un autre nom | D3 | 2.1, 2.2 | à écrire |
-| idem | Opération ide absente ou illisible | Erreurs et reprise | 2.1, 2.2 | à écrire |
-| idem | Guide du dépôt | composants | 2.3 | commande, à exécuter |
-| `controles-de-fusion` › Un nombre d'outils MCP écrit dans un document courant est celui du catalogue | Nombre périmé | D4, activité | 3.1, 3.2 | à écrire |
-| idem | Numéro collé à une lettre | Contrats d'interface | 3.1, 3.2 | à écrire |
-| idem | Document hors du périmètre | D4 | 3.1, 3.2 | à écrire |
-| idem | Aucun document lu | Erreurs et reprise | 3.1, 3.2 | à écrire |
-| `controles-de-fusion` › Le guide des surfaces donne les codes de sortie de la CLI | Code absent ; Code en trop | D5, activité | 3.1, 3.2 | à écrire |
-| idem | Liste ou constantes illisibles | Erreurs et reprise | 3.1, 3.2 | à écrire |
+| `surfaces-publiques` › L'aide générale nomme chaque commande publique acceptée | Commandes traitées par le lanceur | D1, séquence | 1.1, 1.2 | `StableCliHelpTest#theTopLevelHelpHasTheLinesOfTheLauncherCommandsWithoutOpeningMinosHome`, `#theCommandTableMatchesTheTopLevelUsage` |
+| idem | Commande acceptée sans ligne propre | D2 | 1.1 | `StableCliHelpTest#aCommandWithoutItsOwnLineIsNamed` |
+| idem | Ligne sans commande | D2 | 1.1 | `StableCliHelpTest#aLineWithoutAnAcceptedCommandIsNamed` |
+| idem | Commande interne | Sécurité | 1.2 | `WslWorkerLaunchTest#theCommandIsRecognisedOnlyWithItsGroupAndIsAbsentFromHelp`, existant |
+| `controles-de-fusion` › Le guide de la CLI nomme chaque commande du catalogue et chaque opération ide | Commande absente | D3, activité | 2.1, 2.2 | `test_product_facts.py#test_a_command_absent_from_the_guide_is_refused_with_what_to_write` ; par `main()` : `#test_the_check_refuses_the_real_guide_without_a_command_or_an_ide_operation` |
+| idem | Préfixe d'un autre nom | D3 | 2.1, 2.2 | `#test_a_longer_name_does_not_show_a_command` |
+| idem | Opération ide absente ou illisible | Erreurs et reprise | 2.1, 2.2 | `#test_an_ide_operation_absent_from_the_guide_is_refused`, `#test_an_ide_help_without_a_readable_operation_is_refused` |
+| idem | Guide du dépôt | composants | 2.3 | `#test_the_real_help_is_read_and_the_catalogue_is_current`, et la commande |
+| `controles-de-fusion` › Un nombre d'outils MCP écrit dans un document courant est celui du catalogue | Nombre périmé | D4, activité | 3.1, 3.2 | `#test_a_stale_number_of_tools_is_refused_with_its_file_line_and_number` ; par `main()` : `#test_the_check_refuses_a_stale_number_of_tools_in_a_real_page` |
+| idem | Numéro collé à une lettre | Contrats d'interface | 3.1, 3.2 | `#test_digits_that_belong_to_a_name_are_not_a_number_of_tools` |
+| idem | Document hors du périmètre | D4 | 3.1, 3.2 | `#test_only_the_current_documents_are_read` |
+| idem | Aucun document lu | Erreurs et reprise | 3.1, 3.2 | `#test_a_place_without_a_current_document_is_refused` |
+| `controles-de-fusion` › Le guide des surfaces donne les codes de sortie de la CLI | Code absent ; Code en trop | D5, activité | 3.1, 3.2 | `#test_an_exit_code_absent_from_the_list_is_refused`, `#test_an_exit_code_that_the_cli_does_not_have_is_refused` ; par `main()` : `#test_the_check_refuses_the_real_list_of_exit_codes_without_the_partial_result` |
+| idem | Liste ou constantes illisibles | Erreurs et reprise | 3.1, 3.2 | `#test_an_unreadable_list_of_exit_codes_is_refused`, `#test_unreadable_exit_code_constants_are_refused` |
+
+## Réalisation
+
+Précisions apportées en réalisant, sans changer une décision :
+
+- le nom montré dans le guide est suivi d'une espace ou de la fin : sinon la sortie d'exemple `providers: NOT_INSPECTED` aurait
+  compté comme la commande `providers` ;
+- `minos.cmd` est admis devant le nom, parce que le guide l'écrit dans ses exemples Windows ;
+- les écarts des trois listes sont rendus en une fois ; une source ou une liste illisible arrête la lecture ;
+- un emplacement de la liste fermée de D4 qui ne donne aucun document est un échec, même si les autres en donnent ;
+- la lecture du Markdown est celle de `check-capability-dossiers.py`, chargée comme module, au lieu d'une seconde ;
+- la note de version dit que `minos mcp` existait déjà et ne le dit pas de `semantic projection`, livrée depuis la 1.3.0.
+
+Rouge observé, contrôle appelé et pages non corrigées : trois commandes et huit opérations `ide` absentes du guide, trois pages au
+nombre d'outils périmé (16, 23, 26), code de sortie 3 absent. Quinze mutations du script, dont le retrait de chaque appel, font
+rougir l'auto-test. Sans les deux lignes d'aide, quatre tests de `StableCliHelpTest` échouent en nommant `mcp` et
+`semantic projection` ; avec elles, les 43 tests des huit classes ciblées de `minos-cli` passent.
+
+Documents restants avant archivage : `STATUS.md` et `ROADMAP.md`, sans objet (aucun des deux ne décrit l'aide ni ce contrôle) ;
+les deux dossiers de capacité, faits, sauf le déplacement des lignes de « Exigences à rattacher à l'archivage ».
+
+## Pour le suivi de l'audit
+
+- AUD-DOC-08 : implémenté par `aligner-la-reference-publique-sur-le-catalogue` (`MinosCli`, `docs/user/cli.md`,
+  `StableCliHelpTest`, `product-facts.py`) ; à archiver avec la campagne. Limite acceptée : la syntaxe écrite dans le guide se
+  relit contre l'aide de la commande.
+- AUD-DOC-09 : implémenté par le même changement (`product-facts.py`, quatre pages de `docs/developer/`) ; à archiver avec la
+  campagne. Limite acceptée : un nombre en toutes lettres n'est pas lu.
 
 ## Questions ouvertes
 
