@@ -478,7 +478,7 @@ Symptôme : toute commande `minos` native sort en code 1 sur `error: MINOS boots
 
 Cause : le `MINOS_HOME` natif sélectionne un PostgreSQL géré par Docker sans paramètre de connexion (configuration écrite par l'installeur 1.3.0 avec le backend MCP Docker et PostgreSQL). Ce PostgreSQL n'est joignable que depuis le runtime Docker ; MINOS refuse plutôt que de basculer en silence sur un autre stockage.
 
-Remède : relancer l'installateur MINOS, qui écrit `minos.storage.backend=local` dans le dossier natif ; ou, à la main, remplacer `minos.storage.backend=postgresql` par `minos.storage.backend=local` et retirer `minos.postgres.managed` dans `config\minos.properties` du dossier natif. Les projets et index du runtime Docker s'administrent par `minos-admin`. Détail : [Deux `MINOS_HOME` : natif et Docker](docker-runtime.md#deux-minos_home--natif-et-docker).
+Remède : relancer l'installateur MINOS, qui écrit `minos.storage.backend=local` dans le dossier natif quand le fichier porte `minos.postgres.managed=true` ou l'hôte `minos-postgres`, ou après un choix à la page « Stockage » ; ou, à la main, remplacer `minos.storage.backend=postgresql` par `minos.storage.backend=local` et retirer `minos.postgres.managed` dans `config\minos.properties` du dossier natif. Les projets et index du runtime Docker s'administrent par `minos-admin`. Détail : [Deux `MINOS_HOME` : natif et Docker](docker-runtime.md#deux-minos_home--natif-et-docker).
 
 ## `impact` retourne des limitations
 

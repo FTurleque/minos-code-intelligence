@@ -85,7 +85,7 @@ Le cœur ne connaît que des modèles et des capacités qui lui appartiennent. L
     - `INCREMENTAL` seulement si le fournisseur a démontré `IndexerCapability.INCREMENTAL_INDEXING` ;
     - `FULL` dès qu'un build change ou qu'une capacité manque. Les règles d'invalidation sont conservatrices, et ce repli est une propriété de sûreté, pas un échec.
 
-Périmètre : `minos-domain`, `minos-engine`, `minos-application`, catalogue de `minos-provider-scip`, composition des installations de `minos-runtime-local`, contrats publics et tout fournisseur d'indexation. Hors périmètre : la qualification et la livraison des providers SCIP polyglottes ([BE-0065](BE-0065-providers-scip-polyglottes-livres-dans-le-paquet.md)) ; la reprise d'une indexation interrompue ([BE-0039](BE-0039-reprise-indexation-apres-interruption.md)).
+Périmètre : `minos-domain`, `minos-engine`, `minos-application`, catalogue de `minos-provider-scip`, composition des installations de `minos-runtime-local`, contrats publics et tout fournisseur d'indexation. Hors périmètre : la qualification et la livraison des providers SCIP polyglottes ([BE-0091](BE-0091-providers-scip-polyglottes-livres-dans-le-paquet.md)) ; la reprise d'une indexation interrompue ([BE-0039](BE-0039-reprise-indexation-apres-interruption.md)).
 
 ## Do's and Don'ts
 

@@ -71,8 +71,9 @@ final class RepositoryPlaces {
     }
 
     /**
-     * The Git directory of the repository that contains {@code root}, found by walking up from it as JGit does, or
-     * {@code null}: the first {@code .git} entry JGit recognises, or a directory that is a repository itself.
+     * The Git directory of the repository that contains {@code root}, found by walking up from it, or {@code null}: the
+     * first {@code .git} entry, when JGit recognises it, or a directory that is a repository itself. The walk ends at
+     * the first {@code .git} entry: one that is not recognised never stands for a repository above it.
      */
     File gitDirectoryFrom(Path root) throws IOException {
         for (Path directory = root; directory != null; directory = directory.getParent()) {
@@ -83,9 +84,9 @@ final class RepositoryPlaces {
                 if (named != null) return named;
             } else if (found != null && isRepository(entry)) {
                 return entry;
-            } else if (isBareRepository(directory.toFile())) {
-                return directory.toFile();
             }
+            if (TrustedRepositoryOpening.holdsGitEntry(directory)) return null;
+            if (isBareRepository(directory.toFile())) return directory.toFile();
         }
         return null;
     }

@@ -48,6 +48,26 @@ Statut : **EN PRÉPARATION** — ces notes rejoignent le fichier `<version>.md` 
 - Un tenant dont la chaîne d'audit est altérée est refusé par `altered hosted audit chain`, au lieu de
   `invalid hosted tenant payload`.
 
+## Bac à sable Linux : le plafond d'échange est exigé
+
+- Sous Linux et WSL2, MINOS écrit `memory.swap.max` à zéro dans le cgroup de chaque provider et le relit. **Un hôte dont le
+  noyau ne permet pas ce plafond est désormais refusé** : activer la comptabilité d'échange des cgroups v2. Le journal nomme
+  le fichier en cause (`memory.swap.max`).
+
+## Règles d'exclusion : un coût cumulé borné à l'indexation
+
+- L'indexation, l'empreinte et les copies des providers évaluent `.gitignore` et `.minosignore` dans un budget cumulé, très
+  au-dessus d'un dépôt ordinaire. Au-delà, l'opération est refusée par `The ignore rules of the project cost too much to
+  evaluate; simplify them`.
+
+## Activité Git : dépôt, adresses et refus
+
+- Une entrée `.git` que MINOS ne reconnaît pas est refusée, même sous un dépôt parent : l'activité du parent n'est plus
+  rendue à sa place. Corriger ou supprimer cette entrée.
+- Le MCP masque aussi les adresses e-mail entourées de ponctuation et celles dont le domaine est littéral ou versionné.
+- Le refus d'un dépôt d'un autre propriétaire ne nomme plus aucun compte. Un script qui lisait ces noms dans le message ne
+  les y trouve plus.
+
 ## Diagnostic d'un stockage indisponible
 
 - Un PostgreSQL qui ne s'ouvre pas nomme la famille de sa cause : le message
@@ -491,3 +511,21 @@ Le port interne `com.minos.application.MinosApplicationComposer` gagne aussi des
 fournisseurs embarqués et pour l'historique d'import, qu'une implémentation tierce du port doit ajouter (rupture de
 source) : voir les sections « Fournisseurs embarqués câblés par la racine de composition » et « Port de l'historique
 d'import » de [API Java, « Ruptures »](../java-api.md#ruptures).
+
+## Runtime Docker : stockage local et dossier de données neuf
+
+- `minos-mcp` et `minos-explorer` de `compose-mcp.connected.yaml` ne démarraient pas avec le stockage local et un dossier de
+  données neuf (`read-only file system` sur `postgresql-snapshot-scratch`). `minos-data-bootstrap` crée maintenant ce point
+  de montage. Relancer l'installateur, ou `prod-mcp-release.ps1 -Action Validate`, sur une installation concernée.
+
+## Windows : la mise à jour conserve les réglages ajoutés à la main
+
+- L'installateur ne remplace plus tout `config\minos.properties` : il réécrit ses clés de stockage et de recherche
+  sémantique et garde les autres lignes. `minos.postgres.password` est retiré quand le stockage est réécrit.
+- Pendant la configuration Docker, une copie `minos.properties.before-update` est gardée à côté du fichier ; un passage
+  interrompu est réparé par le suivant.
+- Le stockage ne change que sur un choix à la page « Stockage » de l'installation avancée. En mode Standard ou silencieux,
+  un PostgreSQL déjà choisi reste en place.
+- Les scripts `configure-runtime-settings.ps1`, `switch-mcp-backend.ps1` et `configure-docker-mcp.ps1` sans
+  `-StorageBackend` gardent le stockage enregistré au lieu d'écrire `local`. `configure-docker-mcp.ps1` refuse alors un
+  dossier Docker sur une base PostgreSQL que MINOS ne gère pas.

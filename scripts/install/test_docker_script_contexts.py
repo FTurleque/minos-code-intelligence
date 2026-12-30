@@ -329,7 +329,9 @@ class PostgresqlMigrationRefusalTest(unittest.TestCase):
         completed = subprocess.run(
             [executable, "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(CONFIGURATOR),
              "-InstallRoot", str(install), "-DockerInstallRoot", str(directory / "docker"),
-             "-DockerDataRoot", str(data), "-LogPath", str(directory / "setup.log"), "-Strict"],
+             "-DockerDataRoot", str(data), "-LogPath", str(directory / "setup.log"), "-Strict",
+             # An explicit choice: without one the recorded storage is kept (test_runtime_settings_storage.py).
+             "-StorageBackend", "local"],
             capture_output=True, timeout=180, check=False, env=environment, stdin=subprocess.DEVNULL,
             encoding="utf-8", errors="replace")
         return completed.returncode, completed.stdout + completed.stderr

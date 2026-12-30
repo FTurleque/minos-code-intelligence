@@ -70,8 +70,8 @@ Archgate lit ce dossier (`.archgate/config.json`, `paths.adrs`) ; une règle Arc
 | ADR | Décision | Statut | Date |
 |---|---|---|---|
 | [BE-0039](BE-0039-reprise-indexation-apres-interruption.md) | Reprendre une indexation interrompue au lieu de tout réindexer | acceptée | 2026-09-26 |
-| [BE-0065](BE-0065-providers-scip-polyglottes-livres-dans-le-paquet.md) | Qualifier les providers SCIP sur preuve et les livrer dans le paquet | acceptée | 2026-10-23 |
 | [BE-0089](BE-0089-recherche-semantique-optionnelle-locale-et-heuristique.md) | Garder la recherche sémantique optionnelle, locale et heuristique, et n'ajouter un index approché que sur mesure | acceptée | 2026-12-24 |
+| [BE-0091](BE-0091-providers-scip-polyglottes-livres-dans-le-paquet.md) | Qualifier les providers SCIP sur preuve et les livrer dans le paquet | acceptée | 2026-12-30 |
 
 ### Données et persistance (`DATA`)
 

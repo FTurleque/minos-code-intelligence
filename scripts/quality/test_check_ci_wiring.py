@@ -564,6 +564,55 @@ class CalledWorkflowPermissionsTest(WiringTestCase):
         self.assertEqual([], gate.check_called_workflows_get_their_permissions(REPOSITORY))
 
 
+MAVEN_SCAN_STEPS = """      - name: Inventory
+        run: |
+          ./mvnw -DoutputName=minos.cdx -DoutputDirectory=target/sbom org.cyclonedx:cyclonedx-maven-plugin:1:makeAggregateBom
+          python scripts/quality/check-maven-inventory.py
+      - name: Scan
+        uses: google/osv-scanner-action/osv-scanner-action@0123456789abcdef
+        with:
+          scan-args: |-
+            --lockfile=target/sbom/minos.cdx.json
+"""
+
+
+class MavenInventoryScanTest(WiringTestCase):
+    """Rule 6: a repository that builds with Maven scans the inventory Maven resolves."""
+
+    def refused(self, steps: str) -> list[str]:
+        root = self.tree(workflows={"pr-ci.yml": PR_CI + steps}, scripts={"pom.xml": "<project/>\n"})
+        return [failure for failure in self.failures(root) if "Maven inventory" in failure]
+
+    def test_the_inventory_written_checked_and_scanned_is_accepted(self):
+        self.assertEqual([], self.refused(MAVEN_SCAN_STEPS))
+
+    def test_a_workflow_without_the_scan_is_refused(self):
+        failures = self.refused("")
+        self.assertEqual(len(gate.MAVEN_INVENTORY_PARTS), len(failures), failures)
+
+    def test_each_missing_part_is_refused_by_name(self):
+        for part, expected in (("makeAggregateBom", "makeAggregateBom"),
+                               ("-DoutputName=minos.cdx ", "-DoutputName=minos.cdx"),
+                               ("python scripts/quality/check-maven-inventory.py", "check-maven-inventory.py"),
+                               ("--lockfile=target/sbom/minos.cdx.json", "--lockfile=target/sbom/minos.cdx.json")):
+            with self.subTest(part=part):
+                failures = self.refused(MAVEN_SCAN_STEPS.replace(part, ""))
+                self.assertEqual(1, len(failures), failures)
+                self.assertIn(expected, failures[0])
+
+    def test_a_commented_scan_does_not_count(self):
+        failures = self.refused(MAVEN_SCAN_STEPS.replace("            --lockfile", "            # --lockfile"))
+        self.assertEqual(1, len(failures), failures)
+
+    def test_a_tolerated_failure_is_refused(self):
+        failures = self.refused(MAVEN_SCAN_STEPS + "        continue-on-error: true\n")
+        self.assertEqual(1, len(failures), failures)
+        self.assertIn("continue-on-error", failures[0])
+
+    def test_the_repository_scans_its_resolved_maven_inventory(self):
+        self.assertEqual([], gate.check_maven_inventory_is_scanned(REPOSITORY))
+
+
 class EveryGateHasASelfTestTest(WiringTestCase):
     """AUD-TST-09: a gate declares --self-test or has a test_*.py twin, or waits in a closed list that only shrinks."""
 

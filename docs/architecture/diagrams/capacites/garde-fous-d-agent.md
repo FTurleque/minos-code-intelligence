@@ -73,7 +73,8 @@ flowchart TD
 `.claude/hooks/_shell.py` découpe la commande et normalise le programme, avec une seule table d'enveloppes pour
 les deux shells. Une confirmation n'est émise qu'après le jugement de toute la commande (`main`) : un refus,
 même placé après, l'emporte. Une erreur interne laisse passer l'action, sauf si une confirmation est déjà
-retenue, auquel cas elle est émise. Pour `git tag`, `.claude/hooks/guard_bash.py#check_git` énumère les lectures et fait confirmer
+retenue, auquel cas elle est émise ; `guard_paths.py` demande confirmation sur sa propre erreur interne (changement
+`demander-confirmation-quand-la-garde-des-chemins-echoue`). Pour `git tag`, `.claude/hooks/guard_bash.py#check_git` énumère les lectures et fait confirmer
 tout le reste. `.claude/hooks/guard_paths.py` juge à part les écritures des outils
 d'édition (Edit, Write, MultiEdit, NotebookEdit) : une règle de confirmation, casse ignorée, couvre les hooks et
 les réglages de l'agent. Les deux hooks sont branchés par `.claude/settings.json`.
@@ -261,6 +262,7 @@ avec un manifeste approuvé retrouve donc l'accord.
 | Une campagne FURY n'ouvre que les ADR confirmés par le propriétaire | tous | V3, V5, V6 | `scripts/quality/test_claude_hooks_worktree.py#test_the_listed_decisions_pass_in_the_trees_of_the_campaign`, `scripts/quality/test_claude_hooks_worktree.py#test_anything_else_still_asks`, `scripts/quality/test_claude_hooks_worktree.py#test_a_confirmed_decision_asks_again_without_the_plan_that_opens_it`, `scripts/quality/test_claude_hooks_worktree.py#test_a_tree_of_the_right_name_elsewhere_opens_nothing`, `scripts/quality/test_claude_hooks_worktree.py#test_every_form_of_edit_that_opens_a_decision_names_it` | couverte |
 | Un manifeste de campagne dont le résultat n'est pas lisible est refusé | tous | V3 | `scripts/quality/test_claude_hooks_worktree.py#test_an_edit_whose_result_cannot_be_read_is_denied`, `scripts/quality/test_claude_hooks_worktree.py#test_an_unreadable_manifest_rewritten_in_full_is_judged_on_its_content` | couverte |
 | Une commande `git tag` qui n'est pas une lecture demande confirmation | tous, en Bash et en PowerShell, rejoués en CRLF ; un tag créé sans `git tag` n'est pas suivi (E2) | V1 | `scripts/quality/test_guard_bash_hook.py#test_a_tag_command_that_is_not_a_read_asks_for_confirmation`, `scripts/quality/test_guard_bash_hook.py#TAG_WRITES`, `scripts/quality/test_guard_bash_hook.py#TAG_PRESENTATIONS`, `scripts/quality/test_guard_bash_hook.py#TAG_HIDDEN_NAMES`, `scripts/quality/test_guard_bash_hook.py#TAG_UNREADABLE`, `scripts/quality/test_guard_bash_hook.py#TAG_READS`, `scripts/quality/test_guard_bash_hook.py#TAG_REFUSED` | couverte |
+| La garde des chemins demande confirmation quand elle échoue | tous ; une erreur de syntaxe du hook lui-même ou le dépassement de son délai restent non bloquants | V1 | `scripts/quality/test_claude_hooks_worktree.py#GuardPathsInternalErrorTest`, `.claude/hooks/guard_paths.py#ask_on_internal_error` | couverte |
 
 Les deux auto-tests tournent dans le job `invariants` de `pr-ci.yml`, sous Linux. Ils envoient des événements
 JSON au hook sur des dépôts temporaires : aucune commande jugée n'est exécutée.

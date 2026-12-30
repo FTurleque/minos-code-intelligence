@@ -263,6 +263,52 @@ class GuardPathsTest(HookCase):
         self.assertEqual("ask", self.judge(self.tree / "openspec/specs/a.ipynb", field="notebook_path")[0])
 
 
+class GuardPathsInternalErrorTest(HookCase):
+    """guard_paths.py asks instead of letting a write through when it cannot judge it."""
+
+    def guard(self, stdin: str, hooks: Path = HOOKS) -> dict:
+        done = subprocess.run(
+            [sys.executable, str(hooks / "guard_paths.py")], input=stdin, capture_output=True, text=True,
+            encoding="utf-8", env=environment(CLAUDE_PROJECT_DIR=str(self.root)), cwd=self.root, check=False)
+        self.assertEqual(0, done.returncode, done.stderr)
+        return json.loads(done.stdout)["hookSpecificOutput"] if done.stdout.strip() else {}
+
+    def event(self, file_path: str) -> str:
+        return json.dumps({"tool_name": "Write", "cwd": str(self.root),
+                           "tool_input": {"file_path": file_path, "content": "x"}})
+
+    def asks(self, output: dict) -> str:
+        self.assertEqual("ask", output.get("permissionDecision"), output)
+        reason = output["permissionDecisionReason"]
+        self.assertIn("guard_paths.py", reason)
+        self.assertNotIn(str(self.base), reason)
+        return reason
+
+    def test_an_event_that_cannot_be_read_asks(self) -> None:
+        for stdin in ("", "pas du JSON", "[]", "null", '{"tool_input": "texte"}'):
+            with self.subTest(stdin=stdin):
+                self.asks(self.guard(stdin))
+
+    def test_an_exception_while_judging_asks(self) -> None:
+        event = {"tool_name": "MultiEdit", "cwd": str(self.root),
+                 "tool_input": {"file_path": "src/A.java", "edits": 5}}
+        self.assertIn("TypeError", self.asks(self.guard(json.dumps(event))))
+
+    def test_a_module_that_cannot_be_imported_asks(self) -> None:
+        for broken in ("_common.py", "_campaign.py"):
+            with self.subTest(broken=broken):
+                copy = self.base / f"hooks-{broken}"
+                copy.mkdir()
+                for source in HOOKS.glob("*.py"):
+                    write(copy, source.name, source.read_text(encoding="utf-8"))
+                write(copy, broken, "def inachevee(:\n")
+                self.assertIn("SyntaxError", self.asks(self.guard(self.event("src/A.java"), copy)))
+
+    def test_an_ordinary_write_and_an_event_without_a_path_still_pass(self) -> None:
+        self.assertEqual({}, self.guard(self.event(str(self.root / "src" / "A.java"))))
+        self.assertEqual({}, self.guard("{}"))
+
+
 @unittest.skipUnless(os.name == "nt", "chemins de Windows")
 class SameFileTest(HookCase):
     """Un fichier du dépôt garde sa règle, quelle que soit l'écriture de son chemin."""

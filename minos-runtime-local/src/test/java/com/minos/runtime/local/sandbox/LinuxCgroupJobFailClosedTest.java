@@ -84,6 +84,35 @@ class LinuxCgroupJobFailClosedTest {
         }
     }
 
+    @Test
+    void theSwapLimitOfAJobIsZeroAndReadBack(@TempDir Path temp) throws Exception {
+        Path directory = Files.createDirectory(temp.resolve("minos-job"));
+        Files.writeString(directory.resolve("memory.swap.max"), "max", StandardCharsets.UTF_8);
+
+        new LinuxCgroupJob(directory).applyLimits(LinuxCgroupJob.Limits.DEFAULT);
+
+        assertEquals("0", Files.readString(directory.resolve("memory.swap.max"), StandardCharsets.UTF_8));
+    }
+
+    @Test
+    void aHostWithoutSwapControlIsRefused(@TempDir Path temp) throws Exception {
+        Path directory = Files.createDirectory(temp.resolve("minos-job"));
+        LinuxCgroupJob job = new LinuxCgroupJob(directory);
+
+        IOException refused = assertThrows(IOException.class, () -> job.applyLimits(LinuxCgroupJob.Limits.DEFAULT));
+
+        assertEquals("cgroup controller file is missing: memory.swap.max", refused.getMessage());
+    }
+
+    @Test
+    void aSwapLimitThatCannotBeWrittenIsRefused(@TempDir Path temp) throws Exception {
+        Path directory = Files.createDirectory(temp.resolve("minos-job"));
+        Files.createDirectory(directory.resolve("memory.swap.max"));
+        LinuxCgroupJob job = new LinuxCgroupJob(directory);
+
+        assertThrows(IOException.class, () -> job.applyLimits(LinuxCgroupJob.Limits.DEFAULT));
+    }
+
     /**
      * R3: a containment failure reaches the provider execution report and the journal; it names the
      * cgroup relative to the delegated root, never by absolute path, including in its causes.

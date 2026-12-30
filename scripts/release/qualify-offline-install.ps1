@@ -30,7 +30,7 @@ param(
     [switch] $Keep
 )
 
-# MINOS release qualification: "clean machine, no network" (BE-0065).
+# MINOS release qualification: "clean machine, no network" (BE-0091).
 #
 #   1. the machine must be offline (DNS and TCP probes fail), else the run stops;
 #   2. install the zip into a disposable directory with the shipped portable installer (no PATH, no Docker, no MCP client);

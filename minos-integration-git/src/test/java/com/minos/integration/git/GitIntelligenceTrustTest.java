@@ -7,6 +7,8 @@ import org.eclipse.jgit.api.Git;
 import org.eclipse.jgit.lib.StoredConfig;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -222,8 +224,8 @@ class GitIntelligenceTrustTest {
 
         IOException refused = assertThrows(IOException.class, () -> service.inspect(root));
 
-        assertTrue(refused.getMessage().contains("autre-compte"), refused.getMessage());
-        assertTrue(refused.getMessage().contains(ownerName(root.resolve(".git"))), refused.getMessage());
+        assertEquals("The Git repository is not owned by the account running this process; "
+                + "change the repository owner before analysing it", refused.getMessage());
         assertFalse(Files.exists(witness));
         assertFalse(refused.getMessage().contains(temp.toString()), "chemin absolu dans le message");
     }
@@ -257,6 +259,22 @@ class GitIntelligenceTrustTest {
         assertEquals(explicit.repositoryId(), byDefault.repositoryId());
         assertFalse(explicit.limitations().contains("REPOSITORY_ABOVE_PROJECT_ROOT"));
         assertFalse(explicit.limitations().contains("REPOSITORY_FILTERS_NOT_APPLIED"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"empty directory", "empty file", "file of another form"})
+    void anUnrecognisedGitEntryBelowARepositoryIsNeverReadAsTheParent(String form, @TempDir Path temp) throws Exception {
+        Path root = repositoryWithSmudgedFile(temp.resolve("mono"));
+        Path project = Files.createDirectories(root.resolve("service-a"));
+        Path entry = project.resolve(".git");
+        if (form.equals("empty directory")) Files.createDirectory(entry);
+        else Files.writeString(entry, form.equals("empty file") ? "" : "not a pointer\n");
+
+        for (Path asked : List.of(project, Files.createDirectories(project.resolve("src")))) {
+            IOException refused = assertThrows(IOException.class, () -> new GitIntelligenceService().inspect(asked));
+
+            assertEquals(TrustedRepositoryOpening.unusable().getMessage(), refused.getMessage());
+        }
     }
 
     @Test
@@ -327,10 +345,6 @@ class GitIntelligenceTrustTest {
         }
         return "\"" + java + "\" -cp \"" + classes + "\" " + TrustWitness.class.getName()
                 + " \"" + witness.toString().replace('\\', '/') + "\"";
-    }
-
-    private static String ownerName(Path path) throws IOException {
-        return Files.getOwner(path).getName();
     }
 
     private static UserPrincipal principal(String name) {

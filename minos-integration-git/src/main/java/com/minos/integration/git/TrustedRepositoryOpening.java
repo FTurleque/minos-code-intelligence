@@ -212,9 +212,8 @@ final class TrustedRepositoryOpening {
                     "The owner of the Git repository cannot be read; the analysis is refused (fail-closed)");
         }
         if (!found.equals(expected)) {
-            throw new IOException("The Git repository is owned by '" + found.getName()
-                    + "', not by the account running this process ('" + expected.getName()
-                    + "'); change the repository owner before analysing it");
+            throw new IOException("The Git repository is not owned by the account running this process; "
+                    + "change the repository owner before analysing it");
         }
     }
 

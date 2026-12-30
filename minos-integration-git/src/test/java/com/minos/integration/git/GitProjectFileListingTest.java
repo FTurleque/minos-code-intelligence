@@ -374,7 +374,7 @@ class GitProjectFileListingTest {
         IOException refused = assertThrows(IOException.class,
                 () -> strict.list(root, ProjectIgnoreRules.load(root), SourceBudgetPolicy.DEFAULT));
 
-        assertTrue(refused.getMessage().contains("autre-compte"), refused.getMessage());
+        assertTrue(refused.getMessage().contains("not owned by the account running this process"), refused.getMessage());
         assertPathFree(refused);
     }
 

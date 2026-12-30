@@ -21,8 +21,8 @@ param(
     [ValidatePattern('^[A-Za-z0-9][A-Za-z0-9_.-]+$')]
     [string] $DockerComposeProject = 'minos-mcp-prod',
 
-    [ValidateSet('local', 'postgresql')]
-    [string] $StorageBackend = 'local',
+    [ValidateSet('', 'local', 'postgresql')]
+    [string] $StorageBackend = '',
 
     [ValidateSet('disabled', 'local-hash', 'ollama')]
     [string] $SemanticProvider = 'disabled',

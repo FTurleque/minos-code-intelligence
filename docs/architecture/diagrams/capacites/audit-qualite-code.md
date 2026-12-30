@@ -143,6 +143,20 @@ inférieur au maximum (`scripts/quality/check-comment-language.py#check`). La co
 `scripts/quality/comment-language.json`. Les règles du cache et des opérations bornées sont dans
 `scripts/quality/check-bounded-helpers.py#check`.
 
+### Quand l'inventaire Maven résolu fait-il échouer la pull request ?
+
+Type : flowchart (activité ou décision, adaptation Mermaid) · Portée : cible, portée par le changement `scanner-l-inventaire-maven-resolu`
+
+```mermaid
+flowchart TD
+  B(["clean verify réussi, Ubuntu"]) --> W["makeAggregateBom : target/sbom/minos.cdx.json"]
+  W --> G{"Au moins un composant tiers versionné ?"}
+  G -->|"non"| E(["Échec"])
+  G -->|"oui"| S{"OSV-Scanner signale un avis, ou échoue ?"}
+  S -->|"oui"| E
+  S -->|"non"| OK(["Succès"])
+```
+
 ### Comment le cache partagé tient-il ses bornes, et qui l'utilise ?
 
 Type : classDiagram · Portée : existant vérifié · Exigences : « Un cache LRU pondéré n'est écrit qu'une fois », « Le cache partagé tient ses bornes et son poids », « Le cache partagé refuse un poids ou une borne invalide »
@@ -247,10 +261,13 @@ flowchart TD
   D(["check-osv-waivers.py --watch"]) --> F{"Toutes les dérogations bien formées ?"}
   F -->|"non"| K1(["Code 1 : fichier et entrée"])
   F -->|"oui"| S{"OSV répond pour toutes les coordonnées ?"}
-  S -->|"non"| K2(["Code 2 : échéances proches affichées, aucun verdict sur l'utilité"])
+  S -->|"non"| K2(["Code 2 : alertes d'échéance affichées, aucun verdict sur l'utilité"])
   S -->|"oui"| E{"Échéance dans 21 jours ou moins ?"}
   E -->|"oui"| A["Alerte : à réévaluer"]
-  E -->|"non"| V{"Avis rendu pour un verrou du dossier ?"}
+  E -->|"non"| M{"Échéance à plus de 180 jours ?"}
+  M -->|"oui"| L["Alerte : date à rapprocher"]
+  M -->|"non"| V{"Avis rendu pour un verrou du dossier ?"}
+  L --> V
   A --> V
   V -->|"non"| R["Alerte : à retirer"]
   V -->|"oui"| N{"Autre dérogation ?"}
@@ -261,7 +278,7 @@ flowchart TD
   B -->|"non"| OK(["Code 0 : dérogations listées"])
 ```
 
-Une dérogation à la fois proche de son échéance et inutile donne les deux messages. Le même script, sans `--watch`, ne juge que
+Une dérogation inutile et proche de son échéance, ou à plus de 180 jours, donne les deux messages. Le même script, sans `--watch`, ne juge que
 la forme à chaque PR, sans réseau et quelle que soit la date (`scripts/quality/check-osv-waivers.py#check`).
 
 ## Traçabilité
@@ -300,6 +317,7 @@ la forme à chaque PR, sans réseau et quelle que soit la date (`scripts/quality
 | Une dérogation OSV ne couvre qu'un avis, avec sa raison et son échéance | 4/4, constatés à la main en local le 2026-12-30 avec OSV-Scanner v2.7.0 (la CI lance v2.7.1) sur l'arbre et des copies dégradées ; aucun test automatique | V5, V6 | `minos-intellij/osv-scanner.toml`, `minos-intellij/gradle/osv-scanner.toml`, `.github/workflows/pr-ci.yml` (job `vulnerability-scan`) | partielle |
 | Une dérogation OSV mal formée est refusée à chaque pull request | 4/4 | V2 | `scripts/quality/check-osv-waivers.py`, `scripts/quality/test_check_osv_waivers.py#WaiverShapeTest` (job `invariants`) | couverte |
 | La veille planifiée signale une dérogation OSV avant son échéance ou devenue inutile | 4/4, réponses simulées ; veille réelle lancée à la main le 2026-12-30 ; exécution planifiée à constater après la fusion | V2, V7 | `scripts/quality/check-osv-waivers.py#useless_waivers`, `scripts/quality/test_check_osv_waivers.py#WaiverWatchTest`, `.github/workflows/embedded-tools-advisories.yml` | couverte |
+| Les dépendances Maven résolues sont analysées à chaque pull request | inventaire sans rien à juger et workflow sans l'analyse ; dépendance transitive vulnérable à constater en CI | V2 | `scripts/quality/check-maven-inventory.py`, `scripts/quality/test_check_maven_inventory.py#InventoryTest`, `scripts/quality/test_check_ci_wiring.py#MavenInventoryScanTest`, `.github/workflows/pr-ci.yml` | partielle |
 
 Les gardes statiques portent leur auto-test en option (`--self-test`), exécuté par le job `invariants`.
 
