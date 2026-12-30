@@ -32,7 +32,7 @@ Mesure du 28 décembre 2026, sur deux index réels importés tels quels, puis av
 | `fixtures/typescript/typescript-modules` (scip-typescript) | 19 | 0 | 19 | 0, 0 |
 | Un projet Java réel (scip-java) | 4 587 | 2 398, tous des variables locales | 0 | 0, 0 |
 
-Non mesuré : Python, C#, Go, Rust, C et C++ ; surcharges TypeScript ; PostgreSQL ; durée et mémoire d'une comparaison.
+La durée, la mémoire et les corpus de plus sont dans « Mesures de la commande ».
 
 ## Écarts
 
@@ -110,6 +110,7 @@ Les valeurs lues dans le dépôt (noms, signatures, chemins) passent par `Termin
 |---|---|
 | Aucun historique ; identifiant inconnu, effacé ou actif | Code 1, raison et identifiants conservés |
 | Historique altéré | Code 1, message de l'intégrité, aucune comparaison |
+| En-tête d'un historique illisible | Code 1, nom du fichier et raison ; la liste entière est refusée, même avec `--from` |
 | Mémoire insuffisante | Message existant « insufficient memory to load this snapshot » |
 | Deux snapshots identiques | Code 0, nombres à zéro, limitations présentes |
 
@@ -119,7 +120,23 @@ Un échec interne suit la trace privée existante de la CLI. Aucun journal nouve
 
 ## Performance et volumétrie
 
-Lister lit l'en-tête de trois fichiers environ. Comparer lit l'historique deux fois sur fichier (compter, puis décoder), puis l'actif. Aucun seuil n'a de source : la tâche 3.4 mesure durée et tas sur le corpus du banc de scalabilité et écrit le résultat, sans en faire une borne.
+Lister lit l'en-tête de trois fichiers environ. Comparer lit l'historique deux fois sur fichier (compter, puis décoder), puis l'actif. Aucun seuil n'a de source : les mesures ci-dessous ne sont pas des bornes.
+
+### Mesures de la commande
+
+Mesures du 30 décembre 2026, Windows, JDK 21, trois comparaisons de suite dans une JVM neuve. Le premier snapshot est un index SCIP réel importé ; le second est le même index, toutes les lignes décalées d'une. « Tas » est l'occupation la plus haute, déchets compris, avec le tas par défaut de la JVM : ce n'est pas un minimum.
+
+| Corpus | Magasin | Symboles comparés, écartés (par snapshot) | Première, puis suivantes | Tas | Clés ambiguës | Différences |
+|---|---|---|---|---|---|---|
+| `fixtures/typescript/typescript-modules`, avec une méthode surchargée (scip-typescript) | fichier | 19, 0 | 0,2 s, puis 0,02 s | 5 à 13 Mio | 0 | 0 |
+| Projet Java réel A (scip-java) | fichier | 2 189, 2 398 | 1,4 s, puis 0,4 s | 189 à 273 Mio | 0 | 0 |
+| Même projet A | PostgreSQL | 2 189, 2 398 | 5,9 s, puis 1,2 à 1,6 s | 206 à 473 Mio | 0 | 0 |
+| Projet Java réel B (scip-java) | fichier | 1 243, 2 219 | 1,1 s, puis 0,3 s | 143 à 283 Mio | 0 | 0 |
+| Grand projet Java réel C, snapshot de 344 Mo (scip-java) | fichier | 25 091, 42 580 | 11,2 s, puis 6,0 à 6,5 s | 1 158 à 1 864 Mio | 0 | 0 |
+
+Le corpus C se compare avec `-Xmx1g` (12,7 à 14,0 s) ; avec `-Xmx768m`, il est refusé par « insufficient memory to load this snapshot » : le poids estimé d'un snapshot dépasse alors le budget des vues.
+
+Non mesuré : deux indexations réelles d'un code qui a changé, faute de lancer un indexeur sur ce poste ; le corpus du banc de scalabilité, dont l'index n'y est pas (le corpus C en tient lieu pour la taille) ; des surcharges que l'indexeur distingue ou des clés ambiguës réelles (scip-typescript rend un seul symbole par méthode surchargée) ; Python, C#, Go, Rust, C et C++ ; un grand snapshot sous PostgreSQL ; Linux.
 
 ## Compatibilité et migration
 
@@ -211,8 +228,8 @@ sequenceDiagram
         C-->>U: code 1
       else lu
         P-->>S: clés de s1
-        S->>P: loadActiveReadView(projectId)
-        P-->>S: vue active s3
+        S->>P: loadActiveKnowledge(projectId)
+        P-->>S: snapshot de la vue active s3
         S->>F: load(projectId, s1) et load(projectId, s3)
         F-->>S: empreintes, ou absence
         S-->>C: différences et limitations
@@ -222,7 +239,7 @@ sequenceDiagram
   end
 ```
 
-La réduction en clés se fait pendant la lecture : la réservation couvre donc toute la durée où le snapshot historique est en mémoire.
+Les clés ont un ordre total : le coût de l'appariement ne dépend pas de la répartition de leurs valeurs de hachage. La réduction en clés se fait pendant la lecture : la réservation couvre donc toute la durée où le snapshot historique est en mémoire.
 
 ### Comment deux ensembles de symboles sont-ils appariés ?
 
@@ -317,7 +334,11 @@ Il n'y a pas de commande de liste : le refus nomme les identifiants, et trois va
 
 ### D2 — Clé sans position ni identifiant de fournisseur
 
-[Proposition] Genre, nom qualifié, signature, fichier, nom. Le symbole brut du fournisseur est écarté : il contient la version du paquet. « Sans nom qualifié » tient lieu de « variable locale » : dans les deux corpus mesurés, les deux ensembles coïncident, et le critère ne dépend d'aucun indexeur. Les symboles externes au projet ne sont pas comparés.
+[Proposition] Genre, nom qualifié, signature, fichier, nom. Précisions de mise en œuvre : « unique » se juge sur tous les symboles du snapshot, inchangés compris ; un symbole dont le fichier est inconnu n'est pas dit déplacé ; un symbole actuel n'est apparié qu'une fois ; `INDEXER_DIFFERS` compare le fournisseur et sa version, quand les deux snapshots ont des symboles du projet.
+
+Fichier inconnu et signature inconnue n'ont pas la même règle. Sans fichier, seul un nom relie les deux symboles : les dire déplacés serait une supposition. Sans signature, le fichier, le nom et l'unicité les relient encore ; les rendre retirés puis ajoutés dirait plus faux. Le symbole est donc rendu « signature changée », avec `previousSignature` à `null`, qui montre que l'ancienne n'était pas connue.
+
+Limites acceptées de la clé : le nom qualifié de scip-typescript omet le fichier, donc deux homonymes sans lien, l'un retiré, l'autre ajouté ailleurs, sont rendus comme un déplacement. Le nom qualifié de scip-java contient le package, donc une classe qui en change est rendue retirée puis ajoutée. Le symbole brut du fournisseur est écarté : il contient la version du paquet. « Sans nom qualifié » tient lieu de « variable locale » : dans les deux corpus mesurés, les deux ensembles coïncident, et le critère ne dépend d'aucun indexeur. Les symboles externes au projet ne sont pas comparés.
 
 ### D3 — La CLI seule
 
@@ -327,7 +348,7 @@ Il n'y a pas de commande de liste : le refus nomme les identifiants, et trois va
 
 [Exigence] DATA-0085, point 13 : le poids est le plus grand de la somme des comptes et de la taille amplifiée, plus l'index des arêtes entrantes ; le terme des comptes « ne se retire pas ». Point 15 : le poids se réserve avant de décoder.
 
-[Proposition] Compter, puis réserver. La taille persistée est contrôlée avant toute lecture. Sur fichier, une passe bornée lit ensuite les nombres d'entités : elle parcourt le flux une entité à la fois, sans en garder aucune ni construire de snapshot. PostgreSQL les a déjà en colonnes. Le poids est alors celui de `SnapshotLimits.viewWeightBytes`, réservé avant le décodage qui construit le snapshot et vérifie son empreinte. Écarté : des nombres à zéro, qui sous-estimeraient un corpus riche en relations.
+[Proposition] Compter, puis réserver. La taille persistée est contrôlée avant toute lecture. Sur fichier, une passe bornée lit ensuite les nombres d'entités : elle saute les champs avec un tampon fixe, sans décoder ni garder aucune entité. Limite : le nombre de références qu'une entité porte n'entre pas dans le poids autrement que par la taille du fichier, comme pour la vue active. PostgreSQL les a déjà en colonnes. Le poids est alors celui de `SnapshotLimits.viewWeightBytes`, réservé avant le décodage qui construit le snapshot et vérifie son empreinte. Écarté : des nombres à zéro, qui sous-estimeraient un corpus riche en relations.
 
 La comparaison ne construit aucune vue indexée et ne garde que des clés. ARCH-0056 est respecté : la vue neutre reste la seule voie de lecture de l'actif, et rien n'est persisté ni mis en cache. Le poids d'une vue majore donc le tas réellement tenu. La règle existante d'éviction sous pression reste celle du budget.
 
@@ -345,19 +366,19 @@ La comparaison ne construit aucune vue indexée et ne garde que des clés. ARCH-
 
 ## Qualification des capacités
 
-Symboles Java et TypeScript : partielle, clé mesurée sur un corpus chacun ; la commande est mesurée sur les corpus que 3.4 nomme. Autres langages : non qualifiée, dite dans `docs/user/cli.md`. Fichiers : qualifiée quand les deux empreintes existent.
+Symboles Java et TypeScript : partielle, mesurée sur trois projets Java et une fixture TypeScript, dont le second index est dérivé du premier. Autres langages : non qualifiée, dite dans `docs/user/cli.md`. Fichiers : qualifiée quand les deux empreintes existent.
 
 ## Risques et retour arrière
 
 | Risque | Parade |
 |---|---|
 | Un indexeur change ses signatures entre deux versions et tout diffère | Limitation `INDEXER_DIFFERS` |
-| Des surcharges sans signature rendent beaucoup de clés ambiguës | Comptées et déclarées ; corpus à étendre (3.4) |
+| Des surcharges sans signature rendent beaucoup de clés ambiguës | Comptées et déclarées ; aucune sur les corpus mesurés |
 | Tas insuffisant sur un grand projet | Refus existant, réservation avant la construction du snapshot |
 
 ## Vérification
 
-`./mvnw -B -ntp -pl minos-engine,minos-storage,minos-application,minos-cli,minos-app -am test`, tests PostgreSQL sur le serveur de test, puis `run_gates.py` complet.
+Tests ciblés des cinq modules touchés, tests PostgreSQL sur le serveur de test et `run_gates.py`. La suite Maven complète est lancée sur le résultat intégré de la campagne.
 
 ## Documentation durable à mettre à jour
 
@@ -367,12 +388,12 @@ Dossiers `persistance-snapshots.md` (composants, séquence) et `surfaces-publiqu
 
 | Exigence | Scénario | Conception | Tâche | Test ou preuve |
 |---|---|---|---|---|
-| Les snapshots conservés d'un projet se listent et se lisent par identifiant | quatre scénarios | D1, D6, séquence | 1.1 à 1.4 | À écrire : tests des deux stores et du port |
-| La lecture d'un snapshot historique n'entre pas dans le cache de vues | trois scénarios | D4 | 1.1 à 1.4 | À écrire : tests des deux stores |
-| minos compare rend les différences entre un snapshot conservé et l'actif | quatre scénarios | D3, séquence | 2.1, 2.2, 3.1, 3.2 | À écrire : service, commande, golden |
-| Un symbole déplacé de ligne n'est pas une différence | deux scénarios | D2, activité | 2.1, 2.2 | À écrire : service |
-| Une comparaison de snapshots déclare ce qu'elle ne peut pas dire | trois scénarios | D2, D7, domaine | 2.1, 2.2 | À écrire : service et rendu |
-| Un snapshot qui n'est pas conservé est refusé explicitement | trois scénarios | D5 | 2.1, 3.1 | À écrire : service et commande |
+| Les snapshots conservés d'un projet se listent et se lisent par identifiant | Actif et deux historiques ; historique altéré ; deux formats ; contenu publié de nouveau ; port antérieur | D1, D6, séquence | 1.1 à 1.4 | `FileSymbolSnapshotStoreRetainedTest` (18), `PostgresCodeKnowledgeSnapshotStoreRetainedTest` (10), `SnapshotPayloadInspectorTest` (3), `CodeKnowledgeSnapshotStoreRetainedDefaultsTest` (4). « Deux formats » : magasin fichier seulement, PostgreSQL n'a qu'une ligne par identifiant |
+| La lecture d'un snapshot historique n'entre pas dans le cache de vues | Vue active servie par le cache ; réservation libérée ; trop lourd | D4 | 1.1 à 1.4 | Les deux classes de test des magasins, un test par scénario dans chacune |
+| minos compare rend les différences entre un snapshot conservé et l'actif | Différences ; autre fichier ; liste coupée ; limite hors bornes | D3, séquence | 2.1, 2.2, 3.1, 3.2 | `SnapshotComparisonServiceTest` (39), `CompareCommandTest` (6), golden `cli-compare` ; ouverture de `MINOS_HOME` : `AnalysisCommandsArgumentRulesTest#compare` |
+| Un symbole déplacé de ligne n'est pas une différence | Lignes décalées ; doublons en nombre différent | D2, activité | 2.1, 2.2 | `SnapshotComparisonServiceTest` ; golden `cli-compare` sur un index réel décalé |
+| Une comparaison de snapshots déclare ce qu'elle ne peut pas dire | Corps modifié ; import sans empreinte ; variables locales | D2, D7, domaine | 2.1, 2.2 | `SnapshotComparisonServiceTest`, `SnapshotComparisonRendererTest` (5). « Corps modifié » : empreintes réelles de deux arbres et snapshots construits en mémoire, sans indexeur |
+| Un snapshot qui n'est pas conservé est refusé explicitement | Identifiant inconnu ; indexé une fois ; effacé pendant la lecture | D5 | 2.1, 3.1 | `SnapshotComparisonServiceTest`, `CompareCommandTest`, golden `cli-compare` |
 
 ## Questions ouvertes
 

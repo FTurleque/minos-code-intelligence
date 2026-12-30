@@ -80,6 +80,7 @@ Nombre de tools : **36**
 - `hotspots`
 - `impact`
 - `change-impact`
+- `compare`
 - `semantic status`
 - `semantic projection`
 - `hybrid status`

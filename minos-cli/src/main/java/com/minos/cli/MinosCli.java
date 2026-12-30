@@ -3,6 +3,7 @@ package com.minos.cli;
 import com.minos.cli.command.ArchitectureCheckCommand;
 import com.minos.cli.command.ArchitectureCommand;
 import com.minos.cli.command.ChangeImpactCommand;
+import com.minos.cli.command.CompareCommand;
 import com.minos.cli.command.DoctorCommand;
 import com.minos.cli.command.FindSymbolCommand;
 import com.minos.cli.command.FindUsagesCommand;
@@ -32,6 +33,7 @@ import com.minos.application.ProjectGitQuery;
 import com.minos.application.ProjectHotspotQuery;
 import com.minos.application.ProjectOperations;
 import com.minos.application.ProjectSymbolQuery;
+import com.minos.application.SnapshotComparisonQuery;
 import com.minos.application.ProviderPlatformService;
 import com.minos.application.ResumableRunInventory;
 import com.minos.architecture.ProjectArchitectureCheckQuery;
@@ -92,6 +94,7 @@ public final class MinosCli {
               hotspots           Show the Git activity of each module next to its centrality
               impact             Analyze potential impact from a symbol
               change-impact      Analyze potential impact of changed files
+              compare            Compare the active index with an earlier retained one
               semantic status    Show semantic vector-index readiness
               semantic projection  Prepare or read the 2D projection of the semantic index
               hybrid status      Show hybrid readiness and structured fallback mode
@@ -147,6 +150,7 @@ public final class MinosCli {
         ProjectHotspotQuery hotspotQuery = builder.hotspotQuery;
         ProjectImpactQuery impactQuery = builder.impactQuery;
         ProjectChangeImpactQuery changeImpactQuery = builder.changeImpactQuery;
+        SnapshotComparisonQuery snapshotComparisonQuery = builder.snapshotComparisonQuery;
         NexusExportCommand nexusExportCommand = builder.nexusExportCommand;
         AutonomousIndexOperations autonomousOperations = builder.autonomousOperations;
         Path home = builder.home;
@@ -175,6 +179,8 @@ public final class MinosCli {
         ImpactCommand impactCommand = impactQuery == null ? null : new ImpactCommand(impactQuery);
         ChangeImpactCommand changeImpactCommand = changeImpactQuery == null
                 ? null : new ChangeImpactCommand(changeImpactQuery);
+        CompareCommand compareCommand = snapshotComparisonQuery == null
+                ? null : new CompareCommand(snapshotComparisonQuery);
         GitActivityCommand gitActivityCommand = projectOperations == null || gitQuery == null
                 ? null : new GitActivityCommand(projectOperations, gitQuery);
         RemoteIndexCommand remoteIndexCommand = remoteIndexOperations == null
@@ -216,6 +222,8 @@ public final class MinosCli {
                 (arguments, output, error) -> impactCommand.run(arguments, output, error));
         register(ChangeImpactCommand.NAME, ChangeImpactCommand.usage(), changeImpactCommand != null,
                 (arguments, output, error) -> changeImpactCommand.run(arguments, output, error));
+        register(CompareCommand.NAME, CompareCommand.usage(), compareCommand != null,
+                (arguments, output, error) -> compareCommand.run(arguments, output, error));
         register(GitActivityCommand.NAME, GitActivityCommand.usage(), gitActivityCommand != null,
                 (arguments, output, error) -> gitActivityCommand.run(arguments, output, error));
         register(NexusExportCommand.NAME, NexusExportCommand.usage(), nexusExportCommand != null,
@@ -319,6 +327,7 @@ public final class MinosCli {
         private ProjectHotspotQuery hotspotQuery;
         private ProjectImpactQuery impactQuery;
         private ProjectChangeImpactQuery changeImpactQuery;
+        private SnapshotComparisonQuery snapshotComparisonQuery;
         private NexusExportCommand nexusExportCommand;
         private AutonomousIndexOperations autonomousOperations;
         private Path home;
@@ -361,6 +370,11 @@ public final class MinosCli {
 
         Builder changeImpactQuery(ProjectChangeImpactQuery value) {
             this.changeImpactQuery = Objects.requireNonNull(value);
+            return this;
+        }
+
+        Builder snapshotComparisonQuery(SnapshotComparisonQuery value) {
+            this.snapshotComparisonQuery = Objects.requireNonNull(value);
             return this;
         }
 

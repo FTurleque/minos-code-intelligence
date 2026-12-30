@@ -290,7 +290,6 @@ Ce que l'application ne fait pas encore. Une idée retenue devient une étape.
 | Idée | Intérêt | Condition de départ | Origine |
 |---|---|---|---|
 | Chercher dans la documentation et la configuration | Une réponse n'est pas toujours dans le code | Accepter de reconstruire les index sémantiques | [Projet](../history/reconciliations/ROADMAP_2026-12-27.md) |
-| Comparer deux états du code | Voir ce qui a changé entre deux versions | Pouvoir lire un ancien index | [Projet](../history/reconciliations/ROADMAP_2026-12-27.md) |
 | Mise à jour quand les fichiers changent | Un index à jour sans y penser | Mesure du coût | [Projet](../research/minos-evolution-2026-10/ROADMAP.md) |
 | Profils d'outils MCP | Ne montrer à l'assistant que les outils utiles | Mesure sur des tâches réelles | [Projet](../research/minos-evolution-2026-10/ROADMAP.md) |
 | Rapport de santé d'un dépôt | Cycles, zones souvent modifiées et règles non tenues en une page | Accord du propriétaire | Proposition |

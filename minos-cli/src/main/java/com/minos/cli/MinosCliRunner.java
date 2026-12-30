@@ -20,6 +20,7 @@ import com.minos.application.ProjectGitQuery;
 import com.minos.application.ProjectHotspotQuery;
 import com.minos.application.ProjectOperations;
 import com.minos.application.ProjectSymbolQuery;
+import com.minos.application.SnapshotComparisonQuery;
 import com.minos.application.MinosApplication;
 import com.minos.application.MinosHome;
 import com.minos.application.ProjectInspectionService;
@@ -133,6 +134,8 @@ public final class MinosCliRunner {
                         application.deferred(MinosApplication::impactQuery)))
                 .changeImpactQuery(LazyApplication.lazy(ProjectChangeImpactQuery.class,
                         application.deferred(MinosApplication::changeImpactQuery)))
+                .snapshotComparisonQuery(LazyApplication.lazy(SnapshotComparisonQuery.class,
+                        application.deferred(MinosApplication::snapshotComparisonQuery)))
                 .nexusExportCommand(new NexusExportCommand(
                         projectRoot -> new NexusExportService(application.get()).export(projectRoot)))
                 .autonomousOperations(LazyApplication.lazy(AutonomousIndexOperations.class, autonomousIndex))

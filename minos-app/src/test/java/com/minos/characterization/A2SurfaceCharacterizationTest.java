@@ -18,6 +18,7 @@ import org.eclipse.jgit.lib.PersonIdent;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.scip_code.scip.Index;
 
 import javax.crypto.spec.SecretKeySpec;
 import java.io.IOException;
@@ -36,6 +37,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.fail;
 
@@ -474,6 +476,39 @@ class A2SurfaceCharacterizationTest {
         }
         transcript.cli(home, "hotspots", PROJECT, "--days", "3651");
         Golden.assertMatches("cli-hotspots.golden", transcript.text());
+    }
+
+    /** Deux index du même projet : toutes les lignes décalées, puis un ajout, un retrait, un fichier déplacé, une signature changée. */
+    @Test
+    void cliCompareOutputsAreUnchanged(@TempDir Path temp) throws Exception {
+        Path home = temp.resolve("home");
+        Transcript transcript = new Transcript(new CharacterizationNormalizer(temp, REPOSITORY));
+        transcript.cli(home, "project", "add", FIXTURE.toString(), "--name", PROJECT, "--format", "json");
+        pinProjectIdentity(home);
+        transcript.cli(home, "compare", PROJECT);
+        Index former = ComparedIndexes.former(SCIP);
+        importAs(home, temp, "a2-former", former);
+        transcript.cli(home, "compare", PROJECT);
+        importAs(home, temp, "a2-shifted", ComparedIndexes.shifted(former));
+        transcript.cli(home, "compare", PROJECT, "--format", "json");
+        importAs(home, temp, "a2-changed", ComparedIndexes.changed(former));
+        for (String format : List.of("text", "json")) {
+            transcript.cli(home, "compare", PROJECT, "--from", "a2-former", "--format", format);
+        }
+        transcript.cli(home, "compare", PROJECT, "--limit", "1", "--format", "json");
+        transcript.cli(home, "compare", PROJECT, "--from", "a2-unknown", "--format", "json");
+        transcript.cli(home, "compare", PROJECT, "--from", "a2-changed");
+        transcript.cli(home, "compare", PROJECT, "--limit", "0");
+        Golden.assertMatches("cli-compare.golden", transcript.text());
+    }
+
+    private static void importAs(Path home, Path temp, String snapshotId, Index index) throws IOException {
+        Path artifact = temp.resolve(snapshotId + ".scip");
+        Files.write(artifact, index.toByteArray());
+        StringBuilder error = new StringBuilder();
+        assertEquals(0, MinosLauncher.run(home, new String[]{"import-scip", PROJECT, "--file", artifact.toString(),
+                "--provider", "scip-typescript", "--provider-version", "0.4.0", "--snapshot", snapshotId},
+                new StringBuilder(), error), error::toString);
     }
 
     /** V38 — plan de contrôle hébergé (FileHostedControlPlaneStore) : API team, CLI team, MCP team. */

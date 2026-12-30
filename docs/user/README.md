@@ -256,6 +256,7 @@ Le plugin IntelliJ est distinct du MCP : il fonctionne sans LLM et ajoute une UX
 | Rapprocher activité Git et centralité par module | `hotspots` — [guide](architecture-graph.md#rapprocher-activité-et-centralité) |
 | Estimer un impact baseline | `impact` / action IntelliJ |
 | Estimer l'impact de fichiers modifiés | `change-impact` / MCP |
+| Voir ce qui a changé depuis un index précédent | `compare` — [guide](cli.md#comparer-deux-index) |
 | Program Graph / Impact v2 / security paths | API Java avancée / MCP / IntelliJ selon capability |
 | Semantic index / semantic & hybrid retrieval | API Java sémantique / MCP / IntelliJ, provider optionnel |
 | Lire l'activité Git factuelle | `git-activity` / onglet Git Activity IntelliJ |

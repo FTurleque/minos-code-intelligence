@@ -36,6 +36,7 @@ Le tag, le SHA et les assets de chaque release sont consignés dans [`docs/proje
 | [Impact de fichiers modifiés](docs/user/cli.md#impact-de-fichiers-modifiés) (`change-impact`) | Partielle : surestime, car tous les symboles d'un fichier comptent comme modifiés ; tests liés limités aux conventions reconnues |
 | [Règles d'architecture](docs/user/architecture-graph.md#vérifier-des-règles-darchitecture) (`architecture-check`) | Partielle : juge les dépendances du graphe de modules seulement ; l'absence de violation ne prouve pas la conformité |
 | [Activité et centralité par module](docs/user/architecture-graph.md#rapprocher-activité-et-centralité) (`hotspots`) | Partielle : demande un snapshot qui porte des modules et un dépôt Git lisible ; une liste tronquée est déclarée |
+| [Comparer deux index](docs/user/cli.md#comparer-deux-index) (`compare`) | Partielle : éprouvée en TypeScript et en Java ; ni les corps de méthode ni les relations ne sont comparés ; seuls l'index actif et les deux précédents sont conservés |
 
 ## Capacités principales
 

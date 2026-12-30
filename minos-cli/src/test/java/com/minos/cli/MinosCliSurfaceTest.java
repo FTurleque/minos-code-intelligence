@@ -65,6 +65,7 @@ class MinosCliSurfaceTest {
                 Map.entry("hotspotQuery", "package"),
                 Map.entry("impactQuery", "public"),
                 Map.entry("changeImpactQuery", "package"),
+                Map.entry("snapshotComparisonQuery", "package"),
                 Map.entry("build", "public"),
                 Map.entry("nexusExportCommand", "package"),
                 Map.entry("autonomousOperations", "package"),

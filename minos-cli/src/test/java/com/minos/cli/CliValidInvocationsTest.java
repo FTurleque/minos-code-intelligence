@@ -8,6 +8,7 @@ import com.minos.application.ProjectGitQuery;
 import com.minos.application.ProjectHotspotQuery;
 import com.minos.application.ProjectOperations;
 import com.minos.application.ProjectSymbolQuery;
+import com.minos.application.SnapshotComparisonQuery;
 import com.minos.architecture.ArchitectureRules;
 import com.minos.architecture.ProjectArchitectureCheckQuery;
 import com.minos.architecture.ProjectArchitectureQuery;
@@ -86,6 +87,7 @@ class CliValidInvocationsTest {
                 .hotspotQuery(recorder(ProjectHotspotQuery.class))
                 .impactQuery(recorder(ProjectImpactQuery.class))
                 .changeImpactQuery(recorder(ProjectChangeImpactQuery.class))
+                .snapshotComparisonQuery(recorder(SnapshotComparisonQuery.class))
                 .autonomousOperations(recorder(AutonomousIndexOperations.class))
                 .remoteIndexOperations(recorder(RemoteIndexOperations.class))
                 .nexusExportCommand(new NexusExportCommand(root -> {
@@ -153,6 +155,13 @@ class CliValidInvocationsTest {
                         + ChangeImpactRequest.ofFiles(List.of("src/a.ts", "./b.ts", "../c.ts"), 2, 5) + "]");
         assertReaches("change-impact p --limit 10000 --depth 32",
                 "analyzeChangeImpact[p, " + ChangeImpactRequest.changedSinceIndex(32, 10_000) + "]");
+    }
+
+    @Test
+    void compare() throws Exception {
+        assertReaches("compare p", "compare[p, Optional.empty, 100]");
+        assertReaches("compare p --from s1 --limit 1 --format json", "compare[p, Optional[s1], 1]");
+        assertReaches("compare p --limit 1000", "compare[p, Optional.empty, 1000]");
     }
 
     @Test

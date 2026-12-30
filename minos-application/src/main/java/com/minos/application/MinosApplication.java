@@ -148,7 +148,8 @@ public final class MinosApplication implements AutoCloseable {
             SnapshotFreshnessService snapshotFreshnessService,
             ProjectChangeImpactQuery changeImpactQuery,
             ProjectArchitectureCheckQuery architectureCheckQuery,
-            ProjectHotspotQuery hotspotQuery
+            ProjectHotspotQuery hotspotQuery,
+            SnapshotComparisonQuery snapshotComparisonQuery
     ) {
     }
 
@@ -235,7 +236,8 @@ public final class MinosApplication implements AutoCloseable {
         this.queries = new Queries(projectInspectionService, projectQueryService, architectureQuery, impactQuery,
                 programGraphService, advancedImpactService, securityAnalysisService, workspaceIntelligence,
                 runtimeIntelligenceService, snapshotFreshnessService, changeImpactQuery, architectureQuery,
-                new ProjectHotspotService(architectureQuery, gitQuery()));
+                new ProjectHotspotService(architectureQuery, gitQuery()),
+                new SnapshotComparisonService(projectRegistry, snapshotStore, fingerprintStore, fingerprintService));
         this.semantic = new Semantic(
                 semanticIndexService, semanticSearchService, hybridSearchService, hybridContextBuilder,
                 new SemanticCorpusQueryService(projectRegistry, resolver, snapshotStore, semanticIndexService,
@@ -343,6 +345,7 @@ public final class MinosApplication implements AutoCloseable {
     public ProjectHotspotQuery hotspotQuery() { return queries.hotspotQuery(); }
     public ProjectImpactQuery impactQuery() { return queries.impactQuery(); }
     public ProjectChangeImpactQuery changeImpactQuery() { return queries.changeImpactQuery(); }
+    public SnapshotComparisonQuery snapshotComparisonQuery() { return queries.snapshotComparisonQuery(); }
     public ProgramGraphService programGraphService() { return queries.programGraphService(); }
     public AdvancedImpactService advancedImpactService() { return queries.advancedImpactService(); }
     public SecurityAnalysisService securityAnalysisService() { return queries.securityAnalysisService(); }

@@ -398,6 +398,44 @@ Sous Windows, `minos.cmd` hérite de la limite de 8 191 caractères par ligne de
 
 Codes de sortie : `0`, même quand rien n'a changé ; `2` pour une liste vide, plus de 500 fichiers ou une valeur hors borne. Un snapshot sans empreinte de référence (artefact importé, ou fichier modifié pendant l'indexation) ne permet pas de savoir ce qui a changé : sans `--files`, la commande sort en `1` et demande la liste.
 
+## Comparer deux index
+
+```text
+compare <project> [--from <snapshot>] [--limit <1..1000>] [--format <text|json>]
+```
+
+`compare` montre ce qui a changé entre un ancien index du projet et l'index actif : les symboles ajoutés, retirés, passés dans un autre fichier (`moved`) ou dont la signature a changé, et les fichiers modifiés. La commande ne relance aucune indexation et n'écrit rien.
+
+```powershell
+minos.cmd compare my-project
+minos.cmd compare my-project --from <snapshot> --format json
+```
+
+- **Quel ancien index.** MINOS garde l'index actif et les deux précédents. Sans `--from`, la commande prend le plus récent des deux. Chaque nouvelle indexation ou importation qui change l'index efface le plus ancien : après trois d'entre elles, l'index actif d'aujourd'hui n'est plus conservé. Pour connaître les identifiants, donner un `--from` inconnu : le refus les nomme.
+- **Le même index publié de nouveau.** Revenir à un code déjà indexé peut redonner un index conservé, à l'identique. Le stockage local le date alors de sa dernière publication ; PostgreSQL garde la date de la première. Le « plus récent » pris par défaut peut donc différer entre les deux : `--from` lève le doute.
+- **Un ancien index illisible.** La commande s'arrête avec le code `1` et nomme le fichier en cause, même si un autre index est demandé ; elle ne l'ignore pas. L'index actif reste utilisable par les autres commandes.
+- **Quand deux symboles sont le même.** Ils ont le même genre, le même nom qualifié, la même signature, le même fichier et le même nom. Un symbole qui a seulement changé de ligne n'est donc pas une différence. Un symbole qui a changé à la fois de fichier et de signature est rendu retiré puis ajouté : la commande ne devine pas.
+- **Deux erreurs possibles.** En TypeScript, le nom qualifié ne contient pas le fichier : deux symboles homonymes sans lien, l'un retiré, l'autre ajouté dans un autre fichier, sont rendus comme un déplacement (`moved`). En Java, le nom qualifié contient le package : une classe qui change de package est rendue retirée puis ajoutée.
+- **Signature inconnue.** Quand l'ancien index ne donnait pas la signature, le symbole est rendu dans `signatureChanged` avec `previousSignature` à `null`.
+- **Les nombres sont complets.** `--limit` (100 par défaut) coupe chaque liste, jamais son nombre ; `truncated` le dit.
+
+Ce que la commande ne dit pas figure dans `limitations` :
+
+| Limitation | Sens |
+|---|---|
+| `SYMBOL_BODIES_NOT_COMPARED` | Toujours présente : une méthode dont seul le corps a changé n'est dans aucune liste ; son fichier figure parmi les modifiés. |
+| `RELATIONSHIPS_NOT_COMPARED` | Toujours présente : les appels, usages et héritages ne sont pas comparés. |
+| `SYMBOLS_WITHOUT_QUALIFIED_NAME_NOT_COMPARED` | Des symboles sans nom qualifié, comme les variables locales, sont écartés ; `uncomparableSymbolCount` les compte. |
+| `AMBIGUOUS_KEYS_NOT_PAIRED` | Des symboles que rien ne distingue, comme des surcharges sans signature, sont en nombre différent dans les deux index ; `ambiguousKeyCount` compte ces groupes, qui ne sont dans aucune liste. |
+| `INDEXER_DIFFERS` | Les deux index ne viennent pas du même indexeur ou de la même version : des différences peuvent venir de lui et non du code. Quand aucun des deux index ne donne la version, un changement de version ne se voit pas. |
+| `FILE_FINGERPRINT_UNAVAILABLE` | Les fichiers n'ont pas pu être comparés ; `files` donne la raison et aucun nombre. C'est le cas d'un index importé, ou d'un projet modifié pendant son indexation. |
+
+Clés du JSON : `projectId`, `from` et `to` (`snapshotId`, `publishedAt`), `comparedSymbolCount`, `added`, `removed`, `moved`, `signatureChanged` (chacun `count` et `items`), `ambiguousKeyCount`, `uncomparableSymbolCount`, `files` (`available`, puis `added`, `modified` et `removed`, ou `reason`), `truncated`, `limitations`. Une entrée porte `kind`, `qualifiedName`, `signature` et `file`, plus `previousFile` ou `previousSignature`. `comparedSymbolCount` et `uncomparableSymbolCount` additionnent les deux index ; zéro symbole comparé veut dire que rien n'a été comparé, pas que rien n'a changé. Les dépendances externes ne sont ni comparées ni comptées.
+
+Codes de sortie : `0` avec le rapport, même quand des différences existent ; `1` quand l'index demandé n'est pas conservé, est l'index actif, ou quand aucun index antérieur n'existe ; `2` pour une erreur d'usage.
+
+La comparaison est éprouvée sur des index TypeScript et Java. Python, C#, Go, Rust, C et C++ ne sont **pas qualifiés** : leurs noms ou signatures peuvent donner de fausses différences ou beaucoup de groupes ambigus.
+
 ## ProgramGraph et intelligence avancée
 
 Les surfaces avancées utilisent le modèle `ProgramGraph` lorsque le provider actif prouve les capabilities correspondantes.

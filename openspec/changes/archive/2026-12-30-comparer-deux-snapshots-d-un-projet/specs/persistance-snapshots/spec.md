@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Les snapshots conservés d'un projet se listent et se lisent par identifiant
-Le port de snapshot SHALL lister les snapshots conservés d'un projet, l'actif d'abord puis les historiques du plus récent au plus ancien, avec leur identifiant et leur date de publication quand elle est connue. Il SHALL lire l'un d'eux par son identifiant, avec la même vérification d'intégrité que l'actif. Un identifiant présent plusieurs fois SHALL n'apparaître qu'une fois. Les deux stockages SHALL rendre le même résultat.
+Le port de snapshot SHALL lister les snapshots conservés d'un projet, l'actif d'abord puis les historiques du plus récent au plus ancien, avec leur identifiant et leur date de publication si elle est connue. Il SHALL lire l'un d'eux par son identifiant, avec la même vérification d'intégrité que l'actif. Un identifiant présent plusieurs fois SHALL n'apparaître qu'une fois. Les deux stockages SHALL rendre le même résultat, sauf la date et le rang d'un contenu identique republié, propres à chacun.
 
 #### Scenario: Actif et deux historiques
 - **GIVEN** un projet où les snapshots `s1`, `s2` puis `s3` ont été publiés, avec la rétention par défaut
@@ -18,6 +18,11 @@ Le port de snapshot SHALL lister les snapshots conservés d'un projet, l'actif d
 - **GIVEN** un stockage fichier où le même contenu a été publié deux fois sous le même identifiant, en V2 puis en V3, et où cet identifiant est devenu historique
 - **WHEN** les snapshots conservés sont listés puis lus
 - **THEN** l'identifiant figure une seule fois et la lecture rend les symboles publiés
+
+#### Scenario: Contenu identique publié de nouveau
+- **GIVEN** un projet où `s1`, `s2`, `s1` à l'identique, puis `s3` ont été publiés
+- **WHEN** les snapshots conservés sont listés
+- **THEN** le stockage fichier rend `s3`, `s1`, `s2` et PostgreSQL rend `s3`, `s2`, `s1`
 
 #### Scenario: Implémentation du port antérieure
 - **GIVEN** une implémentation du port qui ne redéfinit aucune des deux nouvelles lectures

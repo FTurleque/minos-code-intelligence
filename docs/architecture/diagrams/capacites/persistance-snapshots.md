@@ -3,7 +3,7 @@
 Spec de référence : [openspec/specs/persistance-snapshots/spec.md](../../../../openspec/specs/persistance-snapshots/spec.md)
 · Relevé au commit `64d131e4` (2026-11-04) ; vues complétées et relues au commit `1a8223318` (2026-12-23) ;
 V12 relue, V13 à V15 ajoutées sur la base `0a664457e` (2026-12-26) ; V13 et V15 relues, V16 ajoutée sur la base
-`78edbddd5` (2026-12-29).
+`78edbddd5` (2026-12-29) ; V17 et V18 ajoutées sur la base `05b47f394` (2026-12-30).
 
 ## Objet et périmètre
 
@@ -22,8 +22,8 @@ production des faits par les providers.
 
 | Vue | Où, ou pourquoi non applicable |
 |---|---|
-| Composants | V10, V13 (échec d'ouverture PostgreSQL) |
-| Séquence nominale et refus | V1, V4, V5, V6, V8, V9 |
+| Composants | V10, V13 (échec d'ouverture PostgreSQL), V17 (snapshot conservé) |
+| Séquence nominale et refus | V1, V4, V5, V6, V8, V9, V18 (snapshot conservé) |
 | Activité ou décision | V3, V12, V14 (échec d'ouverture PostgreSQL), V16 (refus de configuration PostgreSQL) |
 | Domaine | V11, V15 (échec d'ouverture PostgreSQL) |
 | États | V7 |
@@ -634,6 +634,82 @@ un schéma, un booléen ou un nom de stockage invalide, et un PostgreSQL géré 
 Le fichier est lu avant que le stockage choisi soit examiné : désigné et inutilisable, il bloque aussi le stockage local
 (`minos-engine/src/main/java/com/minos/storage/StorageBackendConfiguration.java#resolve`).
 
+### Quelles parties lisent un snapshot conservé ?
+
+Type : composants (flowchart) · Portée : existant vérifié · Exigences : les deux de « Exigences »
+
+```mermaid
+flowchart LR
+  svc["SnapshotComparisonService (minos-application)"]
+  subgraph engine["minos-engine"]
+    port["CodeKnowledgeSnapshotStore : retainedSnapshots, readRetained"]
+    kept["RetainedSnapshot"]
+  end
+  subgraph storage["minos-storage"]
+    file["FileSymbolSnapshotStore"]
+    files["RetainedSnapshotFiles"]
+    pg["PostgresCodeKnowledgeSnapshotStore"]
+    insp["SnapshotPayloadInspector"]
+    codec["KnowledgeSnapshotCodecs"]
+    budget["QueryViewMemoryBudget"]
+  end
+  svc --> port
+  port --> kept
+  file -. implémente .-> port
+  pg -. implémente .-> port
+  file --> files
+  files --> insp
+  files --> codec
+  files --> budget
+  pg --> codec
+  pg --> budget
+```
+
+Le service ne voit que le port : il compare sans savoir quel stockage répond. Une implémentation qui ne redéfinit rien ne
+connaît que l'actif (`minos-engine/src/main/java/com/minos/store/CodeKnowledgeSnapshotStore.java#retainedSnapshots`).
+`SnapshotPayloadInspector` lit l'en-tête et compte les entités d'un fichier ; PostgreSQL les a en colonnes
+(`minos-storage/src/main/java/com/minos/storage/codec/SnapshotPayloadInspector.java#countVerified`).
+
+### Dans quel ordre un snapshot conservé est-il lu, et où tombent les refus ?
+
+Type : séquence UML · Portée : existant vérifié · Exigences : les deux de « Exigences »
+
+```mermaid
+sequenceDiagram
+  participant S as SnapshotComparisonService
+  participant P as Magasin (fichier ou PostgreSQL)
+  participant B as QueryViewMemoryBudget
+  S->>P: retainedSnapshots(projet)
+  P-->>S: actif, puis historiques du plus récent au plus ancien
+  S->>P: readRetained(projet, identifiant, réduction en clés)
+  alt snapshot effacé depuis la liste
+    P-->>S: vide
+  else présent
+    P->>P: contrôle la taille, obtient les nombres d'entités
+    P->>B: réserve le poids de la vue équivalente
+    alt budget insuffisant
+      B-->>P: refus
+      P-->>S: insufficient memory to load this snapshot
+    else accordé
+      P->>P: décode et vérifie l'empreinte
+      alt charge altérée
+        P-->>S: échec d'intégrité
+      else valide
+        P->>S: donne le snapshot à la réduction
+        S-->>P: clés
+        P-->>S: clés
+      end
+      P->>B: rend la réservation
+    end
+  end
+  Note over S,P: la vue active est chargée ensuite, par la voie habituelle
+```
+
+La réduction a lieu pendant la réservation, donc toute la durée où le snapshot est en mémoire est comptée. Rien n'entre dans
+le cache de vues
+(`minos-storage/src/main/java/com/minos/storage/local/store/FileSymbolSnapshotStore.java#readRetained`,
+`minos-storage/src/main/java/com/minos/storage/postgresql/snapshot/PostgresCodeKnowledgeSnapshotStore.java#readRetained`).
+
 ## Traçabilité
 
 | Exigence | Scénarios couverts | Vue | Preuves | Statut |
@@ -699,6 +775,8 @@ Le fichier est lu avant que le stockage choisi soit examiné : désigné et inut
 | La mesure du tas retenu par une vue ne dépend d'aucun délai fixe | 2/2 | — | `minos-storage/src/test/java/com/minos/storage/local/store/QueryViewWeightTest.java#estimatedWeightIsNotBelowTheHeapRetainedByTheView`, `minos-engine/src/test/java/com/minos/testsupport/SettledHeapTest.java#theMeasureIsTheCommonValueOfTheFirstTwoEqualConsecutiveReadings`, `minos-engine/src/test/java/com/minos/testsupport/SettledHeapTest.java#aHeapThatNeverSettlesFailsTheMeasure` | couverte |
 | Un échec d'ouverture PostgreSQL nomme la classe de sa cause | tous (serveur réel : sauté sans serveur fourni) | V13, V14, V15 | `minos-storage/src/test/java/com/minos/storage/postgresql/support/PostgresOpenFailureTest.java#everyListedStateHasItsOwnCode`, `minos-storage/src/test/java/com/minos/storage/postgresql/support/PostgresOpenFailureTest.java#anyOtherStateHasTheGeneralCode`, `minos-storage/src/test/java/com/minos/storage/postgresql/support/PostgresOpenFailureTest.java#theStateOfAFollowingExceptionIsRead`, `minos-storage/src/test/java/com/minos/storage/postgresql/support/PostgresOpenFailureTest.java#theMessageOfTheServerStaysInTheCause`, `minos-storage/src/test/java/com/minos/storage/postgresql/PostgresStorageBackendProviderTest.java#anUnreachableServerFailsOpeningWithoutLeakingTheSecret`, `minos-storage/src/test/java/com/minos/storage/postgresql/PostgresOpenFailureServerTest.java#aRefusedPasswordIsAnAuthenticationRefusal`, `minos-storage/src/test/java/com/minos/storage/postgresql/PostgresOpenFailureServerTest.java#anAbsentDatabaseIsNamedByItsCode`, `minos-storage/src/test/java/com/minos/storage/postgresql/PostgresOpenFailureServerTest.java#aUserWithoutTheRightToCreateTheSchemaIsAPrivilegeRefusal` | couverte |
 | Un mot de passe PostgreSQL indisponible a son propre code | tous ; « Fichier sans droit de lecture » sous Linux seulement, sauté sous Windows et si le compte lit tout | V13, V15, V16 | `minos-engine/src/test/java/com/minos/storage/StorageBackendConfigurationTest.java#everyDefectOfThePasswordFileHasTheSameCodeAndAPublicMessageWithoutTheFile`, `minos-engine/src/test/java/com/minos/storage/AbsoluteSecretFileTest.java#aSecretTheAccountMayNotReadHasTheCodeOfAnUnavailableFile`, `minos-storage/src/test/java/com/minos/storage/postgresql/support/PostgresConnectionFactoryConfigurationTest.java#aMissingPasswordHasItsOwnCode`, `minos-storage/src/test/java/com/minos/storage/postgresql/PostgresStorageBackendProviderTest.java#refusesAMissingPasswordByItsCodeWithoutTryingAConnection`, `minos-engine/src/test/java/com/minos/storage/AbsoluteSecretFileTest.java#anAbsoluteSecretIsRead`, `minos-engine/src/test/java/com/minos/storage/StorageBackendConfigurationTest.java#resolvesPasswordFromFileWithoutPuttingItInMainConfiguration`, `minos-storage/src/test/java/com/minos/storage/postgresql/support/PostgresConnectionFactoryConfigurationTest.java#aMissingSettingIsNamedByItsEnvironmentVariableAndNeverEchoesTheOthers` | couverte |
+| Les snapshots conservés d'un projet se listent et se lisent par identifiant | tous | V17, V18 | `minos-storage/src/test/java/com/minos/storage/local/store/FileSymbolSnapshotStoreRetainedTest.java#theActiveSnapshotComesFirstThenTheHistoricalOnesFromTheMostRecent`, `minos-storage/src/test/java/com/minos/storage/local/store/FileSymbolSnapshotStoreRetainedTest.java#anAlteredHistoricalSnapshotIsRefusedAndTheActiveOneStaysReadable`, `minos-storage/src/test/java/com/minos/storage/local/store/FileSymbolSnapshotStoreRetainedTest.java#theSameContentInTwoFormatsIsOneSnapshot`, `minos-storage/src/test/java/com/minos/storage/local/store/FileSymbolSnapshotStoreRetainedTest.java#aContentPublishedAgainIsAsRecentAsItsLastPublication`, `minos-storage/src/test/java/com/minos/storage/postgresql/snapshot/PostgresCodeKnowledgeSnapshotStoreRetainedTest.java#aContentPublishedAgainKeepsTheDateOfItsFirstPublication`, `minos-storage/src/test/java/com/minos/storage/postgresql/snapshot/PostgresCodeKnowledgeSnapshotStoreRetainedTest.java#theActiveSnapshotComesFirstThenTheHistoricalOnesFromTheMostRecent`, `minos-storage/src/test/java/com/minos/storage/postgresql/snapshot/PostgresCodeKnowledgeSnapshotStoreRetainedTest.java#anAlteredHistoricalSnapshotIsRefusedAndTheActiveOneStaysReadable`, `minos-engine/src/test/java/com/minos/store/CodeKnowledgeSnapshotStoreRetainedDefaultsTest.java#onlyTheActiveSnapshotIsRead` | couverte |
+| La lecture d'un snapshot historique n'entre pas dans le cache de vues | tous | V18 | `minos-storage/src/test/java/com/minos/storage/local/store/FileSymbolSnapshotStoreRetainedTest.java#theActiveViewIsStillServedByTheCacheAfterAHistoricalRead`, `minos-storage/src/test/java/com/minos/storage/local/store/FileSymbolSnapshotStoreRetainedTest.java#aFailedReadReleasesItsReservation`, `minos-storage/src/test/java/com/minos/storage/local/store/FileSymbolSnapshotStoreRetainedTest.java#aSnapshotHeavierThanTheBudgetIsRefusedBeforeItIsBuilt`, `minos-storage/src/test/java/com/minos/storage/postgresql/snapshot/PostgresCodeKnowledgeSnapshotStoreRetainedTest.java#theActiveViewIsStillServedByTheCacheAfterAHistoricalRead`, `minos-storage/src/test/java/com/minos/storage/postgresql/snapshot/PostgresCodeKnowledgeSnapshotStoreRetainedTest.java#aFailedReadReleasesItsReservation`, `minos-storage/src/test/java/com/minos/storage/postgresql/snapshot/PostgresCodeKnowledgeSnapshotStoreRetainedTest.java#aSnapshotHeavierThanTheBudgetIsRefusedBeforeItsPayloadIsAsked` | couverte |
 
 Les tests PostgreSQL se connectent à un serveur fourni de l'extérieur (`minos.postgresql.test.url`, `.user`,
 `.password`, repli sur `MINOS_TEST_POSTGRES_*`) ; sans serveur, ils se sautent et sont comptés, sauf avec

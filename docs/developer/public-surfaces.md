@@ -16,6 +16,7 @@ classDiagram
       hotspotQuery()
       impactQuery()
       changeImpactQuery()
+      snapshotComparisonQuery()
       programGraphService()
       advancedImpactService()
       securityAnalysisService()
@@ -266,6 +267,12 @@ Le rattachement des fichiers est décrit dans [`multi-repo-git.md`](multi-repo-g
 `change-impact` et `minos_change_impact` appellent la même requête (`ProjectChangeImpactQuery`, réalisée par `ChangeImpactService`), avec les mêmes bornes et défauts (`ChangeImpactRequest`) et le même rendu (`ChangeImpactResultRenderer`). Le service charge une vue du snapshot actif et y lit tout : symboles non externes des fichiers, parcours unique depuis tous les symboles de départ (`ImpactAnalysisService`), relations `RELATED_TEST` entrantes. Un chemin reçu est une clé du snapshot, jamais un fichier à ouvrir.
 
 Sans liste, le port `ChangedFilesSource` rend les fichiers changés depuis l’indexation de cette vue. `MinosApplication` le câble sur `SnapshotFreshnessService`, qui partage la lecture de l’arbre et sa réutilisation avec `minos_snapshot_freshness`. Le port garde `com.minos.impact` sans dépendance vers `com.minos.application`. L’absence de référence lève `ChangedFilesUnavailableException` : la CLI y ajoute `--files`, le MCP l’argument `files` (`McpClientFailure.ChangedFilesRequired`). Elle ne devient jamais une liste vide.
+
+### Comparaison de deux snapshots
+
+`compare` est une commande de la CLI seulement. Elle appelle `SnapshotComparisonQuery`, réalisée par `SnapshotComparisonService`, qui lit trois ports : `CodeKnowledgeSnapshotStore` (`retainedSnapshots`, `readRetained`, puis la vue active), `ProjectFingerprintSnapshotStore` et le registre. `SymbolInventory` réduit chaque snapshot à ses clés (genre, nom qualifié, signature, fichier, nom) ; `SymbolPairing` les apparie dans un ordre fixe. Aucune des deux ne lit `Symbol.id`, qui contient parfois la position.
+
+`FileDifferences` est scellée : « fichiers non comparés » porte une raison et ne se lit jamais comme « aucun fichier changé ». Un refus est une `UsageException` qui nomme les snapshots conservés ; chaque identifiant passe seul par `PublicErrorMessages`, pour qu’un identifiant masqué ne masque pas les autres. La lecture d’un snapshot conservé est décrite dans [`indexing-and-storage.md`](indexing-and-storage.md#lire-un-snapshot-conservé).
 
 ### Activité Git
 

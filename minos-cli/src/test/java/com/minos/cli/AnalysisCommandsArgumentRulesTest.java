@@ -46,6 +46,12 @@ class AnalysisCommandsArgumentRulesTest {
     }
 
     @Test
+    void compare() throws Exception {
+        new CliArgumentRules(home).check(command("compare", "compare p")
+                .text("--from", "s1").integer("--limit", 1, 1_000, 5).choice("--format", "json"));
+    }
+
+    @Test
     void gitActivity() throws Exception {
         new CliArgumentRules(home).check(command("git-activity", "git-activity p")
                 .integer("--days", 1, 3650, 5).integer("--max-commits", 1, 10_000, 5)

@@ -16,6 +16,7 @@ import com.minos.storage.codec.QueryViewMemoryBudget;
 import com.minos.storage.codec.SnapshotLimits;
 import com.minos.store.CodeKnowledgeSnapshot;
 import com.minos.store.CodeKnowledgeSnapshotStore;
+import com.minos.store.RetainedSnapshot;
 import com.minos.store.SnapshotDescriptor;
 import com.minos.store.SnapshotQueryView;
 import com.minos.store.SnapshotReadView;
@@ -34,6 +35,8 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.OffsetDateTime;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.HexFormat;
@@ -44,6 +47,7 @@ import java.util.UUID;
 
 import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.Consumer;
+import java.util.function.Function;
 
 import static com.minos.domain.Preconditions.requireText;
 
@@ -190,9 +194,9 @@ public final class PostgresCodeKnowledgeSnapshotStore implements CodeKnowledgeSn
     public Optional<SnapshotReadView> loadActiveReadView(UUID projectId) throws IOException {
         Objects.requireNonNull(projectId, "projectId");
         for (int attempt = 1; attempt <= MAX_ACTIVE_QUERY_RETRIES; attempt++) {
-            Optional<ActiveMetadata> metadataOptional = activeMetadata(projectId);
+            Optional<SnapshotMetadata> metadataOptional = activeMetadata(projectId);
             if (metadataOptional.isEmpty()) return Optional.empty();
-            ActiveMetadata metadata = metadataOptional.orElseThrow();
+            SnapshotMetadata metadata = metadataOptional.orElseThrow();
             CacheKey key = new CacheKey(projectId, metadata.snapshotId(), metadata.sha256());
             Optional<SnapshotReadView> cached = cached(key);
             if (cached.isPresent()) return cached;
@@ -205,11 +209,8 @@ public final class PostgresCodeKnowledgeSnapshotStore implements CodeKnowledgeSn
                 synchronized (cacheLock) { cacheMisses++; }
 
                 // AUD-PERF-15: size refused and weight reserved before the payload is asked for.
-                limits.requirePersistedSize(metadata.payloadBytes());
-                long reservationBytes = Math.max(
-                        estimateWeight(metadata, metadata.payloadBytes(), metadata.headerFormatVersion()),
-                        limits.fetchTransientBytes(metadata.payloadBytes()));
-                try (QueryViewMemoryBudget.Reservation reservation = memoryBudget.reserve(reservationBytes)) {
+                try (QueryViewMemoryBudget.Reservation reservation =
+                             memoryBudget.reserve(requiredReservation(metadata))) {
                     // AUD-PERF-09: a scratch area that cannot hold the payload refuses it before it is asked for.
                     requireScratchSpace(metadata.payloadBytes());
                     beforePayloadFetch.accept(projectId);
@@ -412,14 +413,14 @@ public final class PostgresCodeKnowledgeSnapshotStore implements CodeKnowledgeSn
     @Override
     public Optional<String> activeSnapshotId(UUID projectId) throws IOException {
         Objects.requireNonNull(projectId, "projectId");
-        return activeMetadata(projectId).map(ActiveMetadata::snapshotId);
+        return activeMetadata(projectId).map(SnapshotMetadata::snapshotId);
     }
 
     /** The rows of the active snapshot of one project: {@code knowledge_active} joined to its snapshot. */
     private static final String ACTIVE_SNAPSHOT_FROM = "FROM knowledge_active a JOIN knowledge_snapshots s "
             + "ON s.project_id=a.project_id AND s.snapshot_id=a.snapshot_id WHERE a.project_id=?";
 
-    private Optional<ActiveMetadata> activeMetadata(UUID projectId) throws IOException {
+    private Optional<SnapshotMetadata> activeMetadata(UUID projectId) throws IOException {
         try {
             return connections.withConnection(connection -> {
                 try (PreparedStatement statement = connection.prepareStatement(
@@ -428,11 +429,7 @@ public final class PostgresCodeKnowledgeSnapshotStore implements CodeKnowledgeSn
                                 + ACTIVE_SNAPSHOT_FROM)) {
                     statement.setObject(1, projectId);
                     try (ResultSet result = statement.executeQuery()) {
-                        if (!result.next()) return Optional.empty();
-                        return Optional.of(new ActiveMetadata(
-                                result.getString(1), result.getString(2),
-                                result.getInt(3), result.getInt(4), result.getInt(5),
-                                result.getLong(6), codec.formatVersionOfHeader(result.getBytes(7))));
+                        return readMetadata(result);
                     }
                 }
             });
@@ -441,21 +438,123 @@ public final class PostgresCodeKnowledgeSnapshotStore implements CodeKnowledgeSn
         }
     }
 
+    private Optional<SnapshotMetadata> readMetadata(ResultSet result) throws SQLException {
+        if (!result.next()) return Optional.empty();
+        return Optional.of(new SnapshotMetadata(
+                result.getString(1), result.getString(2),
+                result.getInt(3), result.getInt(4), result.getInt(5),
+                result.getLong(6), codec.formatVersionOfHeader(result.getBytes(7))));
+    }
+
+    /** The order of {@code PostgresStorageRetentionService}, the active snapshot first; no payload is read. */
+    @Override
+    public List<RetainedSnapshot> retainedSnapshots(UUID projectId) throws IOException {
+        Objects.requireNonNull(projectId, "projectId");
+        try {
+            return connections.withConnection(connection -> {
+                try (PreparedStatement statement = connection.prepareStatement("""
+                        SELECT s.snapshot_id, s.created_at, a.snapshot_id IS NOT NULL AS active
+                        FROM knowledge_snapshots s
+                        LEFT JOIN knowledge_active a ON a.project_id=s.project_id AND a.snapshot_id=s.snapshot_id
+                        WHERE s.project_id=?
+                        ORDER BY active DESC, s.created_at DESC, s.snapshot_id DESC
+                        """)) {
+                    statement.setObject(1, projectId);
+                    try (ResultSet result = statement.executeQuery()) {
+                        List<RetainedSnapshot> retained = new ArrayList<>();
+                        while (result.next()) {
+                            retained.add(new RetainedSnapshot(result.getString(1),
+                                    Optional.of(result.getObject(2, OffsetDateTime.class).toInstant()),
+                                    result.getBoolean(3)));
+                        }
+                        return List.copyOf(retained);
+                    }
+                }
+            });
+        } catch (SQLException exception) {
+            throw new IOException("unable to list PostgreSQL retained snapshots", exception);
+        }
+    }
+
+    /** The active snapshot is served by the cached view; a historical one never enters the cache. */
+    @Override
+    public <T> Optional<T> readRetained(UUID projectId, String snapshotId, Function<CodeKnowledgeSnapshot, T> reader)
+            throws IOException {
+        requireText(snapshotId, "snapshotId");
+        Objects.requireNonNull(reader, "reader");
+        if (activeSnapshotId(projectId).filter(snapshotId::equals).isPresent()) {
+            Optional<T> active = CodeKnowledgeSnapshotStore.super.readRetained(projectId, snapshotId, reader);
+            if (active.isPresent()) return active;
+        }
+        Optional<SnapshotMetadata> metadata = retainedMetadata(projectId, snapshotId);
+        return metadata.isEmpty() ? Optional.empty() : readHistorical(projectId, metadata.orElseThrow(), reader);
+    }
+
+    private <T> Optional<T> readHistorical(UUID projectId, SnapshotMetadata metadata,
+                                           Function<CodeKnowledgeSnapshot, T> reader) throws IOException {
+        try (QueryViewMemoryBudget.Reservation ignored = memoryBudget.reserve(requiredReservation(metadata))) {
+            requireScratchSpace(metadata.payloadBytes());
+            beforePayloadFetch.accept(projectId);
+            Optional<Row> row = retainedRow(projectId, metadata);
+            return row.isEmpty() ? Optional.empty()
+                    : Optional.of(reader.apply(decodeVerified(projectId, row.orElseThrow()).snapshot()));
+        }
+    }
+
+    private Optional<SnapshotMetadata> retainedMetadata(UUID projectId, String snapshotId) throws IOException {
+        try {
+            return connections.withConnection(connection -> {
+                try (PreparedStatement statement = connection.prepareStatement(
+                        "SELECT snapshot_id,sha256,symbol_count,occurrence_count,relationship_count,"
+                                + "octet_length(payload),substring(payload from 1 for 8) "
+                                + "FROM knowledge_snapshots WHERE project_id=? AND snapshot_id=?")) {
+                    statement.setObject(1, projectId);
+                    statement.setString(2, snapshotId);
+                    try (ResultSet result = statement.executeQuery()) {
+                        return readMetadata(result);
+                    }
+                }
+            });
+        } catch (SQLException exception) {
+            throw new IOException("unable to read PostgreSQL retained snapshot metadata", exception);
+        }
+    }
+
+    /** The payload row of the version {@code metadata} describes, unless retention deleted it. */
+    private Optional<Row> retainedRow(UUID projectId, SnapshotMetadata metadata) throws IOException {
+        try {
+            return connections.withConnection(connection -> {
+                try (PreparedStatement statement = connection.prepareStatement(
+                        "SELECT snapshot_id,payload,sha256 FROM knowledge_snapshots "
+                                + "WHERE project_id=? AND snapshot_id=? AND sha256=?")) {
+                    return payloadRow(statement, projectId, metadata);
+                }
+            });
+        } catch (SQLException exception) {
+            throw new IOException("unable to load PostgreSQL retained snapshot", exception);
+        }
+    }
+
+    /** Runs a query of a payload by project, snapshot identifier and SHA-256. */
+    private Optional<Row> payloadRow(PreparedStatement statement, UUID projectId, SnapshotMetadata metadata)
+            throws SQLException, IOException {
+        statement.setObject(1, projectId);
+        statement.setString(2, metadata.snapshotId());
+        statement.setString(3, metadata.sha256());
+        try (ResultSet result = statement.executeQuery()) {
+            return result.next() ? Optional.of(readRow(result, metadata.payloadBytes())) : Optional.empty();
+        }
+    }
+
     /** The payload row of the version {@code metadata} describes, if that version is still the active one. */
-    private Optional<Row> activeRow(UUID projectId, ActiveMetadata metadata) throws IOException {
+    private Optional<Row> activeRow(UUID projectId, SnapshotMetadata metadata) throws IOException {
         Objects.requireNonNull(projectId, "projectId");
         try {
             return connections.withConnection(connection -> {
                 try (PreparedStatement statement = connection.prepareStatement(
                         "SELECT s.snapshot_id,s.payload,s.sha256 " + ACTIVE_SNAPSHOT_FROM
                                 + " AND s.snapshot_id=? AND s.sha256=?")) {
-                    statement.setObject(1, projectId);
-                    statement.setString(2, metadata.snapshotId());
-                    statement.setString(3, metadata.sha256());
-                    try (ResultSet result = statement.executeQuery()) {
-                        if (!result.next()) return Optional.empty();
-                        return Optional.of(readRow(result, metadata.payloadBytes()));
-                    }
+                    return payloadRow(statement, projectId, metadata);
                 }
             });
         } catch (SQLException exception) {
@@ -583,7 +682,17 @@ public final class PostgresCodeKnowledgeSnapshotStore implements CodeKnowledgeSn
         }
     }
 
-    private long estimateWeight(ActiveMetadata metadata, long persistedBytes, int formatVersion) {
+    /**
+     * What a read of the payload reserves: the larger of the weight of its view and of the transient of the driver
+     * while it fetches the row. A payload above the persisted ceiling is refused.
+     */
+    private long requiredReservation(SnapshotMetadata metadata) throws IOException {
+        limits.requirePersistedSize(metadata.payloadBytes());
+        return Math.max(estimateWeight(metadata, metadata.payloadBytes(), metadata.headerFormatVersion()),
+                limits.fetchTransientBytes(metadata.payloadBytes()));
+    }
+
+    private long estimateWeight(SnapshotMetadata metadata, long persistedBytes, int formatVersion) {
         return limits.viewWeightBytes(formatVersion, persistedBytes,
                 metadata.symbolCount(), metadata.occurrenceCount(), metadata.relationshipCount());
     }
@@ -604,10 +713,10 @@ public final class PostgresCodeKnowledgeSnapshotStore implements CodeKnowledgeSn
     }
 
     /**
-     * Metadata of the active snapshot, read without its payload: {@code payloadBytes} is the stored size and
+     * Metadata of a stored snapshot, read without its payload: {@code payloadBytes} is the stored size and
      * {@code headerFormatVersion} the version its first eight bytes declare, {@code -1} when they are no header.
      */
-    private record ActiveMetadata(String snapshotId, String sha256, int symbolCount,
+    private record SnapshotMetadata(String snapshotId, String sha256, int symbolCount,
                                   int occurrenceCount, int relationshipCount,
                                   long payloadBytes, int headerFormatVersion) { }
 

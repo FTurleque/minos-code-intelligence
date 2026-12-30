@@ -211,6 +211,17 @@ Un appelant qui traitait `INVALID_REQUEST` comme « corrigez votre requête » p
 - Un snapshot dont aucun symbole ne porte de module rend une liste vide et la limitation `NO_MODULE_IN_SNAPSHOT`.
 - `minos git-activity`, `minos architecture`, les tools MCP et l'API Java ne changent pas.
 
+## CLI : comparer deux index
+
+- La commande `minos compare` montre les différences entre un index conservé et l'index actif : symboles ajoutés, retirés,
+  changés de fichier ou de signature, et fichiers modifiés. Voir [Comparer deux index](../cli.md#comparer-deux-index).
+- Un symbole qui a seulement changé de ligne n'est pas une différence. Les corps de méthode et les relations ne sont pas
+  comparés, et chaque rapport le dit.
+- Elle marche sur le stockage local et sur PostgreSQL. La durée de conservation des index ne change pas : l'actif et les deux
+  précédents. Les tools MCP et l'API Java ne changent pas.
+- Une implémentation tierce du port `CodeKnowledgeSnapshotStore` reste valide : ses deux nouvelles méthodes ont un
+  comportement par défaut, qui ne connaît que l'index actif.
+
 ## Import SCIP : module de chaque symbole
 
 - `import-scip`, `index --scip` et `importScip` de l'API Java rattachent chaque symbole local à son module, comme `minos index`.
