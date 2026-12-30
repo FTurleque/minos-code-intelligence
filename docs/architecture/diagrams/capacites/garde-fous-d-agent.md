@@ -73,7 +73,8 @@ flowchart TD
 `.claude/hooks/_shell.py` découpe la commande et normalise le programme, avec une seule table d'enveloppes pour
 les deux shells. Une confirmation n'est émise qu'après le jugement de toute la commande (`main`) : un refus,
 même placé après, l'emporte. Une erreur interne laisse passer l'action, sauf si une confirmation est déjà
-retenue, auquel cas elle est émise. Pour `git tag`, `.claude/hooks/guard_bash.py#check_git` énumère les lectures et fait confirmer
+retenue, auquel cas elle est émise ; `guard_paths.py` demande confirmation sur sa propre erreur interne (changement
+`demander-confirmation-quand-la-garde-des-chemins-echoue`). Pour `git tag`, `.claude/hooks/guard_bash.py#check_git` énumère les lectures et fait confirmer
 tout le reste. `.claude/hooks/guard_paths.py` juge à part les écritures des outils
 d'édition (Edit, Write, MultiEdit, NotebookEdit) : une règle de confirmation, casse ignorée, couvre les hooks et
 les réglages de l'agent. Les deux hooks sont branchés par `.claude/settings.json`.
