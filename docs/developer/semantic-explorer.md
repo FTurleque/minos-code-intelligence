@@ -210,7 +210,7 @@ documents filtrée sur des fichiers à nombreux symboles (de 20 à 5 000 par fic
 `./mvnw -B -ntp -pl minos-application -am test "-Dtest=SemanticCorpusPageMeasurementTest" "-Dminos.explorer.page.measure=true" "-Dsurefire.failIfNoSpecifiedTests=false"`
 (sautée sans la propriété ; relevé écrit dans `minos-application/target/explorer-page-measurements.md` : temps de
 construction de la vue, médiane et p95 de la page filtrée la plus lente, parcours complet, lectures
-`findFileSymbols`). Elle mesure le service seul, sur un index en mémoire, sans HTTP ni chargement de la vue. Le banc sémantique de `benchmarks/scalability/` (section « Banc sémantique » de `benchmarks/scalability/README.md`) mesure la préparation de la projection et chaque route de l'API servie en HTTP sur la boucle locale, en stockage local et sous PostgreSQL, sur des index synthétiques à 768 dimensions ; son harnais (`SemanticExplorerBenchmark`) est gardé par `SemanticExplorerBenchmarkSmokeTest`.
+`findFileSymbols`). Elle mesure le service seul, sur un index en mémoire, sans HTTP ni chargement de la vue. Le banc sémantique de `benchmarks/scalability/` (section « Banc sémantique » de `benchmarks/scalability/README.md`) mesure la préparation de la projection et chaque route de l'API servie en HTTP sur la boucle locale, en stockage local et sous PostgreSQL, sur des index synthétiques à 768 dimensions, ou sur l'index `READY` d'un projet d'un `MINOS_HOME` existant, sans y écrire (prouvé en stockage local, non éprouvé sous PostgreSQL). Son lanceur sert Windows et Linux ; aucune mesure n'a encore été relevée sous Linux. Son harnais (`SemanticExplorerBenchmark`) est gardé par `SemanticExplorerBenchmarkSmokeTest`.
 
 ## Écoute
 

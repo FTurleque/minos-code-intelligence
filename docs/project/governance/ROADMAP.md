@@ -185,6 +185,7 @@ Les étapes livrées sont repliées : un clic sur leur titre les ouvre.
 
 - Explorateur local en lecture seule et carte 2D, parcourue sous Windows dans Chrome.
 - pgAdmin en option pour la base PostgreSQL du runtime Docker.
+- Banc de mesure écrit pour Windows et Linux, et capable de lire un index existant ; seul relevé des routes consigné par ce changement : réduit, sous Windows (mesures partielles antérieures : écarts E11 et E13 du dossier `exploration-semantique`) ; aucun relevé complet, aucun sous Linux, aucun sur un index réel.
 
 **Reste**
 

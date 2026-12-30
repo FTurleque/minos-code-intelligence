@@ -10,8 +10,8 @@ Suivi local déclaré par le pilote. CI et fusion non vérifiées.
 | borner-l-accord-d-une-campagne-fury | 7 | 14/14 | Intégré localement | minos-security-reviewer, fury:reviewer |
 | confirmer-toute-creation-de-tag | 8 | 7/7 | Intégré localement | minos-security-reviewer |
 | citer-les-adr-en-vigueur-dans-l-architecture | 8 | 0/13 | En attente | — |
-| conserver-la-preuve-d-installation-hors-ligne | 9 | 0/8 | En attente | — |
-| mesurer-l-explorateur-sur-un-index-reel-et-sous-linux | 15 | 0/11 | Prêt | — |
+| conserver-la-preuve-d-installation-hors-ligne | 9 | 8/8 | Prêt | — |
+| mesurer-l-explorateur-sur-un-index-reel-et-sous-linux | 15 | 11/11 | Intégré localement | fury:reviewer |
 | qualifier-le-service-docker-de-l-explorateur | 16 | 0/11 | En attente | — |
 | annoncer-les-commandes-livrees-depuis-la-derniere-release | 10 | 9/9 | Intégré localement | fury:reviewer |
 | clore-le-chantier-stockage-et-frontieres | 10 | 11/11 | Intégré localement | minos-architecture-reviewer, minos-spec-verifier |

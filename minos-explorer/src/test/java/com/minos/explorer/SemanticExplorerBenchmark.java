@@ -2,8 +2,10 @@ package com.minos.explorer;
 
 import com.minos.application.MinosApplication;
 import com.minos.application.MinosApplicationTestAccess;
+import com.minos.application.resolution.ProjectResolver;
 import com.minos.application.semantic.LocalHashEmbeddingProvider;
 import com.minos.application.semantic.SemanticIndexBudget;
+import com.minos.application.semantic.SemanticIndexService;
 import com.minos.application.semantic.SemanticProjectionService;
 import com.minos.diagnostics.PublicErrorMessages;
 import com.minos.domain.Origin;
@@ -30,6 +32,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.LocalDateTime;
@@ -54,9 +57,12 @@ import java.util.regex.Pattern;
 /**
  * Benchmark of the semantic exploration: the preparation of a two-dimensional projection and every read route of
  * the exploration surface served over HTTP on the loopback, on synthetic indexes of declared sizes and dimension,
- * on the local store and on PostgreSQL. It is a test-source main class whose name matches no Surefire inclusion
- * pattern: it never runs in {@code mvn verify}; {@link SemanticExplorerBenchmarkSmokeTest} runs it on a tiny
- * index. It is launched by {@code benchmarks/scalability/run-semantic-benchmark.ps1}.
+ * on the local store and on PostgreSQL, or on the index of one project of an existing MINOS home. It is a
+ * test-source main class whose name matches no Surefire inclusion pattern: it never runs in {@code mvn verify};
+ * {@link SemanticExplorerBenchmarkSmokeTest} runs it on a tiny index. It is launched by {@code benchmarks/scalability/run-semantic-benchmark.ps1}.
+ *
+ * <p>An existing index is read in place, with the configuration of its home, and nothing is written there but the
+ * projection when its preparation is asked for. Its result names neither the project, nor a path, nor a content.</p>
  *
  * <p>Every dataset is synthetic: documents and vectors come from a fixed seed and the deterministic local-hash
  * provider, and are written directly through the write port of the semantic vector store, outside the
@@ -87,6 +93,7 @@ final class SemanticExplorerBenchmark {
 
     static final String BEYOND_BUILD_BUDGET = "beyond-build-budget";
 
+    private static final List<String> SECTIONS = List.of("dataset", "projection", "explorer", "heap");
     private static final String SNAPSHOT = "snapshot-benchmark";
     private static final String SEARCH_QUERY = "resolve the snapshot vector of a registry";
     private static final int NEIGHBORS_LIMIT = 20;
@@ -113,11 +120,14 @@ final class SemanticExplorerBenchmark {
         Options options;
         try {
             options = Options.parse(arguments);
-            requireNoGlobalStorageSetting();
+            if (options.existing() == null) requireNoGlobalStorageSetting();
             Files.createDirectories(options.work());
         } catch (IllegalArgumentException | IOException usage) {
             err.println("usage error: " + PublicErrorMessages.sanitize(usage.getMessage(), "invalid arguments"));
             return 2;
+        }
+        if (options.existing() != null) {
+            return new ExistingIndexRun(options, new Emitter(out), err, calls).run() ? 0 : 1;
         }
         boolean complete = true;
         for (Dataset dataset : options.datasets()) {
@@ -145,23 +155,14 @@ final class SemanticExplorerBenchmark {
     }
 
     /** One dataset, measured from a scratch home of its own. */
-    private static final class DatasetRun {
-        private final Options options;
+    private static final class DatasetRun extends SurfaceRun {
         private final Dataset dataset;
-        private final Emitter emit;
-        private final PrintStream err;
-        private final UnaryOperator<ExplorerServer.Calls> calls;
         private final LocalHashEmbeddingProvider provider;
-        private String label;
-        private boolean complete = true;
 
         DatasetRun(Options options, Dataset dataset, Emitter emit, PrintStream err,
                    UnaryOperator<ExplorerServer.Calls> calls) {
-            this.options = options;
+            super(options, dataset.expectedRefusals(), emit, err, calls);
             this.dataset = dataset;
-            this.emit = emit;
-            this.err = err;
-            this.calls = calls;
             this.provider = new LocalHashEmbeddingProvider(options.dimensions());
         }
 
@@ -197,7 +198,7 @@ final class SemanticExplorerBenchmark {
                 if (!write(application, projectId, contents, beyond)) return false;
                 contents = null;
                 prepare(application, projectId);
-                explore(application, projectId);
+                explore(application, projectId, contentsKey(dataset.documents() / 2));
             } catch (Exception failure) {
                 emit.refused("explorer", label, "the dataset could not be measured to its end: " + reason(failure));
                 complete = false;
@@ -216,13 +217,6 @@ final class SemanticExplorerBenchmark {
                         + "is given (see the README of the benchmark)";
             }
             return null;
-        }
-
-        private void refuseAll(String reason) {
-            for (String section : List.of("dataset", "projection", "explorer", "heap")) {
-                emit.refused(section, label, reason);
-            }
-            complete = false;
         }
 
         /**
@@ -321,7 +315,146 @@ final class SemanticExplorerBenchmark {
             }
         }
 
-        private void prepare(MinosApplication application, String projectId) {
+        private String contentsKey(int number) {
+            // The keys are drawn again from the seed: the contents list is released once the index is written.
+            List<String[]> contents = contents();
+            return contents.get(Math.min(number, contents.size() - 1))[0];
+        }
+    }
+
+    /**
+     * The index of one project of an existing home, read in place. Only the preparation, when it is asked for, calls
+     * a port that writes. Every reason is a fixed text: a message of the product may hold the reference of the
+     * project, which the sanitizer of the public messages does not recognise; it goes to the error stream.
+     */
+    private static final class ExistingIndexRun extends SurfaceRun {
+        private final ExistingIndex existing;
+
+        ExistingIndexRun(Options options, Emitter emit, PrintStream err, UnaryOperator<ExplorerServer.Calls> calls) {
+            super(options, Set.of(), emit, err, calls);
+            this.existing = options.existing();
+            this.label = "existing";
+        }
+
+        boolean run() {
+            // Opening a directory makes it a home: one that is not a home yet is refused before.
+            if (!existing.isHome()) {
+                refuseAll("no readable MINOS home at the directory of --existing-home");
+                return false;
+            }
+            boolean measuring = false;
+            try (MinosApplication application = MinosApplication.open(existing.home())) {
+                label = "existing-" + application.storageBackendId();
+                SemanticVectorStore.DocumentPage first = readyIndex(application);
+                if (first == null) return false;
+                SemanticVectorStore.IndexMetadata index = first.metadata();
+                label += "-n" + index.documentCount() + "-d" + index.dimensions() + "-"
+                        + index.providerId().replaceAll("[^A-Za-z0-9._-]", "_");
+                emit.metric("dataset", label, "documents", index.documentCount());
+                emit.metric("dataset", label, "dimensions", index.dimensions());
+                measuring = true;
+                if (existing.prepare()) {
+                    prepare(application, index.projectId());
+                } else {
+                    emit.refused("projection", label, "not asked for: --prepare-existing=true (-PrepareProjection of "
+                            + "the launcher) replaces the projection of this home");
+                }
+                long points = explore(application, index.projectId(), first.documents().getFirst().stableKey());
+                if (points >= 0L) emit.metric("dataset", label, "projectionPoints", points);
+                emit.metric("dataset", label, "projectionState",
+                        application.semanticProjectionService().status(index.projectId()).state().ordinal());
+            } catch (Exception failure) {
+                if (measuring) {
+                    emit.refused("explorer", label, "the index could not be measured to its end: " + reason(failure));
+                } else {
+                    refuseAll("the MINOS home or its index could not be read: " + reason(failure));
+                }
+                complete = false;
+            }
+            return complete;
+        }
+
+        /** The first document of the index and its metadata, or {@code null} once every section is refused. */
+        private SemanticVectorStore.DocumentPage readyIndex(MinosApplication application) throws IOException {
+            SemanticIndexService.Status status;
+            try {
+                status = application.semanticIndexService().statusWithoutSize(existing.project());
+            } catch (ProjectResolver.ResolutionException unresolved) {
+                refuseAll(switch (unresolved.code()) {
+                    case PROJECT_NOT_FOUND -> "project not found in this MINOS home (the reference is not shown)";
+                    case PROJECT_REFERENCE_AMBIGUOUS ->
+                            "several projects of this home have this name (it is not shown); give the project UUID";
+                    case INVALID_PROJECT_REFERENCE -> "invalid project reference (it is not shown)";
+                });
+                return null;
+            }
+            if (status.state() != SemanticIndexService.State.READY) {
+                refuseAll("the semantic index of the project is " + status.state() + ", not READY");
+                return null;
+            }
+            SemanticVectorStore.DocumentPage first = application.semanticVectorStore()
+                    .documentPage(status.projectId(), null, 1)
+                    .orElseThrow(() -> new IllegalStateException("the index was removed while it was read"));
+            if (first.documents().isEmpty()) {
+                refuseAll("the semantic index of the project holds no document");
+                return null;
+            }
+            return first;
+        }
+
+        @Override
+        String reason(Exception failure) {
+            err.println("existing index: " + super.reason(failure));
+            return "see the error stream of the run";
+        }
+
+        @Override
+        String preparationRefusal(SemanticProjectionService.RefusedException refused) {
+            return refused.refusal().name();
+        }
+
+        @Override
+        String motive(ExplorerApi api, Request request) {
+            return "";
+        }
+    }
+
+    /** What the measure of an index shares, whatever its source: the preparation and the routes of the surface. */
+    private abstract static class SurfaceRun {
+        final Options options;
+        final Set<ExplorerApi.Route> expectedRefusals;
+        final Emitter emit;
+        final PrintStream err;
+        final UnaryOperator<ExplorerServer.Calls> calls;
+        String label;
+        boolean complete = true;
+
+        SurfaceRun(Options options, Set<ExplorerApi.Route> expectedRefusals, Emitter emit, PrintStream err,
+                   UnaryOperator<ExplorerServer.Calls> calls) {
+            this.options = options;
+            this.expectedRefusals = expectedRefusals;
+            this.emit = emit;
+            this.err = err;
+            this.calls = calls;
+        }
+
+        void refuseAll(String reason) {
+            for (String section : SECTIONS) emit.refused(section, label, reason);
+            complete = false;
+        }
+
+        /** The class of a failure and its message, sanitized: no path, no secret, no control character. */
+        String reason(Exception failure) {
+            return failure.getClass().getSimpleName() + ": "
+                    + PublicErrorMessages.sanitize(failure.getMessage(), PublicErrorMessages.REDACTED_DETAIL);
+        }
+
+        String preparationRefusal(SemanticProjectionService.RefusedException refused) {
+            return refused.refusal().name() + ": "
+                    + PublicErrorMessages.sanitize(refused.getMessage(), PublicErrorMessages.REDACTED_DETAIL);
+        }
+
+        void prepare(MinosApplication application, String projectId) {
             long[] pages = {0L};
             Map<Integer, Long> readByPass = new LinkedHashMap<>();
             SemanticProjectionService.Progress progress = (phase, pass, vectorsRead) -> {
@@ -349,8 +482,7 @@ final class SemanticExplorerBenchmark {
                 emit.metric("projection", label, "candidateCount", report.candidateCount());
                 emit.metric("projection", label, "sampled", report.sampled() ? 1 : 0);
             } catch (SemanticProjectionService.RefusedException refused) {
-                emit.refused("projection", label, refused.refusal().name() + ": "
-                        + PublicErrorMessages.sanitize(refused.getMessage(), PublicErrorMessages.REDACTED_DETAIL));
+                emit.refused("projection", label, preparationRefusal(refused));
                 complete = false;
             } catch (Exception failure) {
                 emit.refused("projection", label, reason(failure));
@@ -358,14 +490,14 @@ final class SemanticExplorerBenchmark {
             }
         }
 
-        private void explore(MinosApplication application, String projectId) throws IOException {
+        /** Measures every route on the document of {@code stableKey}; returns the points served, as readAllPoints. */
+        long explore(MinosApplication application, String projectId, String stableKey) throws IOException {
             ExplorerApi api = new ExplorerApi(application.semanticCorpusQueryService(),
                     application.semanticProjectionService());
             try (ExplorerServer server = ExplorerServer.start(calls.apply(api::answer), 0,
                     ListeningPolicy.Scope.LOOPBACK, Duration.ofSeconds(options.requestTimeoutSeconds()),
                     message -> err.println("explorer: " + message))) {
                 Client client = new Client(server, Duration.ofSeconds(options.requestTimeoutSeconds()));
-                String stableKey = contentsKey(dataset.documents() / 2);
                 List<String> project = List.of("projects", projectId);
                 Map<String, Request> requests = new LinkedHashMap<>();
                 requests.put("projects", Request.get(List.of("projects"), Map.of()));
@@ -393,7 +525,7 @@ final class SemanticExplorerBenchmark {
                     } else {
                         outcome = measure(client, api, entry.getValue());
                     }
-                    boolean expected = dataset.expectedRefusals().contains(route);
+                    boolean expected = expectedRefusals.contains(route);
                     if (outcome.refusal() != null) {
                         emit.refused("explorer", label, scenario + ": " + outcome.refusal());
                         if (!expected) complete = false;
@@ -407,13 +539,14 @@ final class SemanticExplorerBenchmark {
                         emit.metric("heap", label, "retainedAfterNeighborsBytes", retainedHeap());
                     }
                 }
-                readAllPoints(client, project);
+                long points = readAllPoints(client, project);
                 emit.metric("heap", label, "retainedAfterAllPointsBytes", retainedHeap());
                 for (ExplorerApi.Route route : succeededUnderExpectation) {
                     err.println("the expected refusal of " + route + " did not happen: remove " + route
                             + " from the expected refusals of " + label);
                     complete = false;
                 }
+                return points;
             }
         }
 
@@ -439,16 +572,18 @@ final class SemanticExplorerBenchmark {
                     cursor == null ? Map.of() : Map.of("cursor", cursor)), null);
         }
 
-        private void readAllPoints(Client client, List<String> project) throws IOException {
+        /** Reads the points page after page; returns the total the route announces, or -1 when it refuses a page. */
+        private long readAllPoints(Client client, List<String> project) throws IOException {
             int offset = 0;
             while (true) {
                 Client.Response response = client.send(Request.get(concat(project, "projection", "points"),
                         Map.of("offset", Integer.toString(offset),
                                 "limit", Integer.toString(SemanticProjectionService.MAX_POINTS_PAGE))));
                 Matcher total = TOTAL.matcher(response.body());
-                if (response.status() != 200 || !total.find()) return;
+                if (response.status() != 200 || !total.find()) return -1L;
                 offset += SemanticProjectionService.MAX_POINTS_PAGE;
-                if (offset >= Long.parseLong(total.group(1))) return;
+                long announced = Long.parseLong(total.group(1));
+                if (offset >= announced) return announced;
             }
         }
 
@@ -480,27 +615,23 @@ final class SemanticExplorerBenchmark {
                     last.body().getBytes(StandardCharsets.UTF_8).length);
         }
 
-        /**
-         * The status and code the surface answered, and the motive of the product: the same request is answered
-         * once more by the API itself, outside HTTP, and the failure it reports is named (sanitized).
-         */
+        /** The status and code the surface answered, and the motive of the product when the run may name it. */
         private String refusal(Client.Response response, ExplorerApi api, Request request) {
             Matcher code = ERROR_CODE.matcher(response.body());
-            StringBuilder reason = new StringBuilder("http ").append(response.status())
-                    .append(code.find() ? " " + code.group(1) : "");
+            return "http " + response.status() + (code.find() ? " " + code.group(1) : "") + motive(api, request);
+        }
+
+        /**
+         * The motive of the product, after its separator: the same request is answered once more by the API itself,
+         * outside HTTP, and the failure it reports is named (sanitized). Empty when no failure is reported.
+         */
+        String motive(ExplorerApi api, Request request) {
             List<Exception> failures = new ArrayList<>();
             api.answer(request.method(), request.segments(), request.parameters(), request::bodyText, failure -> {
                 failures.add(failure);
                 return "benchmark";
             });
-            if (!failures.isEmpty()) reason.append("; ").append(reason(failures.getFirst()));
-            return reason.toString();
-        }
-
-        private String contentsKey(int number) {
-            // The keys are drawn again from the seed: the contents list is released once the index is written.
-            List<String[]> contents = contents();
-            return contents.get(Math.min(number, contents.size() - 1))[0];
+            return failures.isEmpty() ? "" : "; " + reason(failures.getFirst());
         }
 
         private static ExplorerApi.Route routeOf(String scenario) {
@@ -648,9 +779,63 @@ final class SemanticExplorerBenchmark {
         }
     }
 
-    /** The arguments of a run. */
-    record Options(Path work, List<Dataset> datasets, int dimensions, long seed, int warmup, int iterations,
-                   int maxPoints, long maxMemoryBytes, int deepPage, int requestTimeoutSeconds, String runId,
+    /** The index of one project of an existing home, and whether its projection may be replaced. */
+    record ExistingIndex(Path home, String project, boolean prepare) {
+
+        /** What a home of the product holds: its configuration, or the namespace of its local semantic index. */
+        boolean isHome() {
+            return Files.isRegularFile(home.resolve("config").resolve("minos.properties"))
+                    || Files.isDirectory(home.resolve("semantic-index"));
+        }
+
+        /** The index the arguments name, or {@code null} for a run on synthetic datasets. */
+        static ExistingIndex parse(Map<String, String> values, boolean synthetic, Path work) {
+            String home = values.get("existing-home");
+            String project = values.get("existing-project");
+            String prepare = values.getOrDefault("prepare-existing", "false");
+            if (!prepare.equals("true") && !prepare.equals("false")) {
+                throw new IllegalArgumentException("--prepare-existing is true or false");
+            }
+            if (blank(home) && blank(project)) {
+                if (prepare.equals("true")) {
+                    throw new IllegalArgumentException("--prepare-existing needs an existing index");
+                }
+                return null;
+            }
+            if (blank(home) || blank(project)) {
+                throw new IllegalArgumentException("--existing-home and --existing-project go together");
+            }
+            if (synthetic) throw new IllegalArgumentException("an existing index excludes any --dataset");
+            for (String name : List.of("dimensions", "content-padding-chars", "postgres-url", "postgres-user",
+                    "postgres-password-file")) {
+                if (values.containsKey(name)) {
+                    throw new IllegalArgumentException("--" + name + " applies to the synthetic datasets only");
+                }
+            }
+            Path directory = Path.of(home).toAbsolutePath().normalize();
+            if (real(work).startsWith(real(directory))) {
+                throw new IllegalArgumentException("--work must stay outside the home to measure");
+            }
+            return new ExistingIndex(directory, project, prepare.equals("true"));
+        }
+
+        /** Where a path leads: the links of its nearest existing parent are followed, what is absent is kept. */
+        private static Path real(Path path) {
+            Path existing = path;
+            while (existing.getParent() != null && !Files.exists(existing, LinkOption.NOFOLLOW_LINKS)) {
+                existing = existing.getParent();
+            }
+            try {
+                return existing.toRealPath().resolve(existing.relativize(path)).normalize();
+            } catch (IOException unreadable) {
+                throw new IllegalArgumentException("--work or --existing-home cannot be resolved", unreadable);
+            }
+        }
+    }
+
+    /** The arguments of a run: synthetic datasets, or an existing index, never both. */
+    record Options(Path work, List<Dataset> datasets, ExistingIndex existing, int dimensions, long seed, int warmup,
+                   int iterations, int maxPoints, long maxMemoryBytes, int deepPage, int requestTimeoutSeconds, String runId,
                    int contentPaddingChars, String postgresUrl, String postgresUser, Path postgresPasswordFile) {
 
         static Options parse(List<String> arguments) {
@@ -671,21 +856,24 @@ final class SemanticExplorerBenchmark {
             }
             Set<String> known = Set.of("work", "dimensions", "seed", "warmup", "iterations", "max-points",
                     "max-memory-bytes", "deep-page", "request-timeout-seconds", "run-id", "content-padding-chars",
-                    "postgres-url",
-                    "postgres-user", "postgres-password-file");
+                    "postgres-url", "postgres-user", "postgres-password-file", "existing-home", "existing-project",
+                    "prepare-existing");
             for (String name : values.keySet()) {
                 if (!known.contains(name)) throw new IllegalArgumentException("unknown argument: --" + name);
             }
-            if (datasets.isEmpty()) throw new IllegalArgumentException("at least one --dataset is required");
-            String work = values.get("work");
-            if (blank(work)) throw new IllegalArgumentException("--work is required");
+            if (blank(values.get("work"))) throw new IllegalArgumentException("--work is required");
+            Path work = Path.of(values.get("work")).toAbsolutePath().normalize();
+            ExistingIndex existing = ExistingIndex.parse(values, !datasets.isEmpty(), work);
+            if (existing == null && datasets.isEmpty()) {
+                throw new IllegalArgumentException("at least one --dataset, or an existing index, is required");
+            }
             String runId = values.getOrDefault("run-id",
                     LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMddHHmmss", Locale.ROOT)));
             if (!RUN_ID.matcher(runId).matches()) {
                 throw new IllegalArgumentException("--run-id is 1 to 24 letters, digits or underscores");
             }
             String passwordFile = values.get("postgres-password-file");
-            return new Options(Path.of(work).toAbsolutePath().normalize(), List.copyOf(datasets),
+            return new Options(work, List.copyOf(datasets), existing,
                     positive(values.getOrDefault("dimensions", "768"), "dimensions"),
                     Long.parseLong(values.getOrDefault("seed", "42")),
                     nonNegative(values.getOrDefault("warmup", "5"), "warmup"),
@@ -719,12 +907,6 @@ final class SemanticExplorerBenchmark {
         List<String> all = new ArrayList<>(head);
         all.addAll(Arrays.asList(tail));
         return List.copyOf(all);
-    }
-
-    /** The class of a failure and its message, sanitized: no path, no secret, no control character. */
-    private static String reason(Exception failure) {
-        return failure.getClass().getSimpleName() + ": "
-                + PublicErrorMessages.sanitize(failure.getMessage(), PublicErrorMessages.REDACTED_DETAIL);
     }
 
     /** Heap used once the collector has settled; an approximation of what the application retains. */

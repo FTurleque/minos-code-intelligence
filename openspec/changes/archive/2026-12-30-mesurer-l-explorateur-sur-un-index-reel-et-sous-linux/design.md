@@ -170,7 +170,7 @@ flowchart TB
 
 ### D2 — Un test du lanceur sur une arborescence factice
 
-[Décision de conception] `scripts/dev/test_run_semantic_benchmark.py`, sur le modèle de `scripts/dev/test_start_test_postgres.py`, copie le script dans un dépôt Git temporaire où `mvnw` et `java` enregistrent leurs arguments. Les fonctions qui dépendent du système reçoivent la plateforme en paramètre, pour que leurs cas Linux rougissent aussi sous Windows. Il tourne dans le job des invariants (Linux, `pwsh`) et dans le job Windows (5.1 et `pwsh`). Un interpréteur attendu et absent fait échouer le test en CI.
+[Décision de conception] `scripts/dev/test_run_semantic_benchmark.py`, sur le modèle de `scripts/dev/test_start_test_postgres.py`, copie le script dans un dépôt Git temporaire où `mvnw` et `java` enregistrent leurs arguments. Les fonctions qui dépendent du système reçoivent la plateforme en paramètre, pour que leurs cas Linux rougissent aussi sous Windows. Il tourne dans le job des invariants (Linux, `pwsh`) et dans le job Windows (5.1 et `pwsh`). Un interpréteur attendu et absent fait échouer le test en CI ; ailleurs, il est nommé sur la sortie d'erreur. La comparaison entre deux PowerShell est sautée quand l'hôte n'en a qu'un, ce qui est toujours le cas sous Linux.
 
 ### D3 — Lire l'index en place, sans copie automatique
 
@@ -188,9 +188,17 @@ flowchart TB
 
 [Décision de conception] Un relevé daté par système suffit à qualifier. Un état non parcouru reste écrit comme tel.
 
+### D7 — Un dossier qui n'est pas un MINOS_HOME n'est pas ouvert
+
+[Décision de conception] Ouvrir un dossier le transforme en `MINOS_HOME` et en restreint les droits. Le harnais exige `config/minos.properties` ou `semantic-index` avant de l'ouvrir, et le lanceur garde le `user.home` de l'opérateur pour un index existant : la garde du produit contre l'ouverture du profil de l'utilisateur en dépend. Une sortie placée dans le `MINOS_HOME` mesuré est refusée.
+
+Le lanceur (sortie, dépôt, `MINOS_HOME`) et le harnais (`--work`, `MINOS_HOME`) suivent les jonctions et les liens symboliques de ce qui existe avant de comparer : un lien ne masque pas où le banc écrit. Un dossier qui ne peut pas être lu fait échouer le contrôle.
+
+Ouvrir un `MINOS_HOME` fait ce que fait toute commande de MINOS : ses droits sont restreints à l'utilisateur et ses dossiers manquants sont créés. Les tests comparent les fichiers d'un `MINOS_HOME` déjà ouvert par le produit.
+
 ## Qualification des capacités
 
-Après ce changement, l'explorateur est « mesuré » sur les seules combinaisons relevées (système, stockage, taille). `STATUS.md` garde « qualification partielle » tant qu'un relevé manque. À l'archivage, seul un relevé réduit et provisoire existe, sous Windows et en stockage local.
+Après ce changement, l'explorateur est « mesuré » sur les seules combinaisons relevées (système, stockage, taille). `STATUS.md` garde « qualification partielle » tant qu'un relevé manque. À l'archivage, le seul relevé des routes consigné par ce changement est réduit et provisoire, sous Windows et en stockage local ; des mesures partielles antérieures figurent en E11 et E13 du dossier. Aucun relevé complet, aucun sous Linux, aucun sur un index réel.
 
 ## Risques et compromis
 
@@ -204,6 +212,15 @@ Après ce changement, l'explorateur est « mesuré » sur les seules combinaison
 
 `./mvnw -B -ntp -pl minos-explorer -am test` ; `python scripts/dev/test_run_semantic_benchmark.py -v` ; relevé réduit 3.1. Les relevés complets et les parcours sont faits après la fusion (`tasks.md`).
 
+Exécutions réelles de `-ExistingHome` par le lanceur (tâche 2.4), le 2026-12-30, au commit `41eef2674`, sous Windows, en stockage local, avec `-Warmup 1 -Iterations 3`. Le `MINOS_HOME` est jetable : il vient d'une exécution du banc, et la synchronisation du produit y a reconstruit l'index d'un projet d'essai (3 documents, dimension 384, provider `local-hash`). Ce n'est pas un index réel et aucune durée n'en est retenue. Ces exécutions sont manuelles : aucun test automatique ne lance le vrai harnais par le lanceur.
+
+| Exécution | Résultat |
+|---|---|
+| PowerShell 7.6.11, sans `-PrepareProjection` | code 0 ; libellé `existing-local-n3-d384-minos-local-hash` ; ligne `REFUSED` attendue pour la projection ; projection antérieure de 25 000 points gardée, dite périmée (`projectionState` 2) ; SHA-256 de chaque fichier du `MINOS_HOME` identique avant et après |
+| Windows PowerShell 5.1, avec `-PrepareProjection` | code 0 ; projection remplacée : 3 points, à jour (`projectionState` 1) |
+
+Dans les deux cas, la recherche du nom du projet, du compte et du dossier dans `result.tsv`, `summary.json` et `environment.txt` ne trouve rien.
+
 ## Documentation durable à mettre à jour
 
 - `benchmarks/scalability/README.md`, section 3 ; `docs/developer/semantic-explorer.md`.
@@ -214,11 +231,11 @@ Après ce changement, l'explorateur est « mesuré » sur les seules combinaison
 
 | Exigence (capacité › titre) | Scénario | Conception ou diagramme | Tâche | Test ou preuve |
 |---|---|---|---|---|
-| exploration-semantique › Le banc de scalabilité produit une référence pour la projection et les routes de l'explorateur | Lancement sous Linux ; Lancement sous Windows ; Sortie dans le dépôt refusée | D1, D2, activité | 1.1, 1.2 | à remplir (4.2) ; Linux par la CI après le push |
-| même exigence | Mesure sur le stockage local ; Deux exécutions comparables | D1 | 3.1, exécution réduite sur le stockage local | à remplir (4.2) |
-| même exigence | Banc absent du build | aucun changement | 2.2 | à remplir (4.2) |
-| exploration-semantique › Le banc sémantique mesure un index existant sans le modifier | les scénarios du stockage local | D3, D4, composants, activité | 2.1, 2.2 | à remplir (4.2) |
-| exploration-semantique › Le résultat d'un index existant ne nomme ni projet ni chemin | Mesure réussie ; Projet introuvable | D5 | 2.1, 2.2, 2.3 | à remplir (4.2) |
+| exploration-semantique › Le banc de scalabilité produit une référence pour la projection et les routes de l'explorateur | Lancement sous Linux ; Lancement sous Windows ; Sortie dans le dépôt refusée | D1, D2, activité | 1.1, 1.2 | `scripts/dev/test_run_semantic_benchmark.py` : `test_the_wrapper_of_the_system_compiles_and_the_harness_receives_the_configuration`, `test_the_files_of_a_run_describe_the_host_and_the_results`, `test_every_powershell_passes_the_same_arguments`, `test_an_output_directory_inside_the_repository_is_refused_before_anything_is_written`, `test_a_link_that_leads_into_the_repository_is_refused_and_one_that_leads_out_is_accepted`, exécutés sous Windows avec 5.1 et 7. « Lancement sous Linux » : prouvé par la CI seulement, après le câblage et le push ; sous Windows, seules les fonctions à plateforme (`PlatformFunctionTest`) en jouent les cas |
+| même exigence | Mesure sur le stockage local ; Deux exécutions comparables | D1 | 3.1, exécution réduite sur le stockage local | `releves-windows.md` (deux exécutions réduites) ; `SemanticExplorerBenchmarkSmokeTest#aTinyLocalIndexEmitsEveryExpectedMeasureWithAValue`, `#twoRunsWithTheSameSeedGiveTheSameDocumentsPassesAndVectorsRead` |
+| même exigence | Banc absent du build | aucun changement | 2.2 | nom de la classe inchangé, hors des motifs d'inclusion de Surefire (aucun `includes` dans les POM) ; le rapport du `verify` complet, lancé par le pilote, le confirme |
+| exploration-semantique › Le banc sémantique mesure un index existant sans le modifier | les scénarios du stockage local | D3, D4, composants, activité | 2.1, 2.2 | `SemanticExplorerBenchmarkSmokeTest` : `#anExistingIndexIsMeasuredOnEveryRouteAndItsHomeIsUnchangedByteForByte`, `#anExistingIndexWithoutProjectionSaysItIsAbsentAndCountsNoPoint`, `#aPreparationNotAskedForIsRefusedWithItsOptionAndDoesNotChangeTheExitCode`, `#aPreparationAskedForIsMeasuredAndPublishedThenServedAndLeftAloneByTheNextRun`, `#anExistingIndexThatIsNotReadyIsRefusedForEverySectionWithItsState`, `#contradictoryArgumentsOnAnExistingIndexAreAUsageErrorBeforeAnyMeasure`, `#aDirectoryThatIsNoMinosHomeIsRefusedAndLeftAsItIs` |
+| exploration-semantique › Le résultat d'un index existant ne nomme ni projet ni chemin | Mesure réussie ; Projet introuvable | D5 | 2.1, 2.2, 2.3 | `SemanticExplorerBenchmarkSmokeTest#anExistingIndexIsMeasuredOnEveryRouteAndItsHomeIsUnchangedByteForByte` (`result.tsv`), `#anUnknownProjectIsRefusedWithoutItsReference`, `#aRouteRefusedOnAnExistingIndexGivesTheAnswerOfTheSurfaceOnly` ; `test_run_semantic_benchmark.py`, `test_no_result_file_names_the_project_or_a_path` (`summary.json`, `environment.txt`) |
 
 ## Questions ouvertes
 
