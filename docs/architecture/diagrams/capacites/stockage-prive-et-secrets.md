@@ -2,7 +2,8 @@
 
 Spec de référence : [openspec/specs/stockage-prive-et-secrets/spec.md](../../../../openspec/specs/stockage-prive-et-secrets/spec.md)
 · Relevé au commit `64d131e4` (2026-11-04) ; vues complétées et relues au commit `1a8223318` (2026-12-23) ;
-citations de ligne relues et converties en membres au commit `f46b6014f` (2026-12-24).
+citations de ligne relues et converties en membres au commit `f46b6014f` (2026-12-24) ; V9 et cartographie des
+primitives relevées au commit `a6b8f0c23` (2026-12-30).
 
 ## Objet et périmètre
 
@@ -24,7 +25,7 @@ plantés, dossiers partagés). Hors périmètre : le contenu des fichiers.
 | Domaine | V4 |
 | États | Non applicable : une primitive aboutit ou refuse, et un `BoundedFileLease` n'a que deux situations, tenu ou fermé (V5) |
 | Persistance | Non applicable : la capacité fixe les droits et la publication des fichiers, aucun format ni table |
-| Packages | V3 (les packages des primitives et de l'ACL y sont nommés) |
+| Packages | V9 (dépendances de `com.minos.io`) ; V3 nomme les packages des primitives et de l'ACL |
 | Cas d'utilisation | Non applicable : aucune commande n'expose ces primitives à un acteur |
 | Déploiement | Couvert par [deployment-native](../deployment-native.md) pour `MINOS_HOME` et par [deployment-docker-connecte](../application/deployment-docker-connecte.md) pour `minos-postgres` |
 | Contexte externe | V2 : PostgreSQL est le seul système externe joint avec un secret de cette capacité |
@@ -314,6 +315,54 @@ Son chemin réel n'est pas résolu : sous une racine canonique, une suite de ré
 voie ne prouve pas l'identité des parents, ce que la Javadoc de la classe déclare. Sous Linux, la descente se fait par
 descripteurs de répertoire et un parent remplacé ne redirige rien
 (`minos-engine/src/test/java/com/minos/io/ConfinedFileOpenerAncestorTest.java#aParentReplacedByALinkJustBeforeTheOpenNeverYieldsTheTarget`).
+
+### De quoi les primitives d'entrée-sortie peuvent-elles dépendre, et qui les emploie ?
+
+Type : flowchart (vue de packages, adaptation Mermaid) · Portée : existant vérifié · Exigence : « Les primitives d'entrée-sortie du moteur ne dépendent d'aucune politique »,
+de la capacité `frontieres-de-modules`
+
+```mermaid
+flowchart LR
+  subgraph DOM["minos-domain"]
+    PRE["com.minos.domain.Preconditions"]
+    DIA["com.minos.diagnostics.DiagnosticEntry"]
+  end
+  subgraph MOT["minos-engine"]
+    IO["com.minos.io"]
+    POL["com.minos.storage, registry, orchestration et les autres"]
+  end
+  CONS["minos-storage, minos-runtime-local, minos-provider-scip, minos-integration-git, minos-application, minos-app"]
+  IO --> PRE
+  IO --> DIA
+  POL --> IO
+  CONS --> IO
+  IO -.->|"refusé par le garde"| POL
+```
+
+`com.minos.io` porte des mécanismes, sans aucune politique. Hors du package, il ne nomme que les types montrés ici :
+`scripts/architecture/module_boundary_adapters.py#check_io_primitive_isolation` refuse tout autre type MINOS, et tout import
+joker.
+
+Cartographie des primitives. « Interne » : aucun code de production ne nomme le type hors du package.
+
+| Primitives | Rôle | Modules qui les emploient | Destination |
+|---|---|---|---|
+| `PrivateLocalStorage` | création, écriture et droits privés | `minos-provider-scip`, `minos-storage`, `minos-runtime-local`, `minos-application`, `minos-app`, `minos-integration-git` | reste |
+| `ConfinedFileOpener` | ouverture sans suivre de lien | `minos-provider-scip`, `minos-storage`, `minos-runtime-local`, `minos-application`, moteur | reste |
+| `DurableAtomicFile` | publication atomique et durable | `minos-storage`, `minos-runtime-local`, `minos-provider-scip`, `minos-integration-git`, `minos-app` | reste |
+| `BoundedFileLease` | bail borné entre processus | `minos-storage`, `minos-provider-scip`, `minos-integration-git`, `minos-application` | reste |
+| `SharedCacheLeaseRegistry` | baux des entrées d'un cache partagé | `minos-runtime-local`, `minos-integration-git` | reste |
+| `BoundedInputStream`, `BoundedLineReader`, `BoundedProperties` | lecture bornée | `minos-provider-scip`, `minos-storage`, `minos-application`, `minos-runtime-local`, `minos-integration-git`, `minos-app`, moteur | reste |
+| `BoundedOutputStream`, `BoundedFileDigest`, `FixedTsv` | écriture, empreinte et découpage bornés | `minos-storage` pour le premier, `minos-application` pour les autres | reste |
+| `PlatformAccessControl` | port d'ACL de plateforme | `minos-runtime-local`, qui l'implémente (V4) | déjà extrait : le moteur n'en garde que le port |
+| `FileTreeOperations`, `StaleScratchReclamation` | arbres et répertoires de travail | `minos-runtime-local`, `minos-integration-git` ; le premier aussi par `minos-provider-scip` et le moteur | reste |
+| `Sha256` | empreinte | tous les modules ci-dessus, `minos-app` excepté | reste |
+| `CommitUncertainException`, `PrivateProperties`, `InternalFailureJournal` | mutation à l'issue inconnue, propriétés privées, journal des échecs internes | moteur, `minos-storage`, `minos-provider-scip` ; `minos-app` ; `minos-application`, `minos-runtime-local` | reste |
+| `PlatformAccessControlDiscovery`, `LeaseDeadline`, `CapabilityProbe`, `ProcessOwner`, `WriteDenyDiagnosis` | soutien des précédentes | interne | reste |
+
+Aucun déplacement n'est utile à ce jour. Ces primitives servent plusieurs modules, et un module ne se crée pas pour reproduire
+un package ([ARCH-0068](../../adr/ARCH-0068-modules-dependances-et-propriete-des-packages.md), § 1) ; les disperser affaiblirait
+leur contrôle. À réexaminer si un consommateur de ces primitives ne doit pas dépendre du moteur.
 
 ## Traçabilité
 

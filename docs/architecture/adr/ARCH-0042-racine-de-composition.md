@@ -218,7 +218,7 @@ Autres contrôles :
 
 Relevés au 2026-12-22 ; la décision reste celle ci-dessus.
 
-- **Point 12, partiel.** Le lancement d'`icacls` a quitté le moteur, mais les autres mécanismes concrets y restent, par exemple `minos-engine/src/main/java/com/minos/io/PrivateLocalStorage.java` et `DurableAtomicFile.java`. La cartographie n'est pas faite (tâche SH-08, `docs/project/roadmap/storage-hexagonal-2026-10/TASKS.md:175`).
+- **Point 12, partiel.** Le lancement d'`icacls` a quitté le moteur, mais les autres mécanismes concrets y restent, par exemple `minos-engine/src/main/java/com/minos/io/PrivateLocalStorage.java` et `DurableAtomicFile.java`. La cartographie de `com.minos.io`, relevée le 2026-12-30, est faite ([dossier `stockage-prive-et-secrets`](../diagrams/capacites/stockage-prive-et-secrets.md)) et ne montre aucun déplacement utile à ce jour : plusieurs modules partagent ces primitives, et un module ne se crée pas pour reproduire un package (ARCH-0068, § 1). À réexaminer si un consommateur de ces primitives ne doit pas dépendre du moteur (tâche SH-08, `docs/project/roadmap/storage-hexagonal-2026-10/TASKS.md`).
 - **Point 13, partiel.** Les façades de certaines capacités et l'évaluation d'un artefact de contrats pour l'API ne sont pas traitées (tâche SH-09, `docs/project/roadmap/storage-hexagonal-2026-10/TASKS.md:198`).
 
 ## References

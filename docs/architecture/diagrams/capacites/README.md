@@ -25,7 +25,7 @@ blocs Mermaid de la section, et le même gate refuse un nombre différent.
 | [decouverte-et-negociation.md](decouverte-et-negociation.md) | `decouverte-et-negociation` | 6 | composants, séquence, activité, classes, états |
 | [distribution-docker.md](distribution-docker.md) | `distribution-docker` | 13 | composants, séquence, activité, classes, états, déploiement, contexte |
 | [exploration-semantique.md](exploration-semantique.md) | `exploration-semantique` | 10 | composants, séquence, activité, classes, états, persistance, déploiement |
-| [frontieres-de-modules.md](frontieres-de-modules.md) | `frontieres-de-modules` | 9 | composants, séquence, activité, packages |
+| [frontieres-de-modules.md](frontieres-de-modules.md) | `frontieres-de-modules` | 10 | composants, séquence, activité, packages |
 | [garde-fous-d-agent.md](garde-fous-d-agent.md) | `garde-fous-d-agent` | 4 | composants, activité, contexte |
 | [indexation-java-via-wsl.md](indexation-java-via-wsl.md) | `indexation-java-via-wsl` | 6 | composants, séquence, activité, classes, états, déploiement |
 | [installation-des-providers.md](installation-des-providers.md) | `installation-des-providers` | 6 | composants, séquence, activité, états, contexte |
@@ -35,7 +35,7 @@ blocs Mermaid de la section, et le même gate refuse un nombre différent.
 | [program-graph-et-architecture.md](program-graph-et-architecture.md) | `program-graph-et-architecture` | 13 | composants, séquence, activité, classes |
 | [recherche-semantique.md](recherche-semantique.md) | `recherche-semantique` | 13 | composants, séquence, activité, classes, états, persistance, contexte |
 | [socle-d-execution.md](socle-d-execution.md) | `socle-d-execution` | 5 | composants, activité, déploiement |
-| [stockage-prive-et-secrets.md](stockage-prive-et-secrets.md) | `stockage-prive-et-secrets` | 8 | composants, séquence, activité, classes, packages, contexte |
+| [stockage-prive-et-secrets.md](stockage-prive-et-secrets.md) | `stockage-prive-et-secrets` | 9 | composants, séquence, activité, classes, packages, contexte |
 | [surfaces-publiques.md](surfaces-publiques.md) | `surfaces-publiques` | 29 | composants, séquence, activité, classes, états, cas d'utilisation |
 | [tests-lies-et-impact.md](tests-lies-et-impact.md) | `tests-lies-et-impact` | 12 | composants, séquence, activité, classes |
 

@@ -32,12 +32,17 @@
 - **THEN** il se termine avec le code 1 au lieu de réussir sur un ensemble vide
 
 ### Requirement: JGit n'est nommé en production que par le module d'intégration Git
-`check-module-boundaries.py` SHALL refuser un POM autre que celui de `minos-integration-git`, POM racine compris, qui déclare une dépendance de groupe `org.eclipse.jgit`, quelle que soit sa portée, et une source de production d'un autre module qui nomme un type `org.eclipse.jgit`. Le garde SHALL échouer si aucune source de production de `minos-integration-git` ne nomme JGit. Les sources de test SHALL rester libres.
+`check-module-boundaries.py` SHALL refuser un POM autre que celui de `minos-integration-git`, POM racine compris, qui déclare une dépendance de groupe `org.eclipse.jgit` ou aux coordonnées non littérales, quelle que soit sa portée, et une source de production d'un autre module qui nomme un type `org.eclipse.jgit`. Le garde SHALL échouer si aucune source de production de `minos-integration-git` ne nomme JGit. Les sources de test SHALL rester libres.
 
 #### Scenario: JGit déclaré par un autre module
 - **GIVEN** un arbre où le POM de `minos-application` déclare une dépendance de groupe `org.eclipse.jgit`, y compris dans un `<profile>` ou un `<dependencyManagement>`, ou le POM racine
 - **WHEN** le garde est exécuté
 - **THEN** il se termine avec le code 1 et nomme le POM
+
+#### Scenario: Coordonnées écrites avec une propriété
+- **GIVEN** un arbre où le POM de `minos-application` déclare une dépendance dont le `groupId` ou l'`artifactId` contient une propriété Maven
+- **WHEN** le garde est exécuté
+- **THEN** il se termine avec le code 1, nomme le POM et demande des coordonnées littérales
 
 #### Scenario: JGit nommé par une source de la racine de composition
 - **GIVEN** un arbre où une classe de production de `minos-bootstrap`, qui voit JGit par transitivité, importe un type `org.eclipse.jgit`

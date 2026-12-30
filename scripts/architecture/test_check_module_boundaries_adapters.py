@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Self-test of the adapter isolation rules of check-module-boundaries.py: A2 sources, A10, A14, A16, A18, A19, A20,
-R1/R2 and the storage packages.
+R1/R2, the storage packages, the I/O primitives and JGit.
 
 Each case builds a throw-away source tree and runs one rule of the real script against it: one case refused and one
 accepted per rule, and the real tree checked against its tables.
@@ -8,6 +8,7 @@ accepted per rule, and the real tree checked against its tables.
 
 from __future__ import annotations
 
+import shutil
 import sys
 import tempfile
 import unittest
@@ -18,7 +19,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from module_boundaries_testing import (
     ADAPTERS, MODULES, RATCHETS, RatchetTreeTestCase, _MODULE, annotated_before_the_last_part, cut_around_dots,
-    escaped, second_on_its_line, write_root_pom)
+    escaped, pom_text, second_on_its_line, write_root_pom)
 
 
 class SourceBoundaryRuleTest(RatchetTreeTestCase):
@@ -604,6 +605,158 @@ class StoragePackageIsolationRuleTest(RatchetTreeTestCase):
 
     def test_the_real_tree_keeps_the_storage_packages_apart(self):
         self.assertEqual(4, _MODULE.check_storage_package_isolation())
+
+
+class IoPrimitiveIsolationRuleTest(RatchetTreeTestCase):
+    """SH-08 - a production source of com.minos.io names no MINOS type outside the package and a closed list."""
+
+    ALLOWED = frozenset({"domain.Preconditions"})
+    SOURCES = "minos-engine/src/main/java/com/minos/io"
+
+    def setUp(self):
+        super().setUp()
+        self.primitive("Lease", "public final class Lease { support.Clock c; }", "com.minos.domain.Preconditions",
+                       "static com.minos.domain.Preconditions.requireText", "com.minos.io.support.*", "java.util.List")
+        self.primitive("Clock", "public final class Clock { com.minos.io.Lease l; }", package="com.minos.io.support")
+
+    def primitive(self, name, body, *imports, package="com.minos.io", kind="main"):
+        self.write("minos-engine", package, name, body, imports, kind)
+
+    def check(self, allowed=None):
+        return _MODULE.check_io_primitive_isolation(self.root, allowed=self.ALLOWED if allowed is None else allowed)
+
+    def test_the_package_its_sub_packages_and_the_listed_types_are_accepted(self):
+        self.assertEqual(2, self.check())
+
+    def test_a_primitive_naming_a_storage_port_is_refused_with_the_file_and_the_type(self):
+        port = "com.minos.storage.StorageBackend"
+        for form, imported, body in (("import", port, ""), ("static import", f"static {port}.open", ""),
+                                     ("second on its line", second_on_its_line(port), ""),
+                                     ("qualified name", "java.util.List", f"{port} b;"),
+                                     ("annotated name", "java.util.List", "com.minos.storage.@Ann StorageBackend b;"),
+                                     ("escape", "java.util.List", f"com.minos.storage{escaped('.')}StorageBackend b;"),
+                                     ("cut name", cut_around_dots(port)["comment"], "")):
+            with self.subTest(form=form):
+                self.primitive("Leak", f"final class Leak {{ {body} }}", imported)
+                self.refused(self.check, "I/O primitive isolation", f"{self.SOURCES}/Leak.java -> {port}")
+        self.primitive("Leak", "final class Leak { }")
+        self.assertEqual(3, self.check())
+
+    def test_a_wildcard_import_is_refused_even_when_a_type_of_the_package_is_listed(self):
+        for imported in ("com.minos.domain.*", "static com.minos.domain.Preconditions.*", "com.minos.*"):
+            with self.subTest(imported=imported):
+                self.primitive("Wide", "final class Wide { }", imported)
+                self.refused(self.check, f"{self.SOURCES}/Wide.java -> {imported.removeprefix('static ')}")
+
+    def test_another_type_of_a_package_holding_a_listed_type_is_refused(self):
+        for name in ("com.minos.domain.Symbol", "com.minos.domain.PreconditionsFactory", "com.minos.iox.Port"):
+            with self.subTest(name=name):
+                self.primitive("Model", "final class Model { }", name)
+                self.refused(self.check, f"{self.SOURCES}/Model.java -> {name}")
+
+    def test_a_sub_package_is_held_to_the_same_list(self):
+        self.primitive("Clock", "final class Clock { com.minos.registry.ProjectRegistry r; }",
+                       package="com.minos.io.support")
+        self.refused(self.check, f"{self.SOURCES}/support/Clock.java -> com.minos.registry.ProjectRegistry")
+
+    def test_a_stale_entry_is_refused_naming_it(self):
+        self.refused(lambda: self.check(self.ALLOWED | {"diagnostics.DiagnosticEntry"}),
+                     "IO_PRIMITIVE_ALLOWED_TYPES", "com.minos.diagnostics.DiagnosticEntry", "remove")
+
+    def test_a_missing_or_empty_package_is_refused(self):
+        for source in (self.root / self.SOURCES).rglob("*.java"):
+            source.unlink()
+        self.refused(lambda: self.check(frozenset()), "no production source", "com.minos.io")
+        shutil.rmtree(self.root / self.SOURCES)
+        self.refused(lambda: self.check(frozenset()), "no production source", "com.minos.io")
+
+    def test_comments_literals_and_tests_do_not_count(self):
+        self.primitive("Doc", 'final class Doc { // com.minos.storage.StorageBackend\n'
+                              ' String s = "com.minos.storage.StorageBackend"; }')
+        self.primitive("DocTest", "final class DocTest { }", "com.minos.storage.StorageBackend", kind="test")
+        self.assertEqual(3, self.check())
+
+    def test_the_real_primitives_name_only_the_listed_types(self):
+        self.assertGreater(_MODULE.check_io_primitive_isolation(), 0)
+
+
+class JgitOwnershipRuleTest(RatchetTreeTestCase):
+    """SH-11 - only minos-integration-git declares JGit and names it in production."""
+
+    JGIT = "<dependency><groupId>org.eclipse.jgit</groupId><artifactId>org.eclipse.jgit</artifactId>{}</dependency>"
+    DECLARED = f"<dependencies>{JGIT.format('')}</dependencies>"
+
+    def setUp(self):
+        super().setUp()
+        for module in MODULES:
+            self.pom(module)
+        self.pom("minos-integration-git", (("org.eclipse.jgit", None, "org.eclipse.jgit"),))
+        self.write("minos-integration-git", "com.minos.integration.git", "Opening", "final class Opening { }",
+                   ["org.eclipse.jgit.lib.Repository"])
+
+    def pom(self, module, dependencies=(), **sections):
+        (self.root / module).mkdir(exist_ok=True)
+        (self.root / module / "pom.xml").write_text(pom_text(module, dependencies, **sections), encoding="utf-8")
+
+    def check(self):
+        return _MODULE.check_jgit_ownership(self.root)
+
+    def test_the_owner_alone_is_accepted(self):
+        self.assertEqual(1, self.check())
+
+    def test_jgit_declared_by_another_module_is_refused_wherever_it_is_written(self):
+        managed = f"<dependencyManagement>{self.DECLARED}</dependencyManagement>"
+        for place, sections in (
+                ("dependencies", {"dependencies": (("org.eclipse.jgit", None, "org.eclipse.jgit"),)}),
+                ("test scope", {"dependencies": (("org.eclipse.jgit.ssh.apache", "test", "org.eclipse.jgit"),)}),
+                ("group alone", {"dependencies": (("org.eclipse.jgit-bom", None, "org.eclipse.jgit"),)}),
+                ("artifact alone", {"dependencies": (("org.eclipse.jgit", None, "org.example"),)}),
+                ("profile", {"profiles": f"<profiles><profile><id>p</id>{self.DECLARED}</profile></profiles>"}),
+                ("profile management", {"profiles": f"<profiles><profile><id>p</id>{managed}</profile></profiles>"}),
+                ("management", {"management": managed}),
+                ("plugin", {"build": f"<build><plugins><plugin>{self.DECLARED}</plugin></plugins></build>"})):
+            with self.subTest(place=place):
+                self.pom("minos-application", **sections)
+                self.refused(self.check, "JGit ownership violated", "minos-application/pom.xml declares ", ":org.eclipse.jgit")
+        self.pom("minos-application", (("org.eclipse.jgitlike", None, "org.example"),))
+        self.assertEqual(1, self.check())
+
+    def test_a_dependency_whose_coordinates_are_not_literal_is_refused(self):
+        for group, artifact in (("${g}", "${a}"), ("${g}", "library"), ("org.example", "org.${a}")):
+            with self.subTest(group=group, artifact=artifact):
+                self.pom("minos-application", ((artifact, None, group),))
+                self.refused(self.check, f"minos-application/pom.xml declares {group}:{artifact}", "literally")
+
+    def test_jgit_declared_by_the_root_pom_is_refused(self):
+        root_pom = self.root / "pom.xml"
+        root_pom.write_text(root_pom.read_text(encoding="utf-8").replace(
+            "</project>", f"<dependencyManagement>{self.DECLARED}</dependencyManagement></project>"), encoding="utf-8")
+        self.refused(self.check, "JGit ownership violated", ": pom.xml declares org.eclipse.jgit")
+
+    def test_a_production_source_of_another_module_naming_jgit_is_refused(self):
+        for form, imports, body, named in (
+                ("import", ["org.eclipse.jgit.api.Git"], "", "org.eclipse.jgit.api.Git"),
+                ("wildcard", ["org.eclipse.jgit.api.*"], "", "org.eclipse.jgit.api.*"),
+                ("qualified name", [], "org.eclipse.jgit.lib.Repository r;", "org.eclipse.jgit.lib.Repository")):
+            with self.subTest(form=form):
+                self.write("minos-bootstrap", "com.minos.bootstrap", "Leak", f"final class Leak {{ {body} }}", imports)
+                self.refused(self.check, f"minos-bootstrap/src/main/java/com/minos/bootstrap/Leak.java -> {named}")
+
+    def test_tests_comments_and_literals_may_name_jgit(self):
+        self.write("minos-api", "com.minos.api", "ApiTest", "final class ApiTest { }", ["org.eclipse.jgit.api.Git"],
+                   kind="test")
+        self.write("minos-cli", "com.minos.cli", "Doc", 'final class Doc { // org.eclipse.jgit.api.Git\n'
+                                                       ' String s = "org.eclipse.jgit.api.Git"; }')
+        self.assertEqual(1, self.check())
+
+    def test_an_owner_that_names_jgit_no_more_in_production_blinds_the_rule_and_is_refused(self):
+        self.write("minos-integration-git", "com.minos.integration.git", "Opening", "final class Opening { }")
+        self.write("minos-integration-git", "com.minos.integration.git", "OpeningTest", "final class OpeningTest { }",
+                   ["org.eclipse.jgit.api.Git"], kind="test")
+        self.refused(self.check, "reads nothing any more", "minos-integration-git")
+
+    def test_the_real_reactor_names_jgit_in_one_module(self):
+        self.assertGreater(_MODULE.check_jgit_ownership(), 0)
 
 
 class PackageRootRuleTest(RatchetTreeTestCase):

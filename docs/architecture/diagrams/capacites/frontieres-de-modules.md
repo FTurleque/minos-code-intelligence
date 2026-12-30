@@ -2,7 +2,7 @@
 
 Spec de référence : [openspec/specs/frontieres-de-modules/spec.md](../../../../openspec/specs/frontieres-de-modules/spec.md)
 · Relevé au commit `87d24b8f` (2026-11-27) ; vues et traçabilité complétées depuis, aux archivages (le dernier au commit `0e969844c`, 2026-12-12) ; vues complétées et relues au commit `1a8223318` (2026-12-23) ;
-citations de ligne relues et converties en membres au commit `f46b6014f` (2026-12-24) ; V6 complétée et V9 ajoutée le 2026-12-30.
+citations de ligne relues et converties en membres au commit `f46b6014f` (2026-12-24) ; V6 complétée et V9 ajoutée le 2026-12-30 ; V3 complétée et V10 ajoutée le 2026-12-30.
 
 ## Objet et périmètre
 
@@ -21,7 +21,7 @@ La vue détaillée des dépendances réelles entre POM est générée :
 
 | Vue | Où, ou pourquoi non applicable |
 |---|---|
-| Composants | V1 (modules), V2 (façade), V7 (services, par partie de l'application), V8 (politique et ses lecteurs), V9 (chargeurs dans une application hôte) |
+| Composants | V1 (modules), V2 (façade), V7 (services, par partie de l'application), V8 (politique et ses lecteurs), V9 (chargeurs dans une application hôte), V10 (gardes des primitives d'entrée-sortie et de JGit) |
 | Séquence nominale et refus | V6 (ouverture par la racine de composition) |
 | Activité ou décision | V3 (ordre des règles), V4 (cliquet) |
 | Domaine | Non applicable : la capacité n'a pas de type métier ; ses données sont les sections de `module-boundaries.json`, montrées avec leurs lecteurs en V8 |
@@ -100,7 +100,9 @@ adaptateurs hors liste ; A14 nouvelle racine de packages ; A15 classe publique s
 `ServiceLoader` sans chargeur explicite ; A17 table de politique recopiée dans `ModuleArchitectureTest` ; A18 index
 mémoire ou port d'écriture hors du cœur ; A19 classe d'adaptateur embarquée nommée hors de sa famille, API
 d'infrastructure du JDK nommée par un fichier non listé de `minos-application` ; A20 classe de production de
-`minos-app` hors liste. Aucune règle ne porte les étiquettes A1 et A4 à A6.
+`minos-app` hors liste. Aucune règle ne porte les étiquettes A1 et A4 à A6. D'autres règles ont un nom et pas
+d'étiquette : isolement du backend PostgreSQL (R1 et R2), isolation des packages de stockage (V5), isolation des
+primitives d'entrée-sortie du moteur et propriété de JGit (V10).
 
 ### Que rend la façade `MinosApplication`, et à qui ?
 
@@ -128,7 +130,7 @@ collaborateurs des opérations locales et elle est la seule classe de production
 
 ### Dans quel ordre le garde applique-t-il ses familles de règles, et quand échoue-t-il ?
 
-Type : flowchart (activité ou décision, adaptation Mermaid) · Portée : existant vérifié · Exigences : « Chaque règle de frontière du garde Python est couverte par un cas refusé et un cas accepté », « Le cliquet des cycles de packages ne se desserre pas », « Le point d'entrée du garde exécute chacune de ses règles », « Le lanceur partagé des gardes d'architecture a son propre auto-test », « Les arêtes d'exécution par service figurent dans le document de dépendances »
+Type : flowchart (activité ou décision, adaptation Mermaid) · Portée : existant vérifié · Exigences : « Chaque règle de frontière du garde Python est couverte par un cas refusé et un cas accepté », « Le cliquet des cycles de packages ne se desserre pas », « Le point d'entrée du garde exécute chacune de ses règles », « Le lanceur partagé des gardes d'architecture a son propre auto-test », « Les arêtes d'exécution par service figurent dans le document de dépendances », « Les primitives d'entrée-sortie du moteur ne dépendent d'aucune politique », « JGit n'est nommé en production que par le module d'intégration Git »
 
 ```mermaid
 flowchart TD
@@ -137,7 +139,7 @@ flowchart TD
   ARG -->|"non"| F1["Reactor et POM : A7, A2, mise en page, test-jar, cycle Maven"]
   F1 --> F2["Sources des couches : disposition Java, A2, isolement de PostgreSQL"]
   F2 --> F3["Listes fermées : A10, A11, A12, A13, A20, A19"]
-  F3 --> F4["Stockage, racines, services, port de lecture : sous-packages, A14, A16, A18"]
+  F3 --> F4["Stockage, primitives, JGit, racines, services, port de lecture : sous-packages, com.minos.io, propriété de JGit, A14, A16, A18"]
   F4 --> F5["Types et packages : A15, A3, A8"]
   F5 --> F6["Documents et test ArchUnit : A9, A17"]
   F6 --> W{"--write-doc ?"}
@@ -390,6 +392,41 @@ appelle donc le pilote elle-même. Le pilote s'inscrit encore de lui-même dans 
 l'en retire pas. Une session complète sur un serveur depuis un hôte isolé, un conteneur OSGi et un serveur d'applications ne
 sont pas éprouvés.
 
+### Qui garde les primitives d'entrée-sortie du moteur et l'emploi de JGit ?
+
+Type : flowchart (vue de composants, adaptation Mermaid) · Portée : existant vérifié · Exigences : « Les primitives d'entrée-sortie du moteur ne dépendent d'aucune politique », « JGit n'est nommé en production que par le module d'intégration Git »
+
+```mermaid
+flowchart LR
+  subgraph QG["Qualité et gouvernance"]
+    GARDE["check-module-boundaries.py"]
+    PRIV["check-private-io.py"]
+    DIST["check-remote-distributed-consistency.py"]
+  end
+  subgraph ENG["Persistance et secrets (minos-engine)"]
+    IO["com.minos.io"]
+  end
+  subgraph GIT["Git et indexation distante (minos-integration-git)"]
+    OUV["TrustedRepositoryOpening"]
+  end
+  AUTRES["Les autres modules du reactor"]
+  JGIT["org.eclipse.jgit"]
+  OUV --> JGIT
+  AUTRES --> IO
+  GIT --> IO
+  GARDE -.->|"aucun type MINOS hors liste fermée"| IO
+  GARDE -.->|"JGit ni dans un POM, ni dans une source de production"| AUTRES
+  PRIV -.->|"appels bruts comptés"| AUTRES
+  DIST -.->|"ouverture de confiance"| OUV
+```
+
+`scripts/architecture/module_boundary_adapters.py#check_io_primitive_isolation` lit `com.minos.io` et ses sous-packages : hors
+du package, seuls les types de `IO_PRIMITIVE_ALLOWED_TYPES` sont admis, un import joker est toujours refusé, et une entrée que
+plus rien n'emploie aussi. `scripts/architecture/module_boundary_adapters.py#check_jgit_ownership` lit le POM racine et celui de
+chaque module, profils et gestion de versions compris, y refuse des coordonnées écrites avec une propriété, puis les sources de production ; les tests restent libres. Le contrôle
+de l'ouverture de confiance lit ainsi le seul module qui emploie JGit. Chacune des deux règles échoue si elle ne lit plus rien. La
+cartographie des primitives est dans [stockage-prive-et-secrets.md](stockage-prive-et-secrets.md).
+
 ## Traçabilité
 
 | Exigence | Scénarios couverts | Vue | Preuves | Statut |
@@ -509,6 +546,8 @@ sont pas éprouvés.
 | Les clauses de supertypes de la façade sont lues sans refus à tort | tous | — | `scripts/architecture/test_check_module_boundaries_facade.py#test_a_wildcard_bound_of_a_type_argument_is_no_extends_clause`, `scripts/architecture/test_check_module_boundaries_facade.py#test_an_implemented_generic_interface_is_read_without_its_type_arguments`, `scripts/architecture/test_check_module_boundaries_facade.py#test_a_type_parameter_section_after_a_blank_is_read`, `scripts/architecture/test_check_module_boundaries_facade.py#test_a_name_ending_with_a_clause_keyword_is_no_clause`, `scripts/architecture/test_check_module_boundaries_facade.py#test_a_name_starting_with_a_clause_keyword_is_no_clause`, `scripts/architecture/test_check_module_boundaries_facade.py#test_a_permitted_subclass_is_no_implemented_type`, `scripts/architecture/test_check_module_boundaries_facade.py#test_a_closing_chevron_balanced_by_a_later_opening_one_fails_closed` | couverte |
 | Seul le type du JDK admis passe la liste fermée des supertypes | tous (un type ajouté au paquet de la façade par une dépendance hors reactor n'est pas lu) | — | `scripts/architecture/test_check_module_boundaries_facade.py#test_a_qualified_or_imported_homonym_of_the_jdk_interface_is_refused`, `scripts/architecture/test_check_module_boundaries_facade.py#test_a_same_package_homonym_of_the_jdk_interface_is_refused`, `scripts/architecture/test_check_module_boundaries_facade.py#test_the_jdk_interface_is_accepted_however_it_is_written` | couverte |
 | Le pilote PostgreSQL est celui du chargeur de MINOS | tous | V6, V9 | `minos-storage/src/test/java/com/minos/storage/postgresql/support/PostgresDriverLoadingTest.java#theFirstConnectionUsesTheDriverOfTheLoaderOfMinos`, `minos-storage/src/test/java/com/minos/storage/postgresql/support/PostgresDriverLoadingTest.java#aDriverThatDoesNotRecognizeTheUrlIsNotAnUnreachableServer`, `minos-app/src/test/java/com/minos/packaging/ShadedJarEmbeddedHostIT.java#thePostgresqlBackendReportsTheRefusalOfTheDriverOfTheJar`, `minos-storage/src/test/java/com/minos/storage/postgresql/support/PostgresConnectionFactoryPoolTest.java#aSessionOfTheProductionDriverHasTheTimeoutTheSchemaAndTheNameOfMinos` | couverte |
+| Les primitives d'entrée-sortie du moteur ne dépendent d'aucune politique | tous | V3, V10 | `scripts/architecture/test_check_module_boundaries_adapters.py#test_a_primitive_naming_a_storage_port_is_refused_with_the_file_and_the_type`, `scripts/architecture/test_check_module_boundaries_adapters.py#test_a_wildcard_import_is_refused_even_when_a_type_of_the_package_is_listed`, `scripts/architecture/test_check_module_boundaries_adapters.py#test_a_sub_package_is_held_to_the_same_list`, `scripts/architecture/test_check_module_boundaries_adapters.py#test_a_stale_entry_is_refused_naming_it`, `scripts/architecture/test_check_module_boundaries_adapters.py#test_a_missing_or_empty_package_is_refused`, `scripts/architecture/test_check_module_boundaries_adapters.py#test_the_real_primitives_name_only_the_listed_types` | couverte |
+| JGit n'est nommé en production que par le module d'intégration Git | tous ; un type JGit obtenu sans être nommé n'est pas lu | V3, V10 | `scripts/architecture/test_check_module_boundaries_adapters.py#test_jgit_declared_by_another_module_is_refused_wherever_it_is_written`, `scripts/architecture/test_check_module_boundaries_adapters.py#test_jgit_declared_by_the_root_pom_is_refused`, `scripts/architecture/test_check_module_boundaries_adapters.py#test_a_dependency_whose_coordinates_are_not_literal_is_refused`, `scripts/architecture/test_check_module_boundaries_adapters.py#test_a_production_source_of_another_module_naming_jgit_is_refused`, `scripts/architecture/test_check_module_boundaries_adapters.py#test_tests_comments_and_literals_may_name_jgit`, `scripts/architecture/test_check_module_boundaries_adapters.py#test_an_owner_that_names_jgit_no_more_in_production_blinds_the_rule_and_is_refused`, `scripts/architecture/test_check_module_boundaries_adapters.py#test_the_real_reactor_names_jgit_in_one_module` | couverte |
 
 Le garde et ses auto-tests tournent dans le job `invariants` de `pr-ci.yml` ; les tests ArchUnit dans les jobs
 `Verify` (Linux et Windows).

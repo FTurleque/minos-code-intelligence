@@ -1,6 +1,6 @@
 """Adapter isolation rules of check-module-boundaries.py: A2 sources (no adapter class outside
 the composition root), R1/R2 PostgreSQL backend isolation, A10 runtime-local exports, A20 assembly classes,
-A19 embedded adapters and the storage package rules (SH-03).
+A19 embedded adapters, the storage package rules (SH-03), the I/O primitives of the engine (SH-08) and JGit (SH-11).
 
 This module is not a gate: check-module-boundaries.py imports it and runs its rules; its self-tests are
 the test_check_module_boundaries*.py files.
@@ -12,8 +12,8 @@ import re
 from pathlib import Path
 
 from module_boundary_policy import (
-    ADAPTER_MODULES, APPLICATION_MODULE, ASSEMBLY_MODULE, BOOTSTRAP_MODULE, MODULES, POLICY, ROOT, fail,
-    repository_group_id)
+    ADAPTER_MODULES, APPLICATION_MODULE, ASSEMBLY_MODULE, BOOTSTRAP_MODULE, ENGINE_MODULE, MODULES, NS, POLICY, ROOT,
+    fail, parse_pom, repository_group_id)
 from module_boundary_sources import (
     production_sources,
     PACKAGE, SOURCE_IMPORT, SOURCE_WORD, name_reading_code, qualified_name_pattern, read_java, resolve_adapter_class)
@@ -393,3 +393,87 @@ def check_storage_package_isolation(root: Path = ROOT, group_id: str | None = No
         fail("Storage package isolation violated (ADR 0068 section 4: the backends meet only through the shared codec "
              "and path-mapping packages, which name neither backend nor JDBC): " + "; ".join(violations))
     return len(STORAGE_PACKAGE_RULES)
+
+
+IO_PRIMITIVE_PACKAGE = "io"
+# SH-08, ADR 0042 point 12 — the only MINOS types the I/O primitives of the engine name outside their own package. Types
+# and not packages: the whole of com.minos.domain would let the business model in. The list only grows by a visible
+# edit.
+IO_PRIMITIVE_ALLOWED_TYPES = frozenset({"diagnostics.DiagnosticEntry", "domain.Preconditions"})
+
+
+def check_io_primitive_isolation(root: Path = ROOT, group_id: str | None = None,
+                                 allowed: frozenset[str] = IO_PRIMITIVE_ALLOWED_TYPES) -> int:
+    """SH-08 — no production source of com.minos.io, sub-packages included, names a MINOS type outside that package and
+    the allowed list, by single or static import or by qualified name; a wildcard import outside the package is always
+    refused. Comments and string literals are ignored. An allowed type no source names any more, and a package without
+    any production source, are refused. Returns the number of sources read."""
+    group = group_id or repository_group_id(root)
+    package = f"{group}.{IO_PRIMITIVE_PACKAGE}"
+    allowed_names = {f"{group}.{name}" for name in allowed}
+    package_root = root / ENGINE_MODULE / "src" / "main" / "java" / Path(*package.split("."))
+    sources = sorted(package_root.rglob("*.java"))
+    if not sources:
+        fail(f"I/O primitive isolation: no production source of {package} in {ENGINE_MODULE}; the rule reads nothing "
+             "any more, follow the package where it went")
+    qualified = re.compile(r"\b" + re.escape(group) + r"(?:\.\w+)+")
+    violations: list[str] = []
+    used: set[str] = set()
+    for source in sources:
+        for name in sorted(forbidden_names(source, (group,), qualified)):
+            if name == package or name.startswith(package + "."):
+                continue
+            listed = next((entry for entry in allowed_names if name == entry or name.startswith(entry + ".")), None)
+            if listed is None or name.endswith(".*"):
+                violations.append(f"{source.relative_to(root).as_posix()} -> {name}")
+            else:
+                used.add(listed)
+    if violations:
+        fail(f"I/O primitive isolation violated (ADR 0042 point 12: {package} holds mechanisms and names no policy; "
+             "outside the package, only the types of IO_PRIMITIVE_ALLOWED_TYPES): " + "; ".join(violations))
+    stale = sorted(allowed_names - used)
+    if stale:
+        fail(f"I/O primitive isolation: no source of {package} names {', '.join(stale)} any more; remove the entry "
+             "from IO_PRIMITIVE_ALLOWED_TYPES")
+    return len(sources)
+
+
+JGIT_MODULE = "minos-integration-git"
+JGIT_PACKAGE = "org.eclipse.jgit"
+
+
+def check_jgit_ownership(root: Path = ROOT) -> int:
+    """SH-11, ADR 0068 section 2 — only minos-integration-git declares JGit and names it in production.
+
+    Every <dependency> of the other POMs is read, the root POM included, in any scope and wherever it stands (profile,
+    management, plugin), by its groupId or its artifactId; one written with a property is refused, since the guard does
+    not resolve it. Production sources are read by import and qualified name; test sources are free, comments and string
+    literals ignored. The rule fails if minos-integration-git names JGit no more in production: it would read nothing.
+    Limits: a JGit type obtained without being named, through `var` or a chained call, is not seen in the sources, and
+    an artifact declared by another element than <dependency>, such as an annotationProcessorPaths <path>, is not read.
+    Returns the number of sources of minos-integration-git that name JGit."""
+    violations: list[str] = []
+    for module in (".", *(module for module in MODULES if module != JGIT_MODULE)):
+        pom = (root / module / "pom.xml").relative_to(root).as_posix()
+        for dependency in parse_pom(module, root).iterfind(".//m:dependency", NS):
+            group, artifact = (dependency.findtext(f"m:{tag}", default="", namespaces=NS).strip()
+                               for tag in ("groupId", "artifactId"))
+            if "${" in group + artifact:
+                violations.append(f"{pom} declares {group}:{artifact}, write its groupId and artifactId literally")
+            elif group == JGIT_PACKAGE or artifact == JGIT_PACKAGE or artifact.startswith(JGIT_PACKAGE + "."):
+                violations.append(f"{pom} declares {group}:{artifact}")
+    qualified = re.compile(r"\b" + re.escape(JGIT_PACKAGE) + r"(?:\.\w+)+")
+    owners = 0
+    for module, source in production_sources(root, MODULES):
+        found = sorted(forbidden_names(source, (JGIT_PACKAGE,), qualified))
+        if module == JGIT_MODULE:
+            owners += bool(found)
+        else:
+            violations += [f"{source.relative_to(root).as_posix()} -> {name}" for name in found]
+    if violations:
+        fail(f"JGit ownership violated (ADR 0068 section 2: {JGIT_MODULE} alone declares and names JGit; reach a "
+             "repository through its engine ports): " + "; ".join(violations))
+    if not owners:
+        fail(f"JGit ownership: no production source of {JGIT_MODULE} names {JGIT_PACKAGE}; the rule reads nothing any "
+             "more, follow the library where it went")
+    return owners

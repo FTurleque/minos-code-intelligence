@@ -54,9 +54,9 @@ Aucun changement requis pour le contenu. `eprouver-le-jar-distribue-dans-un-hote
 
 | Affirmation | Statut | Source ou preuve |
 |---|---|---|
-| `com.minos.io` ne nomme que `Preconditions` et `DiagnosticEntry` hors de lui-même | [Existant vérifié] | lecture des 23 sources par `forbidden_names`, 2026-12-28 |
+| `com.minos.io` ne nomme que `Preconditions` et `DiagnosticEntry` hors de lui-même | [Existant vérifié] | garde sur l'arbre réel au commit `a6b8f0c23`, 2026-12-30 |
 | JGit n'est déclaré que dans un POM | [Existant vérifié] | `minos-integration-git/pom.xml:29-31` |
-| Six sources de production nomment JGit, toutes dans ce module | [Existant vérifié] | même lecture, 2026-12-28 |
+| Toutes les sources de production qui nomment JGit sont dans ce module | [Existant vérifié] | même lecture |
 | Pas de module `minos-io`, pas de déplacement | [Décision] | ARCH-0068 § 1 |
 | Règles sans étiquette `A<n>` | [Proposition] | choix de rédaction, réversible (design, D3) |
 
