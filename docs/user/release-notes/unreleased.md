@@ -48,6 +48,12 @@ Statut : **EN PRÉPARATION** — ces notes rejoignent le fichier `<version>.md` 
 - Un tenant dont la chaîne d'audit est altérée est refusé par `altered hosted audit chain`, au lieu de
   `invalid hosted tenant payload`.
 
+## Bac à sable Linux : le plafond d'échange est exigé
+
+- Sous Linux et WSL2, MINOS écrit `memory.swap.max` à zéro dans le cgroup de chaque provider et le relit. **Un hôte dont le
+  noyau ne permet pas ce plafond est désormais refusé** : activer la comptabilité d'échange des cgroups v2. Le journal nomme
+  le fichier en cause (`memory.swap.max`).
+
 ## Diagnostic d'un stockage indisponible
 
 - Un PostgreSQL qui ne s'ouvre pas nomme la famille de sa cause : le message

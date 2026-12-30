@@ -219,7 +219,7 @@ flowchart TB
       subgraph CTRL["cgroup minos-controller"]
         JVM["JVM MINOS"]
       end
-      subgraph JOB["cgroup du job : 8 Gio, 128 processus, 8 CPU"]
+      subgraph JOB["cgroup du job : 8 Gio, échange nul, 128 processus, 8 CPU"]
         SH["/bin/sh : entre dans le cgroup, sinon code 97"]
         PR["prlimit : bornes par processus"]
         BW["bwrap"]
@@ -393,6 +393,7 @@ racine est qualifiée ; `RECLAIM`, `REMOVE_EMPTY` et `LEAVE` sont les valeurs de
 | L'absence de dépassement de quota est prouvée par des échantillons observés | 3/3 | — | `minos-runtime-local/src/test/java/com/minos/runtime/local/workspace/ProviderWriteQuotaSupervisorTest.java#aProviderStayingInsideItsBudgetIsNeverKilled`, `minos-runtime-local/src/test/java/com/minos/runtime/local/workspace/ProviderWriteQuotaSupervisorTest.java#aSupervisorThatNeverSamplesFailsTheSampleWait`, `minos-runtime-local/src/test/java/com/minos/runtime/local/workspace/ProviderWriteQuotaSupervisorTest.java#nestedRootsAreAccountedOnceAndSubRootsNeverDoubleCount` | couverte |
 | La cadence du suivi de propriété est jugée sur le temps réellement mesuré | 4/4 | — | `minos-runtime-local/src/test/java/com/minos/runtime/local/process/ProcessOwnershipTrackerCadenceTest.java#aLiveProcessIsEnumeratedRarelyOnceTheInitialPhaseIsOver`, `minos-runtime-local/src/test/java/com/minos/runtime/local/process/ProcessOwnershipTrackerCadenceTest.java#aWindowThatLastedLongerThanPlannedIsJudgedOnItsMeasuredDuration`, `minos-runtime-local/src/test/java/com/minos/runtime/local/process/ProcessOwnershipTrackerCadenceTest.java#aCadenceAboveTheBoundIsRefusedWithItsMeasures`, `minos-runtime-local/src/test/java/com/minos/runtime/local/process/ProcessOwnershipTrackerCadenceTest.java#aTrackerThatStoppedEnumeratingIsRefused` | couverte |
 | Un emplacement large illisible fait refuser l'octroi d'une racine d'outillage sous Windows | tous | V1, V6 | `minos-runtime-local/src/test/java/com/minos/runtime/local/sandbox/WindowsOverBroadGrantGuardTest.java#anUnparsableProfileLocationMakesTheGrantTooBroad`, `minos-runtime-local/src/test/java/com/minos/runtime/local/sandbox/WindowsOverBroadGrantGuardTest.java#anUnparsableSystemRootMakesTheRootNotGrantableWithoutThrowing`, `minos-runtime-local/src/test/java/com/minos/runtime/local/sandbox/WindowsOverBroadGrantGuardTest.java#parsableLocationsThatDoNotContainTheRootDoNotMakeItTooBroad`, `minos-runtime-local/src/test/java/com/minos/runtime/local/sandbox/WindowsOverBroadGrantGuardTest.java#anAbsentOrBlankLocationConstrainsNothingAndTheOthersStayChecked` | couverte |
+| Le plafond d'échange d'un job Linux est tenu ou l'hôte est refusé | 3/3 ; cgroup réel prouvé par le job Linux de la CI | V1, V8 | `minos-runtime-local/src/test/java/com/minos/runtime/local/sandbox/LinuxCgroupJobFailClosedTest.java#theSwapLimitOfAJobIsZeroAndReadBack`, `minos-runtime-local/src/test/java/com/minos/runtime/local/sandbox/LinuxCgroupJobFailClosedTest.java#aHostWithoutSwapControlIsRefused`, `minos-runtime-local/src/test/java/com/minos/runtime/local/sandbox/LinuxCgroupJobFailClosedTest.java#aSwapLimitThatCannotBeWrittenIsRefused` | couverte |
 
 Les tests de confinement passent par `SandboxTestSupport` : sautés si le confinement manque en local, en échec
 quand la qualification est exigée (`-Dminos.sandbox.tests.required=true` sur les jobs `Verify`). Beaucoup ne
