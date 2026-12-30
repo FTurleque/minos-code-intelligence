@@ -300,8 +300,8 @@ Limite : le garde ne connaît pas les types ; un `Path` obtenu par un appel imbr
 - **Échéance** : une date `AAAA-MM-JJ` sous `ignoreUntil` ou sous `effectiveUntil`, jamais les deux. OSV-Scanner v2.7.1 préfère la seconde, que v2.7.0 ne connaît pas.
 - **Verrous lus** : `*package-lock.json`, `gradle.lockfile`, `buildscript-gradle.lockfile`, `verification-metadata.xml`. Une dérogation à côté d'un seul verrou d'une autre forme, un `pom.xml` par exemple, est refusée : ajouter d'abord un lecteur à `lock_reader`, avec son test.
 - **Aucun nom de dossier n'est exclu** : un `osv-scanner.toml` sous `build/` ou `node_modules/`, suivi par Git ou non, est lu comme les autres. Seuls les checkouts imbriqués et `.git/` sont ignorés.
-- **La date ne se juge pas ici** : une PR ne doit pas échouer pour une échéance sans rapport avec elle. Le mode `--watch`, lancé chaque lundi, signale une dérogation proche de son échéance ou devenue inutile ([traiter une alerte](supply-chain.md#traiter-une-alerte-sur-une-dérogation-osv)).
-- **Ce qu'il ne prouve pas** : qu'une raison est vraie ; que le scan de `pr-ci.yml` emploie ces fichiers et ces verrous (le gate ne lit ni ses arguments, comme `--config` ou un `--experimental-exclude` élargi, ni les règles d'exclusion de Git).
+- **La date ne se juge pas ici** : une PR ne doit pas échouer pour une échéance sans rapport avec elle. Le mode `--watch`, lancé chaque lundi, signale une dérogation proche de son échéance, à plus de 180 jours de celle-ci ou devenue inutile ([traiter une alerte](supply-chain.md#traiter-une-alerte-sur-une-dérogation-osv)).
+- **Ce qu'il ne prouve pas** : qu'une raison est vraie ; que le scan de `pr-ci.yml` emploie ces fichiers et ces verrous (le gate ne lit ni ses arguments, comme `--config` ou un `--x-exclude` élargi, ni les règles d'exclusion de Git).
 
 `scripts/quality/osv_client.py` porte l'interrogation d'OSV, partagée avec la veille du catalogue (`check-embedded-tools-advisories.py`) ; ce module n'est pas un gate. Une redirection, une réponse coupée, illisible ou de plus de 32 Mio donne « service illisible », code 2 des deux veilles, jamais « aucun avis ».
 

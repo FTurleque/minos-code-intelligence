@@ -30,7 +30,7 @@ ADVISORY = "GHSA-aaaa-bbbb-cccc"
 PACKAGE = ("Maven", "org.example:tool", "1.2.3")
 
 
-def waiver(advisory: str | None = ADVISORY, until: str | None = "2026-12-31", reason: str | None = "not reachable",
+def waiver(advisory: str | None = ADVISORY, until: str | None = "2026-09-30", reason: str | None = "not reachable",
            keys: tuple[str, ...] = ("ignoreUntil",)) -> str:
     lines = ["[[IgnoredVulns]]"]
     lines += [f'id = "{advisory}"'] if advisory is not None else []
@@ -154,7 +154,7 @@ class WaiverShapeTest(WaiverGateCase):
         for key in ("ignoreUntil", "effectiveUntil"):
             with self.subTest(key=key):
                 self.assert_accepted(waiver(keys=(key,)))
-                self.assertIn("2026-12-31", self.run_gate()[1])
+                self.assertIn("2026-09-30", self.run_gate()[1])
 
     def test_an_expiry_written_under_both_keys_is_refused_even_when_they_agree(self):
         self.assert_refused(waiver(keys=("ignoreUntil", "effectiveUntil")), "entry 1", ADVISORY, "both")
@@ -317,6 +317,41 @@ class WaiverWatchTest(WaiverGateCase):
         self.assertEqual((0, ""), (code, errors))
         for text in ("app/osv-scanner.toml", ADVISORY, "2026-06-23", "SUCCESS"):
             self.assertIn(text, output)
+
+    def test_an_expiry_in_exactly_180_days_is_listed_and_accepted(self):
+        self.tree(waiver(until=self.days(180)))
+        code, output, errors = self.run_gate("--watch")
+        self.assertEqual((0, ""), (code, errors))
+        for text in (ADVISORY, self.days(180), "still needed"):
+            self.assertIn(text, output)
+
+    def test_an_expiry_beyond_180_days_is_an_alert(self):
+        for key in ("ignoreUntil", "effectiveUntil"):
+            for count in (181, 3650):
+                with self.subTest(key=key, days=count):
+                    self.tree(waiver(until=self.days(count), keys=(key,)))
+                    code, _, errors = self.run_gate("--watch")
+                    self.assertEqual(1, code)
+                    self.assertEqual(1, errors.count("FAILED"), errors)
+                    for text in ("app/osv-scanner.toml", ADVISORY, self.days(count), "180 days"):
+                        self.assertIn(text, errors)
+                    self.assertNotIn("remove", errors)
+
+    def test_an_expiry_beyond_180_days_never_fails_a_pull_request(self):
+        self.tree(waiver(until=self.days(3650)))
+        code, output, errors = self.run_gate()
+        self.assertEqual((0, ""), (code, errors))
+        self.assertIn("SUCCESS", output)
+        self.assertEqual(0, self.osv.calls)
+
+    def test_an_unreachable_service_still_shows_an_expiry_beyond_180_days(self):
+        self.osv.error = gate.ServiceUnavailable("simulated outage")
+        for count, shown in ((180, False), (181, True)):
+            with self.subTest(days=count):
+                self.tree(waiver(until=self.days(count)))
+                code, _, errors = self.run_gate("--watch")
+                self.assertEqual(2, code)
+                self.assertEqual(shown, f"{ADVISORY}: expires on {self.days(count)}" in errors, errors)
 
     def test_an_expiry_already_passed_is_an_alert(self):
         for count in (0, -1, -400):

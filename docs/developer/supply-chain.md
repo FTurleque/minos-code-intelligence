@@ -217,12 +217,13 @@ La veille ne modifie rien. Quand le workflow est rouge :
 
 ### Traiter une alerte sur une dérogation OSV
 
-Le même workflow lance `python scripts/quality/check-osv-waivers.py --watch` : l'étape s'exécute même si celle du catalogue a échoué. Elle envoie à OSV les noms et versions des paquets verrouillés à côté de chaque `osv-scanner.toml`, liste chaque dérogation avec son échéance, et échoue (code `1`) dans deux cas, qui peuvent se cumuler :
+Le même workflow lance `python scripts/quality/check-osv-waivers.py --watch` : l'étape s'exécute même si celle du catalogue a échoué. Elle envoie à OSV les noms et versions des paquets verrouillés à côté de chaque `osv-scanner.toml`, liste chaque dérogation avec son échéance, et échoue (code `1`) dans trois cas ; le troisième se cumule avec l'un des deux autres :
 
 - **échéance dans 21 jours ou moins, ou passée** : réévaluer l'avis avant que `osv-scan`, contrôle exigé, ne bloque les PR. S'il est corrigé, monter la dépendance et retirer la dérogation ; sinon, la renouveler avec une nouvelle date et une raison relue ;
+- **échéance à plus de 180 jours** : une acceptation temporaire ne dure pas plus longtemps sans relecture ; écrire une date plus proche ;
 - **avis qu'OSV ne rend plus** pour aucun paquet verrouillé dans le dossier : retirer la dérogation, et le fichier s'il n'en contient plus ; ou, si elle est écrite sous un alias (un CVE pour un GHSA), écrire l'identifiant exact rendu par OSV. Le message nomme les verrous lus : un verrou d'une autre forme n'est pas pris en compte.
 
-Un code `2` veut dire qu'OSV n'a pas pu être lu : aucun verdict sur l'utilité des dérogations, relancer le workflow. Les échéances proches, connues sans réseau, sont affichées quand même. La forme d'une dérogation est contrôlée à chaque PR ([gate](quality-gates.md#dérogations-osv-check-osv-waiverspy)) ; un fichier mal formé arrête aussi la veille, avant toute requête.
+Un code `2` veut dire qu'OSV n'a pas pu être lu : aucun verdict sur l'utilité des dérogations, relancer le workflow. Les alertes d'échéance, connues sans réseau, sont affichées quand même. La forme d'une dérogation est contrôlée à chaque PR ([gate](quality-gates.md#dérogations-osv-check-osv-waiverspy)) ; un fichier mal formé arrête aussi la veille, avant toute requête.
 
 ## Téléchargements Docker Hub authentifiés
 

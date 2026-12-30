@@ -247,10 +247,13 @@ flowchart TD
   D(["check-osv-waivers.py --watch"]) --> F{"Toutes les dérogations bien formées ?"}
   F -->|"non"| K1(["Code 1 : fichier et entrée"])
   F -->|"oui"| S{"OSV répond pour toutes les coordonnées ?"}
-  S -->|"non"| K2(["Code 2 : échéances proches affichées, aucun verdict sur l'utilité"])
+  S -->|"non"| K2(["Code 2 : alertes d'échéance affichées, aucun verdict sur l'utilité"])
   S -->|"oui"| E{"Échéance dans 21 jours ou moins ?"}
   E -->|"oui"| A["Alerte : à réévaluer"]
-  E -->|"non"| V{"Avis rendu pour un verrou du dossier ?"}
+  E -->|"non"| M{"Échéance à plus de 180 jours ?"}
+  M -->|"oui"| L["Alerte : date à rapprocher"]
+  M -->|"non"| V{"Avis rendu pour un verrou du dossier ?"}
+  L --> V
   A --> V
   V -->|"non"| R["Alerte : à retirer"]
   V -->|"oui"| N{"Autre dérogation ?"}
@@ -261,7 +264,7 @@ flowchart TD
   B -->|"non"| OK(["Code 0 : dérogations listées"])
 ```
 
-Une dérogation à la fois proche de son échéance et inutile donne les deux messages. Le même script, sans `--watch`, ne juge que
+Une dérogation inutile et proche de son échéance, ou à plus de 180 jours, donne les deux messages. Le même script, sans `--watch`, ne juge que
 la forme à chaque PR, sans réseau et quelle que soit la date (`scripts/quality/check-osv-waivers.py#check`).
 
 ## Traçabilité
