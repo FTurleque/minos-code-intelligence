@@ -54,6 +54,12 @@ Statut : **EN PRÉPARATION** — ces notes rejoignent le fichier `<version>.md` 
   noyau ne permet pas ce plafond est désormais refusé** : activer la comptabilité d'échange des cgroups v2. Le journal nomme
   le fichier en cause (`memory.swap.max`).
 
+## Règles d'exclusion : un coût cumulé borné à l'indexation
+
+- L'indexation, l'empreinte et les copies des providers évaluent `.gitignore` et `.minosignore` dans un budget cumulé, très
+  au-dessus d'un dépôt ordinaire. Au-delà, l'opération est refusée par `The ignore rules of the project cost too much to
+  evaluate; simplify them`.
+
 ## Activité Git : dépôt, adresses et refus
 
 - Le MCP masque aussi les adresses e-mail entourées de ponctuation et celles dont le domaine est littéral ou versionné.

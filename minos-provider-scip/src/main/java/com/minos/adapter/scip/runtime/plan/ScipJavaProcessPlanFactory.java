@@ -283,7 +283,7 @@ public final class ScipJavaProcessPlanFactory implements IndexerProcessPlanFacto
         ProjectIgnoreRules ignoreRules = ProjectIgnoreRules.load(root);
         SourceBudgetPolicy.Tracker budget = policy.tracker("scip-java staging");
         try {
-            Files.walkFileTree(root, new SimpleFileVisitor<>() {
+            ProjectIgnoreRules.reportingRefusal(() -> Files.walkFileTree(root, new SimpleFileVisitor<>() {
                 @Override
                 public FileVisitResult preVisitDirectory(Path directory, BasicFileAttributes attributes)
                         throws IOException {
@@ -328,7 +328,7 @@ public final class ScipJavaProcessPlanFactory implements IndexerProcessPlanFacto
                     budget.accountTraversalEntry();
                     throw exception;
                 }
-            });
+            }));
         } catch (IOException | RuntimeException exception) {
             try {
                 FileTreeOperations.deleteRecursively(workspace);
