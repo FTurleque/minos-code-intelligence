@@ -17,6 +17,7 @@ import java.io.IOException;
 import java.io.RandomAccessFile;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.UserPrincipal;
 import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
@@ -65,6 +66,9 @@ class RepositoryPlacesTest {
         Path module = repository("module");
         git.run(root, "-c", "protocol.file.allow=always", "submodule", "--quiet", "add", slashed(module), "inside");
         git.run(root, "commit", "--quiet", "--message", "module");
+        // Under an elevated Windows account, Git creates this directory for the user while the files of this
+        // process belong to the administrators: MINOS would refuse it for its owner, which is not tested here.
+        ownedAsNewFiles(gitDirectory.resolve("modules/inside"));
 
         RepositoryView view = inspect(root.resolve("inside"));
 
@@ -423,6 +427,11 @@ class RepositoryPlacesTest {
                     .setCommitter("Ada", "ada@example.invalid").setSign(false).call();
         }
         return directory;
+    }
+
+    private void ownedAsNewFiles(Path directory) throws IOException {
+        UserPrincipal owner = Files.getOwner(Files.createTempFile(temp, "owner", ".probe"));
+        if (!Files.getOwner(directory).equals(owner)) Files.setOwner(directory, owner);
     }
 
     private static RepositoryView inspect(Path project) throws IOException {
