@@ -336,9 +336,9 @@ Quand la racine est absente, qu'aucun dépôt ne la contient ou que le propriét
 - **THEN** la réponse est une erreur qui commence par `error: the Git activity of this project cannot be read`, sans le nom du répertoire
 
 #### Scenario: Dépôt d'un autre compte
-- **GIVEN** une ouverture refusée par un message qui nomme les deux comptes
+- **GIVEN** une ouverture refusée parce que le dépôt appartient à un autre compte
 - **WHEN** `minos_git_activity` est appelé
-- **THEN** la réponse est la même erreur, sans aucun des deux noms, et le journal de l'opérateur porte la même référence sans ce message
+- **THEN** la réponse est la même erreur, sans nom de compte, et le journal de l'opérateur porte la même référence sans ce message
 
 #### Scenario: Échec imprévu
 - **GIVEN** une analyse qui échoue par une exception imprévue
@@ -362,7 +362,7 @@ Quand MINOS ne peut pas créer son fichier témoin, le propriétaire attendu d'u
 #### Scenario: Dépôt d'un autre compte sans fichier témoin
 - **GIVEN** un fichier témoin impossible à créer et un dépôt dont le propriétaire n'est pas le compte du processus
 - **WHEN** le dépôt est analysé
-- **THEN** l'analyse est refusée par le message qui nomme les deux comptes
+- **THEN** l'analyse est refusée par le message du propriétaire différent, qui ne nomme aucun compte
 
 #### Scenario: Compte indéterminable
 - **GIVEN** un fichier témoin impossible à créer et un jeton Windows élevé, sans nom de compte ou au niveau d'intégrité illisible
