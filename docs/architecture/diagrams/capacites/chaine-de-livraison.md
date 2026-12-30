@@ -7,7 +7,9 @@ citations de ligne relues et converties en membres au commit `f46b6014f` (2026-1
 V6 et V7 relevées sur le commit `2ec445117` (2026-12-29) et le changement
 `presenter-la-derniere-release-dans-les-pages-d-accueil` ;
 V8 et V9 relevées sur le commit `4df97455e` (2026-12-30) et le changement
-`annoncer-les-commandes-livrees-depuis-la-derniere-release`.
+`annoncer-les-commandes-livrees-depuis-la-derniere-release` ;
+V10 et V11 relevées sur le commit `0c09e773d` (2026-12-30) et le changement
+`conserver-la-preuve-d-installation-hors-ligne`.
 
 ## Objet et périmètre
 
@@ -21,9 +23,9 @@ artefact. Hors périmètre : la promotion humaine elle-même (`.claude/skills/mi
 
 | Vue | Où, ou pourquoi non applicable |
 |---|---|
-| Composants | V2, V6, V8 |
+| Composants | V2, V6, V8, V10 |
 | Séquence nominale et refus | V4 (plugin et reprise d'une release) ; pour le reste, des scripts et workflows, l'activité remplace la séquence (V1, V3) |
-| Activité ou décision | V1, V3, V5, V7, V9 |
+| Activité ou décision | V1, V3, V5, V7, V9, V11 |
 | Domaine | Non applicable : la capacité produit des fichiers ; aucun type Java du produit ne la porte |
 | États | Non applicable : une release n'a pas d'état tenu par MINOS ; ses étapes sont les jobs de V1 |
 | Persistance | Non applicable : aucune donnée persistée par le produit ; les artefacts et leurs sommes sont dans V2 et V3 |
@@ -305,6 +307,59 @@ flowchart TD
 La décision est celle de `scripts/docs/product-facts.py#check_announcements`. Elle lit des noms, pas des phrases : l'exactitude
 d'une annonce et les changements sans nouvelle entrée se rapprochent à la main des changements archivés.
 
+### D'où vient la preuve d'installation hors ligne, et où survit-elle ?
+
+Type : flowchart (adaptation d'un diagramme de composants UML) · Portée : existant vérifié · Exigence, spec à jour à
+l'archivage : « La qualification hors ligne conserve une preuve rattachée au paquet »
+
+```mermaid
+flowchart LR
+  paquet["minos-VERSION-windows-x64.zip"] --> script["qualify-offline-install.ps1"]
+  script --> jetable[("dossier jetable : installation, MINOS_HOME, observation réseau")]
+  script --> fonctions["offline-evidence.ps1"]
+  paquet -->|"SHA-256"| fonctions
+  fonctions --> preuve["target/qualification/offline-install"]
+  preuve -->|"version, SHA-256, date, verdict, reportés à la main"| status["STATUS.md"]
+  jetable -. "supprimé après un code 0 ou 3, sauf -Keep" .-> fin["rien"]
+  test["test-offline-evidence.ps1"] --> fonctions
+  test -->|"paquet factice, sonde remplacée"| script
+```
+
+La preuve reste sous `target/`, ignoré par Git et supprimé par `clean` : la trace durable est la ligne de `STATUS.md`.
+L'observation du réseau nomme d'autres programmes du poste, elle ne quitte donc pas le dossier jetable. La décision d'origine
+est l'[ADR BE-0065](../../adr/BE-0065-providers-scip-polyglottes-livres-dans-le-paquet.md).
+
+### Quel verdict et quel code pour chaque situation de la qualification hors ligne ?
+
+Type : flowchart (adaptation d'un diagramme d'activité UML) · Portée : existant vérifié · Exigences, spec à jour à
+l'archivage : « La qualification hors ligne conserve une preuve rattachée au paquet », « Une répétition en ligne ne vaut
+jamais qualification hors ligne »
+
+```mermaid
+flowchart TB
+  z{"dossier jetable déjà présent ?"} -->|"oui"| y["refusée au lancement, contenu intact, aucune preuve, code 1"]
+  z -->|"non"| a{"réseau joignable ?"}
+  a -->|"oui"| b{"répétition autorisée ?"}
+  b -->|"non"| x["non faite, aucune preuve, code 2"]
+  b -->|"oui"| r["contrôles, verdict REHEARSAL"]
+  a -->|"non"| c["contrôles, puis nouvelle sonde du réseau"]
+  c --> d{"tous réussis ?"}
+  d -->|"oui"| p["verdict PASS"]
+  d -->|"non"| f["verdict FAIL"]
+  r --> e{"preuve écrite ?"}
+  p --> e
+  f --> e
+  e -->|"non"| k1["échec, dossier jetable gardé, code 1"]
+  e -->|"PASS"| k0["code 0, dossier jetable supprimé sauf -Keep"]
+  e -->|"FAIL"| k1
+  e -->|"REHEARSAL, autres contrôles réussis"| k3["code 3, dossier jetable supprimé sauf -Keep"]
+  e -->|"REHEARSAL, un autre contrôle en échec"| k1
+```
+
+Le verdict et le code viennent de `scripts/release/offline-evidence.ps1#Get-OfflineOutcome`, l'ordre écriture, nettoyage,
+affichage de `scripts/release/qualify-offline-install.ps1#Complete-OfflineQualification`. Aucune version n'a encore été
+essayée réseau coupé : ces vues décrivent l'outil, pas une qualification acquise.
+
 ## Traçabilité
 
 | Exigence | Scénarios couverts | Vue | Preuves | Statut |
@@ -325,6 +380,8 @@ d'une annonce et les changements sans nouvelle entrée se rapprochent à la main
 | Une commande de la documentation utilisateur ne fige aucune version publiée | tous, une mutation par forme lue ; notes et `-SNAPSHOT` par le passage sur le dépôt | V6, V7 | `scripts/docs/check-current-docs.py#frozen_versions`, `scripts/docs/check-current-docs.py#user_pages` | couverte |
 | Une commande ou un outil MCP ajouté depuis la dernière release est annoncé | tous, par un dépôt temporaire étiqueté et le passage sur le dépôt | V8, V9 | `scripts/docs/test_product_facts.py#test_every_addition_that_no_note_names_is_refused_by_its_name`, `scripts/docs/test_product_facts.py#test_the_prose_a_comment_or_a_longer_name_does_not_announce`, `scripts/docs/test_product_facts.py#test_the_note_of_the_next_version_announces_before_its_tag_exists`, `scripts/docs/test_product_facts.py#test_the_note_of_the_latest_release_or_of_an_older_one_does_not_announce`, `scripts/docs/test_product_facts.py#test_an_absent_tag_is_refused_with_the_command_that_fetches_it`, `scripts/docs/test_product_facts.py#test_a_tag_without_a_readable_catalogue_is_refused`, `scripts/docs/test_product_facts.py#test_the_check_refuses_an_addition_that_the_real_notes_do_not_announce` | couverte |
 | Les notes de la prochaine version annoncent avec leurs limites les livraisons visibles | tous, par relecture du rapprochement ; seul le nom des commandes et des outils est tenu par un gate | V9 | `docs/user/release-notes/unreleased.md`, `scripts/docs/product-facts.py#check_announcements` | partielle |
+| La qualification hors ligne conserve une preuve rattachée au paquet | tous, sur un paquet factice et une sonde réseau remplacée, sous Windows PowerShell 5.1 et PowerShell 7 ; essai réel réseau coupé non fait | V10, V11 | `scripts/release/test-offline-evidence.ps1`, `scripts/release/offline-evidence.ps1#Write-OfflineEvidence`, `scripts/release/qualify-offline-install.ps1#Complete-OfflineQualification` | partielle |
+| Une répétition en ligne ne vaut jamais qualification hors ligne | tous, sur un paquet factice et une sonde réseau remplacée ; répétition réelle non faite | V11 | `scripts/release/test-offline-evidence.ps1`, `scripts/release/offline-evidence.ps1#Get-OfflineOutcome` | couverte |
 
 ## Écarts
 

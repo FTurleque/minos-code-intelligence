@@ -2,7 +2,7 @@
 
 Ce guide décrit le parcours utilisateur de MINOS sous Windows.
 
-Le parcours normal ne nécessite **ni clone Git, ni Maven, ni JDK pour exécuter MINOS** : la distribution Windows contient son propre runtime Java, **et les indexeurs de MINOS** (voir §2 bis) : après l'installation, aucune commande `tools install` n'est à lancer, y compris sur un poste neuf sans réseau. Ce que la distribution ne contient pas, c'est la toolchain du **projet analysé** (JDK, Git Bash, Go, SDK .NET…) : elle appartient au poste de développement, MINOS la détecte et la nomme (`minos.cmd doctor`) sans l'installer. Voir l'[ADR 0040](../project/history/adr/0040-distribution-auto-portante-indexeurs-embarques.md).
+Le parcours normal ne nécessite **ni clone Git, ni Maven, ni JDK pour exécuter MINOS** : la distribution Windows contient son propre runtime Java, **et les indexeurs de MINOS** (voir §2 bis) : après l'installation, aucune commande `tools install` n'est à lancer, y compris sur un poste neuf sans réseau (l'essai réel, réseau coupé, reste à faire : voir §2 bis). Ce que la distribution ne contient pas, c'est la toolchain du **projet analysé** (JDK, Git Bash, Go, SDK .NET…) : elle appartient au poste de développement, MINOS la détecte et la nomme (`minos.cmd doctor`) sans l'installer. Voir l'[ADR 0040](../project/history/adr/0040-distribution-auto-portante-indexeurs-embarques.md).
 
 > Dernière release : **1.3.0**, publiée le **10 novembre 2026** ([note de version](release-notes/1.3.0.md)). Le tag, le SHA et les assets de chaque release sont dans [`STATUS.md`](../project/governance/STATUS.md). L'issue #98 (sandbox worker OS réelle) est fermée sur le plan des primitives Linux/Windows, mais la qualification pour du code non fiable reste refusée : `remote index` est fail-closed sur tous les OS (voir le constat A1 de [`../project/audits/archive/2026-09/AUDIT-2026-09.md`](../project/audits/archive/2026-09/AUDIT-2026-09.md)).
 
@@ -105,7 +105,7 @@ Les outils de la variante complète sont décrits par `tools\TOOLS-MANIFEST.json
 
 | Langage du projet | Prérequis du poste |
 |---|---|
-| TypeScript | rien d'autre : le critère « machine neuve, sans réseau » est rempli tel quel |
+| TypeScript | rien d'autre : l'indexeur et son Node.js sont livrés. L'installation et l'indexation sur une machine **coupée du réseau** n'ont pas encore été essayées ; aucune version n'est donc qualifiée hors ligne à ce jour |
 | Java (Maven) | un **JDK complet** (`JAVA_HOME` pointant sur un JDK avec `javac` et `jar` ; le runtime embarqué de MINOS n'en tient pas lieu), **Git for Windows** (`Git\bin\bash.exe`), **Windows PowerShell 5.1** et `csc.exe` (tous deux fournis par Windows). Sous Windows natif, scip-java reste `BLOCKED` ([ADR SEC-0074](../architecture/adr/SEC-0074-java-non-indexable-depuis-windows-voie-wsl2.md)) : un projet Java s'indexe par WSL2, voir [§2 ter](#2-ter-indexer-un-projet-java-depuis-windows-par-wsl2) |
 | Go, C#, Rust, C/C++, Python | Go, SDK .NET 10, cargo, toolchain C++ et Python 3.10+ ; ces indexeurs (scip-go, scip-dotnet, scip-clang, rust-analyzer, scip-python) ne sont pas embarqués (pas de binaire Windows amont, ou toolchain du poste requise) et restent installables comme avant |
 

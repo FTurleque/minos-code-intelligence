@@ -54,6 +54,7 @@ Non applicable : trois verdicts terminaux, décrits par la vue d'activité.
 ## Contrats d'interface
 
 - Nouveau paramètre `-EvidenceDirectory` ; défaut : `target/qualification/offline-install/` du dépôt, ignoré par Git.
+- `-WorkDirectory` : un chemin qui existe déjà, même vide, est refusé au lancement, avant la sonde ; un dossier gardé ne sert donc pas deux fois. Comme `-EvidenceDirectory`, un chemin relatif part du dossier courant de l'appelant.
 - Dossier jetable : supprimé pour les codes 0 et 3, sauf `-Keep` ; gardé pour tout code 1. Aujourd'hui une répétition en échec le supprime (`:272`), ce qui détruit le diagnostic.
 - Codes : 0 qualification réussie, 1 échec, 2 non faite, 3 répétition réussie.
 
@@ -78,11 +79,13 @@ Deux exécutions écrivent deux fichiers.
 
 ## Sécurité et isolation
 
-La preuve peut être jointe à un dépôt public. Les racines connues (dossier jetable, dépôt, dossier du paquet, dossier temporaire, profil de l'utilisateur) sont remplacées par des étiquettes, sans tenir compte de la casse ni du sens des barres. Le fichier d'observation du réseau reste dans le dossier jetable : il nomme d'autres programmes du poste.
+La preuve peut être jointe à un dépôt public. Les racines connues (dossier jetable, dépôt, dossier du paquet, dossier temporaire, profil de l'utilisateur) sont remplacées par des étiquettes, sans tenir compte de la casse ni du sens des barres. Ce qui suit le dossier du paquet, le dossier temporaire ou le profil disparaît avec eux. Tout autre chemin absolu de Windows, partage réseau ou `/mnt/<lettre>` devient `{path}`, et le compte et le nom du poste ont aussi leur étiquette. Un dossier de preuves placé dans le dossier jetable est refusé au lancement. Le fichier d'observation du réseau reste dans le dossier jetable : il nomme d'autres programmes du poste ; le contrôle hors ligne des connexions externes ne donne donc que leur nombre.
 
 ## Erreurs et reprise
 
-Une exécution a commencé dès que le réseau a été jugé : la création du dossier jetable et l'ouverture du port témoin entrent dans le `try`. Une exception donne alors un contrôle en échec ; elle donne donc une preuve `FAIL`, ou `REHEARSAL` et un code 1 si le réseau est joignable. Une preuve impossible à écrire donne un échec, dossier jetable gardé.
+Une exécution a commencé dès que le réseau a été jugé : la création du dossier jetable et l'ouverture du port témoin entrent dans le `try`. Une exception donne alors un contrôle en échec ; elle donne donc une preuve `FAIL`, ou `REHEARSAL` et un code 1 si le réseau est joignable. Une preuve impossible à écrire donne un échec, dossier jetable gardé ; une preuve absente après le nettoyage, un échec aussi. Une interruption par Ctrl+C ne laisse pas de preuve.
+
+Le réseau est sondé de nouveau après les contrôles : s'il est revenu, c'est un contrôle en échec. Un installeur qui sort en erreur, ou une observation demandée par `-ObserveNetwork` sans échantillon pendant l'essai ou en erreur, est aussi un contrôle en échec.
 
 ## Observabilité
 
@@ -134,10 +137,12 @@ Type : flowchart (activité, adaptation UML) · Portée : cible · Exigences : c
 
 ```mermaid
 flowchart TB
-  a{"réseau joignable ?"} -->|"oui"| b{"répétition autorisée ?"}
+  z{"dossier jetable déjà présent ?"} -->|"oui"| y["refusée au lancement, contenu intact, aucune preuve, code 1"]
+  z -->|"non"| a{"réseau joignable ?"}
+  a -->|"oui"| b{"répétition autorisée ?"}
   b -->|"non"| x["non faite, aucune preuve, code 2"]
   b -->|"oui"| r["contrôles, verdict REHEARSAL"]
-  a -->|"non"| c["contrôles"]
+  a -->|"non"| c["contrôles, puis nouvelle sonde du réseau"]
   c --> d{"tous réussis ?"}
   d -->|"oui"| p["verdict PASS"]
   d -->|"non"| f["verdict FAIL"]
@@ -188,6 +193,8 @@ Aujourd'hui : établi par substituts (proxy témoin, observateur, conteneur sans
 
 `scripts/release/test-offline-evidence.ps1` en 5.1 et en 7 ; une répétition `-AllowOnline` réelle si un ZIP complet est présent. L'essai du propriétaire vient après la fusion.
 
+Relevé du 2026-12-30 : **répétition réelle non faite**. Aucun ZIP Windows complet n'est présent dans les dossiers de build du poste. `scripts/release/test-offline-evidence.ps1` prouve donc seul les fonctions, et le script entier sur un paquet factice, sonde réseau remplacée, sous Windows PowerShell 5.1 et PowerShell 7. Rien n'est établi sur un paquet réel.
+
 ## Documentation durable à mettre à jour
 
 - `docs/user/production-installation.md`, `docs/developer/quality-gates.md` (section « machine neuve, sans réseau »).
@@ -199,8 +206,8 @@ Aujourd'hui : établi par substituts (proxy témoin, observateur, conteneur sans
 
 | Exigence (capacité › titre) | Scénario | Conception ou diagramme | Tâche | Test ou preuve |
 |---|---|---|---|---|
-| chaine-de-livraison › La qualification hors ligne conserve une preuve rattachée au paquet | les six scénarios | D1, D2, D3, activité | 1.1, 1.2, 1.3 | à remplir (3.1) |
-| chaine-de-livraison › Une répétition en ligne ne vaut jamais qualification hors ligne | les trois scénarios | D4, activité | 1.1, 1.2, 1.3 | à remplir (3.1) |
+| chaine-de-livraison › La qualification hors ligne conserve une preuve rattachée au paquet | les sept scénarios | D1, D2, D3, activité | 1.1, 1.2, 1.3 | `scripts/release/test-offline-evidence.ps1`, cas « offline, success », « offline, failed check » (deux exécutions comprises), « offline, disposable directory impossible to create », « offline, evidence impossible to write », « existing working directory refused » (cinq cas), groupe « Paths removed from the details » |
+| chaine-de-livraison › Une répétition en ligne ne vaut jamais qualification hors ligne | les quatre scénarios | D4, activité | 1.1, 1.2, 1.3 | même test, cas « online, rehearsal allowed », « online, failed rehearsal », « online, rehearsal not allowed », « installer in error, network back at the end, no sample of the run » |
 
 ## Questions ouvertes
 

@@ -334,6 +334,12 @@ jobs:
         shell: pwsh
         run: ./scripts/release/test-iscc-provenance.ps1
 
+      # The evidence and the exit codes of the offline installation qualification (PowerShell 7 here, 5.1 and the whole
+      # script against a fake package under Windows below).
+      - name: Offline installation evidence tests
+        shell: pwsh
+        run: ./scripts/release/test-offline-evidence.ps1
+
       # AUD-DEP-06: the release signature guard and the recomputed checksums (PowerShell 7 here, 5.1 under Windows
       # below), and the Authenticode state of the release manifest.
       - name: Release signature guard and manifest state tests
@@ -579,6 +585,9 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           # AUD-DEP-06: the release scripts run under Windows PowerShell 5.1 too; the real Get-AuthenticodeSignature.
           & "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -File scripts/release/test-release-signature.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          # The offline installation qualification: its evidence, and the whole script against a fake package, no network needed.
+          & "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -File scripts/release/test-offline-evidence.ps1
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Targeted JaCoCo gate (Windows, PostgreSQL scope qualified on Linux)
