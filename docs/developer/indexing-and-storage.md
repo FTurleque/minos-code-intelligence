@@ -309,6 +309,25 @@ Ordre des verrous : le verrou de projet d'un store, puis le verrou du budget, pu
 
 Preuves : `QueryViewMemoryBudgetTest` (réglage, refus, attente, éviction, conversion), `BudgetedViewCacheTest`, `FileSymbolSnapshotStoreViewBudgetTest` et `PostgresCodeKnowledgeSnapshotStoreViewBudgetTest` (vue retenue seule et comptée, libérée par l'éviction ou la publication ; côté PostgreSQL, version remplacée entre les métadonnées et la charge utile), et `QueryViewAdmissionChildJvmTest`, qui lance une JVM fille `-Xmx256m -XX:+UseSerialGC -XX:+ExitOnOutOfMemoryError` sur deux snapshots de 148 Mio chargés au même instant : sans admission elle meurt d'une `OutOfMemoryError` (code 3), avec un budget de 80 % du tas elle se termine avec le code 0. `LargeSnapshotMeasurement` rapporte le plafond effectif (`cache.maximum.bytes`) et le pic de tas d'une vue admise.
 
+## Lire un snapshot conservé
+
+La rétention garde l'actif et deux historiques (`PersistentRetentionPolicy`). `CodeKnowledgeSnapshotStore` les lit par deux méthodes, qui ont un comportement par défaut limité à l'actif :
+
+- `retainedSnapshots(projectId)` rend l'actif, puis les historiques du plus récent au plus ancien, avec leur date de publication. Aucun symbole n'est décodé.
+- `readRetained(projectId, snapshotId, reader)` donne un snapshot décodé et vérifié à `reader`, puis le libère. Elle rend vide quand le snapshot n'est pas conservé. `reader` ne doit pas garder le snapshot : la réservation de mémoire prend fin avec lui.
+
+| Étape | Magasin fichier | PostgreSQL |
+|---|---|---|
+| Identifiant | dans l'en-tête du fichier ; le nom du fichier n'en porte que l'empreinte | colonne `snapshot_id` |
+| Date et ordre | date du fichier ; à égalité, le nom | colonne `created_at` |
+| Même identifiant dans deux formats | un seul est rendu : l'actif, sinon le plus récent | sans objet : une ligne par identifiant |
+| Nombres d'entités, pour le poids | une première lecture du fichier les compte en sautant les champs, avec un tampon fixe | colonnes |
+| Empreinte attendue | dans le nom du fichier | colonne `sha256` |
+
+La taille est contrôlée avant toute lecture de la charge utile. Le poids réservé est celui qu'aurait la vue active du même contenu, dans le budget commun de la section précédente, et il est rendu même après un échec. Rien n'entre dans le cache de vues : la vue active reste servie sans rechargement.
+
+Aucun bail ne protège une lecture : la rétention peut effacer le snapshot entre la liste et la lecture, qui rend alors vide. Un bail ferait attendre une indexation. Un fichier historique dont l'en-tête est illisible fait échouer la liste par le nom du fichier, il n'est pas ignoré. L'identité (projet et identifiant) est contrôlée de nouveau sur le snapshot décodé. Le nombre de références d'une entité ne compte dans le poids que par la taille du fichier, comme pour la vue active. Publier de nouveau un contenu déjà conservé change la date de son fichier mais pas `created_at` : l'ordre des deux magasins peut alors différer, comme pour la rétention.
+
 ## Parts du tas des caches applicatifs
 
 Hors du budget des vues, chaque cache applicatif garde au plus le plus petit de son plafond configuré et de sa part du tas maximal (`HeapShare`, `minos-engine`, `com.minos.store.cache`). Les parts ont été fixées sur une mesure du tas retenu (`ApplicationCacheMeasurement`, sources de test de `minos-bootstrap`, lancé à la demande), qui montre que chaque estimation majore le retenu.
@@ -317,7 +336,7 @@ Hors du budget des vues, chaque cache applicatif garde au plus le plus petit de 
 |---|---|---|---|
 | Budget des vues (`QueryViewMemoryBudget`) | 50 % | — | 538 Mio |
 | Marge de décodage d'une vue | 34 % | — | 366 Mio |
-| Corpus hybride (`HybridSearchService`) | 6 % | 256 Mio | 64,6 Mio |
+| Corpus hybride et corpus de documents, dans un seul cache (`CorpusCache`) | 6 % | 256 Mio | 64,6 Mio |
 | Graphe de programme (`ProgramGraphService`) | 2 % | 256 Mio | 21,5 Mio |
 | Empreintes Java (`FingerprintConstrainedJavaProgramGraphProvider`) | 1 % | 128 Mio | 10,8 Mio |
 | Projection décodée (`FileSemanticProjectionStore`) | 1 % | 256 Mio | 10,8 Mio |

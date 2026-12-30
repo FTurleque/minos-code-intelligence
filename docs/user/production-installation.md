@@ -2,9 +2,9 @@
 
 Ce guide décrit le parcours utilisateur de MINOS sous Windows.
 
-Le parcours normal ne nécessite **ni clone Git, ni Maven, ni JDK pour exécuter MINOS** : la distribution Windows contient son propre runtime Java, **et les indexeurs de MINOS** (voir §2 bis) : après l'installation, aucune commande `tools install` n'est à lancer, y compris sur un poste neuf sans réseau. Ce que la distribution ne contient pas, c'est la toolchain du **projet analysé** (JDK, Git Bash, Go, SDK .NET…) : elle appartient au poste de développement, MINOS la détecte et la nomme (`minos.cmd doctor`) sans l'installer. Voir l'[ADR 0040](../project/history/adr/0040-distribution-auto-portante-indexeurs-embarques.md).
+Le parcours normal ne nécessite **ni clone Git, ni Maven, ni JDK pour exécuter MINOS** : la distribution Windows contient son propre runtime Java, **et les indexeurs de MINOS** (voir §2 bis) : après l'installation, aucune commande `tools install` n'est à lancer, y compris sur un poste neuf sans réseau (l'essai réel, réseau coupé, reste à faire : voir §2 bis). Ce que la distribution ne contient pas, c'est la toolchain du **projet analysé** (JDK, Git Bash, Go, SDK .NET…) : elle appartient au poste de développement, MINOS la détecte et la nomme (`minos.cmd doctor`) sans l'installer. Voir l'[ADR 0040](../project/history/adr/0040-distribution-auto-portante-indexeurs-embarques.md).
 
-> État au **10 août 2026** : `v1.0.0` et `v1.0.1` sont **publiées et immuables**. `v1.0.1` a été publiée le **9 août 2026** après qualification Windows/Linux, PostgreSQL/pgvector, MCP, IntelliJ, installateur et supply-chain. L'issue #98 (sandbox worker OS réelle) est fermée sur le plan des primitives Linux/Windows, mais la qualification pour du code non fiable reste refusée : `remote index` est fail-closed sur tous les OS (voir le constat A1 de [`../project/audits/archive/2026-09/AUDIT-2026-09.md`](../project/audits/archive/2026-09/AUDIT-2026-09.md)).
+> Dernière release : **1.3.0**, publiée le **10 novembre 2026** ([note de version](release-notes/1.3.0.md)). Le tag, le SHA et les assets de chaque release sont dans [`STATUS.md`](../project/governance/STATUS.md). L'issue #98 (sandbox worker OS réelle) est fermée sur le plan des primitives Linux/Windows, mais la qualification pour du code non fiable reste refusée : `remote index` est fail-closed sur tous les OS (voir le constat A1 de [`../project/audits/archive/2026-09/AUDIT-2026-09.md`](../project/audits/archive/2026-09/AUDIT-2026-09.md)).
 
 ## 1. Parcours recommandé
 
@@ -37,7 +37,7 @@ Mode MCP — un seul choix
         ↓
 Clients IA détectés
         ↓
-[Docker] racine projets / données / instance
+[Docker] données / instance
         ↓
 Résumé de l'installation
         ↓
@@ -61,17 +61,17 @@ MINOS-<version>-THIRD-PARTY-NOTICES.txt
 MINOS-<version>-THIRD-PARTY-NOTICES.txt.sha256
 ```
 
-Exemple de vérification :
+Exemple de vérification, où `<version>` est la version téléchargée :
 
 ```powershell
-$Version = '1.0.1'
+$Version = '<version>'
 Get-FileHash ".\MINOS-$Version-windows-x64-setup.exe" -Algorithm SHA256
 Get-Content ".\MINOS-$Version-windows-x64-setup.exe.sha256"
 ```
 
 Les empreintes doivent être identiques. Ne pas exécuter un setup dont le hash ne correspond pas.
 
-Depuis la release qui suit le changement `attester-et-signer-la-release-windows`, chaque fichier d'une release porte aussi une **attestation de provenance** GitHub, vérifiable avec la CLI `gh` :
+Depuis la 1.3.0, chaque fichier d'une release, hors `.sha256`, porte aussi une **attestation de provenance** GitHub, vérifiable avec la CLI `gh` :
 
 ```powershell
 gh attestation verify ".\MINOS-$Version-windows-x64-setup.exe" --repo FTurleque/minos-code-intelligence
@@ -99,13 +99,13 @@ MINOS-<version>-lite-THIRD-PARTY-NOTICES.txt.sha256
 
 Les outils de la variante complète sont décrits par `tools\TOOLS-MANIFEST.json` (identifiant, version, empreinte SHA-256, taille, licence, origine). Au premier usage (`doctor`, `tools verify`, `index`…), MINOS les copie vers `MINOS_HOME\tools` **après avoir comparé leur SHA-256 à celui du catalogue embarqué dans le JAR** (`embedded-tools.json`, la même description que celle de l'image Docker) : un outil altéré, supprimé ou remplacé par un lien est refusé (`INVALID`, avec la consigne de réinstaller le paquet), jamais remplacé en silence par un téléchargement. La garantie d'intégrité s'exerce à l'**amorçage** ; ensuite seuls les deux arbres assemblés (`node_modules` de scip-typescript, classpath de scip-java) sont revérifiés à chaque inspection (empreinte, marqueur d'origine, absence de lien ou de point de réanalyse), les artefacts épinglés extraits (Coursier, Maven, Node) ne le sont pas. Le répertoire d'installation reste en lecture seule ; rien ne s'exécute depuis lui. Deux composants (le `node_modules` de scip-typescript et le classpath de scip-java) sont assemblés à la construction : aucun amont n'en épingle les octets, leur empreinte est celle du manifeste du paquet signé, plus faible qu'un artefact épinglé ; elles sont vérifiées à l'amorçage et à chaque inspection.
 
-`MINOS_TOOLS_OFFLINE=1` interdit tout téléchargement des outils. Pour un outil livré, sauf scip-java (refusé sous Windows natif), `minos.cmd tools install <provider>` ne télécharge rien de nouveau : il réutilise la charge embarquée si elle est saine (pour obtenir des versions plus récentes des outils, installer un MINOS plus récent) ; il sert aux providers non livrés. Le répertoire de la charge se déduit du lanceur (`<installation>\tools`) ; la variable `MINOS_EMBEDDED_TOOLS_DIR` (et la propriété `minos.embedded.tools`) le remplace pour les tests et l'image Docker : elle relève de l'environnement de l'utilisateur, sans frontière de privilège, et chaque artefact épinglé reste comparé au SHA-256 du catalogue, quel que soit le répertoire. Les archives conservées sous `MINOS_HOME\tools` et les anciennes versions d'outils ne sont pas nettoyées automatiquement (voir « à traiter plus tard »).
+`MINOS_TOOLS_OFFLINE=1` interdit tout téléchargement des outils. Pour un outil livré, sauf scip-java (refusé sous Windows natif), `minos.cmd tools install <provider>` ne télécharge rien de nouveau : il réutilise la charge embarquée si elle est saine (pour obtenir des versions plus récentes des outils, installer un MINOS plus récent) ; il sert aux providers non livrés. Le répertoire de la charge se déduit du lanceur (`<installation>\tools`) ; la variable `MINOS_EMBEDDED_TOOLS_DIR` (et la propriété `minos.embedded.tools`) le remplace pour les tests et l'image Docker : elle relève de l'environnement de l'utilisateur, sans frontière de privilège, et chaque artefact épinglé reste comparé au SHA-256 du catalogue, quel que soit le répertoire. MINOS ne supprime ni les archives conservées sous `MINOS_HOME\tools`, ni les anciennes versions des outils : cet espace reste occupé après une mise à jour.
 
 **Ce que le poste doit avoir** (jamais installé par MINOS) :
 
 | Langage du projet | Prérequis du poste |
 |---|---|
-| TypeScript | rien d'autre : le critère « machine neuve, sans réseau » est rempli tel quel |
+| TypeScript | rien d'autre : l'indexeur et son Node.js sont livrés. L'installation et l'indexation sur une machine **coupée du réseau** n'ont pas encore été essayées ; aucune version n'est donc qualifiée hors ligne à ce jour |
 | Java (Maven) | un **JDK complet** (`JAVA_HOME` pointant sur un JDK avec `javac` et `jar` ; le runtime embarqué de MINOS n'en tient pas lieu), **Git for Windows** (`Git\bin\bash.exe`), **Windows PowerShell 5.1** et `csc.exe` (tous deux fournis par Windows). Sous Windows natif, scip-java reste `BLOCKED` ([ADR SEC-0074](../architecture/adr/SEC-0074-java-non-indexable-depuis-windows-voie-wsl2.md)) : un projet Java s'indexe par WSL2, voir [§2 ter](#2-ter-indexer-un-projet-java-depuis-windows-par-wsl2) |
 | Go, C#, Rust, C/C++, Python | Go, SDK .NET 10, cargo, toolchain C++ et Python 3.10+ ; ces indexeurs (scip-go, scip-dotnet, scip-clang, rust-analyzer, scip-python) ne sont pas embarqués (pas de binaire Windows amont, ou toolchain du poste requise) et restent installables comme avant |
 
@@ -216,7 +216,7 @@ Avancée expose :
 - provider sémantique ;
 - configuration PostgreSQL externe si applicable ;
 - configuration Ollama ;
-- racines et identité du runtime Docker.
+- dossier de données et nom d'instance du runtime Docker.
 
 Les trois axes principaux sont indépendants :
 
@@ -266,6 +266,10 @@ Si **MCP Docker** est explicitement choisi, Docker Desktop et son daemon Linux d
 
 Si Docker ne répond pas, le wizard bloque et indique de démarrer/corriger Docker ou de revenir choisir un autre mode. MINOS ne bascule jamais silencieusement vers le natif.
 
+### Projets du runtime Docker
+
+Le setup ne demande aucun dossier de projets et n'en monte aucun. Après l'installation, chaque projet s'expose un par un, en lecture seule, par `prod-mcp-release.ps1 -Action AddProject -ProjectPath <dossier>` : voir [Projets exposés au runtime Docker](docker-runtime.md#projets-exposés-au-runtime-docker).
+
 ## 6. Stockage
 
 ### Local intégré
@@ -283,9 +287,11 @@ Pour une base PostgreSQL **externe non-loopback**, l'URL JDBC doit utiliser `ssl
 
 Il n'existe pas de fallback silencieux PostgreSQL→local.
 
+Pour changer ces réglages après l'installation, à la main : [Configurer MINOS](configuration.md#stockage). Chaque passage de l'installateur, mise à jour comprise, **remplace** `config\minos.properties` : copier ce fichier avant de relancer le setup.
+
 L'historique d'import SCIP (`MINOS_HOME/cli-index-history/<projet>.properties`) reste un fichier de `MINOS_HOME` quel que soit le backend : il n'est pas écrit en base. C'est une preuve secondaire, l'instantané actif fait foi ; un historique absent ou perdu se reconstruit au prochain `import-scip`.
 
-MINOS migre le schéma de la base à l'ouverture, en une transaction. Une base migrée par une version de MINOS est refusée par une version plus ancienne (`PostgreSQL schema is newer than this MINOS runtime`) : revenir à une version antérieure demande la sauvegarde de la base prise avant la mise à jour. Depuis le schéma 5, la base conserve l'offre de reprise d'une indexation interrompue, comme le stockage local ; le schéma 6 tient en plus le nombre de documents de chaque index sémantique ; le schéma 7 enregistre la version des documents de chaque index, sans demander de resynchronisation. Un MINOS plus ancien encore démarré sur la base échoue à écrire un index sémantique jusqu'à son remplacement ; l'index existant reste inchangé. Une étape en échec annule toute la migration et donne `PostgreSQL schema migration to version <n> failed`.
+MINOS migre le schéma de la base à l'ouverture, en une transaction. Une base migrée par une version de MINOS est refusée par une version plus ancienne (`PostgreSQL schema is newer than this MINOS runtime`) : revenir à une version antérieure demande la sauvegarde de la base prise avant la mise à jour ([§13 bis](#13-bis-revenir-à-une-version-antérieure)). Depuis le schéma 5, la base conserve l'offre de reprise d'une indexation interrompue, comme le stockage local ; le schéma 6 tient en plus le nombre de documents de chaque index sémantique ; le schéma 7 enregistre la version des documents de chaque index, sans demander de resynchronisation. Un MINOS plus ancien encore démarré sur la base échoue à écrire un index sémantique jusqu'à son remplacement ; l'index existant reste inchangé. Une étape en échec annule toute la migration et donne `PostgreSQL schema migration to version <n> failed`.
 
 Une base PostgreSQL externe n'est jamais supprimée par l'uninstaller MINOS.
 
@@ -420,7 +426,7 @@ Elle affiche :
 - stockage ;
 - provider sémantique ;
 - clients IA sélectionnés ;
-- racine projets Docker et instance, si applicable ;
+- avec MCP Docker : données et instance Docker, et rappel qu'aucun dossier de projet n'est monté d'office ;
 - PostgreSQL/pgvector géré par MINOS, si applicable ;
 - Ollama Docker géré, si applicable ;
 - téléchargement/provisionnement du modèle Ollama lorsque demandé.
@@ -509,9 +515,9 @@ Télécharger le nouveau setup, vérifier son SHA-256, puis le lancer directemen
 
 L'upgrade préserve :
 
-- `MINOS_HOME` et tout ce qu'il contient (index, snapshots, logs, état runtime) ;
+- `MINOS_HOME` et ce qu'il contient (index, snapshots, logs, état runtime), **sauf** `config\minos.properties`, remplacé par les choix faits dans l'assistant, et le fichier de mot de passe PostgreSQL, réécrit quand l'assistant configure un serveur externe : [copier le fichier avant](configuration.md#le-fichier-configminosproperties) ;
 - backend MCP reconnu (`backend.properties`, jamais touché par le moteur §11.2) ;
-- choix durable storage/semantic ;
+- le dernier choix de stockage et de recherche sémantique fait dans l'assistant, présélectionné ; l'URL, l'utilisateur, le mot de passe et le schéma PostgreSQL, comme le modèle Ollama, sont à ressaisir ;
 - ownership des intégrations MCP clientes (`%LOCALAPPDATA%\MINOS\mcp-client-integrations.json`) ;
 - `.docker-mcp-managed` ;
 - données locales ;
@@ -527,6 +533,53 @@ Le switch backend (§11.1) reste rollback-safe et un runtime Docker compatible p
 Quand la nouvelle version change l'image PostgreSQL du runtime Docker, une base existante peut demander une reconstruction de ses index : [Mise à jour d'une installation existante : image PostgreSQL](docker-runtime.md#mise-à-jour-dune-installation-existante--image-postgresql).
 
 En cas d'échec de la mise à jour du programme (§11.2), la version précédente est automatiquement restaurée — aucune action manuelle requise. En cas d'interruption (crash, perte d'alimentation), relancer simplement le setup : la récupération est automatique au prochain lancement.
+
+## 13 bis. Revenir à une version antérieure
+
+Réinstaller l'ancien programme ne suffit pas : la version récente a pu écrire des données que l'ancienne refuse de lire. Le retour sûr repose sur une **sauvegarde prise avant la mise à jour**. MINOS n'en fait aucune lui-même et ne convertit aucune donnée vers un format plus ancien.
+
+### Avant une mise à jour : sauvegarder
+
+1. Fermer les clients MCP, l'IDE et toute commande MINOS en cours. Avec le runtime Docker, arrêter aussi le conteneur de requête par `prod-mcp-release.ps1 -Action Stop`. Cette action n'arrête que lui : le PostgreSQL géré continue de tourner, ce que demande l'étape 3.
+2. Copier **en entier** le dossier de données : `%LOCALAPPDATA%\MINOS\data` sous Windows, `~/.minos` sous Linux, ou le dossier que vous avez choisi (`MINOS_HOME`). Avec le runtime Docker, copier **en plus** `%LOCALAPPDATA%\MINOS\docker-data`, ou le dossier de données Docker que vous avez choisi.
+   - **Garder la copie hors de `%LOCALAPPDATA%\MINOS`** et hors des dossiers copiés : la purge proposée à la désinstallation (§14) supprime ces dossiers en entier, avec tout ce qu'ils contiennent.
+   - La copie contient des extraits du code indexé et peut contenir des secrets : choisir un dossier que votre compte est seul à lire.
+3. Avec le stockage PostgreSQL, faire au même moment une sauvegarde de la base avec l'outil de PostgreSQL (`pg_dump`) ou celui de votre serveur. Ne pas écrire le mot de passe dans la commande.
+   - **PostgreSQL géré par le runtime Docker** : ses données sont dans le volume Docker `<projet Compose>-postgres-data`, pas dans `docker-data`, et il ne publie aucun port. `pg_dump` se lance donc **dans le conteneur**, par `docker exec` ; [Runtime Docker](docker-runtime.md#mise-à-jour-dune-installation-existante--image-postgresql) montre comment repérer ce conteneur et donne le rôle et la base par défaut.
+   - Sous Windows PowerShell 5.1, `>` réécrit la sortie d'un programme et peut rendre la sauvegarde illisible : rediriger depuis l'invite de commandes (`cmd.exe`). Avant la mise à jour, vérifier que le fichier se relit, avec `pg_restore --list` pour une sauvegarde au format `custom` ; si l'outil n'est pas sur le poste, le lancer lui aussi dans le conteneur, par `docker exec -i`, en lui donnant le fichier en entrée. Cette sauvegarde par le conteneur n'a pas été essayée.
+
+### Ce que lit la version visée
+
+| Donnée | Retour à la 1.3.0, depuis une version plus récente | Retour à la 1.2.0 ou à une version plus ancienne, depuis la 1.3.0 ou une version plus récente |
+|---|---|---|
+| Base PostgreSQL | lit le schéma 5 au plus ; une base migrée au-delà est refusée (`PostgreSQL schema is newer than this MINOS runtime`) : restaurer la sauvegarde | lit le schéma 4 au plus (1 pour la 1.0.1) ; une base ouverte par la 1.3.0 ou une version plus récente est refusée : restaurer la sauvegarde |
+| Format des snapshots, stockage local | formats 1 à 3 : lu | formats 1 et 2 seulement ; le format 3, écrit depuis la 1.3.0, est refusé (`unsupported active snapshot pointer version`) : restaurer la copie du dossier de données |
+| Index sémantique, stockage local | `index-v3.bin`, écrit après la 1.3.0, n'est pas vu : l'index est annoncé `MISSING` et se reconstruit au prochain `minos index`, si un provider sémantique est configuré | comme pour la 1.3.0, mais il se reconstruit à partir d'un snapshot lisible |
+| Table des montages Docker (`project-paths.properties`) | formats 1 et 2 : lue | format 1 seulement ; le format 2 est refusé (`unsupported project path mapping format`) : restaurer la copie du dossier de données |
+
+Sous la 1.2.0, `minos index <projet>`, même avec `--force-full`, ne répare pas un snapshot refusé : la commande lit le snapshot actif avant d'indexer.
+
+**Ce qui est vérifié, ce qui est déduit.** Les formats et les refus du tableau sont lus dans le code des versions publiées, de la 1.0.1 à la 1.3.0. Leurs conséquences en sont **déduites** : aucun retour complet n'a été exécuté, ni la lecture d'un snapshot de format 3 par la 1.2.0. Les autres données du dossier (registre, état d'indexation, observations d'exécution, plan d'équipe) n'ont pas été comparées version par version : c'est pourquoi la copie porte sur le dossier entier.
+
+### Revenir avec la sauvegarde
+
+> **PostgreSQL géré par le runtime Docker : ne pas suivre ces étapes telles quelles.** La désinstallation retire le serveur, mais garde son volume si les données sont conservées. D'après le code, l'ancienne version, installée sous le même nom de projet Compose, retrouverait ce volume, donc la base migrée, et la refuserait. MINOS ne fournit aucune commande pour restaurer cette base, et ce parcours n'a pas été essayé. Le plus sûr est de garder la version récente.
+
+Sous Linux, remplacer le JAR par celui de la version visée tient lieu des étapes 2 et 5 ; vérifier son empreinte SHA-256 avant de le lancer.
+
+1. Fermer les clients MCP, l'IDE et les commandes MINOS ; arrêter le runtime Docker s'il est utilisé.
+2. Désinstaller MINOS en répondant **Non / conserver** à la purge des données (§14). Le setup ne compare pas les versions, et l'installation d'une version plus ancienne par-dessus une plus récente n'a pas été essayée.
+3. Renommer le dossier de données actuel, sans le supprimer, puis remettre la copie à sa place, sous le même nom. Ne pas fusionner les deux dossiers. Avec le runtime Docker, faire de même pour `docker-data`.
+4. Avec PostgreSQL, restaurer la sauvegarde dans une base **vide**. La restaurer par-dessus la base migrée peut y laisser le schéma récent. Ne jamais modifier `schema_version` à la main : le schéma resterait celui de la version récente.
+5. Installer la version visée après avoir vérifié son empreinte SHA-256 (§2), avec les mêmes choix de stockage et de dossier de données. Cocher de nouveau les clients IA : la désinstallation a retiré leur configuration MINOS.
+6. Lancer `minos.cmd doctor`, puis `minos.cmd index-status <projet>` et une recherche. Avec le runtime Docker, lancer les mêmes commandes par `prod-mcp-release.ps1 -Action Admin`, par exemple `-Action Admin -MinosArguments @('doctor')`. Ne supprimer l'ancien dossier et l'ancienne base qu'après ce contrôle.
+
+Ce qui a été indexé ou enregistré après la sauvegarde n'y est pas : réindexer les projets concernés.
+
+### Revenir sans sauvegarde
+
+- **Vers la 1.3.0, stockage local** : d'après le code, les snapshots restent lisibles et l'index sémantique est à reconstruire. Les autres données n'ont pas été comparées : copier le dossier de données avant d'essayer.
+- **Dans les autres cas** : garder les données actuelles de côté, partir d'un dossier de données neuf (et d'une base PostgreSQL vide), réinscrire les projets et les réindexer. Les observations d'exécution importées et les données du mode équipe ne se reconstruisent pas par une indexation. Le PostgreSQL géré par le runtime Docker appelle la même réserve que plus haut : son volume garde la base migrée.
 
 ## 14. Désinstallation
 
@@ -559,16 +612,6 @@ Le désinstalleur écrit toujours son journal dans le dossier temporaire de l'ut
 
 Les smoke/silent uninstall automatisés ne posent pas ce prompt et ne purgent pas les vraies données utilisateur.
 
-## 15. Release 1.0.1 — publiée
+## 15. Dernière release publiée
 
-MINOS **v1.0.1 a été publiée le 9 août 2026** après qualification exact-head Windows/Linux, PostgreSQL/pgvector, scan de vulnérabilités, JaCoCo, MCP, IntelliJ et compilation/smoke du setup.
-
-Tag publié et immuable :
-
-```text
-v1.0.1 → f762025d66e33c40324c811079f1527d122f90f9
-```
-
-La publication finale a publié 10 assets et revérifié les 5 paires payload/SHA-256. Les changements postérieurs ne déplacent jamais ce tag.
-
-Voir [`release-notes/1.0.1.md`](release-notes/1.0.1.md).
+Sa version, sa date et sa note sont en tête de ce guide. Un tag publié n'est jamais déplacé : un défaut se corrige par une release suivante. Les [notes de version](release-notes/) décrivent chaque release.

@@ -6,9 +6,10 @@ import com.minos.domain.SymbolLocation;
 import com.minos.io.BoundedInputStream;
 import com.minos.io.ConfinedFileOpener;
 
-import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
+import java.io.Reader;
+import java.nio.CharBuffer;
 import java.nio.channels.Channels;
 import java.nio.channels.SeekableByteChannel;
 import java.nio.charset.StandardCharsets;
@@ -16,8 +17,6 @@ import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -29,6 +28,7 @@ import static com.minos.domain.Preconditions.requireText;
 public final class LocalSourceReader implements SourceReader {
 
     private static final long MAX_SOURCE_BYTES = 16L * 1024L * 1024L;
+    private static final int BLOCK_CHARS = 8_192;
 
     private final Path projectRoot;
 
@@ -65,7 +65,7 @@ public final class LocalSourceReader implements SourceReader {
         return Optional.of(new SourceFile(fileId, readSource(source.orElseThrow())));
     }
 
-    /** The lines of one source read once, and the excerpts cut from them. */
+    /** The text of one source read once, and the excerpts cut from it. */
     public static final class SourceFile {
         private final String fileId;
         private final LoadedSource loaded;
@@ -86,18 +86,18 @@ public final class LocalSourceReader implements SourceReader {
             if (!fileId.equals(location.fileId())) {
                 throw new IllegalArgumentException("location belongs to another source file");
             }
-            List<String> lines = loaded.lines();
-            if (lines.isEmpty() || location.startLine() > lines.size()) {
+            int lineCount = loaded.lineCount();
+            if (location.startLine() > lineCount) {
                 return Optional.empty();
             }
 
             int declarationStart = location.startLine() - 1;
-            int declarationEnd = Math.min(lines.size() - 1, location.endLine() - 1);
+            int declarationEnd = Math.min(lineCount - 1, location.endLine() - 1);
             int start = Math.max(0, declarationStart - contextLines);
-            int end = Math.min(lines.size() - 1, declarationEnd + contextLines);
+            int end = Math.min(lineCount - 1, declarationEnd + contextLines);
             int requestedStart = start;
             int requestedEnd = end;
-            String content = join(lines, start, end);
+            String content = loaded.lines(start, end);
 
             while (TokenEstimator.estimate(content) > maxTokens
                     && (start < declarationStart || end > declarationEnd)) {
@@ -108,7 +108,7 @@ public final class LocalSourceReader implements SourceReader {
                 } else if (leftContext > 0) {
                     start++;
                 }
-                content = join(lines, start, end);
+                content = loaded.lines(start, end);
             }
 
             boolean contentTruncated = TokenEstimator.estimate(content) > maxTokens;
@@ -129,7 +129,7 @@ public final class LocalSourceReader implements SourceReader {
                     false,
                     truncated,
                     TokenEstimator.estimate(content),
-                    lines.size(),
+                    lineCount,
                     totalFileTokens
             ));
         }
@@ -142,7 +142,7 @@ public final class LocalSourceReader implements SourceReader {
          */
         public SourceExcerpt range(int startLine, int endLine, int maxTokens) {
             requireOrderedRange(startLine, endLine);
-            int totalLines = loaded.lines().size();
+            int totalLines = loaded.lineCount();
             if (totalLines == 0 && startLine == 1) {
                 return new SourceExcerpt(fileId, 1, 1, "", true, false, 0, 0, 0);
             }
@@ -203,25 +203,31 @@ public final class LocalSourceReader implements SourceReader {
      * with coarse timestamp resolution, so correctness takes precedence over this tiny cache.</p>
      */
     private LoadedSource readSource(Path source) throws IOException {
-        List<String> lines = new ArrayList<>();
-        int utf8Bytes = 0;
+        return new LoadedSource(readWithNormalizedLineEnds(source));
+    }
+
+    /** The decoded text, where each of the three line ends {@link java.io.BufferedReader} knows is one line feed. */
+    private String readWithNormalizedLineEnds(Path source) throws IOException {
         try (SeekableByteChannel channel = openConfined(source);
              BoundedInputStream input = new BoundedInputStream(
                      Channels.newInputStream(channel), MAX_SOURCE_BYTES, "source file");
-             BufferedReader reader = new BufferedReader(new InputStreamReader(input, StandardCharsets.UTF_8))) {
-            String line;
-            boolean first = true;
-            while ((line = reader.readLine()) != null) {
-                if (!first) utf8Bytes = Math.addExact(utf8Bytes, 1);
-                utf8Bytes = Math.addExact(utf8Bytes, line.getBytes(StandardCharsets.UTF_8).length);
-                lines.add(line);
-                first = false;
+             Reader reader = new InputStreamReader(input, StandardCharsets.UTF_8)) {
+            // The size is only a first capacity: the stream, not this observation, enforces the ceiling.
+            StringBuilder text = new StringBuilder((int) Math.min(channel.size(), MAX_SOURCE_BYTES));
+            char[] block = new char[BLOCK_CHARS];
+            boolean afterCarriageReturn = false;
+            for (int read = reader.read(block); read >= 0; read = reader.read(block)) {
+                int kept = 0;
+                for (int index = 0; index < read; index++) {
+                    char character = block[index];
+                    boolean endAlreadyKept = afterCarriageReturn && character == '\n';
+                    afterCarriageReturn = character == '\r';
+                    if (!endAlreadyKept) block[kept++] = afterCarriageReturn ? '\n' : character;
+                }
+                text.append(block, 0, kept);
             }
-        } catch (ArithmeticException exception) {
-            throw new IOException("source token byte counter overflow", exception);
+            return text.toString();
         }
-        int totalTokens = utf8Bytes == 0 ? 0 : Math.max(1, (utf8Bytes + 3) / 4);
-        return new LoadedSource(List.copyOf(lines), totalTokens);
     }
 
     private String readText(Path source) throws IOException {
@@ -287,9 +293,46 @@ public final class LocalSourceReader implements SourceReader {
         return Optional.of(relative);
     }
 
-    private static String join(List<String> lines, int start, int end) {
-        return String.join("\n", lines.subList(start, end + 1));
-    }
+    /**
+     * One text and the position of each of its lines, so that the memory of a source follows its size: an object per
+     * line would make many short lines cost far more than the text. A line end that closes the text opens no line.
+     */
+    private static final class LoadedSource {
+        private final String text;
+        /** Where the last line ends, without its line end. */
+        private final int end;
+        private final int[] lineStarts;
+        private final int totalTokens;
 
-    private record LoadedSource(List<String> lines, int totalTokens) { }
+        private LoadedSource(String text) {
+            this.text = text;
+            this.end = text.endsWith("\n") ? text.length() - 1 : text.length();
+            this.totalTokens = TokenEstimator.estimate(CharBuffer.wrap(text, 0, end));
+            this.lineStarts = lineStarts(text, end);
+        }
+
+        /** Counts the lines before it allocates: the array has the exact size, without a copy. */
+        private static int[] lineStarts(String text, int end) {
+            if (text.isEmpty()) return new int[0];
+            int count = 1;
+            for (int at = text.indexOf('\n'); at >= 0 && at < end; at = text.indexOf('\n', at + 1)) count++;
+            int[] starts = new int[count];
+            for (int line = 1; line < count; line++) starts[line] = text.indexOf('\n', starts[line - 1]) + 1;
+            return starts;
+        }
+
+        private int lineCount() {
+            return lineStarts.length;
+        }
+
+        private int totalTokens() {
+            return totalTokens;
+        }
+
+        /** The lines {@code first} to {@code last}, both included and counted from zero. */
+        private String lines(int first, int last) {
+            int stop = last + 1 < lineStarts.length ? lineStarts[last + 1] - 1 : end;
+            return text.substring(lineStarts[first], stop);
+        }
+    }
 }

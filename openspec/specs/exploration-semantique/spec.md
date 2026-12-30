@@ -187,7 +187,7 @@ Le système SHALL rendre le statut et les points d'une projection sans lire de v
 - **AND** aucune projection n'est créée ni modifiée
 
 ### Requirement: Le banc de scalabilité produit une référence pour la projection et les routes de l'explorateur
-Le banc `benchmarks/scalability/` SHALL mesurer, sur des index sémantiques de tailles et de dimension déclarées dans sa configuration, la préparation d'une projection et chaque route de lecture de l'explorateur servie en HTTP sur la boucle locale, pour le stockage local et pour PostgreSQL. Il SHALL écrire ses résultats hors du dépôt et SHALL NOT s'exécuter pendant `mvn verify`.
+Le banc `benchmarks/scalability/` SHALL mesurer, sous Windows et sous Linux, sur des index sémantiques de tailles et de dimension déclarées dans sa configuration, la préparation d'une projection et chaque route de lecture de l'explorateur servie en HTTP sur la boucle locale, pour le stockage local et pour PostgreSQL. Il SHALL écrire ses résultats hors du dépôt et SHALL NOT s'exécuter pendant `mvn verify`.
 
 #### Scenario: Mesure sur le stockage local
 - **GIVEN** la configuration sémantique du banc et un dossier de sortie hors du dépôt
@@ -209,6 +209,16 @@ Le banc `benchmarks/scalability/` SHALL mesurer, sur des index sémantiques de t
 - **GIVEN** `./mvnw -B -ntp -pl minos-explorer -am test`
 - **WHEN** le rapport Surefire est lu
 - **THEN** la classe principale du banc n'y figure pas comme test
+
+#### Scenario: Lancement sous Linux
+- **GIVEN** un hôte Linux avec PowerShell 7 et un JDK 21
+- **WHEN** le script de lancement est exécuté avec un dossier de sortie hors du dépôt
+- **THEN** il compile le harnais par `mvnw`, écrit les mêmes fichiers que sous Windows, et `environment.txt` porte le système, le processeur et la mémoire de l'hôte
+
+#### Scenario: Lancement sous Windows
+- **GIVEN** un hôte Windows
+- **WHEN** le script est exécuté par Windows PowerShell 5.1, puis par PowerShell 7
+- **THEN** les deux exécutions passent les mêmes arguments au harnais, hors identifiant d'exécution et chemins de sortie
 
 ### Requirement: Une mesure impossible est nommée dans le résultat
 Quand une section du banc sémantique ne peut pas être mesurée, le résultat SHALL contenir pour cette section et ce jeu une ligne qui en donne la raison, sans chemin absolu ni secret, et aucune valeur. Le banc SHALL poursuivre les autres sections. Il SHALL se terminer par un code non nul si un refus n'était pas déclaré attendu, ou si un refus attendu ne s'est pas produit.
@@ -811,6 +821,52 @@ Une mesure rejouable SHALL donner, sur des index synthétiques dont les fichiers
 - **GIVEN** `./mvnw -B -ntp -pl minos-application -am test` sans la propriété `minos.explorer.page.measure`
 - **WHEN** le rapport Surefire est lu
 - **THEN** la classe de mesure y figure comme sautée et aucun relevé n'est écrit
+
+### Requirement: Le banc sémantique mesure un index existant sans le modifier
+Le banc sémantique SHALL pouvoir mesurer les routes de l'explorateur sur l'index `READY` d'un projet d'un `MINOS_HOME` existant, en stockage local. Le harnais SHALL NOT y écrire de projet, de snapshot, d'index ni de projection. La préparation d'une projection SHALL être refusée et nommée dans le résultat, sauf si l'opérateur la demande explicitement. Le résultat SHALL donner l'état de la projection et son nombre de points.
+
+#### Scenario: Index local existant
+- **GIVEN** un `MINOS_HOME` de la version courante, avec un projet dont l'index sémantique est `READY`
+- **WHEN** le banc est exécuté sur ce projet sans demande de préparation
+- **THEN** chaque route est mesurée, le résultat dit si une projection existe et combien de points la route a servis, et les fichiers du registre, des snapshots, de l'index et des projections sont inchangés octet pour octet
+
+#### Scenario: Index sans projection
+- **GIVEN** un index `READY` sans projection préparée
+- **WHEN** le banc est exécuté sans demande de préparation
+- **THEN** le résultat porte l'état « absente » et zéro point, à côté des latences de la route des points
+
+#### Scenario: Préparation non demandée
+- **GIVEN** la même exécution
+- **WHEN** le résultat est lu
+- **THEN** la section de préparation porte une ligne de refus qui nomme l'option à passer, sans mesure, et ce refus seul laisse un code de sortie nul
+
+#### Scenario: Préparation demandée
+- **GIVEN** le même index et l'option de préparation
+- **WHEN** le banc est exécuté
+- **THEN** la préparation est mesurée et la projection est publiée dans ce `MINOS_HOME`
+
+#### Scenario: Index non prêt
+- **GIVEN** un projet dont l'index sémantique est absent ou obsolète
+- **WHEN** le banc est exécuté sur ce projet
+- **THEN** il refuse toutes les sections en nommant l'état de l'index, et se termine par un code non nul
+
+#### Scenario: Index existant et jeu synthétique demandés ensemble
+- **GIVEN** une exécution qui demande un index existant et un jeu synthétique
+- **WHEN** le harnais lit ses arguments
+- **THEN** il les refuse comme une erreur d'usage, avant toute mesure
+
+### Requirement: Le résultat d'un index existant ne nomme ni projet ni chemin
+Les fichiers `result.tsv`, `summary.json` et `environment.txt` d'une mesure sur un index existant SHALL désigner cet index par son stockage, son nombre de documents, sa dimension et l'identifiant de son provider d'embeddings. Ils SHALL NOT contenir le nom ni l'identifiant du projet, un chemin du poste, une clé de document ni un contenu indexé, même en cas de refus.
+
+#### Scenario: Mesure réussie
+- **GIVEN** un projet dont le nom, la racine, les fichiers et les contenus portent chacun un marqueur
+- **WHEN** le banc mesure son index
+- **THEN** aucun marqueur n'apparaît dans les trois fichiers
+
+#### Scenario: Projet introuvable
+- **GIVEN** une référence de projet qui ne désigne aucun projet enregistré
+- **WHEN** le banc est exécuté
+- **THEN** la ligne de refus dit que le projet est introuvable sans reprendre la référence, et le code de sortie est non nul
 
 ## Documentation liée
 

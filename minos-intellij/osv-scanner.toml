@@ -1,15 +1,15 @@
-# AUD-DEP-04. OSV-Scanner applies this file to the lockfiles of this directory only (gradle/ has its own copy for
-# verification-metadata.xml). minos-intellij/gradle.lockfile, what the plugin ships, locks no undertow-core.
+# AUD-DEP-04, AUD-DEP-23. OSV-Scanner applies this file to the lockfiles of this directory only (gradle/ has its own
+# copy for verification-metadata.xml). minos-intellij/gradle.lockfile, what the plugin ships, locks no undertow-core.
 #
-# undertow-core is on the classpath of the plugin's build script (buildscript-gradle.lockfile), brought by a Gradle
-# plugin of the build; MINOS does not ship it, and its advisory has no fixed version, so no constraint can raise it
-# (Jackson and jsoup are raised in build.gradle.kts). Only the exact locked version is covered, and the exception
-# expires: re-evaluate it then (docs/developer/supply-chain.md).
+# undertow-core 2.4.4.Final, its latest release, is on the classpath of the plugin's build script
+# (buildscript-gradle.lockfile), brought by a Gradle plugin of the build; MINOS does not ship it. GitHub bounds the
+# advisory below 2.4.0.Beta1 but declares no fixed version, so OSV reports every version and no constraint can clear
+# it (Jackson and jsoup are raised in build.gradle.kts). Whether 2.4.x carries the fix is not established.
+#
+# The waiver names one advisory: any other one on undertow-core still fails the scan. It expires: the scan reports the
+# advisory again from that date, to be re-evaluated then (docs/developer/supply-chain.md).
 
-[[PackageOverrides]]
-name = "io.undertow:undertow-core"
-version = "2.4.4.Final"
-ecosystem = "Maven"
-vulnerability.ignore = true
-effectiveUntil = 2027-01-15
-reason = "Build tool dependency of a Gradle plugin of the build, not shipped by MINOS; no fixed version (AUD-DEP-04)"
+[[IgnoredVulns]]
+id = "GHSA-3x3v-w654-m28m"
+ignoreUntil = 2027-04-15
+reason = "undertow-core 2.4.4.Final, build tool dependency not shipped by MINOS; GitHub bounds the advisory below 2.4.0.Beta1, OSV reports every version because no fixed version is declared (AUD-DEP-23)"

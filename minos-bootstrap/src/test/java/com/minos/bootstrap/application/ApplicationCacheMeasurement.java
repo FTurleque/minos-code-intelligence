@@ -23,6 +23,7 @@ import com.minos.semantic.SemanticDocumentKind;
 import com.minos.semantic.SemanticVectorStore;
 import com.minos.store.SnapshotReadView;
 import com.minos.storage.local.store.FileSemanticVectorStore;
+import com.minos.testsupport.SettledHeap;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 
@@ -149,13 +150,13 @@ class ApplicationCacheMeasurement {
                         .mapToLong(ApplicationCacheMeasurement::size).sum());
             }
             FileSemanticVectorStore store = new FileSemanticVectorStore(root);
-            long before = settledHeap();
+            long before = SettledHeap.bytes();
             resetPeaks();
             long started = System.nanoTime();
             store.search(projectId, provider.embed("query", "snapshot store query"), 10, 0.0);
             report(prefix + ".search.first.millis", millis(started));
             report(prefix + ".search.first.peakAboveBefore.bytes", peakHeap() - before);
-            long retained = settledHeap() - before;
+            long retained = SettledHeap.bytes() - before;
             started = System.nanoTime();
             store.search(projectId, provider.embed("query", "program graph cache"), 10, 0.0);
             report(prefix + ".search.second.millis", millis(started));
@@ -184,13 +185,13 @@ class ApplicationCacheMeasurement {
 
     private void measureHybrid(MinosApplication application, String id) throws Exception {
         HybridSearchService service = application.hybridSearchService();
-        long before = settledHeap();
+        long before = SettledHeap.bytes();
         resetPeaks();
         long started = System.nanoTime();
         service.search(id, new HybridSearchService.HybridRequest("snapshot store query", 10, 0.0));
         report("hybrid.first.millis", millis(started));
         report("hybrid.first.peakAboveBefore.bytes", peakHeap() - before);
-        long retained = settledHeap() - before;
+        long retained = SettledHeap.bytes() - before;
         started = System.nanoTime();
         service.search(id, new HybridSearchService.HybridRequest("program graph cache", 10, 0.0));
         report("hybrid.second.millis", millis(started));
@@ -206,7 +207,7 @@ class ApplicationCacheMeasurement {
                 MinosApplicationTestAccess.snapshotStore(application),
                         new com.minos.bootstrap.DefaultMinosApplicationComposer().completeProgramGraphProviders(
                         List.of(new RelationshipProgramGraphProvider(), fingerprints)));
-        long before = settledHeap();
+        long before = SettledHeap.bytes();
         resetPeaks();
         long started = System.nanoTime();
         var graph = service.getGraph(id);
@@ -215,7 +216,7 @@ class ApplicationCacheMeasurement {
         report("graph.nodes", graph.nodes().size());
         report("graph.edges", graph.edges().size());
         report("graph.limitations", String.join(";", graph.limitations()));
-        long retained = settledHeap() - before;
+        long retained = SettledHeap.bytes() - before;
         started = System.nanoTime();
         service.getGraph(id);
         report("graph.second.millis", millis(started));
@@ -246,13 +247,13 @@ class ApplicationCacheMeasurement {
                 new FileSemanticVectorStore(application.home().resolve("semantic-index"));
         LocalHashEmbeddingProvider provider = new LocalHashEmbeddingProvider(VECTOR_DIMENSIONS);
         var query = provider.embed("query", "snapshot store query");
-        long before = settledHeap();
+        long before = SettledHeap.bytes();
         resetPeaks();
         started = System.nanoTime();
         store.search(id, query, 10, 0.0);
         report("vector.search.first.millis", millis(started));
         report("vector.search.first.peakAboveBefore.bytes", peakHeap() - before);
-        long retained = settledHeap() - before;
+        long retained = SettledHeap.bytes() - before;
         started = System.nanoTime();
         store.search(id, provider.embed("query", "program graph cache"), 10, 0.0);
         report("vector.search.second.millis", millis(started));
@@ -264,11 +265,11 @@ class ApplicationCacheMeasurement {
 
     private void measureExplorerPages(MinosApplication application, String id) throws Exception {
         SemanticCorpusQueryService service = application.semanticCorpusQueryService();
-        long before = settledHeap();
+        long before = SettledHeap.bytes();
         long started = System.nanoTime();
         var first = service.documents(id, new SemanticCorpusQueryService.DocumentsRequest(null, 50, null, null, null, null));
         report("explorer.page1.millis", millis(started));
-        long retained = settledHeap() - before;
+        long retained = SettledHeap.bytes() - before;
         started = System.nanoTime();
         service.documents(id, new SemanticCorpusQueryService.DocumentsRequest(first.nextCursor(), 50,
                 null, null, null, null));
@@ -322,13 +323,13 @@ class ApplicationCacheMeasurement {
             // A second application over the same home: its projection store starts with an empty cache.
             try (MinosApplication reader = MinosApplication.builder(home).embeddingProvider(provider).build()) {
                 SemanticProjectionService readService = reader.semanticProjectionService();
-                long before = settledHeap();
+                long before = SettledHeap.bytes();
                 resetPeaks();
                 started = System.nanoTime();
                 readService.points(projectId, 0, SemanticProjectionService.MAX_POINTS_PAGE);
                 report("projection." + points + ".firstPage.millis", millis(started));
                 report("projection." + points + ".decode.peakAboveBefore.bytes", peakHeap() - before);
-                long retained = settledHeap() - before;
+                long retained = SettledHeap.bytes() - before;
                 report("projection." + points + ".retained.bytes", retained);
                 report("projection." + points + ".retained.bytesPerPoint",
                         String.format(Locale.ROOT, "%.1f", retained / (double) report.pointCount()));
@@ -387,16 +388,6 @@ class ApplicationCacheMeasurement {
 
     private static long millis(long started) {
         return (System.nanoTime() - started) / 1_000_000L;
-    }
-
-    /** The pause lets the concurrent collector finish before the heap is read; there is no condition to wait on. */
-    @SuppressWarnings("java:S2925")
-    private static long settledHeap() throws InterruptedException {
-        for (int round = 0; round < 5; round++) {
-            System.gc();
-            Thread.sleep(200L);
-        }
-        return ManagementFactory.getMemoryMXBean().getHeapMemoryUsage().getUsed();
     }
 
     private static void resetPeaks() {

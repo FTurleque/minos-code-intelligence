@@ -4,9 +4,9 @@
 > (`projectQueryService()`, `architectureQuery()`, `impactQuery()`, `programGraphService()`,
 > `workspaceIntelligence()`, `runtimeIntelligenceService()`, `semanticSearchService()`, etc.) ; les flèches de la
 > façade sont ces accesseurs. Les services d'indexation et le plan de contrôle tenant vivent dans `minos-engine`
-> depuis l'ADR-0044 ; les surfaces consomment le plan de contrôle par la façade `TeamControlPlane`
+> (ARCH-0068) ; les surfaces consomment le plan de contrôle par la façade `TeamControlPlane`
 > (`teamControlPlane()`). Sources : `MinosApplication.java`, packages `architecture`, `impact`, `context`,
-> `program/analysis`, `workspace`, `application/semantic`, `application/dynamic`, `application/team` ; ADR-0044, ADR-0045.
+> `program/analysis`, `workspace`, `application/semantic`, `application/dynamic`, `application/team` ; ARCH-0068, ARCH-0042.
 
 ```mermaid
 flowchart TB

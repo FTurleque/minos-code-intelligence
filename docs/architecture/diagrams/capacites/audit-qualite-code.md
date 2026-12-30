@@ -20,9 +20,9 @@ chaque PR dans le job `invariants`.
 
 | Vue | Où, ou pourquoi non applicable |
 |---|---|
-| Composants | V2 |
+| Composants | V2, V5 (portée des dérogations OSV) |
 | Séquence nominale et refus | Non applicable : la capacité est faite de workflows et de scripts, décrits par leurs décisions (V1, V3) |
-| Activité ou décision | V1 (audit à la demande), V3 (gardes statiques) |
+| Activité ou décision | V1 (audit à la demande), V3 (gardes statiques), V6 (verdict d'`osv-scan`), V7 (veille des dérogations OSV) |
 | Domaine | V4 (cache pondéré partagé, seul type de production que la capacité spécifie) |
 | États | Non applicable : chaque exécution repart de zéro ; un rapport est complet ou ne l'est pas, sans cycle de vie |
 | Persistance | Non applicable : les rapports sont des artefacts de CI, et les bases figées des fichiers versionnés sous `quality/` |
@@ -68,7 +68,7 @@ chaque PR par `scripts/quality/check-jacoco.py` (capacité `controles-de-fusion`
 
 ### Quels contrôles tournent à la demande, à chaque PR ou chaque semaine ?
 
-Type : flowchart (vue de composants, adaptation Mermaid) · Portée : existant vérifié · Exigences : « Le build habituel n'exécute ni SpotBugs ni PIT », « Les verrous npm livrés sont analysés par le gate de vulnérabilités », « Le catalogue des outils embarqués a une veille planifiée à couverture déclarée », « Gitleaks couvre l'historique complet et ne publie aucun secret », « Les tests d'architecture importent tout le réacteur avant d'appliquer une règle »
+Type : flowchart (vue de composants, adaptation Mermaid) · Portée : existant vérifié · Exigences : « Le build habituel n'exécute ni SpotBugs ni PIT », « Les verrous npm livrés sont analysés par le gate de vulnérabilités », « Le catalogue des outils embarqués a une veille planifiée à couverture déclarée », « Gitleaks couvre l'historique complet et ne publie aucun secret », « Les tests d'architecture importent tout le réacteur avant d'appliquer une règle » ; : « Une dérogation OSV mal formée est refusée à chaque pull request », « La veille planifiée signale une dérogation OSV avant son échéance ou devenue inutile »
 
 ```mermaid
 flowchart LR
@@ -83,6 +83,12 @@ flowchart LR
     ver["pr-ci.yml, Verify"]
     gl["secret-scan.yml : Gitleaks"]
     eta["embedded-tools-advisories.yml : veille"]
+    cat["check-embedded-tools-advisories.py"]
+    wai["check-osv-waivers.py"]
+    cli["osv_client.py"]
+  end
+  subgraph files["Plugin IntelliJ, Providers"]
+    toml["osv-scanner.toml et verrous du même dossier"]
   end
   subgraph compo["Composition et frontières"]
     arch["ModuleArchitectureTest (minos-app)"]
@@ -98,13 +104,20 @@ flowchart LR
   pr --> gl
   ver --> arch
   cron --> eta
-  eta --> osv
+  eta --> cat
+  eta -->|"--watch"| wai
+  inv -->|"forme seule"| wai
+  wai --> toml
+  cat --> cli
+  wai -->|"veille seulement"| cli
+  cli --> osv
 ```
 
 L'audit outillé ne part que d'un lancement manuel (`.github/workflows/code-audit.yml`) ; le build habituel ne charge
 pas ses profils Maven. Les gardes statiques, le scan des verrous npm, Gitleaks et les tests d'architecture jugent
 chaque PR. La veille des outils embarqués est planifiée à part : un avis publié dans la semaine ne bloque pas
-une PR sans rapport (`.github/workflows/embedded-tools-advisories.yml`).
+une PR sans rapport (`.github/workflows/embedded-tools-advisories.yml`). Elle surveille aussi les dérogations OSV (V7),
+dont une PR ne juge que la forme.
 
 ### Que refusent les gardes statiques du code à chaque PR ?
 
@@ -157,7 +170,7 @@ classDiagram
   }
   class BudgetedViewCache
   class FileSemanticVectorStore
-  class HybridSearchService
+  class CorpusCache
   class SemanticSearchService
   class SemanticCorpusQueryService
   class ProgramGraphService
@@ -165,7 +178,7 @@ classDiagram
   WeightedLruCache *-- Weighted
   BudgetedViewCache --> WeightedLruCache
   FileSemanticVectorStore --> WeightedLruCache
-  HybridSearchService --> WeightedLruCache
+  CorpusCache --> WeightedLruCache
   SemanticSearchService --> WeightedLruCache
   SemanticCorpusQueryService --> WeightedLruCache
   ProgramGraphService --> WeightedLruCache
@@ -177,6 +190,79 @@ que le nombre d'entrées ou le poids dépasse sa borne ; un poids négatif ou un
 utilisateurs sont dans `minos-storage` (`BudgetedViewCache`, `FileSemanticVectorStore`) et `minos-application` (les
 autres). Les deux cartes à ordre d'accès admises ailleurs sont déclarées par nom dans
 `scripts/quality/check-bounded-helpers.py`.
+
+### Quel fichier de dérogation agit sur quel verrou ?
+
+Type : flowchart (vue de composants, adaptation Mermaid) · Portée : existant vérifié · Exigences : « Une dérogation OSV ne couvre qu'un avis, avec sa raison et son échéance » ()
+
+```mermaid
+flowchart LR
+  subgraph gouv["Qualité et gouvernance"]
+    scan["pr-ci.yml, vulnerability-scan : osv-scan"]
+  end
+  subgraph prov["Providers : minos-provider-scip"]
+    npm["scip-python-package-lock.json, scip-typescript-package-lock.json"]
+  end
+  subgraph plug["Plugin IntelliJ : minos-intellij"]
+    locks["gradle.lockfile, buildscript-gradle.lockfile"]
+    w1["osv-scanner.toml"]
+    meta["gradle/verification-metadata.xml"]
+    w2["gradle/osv-scanner.toml"]
+  end
+  scan --> npm
+  scan --> locks
+  scan --> meta
+  w1 -->|"GHSA-3x3v-w654-m28m"| locks
+  w2 -->|"GHSA-3x3v-w654-m28m"| meta
+```
+
+OSV-Scanner n'applique un `osv-scanner.toml` qu'aux verrous de son dossier, d'où les deux copies identiques. Les verrous
+npm livrés n'ont pas de dérogation. Raison et échéance :
+[chaîne d'approvisionnement](../../../developer/supply-chain.md#dépendances-du-plugin-intellij--verrou-et-sommes-aud-dep-04).
+
+### Quand un avis fait-il échouer osv-scan ?
+
+Type : flowchart (activité ou décision, adaptation Mermaid) · Portée : existant vérifié · Exigences : « Une dérogation OSV ne couvre qu'un avis, avec sa raison et son échéance » ()
+
+```mermaid
+flowchart TD
+  A(["OSV rend un avis pour une version verrouillée"]) --> F{"Dérogation dans le dossier du verrou ?"}
+  F -->|"non"| KO(["Échec : paquet et avis nommés"])
+  F -->|"oui"| I{"Même identifiant d'avis ?"}
+  I -->|"non"| KO
+  I -->|"oui"| D{"Échéance encore à venir ?"}
+  D -->|"non"| KO
+  D -->|"oui"| OK(["Avis ignoré, raison affichée"])
+```
+
+La dérogation se juge par identifiant d'avis : un nouvel avis sur une version déjà dérogée fait échouer le contrôle. Le jour
+même de l'échéance, elle n'agit plus.
+
+### Quand la veille signale-t-elle une dérogation OSV ?
+
+Type : flowchart (activité ou décision, adaptation Mermaid) · Portée : existant vérifié · Exigences : « La veille planifiée signale une dérogation OSV avant son échéance ou devenue inutile » ()
+
+```mermaid
+flowchart TD
+  D(["check-osv-waivers.py --watch"]) --> F{"Toutes les dérogations bien formées ?"}
+  F -->|"non"| K1(["Code 1 : fichier et entrée"])
+  F -->|"oui"| S{"OSV répond pour toutes les coordonnées ?"}
+  S -->|"non"| K2(["Code 2 : échéances proches affichées, aucun verdict sur l'utilité"])
+  S -->|"oui"| E{"Échéance dans 21 jours ou moins ?"}
+  E -->|"oui"| A["Alerte : à réévaluer"]
+  E -->|"non"| V{"Avis rendu pour un verrou du dossier ?"}
+  A --> V
+  V -->|"non"| R["Alerte : à retirer"]
+  V -->|"oui"| N{"Autre dérogation ?"}
+  R --> N
+  N -->|"oui"| E
+  N -->|"non"| B{"Une alerte au moins ?"}
+  B -->|"oui"| K3(["Code 1 : fichier, avis, cause"])
+  B -->|"non"| OK(["Code 0 : dérogations listées"])
+```
+
+Une dérogation à la fois proche de son échéance et inutile donne les deux messages. Le même script, sans `--watch`, ne juge que
+la forme à chaque PR, sans réseau et quelle que soit la date (`scripts/quality/check-osv-waivers.py#check`).
 
 ## Traçabilité
 
@@ -211,6 +297,9 @@ autres). Les deux cartes à ordre d'accès admises ailleurs sont déclarées par
 | Le tableau d'état de la mutation suit la liste des modules du reactor | 4/4 | V3 | `scripts/quality/audit-report-summary.py#mutation_status_problems`, `scripts/quality/audit-report-summary.py#mutation_status_self_test` (`mutation-status --check` et `--self-test`, job `invariants`) | couverte |
 | Une mesure de mutation antérieure à une fusion de modules n'est pas reportée sur le module fusionné | 2/3 ; « Rapport produit par le workflow d'audit » attend une exécution de `.github/workflows/code-audit.yml` sur `main` | — | `docs/developer/quality/code-audit-couverture.md` (lignes `minos-storage` et `minos-explorer` « non exécuté »), `scripts/quality/audit-report-summary.py#mutation_status_self_test` | partielle |
 | Le point d'entrée du gate des jalons exécute chacune de ses règles | tous ; « appel retiré » constaté sur des copies mutées, hors de la CI | — | `scripts/quality/check-milestone-identifiers.py#entry_point_problems` | couverte |
+| Une dérogation OSV ne couvre qu'un avis, avec sa raison et son échéance | 4/4, constatés à la main en local le 2026-12-30 avec OSV-Scanner v2.7.0 (la CI lance v2.7.1) sur l'arbre et des copies dégradées ; aucun test automatique | V5, V6 | `minos-intellij/osv-scanner.toml`, `minos-intellij/gradle/osv-scanner.toml`, `.github/workflows/pr-ci.yml` (job `vulnerability-scan`) | partielle |
+| Une dérogation OSV mal formée est refusée à chaque pull request | 4/4 | V2 | `scripts/quality/check-osv-waivers.py`, `scripts/quality/test_check_osv_waivers.py#WaiverShapeTest` (job `invariants`) | couverte |
+| La veille planifiée signale une dérogation OSV avant son échéance ou devenue inutile | 4/4, réponses simulées ; veille réelle lancée à la main le 2026-12-30 ; exécution planifiée à constater après la fusion | V2, V7 | `scripts/quality/check-osv-waivers.py#useless_waivers`, `scripts/quality/test_check_osv_waivers.py#WaiverWatchTest`, `.github/workflows/embedded-tools-advisories.yml` | couverte |
 
 Les gardes statiques portent leur auto-test en option (`--self-test`), exécuté par le job `invariants`.
 

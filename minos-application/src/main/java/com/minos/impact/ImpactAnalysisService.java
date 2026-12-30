@@ -33,6 +33,9 @@ import java.util.function.Function;
  * <p>On a read view, the symbol table and the index of the incoming edges are those of the view, built once for it
  * and shared by every analysis; on a snapshot alone, they are built for the call. Both ways give the same report,
  * order included.</p>
+ *
+ * <p>The traversal links each candidate to the one it comes from; the detailed path is built for a rendered symbol
+ * only.</p>
  */
 public final class ImpactAnalysisService {
 
@@ -56,8 +59,20 @@ public final class ImpactAnalysisService {
     private static final Comparator<Candidate> CANDIDATE_ORDER = Comparator
             .comparingInt(Candidate::depth)
             .thenComparing(Comparator.comparingDouble(Candidate::confidence).reversed())
-            .thenComparing(Candidate::pathSignature)
+            .thenComparing(ImpactAnalysisService::comparePaths)
             .thenComparing(Candidate::symbolId);
+
+    private final Runnable pathBuilt;
+
+    public ImpactAnalysisService() {
+        this(() -> {
+        });
+    }
+
+    /** @param pathBuilt called each time a detailed path is built */
+    ImpactAnalysisService(Runnable pathBuilt) {
+        this.pathBuilt = Objects.requireNonNull(pathBuilt, "pathBuilt");
+    }
 
     /** Analysis on a read view: its index and its symbol lookup, without a scan of the snapshot. */
     public ImpactAnalysisReport analyze(SnapshotReadView view, ImpactAnalysisRequest request) {
@@ -219,25 +234,12 @@ public final class ImpactAnalysisService {
             return Optional.empty();
         }
 
-        double edgeConfidence = relationshipConfidence(relationship);
-        double pathConfidence = Math.min(current.confidence(), edgeConfidence);
-        List<ImpactPathStep> path = append(
-                current.path(),
-                new ImpactPathStep(
-                        current.symbolId(),
-                        impactedId,
-                        relationship.id(),
-                        relationship.kind(),
-                        relationship.nature(),
-                        edgeConfidence
-                )
-        );
         return Optional.of(new Candidate(
                 impactedId,
                 current.depth() + 1,
-                pathConfidence,
-                path,
-                pathSignature(path)
+                Math.min(current.confidence(), relationshipConfidence(relationship)),
+                current,
+                relationship
         ));
     }
 
@@ -259,7 +261,7 @@ public final class ImpactAnalysisService {
         return ordered;
     }
 
-    private static List<ImpactedSymbol> impactedSymbols(
+    private List<ImpactedSymbol> impactedSymbols(
             List<Candidate> ordered,
             Map<String, Candidate> testCandidates,
             Function<String, Symbol> symbolsById
@@ -276,7 +278,7 @@ public final class ImpactAnalysisService {
     }
 
     /** The best test path of each symbol retained within the limit of results. */
-    private static List<ImpactedSymbol> impactedTests(
+    private List<ImpactedSymbol> impactedTests(
             List<Candidate> ordered,
             Map<String, Candidate> testCandidates,
             Function<String, Symbol> symbolsById
@@ -292,15 +294,33 @@ public final class ImpactAnalysisService {
                 .toList();
     }
 
-    private static ImpactedSymbol toImpactedSymbol(Symbol symbol, Candidate candidate, boolean testImpact) {
+    private ImpactedSymbol toImpactedSymbol(Symbol symbol, Candidate candidate, boolean testImpact) {
         return new ImpactedSymbol(
                 symbol,
                 candidate.depth() == 1 ? ImpactLevel.DIRECT : ImpactLevel.INDIRECT,
                 candidate.depth(),
                 candidate.confidence(),
-                candidate.path(),
+                pathOf(candidate),
                 testImpact
         );
+    }
+
+    /** The detailed path of {@code candidate}, from the root, read back through the candidates it comes from. */
+    private List<ImpactPathStep> pathOf(Candidate candidate) {
+        pathBuilt.run();
+        ImpactPathStep[] path = new ImpactPathStep[candidate.depth()];
+        for (Candidate step = candidate; step.parent() != null; step = step.parent()) {
+            Relationship relationship = step.relationship();
+            path[step.depth() - 1] = new ImpactPathStep(
+                    step.parent().symbolId(),
+                    step.symbolId(),
+                    relationship.id(),
+                    relationship.kind(),
+                    relationship.nature(),
+                    relationshipConfidence(relationship)
+            );
+        }
+        return List.of(path);
     }
 
     /**
@@ -369,15 +389,16 @@ public final class ImpactAnalysisService {
         return CANDIDATE_ORDER.compare(left, right);
     }
 
-    private static List<ImpactPathStep> append(List<ImpactPathStep> path, ImpactPathStep step) {
-        List<ImpactPathStep> copy = new ArrayList<>(path.size() + 1);
-        copy.addAll(path);
-        copy.add(step);
-        return List.copyOf(copy);
-    }
-
-    private static String pathSignature(List<ImpactPathStep> path) {
-        return path.stream().map(ImpactPathStep::relationshipId).reduce((left, right) -> left + "\u0000" + right).orElse("");
+    /**
+     * The order of two paths of the same depth: their relationship identifiers one by one, from the root to the leaf.
+     * Candidates of the same origin share the start of their path, which is not read again.
+     */
+    private static int comparePaths(Candidate left, Candidate right) {
+        if (left == right || left.parent() == null || right.parent() == null) {
+            return 0;
+        }
+        int origins = comparePaths(left.parent(), right.parent());
+        return origins != 0 ? origins : left.relationship().id().compareTo(right.relationship().id());
     }
 
     /** State of the traversal: the best candidate of each reached symbol, and the best test path of each test symbol. */
@@ -404,21 +425,19 @@ public final class ImpactAnalysisService {
         }
     }
 
+    /**
+     * A symbol reached by the traversal. A root has neither parent nor relationship; any other candidate comes from
+     * {@code parent}, one step closer to the root, by {@code relationship}.
+     */
     private record Candidate(
             String symbolId,
             int depth,
             double confidence,
-            List<ImpactPathStep> path,
-            String pathSignature
+            Candidate parent,
+            Relationship relationship
     ) {
-        private Candidate {
-            Objects.requireNonNull(symbolId, "symbolId");
-            path = List.copyOf(Objects.requireNonNull(path, "path"));
-            Objects.requireNonNull(pathSignature, "pathSignature");
-        }
-
         private static Candidate root(String symbolId) {
-            return new Candidate(symbolId, 0, 1.0, List.of(), "");
+            return new Candidate(symbolId, 0, 1.0, null, null);
         }
     }
 }

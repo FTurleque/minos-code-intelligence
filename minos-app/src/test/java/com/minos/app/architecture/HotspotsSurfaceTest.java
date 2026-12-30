@@ -13,6 +13,7 @@ import org.junit.jupiter.api.io.TempDir;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -126,6 +127,23 @@ class HotspotsSurfaceTest {
         assertTrue(refused.error().startsWith("error: hotspots failed: projectRoot is not inside a Git repository"),
                 refused.error());
         assertFalse(refused.error().contains(temp.getFileName().toString()), refused.error());
+    }
+
+    /** The centrality alone would look like a complete answer. */
+    @Test
+    void aSha256RepositoryIsRefusedWithoutTheCentralityAlone() throws Exception {
+        indexed(repository);
+        Files.writeString(repository.resolve(".git/config"), "[extensions]\n\tobjectformat = sha256\n",
+                StandardOpenOption.APPEND);
+
+        for (String format : List.of("text", "json")) {
+            Result refused = cli("hotspots", "demo", "--format", format);
+
+            assertEquals("error: hotspots failed: The Git repository uses the SHA-256 object format; only SHA-1 "
+                    + "repositories are read", refused.error().strip());
+            assertEquals(1, refused.exit());
+            assertEquals("", refused.output());
+        }
     }
 
     @Test

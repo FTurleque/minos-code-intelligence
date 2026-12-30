@@ -14,9 +14,10 @@ du dépôt (les scripts le vérifient).
 
 ## Prérequis
 
-- Windows et PowerShell 7 (`pwsh`) : les deux scripts, le runner scip-java géré et `mvnw.cmd` sont
+- Pour les sections 1 et 2, Windows et PowerShell 7 (`pwsh`) : leurs deux scripts, le runner scip-java géré et `mvnw.cmd` sont
   propres à Windows ; `run-scalability-benchmark.ps1` lit aussi le processeur et la mémoire par
-  `Get-CimInstance`. Aucun rejeu Linux n'est fourni.
+  `Get-CimInstance`. Aucun rejeu Linux n'en est fourni. Le banc sémantique (section 3) a un lanceur commun à
+  Windows (Windows PowerShell 5.1 ou PowerShell 7) et à Linux (PowerShell 7).
 - JDK 21 (baseline du dépôt, `docs/developer/TOOLCHAIN_POLICY.md`) dans le `PATH`, Git, et les outils
   scip-java gérés par MINOS pour préparer le corpus.
 - Mémoire : `scalability.json` lance la JVM avec `-Xmx24g`. Mesuré sur ce dépôt : le corpus entier
@@ -120,12 +121,21 @@ même graine donnent les mêmes documents, passes et vecteurs lus. Il n'affirme 
     [-Only local:25000,postgresql:25000] [-Warmup 1] [-Iterations 3] [-ContentPaddingChars 2000]
 ```
 
+Sous Linux, avec PowerShell 7 et un JDK 21 (`JAVA_HOME`, sinon le `java` du `PATH`), le même lanceur prend les mêmes
+options. **Usage non éprouvé** : le test du lanceur s'y exécute dans la CI avec un faux Maven et un faux `java`, mais aucune
+mesure n'y a encore été relevée.
+
+```bash
+pwsh -File benchmarks/scalability/run-semantic-benchmark.ps1 -OutputDirectory <hors-dépôt>/semantic-run
+```
+
 Le script compile le harnais (`mvnw -pl minos-explorer -am test-compile`), lance la JVM avec les paramètres
 de `semantic.json` et produit dans le dossier de sortie `result.tsv`, `summary.json` (mesures, refus, durée
-totale et code de sortie), `environment.txt` (machine, JVM, commit, jeux, hôte PostgreSQL réduit à l'hôte et
+totale et code de sortie), `environment.txt` (système, processeur, mémoire, JVM, commit, jeux, hôte PostgreSQL réduit à l'hôte et
 au port), `stderr.txt` et les `MINOS_HOME` jetables. Il refuse un dossier de sortie situé dans le dépôt, avant
-d'écrire quoi que ce soit, et un dossier qui contient déjà une exécution. Il est compatible Windows
-PowerShell 5.1 et PowerShell 7.
+d'écrire quoi que ce soit, et un dossier qui contient déjà une exécution. Sous Linux, le processeur et la mémoire
+viennent de `/proc` ; une valeur illisible s'écrit `unknown`. `scripts/dev/test_run_semantic_benchmark.py` garde le
+lanceur, sous chaque PowerShell du poste.
 
 ### Jeux
 
@@ -149,17 +159,55 @@ sémantique y sont servis par un parcours du fichier, qui ne décode jamais l'in
 dans `semantic.json` un refus attendu (`expectRefusal`, liste de routes) que pour une route que le magasin
 refuse réellement ; le banc échoue si ce refus ne se produit pas.
 
+### Index existant
+
+Le banc mesure aussi l'index sémantique d'un projet d'un `MINOS_HOME` existant, à la place des jeux synthétiques :
+
+```powershell
+.\benchmarks\scalability\run-semantic-benchmark.ps1 -OutputDirectory <hors-dépôt>\index-run `
+    -ExistingHome <MINOS_HOME> -ExistingProject <nom ou UUID> [-PrepareProjection] [-Warmup 1] [-Iterations 3]
+```
+
+- **Configuration du produit.** Le stockage et le provider d'embeddings sont ceux de ce `MINOS_HOME`
+  (`config/minos.properties` et variables `MINOS_*`). L'index doit être `READY` ; sinon chaque section est refusée en
+  nommant son état. `DISABLED` veut dire qu'aucun provider n'est configuré.
+- **Rien n'est écrit dans l'index.** Le harnais n'enregistre aucun projet, snapshot ni index. En stockage local, un test
+  compare le `MINOS_HOME` octet pour octet avant et après. La première ouverture d'un `MINOS_HOME` par le banc fait ce que
+  fait toute commande de MINOS : droits restreints à l'utilisateur, dossiers manquants créés. Sur un index **PostgreSQL existant, l'usage est non éprouvé** :
+  rien ne le prouve encore.
+- **Même version de MINOS, ou une copie.** Ouvrir un `MINOS_HOME` ou un schéma PostgreSQL d'une version antérieure le
+  migre, comme toute commande de MINOS. Mesurer avec la version qui a créé l'index, ou sur une copie.
+- **La projection n'est préparée que sur demande.** Sans `-PrepareProjection`, la section `projection` porte une ligne
+  `REFUSED` attendue, qui ne change pas le code de sortie. Avec l'option, la projection publiée dans ce `MINOS_HOME` est
+  **remplacée**, avec la graine et le plafond de points de `semantic.json`.
+- **Dossier refusé.** Un dossier sans `config/minos.properties` ni `semantic-index` est refusé sans être ouvert, donc sans
+  être transformé en `MINOS_HOME`. Une sortie placée dans le `MINOS_HOME` mesuré est refusée aussi, même
+  atteinte par une jonction ou un lien symbolique.
+- **Options exclues.** `-Only`, `-ContentPaddingChars` et les options PostgreSQL ne valent que pour les jeux synthétiques.
+
+Le libellé de l'index est `existing-<stockage>-n<documents>-d<dimension>-<provider>` (`existing-<stockage>` ou `existing`
+quand l'index n'a pas pu être lu). `result.tsv`, `summary.json` et `environment.txt` ne portent ni nom ni identifiant de
+projet, ni chemin, ni clé de document, ni contenu : un refus y est un texte fixe, ou le statut HTTP et le code d'erreur de
+la surface. **Ne pas publier les autres fichiers du dossier de sortie** : `stderr.txt` peut citer un message du produit, et
+`classpath.txt` porte des chemins du poste.
+
+Le document mesuré par `detail` et `neighbors` est le premier de l'index. L'ouverture et la lecture de l'état précèdent
+les mesures : `coldMicros` est le premier appel de la route, pas la première lecture de l'index.
+
 ### Mesures
 
 | Section | Mesures |
 |---|---|
-| `dataset` | `documents`, `dimensions`, `writeMillis` (écriture du jeu), `beyondBuildBudget` (0 ou 1) |
+| `dataset` | `documents`, `dimensions`, `writeMillis` (écriture du jeu), `beyondBuildBudget` (0 ou 1) ; pour un index existant, à la place des deux dernières, `projectionPoints` (total annoncé par la route des points) et `projectionState` (0 absente, 1 prête, 2 périmée, 3 échouée) |
 | `projection` | `documents`, `durationMillis`, `passes` (parcours de l'index), `iterations` (itérations d'ajustement), `inMemory` (1 si l'échantillon a été copié et itéré en mémoire, 0 si l'index a été relu à chaque étape), `vectorPages` (pages de vecteurs lues), `vectorsRead`, `peakWorkingBytes`, `pointCount`, `candidateCount`, `sampled` |
 | `explorer` | pour `projects`, `list-first`, `list-deep` (page atteinte par curseur), `detail`, `neighbors` (limite 20), `projection-status`, `projection-points` (limite 5 000), `search` (sémantique) : `coldMicros`, `p50Micros`, `p95Micros`, `maxMicros`, `allocatedBytesPerRequest` (médiane des octets alloués par la JVM pendant la requête, client compris), `responseBytes` |
 | `heap` | tas occupé après trois collectes : avant le premier appel, après la liste, après les voisins, après la lecture de tous les points |
 
 Les routes sont servies par un vrai serveur de l'explorateur sur un port éphémère de la boucle locale et
 interrogées avec le jeton de session : la garde, l'encodage JSON et le magasin sont dans la mesure.
+
+Sans projection, la route des points répond avec zéro point : lire sa latence avec `projectionState` et
+`projectionPoints`.
 
 Une mesure impossible est une ligne `REFUSED section jeu raison`, sans chemin absolu ni secret, et sans
 valeur ; les autres sections continuent. Pour une route, la raison donne le statut HTTP, le code d'erreur et

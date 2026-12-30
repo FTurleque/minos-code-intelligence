@@ -55,6 +55,37 @@ composition est résolue avant tout le reste, sans effet de bord. Elle est cherc
 classes de MINOS, jamais dans le chargeur de contexte du thread : un hôte qui positionne un autre chargeur
 de contexte ne peut ni la masquer ni en substituer une autre.
 
+### MINOS dans le chargeur de classes de votre application
+
+Une application peut charger le JAR distribué dans un chargeur de classes à part, sans donner ce chargeur au thread. MINOS
+n'utilise alors que ce que son propre chargeur voit : racine de composition, backend de stockage, contrôle d'accès et
+identité de chemin sous Windows, et pilote PostgreSQL.
+
+Le parent de ce chargeur ne doit voir ni MINOS ni un pilote PostgreSQL. C'est le cas éprouvé :
+
+```java
+new URLClassLoader(new URL[] {minosJar}, ClassLoader.getPlatformClassLoader())
+```
+
+Sans second argument, `URLClassLoader` prend pour parent le chargeur de votre application, et Java cherche d'abord chez le
+parent : si votre application contient un pilote PostgreSQL, c'est lui que MINOS emploie, dans sa version. Sur un classpath
+ordinaire qui contient deux pilotes, le premier l'emporte.
+
+| Usage | État |
+|---|---|
+| JAR distribué dans un chargeur isolé comme ci-dessus, backend `local` : ouvrir l'API, lister les projets, fermer | éprouvé par un test |
+| Même hôte, backend `postgresql` : trouver le backend et le pilote | éprouvé par un test, jusqu'au refus d'un serveur arrêté |
+| Même hôte, backend `postgresql` : travailler sur un serveur démarré | non éprouvé |
+| Fournisseur MINOS chargé par un autre chargeur que celui du JAR | non pris en charge |
+| Conteneur OSGi, serveur d'applications | non éprouvé |
+
+Un second fournisseur du backend `postgresql` placé à côté du JAR, dans le même chargeur, fait refuser l'ouverture de ce
+backend ; le message nomme les deux classes. Le backend `local` s'ouvre toujours.
+
+Fermer l'API (`close()`) avant de fermer le chargeur. Le pilote PostgreSQL s'inscrit de lui-même dans le registre JDBC de la
+JVM quand il est chargé : une application qui recharge MINOS plusieurs fois avec ce backend garde donc l'ancien chargeur en
+mémoire.
+
 ## Enregistrer un projet
 
 ```java
@@ -238,16 +269,22 @@ analyzeWorkspace
 
 ### Adresses e-mail des auteurs Git
 
-`analyzeGitActivity` ne rend plus l'adresse e-mail d'un auteur par défaut : `GitCommitDto.authorEmail()` vaut le masque fixe `[masked]` (le composant reste présent, `authorName` est inchangé, le décompte `uniqueAuthorCount` s'appuie toujours sur l'adresse réelle). L'adresse n'est rendue que sur demande explicite, par le cinquième composant de la requête :
+`analyzeGitActivity` ne rend plus l'adresse e-mail d'un auteur par défaut : `GitCommitDto.authorEmail()` vaut le masque fixe `[masked]` (le composant reste présent, le décompte `uniqueAuthorCount` s'appuie toujours sur l'adresse réelle). L'adresse n'est rendue que sur demande explicite, par le cinquième composant de la requête.
+
+Trois textes ne sont pas toujours rendus entiers, et `limitations` le dit. Avec `COMMIT_TEXT_TRUNCATED` : `message` est coupé entre deux mots au-delà de 1 024 caractères, ou vide ; `authorName` est coupé au-delà de 256, ou vide ; `authorEmail` vaut `[masked]`, même demandé, au-delà de 256. Avec `COMMIT_IDENTITY_UNREADABLE`, l'auteur ou la date d'un commit mal formé est illisible : `authorName` peut être vide, `authorEmail` vaut alors `[masked]`, et `committedAt` peut ne pas être la date réelle.
 
 ```java
 // Défaut : authorEmail() == "[masked]" (la signature à quatre composants est conservée)
 new MinosMultiRepositoryApi.GitActivityQuery(since, 100, 100, 2);
-// Demande explicite : authorEmail() rend l'adresse du commit
+// Demande explicite : authorEmail() rend l'adresse du commit, sauf limitation déclarée
 new MinosMultiRepositoryApi.GitActivityQuery(since, 100, 100, 2, true);
 ```
 
 Un appelant qui lisait l'adresse sans le demander doit passer `true`. Dans `GitRepositoryDto`, `workTree` est le chemin absolu du dépôt ; `originRemote` n'est rendu que pour une adresse réseau reconnue : une URL `https`, `http`, `ssh` ou `git` à hôte et chemin, ou une forme SCP `utilisateur@hôte:chemin`, sans identifiants, requête, fragment, suffixe `.git` ni barre finale. L'hôte et le chemin s'écrivent en lettres et chiffres ASCII, avec `-`, `.`, `_` (hors hôte d'une URL) et, pour le chemin, `~`, `+`, `/` et des échappements comme `%20`. Toute autre valeur (chemin local, partage UNC, autre schéma, adresse IPv6, caractère accentué, plus de 2 048 caractères…) est rendue `null`, avec la limitation `ORIGIN_REMOTE_NOT_DISCLOSED`. C'est aussi le cas en `ssh`, en `git` et en forme SCP quand l'hôte désigne la machine elle-même (`localhost`, `127.0.0.1`…) ; en `http` et `https`, une forge locale reste rendue. Une forme SCP dont l'hôte est dans une liste fermée de noms (`git`, `file`, `smb`…) est tue. Deux limites : le nom propre de la machine n'est pas reconnu, et un secret écrit dans un segment ordinaire du chemin est indiscernable d'un nom, donc rendu ; seuls les identifiants placés devant l'hôte sont retirés.
+
+### Dépôts Git au format SHA-256
+
+`inspectGit` et `analyzeGitActivity` ne lisent que les dépôts au format d'objets SHA-1. Un dépôt SHA-256, même sans commit, échoue avec `IO_FAILURE` et le message `The Git repository uses the SHA-256 object format; only SHA-1 repositories are read`, sans résultat partiel. L'indexation du projet n'est pas concernée.
 
 ### Registre abîmé : lister et résoudre un espace de travail sans rien taire
 
@@ -306,6 +343,23 @@ var detail = exploration.getDocument("mon-projet", page.documents().getFirst().s
 Chaque réponse porte l'identité de l'index lu (`IndexIdentityDto`) ; aucune ne contient la racine d'un projet.
 Erreurs : document inconnu, curseur invalide ou borne dépassée → `INVALID_REQUEST` ; index remplacé pendant la
 lecture → `UNAVAILABLE`, la lecture reprend à la première page.
+
+## Recherche dans la documentation et la configuration
+
+`DocumentSearchApi` (contrat `1`, implémentation `LocalDocumentSearchApi`) cherche des mots dans les fichiers Markdown
+(`documentation`) ou les fichiers YAML, JSON, TOML, XML et properties (`configuration`) d'un projet, lus sur le disque.
+Elle est à part de `SemanticCodeIntelligenceApi` : un résultat ne porte aucun symbole.
+
+```java
+DocumentSearchApi documents = new LocalDocumentSearchApi(application);
+var found = documents.searchDocuments("mon-projet", DocumentSearchApi.DocumentQuery.of("installation", "documentation"));
+```
+
+La portée est obligatoire ; `DocumentQuery.of` demande 10 résultats, 100 au plus par le constructeur. Un fichier ignoré par
+Git ou par `.minosignore`, ou dont le nom est celui d'un secret, n'est jamais cherché ; une valeur sensible dans un fichier au
+nom ordinaire n'est pas détectée. `limitations` nomme les règles de Git qui n'ont pas été lues. Erreurs : argument nul, portée
+ou borne refusée → `INVALID_REQUEST` ; dépôt ou règle d'exclusion illisible,
+budget dépassé → `IO_FAILURE`, sans résultat partiel.
 
 ## Architecture du contrat
 

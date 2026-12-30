@@ -18,7 +18,7 @@ concurrency:
 jobs:
   vulnerability-scan:
     name: Dependency vulnerability gate
-    uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable.yml@d3c1414ded37de590f207572e37a7d180f1d0ef7 # commit sans tag (v2.7.0 + 2 commits), appelle osv-scanner-action v2.7.0
+    uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable.yml@d3c1414ded37de590f207572e37a7d180f1d0ef7 # commit sans tag (v2.7.0 + 2 commits), appelle osv-scanner-action v2.7.1
     with:
       # The scanner recognises an npm lockfile by its file name (package-lock.json). The two lockfiles shipped
       # with the product are prefixed with the name of their tool, so --recursive does not see them: each is
@@ -27,8 +27,8 @@ jobs:
       # AUD-DEP-04: minos-intellij/gradle.lockfile (what the plugin ships and tests with) is scanned. The lock of the
       # plugin's build script classpath (buildscript-gradle.lockfile) and gradle/verification-metadata.xml are scanned
       # too: --experimental-exclude only excludes directories. Jackson and jsoup are raised there by build.gradle.kts;
-      # undertow-core, with no fixed version, is waived there (minos-intellij/osv-scanner.toml, expiring). The npm
-      # lockfiles have their own expiring waivers in the osv-scanner.toml of their directory.
+      # one advisory that declares no fixed version, on undertow-core, is waived there by its identifier until
+      # 2027-04-15 (minos-intellij/osv-scanner.toml and its copy in gradle/). The npm lockfiles have no waiver.
       scan-args: |-
         --recursive
         --experimental-exclude=g:**/fixtures/**
@@ -133,6 +133,9 @@ jobs:
       - name: PostgreSQL test server script tests (recording docker; bash and pwsh)
         run: python scripts/dev/test_start_test_postgres.py -v
 
+      - name: Semantic benchmark launcher tests (recording Maven wrapper and JVM; pwsh here, 5.1 and pwsh in the verify job)
+        run: python scripts/dev/test_run_semantic_benchmark.py -v
+
       - name: Shipped tools gate (one description shared by Java, the Docker image and the Windows distribution)
         run: python scripts/quality/check-tools-manifest.py
 
@@ -147,6 +150,14 @@ jobs:
       # know every entry of the catalogue and every jar of the classpath lock.
       - name: Embedded tools advisory watch self-test (simulated answers, no network)
         run: python scripts/quality/check-embedded-tools-advisories.py --self-test
+
+      # AUD-DEP-23: the form of every osv-scanner.toml, without network and whatever the date. A close expiry or a
+      # useless waiver is the verdict of the weekly watch (embedded-tools-advisories.yml), never of a pull request.
+      - name: OSV waivers gate (one advisory per entry, with a reason, an expiry and a lock next to the file)
+        run: python scripts/quality/check-osv-waivers.py
+
+      - name: OSV waivers gate self-test (simulated answers, no network)
+        run: python scripts/quality/test_check_osv_waivers.py -v
 
       # AUD-DEP-11: the comparison of two builds, on simulated archives (the real double build is reproducible-build.yml).
       - name: Reproducible build comparison self-test
@@ -212,6 +223,13 @@ jobs:
       - name: Archived OpenSpec change links gate self-test
         run: python scripts/docs/test_check_archived_change_links.py -v
 
+      # AUD-DOC-10: the architecture documents cite ADRs in force, by their full identifier.
+      - name: ADR citations gate
+        run: python scripts/docs/check-adr-citations.py
+
+      - name: ADR citations gate self-test
+        run: python scripts/docs/test_check_adr_citations.py -v
+
       - name: Milestone artifact reference guard
         run: python scripts/quality/check-milestone-artifact-references.py
 
@@ -262,6 +280,8 @@ jobs:
           python scripts/ci/test_plugin_gate.py -v
           python scripts/ci/test_docker_gate.py -v
           python scripts/ci/test_fetch_verified.py -v
+          python scripts/ci/test_docker_explorer_checks.py -v
+          python scripts/ci/test_qualify_docker_explorer.py -v
 
       - name: JaCoCo gate self-test (decision logic on synthetic reports; the gate itself runs in the verify jobs)
         run: python scripts/quality/check-jacoco.py --self-test
@@ -325,6 +345,12 @@ jobs:
       - name: Inno Setup provenance rules
         shell: pwsh
         run: ./scripts/release/test-iscc-provenance.ps1
+
+      # The evidence and the exit codes of the offline installation qualification (PowerShell 7 here, 5.1 and the whole
+      # script against a fake package under Windows below).
+      - name: Offline installation evidence tests
+        shell: pwsh
+        run: ./scripts/release/test-offline-evidence.ps1
 
       # AUD-DEP-06: the release signature guard and the recomputed checksums (PowerShell 7 here, 5.1 under Windows
       # below), and the Authenticode state of the release manifest.
@@ -560,6 +586,9 @@ jobs:
           # The optional pgAdmin service: private secret files, role applied before the service starts, removal.
           python scripts/install/test_mcp_lifecycle_pgadmin.py -v
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          # The launcher of the semantic benchmark, under Windows PowerShell 5.1 and pwsh; nothing is measured.
+          python scripts/dev/test_run_semantic_benchmark.py -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           # Back-to-back backups of MCP client configurations each keep their own file.
           python scripts/install/test_mcp_client_backups.py -v
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
@@ -571,6 +600,9 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           # AUD-DEP-06: the release scripts run under Windows PowerShell 5.1 too; the real Get-AuthenticodeSignature.
           & "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -File scripts/release/test-release-signature.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          # The offline installation qualification: its evidence, and the whole script against a fake package, no network needed.
+          & "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -File scripts/release/test-offline-evidence.ps1
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Targeted JaCoCo gate (Windows, PostgreSQL scope qualified on Linux)

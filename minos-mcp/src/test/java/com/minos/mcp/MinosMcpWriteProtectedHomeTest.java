@@ -23,8 +23,11 @@ import com.minos.dynamic.RuntimeSymbolResolution;
 import com.minos.registry.RegisteredProject;
 import com.minos.testsupport.WriteProtectedTree;
 import io.modelcontextprotocol.server.McpServerFeatures.SyncToolSpecification;
+import io.modelcontextprotocol.spec.McpSchema.CallToolResult;
 import org.eclipse.jgit.api.Git;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
@@ -34,7 +37,6 @@ import java.nio.file.attribute.GroupPrincipal;
 import java.nio.file.attribute.PosixFileAttributeView;
 import java.nio.file.attribute.PosixFilePermission;
 import java.nio.file.attribute.PosixFilePermissions;
-import java.nio.file.attribute.UserPrincipal;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -42,15 +44,18 @@ import java.util.List;
 import java.util.Map;
 import java.util.Properties;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeFalse;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
- * ADR 0017 : le plan de requête MCP est en lecture seule. Les fichiers Compose montent donc le répertoire de données
- * en lecture seule pour le service {@code minos-mcp} : aucun outil ne doit avoir besoin d'y écrire pour répondre.
+ * ARCH-0017: the MCP query plane is read-only. The Compose files therefore mount the data directory read-only for the
+ * {@code minos-mcp} service: no tool may need to write there to answer.
  */
 class MinosMcpWriteProtectedHomeTest {
     private static final Origin ORIGIN = new Origin("fixture", "TEST", "1", "run-1", OriginType.OTHER);
@@ -79,7 +84,7 @@ class MinosMcpWriteProtectedHomeTest {
         }
     }
 
-    /** Un refus fonctionnel (symbole inconnu, mode équipe désactivé) est une réponse ; l'échec interne opaque non. */
+    /** A functional refusal (unknown symbol, team mode off) is an answer; the opaque internal failure is not. */
     @Test
     void noToolFailsInternallyOnAWriteProtectedHome() throws Exception {
         Path home = temp.resolve("home");
@@ -199,13 +204,40 @@ class MinosMcpWriteProtectedHomeTest {
         }
     }
 
-    /**
-     * Le dépôt Git du projet n'est lu que si son propriétaire est le compte du processus. {@code minos.home} désigne ici
-     * le répertoire protégé, celui où le fichier témoin de ce contrôle serait créé : la réponse doit venir sans lui. Un compte Windows élevé
-     * donne ses fichiers à un groupe, que le système ne dit pas sans écrire : il reçoit le refus nommé.
-     */
     @Test
     void theGitActivityIsReadOnAWriteProtectedHome() throws Exception {
+        assumeFalse(newFilesBelongToAGroup(),
+                "the process is elevated: its new files belong to a group, and the Git activity is refused");
+
+        CallToolResult result = gitActivityOnAWriteProtectedHome();
+
+        assertFalse(McpToolCalls.isError(result), "the Git activity is refused");
+        assertTrue(McpToolCalls.text(result).contains("add the greeting"), "the commit is not in the answer");
+    }
+
+    /** An elevated Windows account gives its files to a group, which the system does not tell without a write. */
+    @Test
+    @EnabledOnOs(OS.WINDOWS)
+    void theGitActivityOfAnElevatedProcessIsRefusedOnAWriteProtectedHomeWithoutTheReason() throws Exception {
+        assumeTrue(newFilesBelongToAGroup(), "the process is not elevated: its new files belong to its user");
+
+        CallToolResult result = gitActivityOnAWriteProtectedHome();
+
+        assertTrue(McpToolCalls.isError(result), "the Git activity is answered");
+        assertTrue(McpToolCalls.text(result).matches(
+                Pattern.quote(MinosMcpGitActivityTest.REFUSAL) + "[0-9a-f]{8}\\)"), "the refusal is not the fixed text");
+    }
+
+    private boolean newFilesBelongToAGroup() throws IOException {
+        return Files.getOwner(Files.createFile(temp.resolve("own"))) instanceof GroupPrincipal;
+    }
+
+    /**
+     * The Git repository of the project is read only if its owner is the account of the process. {@code minos.home}
+     * names here the protected directory, where the witness file of that check would be created: the answer has to
+     * come without it.
+     */
+    private CallToolResult gitActivityOnAWriteProtectedHome() throws Exception {
         Path home = temp.resolve("home");
         Path project = Files.createDirectories(temp.resolve("project"));
         try (Git git = Git.init().setDirectory(project.toFile()).call()) {
@@ -214,7 +246,6 @@ class MinosMcpWriteProtectedHomeTest {
             git.commit().setMessage("add the greeting").setAuthor("Dev", "dev@example.invalid")
                     .setCommitter("Dev", "dev@example.invalid").call();
         }
-        UserPrincipal ownerOfNewFiles = Files.getOwner(project.resolve("Greeting.java"));
         String declaredHome = System.getProperty("minos.home");
         try (MinosApplication application = MinosApplication.open(home)) {
             seed(application);
@@ -229,15 +260,8 @@ class MinosMcpWriteProtectedHomeTest {
 
                 var result = McpToolCalls.call(tools, "minos_git_activity", Map.of("project", "fixture"));
 
-                if (ownerOfNewFiles instanceof GroupPrincipal) {
-                    assertTrue(McpToolCalls.isError(result), McpToolCalls.text(result));
-                    assertTrue(McpToolCalls.text(result).contains("the Git activity of this project cannot be read"),
-                            McpToolCalls.text(result));
-                } else {
-                    assertFalse(McpToolCalls.isError(result), McpToolCalls.text(result));
-                    assertTrue(McpToolCalls.text(result).contains("add the greeting"), McpToolCalls.text(result));
-                }
                 assertEquals(before, protectedHome.state(), "reading the Git activity must not write anything");
+                return result;
             }
         } finally {
             if (declaredHome == null) System.clearProperty("minos.home");
@@ -245,7 +269,7 @@ class MinosMcpWriteProtectedHomeTest {
         }
     }
 
-    /** Sous POSIX, {@link WriteProtectedTree} ne ferme que les fichiers : ceci retire aussi l'écriture du répertoire. */
+    /** On POSIX, {@link WriteProtectedTree} only closes the files: this also closes the directory to writes. */
     private record ClosedDirectory(Path directory, Set<PosixFilePermission> before) implements AutoCloseable {
         static ClosedDirectory close(Path directory) throws IOException {
             PosixFileAttributeView posix = Files.getFileAttributeView(directory, PosixFileAttributeView.class);

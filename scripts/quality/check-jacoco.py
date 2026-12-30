@@ -10,6 +10,7 @@ from pathlib import Path
 import xml.etree.ElementTree as ET
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 gate_cli = importlib.import_module("gate_cli")
+mcp_catalogue = importlib.import_module("mcp_catalogue")
 SCOPES = {
     # AUD-TST-01: the whole product, floored per system. com/minos/app/ is left out by name: the aggregate report does
     # not carry minos-app's own tests (m29-backend-routing reads minos-app's report instead). Measured on the
@@ -94,6 +95,45 @@ SCOPES = {
         ),
         "line": 0.95, "branch": 0.86,
     },
+    # AUD-TST-30 (audit of 2026-12-27): the changes since the indexing, from the freshness of the snapshot to the impact
+    # command. Measured on pr-ci.yml run 52184076518 (main 010973bb, 2026-12-28), aggregate report of each system,
+    # identical on both: line 0.996 (277/278), branch 0.944 (117/124). Floor = measure minus 2 points.
+    "snapshot-change-analysis": {
+        "prefixes": (
+            "com/minos/application/SnapshotFreshness", "com/minos/impact/ChangeImpact",
+            "com/minos/output/SnapshotFreshnessRenderer", "com/minos/output/ChangeImpactResultRenderer",
+            "com/minos/cli/command/ChangeImpactCommand",
+        ),
+        "line": 0.97, "branch": 0.92,
+    },
+    # AUD-TST-30: the architecture rules and the centrality, from the reading of the rules file to the commands. Same
+    # run, identical on both systems: line 0.988 (424/429), branch 0.993 (133/134). Floor = measure minus 2 points.
+    # ArchitectureRulesReader reads a file of the operator: 83/87 lines (0.954), 48/48 branches; class floor = measure
+    # minus about 5 points.
+    "architecture-rules": {
+        "prefixes": (
+            "com/minos/architecture/ArchitectureRule", "com/minos/architecture/ArchitectureRulesReader",
+            "com/minos/architecture/ArchitectureCheckReport", "com/minos/architecture/ArchitectureViolation",
+            "com/minos/architecture/ModuleCycles", "com/minos/application/ProjectHotspot",
+            "com/minos/output/ArchitectureCheckResultRenderer", "com/minos/output/HotspotResultRenderer",
+            "com/minos/cli/command/ArchitectureCheckCommand", "com/minos/cli/command/HotspotsCommand",
+        ),
+        "line": 0.96, "branch": 0.97,
+        "prefixMinimums": {
+            "com/minos/architecture/ArchitectureRulesReader": {"line": 0.90, "branch": 0.95},
+        },
+    },
+    # AUD-TST-30: the rendering of the Git activity and the mask of its identities. Same run, identical on both systems:
+    # line 1.000 (70/70), branch 0.969 (31/32). Floor = measure minus 2 points for the lines, minus one whole branch for
+    # the branches, as one of 32 weighs 3 points. IdentityMask: 20/20 lines, 21/22 branches (0.955); class floor =
+    # measure minus about 5 points.
+    "git-activity-rendering": {
+        "prefixes": ("com/minos/output/GitActivityRenderer", "com/minos/output/IdentityMask"),
+        "line": 0.98, "branch": 0.93,
+        "prefixMinimums": {
+            "com/minos/output/IdentityMask": {"line": 0.95, "branch": 0.90},
+        },
+    },
     # AUD-TST-02: the confined I/O primitives (42 classes with their inner ones in the minos-engine report of
     # 2026-10-29, Windows line 0.829 / branch 0.732). Measures that set the floor: Linux line 0.801 / branch 0.701,
     # Windows 0.814 / 0.717 (pr-ci.yml runs 38719668720 (develop 83dd1fbb) and 38697957273 (develop ae7b02b0), 2026-10-15, aggregate report of each system). Floor = the lower measure minus 2 points. LeaseDeadline (0.812 / 0.750 on
@@ -162,15 +202,31 @@ SCOPES = {
             "com/minos/application/semantic/SemanticSearchService", "com/minos/application/semantic/HybridSearchService",
             "com/minos/application/semantic/HybridContextBuilder", "com/minos/application/semantic/LexicalCorpus",
             "com/minos/application/semantic/LexicalTextReader",
+            # The search in the documents, and the cache both searches share.
+            "com/minos/application/semantic/CorpusCache", "com/minos/application/semantic/DocumentSearchService",
+            "com/minos/application/semantic/DocumentSections",
+            "com/minos/source/DocumentAdmission", "com/minos/source/DocumentScope",
         ), "line": 0.50, "branch": 0.30,
+        "prefixMinimums": {
+            # What the search in the documents may open, nested classes included, measured on Windows only, module
+            # reports (2026-12-30): DocumentAdmission 19/19 lines, 24/24 branches; DocumentSearchService 155/158
+            # (0.981), 55/58 (0.948). Floor = measure minus about 5 points.
+            "com/minos/source/DocumentAdmission": {"line": 0.95, "branch": 0.95},
+            "com/minos/application/semantic/DocumentSearchService": {"line": 0.93, "branch": 0.89},
+        },
     },
     "advanced-public-api": {
         "prefixes": (
             "com/minos/api/AdvancedCodeIntelligenceApi", "com/minos/api/LocalAdvancedCodeIntelligenceApi",
             "com/minos/api/SemanticCodeIntelligenceApi", "com/minos/api/LocalSemanticCodeIntelligenceApi",
+            "com/minos/api/DocumentSearchApi", "com/minos/api/LocalDocumentSearchApi",
         ), "line": 0.65, "branch": 0.45,
     },
-    "m19-m20-mcp-catalogue": {"prefixes": ("com/minos/mcp/MinosMcpTools",), "line": 0.50, "branch": 0.30},
+    # The catalogue is split by family: the scope follows the closed list of its files.
+    "m19-m20-mcp-catalogue": {
+        "prefixes": tuple(f"com/minos/mcp/{Path(source).stem}" for source in mcp_catalogue.FILES),
+        "line": 0.50, "branch": 0.30,
+    },
     "m24-polyglot-provider-platform": {
         "prefixes": (
             "com/minos/orchestration/ProviderConformanceKit", "com/minos/orchestration/ProviderOperationalProfile",
@@ -227,6 +283,11 @@ SCOPES = {
             "com/minos/integration/git/TrustedRepositoryOpening",
             # The owner that opening expects: the throw-away file, then the account of the process.
             "com/minos/integration/git/NewFileOwner", "com/minos/integration/git/ProcessAccount",
+            # AUD-TST-30: the grammar that decides which remote of an analysed repository is rendered.
+            "com/minos/integration/git/NetworkRemote",
+            # The files of a project under the exclusion rules of Git, written by the analysed repository.
+            "com/minos/integration/git/GitIgnoreRules", "com/minos/integration/git/GitIgnorePattern",
+            "com/minos/integration/git/GitProjectFileListing", "com/minos/integration/git/ProjectTreeWalk",
         ),
         "line": 0.70,
         "branch": 0.50,
@@ -243,6 +304,23 @@ SCOPES = {
             # a per-class floor stops that specific coverage from being able to hide behind the
             # rest of this scope's well-covered siblings while quietly regressing itself.
             "com/minos/application/remote/RemoteIndexingUseCase": {"line": 0.65, "branch": 0.35},
+            # AUD-TST-30: nested classes included, pr-ci.yml run 52184076518 (main 010973bb, 2026-12-28), aggregate
+            # report of each system. NetworkRemote 113/113 lines, 166/168 branches (0.988) and NewFileOwner 29/30
+            # (0.967), 6/10 (0.600) on both; ProcessAccount, which has code of each system: Linux 17/25 (0.680), 11/14
+            # (0.786), Windows 20/25 (0.800), 12/14 (0.857). Floor = lower measure minus about 5 points, or one whole
+            # branch when it weighs more (NewFileOwner, ProcessAccount).
+            "com/minos/integration/git/NetworkRemote": {"line": 0.95, "branch": 0.93},
+            "com/minos/integration/git/NewFileOwner": {"line": 0.91, "branch": 0.50},
+            "com/minos/integration/git/ProcessAccount": {"line": 0.63, "branch": 0.71},
+            # Nested classes included, measured on Windows only, module report of minos-integration-git (2026-12-30):
+            # GitIgnoreRules 81/88 lines (0.920), 49/52 branches (0.942); GitIgnorePattern 229/241 (0.950), 285/340
+            # (0.838), whose rest is the named classes; GitProjectFileListing 88/94 (0.936), 51/58 (0.879);
+            # ProjectTreeWalk 46/57 (0.807), 39/56 (0.696), whose rest is the entry that cannot be read. Floor = measure
+            # minus 3 to 10 points.
+            "com/minos/integration/git/GitIgnorePattern": {"line": 0.90, "branch": 0.78},
+            "com/minos/integration/git/GitIgnoreRules": {"line": 0.89, "branch": 0.91},
+            "com/minos/integration/git/GitProjectFileListing": {"line": 0.86, "branch": 0.78},
+            "com/minos/integration/git/ProjectTreeWalk": {"line": 0.75, "branch": 0.64},
         },
     },
     "provider-execution-trust-boundary": {
@@ -429,6 +507,11 @@ ZONE_SCOPES = {
         "com/minos/orchestration/IndexingSnapshotPublication", "com/minos/orchestration/IndexingRunOutcomes",
     ),
     "resume-orchestration": ("com/minos/orchestration/IndexingRunResumption",),
+    # AUD-TST-30: the zones delivered since 25 December 2026. The class floor of IdentityMask is held by
+    # TRUST_BOUNDARY_MINIMUMS, which also refuses a lowered one.
+    "snapshot-change-analysis": (),
+    "architecture-rules": ("com/minos/architecture/ArchitectureRulesReader",),
+    "git-activity-rendering": (),
 }
 
 
@@ -450,9 +533,9 @@ def missing_zone_declarations(scopes: dict) -> list[str]:
     return problems
 
 
-# AUD-TST-03, AUD-TST-19: the classes of the trust boundaries (provider processes, analysed repositories) and the
-# minimum each named counter of their class floor must keep, wherever their scope is judged. A class floor is one number
-# per counter, so it holds on both systems.
+# AUD-TST-03, AUD-TST-19, AUD-TST-30: the classes of the trust boundaries (provider processes, analysed repositories,
+# account of the process, masked identities) and the minimum each named counter of their class floor must keep, wherever
+# their scope is judged. A class floor is one number per counter, so it holds on both systems.
 TRUST_BOUNDARY_MINIMUMS = {
     ("provider-execution-trust-boundary", "com/minos/runtime/local/process/ProviderProcessEnvironment"): {"branch": 0.80},
     ("provider-execution-trust-boundary", "com/minos/runtime/local/StrongProcessOwnershipIndexerExecutor"): {"branch": 0.50},
@@ -460,6 +543,14 @@ TRUST_BOUNDARY_MINIMUMS = {
     ("m24-polyglot-provider-platform", "com/minos/adapter/scip/runtime/install/ManagedPolyglotScipRuntimeManager"): {"branch": 0.50},
     ("m25-remote-distributed-indexing", "com/minos/integration/git/TrustedRepositoryOpening"): {"line": 0.80, "branch": 0.65},
     ("m25-remote-distributed-indexing", "com/minos/integration/git/RemoteCloneBudget"): {"line": 0.75, "branch": 0.70},
+    ("m25-remote-distributed-indexing", "com/minos/integration/git/NetworkRemote"): {"line": 0.90, "branch": 0.88},
+    ("m25-remote-distributed-indexing", "com/minos/integration/git/NewFileOwner"): {"line": 0.85, "branch": 0.45},
+    ("m25-remote-distributed-indexing", "com/minos/integration/git/ProcessAccount"): {"line": 0.58, "branch": 0.65},
+    ("git-activity-rendering", "com/minos/output/IdentityMask"): {"line": 0.90, "branch": 0.85},
+    ("m25-remote-distributed-indexing", "com/minos/integration/git/GitIgnoreRules"): {"line": 0.84, "branch": 0.86},
+    ("m25-remote-distributed-indexing", "com/minos/integration/git/GitIgnorePattern"): {"line": 0.85, "branch": 0.72},
+    ("m25-remote-distributed-indexing", "com/minos/integration/git/GitProjectFileListing"): {"line": 0.80, "branch": 0.72},
+    ("semantic-hybrid-retrieval", "com/minos/source/DocumentAdmission"): {"line": 0.90, "branch": 0.90},
 }
 
 

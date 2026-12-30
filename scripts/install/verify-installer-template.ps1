@@ -79,6 +79,11 @@ Require "GetIniString(Section, 'Available'" 'Installer does not consume prefligh
 Require "'CodexCli'" 'Installer does not consume the explicit Codex CLI preflight section.'
 Require "'CodexDesktop'" 'Installer does not consume the explicit Codex Desktop preflight section.'
 Require 'McpCodexCli.Checked and McpCodexDesktop.Checked' 'Installer does not reject an ambiguous dual Codex selection.'
+# A configured client row is checked and locked: with one Codex row in that state, the other one must be
+# unchecked and disabled right after the preflight, or the dual-selection refusal could never be cleared.
+Require "`nbegin`n  if not ConfiguredRow.Checked then exit;`n  if OtherRow.Enabled or OtherRow.Checked then OtherStatus.Caption := Reason;`n  OtherRow.Checked := False;`n  OtherRow.Enabled := False;`nend;" 'Installer does not uncheck and disable the other Codex row when, and only when, one is already configured.'
+Require "'CodexDesktop');`n  ReserveCodexRow(McpCodexCli, McpCodexDesktop, McpCodexDesktopStatus, " 'Installer does not reserve Codex for the configured CLI row after the preflight.'
+Require "`n  ReserveCodexRow(McpCodexDesktop, McpCodexCli, McpCodexCliStatus, " 'Installer does not reserve Codex for the configured Desktop row after the preflight.'
 Require '-Codex -CodexMode cli' 'Installer does not configure explicit Codex CLI mode.'
 Require '-Codex -CodexMode desktop' 'Installer does not configure explicit Codex Desktop mode.'
 

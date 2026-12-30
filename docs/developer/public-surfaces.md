@@ -10,23 +10,31 @@ Les facts mécaniquement calculables — version, catalogue MCP, commandes CLI, 
 classDiagram
     class MinosApplication {
       <<application facade>>
+      projectInspectionService()
       projectQueryService()
       architectureQuery()
       architectureCheckQuery()
       hotspotQuery()
+      healthQuery()
       impactQuery()
       changeImpactQuery()
+      snapshotComparisonQuery()
+      snapshotFreshnessService()
       programGraphService()
       advancedImpactService()
       securityAnalysisService()
       semanticIndexService()
       semanticSearchService()
+      semanticCorpusQueryService()
+      semanticProjectionService()
       hybridSearchService()
       hybridContextBuilder()
+      documentSearchService()
       workspaceIntelligence()
       runtimeIntelligenceService()
       teamControlPlane()
       projectIndexing()
+      projectIndexingViaWsl()
       remoteIndexing()
       knowledgeExport()
     }
@@ -34,11 +42,15 @@ classDiagram
     class MinosIdeProtocolV1 { <<external JSON protocol>> }
     class MinosIntellijPlugin { <<Java 21 client>> }
     class MinosApi { <<public interface v1>> }
+    class MinosMultiRepositoryApi { <<public multi-repository interface v1>> }
     class ProviderPlatformApi { <<public provider diagnostics v1>> }
     class AdvancedCodeIntelligenceApi { <<public advanced analysis v1>> }
     class SemanticCodeIntelligenceApi { <<public semantic/hybrid v1>> }
+    class SemanticExplorationApi { <<public semantic exploration v1>> }
+    class DocumentSearchApi { <<public document search v1>> }
     class MinosTeamApi { <<public team control plane>> }
     class MinosMcpServer { <<read-only adapter>> }
+    class ExplorerSession { <<optional read-only local HTTP surface>> }
     class NexusExportService { <<structured contract v1>> }
     class NexusSemanticSignalService { <<semantic signals v2 - non qualifié>> }
 
@@ -46,14 +58,20 @@ classDiagram
     MinosIdeProtocolV1 --> MinosApplication
     MinosIntellijPlugin --> MinosIdeProtocolV1
     MinosApi --> MinosApplication
+    MinosMultiRepositoryApi --|> MinosApi
     ProviderPlatformApi --> MinosApplication
     AdvancedCodeIntelligenceApi --> MinosApplication
     SemanticCodeIntelligenceApi --> MinosApplication
+    SemanticExplorationApi --> MinosApplication
+    DocumentSearchApi --> MinosApplication
     MinosTeamApi --> MinosApplication
     MinosMcpServer --> MinosApplication
+    ExplorerSession --> MinosApplication
     NexusExportService --> MinosApplication
     NexusSemanticSignalService --> MinosApplication
 ```
+
+Le diagramme montre les cas d’usage que rend la façade. Les accesseurs publics de `minos-application/src/main/java/com/minos/application/MinosApplication.java` font foi. Il omet l’ouverture, la fermeture, `home()`, `storageBackendId()` et `semanticVectorStore()`, qui rend un port de `minos-domain`. L’explorateur est décrit dans son [dossier de capacité](../architecture/diagrams/capacites/exploration-semantique.md).
 
 `MinosApplication` est la composition locale partagée d’un `MINOS_HOME`. Les stores, caches, runtimes provider et services ne doivent pas être reconstruits par les transports.
 
@@ -109,6 +127,7 @@ ide semantic-index-sync
 ide semantic-search
 ide hybrid-search
 ide hybrid-context
+ide document-search
 git-activity <project>
 ```
 
@@ -116,8 +135,9 @@ Codes de sortie stables :
 
 ```text
 0 success
-1 execution failure / diagnostic action required
+1 execution failure / diagnostic action required / architecture rule broken
 2 usage error
+3 partial result: valid for what was read, unreadable registry entries were counted and ignored
 ```
 
 Les mutations restent explicites : une recherche ou une lecture ne déclenche ni indexation, ni import runtime, ni mutation team cachée.
@@ -147,9 +167,10 @@ semantic-index-sync
 semantic-search
 hybrid-search
 hybrid-context
+document-search
 ```
 
-Le serveur IDE délègue à `ProgramGraphService`, `AdvancedImpactService`, `SecurityAnalysisService`, `SemanticIndexService`, `SemanticSearchService`, `HybridSearchService` et `HybridContextBuilder`. Le plugin ne produit aucune arête lui-même.
+Le serveur IDE délègue à `ProgramGraphService`, `AdvancedImpactService`, `SecurityAnalysisService`, `SemanticIndexService`, `SemanticSearchService`, `HybridSearchService`, `HybridContextBuilder` et `DocumentSearchService`. Le plugin n’appelle pas `document-search`. Il ne produit aucune arête lui-même.
 
 La compatibilité reste qualifiée avec **Plugin Verifier** sur les IDE cibles de la branche 261 ; aucun support d’une autre branche IntelliJ n’est revendiqué sans preuve dédiée.
 
@@ -200,6 +221,14 @@ HybridContextDto buildHybridContext(String project, ContextQuery query)
 
 La synchronisation est administrative et explicite. Les recherches ne déclenchent pas de mutation cachée.
 
+### `DocumentSearchApi` v1
+
+```java
+DocumentSearchDto searchDocuments(String project, DocumentQuery query)
+```
+
+Recherche dans la documentation ou la configuration, à part du contrat sémantique : un résultat ne porte aucun symbole.
+
 ### `MinosTeamApi`
 
 Le contrôle team/tenant M27 est opt-in. Il expose workspaces, membres, bindings exact-snapshot, tokens, rétention, rotation et audit derrière authentification et RBAC fail-closed. Il ne constitue pas à lui seul un SaaS opéré : IdP, KMS, TLS, isolation processus, sauvegarde et disponibilité restent des frontières opérateur.
@@ -220,7 +249,15 @@ service typé MinosApplication
 renderer JSON déterministe
 ```
 
-Catalogue courant : **36 tools**.
+Catalogue courant : **37 tools**.
+
+### Choix des outils publiés
+
+`minos mcp --tools <all|core>` fixe le catalogue d'une session à son lancement ; sans l'option, tout est publié. `McpCommandLine` (`minos-cli`) lit le choix avant d'ouvrir quoi que ce soit et le passe à la route par `McpToolSelection`. `McpToolProfile` (`minos-mcp`) porte la liste de `core` ; `MinosMcpServer` filtre les tools construits, et le SDK refuse ensuite tout nom absent. `McpToolSelectionParityTest` tient les deux énumérations égales, car `minos-cli` ne dépend pas de `minos-mcp`.
+
+`core` est un contrat public de quinze outils. Il contient tout tool que ses descriptions, ses schémas, ses messages ou les instructions du serveur nomment : `McpToolProfileTest` échoue sinon. Avec Docker, `DockerMcpTransport` exige l'étiquette d'image `io.minos.mcp.tools` avant de transmettre `core`, car un serveur ancien ignore ses arguments. Le choix raccourcit le catalogue ; il ne limite aucun accès.
+
+`MinosMcpTools` garde le nombre d'outils, leur ordre et les refus ; une classe par famille déclare les siens. La liste des fichiers du catalogue lue par les gates est dans `scripts/quality/mcp_catalogue.py` : une nouvelle famille s'y ajoute.
 
 ### Liste des projets
 
@@ -230,11 +267,11 @@ Le message d’une référence de projet inconnue ou ambiguë reste celui de `Pr
 
 ### Textes publiés par le serveur MCP
 
-Les descriptions de `MinosMcpTools` et les instructions de `MinosMcpServer` sont des constantes en anglais, sans numéro de jalon. Un tool dont le schéma publie `symbolId` nomme `minos_find_symbols` dans sa description. `MinosMcpToolsTest` lit le catalogue construit et le vérifie ; `MinosMcpServerIntegrationTest` vérifie les instructions sur une session réelle.
+Les descriptions du catalogue et les instructions de `MinosMcpServer` sont des constantes en anglais, sans numéro de jalon. Un tool dont le schéma publie `symbolId` nomme `minos_find_symbols` dans sa description. `MinosMcpToolsTest` lit le catalogue construit et le vérifie ; `MinosMcpServerIntegrationTest` vérifie les instructions sur une session réelle.
 
 ### Désignation d’un symbole
 
-Les dix tools dont le schéma publie `symbolId` publient aussi `qualifiedName`. `MinosMcpTools` lit exactement un des deux, valide les autres arguments, puis demande l’identifiant à `MinosMcpBackend.symbolIdOf` : les requêtes du backend ne portent qu’un `symbolId`. `ProjectQueryService.localSymbolIds` rend les identifiants des symboles non externes qui portent ce nom exact ; `MinosApplicationMcpBackend` refuse zéro ou plusieurs candidats par une `UsageException` à texte fixe, qui donne leur nombre et jamais le nom reçu. La résolution et l’opération lisent chacune le snapshot actif : si une indexation s’intercale, le tool répond comme pour un identifiant inconnu.
+Les dix tools dont le schéma publie `symbolId` publient aussi `qualifiedName`. `McpToolArguments` lit exactement un des deux, valide les autres arguments, puis demande l’identifiant à `MinosMcpBackend.symbolIdOf` : les requêtes du backend ne portent qu’un `symbolId`. `ProjectQueryService.localSymbolIds` rend les identifiants des symboles non externes qui portent ce nom exact ; `MinosApplicationMcpBackend` refuse zéro ou plusieurs candidats par une `UsageException` à texte fixe, qui donne leur nombre et jamais le nom reçu. La résolution et l’opération lisent chacune le snapshot actif : si une indexation s’intercale, le tool répond comme pour un identifiant inconnu.
 
 ### Lecture d’une source
 
@@ -260,19 +297,31 @@ Le format des règles est une surface publique, version 1 : clés fermées, lues
 
 Le rattachement des fichiers est décrit dans [`multi-repo-git.md`](multi-repo-git.md#activité-par-module). `ModuleHotspot` n’a aucun composant qui combine les deux signaux ; chacun porte sa nature. Une vue sans module se juge comme le filtre par module (`ModuleFilterGuard.recordsModules`), mais elle donne ici un rapport et non un refus : l’activité reste vraie, sans module à qui l’attribuer.
 
+### Santé d’un dépôt
+
+`health` est une commande de la CLI seulement. Elle lit le fichier de règles comme `architecture-check`, puis appelle `ProjectHealthQuery`, réalisée par `ProjectHealthService`. Une seule vue de `ProjectArchitectureViewQuery` sert les cycles, les règles (`ArchitectureRuleChecker`) et la répartition de l’activité (`ProjectHotspotService.distribute`) : les trois ne peuvent pas venir de deux snapshots. La fraîcheur, lue sur demande par `SnapshotFreshnessService`, n’est gardée que si elle porte sur ce snapshot.
+
+`HealthSection` est scellée : une section a ses faits ou une raison, jamais les deux. Un refus du dépôt Git (`GIT_ACTIVITY_REFUSED`) et un arbre illisible (`ProjectTreeUnreadableException`, `PROJECT_TREE_UNREADABLE`) ne retirent que leur section ; un échec du registre, du stockage ou de MINOS après la lecture Git fait échouer la commande. `ProjectHealthRenderer` ne conclut rien.
+
 ### Impact de fichiers modifiés
 
 `change-impact` et `minos_change_impact` appellent la même requête (`ProjectChangeImpactQuery`, réalisée par `ChangeImpactService`), avec les mêmes bornes et défauts (`ChangeImpactRequest`) et le même rendu (`ChangeImpactResultRenderer`). Le service charge une vue du snapshot actif et y lit tout : symboles non externes des fichiers, parcours unique depuis tous les symboles de départ (`ImpactAnalysisService`), relations `RELATED_TEST` entrantes. Un chemin reçu est une clé du snapshot, jamais un fichier à ouvrir.
 
 Sans liste, le port `ChangedFilesSource` rend les fichiers changés depuis l’indexation de cette vue. `MinosApplication` le câble sur `SnapshotFreshnessService`, qui partage la lecture de l’arbre et sa réutilisation avec `minos_snapshot_freshness`. Le port garde `com.minos.impact` sans dépendance vers `com.minos.application`. L’absence de référence lève `ChangedFilesUnavailableException` : la CLI y ajoute `--files`, le MCP l’argument `files` (`McpClientFailure.ChangedFilesRequired`). Elle ne devient jamais une liste vide.
 
+### Comparaison de deux snapshots
+
+`compare` est une commande de la CLI seulement. Elle appelle `SnapshotComparisonQuery`, réalisée par `SnapshotComparisonService`, qui lit trois ports : `CodeKnowledgeSnapshotStore` (`retainedSnapshots`, `readRetained`, puis la vue active), `ProjectFingerprintSnapshotStore` et le registre. `SymbolInventory` réduit chaque snapshot à ses clés (genre, nom qualifié, signature, fichier, nom) ; `SymbolPairing` les apparie dans un ordre fixe. Aucune des deux ne lit `Symbol.id`, qui contient parfois la position.
+
+`FileDifferences` est scellée : « fichiers non comparés » porte une raison et ne se lit jamais comme « aucun fichier changé ». Un refus est une `UsageException` qui nomme les snapshots conservés ; chaque identifiant passe seul par `PublicErrorMessages`, pour qu’un identifiant masqué ne masque pas les autres. La lecture d’un snapshot conservé est décrite dans [`indexing-and-storage.md`](indexing-and-storage.md#lire-un-snapshot-conservé).
+
 ### Activité Git
 
 `minos_git_activity` et `git-activity` lisent la même requête (`ProjectGitQuery`), les mêmes bornes et défauts (`GitActivityLimits`) et le même rendu (`GitActivityRenderer`, `minos-application`), qui a deux formes : `render` garde tout, pour un appelant local ; `renderWithoutIdentity`, pour le MCP, omet `authorName`, `authorEmail` et `workTree`. Les clés sont absentes, pas masquées. La requête du MCP ne demande jamais les adresses.
 
-`IdentityMask` retire du sujet d’un commit la première ligne d’identité et ce qui la suit (Git replie le premier paragraphe sur une ligne, sa fin n’est donc plus connue), puis chaque mot qui contient une adresse ; la branche et le remote ne perdent que leurs adresses. Le texte vient d’un dépôt non fiable et n’a pas de borne de longueur : chaque motif le lit une seule fois. Les chemins ne sont pas filtrés.
+`IdentityMask` retire du sujet d’un commit la première ligne d’identité et ce qui la suit (Git replie le premier paragraphe sur une ligne, sa fin n’est donc plus connue), puis chaque mot qui contient une adresse ; la branche et le remote ne perdent que leurs adresses. Le texte vient d’un dépôt non fiable : chaque motif le lit une seule fois, quelle que soit sa longueur. L’analyse Git a déjà borné le sujet, en le coupant entre deux mots : une adresse n’arrive jamais au masque en partie seulement (voir [`multi-repo-git.md`](multi-repo-git.md#frontière-de-ressources-de-lanalyse)). Les chemins ne sont pas filtrés.
 
-Un `IOException` ou un `IllegalArgumentException` de la requête devient `McpClientFailure.GitActivityUnreadable` : un texte fixe et la référence de trace, parce que le message d’origine nomme des comptes du poste. Toute autre exception suit la voie opaque. Le compte attendu du dépôt se lit sur un fichier témoin de `MINOS_HOME` ou, si ce répertoire est en lecture seule, auprès du système sans rien écrire (voir [`multi-repo-git.md`](multi-repo-git.md)).
+Un `IOException` ou un `IllegalArgumentException` de la requête devient `McpClientFailure.GitActivityUnreadable` : un texte fixe et la référence de trace, parce que le message d’origine nomme des comptes du poste. Seule exception, `UnsupportedObjectFormatException` devient `McpClientFailure.GitObjectFormatUnsupported` : un second texte fixe, sans référence, puisque le client reçoit toute la cause ; la CLI et l’API Java (`IO_FAILURE`) rendent le message d’origine. Toute autre exception suit la voie opaque. Le compte attendu du dépôt se lit sur un fichier témoin de `MINOS_HOME` ou, si ce répertoire est en lecture seule, auprès du système sans rien écrire (voir [`multi-repo-git.md`](multi-repo-git.md)).
 
 ### Journalisation du serveur MCP
 
@@ -294,6 +343,12 @@ minos_semantic_search
 minos_hybrid_search
 minos_hybrid_context
 ```
+
+### Recherche dans les documents
+
+`minos_search_documents`, `ide document-search` et `DocumentSearchApi` appellent `DocumentSearchService` ; les deux premiers partagent la projection `SemanticAnalysisResultRenderer.documentSearch`. La portée reste un texte jusqu’à `DocumentRequest.of`, qui refuse une valeur absente ou inconnue en nommant les deux admises, avant toute lecture. Le service est décrit dans [`semantic-hybrid-intelligence.md`](semantic-hybrid-intelligence.md).
+
+Un `IOException` du service devient `McpClientFailure.DocumentsUnsearchable` : un texte fixe et la référence de trace, parce que le message d’origine peut nommer un compte du poste. Un registre illisible garde son propre traitement. L’API Java rend `IO_FAILURE`.
 
 ### M26 — runtime et dynamique
 

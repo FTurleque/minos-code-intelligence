@@ -110,13 +110,13 @@ public final class MinosLauncher {
     /** A command that needs MINOS_HOME: the MCP route, the internal WSL worker, or a command on the application. */
     private static int runOnHome(Path home, String[] arguments, PrintStream out, PrintStream err,
                                  ApplicationOpener opener, CommandRunner runner) throws Exception {
-        if (arguments.length == 1 && "mcp".equals(arguments[0])) {
+        if (McpCommandLine.matches(arguments)) {
             // Route before opening MinosApplication so Docker MCP does not touch native
             // business stores. The registered entry point (minos-app's McpBackendRouter)
             // still validates/hardens MINOS_HOME before it reads backend.properties or
             // performs any Docker side effect. ADR 0044: minos-cli cannot depend on
             // minos-mcp, so the route is an SPI resolved in MINOS's own class loader.
-            return McpLaunchRoutes.resolve().run(home);
+            return McpCommandLine.run(arguments, home, err);
         }
         if (ExplorerCommandLine.matches(arguments)) {
             // Same rule as mcp: the surface is reached through the entry point the assembly registers, and the

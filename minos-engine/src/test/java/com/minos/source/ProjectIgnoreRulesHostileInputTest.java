@@ -3,11 +3,18 @@ package com.minos.source;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.io.InterruptedIOException;
+import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Random;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** A hostile ignore file must never break loading nor make evaluation cost unbounded. */
@@ -24,6 +31,17 @@ class ProjectIgnoreRulesHostileInputTest {
     }
 
     @Test
+    void theRulesDiscardedFromTheMinosFileAreCountedApart(@TempDir Path home) throws Exception {
+        Files.writeString(home.resolve(".gitignore"), "[z-a]x\n");
+        Files.writeString(home.resolve(".minosignore"), "[z-a]x\n[z-a]y\n*.log\n");
+
+        ProjectIgnoreRules rules = ProjectIgnoreRules.load(home);
+
+        assertEquals(3, rules.discardedRuleCount());
+        assertEquals(2, rules.discardedMinosRuleCount());
+    }
+
+    @Test
     void characterClassesAreLiteralInputNotRegexSyntax(@TempDir Path home) throws Exception {
         ProjectIgnoreRules rules = load(home, "[[]open\n[a&&b]x\n[!]\n");
 
@@ -32,6 +50,93 @@ class ProjectIgnoreRulesHostileInputTest {
         assertTrue(rules.isIgnored(Path.of("ax"), false));
         assertFalse(rules.isIgnored(Path.of("cx"), false));
         assertEquals(1, rules.discardedRuleCount(), "only the empty negated class is unusable");
+    }
+
+    @Test
+    void theStrictFormGivesTheVerdictsOfTheOther(@TempDir Path home) throws Exception {
+        String[] pieces = {"a", "b", "ab", "x.md", "docs", "*", "**", "**/", "***/", "/", "?", "[ab]", "[!a]", "[",
+                "\\*", "\\a", "*.md", "é"};
+        String[] names = {"a", "b", "ab", "x.md", "docs", "*", "é", "[", "ba.md"};
+        Random random = new Random(33L);
+        int ignored = 0;
+        for (int round = 0; round < 400; round++) {
+            StringBuilder text = new StringBuilder();
+            for (int rule = 0; rule < 4; rule++) {
+                if (random.nextInt(4) == 0) text.append('!');
+                for (int piece = 1 + random.nextInt(4); piece > 0; piece--) {
+                    text.append(pieces[random.nextInt(pieces.length)]);
+                }
+                text.append(random.nextInt(4) == 0 ? "/\n" : "\n");
+            }
+            ProjectIgnoreRules rules = load(home, text.toString());
+            ProjectIgnoreRules strict = ProjectIgnoreRules.loadStrictly(home.resolve("project"));
+            for (int path = 0; path < 60; path++) {
+                List<String> components = new ArrayList<>();
+                for (int depth = 1 + random.nextInt(4); depth > 0; depth--) {
+                    components.add(names[random.nextInt(names.length)]);
+                }
+                // A star names no file on Windows: the evaluation is judged on the text alone.
+                Path relative = Path.of(String.join("/", components).replace("*", "+"));
+                boolean directory = random.nextBoolean();
+                boolean expected = rules.isIgnored(relative, directory);
+                if (expected) ignored++;
+                assertEquals(expected, strict.isIgnored(relative, directory), relative + " under " + text);
+            }
+        }
+        assertTrue(ignored > 2_000, "the rules match: " + ignored);
+    }
+
+    @Test
+    void theStrictFormRefusesBeyondABudgetSharedByAllThePaths(@TempDir Path home) throws Exception {
+        load(home, "*a*a*a*b\n".repeat(50));
+        Path path = Path.of("ab" + "a".repeat(20));
+        ProjectIgnoreRules rules = ProjectIgnoreRules.load(home.resolve("project"));
+        ProjectIgnoreRules probe = ProjectIgnoreRules.loadStrictly(home.resolve("project"));
+        assertFalse(probe.isIgnored(path, false));
+        long steps = probe.walkSteps();
+        assertTrue(steps > 50 * 32, "steps " + steps);
+
+        ProjectIgnoreRules strict = ProjectIgnoreRules.loadStrictly(home.resolve("project"), 2 * steps);
+        assertFalse(strict.isIgnored(path, false));
+        assertFalse(strict.isIgnored(path, false));
+        UncheckedIOException refused = assertThrows(UncheckedIOException.class, () -> strict.isIgnored(path, false));
+
+        assertEquals("The ignore rules of the project cost too much to evaluate; simplify them",
+                refused.getCause().getMessage());
+        for (int time = 0; time < 5; time++) assertFalse(rules.isIgnored(path, false), "the index has no such budget");
+    }
+
+    @Test
+    void anOrdinaryLargeProjectStaysFarBelowTheBudget(@TempDir Path home) throws Exception {
+        StringBuilder text = new StringBuilder();
+        for (int rule = 0; rule < 50; rule++) {
+            text.append("*.e").append(rule).append("\nbuild").append(rule).append("/\n/out").append(rule)
+                    .append("\n**/gen").append(rule).append("/*.tmp\n[Bb]in").append(rule).append("/\n!keep")
+                    .append(rule).append(".md\n");
+        }
+        load(home, text.toString());
+        ProjectIgnoreRules strict = ProjectIgnoreRules.loadStrictly(home.resolve("project"));
+
+        for (int file = 0; file < 1_000; file++) {
+            assertFalse(strict.isIgnored(Path.of("part" + file % 20 + "/src/main/java/Name" + file + ".java"), false));
+        }
+
+        // 200 000 files, in the same proportion, use half of the budget at most.
+        assertTrue(strict.walkSteps() * 200L < ProjectIgnoreRules.WALK_STEP_BUDGET / 2, "steps " + strict.walkSteps());
+    }
+
+    @Test
+    void anInterruptionEndsAStrictEvaluation(@TempDir Path home) throws Exception {
+        load(home, "*.log\n");
+        ProjectIgnoreRules strict = ProjectIgnoreRules.loadStrictly(home.resolve("project"));
+        Thread.currentThread().interrupt();
+        try {
+            UncheckedIOException ended = assertThrows(UncheckedIOException.class,
+                    () -> strict.isIgnored(Path.of("a.log"), false));
+            assertInstanceOf(InterruptedIOException.class, ended.getCause());
+        } finally {
+            assertTrue(Thread.interrupted(), "the interruption is kept for the caller");
+        }
     }
 
     @Test

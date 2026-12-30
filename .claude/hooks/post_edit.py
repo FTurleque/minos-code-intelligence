@@ -20,7 +20,7 @@ import re
 from pathlib import Path
 
 from _campaign import is_manifest, remember_confirmation
-from _common import add_context, locate, read_event
+from _common import add_context, is_ordinary, locate, read_event
 
 GENERIC_NAMES = {"README.md", "pom.xml", "__init__.py", "SUIVI.md", "CHANGELOG.md", "tasks.md", "design.md", "proposal.md", "spec.md"}
 SCRIPT_DIRS = ("scripts",)
@@ -68,8 +68,9 @@ def workflow_problem(root: Path, relative: str) -> str | None:
 def main() -> None:
     event = read_event()
     tool_input = event.get("tool_input") or {}
-    located = locate(tool_input.get("file_path") or "", event.get("cwd") or "")
-    if located is None:
+    written, cwd = tool_input.get("file_path") or "", event.get("cwd") or ""
+    located = locate(written, cwd)
+    if located is None or not is_ordinary(written, cwd):
         return
     tree, relative = located
     if is_manifest(relative):

@@ -1,5 +1,7 @@
 package com.minos.storage.postgresql.support;
 
+import com.minos.diagnostics.StorageOpenCause;
+import com.minos.diagnostics.StorageOpenFailure;
 import com.minos.storage.StorageBackendConfiguration;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -49,13 +51,24 @@ class PostgresConnectionFactoryConfigurationTest {
                 () -> new PostgresConnectionFactory(configuration(null, "minos", FIXTURE_PASSWORD)));
         IOException user = assertThrows(IOException.class,
                 () -> new PostgresConnectionFactory(configuration(LOOPBACK_URL, " ", FIXTURE_PASSWORD)));
-        IOException password = assertThrows(IOException.class,
-                () -> new PostgresConnectionFactory(configuration(LOOPBACK_URL, "minos", null)));
 
         assertEquals("missing required PostgreSQL setting: MINOS_POSTGRES_URL", url.getMessage());
         assertEquals("missing required PostgreSQL setting: MINOS_POSTGRES_USER", user.getMessage());
-        assertEquals("missing required PostgreSQL setting: MINOS_POSTGRES_PASSWORD", password.getMessage());
         assertFalse(user.getMessage().contains(FIXTURE_PASSWORD));
+        assertFalse(url instanceof StorageOpenFailure || user instanceof StorageOpenFailure,
+                "the name of the setting says more than a code");
+    }
+
+    /** The pool is not built, so no connection can be tried. */
+    @Test
+    void aMissingPasswordHasItsOwnCode() {
+        for (String absent : new String[]{null, " "}) {
+            StorageOpenFailure failure = assertThrows(StorageOpenFailure.class,
+                    () -> new PostgresConnectionFactory(configuration(LOOPBACK_URL, "minos", absent)));
+
+            assertEquals(StorageOpenCause.POSTGRES_CREDENTIAL_MISSING, failure.openCause());
+            assertEquals("missing required PostgreSQL setting: MINOS_POSTGRES_PASSWORD", failure.getCause().getMessage());
+        }
     }
 
     @Test

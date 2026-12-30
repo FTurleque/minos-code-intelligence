@@ -229,6 +229,7 @@ class MinosMcpArgumentBoundsTest {
         @Override public String semanticIndexStatus(String project) { return "{}"; }
         @Override public String semanticSearch(SemanticSearchRequest request) { return "{}"; }
         @Override public String hybridSearch(HybridSearchRequest request) { return "{}"; }
+        @Override public String searchDocuments(DocumentSearchRequest request) { return "{}"; }
         @Override public String hybridContext(HybridContextRequest request) { return "{}"; }
         @Override public String runtimeSessions(RuntimeSessionsRequest request) { return "{}"; }
         @Override public String runtimeReport(RuntimeReportRequest request) { return "{}"; }

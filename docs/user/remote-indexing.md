@@ -4,7 +4,7 @@ MINOS peut matérialiser une révision Git distante immuable. Cette surface est 
 
 ## Préparer la révision exacte
 
-Récupérez le SHA complet de 40 caractères de la branche ou du tag. Une branche seule n’est jamais suffisante.
+Récupérez le SHA complet de 40 caractères de la branche ou du tag. Une branche seule n’est jamais suffisante. Un identifiant de 64 caractères vient d'un dépôt au format SHA-256, que MINOS ne lit pas : il est refusé avant tout accès réseau, par `expectedCommit is a SHA-256 object identifier; only SHA-1 repositories are supported`.
 
 ```powershell
 minos.cmd remote materialize https://github.com/acme/project `

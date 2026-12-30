@@ -1,12 +1,14 @@
 """PreToolUse (Edit, Write, MultiEdit, NotebookEdit) : protège ce qui ne se modifie pas à la main.
 
+- refuse un chemin du dépôt dont l'écriture n'est pas celle d'un fichier ordinaire, et l'édition d'un manifeste de campagne
+  FURY dont le contenu final ne peut pas être calculé ;
 - refuse les fichiers générés (`target/`, `build/`, `.intellijPlatform/`, `docs/developer/generated/`) : on régénère ;
 - refuse l'écriture d'un secret apparent (clé privée, jeton GitHub, clé AWS, clé MINOS_TEAM_KEY_*) ;
 - demande confirmation pour les surfaces de gouvernance : historique figé (archives OpenSpec, audits
   archivés, versions datées d'un audit, docs/project/history), spécifications OpenSpec courantes (elles se modifient par archivage),
   goldens de caractérisation, workflows, liste des checks exigés, listes de tolérance des gardes,
   licence et sécurité, hooks et réglages de l'agent (`.claude/hooks/`, `.claude/settings.json`,
-  `.claude/settings.local.json`).
+  `.claude/settings.local.json`), dossier ou fichier `.git` à tout niveau, dans le dépôt ou hors de lui.
   Les écritures par le shell ou par un outil MCP ne passent pas par ce hook : elles ne sont pas suivies.
 
 Une campagne FURY approuvée lève la demande pour les seuls ADR que son manifeste liste dans `authorized_files`, dans
@@ -27,7 +29,7 @@ from pathlib import Path
 
 from _campaign import (CAMPAIGNS, OPENED_BY_A_CAMPAIGN, campaign_of, confirmed_files, is_manifest, opened_files,
                        read_json)
-from _common import locate, permission, project_root, read_event
+from _common import is_ordinary, locate, permission, project_root, read_event, resolved_path
 
 DENY_PREFIXES = (
     ("target/", "fichier généré par Maven : le régénérer par le build"),
@@ -38,6 +40,9 @@ DENY_CONTAINS = (
     ("/build/", "répertoire généré par Gradle"),
     ("/.intellijPlatform/", "répertoire généré par Gradle"),
 )
+
+# Judged apart from ASK_RULES: neither a campaign nor the creation of a file lifts it, and it holds outside the repository.
+GIT_FOLDER = re.compile(r"(?:^|/)(?:\.git|git~\d+)[. ]*(?::[^/]*)?(?:/|$)", re.IGNORECASE)
 
 ASK_RULES = (
     (re.compile(r"^openspec/changes/archive/"),
@@ -120,12 +125,15 @@ def text_after(tool_input: dict, target: Path) -> str | None:
 
 
 def judge_campaign(tool_input: dict, tree: Path, relative: str) -> None:
-    """Demande confirmation quand l'écriture d'un manifeste ouvre des ADR que le propriétaire n'a pas encore confirmés."""
+    """Demande confirmation quand l'écriture d'un manifeste ouvre des ADR que le propriétaire n'a pas encore confirmés.
+
+    Refuse une édition au résultat incalculable : une confirmation qui ne nomme pas les ADR ne vaut pas accord."""
     if not is_manifest(relative):
         return
     text = text_after(tool_input, tree / relative)
     if text is None:
-        permission("ask", f"{relative} : contenu final illisible ; il peut ouvrir des ADR à la modification.")
+        permission("deny", f"{relative} : contenu final incalculable (texte à remplacer introuvable ou fichier illisible), "
+                           "or il peut ouvrir des ADR à la modification ; réécrire le fichier entier.")
     try:
         plan = json.loads(text)
     except ValueError:
@@ -137,13 +145,29 @@ def judge_campaign(tool_input: dict, tree: Path, relative: str) -> None:
                           f"{', '.join(added)}. Confirmer que le propriétaire l'a donné.")
 
 
+def judge_git_folder(path: str) -> None:
+    """Demande confirmation pour un chemin qui a un segment `.git`, nommé dans le motif à partir de ce segment."""
+    found = GIT_FOLDER.search(path)
+    if found:
+        permission("ask", f"{path[found.start():].lstrip('/')} : Dossier Git (configuration, hooks, accords des campagnes "
+                          "FURY) : une modification change ce que Git exécute ou ce que l'agent peut faire sans "
+                          "confirmation ; à confirmer par le propriétaire.")
+
+
 def main() -> None:
     event = read_event()
     tool_input = event.get("tool_input") or {}
-    located = locate(tool_input.get("file_path") or tool_input.get("notebook_path") or "", event.get("cwd") or "")
+    written, cwd = tool_input.get("file_path") or tool_input.get("notebook_path") or "", event.get("cwd") or ""
+    if not written:
+        return
+    located = locate(written, cwd)
     if located is None:
+        judge_git_folder(resolved_path(written, cwd).as_posix())
         return
     tree, relative = located
+    if not is_ordinary(written, cwd):
+        permission("deny", f"{relative} : un chemin dont l'écriture n'est pas celle d'un fichier ordinaire du dépôt est "
+                           "refusé ; nommer le fichier par son chemin ordinaire.")
     for prefix, reason in DENY_PREFIXES:
         if relative.startswith(prefix):
             permission("deny", f"{relative} : {reason}.")
@@ -155,6 +179,7 @@ def main() -> None:
         if pattern.search(text):
             permission("deny", f"Secret apparent ({label}) dans le contenu à écrire dans {relative} : "
                                "ne jamais versionner de secret (Gitleaks est un check exigé).")
+    judge_git_folder(relative)
     judge_campaign(tool_input, tree, relative)
     if OPENED_BY_A_CAMPAIGN.match(relative) and opened_by_the_campaign(tree, relative):
         return

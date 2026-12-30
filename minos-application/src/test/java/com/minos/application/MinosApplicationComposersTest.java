@@ -96,6 +96,7 @@ class MinosApplicationComposersTest {
         @Override public SnapshotLifecycle snapshotLifecycle(
                 Path home, CodeKnowledgeSnapshotStore snapshots, List<IndexerDescriptor> descriptors) { throw unused(); }
         @Override public GitIntelligence gitIntelligence() { throw unused(); }
+        @Override public com.minos.git.ProjectFileListing projectFileListing() { throw unused(); }
         @Override public ScipArtifactImporter scipArtifactImporter() { throw unused(); }
         @Override public HostedControlPlaneStore hostedControlPlaneStore(Path directory, HostedTenantKeyProvider keys) {
             throw unused();

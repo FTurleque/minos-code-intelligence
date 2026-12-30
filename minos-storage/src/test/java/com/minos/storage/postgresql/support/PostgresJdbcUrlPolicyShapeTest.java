@@ -1,5 +1,6 @@
 package com.minos.storage.postgresql.support;
 
+import com.minos.diagnostics.PublicErrorMessages;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
@@ -7,6 +8,7 @@ import java.io.IOException;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /**
@@ -19,17 +21,22 @@ class PostgresJdbcUrlPolicyShapeTest {
 
     @Test
     void aUrlThatIsNotAPostgresJdbcUrlIsRefused() {
-        assertEquals("MINOS_POSTGRES_URL must use jdbc:postgresql://",
-                refusal("postgresql://127.0.0.1:5432/minos", false));
-        assertEquals("MINOS_POSTGRES_URL must use jdbc:postgresql://",
-                refusal("jdbc:postgresql:minos", false));
+        for (String url : new String[]{"postgresql://127.0.0.1:5432/minos", "jdbc:postgresql:minos"}) {
+            String message = refusal(url, false);
+
+            assertEquals("MINOS_POSTGRES_URL must start with the JDBC prefix of PostgreSQL", message);
+            assertPublic(message);
+        }
     }
 
     @Test
     void aUrlThatIsNotAValidUriIsRefusedWithoutEchoingIt() {
-        String message = refusal("jdbc:postgresql://127.0.0.1:5432/mi nos", false);
+        IOException refusal = assertThrows(IOException.class,
+                () -> PostgresJdbcUrlPolicy.validate("jdbc:postgresql://127.0.0.1:5432/mi nos", false));
 
-        assertEquals("MINOS_POSTGRES_URL is invalid", message);
+        assertEquals("MINOS_POSTGRES_URL is invalid", refusal.getMessage());
+        assertNull(refusal.getCause(), "a refusal is a fixed text without a cause");
+        assertEquals(0, refusal.getSuppressed().length);
     }
 
     @Test
@@ -90,10 +97,35 @@ class PostgresJdbcUrlPolicyShapeTest {
 
     @Test
     void anUnsupportedParameterIsNamedButItsValueIsNeverEchoed() {
-        String message = refusal(LOOPBACK + "?password=fixture-value", false);
+        String message = refusal(LOOPBACK + "?inconnu=fixture-value", false);
 
-        assertEquals("MINOS_POSTGRES_URL contains unsupported parameter: password", message);
-        assertFalse(message.contains("fixture-value"), message);
+        assertEquals("MINOS_POSTGRES_URL contains unsupported parameter: inconnu", message);
+        assertPublic(message);
+    }
+
+    /** A name the public message policy takes for a secret would hide the whole refusal. */
+    @Test
+    void theNameOfAParameterThatLooksLikeASecretIsWithheldAndTheRefusalStaysReadable() {
+        String unsupported = refusal(LOOPBACK + "?password=fixture-value", false);
+        String duplicate = refusal(LOOPBACK + "?password=fixture-value&password=other-value", false);
+
+        assertEquals("MINOS_POSTGRES_URL contains unsupported parameter: (name withheld)", unsupported);
+        assertEquals("MINOS_POSTGRES_URL contains duplicate parameter: (name withheld)", duplicate);
+        assertPublic(unsupported);
+        assertPublic(duplicate);
+    }
+
+    /** Only a plain name followed by a value is certain to be a name. */
+    @Test
+    void whatHasNotTheShapeOfAParameterNameIsWithheld() {
+        for (String segment : new String[]{"fixture", "pass%77ord=x", "fix-ture=x", "fix.ture=x", "1fixture=x", "_fixture=x"}) {
+            assertEquals("MINOS_POSTGRES_URL contains unsupported parameter: (name withheld)",
+                    refusal(LOOPBACK + "?" + segment, false), segment);
+            assertEquals("MINOS_POSTGRES_URL contains duplicate parameter: (name withheld)",
+                    refusal(LOOPBACK + "?" + segment + "&" + segment, false), segment);
+        }
+        assertEquals("MINOS_POSTGRES_URL contains unsupported parameter: Fix_ture1",
+                refusal(LOOPBACK + "?Fix_ture1=", false));
     }
 
     @Test
@@ -146,6 +178,10 @@ class PostgresJdbcUrlPolicyShapeTest {
             assertThrows(IOException.class,
                     () -> PostgresJdbcUrlPolicy.validate("jdbc:postgresql://" + host + ":5432/minos", true), host);
         }
+    }
+
+    private static void assertPublic(String message) {
+        assertEquals(message, PublicErrorMessages.sanitize(message, "redacted"));
     }
 
     private static String refusal(String url, boolean managed) {

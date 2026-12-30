@@ -10,6 +10,7 @@ start it the same way, and the CI runs the shell variant. What is proved here, w
 * every start generates a new password, handed to ``docker`` through its environment only: it never appears in
   the arguments of ``docker``;
 * the port is published on ``127.0.0.1`` only, and a container whose healthcheck is not healthy is removed;
+* the container of a previous start is removed with its data volume before the new one starts;
 * ``--github-env`` masks the password (``::add-mask::``) and writes the three connection variables to
   ``$GITHUB_ENV`` instead of printing the password.
 
@@ -114,6 +115,8 @@ class Tree:
         self.log = self.root / "docker.log"
         self.log.write_text("", encoding="utf-8")
         self.github_env = self.root / "github.env"
+        # The calls of each execution, by the name of the runtime: reset() empties the log between two of them.
+        self.executions: list[tuple[str, list[dict]]] = []
 
     def close(self) -> None:
         self.directory.cleanup()
@@ -131,6 +134,9 @@ class Tree:
     def calls(self) -> list[dict]:
         return [json.loads(line) for line in self.log.read_text(encoding="utf-8").splitlines() if line.strip()]
 
+    def keep_calls(self, runtime: str) -> None:
+        self.executions.append((runtime, self.calls()))
+
     def reset(self) -> None:
         self.log.write_text("", encoding="utf-8")
 
@@ -144,6 +150,10 @@ class Contract:
         raise NotImplementedError
 
     def option(self, name: str) -> str:
+        raise NotImplementedError
+
+    def runtime_names(self) -> list[str]:
+        """The runtimes run_script() executes the script under, in order."""
         raise NotImplementedError
 
     def new_tree(self, image: str = PINNED_IMAGE) -> Tree:
@@ -206,6 +216,17 @@ class Contract:
         run_index = next(index for index, call in enumerate(calls) if call[:1] == ["run"])
         self.assertIn(["rm", "-f", "-v", CONTAINER], calls[run_index + 1:], calls)
 
+    def test_the_previous_container_is_removed_with_its_volume_before_the_start(self) -> None:
+        tree = self.new_tree()
+        result = self.run_script(tree, [])
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual([runtime for runtime, _ in tree.executions], self.runtime_names())
+        for runtime, recorded in tree.executions:
+            with self.subTest(runtime=runtime):
+                calls = [call["args"] for call in recorded]
+                run_index = next(index for index, call in enumerate(calls) if call[:1] == ["run"])
+                self.assertIn(["rm", "-f", "-v", CONTAINER], calls[:run_index], calls)
+
     def test_stop_removes_the_container(self) -> None:
         tree = self.new_tree()
         result = self.run_script(tree, [self.option("stop")])
@@ -225,10 +246,15 @@ class ShellScriptTest(Contract, unittest.TestCase):
     def option(self, name: str) -> str:
         return "--" + name
 
+    def runtime_names(self) -> list[str]:
+        return ["bash"]
+
     def run_script(self, tree: Tree, options: list[str], health: str = "healthy",
                    github_env: bool = False) -> subprocess.CompletedProcess:
-        return subprocess.run([self.bash, str(tree.script), *options], capture_output=True, timeout=120,
-                              env=tree.environment(health, github_env), **DECODING)
+        result = subprocess.run([self.bash, str(tree.script), *options], capture_output=True, timeout=120,
+                                env=tree.environment(health, github_env), **DECODING)
+        tree.keep_calls("bash")
+        return result
 
     def test_github_env_masks_and_exports_without_printing_the_password(self) -> None:
         tree = self.new_tree()
@@ -270,6 +296,9 @@ class PowerShellScriptTest(Contract, unittest.TestCase):
     def option(self, name: str) -> str:
         return {"print-image": "-PrintImage", "port": "-Port", "stop": "-Stop"}[name]
 
+    def runtime_names(self) -> list[str]:
+        return [label for label, _ in self.runtimes]
+
     def run_script(self, tree: Tree, options: list[str], health: str = "healthy") -> subprocess.CompletedProcess:
         # Every PowerShell present must give the same answer: the first divergent result is returned.
         results = []
@@ -280,6 +309,7 @@ class PowerShellScriptTest(Contract, unittest.TestCase):
             result = subprocess.run([executable, "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass",
                                      "-File", str(tree.script), *options],
                                     capture_output=True, timeout=180, env=environment, **DECODING)
+            tree.keep_calls(label)
             results.append((label, result))
         first = results[0][1]
         for label, result in results[1:]:

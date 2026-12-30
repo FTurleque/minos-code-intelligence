@@ -451,6 +451,17 @@ begin
     Status.Caption := Reason;
 end;
 
+// Both Codex rows share one named MINOS integration. When one of them is already configured (checked
+// and locked by SetMcpAvailability), the other is unchecked and disabled: the page can then neither
+// open with nor reach two checked Codex rows, which NextButtonClick refuses.
+procedure ReserveCodexRow(ConfiguredRow, OtherRow: TNewCheckBox; OtherStatus: TNewStaticText; Reason: String);
+begin
+  if not ConfiguredRow.Checked then exit;
+  if OtherRow.Enabled or OtherRow.Checked then OtherStatus.Caption := Reason;
+  OtherRow.Checked := False;
+  OtherRow.Enabled := False;
+end;
+
 procedure DisableAllMcpRows(Reason: String);
 begin
   McpCopilotJetBrains.Enabled := False; McpCopilotJetBrains.Checked := False; McpCopilotJetBrainsStatus.Caption := Reason;
@@ -498,6 +509,8 @@ begin
   SetMcpAvailability(McpClaudeDesktop, McpClaudeDesktopStatus, 'ClaudeDesktop');
   SetMcpAvailability(McpCodexCli, McpCodexCliStatus, 'CodexCli');
   SetMcpAvailability(McpCodexDesktop, McpCodexDesktopStatus, 'CodexDesktop');
+  ReserveCodexRow(McpCodexCli, McpCodexDesktop, McpCodexDesktopStatus, 'Non sélectionnable — MINOS est déjà configuré pour Codex CLI');
+  ReserveCodexRow(McpCodexDesktop, McpCodexCli, McpCodexCliStatus, 'Non sélectionnable — MINOS est déjà configuré pour Codex Desktop');
 end;
 
 function DockerReady(): Boolean;

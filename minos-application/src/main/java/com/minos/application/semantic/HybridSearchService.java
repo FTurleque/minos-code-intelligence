@@ -10,8 +10,6 @@ import com.minos.semantic.SemanticDocumentKind;
 import com.minos.semantic.SemanticVectorStore;
 import com.minos.store.CodeKnowledgeSnapshot;
 import com.minos.store.CodeKnowledgeSnapshotStore;
-import com.minos.store.cache.HeapShare;
-import com.minos.store.cache.WeightedLruCache;
 import com.minos.diagnostics.UsageException;
 
 import java.io.IOException;
@@ -23,7 +21,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.PriorityQueue;
-import java.util.UUID;
 
 /** Hybrid lexical + graph + optional semantic ranking. Structural facts remain authoritative. */
 public final class HybridSearchService {
@@ -38,18 +35,24 @@ public final class HybridSearchService {
     private final SemanticDocumentFactory documentFactory;
     private final SemanticIndexService semanticIndex;
     private final SemanticSearchService semanticSearch;
-    private final WeightedLruCache<UUID, CachedCorpus> corpusCache;
+    private final CorpusCache corpusCache;
 
     public HybridSearchService(ProjectResolver projects, CodeKnowledgeSnapshotStore snapshots,
                                SemanticIndexService semanticIndex, SemanticSearchService semanticSearch) {
-        this(projects, snapshots, semanticIndex, semanticSearch, Runtime.getRuntime().maxMemory());
+        this(projects, snapshots, semanticIndex, semanticSearch, new CorpusCache());
     }
 
     /** Test seam: the corpus cache keeps the smaller of its ceiling and its share of {@code maximumHeapBytes}. */
     HybridSearchService(ProjectResolver projects, CodeKnowledgeSnapshotStore snapshots,
                         SemanticIndexService semanticIndex, SemanticSearchService semanticSearch, long maximumHeapBytes) {
-        this.corpusCache = new WeightedLruCache<>(DEFAULT_MAX_CORPUS_CACHE_ENTRIES,
-                HeapShare.HYBRID_CORPUS.ceiling(DEFAULT_MAX_CORPUS_CACHE_WEIGHT_BYTES, maximumHeapBytes));
+        this(projects, snapshots, semanticIndex, semanticSearch, new CorpusCache(maximumHeapBytes));
+    }
+
+    /** With the cache this search shares with the search in the documents ({@link DocumentSearchService}). */
+    public HybridSearchService(ProjectResolver projects, CodeKnowledgeSnapshotStore snapshots,
+                               SemanticIndexService semanticIndex, SemanticSearchService semanticSearch,
+                               CorpusCache corpusCache) {
+        this.corpusCache = Objects.requireNonNull(corpusCache, "corpusCache");
         this.projects = Objects.requireNonNull(projects, "projects");
         this.snapshots = Objects.requireNonNull(snapshots, "snapshots");
         this.semanticIndex = Objects.requireNonNull(semanticIndex, "semanticIndex");
@@ -134,12 +137,9 @@ public final class HybridSearchService {
                 .thenComparing(hit -> hit.document().stableKey())).limit(limit).toList();
     }
 
+    /** The figures of the whole cache, the corpora of the search in the documents included. */
     public CorpusCacheStats corpusCacheStats() {
-        synchronized (corpusCache) {
-            return new CorpusCacheStats(corpusCache.size(), corpusCache.weight(),
-                    DEFAULT_MAX_CORPUS_CACHE_ENTRIES, corpusCache.maximumWeight(),
-                    corpusCache.evictions());
-        }
+        return corpusCache.stats();
     }
 
     private static String semanticCorpusIdentity(CodeKnowledgeSnapshot snapshot,
@@ -151,10 +151,9 @@ public final class HybridSearchService {
 
     private CachedCorpus corpus(RegisteredProject project, CodeKnowledgeSnapshot snapshot,
                                 boolean semantic, String requestedIdentity) throws IOException {
-        synchronized (corpusCache) {
-            CachedCorpus cached = corpusCache.get(project.id());
-            if (cached != null && cached.identity().equals(requestedIdentity)) return cached;
-        }
+        CorpusCache.Key key = new CorpusCache.Key(project.id(), CorpusCache.Kind.HYBRID);
+        CachedCorpus cached = corpusCache.find(key, requestedIdentity, CachedCorpus.class);
+        if (cached != null) return cached;
         List<SemanticDocument> documents;
         String corpusIdentity = requestedIdentity;
         if (semantic) {
@@ -173,13 +172,7 @@ public final class HybridSearchService {
         // against lives and dies with the corpus (same identity, same eviction).
         LexicalCorpus lexical = LexicalCorpus.of(documents.stream().map(SemanticDocument::content).toList());
         CachedCorpus next = new CachedCorpus(corpusIdentity, documents, lexical, graphDegree, maxDegree);
-        long weight = estimateCorpusWeight(next);
-        synchronized (corpusCache) {
-            CachedCorpus raced = corpusCache.get(project.id());
-            if (raced != null && raced.identity().equals(corpusIdentity)) return raced;
-            corpusCache.put(project.id(), next, weight);
-        }
-        return next;
+        return corpusCache.keep(key, next, estimateCorpusWeight(next), CachedCorpus.class);
     }
 
     private Map<String, Double> semanticScores(String projectReference, HybridRequest request, int documentCount,
@@ -209,49 +202,28 @@ public final class HybridSearchService {
      * did when every character counted two bytes, and a CJK or accented one is no longer under-estimated (A6).
      */
     private static long estimateCorpusWeight(CachedCorpus corpus) {
-        long weight = saturatingAdd(4_096L, corpus.lexical().weight(HybridSearchService::stringWeight));
+        long weight = CorpusCache.saturatingAdd(4_096L, corpus.lexical().weight(CorpusCache::stringWeight));
         for (SemanticDocument document : corpus.documents()) {
-            weight = saturatingAdd(weight, 256L);
-            weight = saturatingAdd(weight, stringWeight(document.id()));
-            weight = saturatingAdd(weight, stringWeight(document.stableKey()));
-            weight = saturatingAdd(weight, stringWeight(document.sourceId()));
-            weight = saturatingAdd(weight, stringWeight(document.fileId()));
-            weight = saturatingAdd(weight, stringWeight(document.content()));
-            weight = saturatingAdd(weight, stringWeight(document.checksum()));
+            weight = CorpusCache.saturatingAdd(weight, 256L);
+            weight = CorpusCache.saturatingAdd(weight, CorpusCache.stringWeight(document.id()));
+            weight = CorpusCache.saturatingAdd(weight, CorpusCache.stringWeight(document.stableKey()));
+            weight = CorpusCache.saturatingAdd(weight, CorpusCache.stringWeight(document.sourceId()));
+            weight = CorpusCache.saturatingAdd(weight, CorpusCache.stringWeight(document.fileId()));
+            weight = CorpusCache.saturatingAdd(weight, CorpusCache.stringWeight(document.content()));
+            weight = CorpusCache.saturatingAdd(weight, CorpusCache.stringWeight(document.checksum()));
         }
         for (String key : corpus.graphDegree().keySet()) {
-            weight = saturatingAdd(weight, 64L);
-            weight = saturatingAdd(weight, stringWeight(key));
+            weight = CorpusCache.saturatingAdd(weight, 64L);
+            weight = CorpusCache.saturatingAdd(weight, CorpusCache.stringWeight(key));
         }
         return weight;
-    }
-
-    /**
-     * Object and array headers (40 bytes) plus the characters at their stored width. The 40 bytes assume
-     * compressed oops; on a heap of 32 GiB or more they grow by about 8 bytes per string, under 2 % of a long
-     * chunk, which the per-document margin measured by {@code HybridCorpusWeightTest} still absorbs.
-     */
-    private static long stringWeight(String value) {
-        if (value == null) return 0L;
-        return saturatingAdd(40L, (long) value.length() * (isLatin1(value) ? Byte.BYTES : Character.BYTES));
-    }
-
-    private static boolean isLatin1(String value) {
-        // No early exit: the JIT reads several characters at once, and nearly every source is read to its end anyway.
-        int union = 0;
-        for (int index = 0; index < value.length(); index++) union |= value.charAt(index);
-        return union <= 0xFF;
-    }
-
-    private static long saturatingAdd(long left, long right) {
-        return right > Long.MAX_VALUE - left ? Long.MAX_VALUE : left + right;
     }
 
     private static double normalizedSemantic(double score) { return clamp01(score); }
     private static double clamp01(double value) { return Math.clamp(value, 0.0, 1.0); }
     private static long elapsedMillis(long started) { return (System.nanoTime() - started) / 1_000_000L; }
 
-    private static String requireQuery(String query) {
+    static String requireQuery(String query) {
         if (query == null || query.isBlank()) throw new UsageException("query must not be blank");
         if (query.getBytes(StandardCharsets.UTF_8).length > MAX_QUERY_UTF8_BYTES) {
             throw new UsageException("query exceeds UTF-8 byte limit: " + MAX_QUERY_UTF8_BYTES);
@@ -265,7 +237,7 @@ public final class HybridSearchService {
                 .reversed().thenComparing(scored -> scored.document().stableKey());
     }
     private record CachedCorpus(String identity, List<SemanticDocument> documents, LexicalCorpus lexical,
-                                Map<String, Integer> graphDegree, int maxDegree) {
+                                Map<String, Integer> graphDegree, int maxDegree) implements CorpusCache.Corpus {
         CachedCorpus {
             documents = List.copyOf(documents);
             graphDegree = Map.copyOf(graphDegree);

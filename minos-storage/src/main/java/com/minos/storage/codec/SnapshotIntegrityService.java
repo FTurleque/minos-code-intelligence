@@ -19,6 +19,7 @@ import java.util.UUID;
 /** Checksum and metadata verification kept separate from snapshot encoding and file publication. */
 public final class SnapshotIntegrityService {
 
+    static final String ACTIVE_SNAPSHOT_LABEL = "active symbol snapshot";
     private static final HexFormat HEX = HexFormat.of();
 
     public String checksum(Path file) throws IOException {
@@ -52,9 +53,14 @@ public final class SnapshotIntegrityService {
 
     /** The one refusal of content whose SHA-256 is not the expected one, however the hash was computed. */
     static void requireChecksum(String actualChecksum, String expectedChecksum) throws IOException {
+        requireChecksum(actualChecksum, expectedChecksum, ACTIVE_SNAPSHOT_LABEL);
+    }
+
+    /** As {@link #requireChecksum(String, String)}, naming in the refusal the snapshot that was read. */
+    static void requireChecksum(String actualChecksum, String expectedChecksum, String label) throws IOException {
         Objects.requireNonNull(expectedChecksum, "expectedChecksum");
         if (!expectedChecksum.equals(actualChecksum)) {
-            throw new IOException("active symbol snapshot checksum mismatch");
+            throw new IOException(label + " checksum mismatch");
         }
     }
 

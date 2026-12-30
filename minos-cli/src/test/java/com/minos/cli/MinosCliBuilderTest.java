@@ -24,7 +24,7 @@ class MinosCliBuilderTest {
 
     private static final List<String> OPTIONAL_COMMANDS = List.of(
             "project", "inspect", "index", "import-scip", "index-status", "tools", "doctor", "providers",
-            "architecture", "architecture-check", "hotspots", "impact", "change-impact", "git-activity", "nexus-export",
+            "architecture", "architecture-check", "health", "hotspots", "impact", "change-impact", "compare", "git-activity", "nexus-export",
             "remote", "runtime", "team");
 
     @Test
@@ -74,9 +74,11 @@ class MinosCliBuilderTest {
         assertThrows(NullPointerException.class, () -> builder.projectOperations(null));
         assertThrows(NullPointerException.class, () -> builder.architectureQuery(null));
         assertThrows(NullPointerException.class, () -> builder.architectureCheckQuery(null));
+        assertThrows(NullPointerException.class, () -> builder.healthQuery(null));
         assertThrows(NullPointerException.class, () -> builder.hotspotQuery(null));
         assertThrows(NullPointerException.class, () -> builder.impactQuery(null));
         assertThrows(NullPointerException.class, () -> builder.changeImpactQuery(null));
+        assertThrows(NullPointerException.class, () -> builder.snapshotComparisonQuery(null));
         assertThrows(NullPointerException.class, () -> builder.nexusExportCommand(null));
         assertThrows(NullPointerException.class, () -> builder.autonomousOperations(null));
         assertThrows(NullPointerException.class, () -> builder.home(null));

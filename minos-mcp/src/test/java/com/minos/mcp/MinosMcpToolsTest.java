@@ -30,7 +30,7 @@ class MinosMcpToolsTest {
         MinosMcpTools tools = new MinosMcpTools(backend);
 
         List<SyncToolSpecification> specs = tools.specifications();
-        assertEquals(36, MinosMcpTools.TOOL_COUNT);
+        assertEquals(37, MinosMcpTools.TOOL_COUNT);
         assertEquals(MinosMcpTools.TOOL_COUNT, specs.size());
         assertEquals(MinosMcpTools.TOOL_COUNT,
                 specs.stream().map(spec -> spec.tool().name()).distinct().count());
@@ -46,6 +46,7 @@ class MinosMcpToolsTest {
                 "minos_semantic_search",
                 "minos_hybrid_search",
                 "minos_hybrid_context",
+                "minos_search_documents",
                 "minos_runtime_sessions",
                 "minos_runtime_report",
                 "minos_runtime_symbol",
@@ -169,6 +170,10 @@ class MinosMcpToolsTest {
                 "maxTokens", 2048, "maxTokensPerDocument", 256)));
         assertEquals(new MinosMcpBackend.HybridContextRequest(
                 "demo", "authentication", 4, 2048, 256), backend.hybridContextRequest);
+        assertSuccess(call(specs, "minos_search_documents", Map.of(
+                "project", "demo", "query", "installation", "scope", "documentation", "limit", 14)));
+        assertEquals(new MinosMcpBackend.DocumentSearchRequest("demo", "installation", "documentation", 14),
+                backend.documentSearchRequest);
         assertSuccess(call(specs, "minos_runtime_sessions", Map.of("project", "demo", "limit", 12)));
         assertEquals(new MinosMcpBackend.RuntimeSessionsRequest("demo", 12), backend.runtimeSessionsRequest);
         assertSuccess(call(specs, "minos_runtime_report", Map.of(
@@ -202,6 +207,10 @@ class MinosMcpToolsTest {
         assertEquals(new MinosMcpBackend.HybridSearchRequest("demo", "auth", 20, 0.0), backend.hybridSearchRequest);
         assertSuccess(call(specs, "minos_hybrid_context", Map.of("project", "demo", "query", "auth")));
         assertEquals(new MinosMcpBackend.HybridContextRequest("demo", "auth", 10, 4000, 800), backend.hybridContextRequest);
+        assertSuccess(call(specs, "minos_search_documents",
+                Map.of("project", "demo", "query", "auth", "scope", "configuration")));
+        assertEquals(new MinosMcpBackend.DocumentSearchRequest("demo", "auth", "configuration", 10),
+                backend.documentSearchRequest);
         assertSuccess(call(specs, "minos_runtime_sessions", Map.of("project", "demo")));
         assertEquals(new MinosMcpBackend.RuntimeSessionsRequest("demo", 20), backend.runtimeSessionsRequest);
         assertSuccess(call(specs, "minos_runtime_report", Map.of("project", "demo")));
@@ -385,6 +394,7 @@ class MinosMcpToolsTest {
         private String semanticStatusProject;
         private SemanticSearchRequest semanticSearchRequest;
         private HybridSearchRequest hybridSearchRequest;
+        private DocumentSearchRequest documentSearchRequest;
         private HybridContextRequest hybridContextRequest;
         private RuntimeSessionsRequest runtimeSessionsRequest;
         private RuntimeReportRequest runtimeReportRequest;
@@ -417,6 +427,7 @@ class MinosMcpToolsTest {
         @Override public String semanticIndexStatus(String project) { semanticStatusProject = project; return "{}"; }
         @Override public String semanticSearch(SemanticSearchRequest request) { semanticSearchRequest = request; return "{}"; }
         @Override public String hybridSearch(HybridSearchRequest request) { hybridSearchRequest = request; return "{}"; }
+        @Override public String searchDocuments(DocumentSearchRequest request) { documentSearchRequest = request; return "{}"; }
         @Override public String hybridContext(HybridContextRequest request) { hybridContextRequest = request; return "{}"; }
         @Override public String runtimeSessions(RuntimeSessionsRequest request) { runtimeSessionsRequest = request; return "{}"; }
         @Override public String runtimeReport(RuntimeReportRequest request) { runtimeReportRequest = request; return "{}"; }

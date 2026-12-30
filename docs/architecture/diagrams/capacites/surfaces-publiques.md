@@ -6,7 +6,11 @@ citations de ligne relues et converties en membres au commit `f46b6014f` (2026-1
 sur la base `8242bc147` (2026-12-25) ; V14 et V15 ajoutées sur la base `26840f07f` (2026-12-25) ;
 V14 relue, V16 et V17 ajoutées sur la base `561319bb9` (2026-12-25) ; V6 relue, V18 à V20 ajoutées sur la base
 `6fb832e40` (2026-12-26) ; V6 relue, V21 à V23 ajoutées sur la base `ed66e9512` (2026-12-26) ;
-V6 relue sur la base `784b14440` (2026-12-26) ; V7 relue, V24 ajoutée sur la base `0a664457e` (2026-12-26).
+V6 relue sur la base `784b14440` (2026-12-26) ; V7 relue, V24 ajoutée sur la base `0a664457e` (2026-12-26) ;
+V22 relue sur la base `2ec445117` (2026-12-29) ; V25 ajoutée sur la base `390d33e8a` (2026-12-29) ; V26
+ajoutée sur la base `78edbddd5` (2026-12-29) ; V27 et V28 ajoutées sur la base `0ab7d78b9` (2026-12-30) ; V29
+ajoutée sur la base `9b4427e94` (2026-12-30) ; V30 à V32 ajoutées sur la base `05b47f394` (2026-12-30) ; V6 relue et V33 ajoutée sur la base `9a8253ac2`
+(2026-12-30) ; V6 et V16 relues, V34 à V39 ajoutées sur la base `7099ce05b` (2026-12-30).
 
 ## Objet et périmètre
 
@@ -20,15 +24,15 @@ plugin IntelliJ via la CLI). Hors périmètre : le contenu fonctionnel de chaque
 
 | Vue | Où, ou pourquoi non applicable |
 |---|---|
-| Composants | V1, V11 (liste des projets), V14 (textes publiés par le MCP), V16 (symbole désigné par son nom), V18 (lecture d'une source), V21 (fraîcheur du snapshot) |
-| Séquence nominale et refus | V2 (MCP), V7 (CLI), V8 (API Java), V12 (liste des projets), V15 (textes publiés par le MCP), V19 (lecture d'une source), V22 (fraîcheur du snapshot), V24 (`doctor`, stockage indisponible) |
-| Activité ou décision | V3, V10, V17 (symbole désigné par son nom), V20 (lecture d'une source) |
-| Domaine | V9 (contrat Java) |
+| Composants | V1, V11 (liste des projets), V14 (textes publiés par le MCP), V16 (symbole désigné par son nom), V18 (lecture d'une source), V21 (fraîcheur du snapshot), V27 (réglages et leur documentation), V34 (choix des outils MCP) |
+| Séquence nominale et refus | V2 (MCP), V7 (CLI), V8 (API Java), V12 (liste des projets), V15 (textes publiés par le MCP), V19 (lecture d'une source), V22 (fraîcheur du snapshot), V24 (`doctor`, stockage indisponible), V25 (mémoire d'une lecture de source), V26 (mot de passe PostgreSQL indisponible), V29 (aide générale), V35 (choix des outils MCP) |
+| Activité ou décision | V3, V10, V17 (symbole désigné par son nom), V20 (lecture d'une source), V28 (réglages et leur documentation), V30 (appariement de deux snapshots), V36 (choix des outils MCP) |
+| Domaine | V9 (contrat Java), V31 (comparaison de deux snapshots), V37 (choix des outils MCP) |
 | États | V23 (fraîcheur du snapshot : états constatés, non gérés) ; pour le reste, une requête ne laisse aucun état propre à la surface |
 | Persistance | Non applicable : les surfaces ne possèdent aucun magasin ; le journal privé relève de [journalisation](journalisation.md) |
 | Packages | Couvert par [`docs/architecture/diagrams/module-dependencies.md`](../module-dependencies.md) (une surface par module) |
-| Cas d'utilisation | V4 (CLI), V5 (API Java), V6 (MCP), V13 (projet inconnu) |
-| Déploiement | Couvert par [`docs/architecture/diagrams/deployment-native.md`](../deployment-native.md) |
+| Cas d'utilisation | V4 (CLI), V5 (API Java), V6 (MCP), V13 (projet inconnu), V32 (comparaison de deux snapshots), V33 (recherche dans les documents), V38 (choix des outils MCP) |
+| Déploiement | V39 (choix des outils MCP avec Docker) ; pour le reste, [`docs/architecture/diagrams/deployment-native.md`](../deployment-native.md) |
 | Contexte externe | Couvert par [`docs/architecture/diagrams/c4-context.md`](../c4-context.md) |
 
 ### Par où passent une requête et ses erreurs, d'une surface à l'autre ?
@@ -148,7 +152,7 @@ flowchart LR
     R(["Indexer un dépôt distant : remote materialize, remote index"])
     D(["Diagnostiquer l'installation : doctor, providers, tools list, install, verify"])
     Q(["Interroger le code : search, find-symbol, find-usages, find-callers, dependencies"])
-    A(["Analyser : architecture, impact, related-tests, git-activity"])
+    A(["Analyser : architecture, impact, compare, related-tests, git-activity"])
     S(["Lire la sémantique et le runtime : semantic, hybrid status, runtime"])
     X(["Exporter ou explorer : nexus-export, explorer serve"])
     H(["Parler au plugin : ide handshake, ide program-graph, ide hybrid-context"])
@@ -190,6 +194,7 @@ flowchart LR
     V(["Lister les providers (ProviderPlatformApi)"])
     S(["Synchroniser et interroger l'index sémantique (SemanticCodeIntelligenceApi)"])
     E(["Parcourir le corpus et sa projection (SemanticExplorationApi)"])
+    D(["Chercher dans la documentation ou la configuration (DocumentSearchApi)"])
     A(["Lire graphe de programme, impact v2, chemins de sécurité (AdvancedCodeIntelligenceApi)"])
     T(["Administrer un tenant (MinosTeamApi)"])
   end
@@ -199,6 +204,7 @@ flowchart LR
   J --> V
   J --> S
   J --> E
+  J --> D
   J --> A
   O --> T
 ```
@@ -218,13 +224,14 @@ qu'il ne peut pas écrire »
 flowchart LR
   C(["Client MCP (agent IA)"])
   O(["Membre d'un tenant (MINOS_TEAM_TOKEN)"])
-  subgraph mcp["MCP STDIO : 36 outils, lecture seule"]
+  subgraph mcp["MCP STDIO : 37 outils, lecture seule"]
     P(["Situer un projet : minos_projects, minos_project_structure, minos_index_status, minos_snapshot_freshness, minos_git_activity"])
     Q(["Lire le code : minos_search_code, minos_find_symbols, minos_find_usages, minos_symbol_context, minos_source"])
     R(["Suivre les relations : minos_find_callers, minos_find_callees, minos_dependencies, minos_dependents"])
     A(["Lire l'architecture : minos_architecture, minos_architecture_graph, minos_module_context"])
     I(["Mesurer un impact : minos_impact, minos_change_impact, minos_impact_v2, minos_program_graph, minos_security_paths"])
     S(["Chercher par le sens : minos_semantic_search, minos_hybrid_search, minos_hybrid_context"])
+    D(["Chercher dans les documents : minos_search_documents"])
     X(["Lire les traces : minos_runtime_sessions, minos_runtime_report, minos_runtime_symbol"])
     T(["Lire l'équipe : minos_team_tenant, minos_team_members, minos_team_audit"])
   end
@@ -234,11 +241,13 @@ flowchart LR
   C --> A
   C --> I
   C --> S
+  C --> D
   C --> X
   O --> T
 ```
 
-Le catalogue est déclaré par `minos-mcp/src/main/java/com/minos/mcp/MinosMcpTools.java` ; le diagramme omet
+Le catalogue est assemblé par `minos-mcp/src/main/java/com/minos/mcp/MinosMcpTools.java` ; une classe par famille déclare
+ses outils. C'est le catalogue par défaut ; V34 à V39 décrivent la liste réduite. Le diagramme omet
 `minos_find_implementations`, `minos_related_tests`, `minos_semantic_index_status` et les deux outils
 d'espaces de travail. Aucun outil n'indexe ni ne modifie : la mutation passe par la CLI ou l'API Java.
 `minos_index_status` rend l'état des runtimes comme non inspecté et ne lance pas la découverte du dépôt, ce que
@@ -598,7 +607,7 @@ flowchart LR
 ```
 
 Les requêtes du backend ne portent qu'un identifiant : rien ne change en aval de la résolution
-(`minos-mcp/src/main/java/com/minos/mcp/MinosMcpTools.java#symbolDesignation`,
+(`minos-mcp/src/main/java/com/minos/mcp/McpToolArguments.java#symbolDesignation`,
 `minos-mcp/src/main/java/com/minos/mcp/MinosApplicationMcpBackend.java#symbolIdOf`,
 `minos-application/src/main/java/com/minos/application/ProjectQueryService.java#localSymbolIds`). Le schéma ne porte pas
 la règle : les deux propriétés sont facultatives et leur description la dit
@@ -787,7 +796,12 @@ sequenceDiagram
     else référence du snapshot actif
       F->>C: capture(racine), puis compare
       C-->>F: fichiers ajoutés, modifiés, supprimés
-      F-->>T: FRESH ou STALE, compteurs, échantillon
+      F->>F: garder 1000 chemins, truncated si plus de 1000 changements
+      F->>F: buildDefinitionChanged seulement si un fichier a changé
+      opt plus de chemins gardés que limit
+        F->>F: couper à limit, truncated à vrai
+      end
+      F-->>T: FRESH ou STALE, compteurs complets, chemins, truncated
     end
   end
   T-->>A: résultat, limitation de délai
@@ -797,6 +811,8 @@ Des appels concurrents d'un même projet partagent une lecture de l'arbre, et le
 (`minos-application/src/main/java/com/minos/application/SnapshotFreshnessService.java#rememberedOrCompared`,
 `minos-application/src/test/java/com/minos/application/SnapshotFreshnessServiceTest.java#concurrentCallersShareOneReadOfTheTree`,
 `minos-application/src/test/java/com/minos/application/SnapshotFreshnessServiceTest.java#twoCallsWithinTheDelayReadTheTreeOnce`).
+Quand `limit` vaut 1000, la seconde coupe ne joue pas : seul le nombre de changements déclare la liste incomplète
+(`minos-application/src/test/java/com/minos/application/SnapshotFreshnessServiceTest.java#aListCutAtTheLargestLimitIsDeclared`).
 
 ### Qu'est-ce qui fait passer un snapshot de FRESH à STALE ou UNKNOWN ?
 
@@ -852,6 +868,471 @@ Un échec sans code rend `STORAGE_OPEN_FAILED`, et son message public sort sur s
 (`minos-cli/src/test/java/com/minos/cli/StorageUnavailableCliTest.java#doctorKeepsThePublicMessageOfAFailureWithoutACode`).
 Toute autre commande laisse l'échec au lanceur, qui renvoie à `doctor` (V7).
 
+### Que garde la lecture d'une plage de source ?
+
+Type : sequenceDiagram (UML, séquence) · Portée : existant vérifié · Exigences : « La mémoire d'une lecture de source
+suit sa taille et non son nombre de lignes »
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor A as Appelant
+  participant S as LocalSourceReader
+  participant C as ConfinedFileOpener
+  A->>S: read(fileId)
+  S->>C: openConfinedRegularFile(racine, chemin relatif)
+  alt chemin hors du projet, ou plus de 16 Mio
+    S-->>A: refus, rien n'est gardé
+  else source admise
+    C-->>S: canal
+    S->>S: texte aux fins de ligne normalisées
+    S->>S: compter les lignes, puis noter le début de chacune
+    S-->>A: SourceFile
+    A->>S: range ou excerpt
+    S-->>A: sous-chaîne, mêmes numéros et mêmes totaux
+  end
+```
+
+Une source gardée coûte son texte et quatre octets par ligne, jamais un objet par ligne
+(`minos-application/src/main/java/com/minos/context/LocalSourceReader.java#readWithNormalizedLineEnds`,
+`minos-application/src/main/java/com/minos/context/LocalSourceReader.java#lineStarts`). La recherche de code, `minos_source` et le
+corpus sémantique passent par cette lecture.
+
+### Où l'ouverture s'arrête-t-elle quand le mot de passe PostgreSQL manque ?
+
+Type : sequenceDiagram (UML, séquence) · Portée : existant vérifié · Exigences : « Un refus de configuration PostgreSQL
+reste lisible en sortie publique »
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor O as Opérateur
+  participant D as DoctorCommand
+  participant C as StorageBackendConfiguration
+  participant S as MinosRuntimeSettings
+  participant P as PostgresConnectionFactory
+  O->>D: minos doctor
+  D->>C: ouverture de l'application, resolve
+  C->>S: secret(...)
+  alt fichier désigné inutilisable
+    S-->>C: IOException
+    C-->>D: StorageOpenFailure(POSTGRES_CREDENTIAL_FILE_UNAVAILABLE)
+    D-->>O: storage UNAVAILABLE et ce code, sortie 1
+  else ni valeur ni fichier
+    S-->>C: aucun mot de passe
+    C->>P: configuration sans mot de passe
+    P-->>D: StorageOpenFailure(POSTGRES_CREDENTIAL_MISSING)
+    D-->>O: storage UNAVAILABLE et ce code, sortie 1
+  else mot de passe lu
+    S-->>C: mot de passe
+    C->>P: configuration complète
+    P-->>D: stockage ouvert, refus d'URL, ou échec classé par état SQL
+  end
+```
+
+Dans les deux refus, aucune connexion n'est tentée. `LazyApplication` et la racine de composition sont omises (V24). Un
+refus d'URL n'a pas de code : son texte sort sur stderr, sans l'URL
+(`minos-app/src/test/java/com/minos/app/PostgresConfigurationRefusalTest.java#doctorNamesTheTlsRuleAnExternalServerBreaks`).
+Quels refus ont un code : V16 de [persistance-snapshots](persistance-snapshots.md). L'API Java, omise, remplace le message
+d'un échec d'E/S à l'ouverture par celui de sa façade (V8) ; un fichier de mot de passe désigné par une valeur qui n'est pas
+un chemin y reste une requête invalide
+(`minos-api/src/test/java/com/minos/api/OpenFailureTranslationTest.java#aPasswordFileSettingThatIsNotAPathIsAnInvalidRequestThatEchoesNoValue`).
+
+### Qui compare les réglages du code à leur documentation ?
+
+Type : flowchart (vue de composants, adaptation UML) · Portée : existant vérifié · Exigences : « Chaque réglage de
+configuration lu par MINOS est documenté »
+
+```mermaid
+flowchart LR
+  subgraph code["Code principal du reactor"]
+    SBC["StorageBackendConfiguration"]
+    APP["MinosApplication"]
+    AUTRES["autres classes qui déclarent un nom"]
+  end
+  subgraph gate["product-facts.py --check"]
+    REL["declared_settings : relevé des noms"]
+    EXC["INTERNAL_SETTINGS : liste fermée des noms internes"]
+    CMP["check_settings : comparaison"]
+  end
+  PAGE["docs/user/configuration.md"]
+  SBC --> REL
+  APP --> REL
+  AUTRES --> REL
+  REL --> CMP
+  EXC --> CMP
+  PAGE --> CMP
+```
+
+Le relevé lit les modules nommés par le `pom.xml` racine, donc pas le plugin IntelliJ
+(`scripts/docs/product-facts.py#declared_settings`). La comparaison précède le rendu du catalogue
+(`scripts/docs/product-facts.py#render`). Les formes lues et la limite du relevé :
+[gates qualité](../../../developer/quality-gates.md#catalogue-généré-product-factspy).
+
+### Quand un nom de réglage est-il refusé ?
+
+Type : flowchart (activité, adaptation UML) · Portée : existant vérifié · Exigences : « Chaque réglage de configuration
+lu par MINOS est documenté »
+
+```mermaid
+flowchart TD
+  S(["Relevé et page"]) --> V{"Page présente et relevé non vide ?"}
+  V -->|"non"| KO(["Refus nommé"])
+  V -->|"oui"| N["Pour chaque nom du relevé, de la page ou de la liste fermée"]
+  N --> C{"Déclaré dans le code ?"}
+  C -->|"non"| KO
+  C -->|"oui"| I{"Documenté, interne, ou les deux ?"}
+  I -->|"aucun des deux"| KO
+  I -->|"les deux"| KO
+  I -->|"un seul"| OK(["Accepté"])
+```
+
+Tous les écarts sont rendus en une fois (`scripts/docs/product-facts.py#check_settings`). Une famille de la page, écrite
+`MINOS_TEAM_KEY_<ID>`, vaut pour le préfixe déclaré (`scripts/docs/product-facts.py#documented_settings`). Où MINOS lit un
+réglage, et dans quel ordre : [Configurer MINOS](../../../user/configuration.md#où-écrire-un-réglage).
+
+### Comment l'aide générale est-elle rendue ?
+
+Type : sequenceDiagram (UML, séquence) · Portée : existant vérifié · Exigence ajoutée par le changement
+`aligner-la-reference-publique-sur-le-catalogue` : « L'aide générale nomme chaque commande publique acceptée »
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor U as Utilisateur du terminal
+  participant L as MinosLauncher
+  participant C as MinosCli
+  participant R as MinosCliRunner
+  alt minos --help
+    U->>L: --help
+    L->>C: usage()
+    C-->>L: texte, une ligne au moins par commande publique
+    L-->>U: stdout, code 0
+  else minos mcp --help
+    U->>L: mcp --help
+    L->>R: isStatelessHelpRequest, runStatelessHelp
+    R-->>L: usage de mcp
+    L-->>U: stdout, code 0
+  else commande inconnue
+    U->>L: nom inconnu
+    L->>R: run
+    R->>C: run
+    C-->>U: erreur d'usage sur stderr, code 2
+  end
+```
+
+Aucune des deux aides n'ouvre `MINOS_HOME`. Les commandes acceptées sont celles de
+`minos-cli/src/main/java/com/minos/cli/MinosCliRunner.java#statelessHelpCommands`, plus les commandes publiques du lanceur,
+`minos-cli/src/main/java/com/minos/cli/MinosCliRunner.java#LAUNCHER_COMMANDS`. La commande interne du worker WSL2 n'est dans
+aucune des deux listes ni dans l'aide. Le test compare le premier mot de chaque ligne, dans les deux sens, et exige en plus
+la ligne `semantic projection` ; le second mot des autres lignes n'est pas comparé au routage. Une commande routée par le lanceur sans être dans
+`LAUNCHER_COMMANDS` n'est pas vue.
+
+### Comment les symboles de deux snapshots sont-ils appariés ?
+
+Type : activité (flowchart) · Portée : existant vérifié · Exigences : « Un symbole déplacé de ligne n'est pas une
+différence », « Une comparaison de snapshots déclare ce qu'elle ne peut pas dire »
+
+```mermaid
+flowchart TD
+  a["Symboles du projet, sans les externes"] --> b{"nom qualifié présent ?"}
+  b -- non --> c["compté non comparable"]
+  b -- oui --> d["clé : genre, nom qualifié, signature, fichier, nom"]
+  d --> e{"même clé des deux côtés ?"}
+  e -- "oui, même nombre" --> f["inchangé"]
+  e -- "oui, nombres différents" --> g["clé ambiguë"]
+  e -- non --> h{"clé sans le fichier, unique des deux côtés ?"}
+  h -- oui --> i["changé de fichier"]
+  h -- non --> j{"clé sans la signature, unique des deux côtés ?"}
+  j -- oui --> k["signature changée"]
+  j -- non --> l["ajouté ou retiré"]
+```
+
+L'ordre des essais est fixe
+(`minos-application/src/main/java/com/minos/application/SymbolPairing.java#pair`). « Unique » se juge sur tous les symboles du
+snapshot, inchangés compris : une seconde déclaration à côté de la première est un ajout, pas un déplacement
+(`minos-application/src/test/java/com/minos/application/SnapshotComparisonServiceTest.java#aSecondDeclarationNextToAnUnchangedOneIsAdded`).
+Un symbole dont le fichier était inconnu n'est pas dit déplacé. La clé ne lit ni position ni `Symbol.id`
+(`minos-application/src/main/java/com/minos/application/SymbolInventory.java#Key`).
+
+### Quels types portent la comparaison de deux snapshots ?
+
+Type : classes UML · Portée : existant vérifié · Exigences : les quatre de « Exigences »
+
+```mermaid
+classDiagram
+  class SnapshotComparisonQuery {
+    <<interface>>
+    +compare(String project, Optional~String~ from, int limit) SnapshotComparison
+  }
+  class SnapshotComparison {
+    +String projectId
+    +int comparedSymbolCount
+    +int ambiguousKeyCount
+    +int uncomparableSymbolCount
+    +boolean truncated
+    +List~String~ limitations
+  }
+  class RetainedSnapshot {
+    +String snapshotId
+    +Optional~Instant~ publishedAt
+    +boolean active
+  }
+  class SymbolDifferences {
+    +int count
+    +List~SymbolDifference~ items
+  }
+  class SymbolDifference {
+    +SymbolKind kind
+    +String qualifiedName
+    +String signature
+    +String file
+    +Previous previous
+  }
+  class FileDifferences {
+    <<sealed>>
+  }
+  class Compared
+  class Unavailable {
+    +Reason reason
+  }
+  SnapshotComparisonQuery ..> SnapshotComparison
+  SnapshotComparison "1" --> "2" RetainedSnapshot : from, to
+  SnapshotComparison "1" *-- "4" SymbolDifferences : added, removed, moved, signatureChanged
+  SymbolDifferences "1" *-- "*" SymbolDifference
+  SnapshotComparison "1" *-- "1" FileDifferences
+  FileDifferences <|-- Compared
+  FileDifferences <|-- Unavailable
+```
+
+`FileDifferences` est scellée : un lecteur ne peut pas prendre « non comparé » pour « aucun fichier changé »
+(`minos-application/src/main/java/com/minos/application/FileDifferences.java#Unavailable`). Un nombre n'est jamais coupé ;
+seule la liste l'est (`minos-application/src/main/java/com/minos/application/SymbolDifferences.java`).
+
+### Que peut comparer un utilisateur du terminal ?
+
+Type : cas d'utilisation (flowchart, adaptation UML) · Portée : existant vérifié · Exigences : « minos compare rend les
+différences entre un snapshot conservé et l'actif », « Un snapshot qui n'est pas conservé est refusé explicitement »
+
+```mermaid
+flowchart LR
+  u(["Utilisateur du terminal"])
+  subgraph cli["CLI MINOS"]
+    a(["Comparer l'index actif au précédent"])
+    b(["Comparer l'index actif à un snapshot conservé"])
+    c(["Lire les identifiants conservés dans un refus"])
+  end
+  u --> a
+  u --> b
+  a -. "aucun index antérieur" .-> c
+  b -. "identifiant inconnu, effacé ou actif" .-> c
+```
+
+Il n'y a pas de commande de liste : le refus nomme les identifiants
+(`minos-application/src/main/java/com/minos/application/SnapshotComparisonService.java#refused`). Ni le MCP ni l'API Java ne
+comparent.
+
+### Qui peut faire quoi avec la recherche dans les documents ?
+
+Type : cas d'utilisation (flowchart, adaptation UML) · Portée : existant vérifié · Exigences : recherche dans les documents (voir
+« Exigences »)
+
+```mermaid
+flowchart LR
+  agent(["Client MCP (agent IA)"])
+  dev(["Utilisateur du terminal"])
+  java(["Code Java appelant"])
+  subgraph minos["MINOS"]
+    doc(["Chercher dans la documentation"])
+    conf(["Chercher dans la configuration"])
+    ecarter(["Écarter un fichier par .minosignore"])
+  end
+  agent --> doc
+  agent --> conf
+  dev --> doc
+  dev --> conf
+  dev --> ecarter
+  java --> doc
+  java --> conf
+```
+
+La portée est toujours demandée, jamais devinée ; les trois surfaces appellent le même service
+(`minos-application/src/main/java/com/minos/application/semantic/DocumentSearchService.java#search`). Un agent lit ainsi des
+fichiers que `minos_source` refuse ; celui qui gère le projet décide lesquels. Les contrôles d'admission sont dans
+[recherche-semantique](recherche-semantique.md).
+
+### Quelle partie lit le choix des outils MCP, et laquelle l'applique ?
+
+Type : flowchart (vue de composants, non UML) · Portée : existant vérifié · Exigences : « Le lancement du MCP choisit
+les outils exposés », « Un choix d'outils MCP inconnu est refusé avant toute ouverture »
+
+```mermaid
+flowchart LR
+  subgraph cli["minos-cli"]
+    launcher["MinosLauncher"]
+    line["McpCommandLine : lit --tools"]
+    route["McpLaunchRoute"]
+  end
+  subgraph app["minos-app"]
+    router["McpBackendRouter"]
+    docker["DockerMcpTransport"]
+  end
+  subgraph mcp["minos-mcp"]
+    server["MinosMcpServer"]
+    profile["McpToolProfile : applique la liste"]
+    tools["MinosMcpTools : ordre et refus"]
+    fam["Six classes, une par famille d'outils"]
+  end
+  launcher --> line --> route
+  router -. "implémente, par ServiceLoader" .-> route
+  router --> server
+  router --> docker
+  docker -. "docker exec" .-> server
+  server --> profile
+  server --> tools --> fam
+```
+
+`minos-cli` ne dépend pas de `minos-mcp` : un test de l'assemblage tient les deux énumérations égales. Le filtre passe
+avant la création du serveur
+(`minos-mcp/src/main/java/com/minos/mcp/MinosMcpServer.java#serve`) ; le SDK refuse ensuite tout autre outil.
+
+### Que se passe-t-il entre `minos mcp --tools core` et la liste publiée ?
+
+Type : sequenceDiagram (UML, séquence) · Portée : existant vérifié ; côté Docker, transport simulé · Exigences : « Le
+lancement du MCP choisit les outils exposés », « Un conteneur qui ignore le choix d'outils MCP est refusé »
+
+```mermaid
+sequenceDiagram
+  actor K as Client MCP
+  participant L as McpCommandLine
+  participant R as McpBackendRouter
+  participant D as DockerMcpTransport
+  participant S as MinosMcpServer
+  K->>L: minos mcp --tools core
+  alt choix refusé
+    L-->>K: code 2, sortie standard vide
+  else choix admis
+    L->>R: run(home, CORE)
+    alt backend natif
+      R->>S: run(application, CORE)
+      S-->>K: tools/list, quinze outils
+    else backend Docker
+      R->>D: run(configuration, CORE)
+      D->>D: lire l'identifiant et l'étiquette du conteneur
+      alt étiquette absente
+        D-->>K: code 1, recréer le conteneur
+      else étiquette présente
+        D->>S: docker exec sur l'identifiant, arguments --tools core
+        S-->>K: tools/list, quinze outils
+      end
+    end
+  end
+```
+
+Le texte reçu n'est jamais transmis au conteneur : seule la valeur de l'énumération l'est. Pour `core`, la session s'ouvre
+sur l'identifiant lu avec l'étiquette : le conteneur vérifié est celui qui sert
+(`minos-app/src/main/java/com/minos/app/DockerMcpTransport.java#requireAcceptedTools`).
+
+### Comment le choix devient-il un catalogue ou un refus ?
+
+Type : flowchart (activité, adaptation UML) · Portée : existant vérifié · Exigences : « Sans choix, le catalogue MCP
+complet est inchangé », « Un choix d'outils MCP inconnu est refusé avant toute ouverture », « Un conteneur qui ignore le
+choix d'outils MCP est refusé »
+
+```mermaid
+flowchart TD
+  a["arguments après mcp"] --> b{"aucun ?"}
+  b -- oui --> all["catalogue complet"]
+  b -- non --> c{"exactement --tools et une valeur admise ?"}
+  c -- non --> x["code 2, home non ouvert"]
+  c -- "all" --> all
+  c -- "core" --> d{"backend Docker ?"}
+  d -- non --> core["catalogue réduit"]
+  d -- oui --> e{"l'image déclare core ?"}
+  e -- oui --> core
+  e -- non --> y["code 1, aucune session"]
+```
+
+Pour le catalogue complet, l'étiquette n'est pas lue : un conteneur ancien répond comme avant.
+
+### Quels types portent le choix des outils MCP ?
+
+Type : classDiagram (UML, classes) · Portée : existant vérifié · Exigences : « Le lancement du MCP choisit les outils
+exposés », « Un catalogue MCP réduit contient tout outil que ses textes nomment »
+
+```mermaid
+classDiagram
+  class McpLaunchRoute {
+    <<interface>>
+    +run(Path home, McpToolSelection tools) int
+  }
+  class McpToolSelection {
+    <<enumeration>>
+    ALL
+    CORE
+    +value() String
+  }
+  class McpToolProfile {
+    <<enumeration>>
+    ALL
+    CORE
+    +exposes(String toolName) boolean
+    +value() String
+  }
+  class MinosMcpTools {
+    +int TOOL_COUNT
+    +specifications() List
+  }
+  McpLaunchRoute ..> McpToolSelection
+  McpToolSelection .. McpToolProfile : mêmes noms, test de minos-app
+  McpToolProfile ..> MinosMcpTools : retient une partie du catalogue
+```
+
+Invariant : la liste réduite contient tout outil que ses descriptions, ses schémas, ses messages ou les instructions du
+serveur nomment (`minos-mcp/src/main/java/com/minos/mcp/McpToolProfile.java#exposes`).
+
+### Que choisit la personne qui configure un client MCP ?
+
+Type : flowchart (cas d'utilisation, adaptation UML) · Portée : existant vérifié · Exigences : « Le lancement du MCP
+choisit les outils exposés », « Sans choix, le catalogue MCP complet est inchangé »
+
+```mermaid
+flowchart LR
+  u(["Utilisateur"])
+  a(["Assistant IA"])
+  subgraph mcp["MINOS MCP"]
+    complet(["Publier le catalogue complet"])
+    reduit(["Publier la liste réduite"])
+    appel(["Appeler un outil publié"])
+  end
+  u -->|"par défaut"| complet
+  u -->|"--tools core"| reduit
+  a --> appel
+```
+
+La liste réduite allège le catalogue. Elle ne protège rien, et aucun effet sur la réussite d'un assistant n'est mesuré.
+
+### Où l'étiquette du conteneur est-elle posée et lue ?
+
+Type : flowchart (déploiement, adaptation UML) · Portée : existant vérifié par contrat sur les Dockerfiles ; essai sur une
+image construite non fait · Exigence : « Un conteneur qui ignore le choix d'outils MCP est refusé »
+
+```mermaid
+flowchart LR
+  subgraph poste["Poste"]
+    cli["minos mcp"]
+    subgraph moteur["Docker"]
+      new["Conteneur d'une image récente<br/>étiquette io.minos.mcp.tools = all,core"]
+      old["Conteneur d'une image antérieure<br/>sans étiquette"]
+    end
+  end
+  cli -- "docker inspect, puis docker exec" --> new
+  cli -- "docker inspect, refus si core" --> old
+```
+
+L'étiquette est écrite dans `docker/Dockerfile.mcp` et sur les étapes `query` et `admin` de
+`docker/Dockerfile.mcp.release`.
+
 ## Traçabilité
 
 | Exigence | Scénarios couverts | Vue | Preuves | Statut |
@@ -898,14 +1379,30 @@ Toute autre commande laisse l'échec au lanceur, qui renvoie à `doctor` (V7).
 | Les instructions du serveur MCP nomment l'outil d'entrée | tous, en STDIO réel | V14, V15 | `minos-app/src/test/java/com/minos/app/mcp/MinosMcpServerIntegrationTest.java#theServerInstructionsNameAListedEntryToolTheReadOnlyRuleAndTheLimitations` | couverte |
 | Un outil MCP qui désigne un symbole accepte son nom qualifié | tous | V16, V17 | `minos-mcp/src/test/java/com/minos/mcp/MinosMcpQualifiedNameTest.java#aUniqueQualifiedNameGivesTheAnswerOfTheIdentifier`, `minos-mcp/src/test/java/com/minos/mcp/MinosMcpQualifiedNameTest.java#everyToolThatPublishesASymbolIdAnswersTheSameByQualifiedName`, `minos-mcp/src/test/java/com/minos/mcp/MinosMcpQualifiedNameTest.java#everyToolThatPublishesASymbolIdPublishesTheQualifiedNameAndRequiresNeither`, `minos-mcp/src/test/java/com/minos/mcp/MinosMcpQualifiedNameTest.java#bothArgumentsAreRefusedWithoutRunningTheTool`, `minos-mcp/src/test/java/com/minos/mcp/MinosMcpQualifiedNameTest.java#noneOfTheTwoArgumentsIsRefusedWithoutRunningTheTool` | couverte |
 | Un nom qualifié absent ou ambigu est refusé sans exécuter l'outil | tous | V16, V17 | `minos-mcp/src/test/java/com/minos/mcp/MinosMcpQualifiedNameTest.java#anUnknownNameIsRefusedWithoutItsValue`, `minos-mcp/src/test/java/com/minos/mcp/MinosMcpQualifiedNameTest.java#anOverloadedNameIsRefusedWithTheNumberOfSymbols`, `minos-mcp/src/test/java/com/minos/mcp/MinosMcpQualifiedNameTest.java#aNameCarriedByAnExternalSymbolOnlyIsRefusedAsUnknown`, `minos-mcp/src/test/java/com/minos/mcp/MinosMcpQualifiedNameTest.java#aNameSharedWithAnExternalSymbolDesignatesTheLocalOne`, `minos-application/src/test/java/com/minos/application/ProjectQueryServiceQualifiedNameTest.java#onlyTheSymbolsOfTheProjectThatCarryTheExactNameAreReturned` | couverte |
-| Le MCP rend une plage bornée d'une source du snapshot actif | tous | V18, V19 | `minos-application/src/test/java/com/minos/application/ProjectQueryServiceIndexedSourceTest.java#theRequestedLinesAreReturnedExactly`, `minos-application/src/test/java/com/minos/application/ProjectQueryServiceIndexedSourceTest.java#aRangeThatCoversTheFileReturnsEveryLine`, `minos-application/src/test/java/com/minos/application/ProjectQueryServiceIndexedSourceTest.java#contentBeyondTheBudgetIsCutAndTheLastReturnedLineIsStated`, `minos-application/src/test/java/com/minos/application/ProjectQueryServiceIndexedSourceTest.java#aRangeThatStartsAfterTheLastLineIsRefused`, `minos-mcp/src/test/java/com/minos/mcp/MinosMcpSourceTest.java#aRequestedRangeIsRenderedWithItsSnapshotAndItsProvenance`, `minos-mcp/src/test/java/com/minos/mcp/MinosMcpSourceTest.java#withoutARangeTheWholeFileIsReturned`, `minos-mcp/src/test/java/com/minos/mcp/MinosMcpSourceTest.java#theDefaultBudgetAndTheAcceptedBoundsApply`, `minos-mcp/src/test/java/com/minos/mcp/MinosMcpSourceTest.java#aBudgetOutsideItsBoundsIsAnArgumentError`, `minos-mcp/src/test/java/com/minos/mcp/MinosMcpSourceTest.java#anInvalidRangeIsAnArgumentErrorThatNamesTheBound` | couverte |
+| Le MCP rend une plage bornée d'une source du snapshot actif | tous | V18, V19 | `minos-application/src/test/java/com/minos/application/ProjectQueryServiceIndexedSourceTest.java#theRequestedLinesAreReturnedExactly`, `minos-application/src/test/java/com/minos/application/ProjectQueryServiceIndexedSourceTest.java#aRangeThatCoversTheFileReturnsEveryLine`, `minos-application/src/test/java/com/minos/application/ProjectQueryServiceIndexedSourceTest.java#contentBeyondTheBudgetIsCutAndTheLastReturnedLineIsStated`, `minos-application/src/test/java/com/minos/application/ProjectQueryServiceIndexedSourceTest.java#aSingleLineIsTheFullFileOnlyWhenItIsNotCut`, `minos-application/src/test/java/com/minos/application/ProjectQueryServiceIndexedSourceTest.java#aRangeThatStartsAfterTheLastLineIsRefused`, `minos-mcp/src/test/java/com/minos/mcp/MinosMcpSourceTest.java#aRequestedRangeIsRenderedWithItsSnapshotAndItsProvenance`, `minos-mcp/src/test/java/com/minos/mcp/MinosMcpSourceTest.java#withoutARangeTheWholeFileIsReturned`, `minos-mcp/src/test/java/com/minos/mcp/MinosMcpSourceTest.java#theDefaultBudgetAndTheAcceptedBoundsApply`, `minos-mcp/src/test/java/com/minos/mcp/MinosMcpSourceTest.java#aBudgetOutsideItsBoundsIsAnArgumentError`, `minos-mcp/src/test/java/com/minos/mcp/MinosMcpSourceTest.java#anInvalidRangeIsAnArgumentErrorThatNamesTheBound` | couverte |
 | Le MCP ne lit que les fichiers connus du snapshot actif | tous | V19, V20 | `minos-application/src/test/java/com/minos/application/ProjectQueryServiceIndexedSourceTest.java#aFileWithoutAnIndexedSymbolIsRefusedLikeAnAbsentOneAndNeverOpened`, `minos-application/src/test/java/com/minos/application/ProjectQueryServiceIndexedSourceTest.java#anotherSpellingOfAFileIsRefusedAndNeverOpened`, `minos-application/src/test/java/com/minos/application/ProjectQueryServiceIndexedSourceTest.java#anIndexedFileIsReadOnce`, `minos-application/src/test/java/com/minos/application/ProjectQueryServiceIndexedSourceTest.java#anIndexedFileReplacedByALinkToAnOutsideFileIsRefused`, `minos-application/src/test/java/com/minos/application/ProjectQueryServiceIndexedSourceTest.java#anIndexedFileReplacedByALinkToAnUnindexedFileOfTheProjectIsRefused`, `minos-mcp/src/test/java/com/minos/mcp/MinosMcpSourceTest.java#everyFileThatIsNotServedGetsTheSameAnswer` | couverte |
 | Une source rendue par le MCP déclare qu'elle vient du disque | tous | V19 | `minos-application/src/test/java/com/minos/application/ProjectQueryServiceIndexedSourceTest.java#theAnswerDeclaresTheDiskAndTheSnapshotEvenWhenTheFileChanged` | couverte |
-| Le MCP dit si les sources ont changé depuis l'indexation | tous | V22, V23 | `minos-application/src/test/java/com/minos/application/SnapshotFreshnessServiceTest.java#anUnchangedTreeIsFresh`, `minos-application/src/test/java/com/minos/application/SnapshotFreshnessServiceTest.java#aModifiedFileIsNamedByItsRelativePath`, `minos-application/src/test/java/com/minos/application/SnapshotFreshnessServiceTest.java#anAddedAndARemovedFileAreCountedApart`, `minos-application/src/test/java/com/minos/application/SnapshotFreshnessServiceTest.java#theSampleIsBoundedAndTheCountsAreNot`, `minos-application/src/test/java/com/minos/application/SnapshotFreshnessServiceTest.java#aSnapshotWithoutAReferenceIsUnknown`, `minos-mcp/src/test/java/com/minos/mcp/MinosMcpSnapshotFreshnessTest.java#changedFilesAreCountedAndNamedWithoutTheRoot` | couverte |
+| Le MCP dit si les sources ont changé depuis l'indexation | tous | V22, V23 | `minos-application/src/test/java/com/minos/application/SnapshotFreshnessServiceTest.java#anUnchangedTreeIsFresh`, `minos-application/src/test/java/com/minos/application/SnapshotFreshnessServiceTest.java#aModifiedFileIsNamedByItsRelativePath`, `minos-application/src/test/java/com/minos/application/SnapshotFreshnessServiceTest.java#anAddedAndARemovedFileAreCountedApart`, `minos-application/src/test/java/com/minos/application/SnapshotFreshnessServiceTest.java#theSampleIsBoundedAndTheCountsAreNot`, `minos-application/src/test/java/com/minos/application/SnapshotFreshnessServiceTest.java#aListCutAtTheLargestLimitIsDeclared`, `minos-application/src/test/java/com/minos/application/SnapshotFreshnessServiceTest.java#anotherBuildHashWithoutAChangedFileIsFresh`, `minos-application/src/test/java/com/minos/application/SnapshotFreshnessServiceTest.java#aSnapshotWithoutAReferenceIsUnknown`, `minos-mcp/src/test/java/com/minos/mcp/MinosMcpSnapshotFreshnessTest.java#changedFilesAreCountedAndNamedWithoutTheRoot` | couverte |
 | La lecture de fraîcheur n'écrit rien et n'interroge aucun provider | tous | V21, V22 | `minos-mcp/src/test/java/com/minos/mcp/MinosMcpWriteProtectedHomeTest.java#theFreshnessIsReadOnAWriteProtectedHome`, `minos-mcp/src/test/java/com/minos/mcp/MinosMcpSnapshotFreshnessTest.java#noProviderIsSolicitedAndTheHomeIsLeftUntouched`, `minos-mcp/src/test/java/com/minos/mcp/MinosMcpSnapshotFreshnessTest.java#anIndexingInProgressDoesNotDelayTheAnswer` | couverte |
 | Une fraîcheur réutilisée est déclarée | tous | V22 | `minos-application/src/test/java/com/minos/application/SnapshotFreshnessServiceTest.java#twoCallsWithinTheDelayReadTheTreeOnce`, `minos-application/src/test/java/com/minos/application/SnapshotFreshnessServiceTest.java#aCallAfterTheDelayReadsTheTreeAgain`, `minos-application/src/test/java/com/minos/application/SnapshotFreshnessServiceTest.java#theAnswerOfAnotherSnapshotIsNeverReused`, `minos-application/src/test/java/com/minos/application/SnapshotFreshnessServiceTest.java#everyAnswerDeclaresTheReuseDelay` | couverte |
 | doctor rend son diagnostic quand le stockage ne s'ouvre pas | tous | V24 | `minos-cli/src/test/java/com/minos/cli/StorageUnavailableCliTest.java#doctorRendersItsTextReportWithTheCodeOfTheCause`, `minos-cli/src/test/java/com/minos/cli/StorageUnavailableCliTest.java#doctorRendersItsJsonReportWithTheCodeOfTheCause`, `minos-cli/src/test/java/com/minos/cli/StorageUnavailableCliTest.java#doctorRendersTheSectionsOfTheHostAsWithAnOpenStorage`, `minos-cli/src/test/java/com/minos/cli/StorageUnavailableCliTest.java#doctorSaysThatAnOpenStorageIsAvailable`, `minos-cli/src/test/java/com/minos/cli/StorageUnavailableCliTest.java#doctorPublishesNothingOfTheCause`, `minos-cli/src/test/java/com/minos/cli/StorageUnavailableCliTest.java#doctorKeepsThePublicMessageOfAFailureWithoutACode`, `minos-app/src/test/java/com/minos/app/PostgresUnavailableDoctorTest.java#doctorNamesTheCauseInBothFormatsAndPublishesNoConnectionSetting` | couverte |
 | Un échec d'amorçage du stockage renvoie à doctor | tous | V7, V24 | `minos-cli/src/test/java/com/minos/cli/StorageUnavailableCliTest.java#anotherCommandNamesTheCauseAndRefersToDoctor`, `minos-cli/src/test/java/com/minos/cli/StorageUnavailableCliTest.java#anotherCommandKeepsThePublicMessageOfAFailureWithoutACode`, `minos-cli/src/test/java/com/minos/cli/StorageUnavailableCliTest.java#aRouteThatOpensTheStorageItselfRefersToDoctorToo`, `minos-cli/src/test/java/com/minos/cli/StorageUnavailableCliTest.java#helpAndAUsageErrorDoNotOpenTheStorage`, `minos-app/src/test/java/com/minos/app/PostgresUnavailableDoctorTest.java#anotherCommandFailsWithTheClassifiedCause` | couverte |
+| La mémoire d'une lecture de source suit sa taille et non son nombre de lignes | 4/4, le premier en JVM fille | V25 | `minos-application/src/test/java/com/minos/context/LocalSourceReaderHeapTest.java#aRangeAtTheEndOfTheLargestSourceMadeOfShortLinesIsRead`, `minos-application/src/test/java/com/minos/context/LocalSourceReaderTest.java#aSourceIsReadUpToTheLimitOfSizeAndRefusedBeyond`, `minos-application/src/test/java/com/minos/context/LocalSourceReaderTest.java#everyRangeAndExcerptIsThatOfAReadingLineByLine`, `minos-application/src/test/java/com/minos/context/LocalSourceReaderTest.java#charactersBeyondAsciiAndInvalidSequencesAreThoseOfAReadingLineByLine` | couverte |
+| Un refus de configuration PostgreSQL reste lisible en sortie publique | tous ; « Autre commande » en deux parties : le code avec le produit assemblé, la ligne d'échec avec un échec injecté | V24, V26 | `minos-app/src/test/java/com/minos/app/PostgresConfigurationRefusalTest.java#doctorNamesAnAbsentPasswordFileInBothFormatsWithoutItsPath`, `minos-app/src/test/java/com/minos/app/PostgresConfigurationRefusalTest.java#anotherCommandFailsWithTheCodeOfTheUnavailablePassword`, `minos-cli/src/test/java/com/minos/cli/StorageUnavailableCliTest.java#anotherCommandNamesAnUnavailablePassword`, `minos-app/src/test/java/com/minos/app/PostgresConfigurationRefusalTest.java#doctorNamesTheSettingWhoseUrlLacksTheExpectedPrefix`, `minos-app/src/test/java/com/minos/app/PostgresConfigurationRefusalTest.java#doctorNamesTheTlsRuleAnExternalServerBreaks`, `minos-app/src/test/java/com/minos/app/PostgresConfigurationRefusalTest.java#doctorWithholdsOnlyTheNameOfAParameterThatLooksLikeASecret`, `minos-storage/src/test/java/com/minos/storage/postgresql/support/PostgresJdbcUrlPolicyShapeTest.java#theNameOfAParameterThatLooksLikeASecretIsWithheldAndTheRefusalStaysReadable`, `minos-storage/src/test/java/com/minos/storage/postgresql/support/PostgresJdbcUrlPolicyShapeTest.java#whatHasNotTheShapeOfAParameterNameIsWithheld` | couverte |
+| Chaque réglage de configuration lu par MINOS est documenté | tous | V27, V28 | `scripts/docs/test_product_facts.py#test_a_setting_absent_from_the_page_is_refused_with_its_source`, `scripts/docs/test_product_facts.py#test_a_whole_property_literal_is_a_setting_wherever_it_stands`, `scripts/docs/test_product_facts.py#test_a_token_declared_in_a_set_is_a_setting_and_a_diagnostic_code_is_not`, `scripts/docs/test_product_facts.py#test_a_family_is_compared_with_and_without_its_last_underscore`, `scripts/docs/test_product_facts.py#test_a_documented_name_that_the_code_does_not_declare_is_refused`, `scripts/docs/test_product_facts.py#test_an_internal_name_is_accepted_and_a_useless_exception_is_refused`, `scripts/docs/test_product_facts.py#test_an_absent_page_is_refused`, `scripts/docs/test_product_facts.py#test_sources_without_any_setting_are_refused`, `scripts/docs/test_product_facts.py#test_the_real_help_is_read_and_the_catalogue_is_current` | couverte |
+| La documentation dit d'où chaque réglage est lu | tous par relecture contre le code, comme l'exigence le demande ; aucun test | — | `docs/user/configuration.md`, `docs/user/README.md`, `docs/user/troubleshooting.md` | couverte |
+| L'aide générale nomme chaque commande publique acceptée | tous | V29 | `minos-cli/src/test/java/com/minos/cli/StableCliHelpTest.java#theTopLevelHelpHasTheLinesOfTheLauncherCommandsWithoutOpeningMinosHome`, `minos-cli/src/test/java/com/minos/cli/StableCliHelpTest.java#theCommandTableMatchesTheTopLevelUsage`, `minos-cli/src/test/java/com/minos/cli/StableCliHelpTest.java#aCommandWithoutItsOwnLineIsNamed`, `minos-cli/src/test/java/com/minos/cli/StableCliHelpTest.java#aLineWithoutAnAcceptedCommandIsNamed`, `minos-cli/src/test/java/com/minos/cli/WslWorkerLaunchTest.java` | couverte |
+| minos compare rend les différences entre un snapshot conservé et l'actif | tous | V31, V32 | `minos-application/src/test/java/com/minos/application/SnapshotComparisonServiceTest.java#anAddedARemovedAndAChangedSymbolAreEachInTheirList`, `minos-application/src/test/java/com/minos/application/SnapshotComparisonServiceTest.java#aSymbolInAnotherFileIsMovedNeitherAddedNorRemoved`, `minos-application/src/test/java/com/minos/application/SnapshotComparisonServiceTest.java#theListsAreCutAndTheCountsAreNot`, `minos-cli/src/test/java/com/minos/cli/command/CompareCommandTest.java#theLimitIsBoundedBeforeTheServiceIsCalled`, `minos-app/src/test/java/com/minos/characterization/A2SurfaceCharacterizationTest.java#cliCompareOutputsAreUnchanged` | couverte |
+| Un symbole déplacé de ligne n'est pas une différence | tous | V30 | `minos-application/src/test/java/com/minos/application/SnapshotComparisonServiceTest.java#shiftedLinesWithOtherIdentifiersAreNoDifference`, `minos-application/src/test/java/com/minos/application/SnapshotComparisonServiceTest.java#anotherNumberOfSymbolsUnderOneKeyIsAmbiguousAndInNoList`, `minos-app/src/test/java/com/minos/characterization/A2SurfaceCharacterizationTest.java#cliCompareOutputsAreUnchanged` | couverte |
+| Une comparaison de snapshots déclare ce qu'elle ne peut pas dire | tous | V30, V31 | `minos-application/src/test/java/com/minos/application/SnapshotComparisonServiceTest.java#theChangedFilesComeFromTheTwoFingerprints`, `minos-application/src/test/java/com/minos/application/SnapshotComparisonServiceTest.java#aMissingFingerprintMakesTheFilesUnavailableNotEmpty`, `minos-application/src/test/java/com/minos/application/SnapshotComparisonServiceTest.java#symbolsWithoutAQualifiedNameAreCountedAndInNoList` | couverte |
+| Un snapshot qui n'est pas conservé est refusé explicitement | tous | V32 | `minos-application/src/test/java/com/minos/application/SnapshotComparisonServiceTest.java#anUnknownSnapshotIsRefusedWithTheRetainedOnes`, `minos-application/src/test/java/com/minos/application/SnapshotComparisonServiceTest.java#aProjectIndexedOnceHasNothingToCompare`, `minos-application/src/test/java/com/minos/application/SnapshotComparisonServiceTest.java#aSnapshotDeletedSinceItWasListedIsRefusedWithWhatIsLeft`, `minos-cli/src/test/java/com/minos/cli/command/CompareCommandTest.java#everyRefusalExitsWithOneAndPrintsNoReport` | couverte |
+| Une recherche dans la documentation et la configuration est offerte sur demande | 4/4 | V6, V33 | `minos-app/src/test/java/com/minos/app/application/DocumentSearchSurfacesTest.java#theThreeSurfacesReturnTheSameSections`, `minos-mcp/src/test/java/com/minos/mcp/MinosMcpSearchDocumentsTest.java#aMissingOrUnknownScopeIsAnArgumentErrorThatNamesBoth`, `minos-cli/src/test/java/com/minos/cli/command/IdeIntelligenceCommandTest.java#theScopeOfADocumentSearchIsRequiredAndNamed`, `minos-mcp/src/test/java/com/minos/mcp/MinosMcpSearchDocumentsTest.java#noOtherSearchReturnsAPage`, `minos-mcp/src/test/java/com/minos/mcp/MinosMcpSearchDocumentsTest.java#nothingIsWrittenInTheHomeNorInTheProject` | couverte |
+| Le MCP ne lit que les fichiers connus du snapshot actif | scénario ajouté : page trouvée par la recherche dans la documentation | V19, V20 | `minos-mcp/src/test/java/com/minos/mcp/MinosMcpSearchDocumentsTest.java#aPageFoundHereIsStillRefusedByTheSourceTool` | couverte |
+| Le lancement du MCP choisit les outils exposés | 3/3 (backend Docker : transport simulé et contrat d'image) | V34, V35, V37, V38 | `minos-app/src/test/java/com/minos/characterization/McpToolChoiceCharacterizationTest.java#theReducedCatalogueIsUnchangedAndKeepsTheEntriesOfTheCompleteOne`, `minos-app/src/test/java/com/minos/characterization/McpToolChoiceCharacterizationTest.java#aToolOutsideTheReducedCatalogueIsUnknownToTheSession`, `minos-mcp/src/test/java/com/minos/mcp/MinosMcpServerToolChoiceTest.java#aToolThatIsNotExposedIsRefusedWithoutCallingTheBackend`, `minos-app/src/test/java/com/minos/app/McpBackendRouterTest.java#theReducedCatalogueIsHandedToAContainerThatDeclaresIt`, `minos-app/src/test/java/com/minos/app/McpToolSelectionParityTest.java#theChoicesOfTheCommandLineAreTheProfilesOfTheServer` | partielle |
+| Sans choix, le catalogue MCP complet est inchangé | 1/1 | V36, V38 | `minos-app/src/test/java/com/minos/characterization/McpToolChoiceCharacterizationTest.java#withoutTheOptionTheCompleteCatalogueIsUnchanged`, `minos-app/src/test/resources/characterization/mcp-tools-list.golden` | couverte |
+| Un choix d'outils MCP inconnu est refusé avant toute ouverture | 2/2 | V34, V36 | `minos-cli/src/test/java/com/minos/cli/McpCommandLineTest.java#aRefusedCommandLeavesTheStandardOutputEmptyAndCreatesNoHome`, `minos-cli/src/test/java/com/minos/cli/McpCommandLineTest.java#aUsageErrorNamesTheAcceptedValuesAndNeverResolvesTheRoute`, `minos-mcp/src/test/java/com/minos/mcp/MinosMcpServerToolChoiceTest.java#theServerStartedWithAnInvalidChoiceExitsWithTheUsageCodeAndAnEmptyOutput` | couverte |
+| Un catalogue MCP réduit contient tout outil que ses textes nomment | 2/2 | V37 | `minos-mcp/src/test/java/com/minos/mcp/McpToolProfileTest.java#theDescriptionsTheSchemasAndTheInstructionsOnlyNameExposedTools`, `minos-mcp/src/test/java/com/minos/mcp/McpToolProfileTest.java#theMessagesOnlyNameExposedTools` | couverte |
+| Un conteneur qui ignore le choix d'outils MCP est refusé | 2/2 par transport simulé ; essai sur une image réelle non fait | V35, V36, V39 | `minos-app/src/test/java/com/minos/app/McpBackendRouterTest.java#aContainerThatDoesNotDeclareTheReducedCatalogueIsRefusedAndNoSessionOpens`, `minos-app/src/test/java/com/minos/app/McpBackendRouterTest.java#anAnswerThatIsNotOneIdentifierAndItsLabelIsRefused`, `minos-app/src/test/java/com/minos/app/McpBackendRouterTest.java#theCompleteCatalogueAsksNothingMoreOfAContainer`, `minos-app/src/test/java/com/minos/packaging/DockerMcpToolChoiceLabelContractTest.java#everyImageThatStartsTheServerDeclaresTheAcceptedChoices` | partielle |
 
 ## Écarts
 

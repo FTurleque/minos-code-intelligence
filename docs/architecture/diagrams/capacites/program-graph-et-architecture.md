@@ -2,7 +2,8 @@
 
 Spec de référence : [openspec/specs/program-graph-et-architecture/spec.md](../../../../openspec/specs/program-graph-et-architecture/spec.md)
 · Relevé au commit `3b516b1e` (2026-11-03) ; vues complétées et relues au commit `1a8223318` (2026-12-23) ; vues V8 à V10
-relevées au commit `47f7c05b4` (2026-12-26) ; V7 revue, V11 et V12 relevées le 2026-12-27.
+relevées au commit `47f7c05b4` (2026-12-26) ; V7 revue, V11 et V12 relevées le 2026-12-27 ; V13 relevée sur la
+base `2ec445117` (2026-12-29) ; V14 à V17 relevées sur la base `9a8253ac2` (2026-12-30).
 
 ## Objet et périmètre
 
@@ -10,8 +11,9 @@ relevées au commit `47f7c05b4` (2026-12-26) ; V7 revue, V11 et V12 relevées le
 couvrent pas (références par occurrence non agrégées, absence de relations d'appel, graphe construit sans
 empreinte exacte, règles de sécurité fournies par le dépôt analysé), refusent explicitement un filtre par module
 inapplicable, servent le graphe depuis un cache borné dans le temps et échappent leurs sorties Mermaid. Le graphe de
-modules se compare aux règles d'un fichier de l'opérateur, sans que l'absence de violation vaille preuve. Acteurs :
-l'utilisateur de la CLI (`architecture`, `architecture-check`, `ide program-graph`, `impact-v2`, `security-paths`), un agent par MCP
+modules se compare aux règles d'un fichier de l'opérateur, sans que l'absence de violation vaille preuve. Une page de santé réunit
+ces faits, l'activité Git par module et la fraîcheur de l'index, sans note ni verdict. Acteurs :
+l'utilisateur de la CLI (`architecture`, `architecture-check`, `health`, `ide program-graph`, `impact-v2`, `security-paths`), un agent par MCP
 (`minos_architecture`, `minos_architecture_graph`, `minos_program_graph`, `minos_security_paths`), l'API Java.
 Hors périmètre : la précision des providers de graphe eux-mêmes.
 
@@ -19,14 +21,14 @@ Hors périmètre : la précision des providers de graphe eux-mêmes.
 
 | Vue | Où, ou pourquoi non applicable |
 |---|---|
-| Composants | V3, V8 (règles d'architecture), V11 (attribution du module) |
-| Séquence nominale et refus | V1, V9 (règles d'architecture), V12 (import SCIP) |
-| Activité ou décision | V4 (limites et filtre par module), V6 (chemins de sécurité), V7 (attribution du module) |
-| Domaine | V2 (architecture), V5 (graphe de programme), V10 (règles et violations) |
+| Composants | V3, V8 (règles d'architecture), V11 (attribution du module), V14 (page de santé) |
+| Séquence nominale et refus | V1, V9 (règles d'architecture), V12 (import SCIP), V15 (page de santé) |
+| Activité ou décision | V4 (limites et filtre par module), V6 (chemins de sécurité), V7 (attribution du module), V13 (dépendances d'un cycle) |
+| Domaine | V2 (architecture), V5 (graphe de programme), V10 (règles et violations), V16 (page de santé) |
 | États | Non applicable : graphes et vues d'architecture sont des records immuables ; une entrée de cache est remplacée, jamais modifiée (V1) |
 | Persistance | Non applicable : graphe et vue sont calculés depuis le snapshot actif et gardés en mémoire ; la capacité n'écrit aucune table |
 | Packages | Couvert par [module-dependencies.md](../module-dependencies.md) : modèle dans `minos-domain`, règles dans `minos-engine`, services dans `minos-application` |
-| Cas d'utilisation | Non applicable : CLI, MCP et API offrent les mêmes lectures à un seul rôle de lecteur (V3) |
+| Cas d'utilisation | V17 (page de santé) ; les autres lectures sont offertes à un seul rôle de lecteur (V3) |
 | Déploiement | Non applicable : calcul dans le processus de la surface appelante, sans service propre |
 | Contexte externe | Non applicable : aucun système externe ; les entrées sont le snapshot et les sources locales |
 
@@ -519,6 +521,221 @@ L'identifiant par défaut suit ce qui est publié
 autre snapshot, jamais un conflit sous PostgreSQL. L'importeur vérifie la partie qui vient de l'artefact, aussi pour l'ancienne
 forme (`minos-engine/src/main/java/com/minos/orchestration/ImportedSnapshotId.java#accepts`).
 
+### Quelle dépendance entre modules compte dans un cycle ?
+
+Type : flowchart (diagramme d'activité, adaptation UML) · Portée : existant vérifié · Exigences : « Un cycle entre modules est
+rapporté quand la règle le demande »
+
+```mermaid
+flowchart TB
+  e(["Couple de modules dépendants : source, cible"]) --> s{"source dans un cycle ?"}
+  s -->|"non"| n["non compté"]
+  s -->|"oui"| m{"cible dans le même cycle ?"}
+  m -->|"non, autre cycle compris"| n
+  m -->|"oui"| c["ses dépendances s'ajoutent à dependencyCount"]
+  c --> p{"moins de cinq preuves gardées ?"}
+  p -->|"oui"| g["un de ses identifiants entre dans sampleDependencyIds"]
+  p -->|"non"| f["compté sans preuve"]
+```
+
+Le décompte est complet, les preuves sont bornées
+(`minos-application/src/main/java/com/minos/architecture/ArchitectureRuleChecker.java#cycles`,
+`minos-application/src/test/java/com/minos/architecture/ArchitectureRuleCheckerTest.java#theProofsOfALongCycleAreBoundedAndItsCountIsNot`).
+
+### Quelles parties fournissent les faits de la page de santé ?
+
+Type : flowchart (vue de composants, adaptation UML) · Portée : existant vérifié · Exigences : « La santé d'un dépôt réunit cycles,
+règles et activité sans score », « Une section de santé indisponible est déclarée sans faire échouer le rapport », « Les sections
+de santé portent sur le même snapshot »
+
+```mermaid
+flowchart LR
+  subgraph cli["minos-cli"]
+    cmd["HealthCommand"]
+  end
+  subgraph app["minos-application"]
+    reader["ArchitectureRulesReader"]
+    svc["ProjectHealthService"]
+    rend["ProjectHealthRenderer"]
+    view["ProjectArchitectureViewQuery"]
+    checker["ArchitectureRuleChecker"]
+    hot["ProjectHotspotService"]
+    fresh["SnapshotFreshnessService"]
+    gitport["ProjectGitQuery"]
+  end
+  subgraph git["minos-integration-git"]
+    jgit["GitIntelligenceService"]
+  end
+  store["Identifiant du snapshot actif"]
+  cmd --> reader
+  cmd --> svc
+  cmd --> rend
+  svc --> view
+  svc --> checker
+  svc -->|"répartition"| hot
+  svc --> gitport
+  svc -. "--freshness" .-> fresh
+  svc -. "fraîcheur inconnue" .-> store
+  gitport --> jgit
+```
+
+Le service lit l'architecture une seule fois et passe la même vue au vérificateur et à la répartition
+(`minos-application/src/main/java/com/minos/application/ProjectHealthService.java#health`). La répartition est celle de `hotspots`
+(`minos-application/src/main/java/com/minos/application/ProjectHotspotService.java#distribute`) : les deux commandes ne peuvent pas
+compter différemment.
+
+### Dans quel ordre les sections de santé sont-elles calculées, et laquelle peut manquer ?
+
+Type : sequenceDiagram (UML, séquence) · Portée : existant vérifié · Exigences : « Une section de santé indisponible est déclarée
+sans faire échouer le rapport », « Les sections de santé portent sur le même snapshot »
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor U as Utilisateur
+  participant C as HealthCommand
+  participant S as ProjectHealthService
+  participant V as ProjectArchitectureViewQuery
+  participant K as ArchitectureRuleChecker
+  participant G as ProjectGitQuery
+  participant F as SnapshotFreshnessService
+  U->>C: health projet --rules fichier --freshness
+  alt règles invalides
+    C-->>U: défaut nommé, code 1, stockage non ouvert
+  else forme valide
+    C->>S: health(projet, règles, jours, fraîcheur)
+    S->>V: getArchitectureProjectView(projet)
+    alt projet inconnu ou sans snapshot
+      V-->>U: erreur, code 1, aucune section
+    else vue du snapshot s3
+      alt aucun symbole ne porte de module
+        S->>S: architecture indisponible, NO_MODULE_IN_SNAPSHOT
+      else
+        S->>K: check(aperçu, graphe, règles et cycles)
+        K-->>S: cycles et dépendances interdites, ou module inconnu et code 1
+      end
+      S->>G: analyze(racine, fenêtre)
+      alt hors Git, ou lecture refusée
+        G-->>S: erreur
+        S->>S: activité indisponible, raison sans la cause
+      else
+        G-->>S: activité, répartie sur la même vue
+      end
+      S->>F: freshness(projet)
+      alt comparaison avec s3
+        F-->>S: nombres de fichiers
+      else autre snapshot
+        S->>S: fraîcheur indisponible, SNAPSHOT_CHANGED
+      else état inconnu
+        S->>S: sa raison si s3 est encore actif, sinon SNAPSHOT_CHANGED
+      else un fichier de l'arbre ne se lit pas
+        F-->>S: ProjectTreeUnreadableException
+        S->>S: PROJECT_TREE_UNREADABLE si s3 est encore actif, sinon SNAPSHOT_CHANGED
+      end
+      S-->>C: ProjectHealthReport
+      C-->>U: page, code 0
+    end
+  end
+```
+
+Sans `--freshness`, l'arbre n'est pas lu et la section dit `NOT_REQUESTED`. Une section indisponible ne rend que sa raison : la
+commande réussit, donc elle n'écrit ni ligne `diagnostic reference:` ni entrée de journal (SEC-0084). Un échec du registre ou du
+stockage garde le code 1 : seule la lecture de l'arbre porte ce type d'erreur
+(`minos-application/src/main/java/com/minos/application/SnapshotFreshnessService.java#captured`).
+
+### Quels types portent la page de santé ?
+
+Type : classDiagram (UML, classes) · Portée : existant vérifié · Exigences : « La santé d'un dépôt réunit cycles, règles et activité
+sans score », « Une section de santé indisponible est déclarée sans faire échouer le rapport », « Les sections de santé portent sur
+le même snapshot »
+
+```mermaid
+classDiagram
+  class ProjectHealthReport {
+    <<record>>
+    +String projectId
+    +String snapshotId
+  }
+  class HealthSection~T~ {
+    <<sealed>>
+  }
+  class Available~T~ {
+    +T value
+    +List~String~ limitations
+  }
+  class Unavailable~T~ {
+    +UnavailableReason reason
+  }
+  class UnavailableReason {
+    <<enumeration>>
+    NO_MODULE_IN_SNAPSHOT
+    NOT_A_GIT_REPOSITORY
+    GIT_ACTIVITY_REFUSED
+    NOT_REQUESTED
+    SNAPSHOT_CHANGED
+    PROJECT_TREE_UNREADABLE
+    raisons de fraîcheur inconnue
+  }
+  class ArchitectureHealth {
+    +List~ArchitectureViolation~ cycles
+    +int forbiddenRulesChecked
+    +List~ArchitectureViolation~ forbiddenDependencies
+    +int unassignedDependencyCount
+  }
+  class ActivityHealth {
+    +int days
+    +boolean historyTruncated
+    +boolean filesTruncated
+    +int moduleCount
+    +int changedModuleCount
+    +boolean changedModuleCountIsLowerBound
+    +List~ModuleHotspot~ modules
+    +UnassignedActivity unassigned
+  }
+  class FreshnessHealth {
+    +String snapshotId
+    +boolean stale
+    +int addedCount
+    +int modifiedCount
+    +int removedCount
+  }
+  ProjectHealthReport "1" *-- "3" HealthSection : architecture, activity, freshness
+  HealthSection <|-- Available
+  HealthSection <|-- Unavailable
+  Unavailable ..> UnavailableReason
+  Available ..> ArchitectureHealth
+  Available ..> ActivityHealth
+  Available ..> FreshnessHealth
+```
+
+Une section porte ses faits ou sa raison, jamais les deux
+(`minos-application/src/main/java/com/minos/application/HealthSection.java`). La liste des modules est coupée à dix ;
+`changedModuleCount` dit combien ont changé, et `changedModuleCountIsLowerBound` que d'autres ont pu changer sans être lus.
+
+### Que peut demander un utilisateur du terminal sur la santé d'un projet ?
+
+Type : flowchart (cas d'utilisation, adaptation UML) · Portée : existant vérifié · Exigences : « La santé d'un dépôt réunit cycles,
+règles et activité sans score », « Une section de santé indisponible est déclarée sans faire échouer le rapport », « Les sections
+de santé portent sur le même snapshot »
+
+```mermaid
+flowchart LR
+  u(("Développeur"))
+  ci(("Tâche de CI"))
+  subgraph cli["CLI MINOS"]
+    a(["Lire la santé du dépôt : health"])
+    b(["Chercher ses dépendances interdites"])
+    c(["Savoir si l'index est à jour"])
+    d(["Échouer sur une violation : architecture-check"])
+  end
+  u --> a
+  b -. "étend, --rules" .-> a
+  c -. "étend, --freshness" .-> a
+  ci --> d
+```
+
+`health` sort avec le code 0 dès que la page est rendue : seul `architecture-check` porte un code de sortie de blocage.
+
 ## Traçabilité
 
 | Exigence | Scénarios couverts | Vue | Preuves | Statut |
@@ -539,12 +756,15 @@ forme (`minos-engine/src/main/java/com/minos/orchestration/ImportedSnapshotId.ja
 | Un chemin assaini reste rapporté et marqué | 2/2 (au niveau du service, pas de l'outil MCP) | V6 | `minos-application/src/test/java/com/minos/program/analysis/ProgramGraphSecurityRulesProvenanceTest.java#aSanitizerOnThePathMarksItAndNeverRemovesIt`, `minos-bootstrap/src/test/java/com/minos/bootstrap/program/analysis/ProgramGraphAnalysisTest.java#impactV2AddsProgramFlowBeyondM8AndSecurityReportsSanitizedObservedPath` | couverte |
 | Les caches du graphe de programme sont plafonnés par une part du tas | 3/3 | V1 | `minos-application/src/test/java/com/minos/program/analysis/ProgramGraphCacheHeapShareTest.java#underASmallHeapBothCeilingsAreTheirShares`, `minos-application/src/test/java/com/minos/program/analysis/ProgramGraphCacheHeapShareTest.java#underALargeHeapBothCeilingsAreTheConfiguredOnes`, `minos-application/src/test/java/com/minos/program/analysis/ProgramGraphCacheHeapShareTest.java#aGraphHeavierThanTheCeilingIsNotKeptAndTheAnswerIsTheSame` | couverte |
 | Une dépendance interdite entre modules est rapportée comme violation | 4/4 | V8, V10 | `minos-application/src/test/java/com/minos/architecture/ArchitectureRuleCheckerTest.java#aForbiddenDependencyOfTheGraphIsAViolationWithItsCountAndItsSample`, `minos-app/src/test/java/com/minos/app/architecture/ArchitectureCheckSurfaceTest.java#aRuleWrittenFromTheArchitectureViewFindsTheDependencyOfItsGraph`, `minos-application/src/test/java/com/minos/architecture/ArchitectureRuleCheckerTest.java#aForbiddenDependencyInTheOtherDirectionIsNotAViolation`, `minos-app/src/test/java/com/minos/app/architecture/ArchitectureCheckSurfaceTest.java#aGraphThatKeepsTheRulesIsNotAProofOfConformity`, `minos-application/src/test/java/com/minos/architecture/ArchitectureRulesReaderTest.java#everythingElseIsRefusedByItsName`, `minos-application/src/test/java/com/minos/output/ArchitectureCheckResultRendererTest.java#theTextNamesEachRuleAndEndsWithTheVerdict`, `minos-app/src/test/java/com/minos/characterization/A2SurfaceCharacterizationTest.java#cliArchitectureCheckOutputsAreUnchanged` | couverte |
-| Un cycle entre modules est rapporté quand la règle le demande | 4/4 | V8, V10 | `minos-application/src/test/java/com/minos/architecture/ArchitectureRuleCheckerTest.java#twoModulesInACycleAreOneViolationWithTheirDependencies`, `minos-application/src/test/java/com/minos/architecture/ArchitectureRuleCheckerTest.java#anAcyclicGraphHasNoCycleViolation`, `minos-application/src/test/java/com/minos/architecture/ArchitectureRuleCheckerTest.java#aCycleIsNotReportedWithoutTheRule`, `minos-application/src/test/java/com/minos/architecture/ArchitectureRuleCheckerTest.java#aCycleOfThreeModulesIsOneViolation` | couverte |
+| Un cycle entre modules est rapporté quand la règle le demande | 6/6 | V8, V10, V13 | `minos-application/src/test/java/com/minos/architecture/ArchitectureRuleCheckerTest.java#twoModulesInACycleAreOneViolationWithTheirDependencies`, `minos-application/src/test/java/com/minos/architecture/ArchitectureRuleCheckerTest.java#anAcyclicGraphHasNoCycleViolation`, `minos-application/src/test/java/com/minos/architecture/ArchitectureRuleCheckerTest.java#aCycleIsNotReportedWithoutTheRule`, `minos-application/src/test/java/com/minos/architecture/ArchitectureRuleCheckerTest.java#aCycleOfThreeModulesIsOneViolation`, `minos-application/src/test/java/com/minos/architecture/ArchitectureRuleCheckerTest.java#eachStronglyConnectedComponentIsOneViolation`, `minos-application/src/test/java/com/minos/architecture/ArchitectureRuleCheckerTest.java#theProofsOfALongCycleAreBoundedAndItsCountIsNot` | couverte |
 | Un fichier de règles d'architecture invalide est refusé avant toute analyse | 5/5 | V9 | `minos-application/src/test/java/com/minos/architecture/ArchitectureRulesReaderTest.java#everythingElseIsRefusedByItsName`, `minos-cli/src/test/java/com/minos/cli/command/ArchitectureCheckCommandTest.java#invalidRulesNameTheirDefectAndNeverReachTheProject`, `minos-application/src/test/java/com/minos/architecture/ArchitectureRuleCheckerTest.java#aRuleOnAModuleThatTheProjectDoesNotHaveIsRefusedAndNamed`, `minos-app/src/test/java/com/minos/characterization/A2SurfaceCharacterizationTest.java#cliArchitectureCheckOutputsAreUnchanged`, `minos-app/src/test/java/com/minos/app/architecture/ArchitectureCheckSurfaceTest.java#withoutValidRulesTheStorageIsNotOpened`, `minos-cli/src/test/java/com/minos/cli/command/ArchitectureCheckCommandTest.java#theRulesAreRequired`, `minos-application/src/test/java/com/minos/architecture/ArchitectureRulesReaderTest.java#theRulesAreOptionalAndTheOrderOfTheKeysIsFree`, `minos-application/src/test/java/com/minos/output/ArchitectureCheckResultRendererTest.java#theVerdictWithoutAViolationIsAnObservationAndSaysWhenNothingWasChecked` | couverte |
 | Une vérification sans violation ne prouve pas la conformité | 3/3 | V9, V10 | `minos-application/src/test/java/com/minos/architecture/ArchitectureRuleCheckerTest.java#theLimitationsAndTheUnassignedDependenciesOfTheGraphAreRepeated`, `minos-app/src/test/java/com/minos/app/architecture/ArchitectureCheckSurfaceTest.java#aGraphThatKeepsTheRulesIsNotAProofOfConformity`, `minos-application/src/test/java/com/minos/architecture/ProjectArchitectureCheckTest.java#aSnapshotWithoutModulesIsRefusedBeforeTheRules`, `minos-app/src/test/java/com/minos/app/architecture/ArchitectureCheckSurfaceTest.java#anIndexWhoseSymbolsRecordNoModuleGivesNoVerdict` | couverte |
 | Un import SCIP explicite renseigne le module de chaque symbole local | 4/4 | V7, V11, V12 | `minos-bootstrap/src/test/java/com/minos/bootstrap/application/ImportedModuleAttributionTest.java#theExplicitImportAttributesTheModulesOfTheAutonomousPath`, `minos-bootstrap/src/test/java/com/minos/bootstrap/application/ImportedModuleAttributionTest.java#anImposedModuleIsThatOfEverySymbolWithoutDiscovery`, `minos-app/src/test/java/com/minos/app/architecture/ArchitectureCheckSurfaceTest.java#anIndexImportedWithoutAModuleOptionGivesAVerdict`, `minos-app/src/test/java/com/minos/app/architecture/HotspotsSurfaceTest.java#theModuleThatChangedComesFirstAndTheSumIsThatOfTheGitActivity`, `minos-provider-scip/src/test/java/com/minos/adapter/scip/ingestion/ScipSymbolSnapshotImporterBehaviorTest.java#aLocalSymbolTakesTheModuleOfItsFileAndTheOthersKeepNone` | couverte |
 | Un import sans découverte possible reste publié et le dit | 1/1 | V12 | `minos-bootstrap/src/test/java/com/minos/bootstrap/application/ImportedModuleAttributionTest.java#aFailedDiscoveryPublishesWithoutModulesAndSaysSoWithoutItsCause`, `minos-application/src/test/java/com/minos/application/LocalProjectOperationsRetentionTest.java#aFailedDiscoveryIsADiagnosticAfterThatOfTheRetention` | couverte |
 | Réimporter un artefact ne crée pas de conflit d'identité | 4/4 (stockages fichier et PostgreSQL) | V12 | `minos-bootstrap/src/test/java/com/minos/bootstrap/application/ImportedSnapshotIdentityPostgresTest.java#anArtifactImportedWithoutModulesIsImportedAgain`, `minos-bootstrap/src/test/java/com/minos/bootstrap/application/ImportedSnapshotIdentityPostgresTest.java#aModuleIsImposedAfterAnImportWithoutDiscovery`, `minos-bootstrap/src/test/java/com/minos/bootstrap/application/ImportedSnapshotIdentityPostgresTest.java#aRepeatedImportKeepsItsIdentifier`, `minos-bootstrap/src/test/java/com/minos/bootstrap/application/ImportedSnapshotIdentityPostgresTest.java#anArtifactReplacedDuringItsImportIsRefused`, `minos-bootstrap/src/test/java/com/minos/bootstrap/application/ImportedSnapshotIdentityLocalTest.java#anArtifactImportedWithoutModulesIsImportedAgain`, `minos-provider-scip/src/test/java/com/minos/adapter/scip/ingestion/ScipSymbolSnapshotImporterIntegrityTest.java#hashDerivedSnapshotIdMustMatchTheFrozenArtifact` | couverte |
+| La santé d'un dépôt réunit cycles, règles et activité sans score | 6/6 | V14, V16, V17 | `minos-app/src/test/java/com/minos/app/architecture/HealthSurfaceTest.java#aCycleAndTheActivityOfItsModulesAreOnOnePageAndTheCommandSucceeds`, `minos-app/src/test/java/com/minos/app/architecture/HealthSurfaceTest.java#theSectionsRepeatTheFactsOfTheirCommands`, `minos-application/src/test/java/com/minos/application/ProjectHealthServiceTest.java#aBrokenRuleIsApartFromTheCyclesWhateverTheRulesSayOfThem`, `minos-application/src/test/java/com/minos/application/ProjectHealthServiceTest.java#withoutRuleNorCycleTheLimitationsOfTheGraphRemain`, `minos-application/src/test/java/com/minos/application/ProjectHealthServiceTest.java#theTenMostChangedModulesAreListedAndTheOthersAreCounted`, `minos-application/src/test/java/com/minos/application/ProjectHealthServiceTest.java#theNumberOfChangedModulesIsALowerBoundWhenSomeActivityWasLeftOut`, `minos-application/src/test/java/com/minos/output/ProjectHealthRendererTest.java#theAbsenceOfRulesIsSaid`, `minos-app/src/test/java/com/minos/app/architecture/HealthSurfaceTest.java#invalidRulesRenderNoSectionAndDoNotOpenTheStorage`, `minos-cli/src/test/java/com/minos/cli/command/HealthCommandTest.java#aCycleAndABrokenRuleAreRenderedAndSucceed`, `minos-app/src/test/java/com/minos/characterization/A2SurfaceCharacterizationTest.java#cliHealthOutputsAreUnchanged` | couverte |
+| Une section de santé indisponible est déclarée sans faire échouer le rapport | 7/7 (le propriétaire refusé est simulé au niveau du service ; son contrôle est prouvé par `GitIntelligenceTrustTest`) | V14, V15, V16 | `minos-app/src/test/java/com/minos/app/architecture/HealthSurfaceTest.java#outsideGitTheArchitectureRemains`, `minos-app/src/test/java/com/minos/app/architecture/HealthSurfaceTest.java#anIndexWithoutModuleKeepsTheActivityOutsideEveryModule`, `minos-application/src/test/java/com/minos/application/ProjectHealthServiceTest.java#aRefusedRepositoryKeepsItsCyclesAndSaysOnlyWhy`, `minos-app/src/test/java/com/minos/app/architecture/HealthSurfaceTest.java#aDamagedRepositoryIsRefusedAndNotTakenForAProjectOutsideGit`, `minos-app/src/test/java/com/minos/app/architecture/HealthSurfaceTest.java#aRefusedRepositoryIsNeitherTracedNorReferencedWithTheJournalOn`, `minos-app/src/test/java/com/minos/app/architecture/HealthSurfaceTest.java#aFileLockedByAnotherProgramOnlyRemovesTheFreshness`, `minos-app/src/test/java/com/minos/app/architecture/HealthSurfaceTest.java#aFileWithoutReadPermissionOnlyRemovesTheFreshness`, `minos-application/src/test/java/com/minos/application/SnapshotFreshnessServiceTest.java#anUnreadableTreeIsToldFromAFailureOfTheStorage`, `minos-app/src/test/java/com/minos/app/architecture/HealthSurfaceTest.java#aSha256RepositoryIsRefusedAndTheArchitectureRemains`, `minos-app/src/test/java/com/minos/app/architecture/HealthSurfaceTest.java#aProjectThatWasNeverIndexedFailsWithoutAnyOutput`, `minos-app/src/test/java/com/minos/app/architecture/HealthSurfaceTest.java#neitherAPathNorAnAuthorIsShownAndThePageIsShort` | couverte |
+| Les sections de santé portent sur le même snapshot | 3/3 | V14, V15 | `minos-application/src/test/java/com/minos/application/ProjectHealthServiceTest.java#theTreeIsNotReadUnlessTheFreshnessIsAskedFor`, `minos-app/src/test/java/com/minos/app/architecture/HealthSurfaceTest.java#theFreshnessCountsTheFilesChangedSinceTheIndexOfTheReport`, `minos-application/src/test/java/com/minos/application/ProjectHealthServiceTest.java#aSnapshotPromotedBetweenTheTwoReadsIsNeverComparedInTheNameOfTheReport`, `minos-application/src/test/java/com/minos/application/ProjectHealthServiceTest.java#anUnknownFreshnessKeepsItsReasonOnlyForTheSnapshotOfTheReport`, `minos-application/src/test/java/com/minos/application/ProjectHealthServiceTest.java#aCycleIsFoundWithoutAnyRuleNextToTheActivityOfItsModules` | couverte |
 
 ## Écarts
 

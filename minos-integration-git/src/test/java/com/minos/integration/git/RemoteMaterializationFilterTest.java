@@ -7,6 +7,7 @@ import org.eclipse.jgit.api.Git;
 import org.eclipse.jgit.attributes.FilterCommand;
 import org.eclipse.jgit.attributes.FilterCommandRegistry;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
@@ -105,6 +106,28 @@ class RemoteMaterializationFilterTest {
 
         assertTrue(refused.getMessage().contains("autre-compte"), refused.getMessage());
         assertFalse(refused.getMessage().contains(temp.toString()), "absolute path in the refusal");
+    }
+
+    @Test
+    @Timeout(120)
+    void aCheckoutWhoseStateIsNotEstablishedIsRefused(@TempDir Path temp) throws Exception {
+        Path source = sourceRepository(temp.resolve("source"));
+        Path home = Files.createDirectories(temp.resolve("minos-home"));
+        LocalSourceClient client = new LocalSourceClient(source);
+        JGitRemoteRepositoryMaterializer materializer = new JGitRemoteRepositoryMaterializer(
+                home, RemoteRepositoryCachePolicy.DEFAULT,
+                (request, destination, secret, budget) -> {
+                    client.cloneRepository(request, destination, secret, budget);
+                    try (Git cloned = Git.open(destination.toFile())) {
+                        cloned.getRepository().getConfig().setString("core", null, "excludesFile", "../rules");
+                        cloned.getRepository().getConfig().save();
+                    }
+                }, name -> Optional.empty(), Clock.fixed(Instant.parse("2026-07-29T00:00:00Z"), ZoneOffset.UTC));
+
+        IOException refused = assertThrows(IOException.class, () -> materializer.materialize(request(head(source))));
+
+        assertFalse(refused.getMessage().contains(temp.toString()), refused.getMessage());
+        assertTrue(refused.getMessage().contains("not clean"), refused.getMessage());
     }
 
     // -- helpers ----------------------------------------------------------------------------

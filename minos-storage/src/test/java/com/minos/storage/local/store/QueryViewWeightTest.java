@@ -5,24 +5,20 @@ import com.minos.storage.codec.SnapshotLimits;
 import com.minos.store.CodeKnowledgeSnapshot;
 import com.minos.store.IncomingRelationships;
 import com.minos.store.SnapshotReadView;
+import com.minos.testsupport.SettledHeap;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
-import java.lang.management.ManagementFactory;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
-import java.util.concurrent.atomic.AtomicLong;
-import java.util.function.LongSupplier;
 import java.util.stream.Stream;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -36,7 +32,6 @@ class QueryViewWeightTest {
 
     private static final String PRINT_PROPERTY = "minos.queryViewWeight.print";
     private static final int FILES = 150;
-    private static final int MAXIMUM_SETTLING_ROUNDS = 20;
 
     @Test
     void estimatedWeightIsNotBelowTheHeapRetainedByTheView(@TempDir Path workspace) throws Exception {
@@ -49,25 +44,6 @@ class QueryViewWeightTest {
         assertTrue(failures.isEmpty(), String.join("\n", failures));
     }
 
-    @Test
-    void aHeapThatNeverSettlesFailsTheMeasure() {
-        AtomicLong readings = new AtomicLong();
-
-        AssertionError error = assertThrows(AssertionError.class,
-                () -> settledHeap(readings::incrementAndGet, 5));
-
-        assertTrue(error.getMessage().contains("never settled"), error.getMessage());
-        assertEquals(5L, readings.get(), "the measure gives up after its bounded number of rounds");
-    }
-
-    @Test
-    void aSettledHeapIsTheCommonValueOfTwoConsecutiveReadings() {
-        long[] readings = {300L, 200L, 200L, 100L};
-        AtomicLong round = new AtomicLong();
-
-        assertEquals(200L, settledHeap(() -> readings[(int) round.getAndIncrement()], 5));
-    }
-
     private static void measure(Path workspace, String label, List<String[]> vocabularies, List<String> failures)
             throws Exception {
         Path root = workspace.resolve(label);
@@ -78,11 +54,11 @@ class QueryViewWeightTest {
         snapshot = null;
 
         FileSymbolSnapshotStore reader = new FileSymbolSnapshotStore(root);
-        long before = settledHeap();
+        long before = SettledHeap.bytes();
         SnapshotReadView view = reader.loadActiveReadView(projectId).orElseThrow();
         // AUD-PERF-11 : l'index dérivé des arêtes entrantes vit autant que la vue ; il est compté dans la mesure.
         IncomingRelationships edges = view.incomingRelationships();
-        long retained = settledHeap() - before;
+        long retained = SettledHeap.bytes() - before;
         assertNotNull(view.snapshot());
         assertTrue(edges.targetCount() > 0, "the derived index is built before the measure");
 
@@ -116,29 +92,5 @@ class QueryViewWeightTest {
         } catch (IOException exception) {
             throw new java.io.UncheckedIOException(exception);
         }
-    }
-
-    private static long settledHeap() {
-        return settledHeap(QueryViewWeightTest::collectAndReadHeap, MAXIMUM_SETTLING_ROUNDS);
-    }
-
-    /**
-     * Collects and reads until two consecutive readings are equal, within a bounded number of rounds; never waits
-     * for a fixed delay. A heap that does not settle fails the measure instead of yielding an arbitrary reading.
-     */
-    static long settledHeap(LongSupplier collectAndRead, int maximumRounds) {
-        long previous = collectAndRead.getAsLong();
-        for (int round = 1; round < maximumRounds; round++) {
-            long current = collectAndRead.getAsLong();
-            if (current == previous) return current;
-            previous = current;
-        }
-        throw new AssertionError("heap never settled: no two consecutive readings were equal in "
-                + maximumRounds + " rounds");
-    }
-
-    private static long collectAndReadHeap() {
-        System.gc();
-        return ManagementFactory.getMemoryMXBean().getHeapMemoryUsage().getUsed();
     }
 }

@@ -173,5 +173,10 @@ class HostDiagnosticsServiceTest {
         public List<String> invocation(Path executable, String... arguments) {
             throw new UnsupportedOperationException("doctor never invokes a command");
         }
+
+        @Override
+        public java.util.Map<String, String> dockerClientEnvironment(java.util.Map<String, String> inherited) {
+            throw new UnsupportedOperationException("doctor never invokes a command");
+        }
     }
 }

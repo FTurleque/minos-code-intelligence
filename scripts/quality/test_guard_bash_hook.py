@@ -219,7 +219,46 @@ GIT_ABBREVIATIONS_ACCEPTED = (
     "git push --dry origin fix/theme", "git push --set-upstream origin fix/theme", "git push --atomic origin fix/theme",
     "git push --follow-tags origin fix/theme", "git push --force-if-includes origin fix/theme",
     "git push --verbose origin fix/theme", "git commit --amen -m x", "git commit --no-edit", "git commit --signoff -m x",
-    "git tag --list", "git tag --annotate v1.0.0-rc -m x", "git reset --soft HEAD~1", "git clean --dry-run",
+    "git tag --list", "git reset --soft HEAD~1", "git clean --dry-run",
+)
+# `git tag` commands that create, move or delete a tag: light, annotated or signed, short, long or grouped options.
+TAG_WRITES = (
+    "git tag jalon", "git tag v1.0.0", "git tag jalon HEAD~1", "git tag -a jalon -m x", "git tag -am x jalon",
+    "git tag --annotate v1.0.0-rc -m x", "git tag -s jalon -m x", "git tag -sm x jalon", "git tag --sign jalon",
+    "git tag -u cle jalon", "git tag --local-user=cle jalon", "git tag -m x jalon", "git tag --message=x jalon",
+    "git tag -F notes.txt jalon", "git tag -- jalon", "git tag -- -l", "git tag '#jalon'", "git -C . tag jalon",
+    "git --no-pager tag -a jalon -m x", "git -c user.name=x tag jalon", "git tag jalon > sortie.txt",
+    "git status && git tag jalon", "/usr/bin/git tag jalon", "git tag -f jalon", "git tag -fa jalon -m x",
+    "git tag --force jalon HEAD~1", "git tag -d jalon", "git tag --delete jalon", "git tag -d jalon autre",
+)
+# Presentation options: a read alone, but a name placed after them is a tag to create.
+TAG_PRESENTATIONS = (
+    "git tag --sort=-creatordate", "git tag --sort -creatordate", "git tag --format='%(refname)'",
+    "git tag --format '%(refname)'", "git tag --column", "git tag --column=always", "git tag --color",
+    "git tag --color=never", "git tag -i", "git tag --ignore-case", "git tag --omit-empty",
+    "git tag --sort refname --format '%(refname)' -i",
+)
+# A name hidden behind the value of an option: the value is not the option it looks like.
+TAG_HIDDEN_NAMES = ("git tag --sort -l jalon", "git tag --format --list jalon", "git tag --sort --contains jalon")
+# What the guard cannot read: a word outside a list mode, an unknown, abbreviated or malformed option.
+TAG_UNREADABLE = (
+    "git tag $NOM", 'git tag "$NOM"', "git tag $(echo jalon)", "git tag {jalon,autre}", "git tag --sort $CLE",
+    "git tag --sort=$CLE", "git tag --sort *", "git tag $OPTION -l jalon", "git tag --inconnue", "git tag -l --inconnue",
+    "git tag --lis", "git tag --form=x", "git tag -X", "git tag -lX", "git tag -n-1 jalon", "git tag -nl", "git tag -l -d x",
+)
+TAG_READS = (
+    "git tag", "git tag -l", "git tag -l 'v1.*'", "git tag --list", "git tag --list 'v1.*' jalon", "git tag -n",
+    "git tag -n5 jalon", "git tag -ln jalon", "git tag -il jalon", "git tag -in3 jalon", "git tag --contains",
+    "git tag --contains HEAD jalon", "git tag --contains=HEAD", "git tag --no-contains HEAD", "git tag --merged main",
+    "git tag --no-merged main", "git tag --points-at HEAD", "git tag -v v1.0.0", "git tag --verify v1.0.0",
+    "git tag --sort=-creatordate -l jalon", "git tag jalon -l", "git tag -l -- jalon", "git tag -l $MOTIF",
+    'git tag --contains "$COMMIT"', "git tag --points-at $(git rev-parse HEAD)", "git tag | head -5",
+    "git tag -l 'v*' | sort", "git tag > sortie.txt", "git tag -l 2>&1", "git tag 2>/dev/null", "git -C . tag -l",
+    "/usr/bin/git tag --list", "git tag # liste",
+)
+TAG_REFUSED = (
+    "git tag -d v1.0.0", "git tag -f v1.0.0", "git tag --delete v1.0.0", "git tag --force v1.0.0 HEAD~1",
+    "git tag jalon && git tag -d v1.0.0",
 )
 # Options of wrappers that take a value (or a whole command), and abbreviations of their long names.
 WRAPPER_OPTIONS_REFUSED = (
@@ -282,6 +321,7 @@ NEW_CASE_TESTS = (
     "test_a_configuration_passed_by_the_environment_asks_for_confirmation",
     "test_a_configuration_that_turns_commit_signing_off_is_refused",
     "test_a_refspec_that_forces_the_push_is_refused_as_a_forced_push",
+    "test_a_tag_command_that_is_not_a_read_asks_for_confirmation",
 )
 
 
@@ -435,6 +475,18 @@ class OptionCases:
                 self.assertEqual(forced, self.judgement(command, tree))
         for command in UNFORCED_REFSPECS:
             self.accepted(command, tree)
+
+    def test_a_tag_command_that_is_not_a_read_asks_for_confirmation(self) -> None:
+        tree = self.layout.tree
+        for command in (*TAG_WRITES, *TAG_HIDDEN_NAMES, *TAG_UNREADABLE):
+            self.asked(command, tree)
+        for command in TAG_PRESENTATIONS:
+            self.accepted(command, tree)
+            self.asked(command + " jalon", tree)
+        for command in TAG_READS:
+            self.accepted(command, tree)
+        for command in TAG_REFUSED:
+            self.refused(command, tree)
 
 
 class MainFolderOnMainTest(GuardCase):
@@ -1209,7 +1261,7 @@ class RandomCommandsTest(unittest.TestCase):
         "\\\n", "\\\r\n", "\\", "-T", "--argv0", "config", "set", "alias.p", "GIT_CONFIG_COUNT=1",
         "$env:GIT_CONFIG_COUNT=1", "--rename-section", "--fil", "-f", "-e", "--no-", "remote", "set-url", "--push",
         "export", "declare", "-x", "Set-Item", "env:GIT_CONFIG_COUNT", "commit", "commit.gpgsign", "commit.gpgsign=",
-        "false", "''", "New-Item", "Env:", "-Name", "-Name:", "GIT_CONFIG_COUNT",
+        "false", "''", "New-Item", "Env:", "-Name", "-Name:", "GIT_CONFIG_COUNT", "tag", "-l", "-n5", "--sort",
     )
     COMMANDS = 1500
 

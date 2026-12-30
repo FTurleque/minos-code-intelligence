@@ -137,6 +137,24 @@ class McpGitActivityTest {
                 "merge the work of [masked] into the trunk"), messages);
     }
 
+    /** The subject is cut before the mask reads it: half an address would no longer look like one. */
+    @Test
+    void anAddressAcrossTheLimitOfASubjectIsNotRenderedEvenInPart() throws Exception {
+        String kept = "abc ".repeat(253) + "end";
+        String address = "grace.of.the.long.name@example.invalid";
+        String subject = kept + " " + address + " and the rest of the subject";
+        assertTrue(kept.length() < 1_024 && kept.length() + 1 + address.length() > 1_024);
+        commit("a.txt", subject, ADA);
+
+        String text = served(Map.of());
+
+        JsonNode json = new ObjectMapper().readTree(text);
+        assertEquals(kept, json.get("recentCommits").get(0).get("message").textValue());
+        assertTrue(json.get("limitations").toString().contains("COMMIT_TEXT_TRUNCATED"), text);
+        assertFalse(text.contains("grace"), text);
+        assertNobodyIsNamed(text);
+    }
+
     @Test
     void anAddressInTheBranchNameIsNotRendered() throws Exception {
         commit("a.txt", "initial", ADA);

@@ -6,7 +6,11 @@ import com.minos.io.ConfinedFileOpener;
 
 import java.io.IOException;
 import java.io.InputStreamReader;
+import java.io.InterruptedIOException;
+import java.io.UncheckedIOException;
 import java.nio.channels.Channels;
+import java.nio.charset.CharacterCodingException;
+import java.nio.charset.CodingErrorAction;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.AccessDeniedException;
 import java.nio.file.FileSystemException;
@@ -42,6 +46,10 @@ public final class ProjectIgnoreRules {
     static final int MAX_WILDCARDS_PER_RULE = 8;
     /** Characters one rule may read while matching one path; beyond it the rule is disabled, not retried. */
     static final int MATCH_STEP_BUDGET = 100_000;
+    /** Steps all the evaluations of a strict instance may spend: a few seconds. */
+    static final long WALK_STEP_BUDGET = 500_000_000L;
+    /** What the start of one match weighs beside the characters it reads. */
+    private static final int STEPS_PER_MATCH = 32;
 
     private static final String ANY_DIRECTORIES = "(?:.*/)?";
     private static final System.Logger LOGGER = System.getLogger(ProjectIgnoreRules.class.getName());
@@ -51,13 +59,19 @@ public final class ProjectIgnoreRules {
 
     private final List<IgnoreRule> gitRules;
     private final List<IgnoreRule> minosRules;
-    private final int discardedRules;
+    private final int discardedGitRules;
+    private final int discardedMinosRules;
     private final AtomicInteger exhaustedEvaluations = new AtomicInteger();
+    /** What all the evaluations of a strict instance may spend together; {@code null} for the index. */
+    private final WalkBudget walkBudget;
 
-    private ProjectIgnoreRules(List<IgnoreRule> gitRules, List<IgnoreRule> minosRules, int discardedRules) {
+    private ProjectIgnoreRules(List<IgnoreRule> gitRules, List<IgnoreRule> minosRules, int discardedGitRules,
+                               int discardedMinosRules, WalkBudget walkBudget) {
+        this.walkBudget = walkBudget;
         this.gitRules = List.copyOf(gitRules);
         this.minosRules = List.copyOf(minosRules);
-        this.discardedRules = discardedRules;
+        this.discardedGitRules = discardedGitRules;
+        this.discardedMinosRules = discardedMinosRules;
     }
 
     /**
@@ -69,20 +83,52 @@ public final class ProjectIgnoreRules {
      * never allowed to fail the load of the others.
      */
     public static ProjectIgnoreRules load(Path projectRoot) throws IOException {
+        return load(projectRoot, CodingErrorAction.REPLACE, null);
+    }
+
+    /**
+     * As {@link #load}, for a caller that must not lose a rule: a file that is not text in UTF-8 is a failure, where the
+     * other form replaces what it cannot decode and goes on with rules that match nothing.
+     *
+     * <p>The instance serves one walk, by one thread. Its evaluations share one budget, counted in steps so that the
+     * same tree always gives the same answer: beyond it, or when the thread is interrupted, an evaluation throws an
+     * {@link UncheckedIOException}. The verdicts are those of the other form.</p>
+     */
+    public static ProjectIgnoreRules loadStrictly(Path projectRoot) throws IOException {
+        return loadStrictly(projectRoot, WALK_STEP_BUDGET);
+    }
+
+    /** Test seam: the steps of the whole walk. */
+    static ProjectIgnoreRules loadStrictly(Path projectRoot, long maxSteps) throws IOException {
+        try {
+            return load(projectRoot, CodingErrorAction.REPORT, new WalkBudget(maxSteps));
+        } catch (CharacterCodingException notUtf8) {
+            throw new IOException("An ignore file of the project is not in UTF-8; save it in this encoding");
+        }
+    }
+
+    private static ProjectIgnoreRules load(Path projectRoot, CodingErrorAction onError, WalkBudget walkBudget)
+            throws IOException {
         Path root = Objects.requireNonNull(projectRoot, "projectRoot").toAbsolutePath().normalize();
         int[] discarded = new int[1];
-        List<IgnoreRule> git = readRules(root, root.resolve(".gitignore"), discarded);
-        List<IgnoreRule> minos = readRules(root, root.resolve(".minosignore"), discarded);
+        List<IgnoreRule> git = readRules(root, root.resolve(".gitignore"), discarded, onError);
+        int discardedGitRules = discarded[0];
+        List<IgnoreRule> minos = readRules(root, root.resolve(".minosignore"), discarded, onError);
         if (discarded[0] > 0) {
             LOGGER.log(System.Logger.Level.WARNING, "MINOS discarded " + discarded[0]
                     + " unusable project ignore rule(s); the other rules still apply");
         }
-        return new ProjectIgnoreRules(git, minos, discarded[0]);
+        return new ProjectIgnoreRules(git, minos, discardedGitRules, discarded[0] - discardedGitRules, walkBudget);
     }
 
     /** Rules refused at load (invalid syntax, too long, too many star groups). Counts only, never their text. */
     public int discardedRuleCount() {
-        return discardedRules;
+        return discardedGitRules + discardedMinosRules;
+    }
+
+    /** The part of {@link #discardedRuleCount()} that comes from {@code .minosignore}. */
+    public int discardedMinosRuleCount() {
+        return discardedMinosRules;
     }
 
     /**
@@ -159,15 +205,23 @@ public final class ProjectIgnoreRules {
         return false;
     }
 
-    private static boolean evaluate(List<IgnoreRule> rules, String portablePath, boolean directory) {
+    /** The steps a strict instance spent so far. */
+    long walkSteps() {
+        return walkBudget.spent;
+    }
+
+    private boolean evaluate(List<IgnoreRule> rules, String portablePath, boolean directory) {
         boolean ignored = false;
+        long[] pairs = walkBudget == null ? null : walkBudget.pairsOf(portablePath);
         for (IgnoreRule rule : rules) {
-            if (rule.matches(portablePath, directory)) ignored = !rule.negated();
+            if (walkBudget != null && !walkBudget.mayMatch(rule, portablePath, pairs)) continue;
+            if (rule.matches(portablePath, directory, walkBudget)) ignored = !rule.negated();
         }
         return ignored;
     }
 
-    private static List<IgnoreRule> readRules(Path root, Path file, int[] discarded) throws IOException {
+    private static List<IgnoreRule> readRules(Path root, Path file, int[] discarded, CodingErrorAction onError)
+            throws IOException {
         Path candidate = file.toAbsolutePath().normalize();
         if (!candidate.startsWith(root) || !Files.isRegularFile(candidate, LinkOption.NOFOLLOW_LINKS)) {
             return List.of();
@@ -180,13 +234,16 @@ public final class ProjectIgnoreRules {
                      MAX_IGNORE_BYTES,
                      "project ignore file");
              BoundedLineReader reader = new BoundedLineReader(
-                     new InputStreamReader(input, StandardCharsets.UTF_8), MAX_IGNORE_LINE_CHARS)) {
+                     new InputStreamReader(input, StandardCharsets.UTF_8.newDecoder()
+                             .onMalformedInput(onError).onUnmappableCharacter(onError)), MAX_IGNORE_LINE_CHARS)) {
             String rawLine;
             while ((rawLine = reader.readLine()) != null) {
                 lines++;
                 if (lines > MAX_IGNORE_LINES) {
                     throw new IOException("project ignore file exceeds line limit");
                 }
+                // Text in UTF-16 without a mark decodes as UTF-8, with a null character beside each letter.
+                if (onError == CodingErrorAction.REPORT && rawLine.indexOf('\0') >= 0) throw new CharacterCodingException();
                 // MINOS-AUD-D10: a UTF-8 byte order mark (Windows PowerShell 5.1, older editors) starts the file, never a
                 // later line; String.strip() does not remove it, so it would stay glued to the first pattern. Git removes
                 // it on every platform, so does this.
@@ -246,7 +303,32 @@ public final class ProjectIgnoreRules {
         Pattern effectivePattern = directoryOnly
                 ? Pattern.compile(baseExpression + "(?:/.*)?$")
                 : directPattern;
-        return new IgnoreRule(effectivePattern, directPattern, negated, directoryOnly);
+        return new IgnoreRule(effectivePattern, directPattern, new RequiredText(longestLiteral(line)), negated,
+                directoryOnly);
+    }
+
+    /** The longest text without a wildcard: a path that does not hold it cannot match the rule. */
+    private static String longestLiteral(String glob) {
+        String longest = "";
+        int start = 0;
+        int index = 0;
+        while (index < glob.length()) {
+            char current = glob.charAt(index);
+            if ("*?[\\".indexOf(current) < 0) {
+                index++;
+                continue;
+            }
+            if (index - start > longest.length()) longest = glob.substring(start, index);
+            // Left out: an escaped character, a class, and the separator of a "**" that may match nothing.
+            index = switch (current) {
+                case '\\' -> index + 2;
+                case '[' -> Math.max(index, glob.indexOf(']', index + 1)) + 1;
+                case '*' -> glob.startsWith("/", index + 1) ? index + 2 : index + 1;
+                default -> index + 1;
+            };
+            start = index;
+        }
+        return start < glob.length() && glob.length() - start > longest.length() ? glob.substring(start) : longest;
     }
 
     private static String globToRegex(String glob) {
@@ -371,15 +453,93 @@ public final class ProjectIgnoreRules {
     private record IgnoreRule(
             Pattern effectivePattern,
             Pattern directPattern,
+            RequiredText requiredText,
             boolean negated,
             boolean directoryOnly
     ) {
         /** @throws MatchBudgetExceeded when matching this path needs more than the step budget */
-        private boolean matches(String portablePath, boolean directory) {
-            if (directoryOnly && !directory && directPattern.matcher(new BudgetedPath(portablePath)).matches()) {
-                return false;
+        private boolean matches(String portablePath, boolean directory, WalkBudget walkBudget) {
+            if (directoryOnly && !directory && matches(directPattern, portablePath, walkBudget)) return false;
+            return matches(effectivePattern, portablePath, walkBudget);
+        }
+
+        private static boolean matches(Pattern pattern, String portablePath, WalkBudget walkBudget) {
+            BudgetedPath path = new BudgetedPath(portablePath);
+            try {
+                return pattern.matcher(path).matches();
+            } finally {
+                if (walkBudget != null) walkBudget.spend((long) STEPS_PER_MATCH + MATCH_STEP_BUDGET - path.remaining);
             }
-            return effectivePattern.matcher(new BudgetedPath(portablePath)).matches();
+        }
+    }
+
+    /** A text every path a rule matches must hold, with a summary of its pairs of characters to compare first. */
+    private static final class RequiredText {
+        private static final int WORDS = 4;
+
+        private final String text;
+        private final long[] pairs;
+
+        private RequiredText(String text) {
+            this.text = text;
+            this.pairs = pairsOf(text);
+        }
+
+        private static long[] pairsOf(String text) {
+            long[] pairs = new long[WORDS];
+            for (int index = 1; index < text.length(); index++) {
+                int hash = text.charAt(index - 1) * 31 + text.charAt(index);
+                pairs[hash >> 6 & WORDS - 1] |= 1L << hash;
+            }
+            return pairs;
+        }
+
+        private boolean mayBeIn(long[] pathPairs) {
+            for (int word = 0; word < WORDS; word++) {
+                if ((pairs[word] & ~pathPairs[word]) != 0L) return false;
+            }
+            return true;
+        }
+    }
+
+    /** What the evaluations of one walk spend together. */
+    private static final class WalkBudget {
+        private static final int COMPARED_CHARACTERS_PER_STEP = 8;
+        private static final long STEPS_BETWEEN_INTERRUPTION_CHECKS = 1L << 16;
+
+        private final long limit;
+        private long spent;
+        private long nextCheck;
+
+        private WalkBudget(long limit) {
+            this.limit = limit;
+        }
+
+        private long[] pairsOf(String portablePath) {
+            spend(portablePath.length());
+            return RequiredText.pairsOf(portablePath);
+        }
+
+        /** Sets most rules aside without an expression, so that an ordinary project stays far below the budget. */
+        private boolean mayMatch(IgnoreRule rule, String portablePath, long[] pairs) {
+            spend(1L);
+            if (!rule.requiredText().mayBeIn(pairs)) return false;
+            spend(1L + portablePath.length() / COMPARED_CHARACTERS_PER_STEP);
+            return portablePath.contains(rule.requiredText().text);
+        }
+
+        private void spend(long steps) {
+            spent += steps;
+            if (spent > limit) {
+                throw new UncheckedIOException(new IOException(
+                        "The ignore rules of the project cost too much to evaluate; simplify them"));
+            }
+            if (spent < nextCheck) return;
+            nextCheck = spent + STEPS_BETWEEN_INTERRUPTION_CHECKS;
+            if (Thread.currentThread().isInterrupted()) {
+                throw new UncheckedIOException(
+                        new InterruptedIOException("The listing of the project files was interrupted"));
+            }
         }
     }
 

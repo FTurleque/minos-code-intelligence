@@ -34,7 +34,7 @@ class McpLaunchRoutingTest {
         Result result = launch(testRuntimeClasspath() + File.pathSeparator + root.resolve("extra"), absentHome, "mcp");
 
         assertEquals(RecordingRoute.EXIT_CODE, result.exitCode(), result.error());
-        assertEquals(ROUTED + " home", result.output().strip());
+        assertEquals(ROUTED + " home ALL", result.output().strip());
         assertEquals("", result.error());
         assertFalse(Files.exists(absentHome), "mcp must be routed before MinosApplication.open creates MINOS_HOME");
     }
@@ -88,8 +88,8 @@ class McpLaunchRoutingTest {
         static final int EXIT_CODE = 7;
 
         @Override
-        public int run(Path home) {
-            System.out.println(ROUTED + " " + home.getFileName());
+        public int run(Path home, McpToolSelection tools) {
+            System.out.println(ROUTED + " " + home.getFileName() + " " + tools);
             return EXIT_CODE;
         }
     }

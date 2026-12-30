@@ -74,7 +74,7 @@ public final class ModuleGraphFixture {
     }
 
     /** A dependency on a symbol that belongs to no module. */
-    ModuleGraphFixture unassignedDependency(String from) {
+    public ModuleGraphFixture unassignedDependency(String from) {
         if (symbols.stream().noneMatch(symbol -> symbol.id().equals("sym:nowhere"))) {
             symbols.add(symbol("nowhere", null, null));
         }

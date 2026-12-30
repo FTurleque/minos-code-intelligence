@@ -68,7 +68,7 @@ La racine de composition est le seul endroit qui choisit les adaptateurs. Chaque
 3. **Dépendances interdites.** `application → adaptateurs`, `adaptateurs → application` et `surfaces → adaptateurs`, dans toutes les portées, `test` compris. Une surface dépend de `minos-bootstrap` en portée `runtime` ou `test`, jamais `compile`.
 4. **Code source.** Aucune classe de production de `minos-application`, des surfaces ni de `minos-app` ne nomme une classe d'un module adaptateur. Les surfaces et `minos-app` ne nomment pas non plus un adaptateur embarqué dans `minos-application` (point 15). `minos-app` garde ses dépendances Maven vers les adaptateurs, parce qu'il décide lesquels sont livrés dans le JAR ombré, mais son code passe par des ports.
 5. **Aucune exception.** Le script de frontières n'admet pas d'exception, même temporaire : une exception temporaire dans un tel script devient permanente.
-6. **Chargeur explicite.** Tout `ServiceLoader.load` du code de production reçoit le chargeur du port, jamais le chargeur de contexte du thread. Deux fournisseurs du backend de stockage demandé font échouer l'ouverture ; plus d'un fournisseur d'identité de chemin rend cette identité indisponible et le lancement local est refusé. Une extension chargée par un autre chargeur n'est pas prise en charge.
+6. **Chargeur explicite.** Tout `ServiceLoader.load` du code de production reçoit le chargeur du port, jamais le chargeur de contexte du thread. Deux fournisseurs du backend de stockage demandé font échouer l'ouverture ; plus d'un fournisseur d'identité de chemin rend cette identité indisponible et le lancement local est refusé. Une extension chargée par un autre chargeur n'est pas prise en charge. Le pilote PostgreSQL suit la même règle : le backend appelle celui que le chargeur de MINOS a chargé, sans `DriverManager`.
 7. **Documentation.** `docs/user/java-api.md` indique que `minos-bootstrap` est requis au classpath de l'API Java embarquée.
 
 ### Cas d'usage partagés
@@ -216,10 +216,10 @@ Autres contrôles :
 
 ### Écarts constatés
 
-Relevés au 2026-12-22 ; la décision reste celle ci-dessus.
+Relevés au 2026-12-30 ; la décision reste celle ci-dessus.
 
-- **Point 12, partiel.** Le lancement d'`icacls` a quitté le moteur, mais les autres mécanismes concrets y restent, par exemple `minos-engine/src/main/java/com/minos/io/PrivateLocalStorage.java` et `DurableAtomicFile.java`. La cartographie n'est pas faite (tâche SH-08, `docs/project/roadmap/storage-hexagonal-2026-10/TASKS.md:175`).
-- **Point 13, partiel.** Les façades de certaines capacités et l'évaluation d'un artefact de contrats pour l'API ne sont pas traitées (tâche SH-09, `docs/project/roadmap/storage-hexagonal-2026-10/TASKS.md:198`).
+- **Point 12, partiel.** Le lancement d'`icacls` a quitté le moteur, mais les autres mécanismes concrets y restent, par exemple `minos-engine/src/main/java/com/minos/io/PrivateLocalStorage.java` et `DurableAtomicFile.java`. La cartographie de `com.minos.io`, relevée le 2026-12-30, est faite ([dossier `stockage-prive-et-secrets`](../diagrams/capacites/stockage-prive-et-secrets.md)) et ne montre aucun déplacement utile à ce jour : plusieurs modules partagent ces primitives, et un module ne se crée pas pour reproduire un package (ARCH-0068, § 1). À réexaminer si un consommateur de ces primitives ne doit pas dépendre du moteur (tâche SH-08, `docs/project/roadmap/storage-hexagonal-2026-10/TASKS.md`).
+- **Point 13, option ouverte.** Relevé le 2026-12-30 : les surfaces et `minos-nexus` ne nomment du moteur que les types de la liste fermée d'A11, chacun avec sa raison, et la façade n'en rend aucun. L'option de scinder `minos-api` en deux artefacts est évaluée, et aucun besoin n'est relevé : dans le reactor, seul `minos-app` dépend de `minos-api`, et aucun module n'est publié dans un dépôt Maven. Hors de leur package, les interfaces publiques nomment seulement `UsageException` et `Preconditions` (`minos-domain`), et `DocumentSearchService` (`minos-application`) pour deux bornes. L'option reste ouverte. À réexaminer si les modules sont publiés dans un dépôt Maven (tâche SH-09, `docs/project/roadmap/storage-hexagonal-2026-10/TASKS.md`).
 
 ## References
 

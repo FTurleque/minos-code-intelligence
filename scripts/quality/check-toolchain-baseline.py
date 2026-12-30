@@ -122,6 +122,22 @@ carries its patch level (`21.0.1 ou N.0.1`), or at the start of a line where it 
 (`N. Then`): that reads like the number of a list item. A bare count joined to the major (`Temurin 21 et 12 images`)
 and the number of a list item that is empty or in bold are refused as a major: reword them.
 
+The pages that tell a user or a developer which JDK to install name it without the word Temurin: the installation page
+asked for a JDK 24 above a build that accepts only 21 (AUD-DOC-06). Rule:
+
+16. In the closed list JAVA_DOCUMENTS (the pages that give a prerequisite), every number of one or two digits written after
+    the word JDK or Java, whatever the case, is the `maven.compiler.release` of the root POM. Blanks, bold or code marks
+    and at most one line break may stand between them. A word that follows a letter, a digit or a hyphen (`scip-java`,
+    `openjdk`) is not read, nor is the number of a date, a duration or the next item of a numbered list. A page may write
+    no major at all. A missing page fails; the failure names the line of the number.
+
+What this rule does not prove: that a page outside the list is current. The rule does not read a major behind another
+separator (`Java (N)`, `Java [N,N+1)`, `java-N`, a table cell) or another word (`JRE N`, or `JDK Temurin N`, which rule 15
+reads in its own list), only the first major of an enumeration (`Java 21 ou N`), nor a major at the start of a line where it ends a
+sentence that another one follows, as in rule 15. A count (`Java 3 modules`) is refused as a major: reword it. The rule
+does not tell the JDK of the product from the one of an analysed project or of the IntelliJ plugin: another major written
+for one of these is refused, to be decided then.
+
 Self-test: scripts/quality/test_check_toolchain_baseline.py.
 """
 from __future__ import annotations
@@ -783,6 +799,44 @@ def check_temurin_mentions(root: Path, version: str) -> tuple[list[str], int]:
     return failures, agreeing
 
 
+# The pages that give an installation or build prerequisite: a closed list of its own, because rules 2, 14 and 15 do not
+# apply to them. A page may be in both lists.
+JAVA_DOCUMENTS = (
+    "README.md",
+    "docs/user/installation.md",
+    "docs/user/production-installation.md",
+    "docs/user/troubleshooting.md",
+    DOCKER_RUNTIME,
+    "docs/user/mcp.md",
+    "docs/developer/README.md",
+    "docs/developer/testing.md",
+    "docs/developer/runtime-dynamic-intelligence.md",
+    "docs/developer/semantic-hybrid-intelligence.md",
+)
+# The word itself starts after neither a letter, a digit nor a hyphen: `scip-java 0.13.2` is the version of a tool. An
+# underscore before it is a mark (`_Java_ N`).
+JAVA_MAJOR = re.compile(rf"(?<![^\W_])(?<!-)(?:jdk|java){MARKS}{BLANKS}{MARKS}(?P<major>\d{{1,2}}){NO_MAJOR}", re.IGNORECASE)
+
+
+def check_java_mentions(root: Path, version: str) -> tuple[list[str], int]:
+    """(failures, number of Java majors found in agreement): rule 16, on the closed list JAVA_DOCUMENTS."""
+    failures: list[str] = []
+    agreeing = 0
+    for relative in JAVA_DOCUMENTS:
+        text = read(root, relative)
+        if text is None:
+            failures.append(f"{relative} is missing: the Java majors it states cannot be checked")
+            continue
+        for mention in JAVA_MAJOR.finditer(text):
+            major = mention.group("major")
+            if major == version:
+                agreeing += 1
+                continue
+            number = text.count("\n", 0, mention.start("major")) + 1
+            failures.append(f"{relative}:{number} states Java {major}; the POM compiles for {version}: write Java {version}")
+    return failures, agreeing
+
+
 def check(root: Path) -> tuple[list[str], str, int]:
     """(failures, both baselines, number of places compared with their reference)."""
     gradle_failures, gradle, gradle_compared = check_gradle(root)
@@ -793,9 +847,10 @@ def check(root: Path) -> tuple[list[str], str, int]:
     mention_failures, mentions = check_maven_mentions(root)
     # Without a Java baseline, check_java has already failed: there is no major to compare with.
     temurin_failures, temurins = check_temurin_mentions(root, java) if java else ([], 0)
+    major_failures, majors = check_java_mentions(root, java) if java else ([], 0)
     return (gradle_failures + written_failures + java_failures + lock_failures + sum_failures + mention_failures
-            + temurin_failures, f"gradle={gradle}, java={java}",
-            gradle_compared + written + java_compared + locked + pinned + mentions + temurins)
+            + temurin_failures + major_failures, f"gradle={gradle}, java={java}",
+            gradle_compared + written + java_compared + locked + pinned + mentions + temurins + majors)
 
 
 def main() -> int:

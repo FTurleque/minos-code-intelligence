@@ -205,6 +205,147 @@ exit /b 1
     Assert-True ($MalformedAfter.Contains('unterminated string') -and $MalformedAfter.Contains('[not closed')) 'Pre-existing malformed TOML content outside the managed markers was altered.'
     Assert-True ($MalformedAfter.Contains('[mcp_servers.minos]')) 'Managed Codex block was not appended alongside malformed TOML content.'
 
+    # Selecting Codex with a tracked state that names another mode, or none:
+    # the setup verifies the recorded mode after the configuration, so the
+    # state must be corrected even when config.toml already holds the block.
+    $StaleRoot = Join-Path $Root 'stale-mode'
+    $StaleConfig = Join-Path $StaleRoot '.codex\config.toml'
+    $StaleState = Join-Path $StaleRoot 'state\codex.json'
+    $StaleParameters = @{
+        InstallRoot = $InstallRoot
+        Strict = $true
+        DataRoot = $DataRoot
+        ConfigPath = $StaleConfig
+        StatePath = $StaleState
+        LogPath = (Join-Path $StaleRoot 'logs\mcp.log')
+        BackupRoot = (Join-Path $StaleRoot 'backups')
+        NativeCommandTimeoutSeconds = 60
+    }
+    New-Item -ItemType Directory -Force -Path (Split-Path -Parent $StaleConfig), (Split-Path -Parent $StaleState) | Out-Null
+    [System.IO.File]::WriteAllText($StaleConfig, "model = `"gpt-5.6`"`r`n", [System.Text.UTF8Encoding]::new($false))
+    & $Manager @StaleParameters -Action Install -Mode desktop
+    $CompatibleText = [System.IO.File]::ReadAllText($StaleConfig, [System.Text.Encoding]::UTF8)
+    $StaleStates = [ordered]@{
+        'cli mode' = (ConvertTo-Json ([ordered]@{ mode = 'cli'; ownership = 'managed'; command = 'minos.exe'; dataRoot = $DataRoot }))
+        'no mode' = (ConvertTo-Json ([ordered]@{ ownership = 'managed'; command = 'minos.exe'; dataRoot = $DataRoot }))
+    }
+    foreach ($StaleName in $StaleStates.Keys) {
+        # Compatible block: only the state is rewritten.
+        [System.IO.File]::WriteAllText($StaleState, $StaleStates[$StaleName], [System.Text.UTF8Encoding]::new($false))
+        & $Manager @StaleParameters -Action Install -Mode desktop
+        $StaleStateValue = Get-Content -Raw -LiteralPath $StaleState | ConvertFrom-Json
+        Assert-True ($null -ne $StaleStateValue.PSObject.Properties['mode'] -and [string]$StaleStateValue.mode -ceq 'toml') "A compatible Codex block with a state of $StaleName did not record the toml mode."
+        Assert-True (-not [string]::IsNullOrWhiteSpace([string]$StaleStateValue.blockHash)) "The state rewritten from $StaleName does not identify the managed block."
+        Assert-True (([System.IO.File]::ReadAllText($StaleConfig, [System.Text.Encoding]::UTF8)) -ceq $CompatibleText) "A compatible Codex block with a state of $StaleName was rewritten."
+
+        # Outdated block bounded by the markers: repaired like any managed block.
+        [System.IO.File]::WriteAllText($StaleConfig, $CompatibleText.Replace('enabled = true', 'enabled = false'), [System.Text.UTF8Encoding]::new($false))
+        [System.IO.File]::WriteAllText($StaleState, $StaleStates[$StaleName], [System.Text.UTF8Encoding]::new($false))
+        & $Manager @StaleParameters -Action Install -Mode desktop
+        Assert-True (([System.IO.File]::ReadAllText($StaleConfig, [System.Text.Encoding]::UTF8)) -ceq $CompatibleText) "An outdated Codex block with a state of $StaleName was not repaired."
+
+        # Section without markers: still refused, state and configuration unchanged.
+        $UnmarkedText = "[mcp_servers.minos]`r`ncommand = `"other.exe`"`r`n"
+        [System.IO.File]::WriteAllText($StaleConfig, $UnmarkedText, [System.Text.UTF8Encoding]::new($false))
+        [System.IO.File]::WriteAllText($StaleState, $StaleStates[$StaleName], [System.Text.UTF8Encoding]::new($false))
+        $UnmarkedError = ''
+        try { & $Manager @StaleParameters -Action Install -Mode desktop } catch { $UnmarkedError = $_.Exception.Message }
+        Assert-True ($UnmarkedError.Contains('unmanaged [mcp_servers.minos] section')) "An unmarked Codex section with a state of $StaleName was not refused: '$UnmarkedError'."
+        Assert-True (([System.IO.File]::ReadAllText($StaleConfig, [System.Text.Encoding]::UTF8)) -ceq $UnmarkedText) "An unmarked Codex section with a state of $StaleName was modified."
+        Assert-True (([System.IO.File]::ReadAllText($StaleState, [System.Text.Encoding]::UTF8)) -ceq $StaleStates[$StaleName]) "The refusal of an unmarked Codex section changed a state of $StaleName."
+        [System.IO.File]::WriteAllText($StaleConfig, $CompatibleText, [System.Text.UTF8Encoding]::new($false))
+    }
+
+    # Uninstall with a state that names no known mode: the block bounded by the
+    # markers is removed as without a state file, and the warning stays because
+    # a Codex CLI entry may remain. A recorded hash still protects a block the
+    # user modified, and an unmarked section is never touched.
+    $UnknownStates = [ordered]@{
+        'no mode' = $StaleStates['no mode']
+        'unknown mode' = (ConvertTo-Json ([ordered]@{ mode = 'other'; ownership = 'managed'; command = 'minos.exe'; dataRoot = $DataRoot }))
+    }
+    $ModifiedText = $CompatibleText.Replace('enabled = true', 'enabled = false')
+    $HashedState = ConvertTo-Json ([ordered]@{ ownership = 'managed'; blockHash = [string]$StaleStateValue.blockHash; command = 'minos.exe'; dataRoot = $DataRoot })
+    foreach ($Case in @(
+        [pscustomobject]@{ Name = 'no mode'; State = $UnknownStates['no mode']; Before = $CompatibleText; After = "model = `"gpt-5.6`"`r`n"; Expected = 'Unknown Codex MCP integration mode' },
+        [pscustomobject]@{ Name = 'unknown mode'; State = $UnknownStates['unknown mode']; Before = $CompatibleText; After = "model = `"gpt-5.6`"`r`n"; Expected = 'Unknown Codex MCP integration mode' },
+        [pscustomobject]@{ Name = 'no mode, modified block'; State = $HashedState; Before = $ModifiedText; After = $ModifiedText; Expected = 'was modified after installation' },
+        [pscustomobject]@{ Name = 'no mode, unmarked section'; State = $UnknownStates['no mode']; Before = $UnmarkedText; After = $UnmarkedText; Expected = 'Unknown Codex MCP integration mode' }
+    )) {
+        [System.IO.File]::WriteAllText($StaleConfig, $Case.Before, [System.Text.UTF8Encoding]::new($false))
+        [System.IO.File]::WriteAllText($StaleState, $Case.State, [System.Text.UTF8Encoding]::new($false))
+        $UnknownModeError = ''
+        try { & $Manager @StaleParameters -Action Uninstall } catch { $UnknownModeError = $_.Exception.Message }
+        Assert-True ($UnknownModeError.Contains($Case.Expected)) "Uninstall ($($Case.Name)) did not report '$($Case.Expected)': '$UnknownModeError'."
+        Assert-True (([System.IO.File]::ReadAllText($StaleConfig, [System.Text.Encoding]::UTF8)) -ceq $Case.After) "Uninstall ($($Case.Name)) left an unexpected Codex configuration."
+    }
+    [System.IO.File]::WriteAllText($StaleConfig, $CompatibleText, [System.Text.UTF8Encoding]::new($false))
+    [System.IO.File]::WriteAllText($StaleState, $StaleStates['no mode'], [System.Text.UTF8Encoding]::new($false))
+    # Selecting Codex CLI records the cli mode when its entry already matches.
+    $StaleBin = Join-Path $StaleRoot 'bin'
+    New-Item -ItemType Directory -Force -Path $StaleBin | Out-Null
+    @"
+@echo off
+if /I "%~2"=="--help" exit /b 0
+if /I "%~2"=="get" (
+  echo $InstallRoot\app\minos.exe mcp MINOS_HOME=$DataRoot
+  exit /b 0
+)
+exit /b 1
+"@ | Set-Content -LiteralPath (Join-Path $StaleBin 'codex.cmd') -Encoding ascii
+    try {
+        $env:Path = "$StaleBin;$PreviousPath"
+        & $Manager @StaleParameters -Action Install -Mode cli
+    } finally {
+        $env:Path = $PreviousPath
+    }
+    $StaleCliState = Get-Content -Raw -LiteralPath $StaleState | ConvertFrom-Json
+    Assert-True ([string]$StaleCliState.mode -ceq 'cli') 'Selecting Codex CLI with a state without mode did not record the cli mode.'
+
+    # Custom MCP server name (Advanced Setup): invoke-named-mcp-script.ps1
+    # rewrites the server key in the manager. Both tables of the block and the
+    # detection of an unmarked user section must follow the name.
+    $NamedInvoker = Join-Path $RepoRoot 'scripts\install\invoke-named-mcp-script.ps1'
+    foreach ($ServerName in @('perso', 'per-so', 'minos')) {
+        $NamedRoot = Join-Path $Root "named-$ServerName"
+        $NamedConfig = Join-Path $NamedRoot '.codex\config.toml'
+        $NamedParameters = @{
+            InstallRoot = $InstallRoot
+            Action = 'Install'
+            Mode = 'desktop'
+            Strict = $true
+            DataRoot = $DataRoot
+            ConfigPath = $NamedConfig
+            StatePath = (Join-Path $NamedRoot 'state\codex.json')
+            LogPath = (Join-Path $NamedRoot 'logs\mcp.log')
+            BackupRoot = (Join-Path $NamedRoot 'backups')
+        }
+        New-Item -ItemType Directory -Force -Path (Split-Path -Parent $NamedConfig) | Out-Null
+
+        $UserText = "[mcp_servers.$ServerName]`r`ncommand = `"other.exe`"`r`n"
+        [System.IO.File]::WriteAllText($NamedConfig, $UserText, [System.Text.UTF8Encoding]::new($false))
+        $NamedError = ''
+        try { & $NamedInvoker -SourcePath $Manager -McpServerName $ServerName -Parameters $NamedParameters -CodexScript } catch { $NamedError = $_.Exception.Message }
+        Assert-True ($NamedError.Contains("unmanaged [mcp_servers.$ServerName] section")) "An unmarked [mcp_servers.$ServerName] section was not refused: '$NamedError'."
+        Assert-True (([System.IO.File]::ReadAllText($NamedConfig, [System.Text.Encoding]::UTF8)) -ceq $UserText) "An unmarked [mcp_servers.$ServerName] section was modified."
+
+        # A user section of another name does not block the installation.
+        $OtherText = "[mcp_servers.$ServerName-other]`r`ncommand = `"other.exe`"`r`n"
+        [System.IO.File]::WriteAllText($NamedConfig, $OtherText, [System.Text.UTF8Encoding]::new($false))
+        & $NamedInvoker -SourcePath $Manager -McpServerName $ServerName -Parameters $NamedParameters -CodexScript
+        $NamedText = [System.IO.File]::ReadAllText($NamedConfig, [System.Text.Encoding]::UTF8)
+        $Tables = @([regex]::Matches($NamedText, '(?m)^\[[^\]\r\n]+\]') | ForEach-Object { $_.Value }) -join ' '
+        Assert-True ($Tables -ceq "[mcp_servers.$ServerName-other] [mcp_servers.$ServerName] [mcp_servers.$ServerName.env]") "Unexpected Codex tables for the server name ${ServerName}: $Tables."
+
+        # A block written before the fix, with its environment table under the default name, is repaired.
+        [System.IO.File]::WriteAllText($NamedConfig, $NamedText.Replace("[mcp_servers.$ServerName.env]", '[mcp_servers.minos.env]'), [System.Text.UTF8Encoding]::new($false))
+        & $NamedInvoker -SourcePath $Manager -McpServerName $ServerName -Parameters $NamedParameters -CodexScript
+        Assert-True (([System.IO.File]::ReadAllText($NamedConfig, [System.Text.Encoding]::UTF8)) -ceq $NamedText) "The Codex block for the server name $ServerName was not repaired."
+
+        $NamedParameters['Action'] = 'Uninstall'
+        & $NamedInvoker -SourcePath $Manager -McpServerName $ServerName -Parameters $NamedParameters -CodexScript
+        Assert-True (([System.IO.File]::ReadAllText($NamedConfig, [System.Text.Encoding]::UTF8)) -ceq $OtherText) "Uninstall for the server name $ServerName did not restore the user configuration."
+    }
     Write-Host 'MINOS CODEX MCP INTEGRATION VERIFICATION SUCCESS' -ForegroundColor Green
 }
 finally {

@@ -1,10 +1,22 @@
 package com.minos.explorer;
 
+import com.minos.application.MinosApplication;
+import com.minos.application.MinosApplicationTestAccess;
+import com.minos.domain.Origin;
+import com.minos.domain.OriginType;
+import com.minos.domain.PositionEncoding;
+import com.minos.domain.ResolutionStatus;
+import com.minos.domain.Symbol;
+import com.minos.domain.SymbolIdentityQuality;
+import com.minos.domain.SymbolKind;
+import com.minos.domain.SymbolLocation;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.io.PrintStream;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -12,10 +24,15 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.TreeSet;
+import java.util.UUID;
 import java.util.function.UnaryOperator;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -25,8 +42,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * Keeps the semantic benchmark harness ({@link SemanticExplorerBenchmark}) in step with the code: it runs the
  * harness on a tiny local index and checks that every expected measure is emitted, that every route of the
- * exploration surface is measured, and that a measure that cannot be taken is named with its reason. It asserts
- * no duration.
+ * exploration surface is measured, and that a measure that cannot be taken is named with its reason. It also runs it
+ * on an index the product built in a temporary home, to check that this home is not written and that no output names
+ * what the index holds. It asserts no duration.
  */
 class SemanticExplorerBenchmarkSmokeTest {
 
@@ -51,6 +69,19 @@ class SemanticExplorerBenchmarkSmokeTest {
             }
         }
     };
+
+    /** The measures of an existing index whose preparation is not asked for. */
+    private static final Set<String> EXISTING_MEASURES = new TreeSet<>(EXPECTED_MEASURES) {
+        {
+            removeIf(measure -> measure.startsWith("projection/"));
+            removeAll(List.of("dataset/writeMillis", "dataset/beyondBuildBudget"));
+            addAll(List.of("dataset/projectionPoints", "dataset/projectionState"));
+        }
+    };
+
+    private static final String MARKER = "zqxmarker";
+    private static final List<String> FILES =
+            List.of("src/" + MARKER + "/One.java", "src/" + MARKER + "/Two.java", "src/" + MARKER + "/Three.java");
 
     private static final Pattern ABSOLUTE_PATH = Pattern.compile("(?i)([a-z]:[\\\\/])|(^|\\s)/[^\\s]");
 
@@ -170,6 +201,276 @@ class SemanticExplorerBenchmarkSmokeTest {
         assertFalse(run.err().contains("s3cr3t-value"), run.err());
     }
 
+    @Test
+    void anExistingIndexIsMeasuredOnEveryRouteAndItsHomeIsUnchangedByteForByte(@TempDir Path temp) throws Exception {
+        ExistingHome existing = ExistingHome.create(temp).indexed();
+        Map<String, String> before = ExplorerRoutesTest.tree(existing.home());
+
+        Run run = run(temp, UnaryOperator.identity(), existing.arguments());
+
+        assertEquals(0, run.code(), run.err());
+        assertEquals(before, ExplorerRoutesTest.tree(existing.home()));
+        assertEquals(EXISTING_MEASURES, run.measures(existing.label()), run.out());
+        assertEquals(EXISTING_MEASURES.size(), run.metricLines().size(), "a measure emitted twice: " + run.out());
+        assertEquals(Integer.toString(existing.documents()), run.value(existing.label(), "dataset/documents"));
+        assertEquals("384", run.value(existing.label(), "dataset/dimensions"));
+        assertNoMarker(run.out(), existing);
+    }
+
+    @Test
+    void anExistingIndexWithoutProjectionSaysItIsAbsentAndCountsNoPoint(@TempDir Path temp) throws Exception {
+        ExistingHome existing = ExistingHome.create(temp).indexed();
+
+        Run run = run(temp, UnaryOperator.identity(), existing.arguments());
+
+        assertEquals("0", run.value(existing.label(), "dataset/projectionState"), run.out());
+        assertEquals("0", run.value(existing.label(), "dataset/projectionPoints"), run.out());
+        assertFalse(run.value(existing.label(), "explorer/projection-points.p50Micros").isEmpty(), run.out());
+    }
+
+    @Test
+    void aPreparationNotAskedForIsRefusedWithItsOptionAndDoesNotChangeTheExitCode(@TempDir Path temp) throws Exception {
+        ExistingHome existing = ExistingHome.create(temp).indexed();
+
+        Run run = run(temp, UnaryOperator.identity(), existing.arguments());
+
+        assertEquals(0, run.code(), run.err());
+        assertEquals(List.of("REFUSED\tprojection\t" + existing.label() + "\tnot asked for: --prepare-existing=true "
+                + "(-PrepareProjection of the launcher) replaces the projection of this home"), run.refused(), run.out());
+        assertFalse(Files.exists(existing.home().resolve("semantic-projections")), "a projection was published");
+    }
+
+    @Test
+    void aPreparationAskedForIsMeasuredAndPublishedThenServedAndLeftAloneByTheNextRun(@TempDir Path temp)
+            throws Exception {
+        ExistingHome existing = ExistingHome.create(temp).indexed();
+        Map<String, String> before = ExplorerRoutesTest.tree(existing.home());
+
+        Run prepared = run(temp, UnaryOperator.identity(), existing.arguments("--prepare-existing=true"));
+
+        assertEquals(0, prepared.code(), prepared.err());
+        assertEquals(List.of(), prepared.refused(), prepared.out());
+        String documents = Integer.toString(existing.documents());
+        assertEquals(documents, prepared.value(existing.label(), "projection/pointCount"), prepared.out());
+        assertEquals("1", prepared.value(existing.label(), "dataset/projectionState"), prepared.out());
+        assertEquals(documents, prepared.value(existing.label(), "dataset/projectionPoints"), prepared.out());
+        Map<String, String> after = ExplorerRoutesTest.tree(existing.home());
+        assertTrue(after.keySet().stream().anyMatch(name -> name.endsWith("projection-v1.bin")), after.toString());
+        assertEquals(before, without("semantic-projections", after), "only the projection is written");
+        assertNoMarker(prepared.out(), existing);
+
+        Run next = run(temp, UnaryOperator.identity(), existing.arguments());
+
+        assertEquals(0, next.code(), next.err());
+        assertEquals("1", next.value(existing.label(), "dataset/projectionState"), next.out());
+        assertEquals(documents, next.value(existing.label(), "dataset/projectionPoints"), next.out());
+        assertEquals(after, ExplorerRoutesTest.tree(existing.home()));
+    }
+
+    @Test
+    void anExistingIndexThatIsNotReadyIsRefusedForEverySectionWithItsState(@TempDir Path temp) throws Exception {
+        ExistingHome missing = ExistingHome.create(temp.resolve("missing"));
+        ExistingHome stale = ExistingHome.create(temp.resolve("stale")).indexed();
+        stale.publish("snapshot-2");
+
+        assertRefusedEverywhere(run(temp.resolve("missing"), UnaryOperator.identity(), missing.arguments()), missing,
+                "existing-local", "the semantic index of the project is MISSING, not READY");
+        assertRefusedEverywhere(run(temp.resolve("stale"), UnaryOperator.identity(), stale.arguments()), stale,
+                "existing-local", "the semantic index of the project is STALE, not READY");
+    }
+
+    @Test
+    void anUnknownProjectIsRefusedWithoutItsReference(@TempDir Path temp) throws Exception {
+        ExistingHome existing = ExistingHome.create(temp).indexed();
+
+        Run run = run(temp, UnaryOperator.identity(), "--existing-home=" + existing.home(),
+                "--existing-project=other-" + MARKER);
+
+        assertRefusedEverywhere(run, existing, "existing-local",
+                "project not found in this MINOS home (the reference is not shown)");
+    }
+
+    @Test
+    void aDirectoryThatIsNoMinosHomeIsRefusedAndLeftAsItIs(@TempDir Path temp) throws Exception {
+        ExistingHome existing = ExistingHome.create(temp);
+        Path empty = Files.createDirectories(temp.resolve("empty-" + MARKER));
+        Path absent = temp.resolve("absent-" + MARKER);
+
+        for (Path home : List.of(empty, absent)) {
+            Run run = run(temp, UnaryOperator.identity(), "--existing-home=" + home, "--existing-project=" + MARKER);
+
+            assertRefusedEverywhere(run, existing, "existing", "no readable MINOS home at the directory of --existing-home");
+        }
+        assertEquals(1, ExplorerRoutesTest.tree(empty).size(), "something was written in a directory that is no home");
+        assertFalse(Files.exists(absent), "a home was created");
+    }
+
+    @Test
+    void aRouteRefusedOnAnExistingIndexGivesTheAnswerOfTheSurfaceOnly(@TempDir Path temp) throws Exception {
+        ExistingHome existing = ExistingHome.create(temp).indexed();
+
+        // The registry entry is damaged after the other routes: the product then names what it could not read.
+        Run run = run(temp, real -> (method, segments, parameters, body, failures) -> {
+            if (ExplorerApi.Route.matching(segments) == ExplorerApi.Route.SEARCH) existing.damageRegistry();
+            return real.answer(method, segments, parameters, body, failures);
+        }, existing.arguments());
+
+        assertEquals(1, run.code(), run.out());
+        String refusal = run.refused().stream().filter(line -> line.contains("\tsearch: ")).findFirst().orElseThrow();
+        assertTrue(refusal.matches("REFUSED\texplorer\t" + existing.label() + "\tsearch: http [0-9]{3} [A-Z_]+"), refusal);
+        assertNoMarker(run.out(), existing);
+    }
+
+    @Test
+    void contradictoryArgumentsOnAnExistingIndexAreAUsageErrorBeforeAnyMeasure(@TempDir Path temp) throws Exception {
+        ExistingHome existing = ExistingHome.create(temp).indexed();
+        String home = "--existing-home=" + existing.home();
+        String project = "--existing-project=" + existing.projectId();
+        Map<String, List<String>> refused = Map.of(
+                "a synthetic dataset", List.of(home, project, "--dataset=local:300"),
+                "a synthetic option", List.of(home, project, "--content-padding-chars=10"),
+                "no project", List.of(home),
+                "no home", List.of(project),
+                "a preparation without an index", List.of("--dataset=local:300", "--prepare-existing=true"),
+                "a preparation that is neither true nor false", List.of(home, project, "--prepare-existing=yes"),
+                "a work directory inside the home", List.of(home, project, "--work=" + existing.home().resolve("run")),
+                "neither an index nor a dataset", List.of());
+        for (Map.Entry<String, List<String>> arguments : refused.entrySet()) {
+            List<String> all = new ArrayList<>(List.of("--run-id=smoke"));
+            if (arguments.getValue().stream().noneMatch(argument -> argument.startsWith("--work="))) {
+                all.add("--work=" + temp.resolve("work"));
+            }
+            all.addAll(arguments.getValue());
+
+            Run run = runExactly(UnaryOperator.identity(), all);
+
+            assertEquals(2, run.code(), arguments.getKey() + ": " + run.out());
+            assertEquals("", run.out(), arguments.getKey());
+            assertTrue(run.err().startsWith("usage error: "), run.err());
+        }
+        assertFalse(Files.exists(existing.home().resolve("run")), "the home was written");
+    }
+
+    @Test
+    void aLinkBetweenTheWorkDirectoryAndTheHomeIsFollowed(@TempDir Path temp) throws Exception {
+        ExistingHome existing = ExistingHome.create(temp).indexed();
+        Path link = linkDirectory(temp.resolve("link"), existing.home());
+        Map<Path, Path> workByHome = Map.of(
+                existing.home(), link.resolve("absent").resolve("run"),
+                link, existing.home().resolve("run"));
+        for (Map.Entry<Path, Path> paths : workByHome.entrySet()) {
+            Run run = runExactly(UnaryOperator.identity(), List.of("--run-id=smoke", "--work=" + paths.getValue(),
+                    "--existing-home=" + paths.getKey(), "--existing-project=" + existing.projectId()));
+
+            assertEquals(2, run.code(), run.out());
+            assertEquals("", run.out());
+            assertTrue(run.err().startsWith("usage error: --work must stay outside the home to measure"), run.err());
+        }
+        assertFalse(Files.exists(existing.home().resolve("run")), "the home was written");
+        assertFalse(Files.exists(existing.home().resolve("absent")), "the home was written");
+    }
+
+    /** A junction on Windows, which needs no privilege; a symbolic link elsewhere. */
+    private static Path linkDirectory(Path link, Path target) throws Exception {
+        if (!System.getProperty("os.name").startsWith("Windows")) return Files.createSymbolicLink(link, target);
+        Path shell = Path.of(System.getenv("SystemRoot"), "System32", "cmd.exe");
+        Process process = new ProcessBuilder(shell.toString(), "/c", "mklink", "/J", link.toString(), target.toString())
+                .redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.DISCARD).start();
+        assertEquals(0, process.waitFor(), "mklink /J");
+        return link;
+    }
+
+    private static void assertRefusedEverywhere(Run run, ExistingHome existing, String label, String reason) {
+        assertEquals(1, run.code(), run.out());
+        assertEquals(List.of("dataset", "projection", "explorer", "heap").stream()
+                .map(section -> "REFUSED\t" + section + "\t" + label + "\t" + reason).toList(), run.lines(), run.err());
+        assertNoMarker(run.out(), existing);
+    }
+
+    /** No name, identifier, path or content of the home: each of them holds the marker, but for the identifier. */
+    private static void assertNoMarker(String output, ExistingHome existing) {
+        assertFalse(output.toLowerCase(Locale.ROOT).contains(MARKER), output);
+        assertFalse(output.contains(existing.projectId()), output);
+        for (String line : output.lines().toList()) {
+            for (String field : line.split("\t", -1)) assertFalse(ABSOLUTE_PATH.matcher(field).find(), line);
+        }
+    }
+
+    private static Map<String, String> without(String directory, Map<String, String> tree) {
+        Map<String, String> others = new TreeMap<>(tree);
+        others.keySet().removeIf(name -> name.startsWith(directory + "/"));
+        return others;
+    }
+
+    /**
+     * A home of the product with one project, whose name, root, files, symbols and contents all hold the marker. Its
+     * index is built by the synchronization with the provider its configuration names, as an operator would.
+     */
+    private record ExistingHome(Path home, Path root, String projectId, int documents) {
+
+        static ExistingHome create(Path temp) throws IOException {
+            Path home = temp.resolve("home-" + MARKER);
+            Path root = Files.createDirectories(temp.resolve("project-" + MARKER));
+            Files.createDirectories(home.resolve("config"));
+            Files.writeString(home.resolve("config/minos.properties"), "minos.semantic.provider=local-hash\n");
+            for (String file : FILES) {
+                Files.createDirectories(root.resolve(file).getParent());
+                Files.writeString(root.resolve(file), "class " + MARKER + " {\n    // " + MARKER + "\n}\n");
+            }
+            ExistingHome created;
+            try (MinosApplication application = MinosApplication.open(home)) {
+                created = new ExistingHome(home, root, MinosApplicationTestAccess.projectRegistry(application)
+                        .registerProject(root, "name " + MARKER).id().toString(), 0);
+            }
+            created.publish("snapshot-1");
+            return created;
+        }
+
+        void publish(String snapshotId) throws IOException {
+            try (MinosApplication application = MinosApplication.open(home)) {
+                MinosApplicationTestAccess.snapshotStore(application).publish(UUID.fromString(projectId), snapshotId,
+                        FILES.stream().map(this::symbol).toList(), List.of(), List.of());
+            }
+        }
+
+        ExistingHome indexed() throws IOException {
+            try (MinosApplication application = MinosApplication.open(home)) {
+                application.semanticIndexService().synchronize(projectId);
+                return new ExistingHome(home, root, projectId,
+                        application.semanticVectorStore().metadata(projectId).orElseThrow().documentCount());
+            }
+        }
+
+        /** Damages the entry of the project in the registry, behind the back of the running surface. */
+        void damageRegistry() {
+            try (Stream<Path> entries = Files.walk(home.resolve("registry"))) {
+                for (Path entry : entries.filter(path -> path.getFileName().toString().contains(projectId)).toList()) {
+                    if (Files.isRegularFile(entry)) Files.writeString(entry, "id=" + MARKER);
+                }
+            } catch (IOException failure) {
+                throw new UncheckedIOException(failure);
+            }
+        }
+
+        String label() {
+            return "existing-local-n" + documents + "-d384-minos-local-hash";
+        }
+
+        String[] arguments(String... others) {
+            List<String> all = new ArrayList<>(List.of("--existing-home=" + home, "--existing-project=name " + MARKER));
+            all.addAll(Arrays.asList(others));
+            return all.toArray(String[]::new);
+        }
+
+        private Symbol symbol(String file) {
+            String name = MARKER + FILES.indexOf(file);
+            return new Symbol(name, "fixture:" + name, SymbolIdentityQuality.CANONICAL, projectId, "module-" + MARKER,
+                    file, null, SymbolKind.CLASS, name, "fixture." + name, "class " + name, "java",
+                    new SymbolLocation(file, 1, 0, 3, 1, PositionEncoding.UTF16_CODE_UNITS), ResolutionStatus.RESOLVED,
+                    new Origin("fixture", "TEST", "1", "run-1", OriginType.OTHER), false, false, Set.of());
+        }
+    }
+
     /** Answers the four routes that decode the whole local index as the surface answers a store failure. */
     private static ExplorerServer.Calls refuseTheDecodingRoutes(ExplorerServer.Calls real) {
         return (method, segments, parameters, body, failures) -> {
@@ -182,10 +483,17 @@ class SemanticExplorerBenchmarkSmokeTest {
         };
     }
 
-    private static Run run(Path temp, UnaryOperator<ExplorerServer.Calls> calls, String... datasets) {
-        List<String> arguments = new ArrayList<>(List.of("--work=" + temp.resolve("work"), "--dimensions=32",
+    private static Run run(Path temp, UnaryOperator<ExplorerServer.Calls> calls, String... source) {
+        List<String> arguments = new ArrayList<>(List.of("--work=" + temp.resolve("work"),
                 "--seed=7", "--warmup=0", "--iterations=1", "--deep-page=3", "--run-id=smoke"));
-        arguments.addAll(Arrays.asList(datasets));
+        if (Arrays.stream(source).anyMatch(argument -> argument.startsWith("--dataset="))) {
+            arguments.add("--dimensions=32");
+        }
+        arguments.addAll(Arrays.asList(source));
+        return runExactly(calls, arguments);
+    }
+
+    private static Run runExactly(UnaryOperator<ExplorerServer.Calls> calls, List<String> arguments) {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         ByteArrayOutputStream err = new ByteArrayOutputStream();
         int code;

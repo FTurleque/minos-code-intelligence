@@ -10,9 +10,6 @@ import com.minos.io.SharedCacheLeaseRegistry;
 import com.minos.io.StaleScratchReclamation;
 import com.minos.remote.RemoteRepositoryMaterializer;
 import com.minos.remote.RemoteRepositoryRequest;
-import org.eclipse.jgit.api.Git;
-import org.eclipse.jgit.api.errors.GitAPIException;
-import org.eclipse.jgit.submodule.SubmoduleWalk.IgnoreSubmoduleMode;
 import org.eclipse.jgit.lib.Constants;
 import org.eclipse.jgit.lib.Repository;
 
@@ -307,14 +304,14 @@ public final class JGitRemoteRepositoryMaterializer implements RemoteRepositoryM
     }
 
     private void validateCheckout(Path repositoryRoot, RemoteRepositoryRequest request)
-            throws IOException, GitAPIException {
+            throws IOException {
         TrustedRepositoryOpening.Opened opened = opening.openExact(repositoryRoot);
-        try (Repository repository = opened.repository(); Git git = new Git(repository)) {
+        try (Repository repository = opened.repository()) {
             String head = Objects.requireNonNull(
                     repository.resolve(Constants.HEAD), "materialized repository has no HEAD").getName();
             if (!request.expectedCommit().equals(head)) throw new IOException("remote ref resolved to an unexpected commit");
-            boolean clean = git.status().setIgnoreSubmodules(IgnoreSubmoduleMode.ALL).call().isClean();
-            if (!clean) throw new IOException("materialized remote checkout is not clean");
+            // A state that cannot be established is refused too.
+            if (WorkTreeState.of(repository) != WorkTreeState.CLEAN) throw new IOException("materialized remote checkout is not clean");
             String origin = repository.getConfig().getString("remote", "origin", "url");
             if (!request.canonicalRepositoryUri().equals(origin)) {
                 throw new IOException("materialized remote origin does not match the canonical repository URI");

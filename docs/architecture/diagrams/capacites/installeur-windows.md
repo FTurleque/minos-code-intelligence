@@ -11,8 +11,7 @@ citations de ligne relues et converties en membres au commit `f46b6014f` (2026-1
 une progression honnête de chaque étape de configuration, sans secret ni texte libre, et le désinstalleur retire
 l'instance Docker, l'intégration Codex et le menu Démarrer sans perdre de données hors purge, en journalisant et
 en annonçant tout échec. Acteurs : l'utilisateur qui installe ou désinstalle ; les scripts PowerShell de
-configuration. Hors périmètre : le contenu de la page Docker, que le changement actif
-`exposer-seulement-les-projets-inscrits-a-docker` modifie (aucune exigence de cette capacité n'est touchée).
+configuration. Hors périmètre : le contenu de la page Docker.
 
 ## Vues
 
@@ -20,7 +19,7 @@ configuration. Hors périmètre : le contenu de la page Docker, que le changemen
 |---|---|
 | Composants | V3 |
 | Séquence nominale et refus | V2, V5 |
-| Activité ou décision | V1, V6 |
+| Activité ou décision | V1, V6, V7, V8 |
 | Domaine | Non applicable : du Pascal Script et du PowerShell ; le seul enregistrement propre, `TSetupStepRow`, est décrit sous V4 |
 | États | V4 |
 | Persistance | Non applicable : aucun schéma ; le registre Windows et les fichiers d'état des intégrations sont dans V1, V3 et V6 |
@@ -232,7 +231,11 @@ flowchart TD
   B -->|"mode cli"| C["Uninstall-Cli : entrée gérée retirée, entrée préexistante gardée"]
   C --> M
   B -->|"mode toml"| T{"bloc présent, empreinte égale à celle de l'état ?"}
-  B -->|"mode inconnu"| W["avertissement, rien n'est retiré"]
+  B -->|"sans mode connu"| Q{"empreinte enregistrée, différente de celle du bloc ?"}
+  Q -->|"non"| X["avertissement : une entrée Codex CLI peut rester"]
+  Q -->|"oui"| W["avertissement, rien n'est retiré"]
+  X --> M
+  X --> L
   T -->|"bloc absent"| E["fichier d'état supprimé"]
   T -->|"bloc modifié depuis l'installation"| W
   T -->|"empreinte égale"| R["sauvegarde, puis retrait du bloc"]
@@ -243,8 +246,53 @@ flowchart TD
 
 Une section `[mcp_servers.minos]` sans marqueurs n'est jamais touchée. Un bloc géré que l'utilisateur a modifié est gardé
 avec un avertissement (`scripts/install/configure-codex-mcp.ps1#Uninstall-Toml`), cas que la spec ne nomme pas (écart E5).
+Un état sans mode connu passe par `scripts/install/configure-codex-mcp.ps1#Uninstall-UnknownMode`.
 `packaging/windows/minos-installer.iss.template#RemoveMcpClientIntegrations` recopie chaque avertissement dans le journal
 de désinstallation.
+
+### Quelle case Codex est cochée ou désactivée à l'ouverture de la page « Clients IA » ?
+
+Type : flowchart (adaptation d'un diagramme d'activité UML) · Portée : existant vérifié · Exigences : « Une seule case Codex est présentée comme déjà
+configurée »
+
+```mermaid
+flowchart TD
+  A["les deux Codex sont détectés"] --> B{"état Codex géré, pour cette installation ?"}
+  B -->|"non"| N["deux cases décochées et actives"]
+  B -->|"oui"| M{"mode enregistré ?"}
+  M -->|"cli"| C["Codex CLI cochée et verrouillée, Desktop décochée et désactivée"]
+  M -->|"toml"| D["Codex Desktop cochée et verrouillée, CLI décochée et désactivée"]
+  M -->|"absent ou inconnu"| N
+  N --> S{"l'utilisateur coche les deux ?"}
+  S -->|"oui"| R["Suivant refusé, il peut décocher"]
+  S -->|"non"| P["Suivant passe"]
+  R --> S
+  C --> P
+  D --> P
+```
+
+Codex CLI et Codex Desktop partagent une seule intégration MINOS. Le mode vient de `codex-mcp-integration.json`, lu par
+`scripts/install/detect-mcp-clients.ps1#Get-ManagedCodexMode` ; les cases sont posées par
+`packaging/windows/minos-installer.iss.template#SetMcpAvailability`, puis `#ReserveCodexRow`. Le refus de deux cases Codex
+ne concerne ainsi que des cases que l'utilisateur peut décocher.
+
+### Que fait la configuration de Codex Desktop selon le bloc et l'état trouvés ?
+
+Type : flowchart (adaptation d'un diagramme d'activité UML) · Portée : existant vérifié · Exigences : « Configurer Codex Desktop enregistre son mode »
+
+```mermaid
+flowchart TD
+  A["configure-codex-mcp.ps1 -Mode desktop"] --> B{"section MINOS dans config.toml ?"}
+  B -->|"sans marqueurs"| X["refus, config.toml et état inchangés"]
+  B -->|"absente"| W["sauvegarde, bloc écrit, état toml"]
+  B -->|"marquée, périmée"| W
+  B -->|"marquée, conforme"| M{"mode de l'état ?"}
+  M -->|"toml"| K["rien à écrire"]
+  M -->|"état absent, autre mode ou sans mode"| S["état toml seul réécrit"]
+```
+
+Le setup vérifie ensuite que l'état porte le mode choisi. Le mode se lit par
+`scripts/install/configure-codex-mcp.ps1#Get-StateMode`, qui accepte un état sans mode.
 
 ## Traçabilité
 
@@ -253,7 +301,7 @@ de désinstallation.
 | La désinstallation retire le projet Compose de l'instance Docker | 1/2 (le « compose down » testé est celui d'un script que le désinstalleur n'appelle pas) | V2, V3 | `scripts/install/verify-docker-instance-removal.ps1`, `minos-app/src/test/java/com/minos/packaging/UninstallCleanupContractTest.java#removalScriptAndCodexCleanupPassTheirVerifiersUnderWindowsPowerShell`, `minos-app/src/test/java/com/minos/packaging/UninstallCleanupContractTest.java#uninstallerRemovesTheComposeProjectBeforeTheProgramFilesAndTheData` | partielle |
 | Sans purge, aucune donnée Docker n'est supprimée | 1/1 | V2 | `scripts/install/verify-docker-instance-removal.ps1#Removal without purge removed a volume`, `minos-app/src/test/java/com/minos/packaging/UninstallCleanupContractTest.java#removalScriptAndCodexCleanupPassTheirVerifiersUnderWindowsPowerShell` | couverte |
 | Un échec de retrait Docker est journalisé et annoncé | 3/3 ; l'annonce n'est vérifiée que sur le texte du gabarit | V2 | `scripts/install/verify-docker-instance-removal.ps1#A refused volume removal did not log the failure verdict`, `scripts/install/verify-docker-instance-removal.ps1#An unavailable Docker daemon was not logged`, `minos-app/src/test/java/com/minos/packaging/UninstallCleanupContractTest.java`, `scripts/install/verify-installer-template.ps1` | partielle |
-| La désinstallation retire le bloc Codex borné par les marqueurs MINOS | 2/2 | V3, V6 | `scripts/install/verify-codex-mcp-integration.ps1#Codex block bounded by the MINOS markers remained after an uninstall without state file`, `minos-app/src/test/java/com/minos/packaging/UninstallCleanupContractTest.java#removalScriptAndCodexCleanupPassTheirVerifiersUnderWindowsPowerShell` | couverte |
+| La désinstallation retire le bloc Codex borné par les marqueurs MINOS | 5/5 | V3, V6 | `scripts/install/verify-codex-mcp-integration.ps1#Codex block bounded by the MINOS markers remained after an uninstall without state file`, `scripts/install/verify-codex-mcp-integration.ps1#User-modified managed Codex TOML block was overwritten`, `scripts/install/verify-codex-mcp-integration.ps1#Uninstall changed an unmanaged`, `scripts/install/verify-codex-mcp-integration.ps1#left an unexpected Codex configuration`, `minos-app/src/test/java/com/minos/packaging/UninstallCleanupContractTest.java#removalScriptAndCodexCleanupPassTheirVerifiersUnderWindowsPowerShell` | couverte |
 | La purge retire les images MINOS inutilisées | 2/2 | V2 | `scripts/install/verify-docker-instance-removal.ps1#Image removal removed an image another instance still uses`, `minos-app/src/test/java/com/minos/packaging/UninstallCleanupContractTest.java` | couverte |
 | Le dossier vide du menu Démarrer est retiré | 1/1 (contrôle du texte du gabarit, pas du retrait réel) | — | `minos-app/src/test/java/com/minos/packaging/UninstallCleanupContractTest.java#uninstallerRemovesTheComposeProjectBeforeTheProgramFilesAndTheData` | couverte |
 | Une rangée de progression par étape de configuration sélectionnée | 2/3 (« Installeur construit » : manuel uniquement) | V1, V4 | `minos-app/src/test/java/com/minos/packaging/InstallerSetupProgressContractTest.java#stepLabelNamesTheStepAndLeavesTheStateToTheBar`, `minos-app/src/test/java/com/minos/packaging/InstallerSetupProgressContractTest.java#rowsAreCreatedOnlyForSelectedStepsAndNeverInSmokeMode` | partielle |
@@ -262,6 +310,9 @@ de désinstallation.
 | L'état final d'une étape découle du code de sortie | 1/1 (contrôle du texte du gabarit) | V1, V4 | `minos-app/src/test/java/com/minos/packaging/InstallerSetupProgressContractTest.java#finalStateFollowsTheExitCode` | couverte |
 | Un pourcentage n'est affiché que s'il est fourni par l'outil | 1/1 ; « seul Ollama émet un pourcentage » et barre indéterminée non assertés | V4 | `scripts/install/test_setup_progress.py#test_ollama_percent_is_read_only_when_printed` | partielle |
 | La progression ne contient aucun secret et laisse le mode smoke inchangé | 2/2 (le test cité par le scénario ne contrôle que l'ASCII, voir E3) | V5 | `minos-app/src/test/java/com/minos/packaging/InstallerSetupProgressContractTest.java#scriptsEmitOnlyStepsTheInstallerDisplays`, `minos-app/src/test/java/com/minos/packaging/InstallerSetupProgressContractTest.java#rowsAreCreatedOnlyForSelectedStepsAndNeverInSmokeMode` | couverte |
+| Une seule case Codex est présentée comme déjà configurée | 6/6 ; la page n'est contrôlée que sur le texte du gabarit, jamais dans un installeur lancé | V7 | `scripts/install/verify-mcp-client-preflight.ps1#AlreadyManaged should be`, `scripts/install/verify-installer-template.ps1#ReserveCodexRow` | partielle |
+| Configurer Codex Desktop enregistre son mode | 3/3 | V8 | `scripts/install/verify-codex-mcp-integration.ps1#did not record the toml mode`, `scripts/install/verify-codex-mcp-integration.ps1#A compatible Codex block with a state of` | couverte |
+| Un nom de serveur MCP personnalisé vaut pour toute la configuration | 3/3 | — | `scripts/install/verify-codex-mcp-integration.ps1#Unexpected Codex tables for the server name`, `scripts/install/verify-mcp-client-backend-routing.ps1#under a custom server name` | couverte |
 
 Exécution : les tests Java tournent dans les jobs `Verify` de `pr-ci.yml` ; ceux qui lancent les vérificateurs
 PowerShell portent `@EnabledOnOs(WINDOWS)` et ne s'exécutent que sur le job Windows. `test_setup_progress.py`

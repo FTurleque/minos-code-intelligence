@@ -1,11 +1,13 @@
 package com.minos.storage.postgresql.support;
 
+import com.minos.diagnostics.StorageOpenCause;
+import com.minos.diagnostics.StorageOpenFailure;
 import com.minos.io.CommitUncertainException;
 import com.minos.storage.StorageBackendConfiguration;
+import org.postgresql.Driver;
 
 import java.io.IOException;
 import java.sql.Connection;
-import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.time.Duration;
 import java.util.Objects;
@@ -66,12 +68,13 @@ public final class PostgresConnectionFactory implements AutoCloseable {
             int socketTimeoutSeconds
     ) throws IOException {
         this(configuration, maxPoolSize, acquireTimeout, connectTimeoutSeconds, socketTimeoutSeconds,
-                DriverManager::getConnection, System::nanoTime);
+                new Driver()::connect, System::nanoTime);
     }
 
     /**
      * Canonical constructor. {@code connectionSource} and {@code nanoClock} are seams for pool tests that run
-     * without a PostgreSQL server; production always uses the JDBC driver manager and the monotonic JVM clock.
+     * without a PostgreSQL server; production always calls the PostgreSQL driver the class loader of MINOS loaded, never
+     * the JDBC driver registry shared with the host application (ADR 0042), and uses the monotonic JVM clock.
      */
     PostgresConnectionFactory(
             StorageBackendConfiguration configuration,
@@ -86,7 +89,7 @@ public final class PostgresConnectionFactory implements AutoCloseable {
         if (!configuration.postgresql()) throw new IOException("PostgreSQL configuration required");
         this.url = require(configuration.postgresUrl(), "MINOS_POSTGRES_URL");
         this.user = require(configuration.postgresUser(), "MINOS_POSTGRES_USER");
-        this.password = require(configuration.postgresPassword(), "MINOS_POSTGRES_PASSWORD");
+        this.password = requirePassword(configuration.postgresPassword());
         this.schema = configuration.postgresSchema();
         PostgresJdbcUrlPolicy.validate(url, configuration.postgresManaged());
         if (maxPoolSize < 1 || maxPoolSize > 128) {
@@ -335,7 +338,10 @@ public final class PostgresConnectionFactory implements AutoCloseable {
         T execute(Connection connection) throws SQLException, IOException;
     }
 
-    /** Opens one physical JDBC connection from the validated URL and the connection properties. */
+    /**
+     * Opens one physical JDBC connection from the validated URL and the connection properties. As
+     * {@link java.sql.Driver#connect}, it returns {@code null} for a URL it does not recognize.
+     */
     @FunctionalInterface
     interface ConnectionSource {
         Connection connect(String url, Properties properties) throws SQLException;
@@ -573,7 +579,10 @@ public final class PostgresConnectionFactory implements AutoCloseable {
         properties.setProperty("socketTimeout", Integer.toString(socketTimeoutSeconds));
         properties.setProperty("tcpKeepAlive", "true");
         properties.setProperty("ApplicationName", "MINOS");
-        return connectionSource.connect(url, properties);
+        Connection connection = connectionSource.connect(url, properties);
+        // No SQL state: a URL the driver does not recognize says nothing about the server.
+        if (connection == null) throw new SQLException("the PostgreSQL driver returned no connection");
+        return connection;
     }
 
     private void closePooledPhysical(Connection connection) {
@@ -622,6 +631,15 @@ public final class PostgresConnectionFactory implements AutoCloseable {
             throw new IOException("missing required PostgreSQL setting: " + name);
         }
         return value.trim();
+    }
+
+    /** The public message policy withholds a text that names the password: its absence is reported by a code. */
+    private static String requirePassword(String value) throws StorageOpenFailure {
+        try {
+            return require(value, "MINOS_POSTGRES_PASSWORD");
+        } catch (IOException missing) {
+            throw new StorageOpenFailure(StorageOpenCause.POSTGRES_CREDENTIAL_MISSING, missing);
+        }
     }
 
     private static final class LeaseContext {

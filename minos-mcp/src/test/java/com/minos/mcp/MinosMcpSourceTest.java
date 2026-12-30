@@ -90,10 +90,11 @@ class MinosMcpSourceTest {
     void theDefaultBudgetAndTheAcceptedBoundsApply() throws Exception {
         Files.writeString(root.resolve(INDEXED), "x".repeat(200_000));
 
-        assertTrue(served(Map.of("fileId", INDEXED)).contains("\"truncated\":true,\"estimatedTokens\":4000,"));
+        String cut = "\"startLine\":1,\"endLine\":1,\"fullFile\":false,\"truncated\":true,\"estimatedTokens\":";
+        assertTrue(served(Map.of("fileId", INDEXED)).contains(cut + "4000,"));
         for (int budget : List.of(256, 32_768)) {
             assertTrue(served(Map.of("fileId", INDEXED, "maxTokens", budget))
-                    .contains("\"truncated\":true,\"estimatedTokens\":" + budget + ","), "budget " + budget);
+                    .contains(cut + budget + ","), "budget " + budget);
         }
     }
 
