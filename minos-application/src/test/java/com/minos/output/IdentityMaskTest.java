@@ -43,11 +43,29 @@ class IdentityMaskTest {
     }
 
     @ParameterizedTest
+    @CsvSource(delimiter = '|', quoteCharacter = '\0', value = {
+            "thank <ada>@example.invalid.|thank [masked].",
+            "thank (ada)@example.invalid|thank [masked]",
+            "cc {ada,grace}@example.invalid|cc [masked]",
+            "cc {ada, grace}@example.invalid now|cc [masked] now",
+            "see [ada]@example.invalid|see [masked]",
+            "ping ada,@example.invalid|ping [masked]",
+            "from ada@[192.168.10.20] today|from [masked] today",
+            "from Ada <ada@[IPv6:2001:db8::1]>|from Ada <[masked]>",
+            "from ada@10.1.2-mail.example.invalid|from [masked]"})
+    void anAddressAroundPunctuationOrWithAnUnusualDomainIsMasked(String subject, String expected) {
+        assertEquals(expected, IdentityMask.subject(subject));
+    }
+
+    @ParameterizedTest
     @ValueSource(strings = {
             "feat(author): stand by the standby: sort by name",
             "bump lodash@4.17.21, @types/node@20 and actions/checkout@v4",
             "bump @scope/kit@1.2.3-rc.1.",
             "reply to @ada @ noon",
+            "reply (@ada) and [@grace](@grace)",
+            "fix(core):@types/node@20, then a,@scope/kit",
+            "bump kit@1.2.3+build.7 and kit@2.0.0-beta.1",
             "restore the author from the backup",
             "",
             "Ada Test asked for it"})
@@ -65,7 +83,7 @@ class IdentityMaskTest {
     @Test
     @Timeout(20)
     void aHugeHostileSubjectIsReadOnce() {
-        for (String part : new String[]{"a", "a-", "@", "a@", "a ", " ", "-by", ".", "1."}) {
+        for (String part : new String[]{"a", "a-", "@", "a@", "a ", " ", "-by", ".", "1.", ")@", "{a}@a.b", "@["}) {
             assertNotNull(IdentityMask.subject(part.repeat(2_000_000 / part.length())), part);
         }
     }

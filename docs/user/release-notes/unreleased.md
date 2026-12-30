@@ -54,6 +54,10 @@ Statut : **EN PRÉPARATION** — ces notes rejoignent le fichier `<version>.md` 
   noyau ne permet pas ce plafond est désormais refusé** : activer la comptabilité d'échange des cgroups v2. Le journal nomme
   le fichier en cause (`memory.swap.max`).
 
+## Activité Git : dépôt, adresses et refus
+
+- Le MCP masque aussi les adresses e-mail entourées de ponctuation et celles dont le domaine est littéral ou versionné.
+
 ## Diagnostic d'un stockage indisponible
 
 - Un PostgreSQL qui ne s'ouvre pas nomme la famille de sa cause : le message
