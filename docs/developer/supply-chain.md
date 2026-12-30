@@ -215,6 +215,15 @@ La veille ne modifie rien. Quand le workflow est rouge :
 3. Corriger par une **montée du catalogue qualifiée** (skill `minos-dependency-update`, ADR 0040) : version, empreintes, verrou, `sync-tools-manifest.py`, qualification Windows et Docker. Un avis sur un jar du classpath de scip-java se corrige d'abord en montant scip-java. Si aucune version ne l'embarque corrigé, un **forçage nominatif** est permis ([ADR BE-0065](../architecture/adr/BE-0065-providers-scip-polyglottes-livres-dans-le-paquet.md)). Il porte sur une seule dépendance transitive, jamais scip-java lui-même. Il est déclaré dans `forcedVersions` du verrou avec l'avis et sa raison, et contrôlé par `check-tools-manifest.py`. Le verrou est régénéré par `python scripts/release/build-embedded-tools.py --update-classpath-lock`, qui recalcule toutes les sommes, et une indexation Java réelle sous le bac à sable Linux le prouve. Le forçage se retire à la première version de scip-java qui embarque la correction. Un jar n'est jamais remplacé à la main.
 4. Si aucun correctif n'existe ou si l'avis ne s'applique pas : inscrire une **dérogation datée** dans `scripts/quality/embedded-tools-advisory-waivers.json` (`component`, `finding` : identifiant de l'avis ou `end-of-support`, `reason`, `expires`) et le risque au registre (`docs/architecture/risks/register.md`). Une dérogation échue redevient un échec ; une dérogation qui ne correspond plus à aucun constat échoue aussi, pour être retirée.
 
+### Traiter une alerte sur une dérogation OSV
+
+Le même workflow lance `python scripts/quality/check-osv-waivers.py --watch` : l'étape s'exécute même si celle du catalogue a échoué. Elle envoie à OSV les noms et versions des paquets verrouillés à côté de chaque `osv-scanner.toml`, liste chaque dérogation avec son échéance, et échoue (code `1`) dans deux cas, qui peuvent se cumuler :
+
+- **échéance dans 21 jours ou moins, ou passée** : réévaluer l'avis avant que `osv-scan`, contrôle exigé, ne bloque les PR. S'il est corrigé, monter la dépendance et retirer la dérogation ; sinon, la renouveler avec une nouvelle date et une raison relue ;
+- **avis qu'OSV ne rend plus** pour aucun paquet verrouillé dans le dossier : retirer la dérogation, et le fichier s'il n'en contient plus ; ou, si elle est écrite sous un alias (un CVE pour un GHSA), écrire l'identifiant exact rendu par OSV. Le message nomme les verrous lus : un verrou d'une autre forme n'est pas pris en compte.
+
+Un code `2` veut dire qu'OSV n'a pas pu être lu : aucun verdict sur l'utilité des dérogations, relancer le workflow. Les échéances proches, connues sans réseau, sont affichées quand même. La forme d'une dérogation est contrôlée à chaque PR ([gate](quality-gates.md#dérogations-osv-check-osv-waiverspy)) ; un fichier mal formé arrête aussi la veille, avant toute requête.
+
 ## Téléchargements Docker Hub authentifiés
 
 Docker Hub limite les téléchargements anonymes par adresse de runner. Le 9 octobre 2026, la limite (« 429 toomanyrequests ») a fait échouer les images de base (`golang`, `rust`, `eclipse-temurin`), `pgvector` des tests PostgreSQL et les qualifications Docker, contrôles obligatoires compris.

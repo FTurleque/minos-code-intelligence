@@ -148,6 +148,14 @@ jobs:
       - name: Embedded tools advisory watch self-test (simulated answers, no network)
         run: python scripts/quality/check-embedded-tools-advisories.py --self-test
 
+      # AUD-DEP-23: the form of every osv-scanner.toml, without network and whatever the date. A close expiry or a
+      # useless waiver is the verdict of the weekly watch (embedded-tools-advisories.yml), never of a pull request.
+      - name: OSV waivers gate (one advisory per entry, with a reason, an expiry and a lock next to the file)
+        run: python scripts/quality/check-osv-waivers.py
+
+      - name: OSV waivers gate self-test (simulated answers, no network)
+        run: python scripts/quality/test_check_osv_waivers.py -v
+
       # AUD-DEP-11: the comparison of two builds, on simulated archives (the real double build is reproducible-build.yml).
       - name: Reproducible build comparison self-test
         run: python scripts/quality/check-reproducible-build.py --self-test

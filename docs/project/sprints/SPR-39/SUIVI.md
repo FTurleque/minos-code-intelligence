@@ -6,12 +6,12 @@ Suivi local déclaré par le pilote. CI et fusion non vérifiées.
 | Change | Vague | Tâches | État | Relecteur |
 |---|---:|---:|---|---|
 | reevaluer-les-derogations-osv | 5 | 8/8 | Intégré localement | minos-security-reviewer |
-| signaler-une-derogation-osv-avant-son-echeance | 6 | 0/13 | Prêt | — |
+| signaler-une-derogation-osv-avant-son-echeance | 6 | 13/13 | Intégré localement | fury:reviewer, minos-security-reviewer |
 | borner-l-accord-d-une-campagne-fury | 7 | 0/12 | Prêt | — |
 | confirmer-toute-creation-de-tag | 8 | 0/7 | En attente | — |
 | citer-les-adr-en-vigueur-dans-l-architecture | 8 | 0/13 | En attente | — |
 | conserver-la-preuve-d-installation-hors-ligne | 9 | 0/8 | En attente | — |
-| mesurer-l-explorateur-sur-un-index-reel-et-sous-linux | 15 | 0/11 | En attente | — |
+| mesurer-l-explorateur-sur-un-index-reel-et-sous-linux | 15 | 0/11 | Prêt | — |
 | qualifier-le-service-docker-de-l-explorateur | 16 | 0/11 | En attente | — |
 | annoncer-les-commandes-livrees-depuis-la-derniere-release | 10 | 9/9 | Intégré localement | fury:reviewer |
 | clore-le-chantier-stockage-et-frontieres | 10 | 11/11 | Intégré localement | minos-architecture-reviewer, minos-spec-verifier |

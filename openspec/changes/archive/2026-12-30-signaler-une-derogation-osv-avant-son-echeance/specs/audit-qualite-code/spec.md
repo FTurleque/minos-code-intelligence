@@ -46,4 +46,4 @@ La veille hebdomadaire SHALL échouer quand une dérogation d'un `osv-scanner.to
 #### Scenario: Service injoignable
 - **GIVEN** une interrogation qui échoue
 - **WHEN** le même auto-test est exécuté
-- **THEN** la veille se termine avec le code 2, dit qu'aucun verdict n'est rendu et ne demande de retirer aucune dérogation
+- **THEN** la veille se termine avec le code 2, dit qu'aucun verdict n'est rendu sur l'utilité des dérogations, affiche celles dont l'échéance est proche et ne demande d'en retirer aucune

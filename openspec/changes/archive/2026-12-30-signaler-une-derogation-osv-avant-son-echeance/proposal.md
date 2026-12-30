@@ -17,6 +17,8 @@ Changement d'outillage, partie « Qualité et gouvernance ».
 - La veille hebdomadaire existante lance le même script en mode veille : elle échoue quand une dérogation arrive à échéance
   dans 21 jours ou moins, ou quand son avis ne vise plus rien.
 - L'interrogation de l'API OSV, aujourd'hui interne à la veille du catalogue, est partagée par les deux scripts.
+- Dans ce client partagé, toute réponse inexploitable (coupée, redirigée, trop grande, trop imbriquée) est un service illisible,
+  code 2 : correctif qui vaut aussi pour la veille du catalogue.
 
 ## Capabilities
 

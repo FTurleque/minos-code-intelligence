@@ -272,6 +272,19 @@ Limite : le garde ne connaît pas les types ; un `Path` obtenu par un appel imbr
 - **Squelette** : le gate garde son propre `main()` au lieu de `gate_cli.run`, parce que `gate_cli.parse_root` ne connaît que `--root` et que ce gate prend aussi `--self-test` (même choix que `check-bounded-helpers.py`) ; il rapporte ses échecs par `gate_cli.report_failures`.
 - **Ce qu'il ne prouve pas** : le comportement dans un vrai navigateur (rendu, durées, événements réels) ; `index.html` et `app.css`, gardés par `WebResourcesContentTest` ; un puits que le faux DOM ne simule pas (il refuse le balisage, `srcdoc` et les attributs `on*`, pas par exemple une URL `javascript:` posée dans `href`) ; le format TAP de Node 20 et 22, que seuls les échantillons de l'auto-test représentent (tests exécutés sous Node 24 seulement).
 
+## Dérogations OSV (`check-osv-waivers.py`)
+
+`python scripts/quality/check-osv-waivers.py` (job `invariants`, auto-test `test_check_osv_waivers.py`, racine paramétrable par `--root`, AUD-DEP-23) lit chaque `osv-scanner.toml` du dépôt et les verrous de son dossier, sans réseau.
+
+- **Échecs** (fichier et entrée nommés) : TOML illisible ; toute autre clé que `[[IgnoredVulns]]`, donc `[[PackageOverrides]]`, qui dérogerait à tous les avis d'un paquet ; entrée sans avis (`id`), sans raison (`reason`) ou sans échéance, avis répété dans le fichier, clé inconnue ; aucun verrou lu dans le dossier, ou un verrou illisible.
+- **Échéance** : une date `AAAA-MM-JJ` sous `ignoreUntil` ou sous `effectiveUntil`, jamais les deux. OSV-Scanner v2.7.1 préfère la seconde, que v2.7.0 ne connaît pas.
+- **Verrous lus** : `*package-lock.json`, `gradle.lockfile`, `buildscript-gradle.lockfile`, `verification-metadata.xml`. Une dérogation à côté d'un seul verrou d'une autre forme, un `pom.xml` par exemple, est refusée : ajouter d'abord un lecteur à `lock_reader`, avec son test.
+- **Aucun nom de dossier n'est exclu** : un `osv-scanner.toml` sous `build/` ou `node_modules/`, suivi par Git ou non, est lu comme les autres. Seuls les checkouts imbriqués et `.git/` sont ignorés.
+- **La date ne se juge pas ici** : une PR ne doit pas échouer pour une échéance sans rapport avec elle. Le mode `--watch`, lancé chaque lundi, signale une dérogation proche de son échéance ou devenue inutile ([traiter une alerte](supply-chain.md#traiter-une-alerte-sur-une-dérogation-osv)).
+- **Ce qu'il ne prouve pas** : qu'une raison est vraie ; que le scan de `pr-ci.yml` emploie ces fichiers et ces verrous (le gate ne lit ni ses arguments, comme `--config` ou un `--experimental-exclude` élargi, ni les règles d'exclusion de Git).
+
+`scripts/quality/osv_client.py` porte l'interrogation d'OSV, partagée avec la veille du catalogue (`check-embedded-tools-advisories.py`) ; ce module n'est pas un gate. Une redirection, une réponse coupée, illisible ou de plus de 32 Mio donne « service illisible », code 2 des deux veilles, jamais « aucun avis ».
+
 ## Supply-chain des workflows
 
 Le gate reproductible est :
