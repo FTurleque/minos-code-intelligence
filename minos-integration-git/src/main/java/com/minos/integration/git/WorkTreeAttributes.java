@@ -147,7 +147,10 @@ final class WorkTreeAttributes implements AttributesNodeProvider {
         }
     }
 
-    /** The rules of {@code root/relative}; {@code null} when there is no such file, or a link, which Git ignores. */
+    /**
+     * The rules of {@code root/relative}: {@code null} only when there is nothing at that place, {@link #NONE} for a
+     * link or a directory, which Git ignores.
+     */
     private AttributesNode ofFile(Path root, Path relative) throws IOException {
         try {
             BasicFileAttributes file = Files.readAttributes(

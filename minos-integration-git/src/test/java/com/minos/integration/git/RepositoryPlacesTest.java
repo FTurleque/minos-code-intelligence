@@ -249,7 +249,7 @@ class RepositoryPlacesTest {
     @EnabledOnOs({OS.LINUX, OS.MAC})
     void headIsRequiredBeforeAnyOtherFile() throws Exception {
         git.run(root, "worktree", "add", "--quiet", "../linked", "-b", "other");
-        assertEquals(0, new ProcessBuilder("mkfifo", gitDirectory.resolve("refs/HEAD").toString()).start().waitFor());
+        NamedPipes.create(gitDirectory.resolve("refs/HEAD"));
         assertHeadIsRequired();
     }
 
@@ -372,7 +372,7 @@ class RepositoryPlacesTest {
     @EnabledOnOs({OS.LINUX, OS.MAC})
     void aSpecialFileInThePlaceOfAReferenceIsRefused() throws Exception {
         Files.delete(gitDirectory.resolve("refs/heads/main"));
-        assertEquals(0, new ProcessBuilder("mkfifo", gitDirectory.resolve("refs/heads/main").toString()).start().waitFor());
+        NamedPipes.create(gitDirectory.resolve("refs/heads/main"));
 
         assertRefused(root, RepositoryPlaces.NOT_LOCAL);
     }
