@@ -62,6 +62,8 @@ Statut : **EN PRÉPARATION** — ces notes rejoignent le fichier `<version>.md` 
 
 ## Activité Git : dépôt, adresses et refus
 
+- Une entrée `.git` que MINOS ne reconnaît pas est refusée, même sous un dépôt parent : l'activité du parent n'est plus
+  rendue à sa place. Corriger ou supprimer cette entrée.
 - Le MCP masque aussi les adresses e-mail entourées de ponctuation et celles dont le domaine est littéral ou versionné.
 
 ## Diagnostic d'un stockage indisponible
