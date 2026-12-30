@@ -173,7 +173,7 @@ Un appelant qui traitait `INVALID_REQUEST` comme « corrigez votre requête » p
 ## CLI et MCP : impact de fichiers modifiés
 
 - La commande `minos change-impact` et le tool `minos_change_impact` estiment l'impact potentiel d'un ensemble de fichiers et
-  nomment les tests liés à ces fichiers. Les deux rendent le même JSON. Le catalogue compte 36 tools. Voir
+  nomment les tests liés à ces fichiers. Les deux rendent le même JSON. Le catalogue compte 37 tools. Voir
   [Référence CLI](../cli.md#impact-de-fichiers-modifiés) et [Serveur MCP](../mcp.md#catalogue-des-tools).
 - Sans liste de fichiers, l'analyse porte sur les fichiers changés depuis l'indexation. Elle lit et hache alors tout l'arbre du
   projet, ce qui prend de quelques secondes à quelques dizaines de secondes sous Windows sur quelques milliers de fichiers.
@@ -257,6 +257,19 @@ Un appelant qui traitait `INVALID_REQUEST` comme « corrigez votre requête » p
 - Un extrait long coûte plus de tokens que des métadonnées : le budget de tokens peut être atteint avec moins de symboles.
 - `minos_hybrid_search` et la recherche sémantique rendent toujours chaque document classé. Voir
   [Serveur MCP](../mcp.md#recherche-sémantique-et-hybride).
+
+## Recherche dans la documentation et la configuration
+
+- Le tool `minos_search_documents`, la commande `minos ide document-search` et `DocumentSearchApi` cherchent des mots dans les
+  fichiers Markdown ou les fichiers de configuration (YAML, JSON, TOML, XML, properties) d'un projet. La portée est
+  obligatoire et les deux familles ne se mêlent pas. Aucun index n'est nécessaire.
+- **Un agent relié au MCP peut désormais lire le texte de ces fichiers.** Un fichier ignoré par Git ou par `.minosignore`, ou
+  dont le nom est celui d'un secret, n'est jamais cherché. Une valeur sensible écrite dans un fichier au nom ordinaire n'est pas
+  détectée : écarter ce fichier par `.minosignore` avant de relier un agent.
+- Une règle d'exclusion que MINOS ne peut pas lire ou appliquer refuse la recherche. Dans le runtime Docker, le fichier
+  d'exclusion Git de votre compte n'est pas lu : reporter ses règles dans le `.minosignore` du projet.
+- Les recherches de code ne changent pas, et `minos_source` refuse toujours ces fichiers. Voir
+  [Serveur MCP](../mcp.md#recherche-dans-la-documentation-et-la-configuration).
 
 ## CLI : chemin refusé par `minos get-source`
 

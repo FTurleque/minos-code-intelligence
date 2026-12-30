@@ -526,12 +526,19 @@ ide semantic-index-sync <project>
 ide semantic-search <project> <query> [--limit N] [--minimum-score SCORE]
 ide hybrid-search <project> <query> [--limit N] [--minimum-score SCORE]
 ide hybrid-context <project> <query> [--max-documents N] [--max-tokens N] [--max-tokens-per-document N]
+ide document-search <project> <query> --scope documentation|configuration [--limit N]
 ```
 
 Ces opérations servent aux clients IDE, dont le [plugin IntelliJ](intellij-plugin.md). `ide handshake` rend la version du
-protocole et les capacités offertes, en JSON par défaut. Les huit autres ne rendent que du JSON : elles acceptent
+protocole et les capacités offertes, en JSON par défaut. Les neuf autres ne rendent que du JSON : elles acceptent
 `--format json` et refusent `--format text` (code 2). `ide semantic-index-sync` est la seule qui écrit : elle construit ou met à
 jour l'index sémantique du projet.
+
+`ide document-search` cherche des mots dans les fichiers Markdown (`documentation`) ou les fichiers YAML, JSON, TOML, XML et
+properties (`configuration`) du projet, lus sur le disque. `--scope` est obligatoire ; `--limit` va de 1 à 100, 10 par défaut.
+Un fichier ignoré par Git ou par `.minosignore`, ou dont le nom est celui d'un secret, n'est jamais cherché. Une valeur sensible
+dans un fichier au nom ordinaire n'est pas détectée. Résultat, limites et refus :
+[Serveur MCP](mcp.md#recherche-dans-la-documentation-et-la-configuration).
 
 ## Activité Git
 
@@ -628,7 +635,7 @@ minos mcp
 
 La session MCP STDIO reste read-only et appelle les services applicatifs partagés.
 
-Le catalogue courant contient **36 tools read-only**, notamment :
+Le catalogue courant contient **37 tools read-only**, notamment :
 
 ```text
 minos_projects
@@ -643,6 +650,7 @@ minos_semantic_index_status
 minos_semantic_search
 minos_hybrid_search
 minos_hybrid_context
+minos_search_documents
 minos_runtime_sessions
 minos_runtime_report
 minos_runtime_symbol

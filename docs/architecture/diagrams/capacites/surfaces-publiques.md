@@ -9,7 +9,8 @@ V14 relue, V16 et V17 ajoutées sur la base `561319bb9` (2026-12-25) ; V6 relue,
 V6 relue sur la base `784b14440` (2026-12-26) ; V7 relue, V24 ajoutée sur la base `0a664457e` (2026-12-26) ;
 V22 relue sur la base `2ec445117` (2026-12-29) ; V25 ajoutée sur la base `390d33e8a` (2026-12-29) ; V26
 ajoutée sur la base `78edbddd5` (2026-12-29) ; V27 et V28 ajoutées sur la base `0ab7d78b9` (2026-12-30) ; V29
-ajoutée sur la base `9b4427e94` (2026-12-30) ; V30 à V32 ajoutées sur la base `05b47f394` (2026-12-30).
+ajoutée sur la base `9b4427e94` (2026-12-30) ; V30 à V32 ajoutées sur la base `05b47f394` (2026-12-30) ; V6 relue et V33 ajoutée sur la base `9a8253ac2`
+(2026-12-30).
 
 ## Objet et périmètre
 
@@ -30,7 +31,7 @@ plugin IntelliJ via la CLI). Hors périmètre : le contenu fonctionnel de chaque
 | États | V23 (fraîcheur du snapshot : états constatés, non gérés) ; pour le reste, une requête ne laisse aucun état propre à la surface |
 | Persistance | Non applicable : les surfaces ne possèdent aucun magasin ; le journal privé relève de [journalisation](journalisation.md) |
 | Packages | Couvert par [`docs/architecture/diagrams/module-dependencies.md`](../module-dependencies.md) (une surface par module) |
-| Cas d'utilisation | V4 (CLI), V5 (API Java), V6 (MCP), V13 (projet inconnu), V32 (comparaison de deux snapshots) |
+| Cas d'utilisation | V4 (CLI), V5 (API Java), V6 (MCP), V13 (projet inconnu), V32 (comparaison de deux snapshots), V33 (recherche dans les documents) |
 | Déploiement | Couvert par [`docs/architecture/diagrams/deployment-native.md`](../deployment-native.md) |
 | Contexte externe | Couvert par [`docs/architecture/diagrams/c4-context.md`](../c4-context.md) |
 
@@ -193,6 +194,7 @@ flowchart LR
     V(["Lister les providers (ProviderPlatformApi)"])
     S(["Synchroniser et interroger l'index sémantique (SemanticCodeIntelligenceApi)"])
     E(["Parcourir le corpus et sa projection (SemanticExplorationApi)"])
+    D(["Chercher dans la documentation ou la configuration (DocumentSearchApi)"])
     A(["Lire graphe de programme, impact v2, chemins de sécurité (AdvancedCodeIntelligenceApi)"])
     T(["Administrer un tenant (MinosTeamApi)"])
   end
@@ -202,6 +204,7 @@ flowchart LR
   J --> V
   J --> S
   J --> E
+  J --> D
   J --> A
   O --> T
 ```
@@ -221,13 +224,14 @@ qu'il ne peut pas écrire »
 flowchart LR
   C(["Client MCP (agent IA)"])
   O(["Membre d'un tenant (MINOS_TEAM_TOKEN)"])
-  subgraph mcp["MCP STDIO : 36 outils, lecture seule"]
+  subgraph mcp["MCP STDIO : 37 outils, lecture seule"]
     P(["Situer un projet : minos_projects, minos_project_structure, minos_index_status, minos_snapshot_freshness, minos_git_activity"])
     Q(["Lire le code : minos_search_code, minos_find_symbols, minos_find_usages, minos_symbol_context, minos_source"])
     R(["Suivre les relations : minos_find_callers, minos_find_callees, minos_dependencies, minos_dependents"])
     A(["Lire l'architecture : minos_architecture, minos_architecture_graph, minos_module_context"])
     I(["Mesurer un impact : minos_impact, minos_change_impact, minos_impact_v2, minos_program_graph, minos_security_paths"])
     S(["Chercher par le sens : minos_semantic_search, minos_hybrid_search, minos_hybrid_context"])
+    D(["Chercher dans les documents : minos_search_documents"])
     X(["Lire les traces : minos_runtime_sessions, minos_runtime_report, minos_runtime_symbol"])
     T(["Lire l'équipe : minos_team_tenant, minos_team_members, minos_team_audit"])
   end
@@ -237,6 +241,7 @@ flowchart LR
   C --> A
   C --> I
   C --> S
+  C --> D
   C --> X
   O --> T
 ```
@@ -1126,6 +1131,35 @@ Il n'y a pas de commande de liste : le refus nomme les identifiants
 (`minos-application/src/main/java/com/minos/application/SnapshotComparisonService.java#refused`). Ni le MCP ni l'API Java ne
 comparent.
 
+### Qui peut faire quoi avec la recherche dans les documents ?
+
+Type : cas d'utilisation (flowchart, adaptation UML) · Portée : existant vérifié · Exigences : recherche dans les documents (voir
+« Exigences »)
+
+```mermaid
+flowchart LR
+  agent(["Client MCP (agent IA)"])
+  dev(["Utilisateur du terminal"])
+  java(["Code Java appelant"])
+  subgraph minos["MINOS"]
+    doc(["Chercher dans la documentation"])
+    conf(["Chercher dans la configuration"])
+    ecarter(["Écarter un fichier par .minosignore"])
+  end
+  agent --> doc
+  agent --> conf
+  dev --> doc
+  dev --> conf
+  dev --> ecarter
+  java --> doc
+  java --> conf
+```
+
+La portée est toujours demandée, jamais devinée ; les trois surfaces appellent le même service
+(`minos-application/src/main/java/com/minos/application/semantic/DocumentSearchService.java#search`). Un agent lit ainsi des
+fichiers que `minos_source` refuse ; celui qui gère le projet décide lesquels. Les contrôles d'admission sont dans
+[recherche-semantique](recherche-semantique.md).
+
 ## Traçabilité
 
 | Exigence | Scénarios couverts | Vue | Preuves | Statut |
@@ -1189,6 +1223,8 @@ comparent.
 | Un symbole déplacé de ligne n'est pas une différence | tous | V30 | `minos-application/src/test/java/com/minos/application/SnapshotComparisonServiceTest.java#shiftedLinesWithOtherIdentifiersAreNoDifference`, `minos-application/src/test/java/com/minos/application/SnapshotComparisonServiceTest.java#anotherNumberOfSymbolsUnderOneKeyIsAmbiguousAndInNoList`, `minos-app/src/test/java/com/minos/characterization/A2SurfaceCharacterizationTest.java#cliCompareOutputsAreUnchanged` | couverte |
 | Une comparaison de snapshots déclare ce qu'elle ne peut pas dire | tous | V30, V31 | `minos-application/src/test/java/com/minos/application/SnapshotComparisonServiceTest.java#theChangedFilesComeFromTheTwoFingerprints`, `minos-application/src/test/java/com/minos/application/SnapshotComparisonServiceTest.java#aMissingFingerprintMakesTheFilesUnavailableNotEmpty`, `minos-application/src/test/java/com/minos/application/SnapshotComparisonServiceTest.java#symbolsWithoutAQualifiedNameAreCountedAndInNoList` | couverte |
 | Un snapshot qui n'est pas conservé est refusé explicitement | tous | V32 | `minos-application/src/test/java/com/minos/application/SnapshotComparisonServiceTest.java#anUnknownSnapshotIsRefusedWithTheRetainedOnes`, `minos-application/src/test/java/com/minos/application/SnapshotComparisonServiceTest.java#aProjectIndexedOnceHasNothingToCompare`, `minos-application/src/test/java/com/minos/application/SnapshotComparisonServiceTest.java#aSnapshotDeletedSinceItWasListedIsRefusedWithWhatIsLeft`, `minos-cli/src/test/java/com/minos/cli/command/CompareCommandTest.java#everyRefusalExitsWithOneAndPrintsNoReport` | couverte |
+| Une recherche dans la documentation et la configuration est offerte sur demande | 4/4 | V6, V33 | `minos-app/src/test/java/com/minos/app/application/DocumentSearchSurfacesTest.java#theThreeSurfacesReturnTheSameSections`, `minos-mcp/src/test/java/com/minos/mcp/MinosMcpSearchDocumentsTest.java#aMissingOrUnknownScopeIsAnArgumentErrorThatNamesBoth`, `minos-cli/src/test/java/com/minos/cli/command/IdeIntelligenceCommandTest.java#theScopeOfADocumentSearchIsRequiredAndNamed`, `minos-mcp/src/test/java/com/minos/mcp/MinosMcpSearchDocumentsTest.java#noOtherSearchReturnsAPage`, `minos-mcp/src/test/java/com/minos/mcp/MinosMcpSearchDocumentsTest.java#nothingIsWrittenInTheHomeNorInTheProject` | couverte |
+| Le MCP ne lit que les fichiers connus du snapshot actif | scénario ajouté : page trouvée par la recherche dans la documentation | V19, V20 | `minos-mcp/src/test/java/com/minos/mcp/MinosMcpSearchDocumentsTest.java#aPageFoundHereIsStillRefusedByTheSourceTool` | couverte |
 
 ## Écarts
 

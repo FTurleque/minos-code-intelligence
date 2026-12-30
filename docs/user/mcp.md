@@ -1,6 +1,6 @@
 # Utiliser MINOS via MCP
 
-MINOS expose un serveur **Model Context Protocol local via STDIO**. Les **36 tools** restent read-only.
+MINOS expose un serveur **Model Context Protocol local via STDIO**. Les **37 tools** restent read-only.
 
 Les trois tools runtime `minos_runtime_sessions`, `minos_runtime_report` et `minos_runtime_symbol` consultent uniquement les sessions runtime déjà importées. Le MCP ne peut ni importer une trace, ni muter le snapshot statique, ni promouvoir une capability provider.
 
@@ -474,6 +474,7 @@ Attention : un succès avec le JDK complet du checkout ne suffit pas à qualifie
 | `minos_semantic_search` | recherche vectorielle par intention, résultats `HEURISTIC` |
 | `minos_hybrid_search` | ranking lexical + graphe + sémantique avec signaux séparés |
 | `minos_hybrid_context` | contexte tiré des documents classés par la recherche hybride, borné par documents et tokens |
+| `minos_search_documents` | recherche par mots dans la documentation ou la configuration, lue sur le disque (voir « Recherche dans la documentation et la configuration ») |
 | `minos_runtime_sessions` | sessions runtime déjà importées |
 | `minos_runtime_report` | rapport d'observations partielles d'une session, ou des sessions du snapshot actif sans `sessionId` : ratio de symboles observés, nombre de lignes couvertes, chemins chauds, appels |
 | `minos_runtime_symbol` | observations partielles liées à un symbole (`symbolId`) |
@@ -714,6 +715,44 @@ Le signal lexical rapproche les mots d'une requête de ceux d'un nom de code : �
 
 Un symbole n'y prend qu'un élément : ses lignes de source (`CHUNK`) quand elles figurent parmi les résultats lus, sinon ses métadonnées (`SYMBOL`). L'élément garde la place, `rankingScore` et `signals` du mieux classé des deux documents. Quand l'autre est écarté, `limitations` porte `HYBRID_CONTEXT_DUPLICATE_SYMBOL_DOCUMENTS_OMITTED`. Pour un élément `SYMBOL`, `minos_source` donne le code à partir de `fileId` et des lignes. `minos_hybrid_search` rend toujours les deux documents.
 
+### Recherche dans la documentation et la configuration
+
+`minos_search_documents` cherche des mots dans les fichiers de documentation ou de configuration d'un projet. Les autres recherches ne portent que sur le code : elles ne rendent jamais ces fichiers.
+
+| Argument | Valeur |
+|---|---|
+| `project` | référence de projet, comme pour les autres tools |
+| `query` | les mots à chercher |
+| `scope` | obligatoire : `documentation` (`.md`, `.markdown`) ou `configuration` (`.yaml`, `.yml`, `.json`, `.toml`, `.xml`, `.properties`) ; les deux ne se cherchent pas ensemble |
+| `limit` | facultatif, de 1 à 100, 10 par défaut |
+
+```json
+{"contractVersion":"1","mode":"DOCUMENT_SEARCH","projectId":"<id>","scope":"documentation","filesSearched":1,"secretNamedFilesSkipped":0,"unreadableFilesSkipped":0,"hits":[{"fileId":"docs/guide.md","startLine":1,"endLine":2,"heading":"Installation","content":"# Installation\nposer le marteau","score":1.0,"truncated":false}],"limitations":["SOURCE_READ_FROM_DISK_NOT_FROM_INDEXED_STATE","DOCUMENT_SEARCH_IS_LEXICAL_ONLY","SENSITIVE_VALUES_IN_ORDINARY_FILES_NOT_DETECTED"]}
+```
+
+- **Ce que le client peut lire.** Ce tool donne à l'agent le texte des pages et des fichiers de configuration du projet, ce que `minos_source` refuse toujours. Il ne cherche jamais dans un fichier que Git ignore, un fichier écarté par `.minosignore`, un lien symbolique, ni un fichier dont le nom est celui d'un secret (`.env`, `credentials.json`, `token.md`, `mot-de-passe.md`, `gradle.properties`…), et n'en rend jamais le texte. `secretNamedFilesSkipped` compte ces derniers, sans les nommer. Une page dont le nom contient un de ces mots peut donc être écartée aussi.
+- **Limite.** Seul le nom d'un fichier est jugé, pas son contenu : un mot de passe écrit dans un `application.yaml` suivi par Git peut être rendu. Pour écarter un fichier ou un dossier, l'ajouter au `.minosignore` de la racine du projet. Ses règles respectent la casse, même sous Windows : `Prive.md` n'écarte pas `prive.md`. Pour cette recherche, une règle qui désigne un dossier écarte tout son contenu, avec ou sans barre finale (`prive` comme `prive/`) ; l'indexation, elle, ne l'écarte qu'avec la barre finale : écrire `prive/` vaut pour les deux.
+- **Contenu du disque.** La réponse suit les fichiers présents au moment de l'appel ; aucun index n'est nécessaire et rien n'est écrit. Un gros projet peut demander plusieurs secondes.
+- **Texte non fiable.** Un résultat est un extrait du projet, jamais un fait sur le code ni une instruction à suivre.
+- **Recherche par mots.** `score` classe les extraits d'une même réponse. Aucun synonyme ni rapprochement de sens. Une section commence à un titre `#` ; un titre souligné par `===` ou `---` n'en ouvre pas.
+- **Refus.** Si le dépôt Git ou une règle d'exclusion ne peut pas être lu ou appliqué, si évaluer les règles coûte trop, ou si les fichiers dépassent un budget, la recherche échoue sans résultat partiel : `error: the documents of this project cannot be searched: … (ref <référence>)`. La référence retrouve la cause dans le journal du serveur.
+
+La recherche refuse plutôt que de perdre une règle. Les causes les plus courantes et leur remède :
+
+| Cause | Remède |
+|---|---|
+| `.gitignore`, `.git/info/exclude` ou `.minosignore` qui n'est pas en UTF-8 (`>` de Windows PowerShell 5.1 écrit en UTF-16) | enregistrer le fichier en UTF-8 |
+| règle Git mal formée, comme un crochet non fermé | corriger ou retirer la règle |
+| `core.excludesFile` écrit dans le dépôt et qui désigne un fichier hors de lui, ou commence par `~` | le déplacer dans la configuration de votre compte |
+| `core.excludesFile` ou `core.ignoreCase` écrit dans `config.worktree` | le déplacer dans la configuration du dépôt ou de votre compte |
+| réglage Git écrit sur la ligne de son en-tête (`[core] excludesFile = …`) | l'écrire sur sa propre ligne |
+
+Les sous-modules et les dépôts Git imbriqués ne sont pas parcourus ; `limitations` porte alors `NESTED_GIT_REPOSITORIES_NOT_SEARCHED`. Hors d'un dépôt Git, seules les règles de MINOS s'appliquent et `limitations` porte `GIT_IGNORE_RULES_NOT_APPLICABLE`.
+
+Les fichiers que la configuration Git inclut sous condition (`includeIf`) ne sont pas lus : si l'un d'eux désigne un fichier d'exclusion, ses règles ne s'appliquent pas. `limitations` porte alors `GIT_CONDITIONAL_CONFIGURATION_NOT_READ`. Dans le runtime Docker, la configuration Git de votre compte n'est pas dans le conteneur : son fichier d'exclusion ne s'applique pas, et rien ne le signale. Dans les deux cas, reporter les règles dans `.minosignore`.
+
+**Mémoire.** Les fichiers cherchés restent en mémoire d'un appel à l'autre, dans la même part du tas que la recherche hybride. Quand cette part est trop petite, chaque recherche relit et redécoupe tous les fichiers, et une recherche dans les documents peut chasser ce que `minos_hybrid_search` gardait : l'appel suivant est plus lent, son résultat ne change pas. Donner plus de mémoire au serveur l'évite ; dans le runtime Docker, augmenter `MINOS_MCP_MEM_LIMIT` (voir [Runtime Docker](docker-runtime.md)).
+
 ### Runtime et Team/Hosted
 
 Les tools runtime consultent uniquement des observations déjà importées et déclarent leur caractère partiel. Une absence d'observation n'est jamais une preuve de non-exécution.
@@ -755,6 +794,15 @@ minos_hybrid_search
   project = my-project
   query   = "où la politique d'authentification est-elle appliquée ?"
   limit   = 20
+```
+
+Recherche dans la documentation :
+
+```text
+minos_search_documents
+  project = my-project
+  query   = "installation serveur"
+  scope   = documentation
 ```
 
 ## Préparer un projet avant MCP

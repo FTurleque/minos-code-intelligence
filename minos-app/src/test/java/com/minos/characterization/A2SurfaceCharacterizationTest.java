@@ -252,6 +252,8 @@ class A2SurfaceCharacterizationTest {
             transcript.mcp(specifications, "minos_semantic_search", Map.of("project", PROJECT, "query", "greeting"));
             transcript.mcp(specifications, "minos_hybrid_search", Map.of("project", PROJECT, "query", "greeting"));
             transcript.mcp(specifications, "minos_hybrid_context", Map.of("project", PROJECT, "query", "greeting"));
+            transcript.mcp(specifications, "minos_search_documents",
+                    Map.of("project", PROJECT, "query", "packages", "scope", "configuration"));
             transcript.mcp(specifications, "minos_runtime_sessions", project);
             transcript.mcp(specifications, "minos_runtime_report", project);
             transcript.mcp(specifications, "minos_runtime_symbol", Map.of("project", PROJECT, "symbolId", port));

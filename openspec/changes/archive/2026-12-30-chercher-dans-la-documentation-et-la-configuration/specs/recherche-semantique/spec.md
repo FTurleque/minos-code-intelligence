@@ -14,7 +14,7 @@ La portée `documentation` SHALL ne lire que les fichiers `.md` et `.markdown`, 
 - **THEN** aucun appel n'est compté et l'index sémantique est inchangé
 
 ### Requirement: Un fichier ignoré n'est jamais lu par la recherche dans les documents
-La recherche dans les documents SHALL écarter, sans l'ouvrir, tout fichier que les règles d'exclusion de MINOS ou les règles d'exclusion Git écartent, y compris les `.gitignore` imbriqués et `.git/info/exclude`, même quand Git suit ce fichier. Elle SHALL NOT suivre de lien symbolique ni de jonction. Quand le projet est dans un dépôt Git dont les règles ne peuvent pas être lues, la recherche SHALL être refusée.
+La recherche dans les documents SHALL écarter, sans l'ouvrir, tout fichier que les règles d'exclusion de MINOS ou les règles d'exclusion Git écartent, y compris les `.gitignore` imbriqués et `.git/info/exclude`, même quand Git suit ce fichier. Elle SHALL NOT suivre de lien symbolique ni de jonction. Quand une de ces règles ne peut pas être lue ou appliquée, la recherche SHALL être refusée.
 
 #### Scenario: Règle imbriquée
 - **GIVEN** un dépôt Git dont `docs/.gitignore` écarte `brouillon.md`
@@ -27,9 +27,9 @@ La recherche dans les documents SHALL écarter, sans l'ouvrir, tout fichier que 
 - **THEN** aucun résultat ne porte ce fichier
 
 #### Scenario: Règles de MINOS
-- **GIVEN** un fichier écarté par `.minosignore` et un autre sous `node_modules`
+- **GIVEN** un fichier écarté par `.minosignore`, un autre sous `node_modules`, et un troisième sous un dossier qu'une règle sans barre finale désigne
 - **WHEN** un mot de chacun est cherché
-- **THEN** aucun des deux n'est rendu
+- **THEN** aucun des trois n'est rendu
 
 #### Scenario: Dépôt refusé
 - **GIVEN** un dépôt Git dont l'ouverture de confiance est refusée, ou dont la configuration est illisible
@@ -41,6 +41,16 @@ La recherche dans les documents SHALL écarter, sans l'ouvrir, tout fichier que 
 - **WHEN** une recherche dans les documents est demandée
 - **THEN** elle est refusée sans chemin absolu, aucun fichier n'est ouvert et le projet n'est pas déclaré hors de Git
 
+#### Scenario: Fichier de règles qui n'est pas en UTF-8
+- **GIVEN** un `.gitignore` ou un `.minosignore` enregistré en UTF-16
+- **WHEN** une recherche dans les documents est demandée
+- **THEN** elle échoue par une erreur sans chemin absolu, et aucun document n'est ouvert
+
+#### Scenario: Règles au coût démesuré
+- **GIVEN** un projet dont les règles d'exclusion, celles de Git ou celles de MINOS, demandent plus de comparaisons que leur plafond
+- **WHEN** une recherche dans les documents est demandée
+- **THEN** elle est refusée, sans résultat partiel
+
 #### Scenario: Projet hors de Git
 - **GIVEN** un projet qui n'est dans aucun dépôt Git
 - **WHEN** une recherche est demandée
@@ -51,6 +61,14 @@ La recherche dans les documents SHALL écarter, sans l'ouvrir, tout fichier que 
 - **WHEN** un mot de ce fichier est cherché
 - **THEN** aucun résultat ne le porte
 
+### Requirement: La recherche dans les documents déclare une configuration Git non lue
+Quand la configuration Git du dépôt ou du compte inclut un fichier sous condition, la réponse SHALL porter la limitation `GIT_CONDITIONAL_CONFIGURATION_NOT_READ`.
+
+#### Scenario: Inclusion conditionnelle
+- **GIVEN** une configuration Git qui porte une section `includeIf`
+- **WHEN** une recherche dans les documents est exécutée
+- **THEN** elle répond, et `limitations` porte `GIT_CONDITIONAL_CONFIGURATION_NOT_READ`
+
 ### Requirement: Un fichier au nom de secret est toujours refusé
 La recherche dans les documents SHALL écarter, sans l'ouvrir, tout fichier dont un composant du chemin relatif porte un nom de secret d'une liste fermée, sans égard à la casse. Aucun réglage SHALL lever ce refus. La réponse SHALL porter le nombre de fichiers non ignorés ainsi écartés dans la portée, sans leurs noms, et une limitation qui dit qu'une valeur sensible dans un fichier au nom ordinaire n'est pas détectée.
 
@@ -60,7 +78,7 @@ La recherche dans les documents SHALL écarter, sans l'ouvrir, tout fichier dont
 - **THEN** aucun n'est ouvert ni rendu, et la réponse porte `secretNamedFilesSkipped` à 5
 
 #### Scenario: Nom ordinaire
-- **GIVEN** `config/application.yml` et `docs/keyboard.md`
+- **GIVEN** `config/application.yml`, `docs/keyboard.md` et `docs/segmenter-les-identifiants.md`
 - **WHEN** un mot de chacun est cherché dans sa portée
 - **THEN** chacun est rendu
 
@@ -90,7 +108,7 @@ Chaque résultat SHALL porter le chemin relatif, les lignes de sa section, le ti
 #### Scenario: Contenu qui ressemble à une consigne
 - **GIVEN** une page qui contient une phrase adressée à un assistant
 - **WHEN** elle est rendue
-- **THEN** son texte figure seulement dans le champ de l'extrait, et ni les limitations ni les autres champs ne le reprennent
+- **THEN** son texte figure seulement dans l'extrait et dans le titre de la section, et ni les limitations ni les autres champs ne le reprennent
 
 ### Requirement: La recherche dans les documents est bornée
 La recherche dans les documents SHALL appliquer au parcours les budgets de fichiers et d'octets de l'indexation, et au corpus en mémoire les budgets de documents et de contenu de l'index sémantique. Un dépassement SHALL être une erreur, jamais un résultat partiel. Un fichier de plus de 16 Mio ou qui n'est pas en UTF-8 SHALL être écarté et compté. Un corpus gardé en mémoire SHALL compter dans la part du tas du corpus hybride.

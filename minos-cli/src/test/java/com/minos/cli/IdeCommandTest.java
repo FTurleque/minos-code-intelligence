@@ -31,6 +31,7 @@ class IdeCommandTest {
         assertTrue(output.toString().contains("\"semantic-search\""));
         assertTrue(output.toString().contains("\"hybrid-search\""));
         assertTrue(output.toString().contains("\"hybrid-context\""));
+        assertTrue(output.toString().contains("\"document-search\""));
     }
 
     @Test

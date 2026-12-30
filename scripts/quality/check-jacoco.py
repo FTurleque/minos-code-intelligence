@@ -201,12 +201,24 @@ SCOPES = {
             "com/minos/application/semantic/SemanticSearchService", "com/minos/application/semantic/HybridSearchService",
             "com/minos/application/semantic/HybridContextBuilder", "com/minos/application/semantic/LexicalCorpus",
             "com/minos/application/semantic/LexicalTextReader",
+            # The search in the documents, and the cache both searches share.
+            "com/minos/application/semantic/CorpusCache", "com/minos/application/semantic/DocumentSearchService",
+            "com/minos/application/semantic/DocumentSections",
+            "com/minos/source/DocumentAdmission", "com/minos/source/DocumentScope",
         ), "line": 0.50, "branch": 0.30,
+        "prefixMinimums": {
+            # What the search in the documents may open, nested classes included, measured on Windows only, module
+            # reports (2026-12-30): DocumentAdmission 19/19 lines, 24/24 branches; DocumentSearchService 155/158
+            # (0.981), 55/58 (0.948). Floor = measure minus about 5 points.
+            "com/minos/source/DocumentAdmission": {"line": 0.95, "branch": 0.95},
+            "com/minos/application/semantic/DocumentSearchService": {"line": 0.93, "branch": 0.89},
+        },
     },
     "advanced-public-api": {
         "prefixes": (
             "com/minos/api/AdvancedCodeIntelligenceApi", "com/minos/api/LocalAdvancedCodeIntelligenceApi",
             "com/minos/api/SemanticCodeIntelligenceApi", "com/minos/api/LocalSemanticCodeIntelligenceApi",
+            "com/minos/api/DocumentSearchApi", "com/minos/api/LocalDocumentSearchApi",
         ), "line": 0.65, "branch": 0.45,
     },
     "m19-m20-mcp-catalogue": {"prefixes": ("com/minos/mcp/MinosMcpTools",), "line": 0.50, "branch": 0.30},
@@ -268,6 +280,9 @@ SCOPES = {
             "com/minos/integration/git/NewFileOwner", "com/minos/integration/git/ProcessAccount",
             # AUD-TST-30: the grammar that decides which remote of an analysed repository is rendered.
             "com/minos/integration/git/NetworkRemote",
+            # The files of a project under the exclusion rules of Git, written by the analysed repository.
+            "com/minos/integration/git/GitIgnoreRules", "com/minos/integration/git/GitIgnorePattern",
+            "com/minos/integration/git/GitProjectFileListing", "com/minos/integration/git/ProjectTreeWalk",
         ),
         "line": 0.70,
         "branch": 0.50,
@@ -292,6 +307,15 @@ SCOPES = {
             "com/minos/integration/git/NetworkRemote": {"line": 0.95, "branch": 0.93},
             "com/minos/integration/git/NewFileOwner": {"line": 0.91, "branch": 0.50},
             "com/minos/integration/git/ProcessAccount": {"line": 0.63, "branch": 0.71},
+            # Nested classes included, measured on Windows only, module report of minos-integration-git (2026-12-30):
+            # GitIgnoreRules 81/88 lines (0.920), 49/52 branches (0.942); GitIgnorePattern 229/241 (0.950), 285/340
+            # (0.838), whose rest is the named classes; GitProjectFileListing 88/94 (0.936), 51/58 (0.879);
+            # ProjectTreeWalk 46/57 (0.807), 39/56 (0.696), whose rest is the entry that cannot be read. Floor = measure
+            # minus 3 to 10 points.
+            "com/minos/integration/git/GitIgnorePattern": {"line": 0.90, "branch": 0.78},
+            "com/minos/integration/git/GitIgnoreRules": {"line": 0.89, "branch": 0.91},
+            "com/minos/integration/git/GitProjectFileListing": {"line": 0.86, "branch": 0.78},
+            "com/minos/integration/git/ProjectTreeWalk": {"line": 0.75, "branch": 0.64},
         },
     },
     "provider-execution-trust-boundary": {
@@ -518,6 +542,10 @@ TRUST_BOUNDARY_MINIMUMS = {
     ("m25-remote-distributed-indexing", "com/minos/integration/git/NewFileOwner"): {"line": 0.85, "branch": 0.45},
     ("m25-remote-distributed-indexing", "com/minos/integration/git/ProcessAccount"): {"line": 0.58, "branch": 0.65},
     ("git-activity-rendering", "com/minos/output/IdentityMask"): {"line": 0.90, "branch": 0.85},
+    ("m25-remote-distributed-indexing", "com/minos/integration/git/GitIgnoreRules"): {"line": 0.84, "branch": 0.86},
+    ("m25-remote-distributed-indexing", "com/minos/integration/git/GitIgnorePattern"): {"line": 0.85, "branch": 0.72},
+    ("m25-remote-distributed-indexing", "com/minos/integration/git/GitProjectFileListing"): {"line": 0.80, "branch": 0.72},
+    ("semantic-hybrid-retrieval", "com/minos/source/DocumentAdmission"): {"line": 0.90, "branch": 0.90},
 }
 
 

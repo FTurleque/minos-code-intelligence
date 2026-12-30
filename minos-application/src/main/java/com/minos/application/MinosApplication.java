@@ -6,6 +6,8 @@ import com.minos.application.indexing.IndexingResumeChoice;
 import com.minos.application.indexing.ProjectIndexingUseCase;
 import com.minos.application.remote.RemoteIndexingUseCase;
 import com.minos.application.resolution.ProjectResolver;
+import com.minos.application.semantic.CorpusCache;
+import com.minos.application.semantic.DocumentSearchService;
 import com.minos.application.semantic.EmbeddingProvider;
 import com.minos.application.semantic.HybridContextBuilder;
 import com.minos.application.semantic.HybridSearchService;
@@ -100,6 +102,7 @@ public final class MinosApplication implements AutoCloseable {
     private final MinosApplicationComposer compositionRoot;
     private final IndexImportHistoryStore indexImportHistoryStore;
     private SemanticProjectionService semanticProjectionService;
+    private DocumentSearchService documentSearchService;
     private ProjectIndexingUseCase projectIndexing;
     private RemoteIndexingUseCase remoteIndexing;
     private KnowledgeExportUseCase knowledgeExport;
@@ -159,7 +162,8 @@ public final class MinosApplication implements AutoCloseable {
             SemanticSearchService semanticSearchService,
             HybridSearchService hybridSearchService,
             HybridContextBuilder hybridContextBuilder,
-            SemanticCorpusQueryService semanticCorpusQueryService
+            SemanticCorpusQueryService semanticCorpusQueryService,
+            CorpusCache corpusCache
     ) {
     }
 
@@ -223,8 +227,9 @@ public final class MinosApplication implements AutoCloseable {
         SemanticIndexService semanticIndexService = new SemanticIndexService(
                 resolver, snapshotStore, semanticVectorStore, semanticProvider);
         SemanticSearchService semanticSearchService = new SemanticSearchService(semanticIndexService);
+        CorpusCache corpusCache = new CorpusCache();
         HybridSearchService hybridSearchService = new HybridSearchService(
-                resolver, snapshotStore, semanticIndexService, semanticSearchService);
+                resolver, snapshotStore, semanticIndexService, semanticSearchService, corpusCache);
         HybridContextBuilder hybridContextBuilder = new HybridContextBuilder(hybridSearchService);
         WorkspaceIntelligenceService workspaceIntelligence = new WorkspaceIntelligenceService(projectRegistry, snapshotStore);
         RuntimeIntelligenceService runtimeIntelligenceService = new RuntimeIntelligenceService(
@@ -241,7 +246,7 @@ public final class MinosApplication implements AutoCloseable {
         this.semantic = new Semantic(
                 semanticIndexService, semanticSearchService, hybridSearchService, hybridContextBuilder,
                 new SemanticCorpusQueryService(projectRegistry, resolver, snapshotStore, semanticIndexService,
-                        semanticSearchService, hybridSearchService));
+                        semanticSearchService, hybridSearchService), corpusCache);
         this.teamControlPlane = Objects.requireNonNull(hostedControlPlaneService, "hostedControlPlaneService")
                 .map(TeamControlPlane::new);
         this.compositionRoot = Objects.requireNonNull(compositionRoot, "compositionRoot");
@@ -371,6 +376,18 @@ public final class MinosApplication implements AutoCloseable {
                     compositionRoot.semanticProjectionStore(home));
         }
         return semanticProjectionService;
+    }
+
+    /**
+     * Search in the documentation or the configuration files of a project, apart from every code search. Built on first
+     * use, from the file listing the composition root provides; it shares the corpus cache of the hybrid search.
+     */
+    public synchronized DocumentSearchService documentSearchService() {
+        if (documentSearchService == null) {
+            documentSearchService = new DocumentSearchService(new ProjectResolver(stores.projectRegistry()),
+                    compositionRoot.projectFileListing(), semantic.corpusCache());
+        }
+        return documentSearchService;
     }
 
     // Use cases, built on first request from the collaborators of this application (ADR 0042): nothing is created

@@ -34,7 +34,8 @@ public final class IdeCommand {
             "semantic-index-sync",
             "semantic-search",
             "hybrid-search",
-            "hybrid-context"
+            "hybrid-context",
+            "document-search"
     );
 
     private static final String USAGE = """

@@ -195,6 +195,29 @@ nDCG@3   >= 0.72
 
 Le corpus est versionné dans `fixtures/m23/semantic-quality-v1.json` et le rapport est écrit dans `target/m23-quality/learned-semantic-quality.json`.
 
+## Recherche dans les documents
+
+`DocumentSearchService` cherche par mots dans les fichiers Markdown (portée `documentation`) ou dans les fichiers YAML, JSON,
+TOML, XML et `.properties` (portée `configuration`) d'un projet. Elle est à part : ses résultats ne portent aucun symbole, rien
+n'est écrit dans l'index et aucun modèle n'est appelé. `minos_search_documents`, `ide document-search`
+et `DocumentSearchApi` l'offrent.
+
+- **Fichiers** : `ProjectFileListing` (moteur) les liste, `GitProjectFileListing` l'implémente : JGit ouvre le dépôt et lit
+  sa configuration, `GitIgnorePattern` évalue chaque règle comme Git. `.gitignore` imbriqués, `info/exclude` et fichier
+  d'exclusion de l'utilisateur s'appliquent, même à un fichier suivi. Une règle illisible ou inapplicable refuse la recherche ;
+  un `includeIf` donne `GIT_CONDITIONAL_CONFIGURATION_NOT_READ`. Hors de Git, la réponse porte `GIT_IGNORE_RULES_NOT_APPLICABLE` ; un dépôt imbriqué n'est pas
+  parcouru et donne `NESTED_GIT_REPOSITORIES_NOT_SEARCHED`.
+- **Noms de secrets** : `DocumentAdmission` écarte un fichier dont un composant du chemin porte un nom de secret, sans l'ouvrir.
+  La réponse en donne le nombre. Une valeur sensible dans un fichier au nom ordinaire n'est pas détectée.
+- **Extraits** : une section Markdown va d'un titre `#` au suivant ; les autres formats se coupent par blocs de lignes. Un extrait
+  tient dans 768 tokens.
+- **Bornes** : un nombre de pas pour les règles de Git et un autre pour celles de MINOS, `SourceBudgetPolicy` pour
+  le parcours, `SemanticIndexBudget` pour les sections et leur texte, un quart du tas pour la construction. Un dépassement est une erreur, jamais une réponse partielle.
+- **Cache** : `CorpusCache` garde ce corpus et le corpus hybride sous un seul plafond. Un fichier dont la taille ou la date change
+  est relu à la requête suivante. Un corpus plus grand que ce plafond n'est pas gardé : chaque recherche relit alors les fichiers.
+
+La pertinence n'est pas mesurée, faute de corpus annoté pour ces fichiers.
+
 ## Context builder v2
 
 `HybridContextBuilder` applique avant retour :
@@ -227,15 +250,16 @@ Recouvrements non traités : les signatures d'un `FILE` et les `CHUNK` du même 
 
 ## API et MCP
 
-API Java additive : `SemanticCodeIntelligenceApi` v1.
+API Java additive : `SemanticCodeIntelligenceApi` v1 ; `DocumentSearchApi` v1 pour les documents.
 
-La couche sémantique expose quatre tools MCP ([catalogue complet](generated/product-facts.md#catalogue-mcp)) :
+La couche sémantique expose cinq tools MCP ([catalogue complet](generated/product-facts.md#catalogue-mcp)) :
 
 ```text
 minos_semantic_index_status
 minos_semantic_search
 minos_hybrid_search
 minos_hybrid_context
+minos_search_documents
 ```
 
 Le MCP reste read-only : aucune synchronisation d'index n'est déclenchée par une requête MCP.

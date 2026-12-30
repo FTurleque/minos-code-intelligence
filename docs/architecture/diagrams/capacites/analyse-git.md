@@ -715,7 +715,7 @@ Ce jugement suit l'analyse de la configuration et le contrôle du propriétaire 
 compte pas, comme pour Git ; un fichier inclus par le dépôt compte, alors que Git l'ignore pour cette clé : dans le doute, MINOS refuse.
 JGit ne lit pas une clé écrite sur la ligne de son en-tête, que Git accepte : un en-tête `[extensions]` suivi d'autre chose qu'un
 blanc ou un commentaire, ou placé après un autre en-tête, est refusé, même pour `sha1`
-(`minos-integration-git/src/main/java/com/minos/integration/git/TrustedRepositoryOpening.java#declaresExtensionsOnAHeaderLine`).
+(`minos-integration-git/src/main/java/com/minos/integration/git/TrustedRepositoryOpening.java#declaresOnAHeaderLine`).
 
 La comparaison est exacte, comme celle de Git : `SHA1`, une valeur vide ou une clé sans valeur sont un format inconnu. La version
 de format du dépôt n'est pas consultée (`minos-integration-git/src/main/java/com/minos/integration/git/TrustedRepositoryOpening.java#requireSha1Objects`).

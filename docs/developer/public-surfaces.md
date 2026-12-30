@@ -38,6 +38,8 @@ classDiagram
     class ProviderPlatformApi { <<public provider diagnostics v1>> }
     class AdvancedCodeIntelligenceApi { <<public advanced analysis v1>> }
     class SemanticCodeIntelligenceApi { <<public semantic/hybrid v1>> }
+    class SemanticExplorationApi { <<public semantic exploration v1>> }
+    class DocumentSearchApi { <<public document search v1>> }
     class MinosTeamApi { <<public team control plane>> }
     class MinosMcpServer { <<read-only adapter>> }
     class NexusExportService { <<structured contract v1>> }
@@ -50,6 +52,8 @@ classDiagram
     ProviderPlatformApi --> MinosApplication
     AdvancedCodeIntelligenceApi --> MinosApplication
     SemanticCodeIntelligenceApi --> MinosApplication
+    SemanticExplorationApi --> MinosApplication
+    DocumentSearchApi --> MinosApplication
     MinosTeamApi --> MinosApplication
     MinosMcpServer --> MinosApplication
     NexusExportService --> MinosApplication
@@ -110,6 +114,7 @@ ide semantic-index-sync
 ide semantic-search
 ide hybrid-search
 ide hybrid-context
+ide document-search
 git-activity <project>
 ```
 
@@ -149,9 +154,10 @@ semantic-index-sync
 semantic-search
 hybrid-search
 hybrid-context
+document-search
 ```
 
-Le serveur IDE délègue à `ProgramGraphService`, `AdvancedImpactService`, `SecurityAnalysisService`, `SemanticIndexService`, `SemanticSearchService`, `HybridSearchService` et `HybridContextBuilder`. Le plugin ne produit aucune arête lui-même.
+Le serveur IDE délègue à `ProgramGraphService`, `AdvancedImpactService`, `SecurityAnalysisService`, `SemanticIndexService`, `SemanticSearchService`, `HybridSearchService`, `HybridContextBuilder` et `DocumentSearchService`. Le plugin n’appelle pas `document-search`. Il ne produit aucune arête lui-même.
 
 La compatibilité reste qualifiée avec **Plugin Verifier** sur les IDE cibles de la branche 261 ; aucun support d’une autre branche IntelliJ n’est revendiqué sans preuve dédiée.
 
@@ -202,6 +208,14 @@ HybridContextDto buildHybridContext(String project, ContextQuery query)
 
 La synchronisation est administrative et explicite. Les recherches ne déclenchent pas de mutation cachée.
 
+### `DocumentSearchApi` v1
+
+```java
+DocumentSearchDto searchDocuments(String project, DocumentQuery query)
+```
+
+Recherche dans la documentation ou la configuration, à part du contrat sémantique : un résultat ne porte aucun symbole.
+
 ### `MinosTeamApi`
 
 Le contrôle team/tenant M27 est opt-in. Il expose workspaces, membres, bindings exact-snapshot, tokens, rétention, rotation et audit derrière authentification et RBAC fail-closed. Il ne constitue pas à lui seul un SaaS opéré : IdP, KMS, TLS, isolation processus, sauvegarde et disponibilité restent des frontières opérateur.
@@ -222,7 +236,7 @@ service typé MinosApplication
 renderer JSON déterministe
 ```
 
-Catalogue courant : **36 tools**.
+Catalogue courant : **37 tools**.
 
 ### Liste des projets
 
@@ -302,6 +316,12 @@ minos_semantic_search
 minos_hybrid_search
 minos_hybrid_context
 ```
+
+### Recherche dans les documents
+
+`minos_search_documents`, `ide document-search` et `DocumentSearchApi` appellent `DocumentSearchService` ; les deux premiers partagent la projection `SemanticAnalysisResultRenderer.documentSearch`. La portée reste un texte jusqu’à `DocumentRequest.of`, qui refuse une valeur absente ou inconnue en nommant les deux admises, avant toute lecture. Le service est décrit dans [`semantic-hybrid-intelligence.md`](semantic-hybrid-intelligence.md).
+
+Un `IOException` du service devient `McpClientFailure.DocumentsUnsearchable` : un texte fixe et la référence de trace, parce que le message d’origine peut nommer un compte du poste. Un registre illisible garde son propre traitement. L’API Java rend `IO_FAILURE`.
 
 ### M26 — runtime et dynamique
 

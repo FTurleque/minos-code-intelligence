@@ -22,6 +22,8 @@ from module_boundary_sources import (
 UNREFERENCED_PRODUCTION_TYPES: dict[str, str] = {
     "minos-api/com.minos.api.LocalAdvancedCodeIntelligenceApi":
         "public Java API entry point (docs/user/java-api.md): its callers are outside the reactor",
+    "minos-api/com.minos.api.LocalDocumentSearchApi":
+        "public Java API entry point (docs/user/java-api.md): its callers are outside the reactor",
     "minos-api/com.minos.api.LocalMinosMultiRepositoryApi":
         "public Java API entry point (docs/user/java-api.md, ADR 0042): its callers are outside the reactor",
     "minos-api/com.minos.api.LocalProviderPlatformApi":

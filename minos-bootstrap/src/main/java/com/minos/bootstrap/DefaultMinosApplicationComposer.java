@@ -15,8 +15,10 @@ import com.minos.application.WslPrerequisiteDiagnostics;
 import com.minos.application.semantic.EmbeddingProvider;
 import com.minos.application.semantic.OllamaEmbeddingProvider;
 import com.minos.git.GitIntelligence;
+import com.minos.git.ProjectFileListing;
 import com.minos.incremental.ProjectFingerprintSnapshotStore;
 import com.minos.integration.git.GitIntelligenceService;
+import com.minos.integration.git.GitProjectFileListing;
 import com.minos.integration.git.JGitRemoteRepositoryMaterializer;
 import com.minos.hosted.HostedControlPlaneStore;
 import com.minos.hosted.HostedTenantKeyProvider;
@@ -149,6 +151,11 @@ public final class DefaultMinosApplicationComposer implements MinosApplicationCo
     @Override
     public GitIntelligence gitIntelligence() {
         return new GitIntelligenceService();
+    }
+
+    @Override
+    public ProjectFileListing projectFileListing() {
+        return new GitProjectFileListing();
     }
 
     /** A new importer for each import. */

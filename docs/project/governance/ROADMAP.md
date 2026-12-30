@@ -278,6 +278,7 @@ Ce qui marche déjà et pourrait marcher mieux. Rien n'est engagé ni daté.
 |---|---|---|---|
 | Mieux classer les résultats | Tenir compte des mots rares et combiner les classements | Mesure préalable sur un corpus annoté | [Projet](../research/minos-evolution-2026-10/ROADMAP.md) |
 | Contexte plus compact | Donner l'utile à l'assistant avec moins de texte | Après le classement | [Projet](../research/minos-evolution-2026-10/ROADMAP.md) |
+| Mesurer la recherche dans les documents | Savoir si elle trouve la bonne page, et si le sens des mots l'aiderait | Corpus annoté de pages et de fichiers de configuration | [Projet](../../architecture/diagrams/capacites/recherche-semantique.md) |
 | Recherche approchée des vecteurs | Garder des réponses rapides sur de très gros index | Lenteur mesurée (DT-06) | [Projet](../../architecture/risks/register.md) |
 | Quota d'écriture par job, sous Linux seulement | Borner les écritures d'un indexeur par le noyau ; le code distant non fiable reste refusé | Essai concluant sur un Ubuntu 24.04 natif et besoin confirmé (DT-13) | [Étude](../research/QUOTA_DISQUE_PAR_JOB_LINUX.md) |
 | Lire les dépôts Git au format SHA-256 | L'activité Git de ces dépôts, refusée aujourd'hui | Une version de JGit qui lit ce format (étape 10) | [Projet](../history/reconciliations/ROADMAP_2026-12-27.md) |
@@ -289,7 +290,6 @@ Ce que l'application ne fait pas encore. Une idée retenue devient une étape.
 
 | Idée | Intérêt | Condition de départ | Origine |
 |---|---|---|---|
-| Chercher dans la documentation et la configuration | Une réponse n'est pas toujours dans le code | Accepter de reconstruire les index sémantiques | [Projet](../history/reconciliations/ROADMAP_2026-12-27.md) |
 | Mise à jour quand les fichiers changent | Un index à jour sans y penser | Mesure du coût | [Projet](../research/minos-evolution-2026-10/ROADMAP.md) |
 | Profils d'outils MCP | Ne montrer à l'assistant que les outils utiles | Mesure sur des tâches réelles | [Projet](../research/minos-evolution-2026-10/ROADMAP.md) |
 | Rapport de santé d'un dépôt | Cycles, zones souvent modifiées et règles non tenues en une page | Accord du propriétaire | Proposition |

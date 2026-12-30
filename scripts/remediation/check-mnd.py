@@ -53,6 +53,7 @@ def main() -> int:
         graph_service = read("minos-application/src/main/java/com/minos/program/analysis/ProgramGraphService.java")
         fingerprints = read("minos-application/src/main/java/com/minos/program/analysis/FingerprintConstrainedJavaProgramGraphProvider.java")
         hybrid = read("minos-application/src/main/java/com/minos/application/semantic/HybridSearchService.java")
+        corpus_cache = read("minos-application/src/main/java/com/minos/application/semantic/CorpusCache.java")
         polyglot = read("minos-provider-scip/src/main/java/com/minos/adapter/scip/runtime/install/ManagedPolyglotScipRuntimeManager.java")
         discovery = read("minos-engine/src/main/java/com/minos/discovery/ProjectIgnorePolicy.java")
         plugins = read("minos-engine/src/main/java/com/minos/discovery/DefaultDiscoveryPlugins.java")
@@ -105,8 +106,11 @@ def main() -> int:
                 "DEFAULT_MAX_FINGERPRINT_CACHE_WEIGHT_BYTES", "WeightedLruCache<UUID, CachedFingerprint> immutableFingerprintCache",
                 "fingerprintCacheStats")
         require("HybridSearchService.java", hybrid,
-                "DEFAULT_MAX_CORPUS_CACHE_WEIGHT_BYTES", "WeightedLruCache<UUID, CachedCorpus> corpusCache",
-                "MAX_QUERY_UTF8_BYTES")
+                "DEFAULT_MAX_CORPUS_CACHE_WEIGHT_BYTES", "CorpusCache corpusCache", "MAX_QUERY_UTF8_BYTES")
+        # The hybrid corpus and those of the search in the documents live in one weighted cache, under one ceiling.
+        forbid("HybridSearchService.java", hybrid, "new WeightedLruCache")
+        require("CorpusCache.java", corpus_cache,
+                "WeightedLruCache<Key, Corpus> corpora", "DEFAULT_MAX_CORPUS_CACHE_WEIGHT_BYTES")
 
         require("ManagedPolyglotScipRuntimeManager.java", polyglot,
                 "GOSUMDB", "sum.golang.org", "<clear/>", "INTEGRITY_MARKER", "directoryDigest")

@@ -16,6 +16,7 @@ import java.nio.file.attribute.UserPrincipal;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.BiPredicate;
 import java.util.function.Supplier;
 
 import static com.minos.diagnostics.PublicErrorMessages.leafName;
@@ -153,7 +154,7 @@ final class TrustedRepositoryOpening {
      * on every line that declares one and whatever {@code core.repositoryformatversion} says: a doubt is a refusal.
      */
     private static void requireSha1Objects(Config declared) throws IOException {
-        boolean unknown = declaresExtensionsOnAHeaderLine(textOf(declared));
+        boolean unknown = declaresOnAHeaderLine(textOf(declared), Set.of(EXTENSIONS_HEADER));
         for (String format : declared.getStringList("extensions", null, "objectformat")) {
             if (SHA256.equals(format)) throw UnsupportedObjectFormatException.sha256();
             unknown |= !SHA1.equals(format);
@@ -163,20 +164,39 @@ final class TrustedRepositoryOpening {
 
     /**
      * Git reads a key, or another section header, on the line of a header. JGit keeps the rest of that line as text, out
-     * of its values, and gives it back in {@link Config#toText()}. That text is not parsed a second time: an
-     * {@code [extensions]} header followed by anything but a comment, or placed after another header, is enough.
+     * of its values, and gives it back in {@link Config#toText()}. That text is not parsed a second time: one of
+     * {@code headers} followed by anything but a comment, or placed after another header, is enough.
      */
-    private static boolean declaresExtensionsOnAHeaderLine(String configuration) {
+    private static boolean declaresOnAHeaderLine(String configuration, Set<String> headers) {
+        return anyHeaderLine(configuration, (header, rest) -> headers.contains(header)
+                || rest.startsWith("[") && headers.stream().anyMatch(rest::contains));
+    }
+
+    /** Whether a configuration holds an {@code includeIf} section, on its own line or after another header. */
+    static boolean holdsAConditionalInclusion(Config config) throws IOException {
+        return !config.getSubsections("includeIf").isEmpty()
+                || anyHeaderLine(textOf(config), (header, rest) -> rest.startsWith("[") && rest.contains("[includeif"));
+    }
+
+    /** Whether {@code judge} accepts one header, in lower case, with what follows it on its line, comments aside. */
+    private static boolean anyHeaderLine(String configuration, BiPredicate<String, String> judge) {
         for (String text : configuration.split("\n")) {
             String line = text.strip().toLowerCase(Locale.ROOT);
             if (!line.startsWith("[")) continue;
             int end = headerEnd(line);
             String rest = line.substring(end).strip();
             if (rest.isEmpty() || rest.startsWith("#") || rest.startsWith(";")) continue;
-            if (line.substring(0, end).equals(EXTENSIONS_HEADER)
-                    || rest.startsWith("[") && rest.contains(EXTENSIONS_HEADER)) return true;
+            if (judge.test(line.substring(0, end), rest)) return true;
         }
         return false;
+    }
+
+    /** Refuses a setting of one of {@code headers} that JGit leaves out because it is on the line of its header. */
+    static void refuseSettingsOnAHeaderLine(Config config, Set<String> headers) throws IOException {
+        if (declaresOnAHeaderLine(textOf(config), headers)) {
+            throw new IOException("A Git configuration holds a setting on the line of its section header, which MINOS "
+                    + "does not read; write it on its own line");
+        }
     }
 
     private static String textOf(Config declared) throws IOException {
@@ -227,9 +247,20 @@ final class TrustedRepositoryOpening {
     }
 
     /** The repository's own configuration, included files comprised, without that of the user or the system. */
-    private static Config declaredByTheRepository(Repository repository) throws IOException {
-        FileBasedConfig declared = new FileBasedConfig(
-                new File(repository.getCommonDirectory(), "config"), repository.getFS());
+    static Config declaredByTheRepository(Repository repository) throws IOException {
+        return load(repository, new File(repository.getCommonDirectory(), "config"));
+    }
+
+    /**
+     * The configuration of the work tree alone, which JGit does not read; empty when there is none. It is returned
+     * whatever {@code extensions.worktreeConfig} says.
+     */
+    static Config declaredByTheWorktree(Repository repository) throws IOException {
+        return load(repository, new File(repository.getDirectory(), "config.worktree"));
+    }
+
+    private static Config load(Repository repository, File file) throws IOException {
+        FileBasedConfig declared = new FileBasedConfig(file, repository.getFS());
         try {
             declared.load();
         } catch (ConfigInvalidException ignored) {

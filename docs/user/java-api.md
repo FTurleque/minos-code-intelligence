@@ -344,6 +344,23 @@ Chaque réponse porte l'identité de l'index lu (`IndexIdentityDto`) ; aucune ne
 Erreurs : document inconnu, curseur invalide ou borne dépassée → `INVALID_REQUEST` ; index remplacé pendant la
 lecture → `UNAVAILABLE`, la lecture reprend à la première page.
 
+## Recherche dans la documentation et la configuration
+
+`DocumentSearchApi` (contrat `1`, implémentation `LocalDocumentSearchApi`) cherche des mots dans les fichiers Markdown
+(`documentation`) ou les fichiers YAML, JSON, TOML, XML et properties (`configuration`) d'un projet, lus sur le disque.
+Elle est à part de `SemanticCodeIntelligenceApi` : un résultat ne porte aucun symbole.
+
+```java
+DocumentSearchApi documents = new LocalDocumentSearchApi(application);
+var found = documents.searchDocuments("mon-projet", DocumentSearchApi.DocumentQuery.of("installation", "documentation"));
+```
+
+La portée est obligatoire ; `DocumentQuery.of` demande 10 résultats, 100 au plus par le constructeur. Un fichier ignoré par
+Git ou par `.minosignore`, ou dont le nom est celui d'un secret, n'est jamais cherché ; une valeur sensible dans un fichier au
+nom ordinaire n'est pas détectée. `limitations` nomme les règles de Git qui n'ont pas été lues. Erreurs : argument nul, portée
+ou borne refusée → `INVALID_REQUEST` ; dépôt ou règle d'exclusion illisible,
+budget dépassé → `IO_FAILURE`, sans résultat partiel.
+
 ## Architecture du contrat
 
 ```mermaid

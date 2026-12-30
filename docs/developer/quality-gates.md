@@ -359,7 +359,7 @@ Chaque préfixe déclaré dans un scope doit désigner au moins une classe réel
 python scripts/quality/check-jacoco.py --self-test
 ```
 
-**Frontières de confiance.** `TRUST_BOUNDARY_MINIMUMS` fixe le minimum que garde le plancher de classe des frontières de confiance : retirer ou abaisser un de ces planchers fait échouer `check-jacoco.py --self-test`. `RemoteCloneBudget`, budget fail-closed d'un clone distant (AUD-SEC-11), y figure avec 0,75 en lignes et 0,70 en branches, sous un plancher de 0,82 et 0,76. Ce plancher vient d'une mesure **Windows seule** (76/87 lignes, 26/32 branches, classes imbriquées comprises, rapport du module `minos-integration-git`, 2026-12-14) ; Linux n'est pas mesuré avant la CI.
+**Frontières de confiance.** `TRUST_BOUNDARY_MINIMUMS` fixe le minimum que garde le plancher de classe des frontières de confiance : retirer ou abaisser un de ces planchers fait échouer `check-jacoco.py --self-test`. `RemoteCloneBudget`, budget fail-closed d'un clone distant (AUD-SEC-11), y figure avec 0,75 en lignes et 0,70 en branches, sous un plancher de 0,82 et 0,76. Ce plancher vient d'une mesure **Windows seule** (76/87 lignes, 26/32 branches, classes imbriquées comprises, rapport du module `minos-integration-git`, 2026-12-14) ; Linux n'est pas mesuré avant la CI. `GitIgnoreRules`, `GitIgnorePattern`, `GitProjectFileListing` et `DocumentAdmission` y figurent aussi : ils décident quels fichiers la recherche dans les documents peut ouvrir ; leurs planchers viennent d'une mesure Windows du 30 décembre 2026.
 
 Quatre classes y sont entrées avec AUD-TST-30 (audit du 27 décembre 2026) : elles masquent une identité, décident quel remote est rendu, ou lisent le propriétaire des fichiers neufs et le compte du processus.
 

@@ -6,6 +6,7 @@ import com.minos.application.MinosApplication;
 import com.minos.application.ProjectInspectionService;
 import com.minos.application.ProjectQueryService;
 import com.minos.application.ProviderPlatformService;
+import com.minos.application.semantic.DocumentSearchService;
 import com.minos.application.semantic.HybridContextBuilder;
 import com.minos.application.semantic.HybridSearchService;
 import com.minos.application.semantic.SemanticSearchService;
@@ -22,6 +23,7 @@ import com.minos.domain.SymbolSearchCriteria;
 import com.minos.domain.git.ActivityQuery;
 import com.minos.domain.git.ActivityReport;
 import com.minos.domain.git.UnsupportedObjectFormatException;
+import com.minos.domain.registry.UnreadableRegistryException;
 import com.minos.impact.ChangedFilesUnavailableException;
 import com.minos.impact.ImpactAnalysisRequest;
 import com.minos.output.AdvancedAnalysisResultRenderer;
@@ -376,6 +378,20 @@ final class MinosApplicationMcpBackend implements MinosMcpBackend {
     }
 
     @Override
+    public String searchDocuments(DocumentSearchRequest request) throws Exception {
+        DocumentSearchService.DocumentRequest documents = DocumentSearchService.DocumentRequest.of(
+                request.query(), request.scope(), request.limit());
+        try {
+            return SemanticAnalysisResultRenderer.renderDocumentSearch(
+                    application.documentSearchService().search(request.project(), documents));
+        } catch (UnreadableRegistryException registry) {
+            throw registry;
+        } catch (IOException refusal) {
+            throw new McpClientFailure.DocumentsUnsearchable(refusal);
+        }
+    }
+
+    @Override
     public String runtimeSessions(RuntimeSessionsRequest request) throws Exception {
         return RuntimeIntelligenceRenderer.renderSessions(
                 application.runtimeIntelligenceService().listSessions(request.project(), request.limit()));
@@ -572,6 +588,11 @@ final class MinosApplicationMcpBackend implements MinosMcpBackend {
                 project, query,
                 limit == null ? DEFAULT_HYBRID_LIMIT : limit,
                 minimumScore == null ? 0.0 : minimumScore);
+    }
+
+    static DocumentSearchRequest documentSearchDefaults(String project, String query, String scope, Integer limit) {
+        return new DocumentSearchRequest(
+                project, query, scope, limit == null ? DocumentSearchService.DEFAULT_RESULTS : limit);
     }
 
     static HybridContextRequest hybridContextDefaults(

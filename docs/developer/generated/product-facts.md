@@ -10,7 +10,7 @@
 
 ## Catalogue MCP
 
-Nombre de tools : **36**
+Nombre de tools : **37**
 
 - `minos_projects`
 - `minos_project_structure`
@@ -40,6 +40,7 @@ Nombre de tools : **36**
 - `minos_semantic_search`
 - `minos_hybrid_search`
 - `minos_hybrid_context`
+- `minos_search_documents`
 - `minos_runtime_sessions`
 - `minos_runtime_report`
 - `minos_runtime_symbol`

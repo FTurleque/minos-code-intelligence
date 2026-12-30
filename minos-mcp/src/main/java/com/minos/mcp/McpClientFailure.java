@@ -105,6 +105,31 @@ interface McpClientFailure {
         }
     }
 
+    /**
+     * The documents of a project were not searched. The text covers the causes without telling them apart, as for the
+     * Git activity: the refusal of a repository names accounts of the machine.
+     */
+    final class DocumentsUnsearchable extends IOException implements Traced {
+        private static final long serialVersionUID = 1L;
+        private final IOException failure;
+
+        DocumentsUnsearchable(IOException failure) {
+            super("the documents of this project cannot be searched: its root or its Git repository cannot be used, an "
+                    + "ignore rule cannot be applied, or its documents exceed a budget that .minosignore can lower", failure);
+            this.failure = failure;
+        }
+
+        @Override
+        public String clientMessage() {
+            return getMessage();
+        }
+
+        @Override
+        public Exception failure() {
+            return failure;
+        }
+    }
+
     /** The project registry cannot be listed at all: there is no entry to report one by one. */
     final class RegistryUnreadable extends IOException implements Traced {
         private static final long serialVersionUID = 1L;

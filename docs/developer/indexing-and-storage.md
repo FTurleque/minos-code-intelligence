@@ -336,7 +336,7 @@ Hors du budget des vues, chaque cache applicatif garde au plus le plus petit de 
 |---|---|---|---|
 | Budget des vues (`QueryViewMemoryBudget`) | 50 % | — | 538 Mio |
 | Marge de décodage d'une vue | 34 % | — | 366 Mio |
-| Corpus hybride (`HybridSearchService`) | 6 % | 256 Mio | 64,6 Mio |
+| Corpus hybride et corpus de documents, dans un seul cache (`CorpusCache`) | 6 % | 256 Mio | 64,6 Mio |
 | Graphe de programme (`ProgramGraphService`) | 2 % | 256 Mio | 21,5 Mio |
 | Empreintes Java (`FingerprintConstrainedJavaProgramGraphProvider`) | 1 % | 128 Mio | 10,8 Mio |
 | Projection décodée (`FileSemanticProjectionStore`) | 1 % | 256 Mio | 10,8 Mio |

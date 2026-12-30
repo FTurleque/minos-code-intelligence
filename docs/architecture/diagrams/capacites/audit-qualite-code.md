@@ -157,7 +157,7 @@ classDiagram
   }
   class BudgetedViewCache
   class FileSemanticVectorStore
-  class HybridSearchService
+  class CorpusCache
   class SemanticSearchService
   class SemanticCorpusQueryService
   class ProgramGraphService
@@ -165,7 +165,7 @@ classDiagram
   WeightedLruCache *-- Weighted
   BudgetedViewCache --> WeightedLruCache
   FileSemanticVectorStore --> WeightedLruCache
-  HybridSearchService --> WeightedLruCache
+  CorpusCache --> WeightedLruCache
   SemanticSearchService --> WeightedLruCache
   SemanticCorpusQueryService --> WeightedLruCache
   ProgramGraphService --> WeightedLruCache
