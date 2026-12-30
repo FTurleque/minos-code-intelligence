@@ -136,6 +136,11 @@ def read(relative: str, missing: str = "missing required file: {path}") -> str:
     return content
 
 
+def root() -> Path:
+    """The root of the tree the evaluation reads, for a gate that lists files."""
+    return _STATE.root
+
+
 def exists(relative: str) -> bool:
     """Whether a file exists as the evaluation sees it; records no fact."""
     return _content(relative) is not None

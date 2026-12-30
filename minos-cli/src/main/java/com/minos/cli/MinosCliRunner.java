@@ -48,18 +48,12 @@ public final class MinosCliRunner {
 
     private static final String SEMANTIC_COMMAND = "semantic";
     private static final String HYBRID_COMMAND = "hybrid";
-    private static final String MCP_COMMAND = "mcp";
     /**
      * The public commands that {@link MinosLauncher} routes before the route table. Its internal command is not one of
      * them: it is not public, so the general help does not name it.
      */
-    static final List<String> LAUNCHER_COMMANDS = List.of(MCP_COMMAND, ExplorerCommandLine.NAME);
+    static final List<String> LAUNCHER_COMMANDS = List.of(McpCommandLine.NAME, ExplorerCommandLine.NAME);
     private static final String LONG_HELP = "--help";
-    private static final String MCP_USAGE = """
-            Usage: minos mcp
-
-            Starts the MINOS MCP server on standard input/output. It takes no option.
-            """.stripTrailing();
 
     /**
      * The CLI wired on an application that is never opened: building it opens and constructs nothing (every
@@ -195,8 +189,8 @@ public final class MinosCliRunner {
             if (SEMANTIC_COMMAND.equals(command)) output.append(SemanticProjectionCommand.USAGE).append('\n');
             return CliExitCodes.SUCCESS;
         }
-        if (MCP_COMMAND.equals(command)) {
-            output.append(MCP_USAGE).append('\n');
+        if (McpCommandLine.NAME.equals(command)) {
+            output.append(McpCommandLine.USAGE).append('\n');
             return CliExitCodes.SUCCESS;
         }
         if (ExplorerCommandLine.NAME.equals(command)) {

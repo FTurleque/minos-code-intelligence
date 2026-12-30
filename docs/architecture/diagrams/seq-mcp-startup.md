@@ -1,8 +1,8 @@
 # Diagramme — Démarrage du serveur MCP STDIO
 
-> Relu contre le code le 2026-10-07. La classe du routeur est `McpBackendRouter`. Les noms exacts sont dans les tableaux.
+> Relu contre le code le 2026-12-30. La classe du routeur est `McpBackendRouter`. Les noms exacts sont dans les tableaux.
 > Sources : `MinosLauncher.main` (cas `minos mcp`), `McpLaunchRouteProvider`, `McpBackendRouter`,
-> `McpBackendConfigurationStore`, `MinosMcpServer`, `MinosMcpTools`, ADR-0017, ADR-0037, ADR-0044.
+> `McpBackendConfigurationStore`, `McpCommandLine`, `McpToolProfile`, `MinosMcpServer`, `MinosMcpTools`, ADR-0017, ADR-0037, ADR-0044.
 
 ## 1. Backend natif
 
@@ -16,12 +16,13 @@ sequenceDiagram
     participant S as Serveur MCP
     participant Sto as Stockage
 
-    Client->>L: lance « minos mcp »
-    L->>R: run(home)
+    Client->>L: lance « minos mcp », avec ou sans --tools
+    L->>L: lit le choix, ou refuse (code 2)
+    L->>R: run(home, outils)
     R->>R: lit runtime/backend.properties
     Note over R: backend = NATIVE
     R->>App: ouvre l'application
-    R->>S: démarre le serveur STDIO
+    R->>S: démarre le serveur STDIO avec les outils choisis
 
     Client->>S: initialize
     S-->>Client: outils en lecture seule
@@ -38,13 +39,16 @@ sequenceDiagram
 
 | Participant | Classes (module) |
 |---|---|
-| Lanceur | `MinosLauncher` (`minos-cli`), qui résout la route par `META-INF/services` puis `McpLaunchRouteProvider` (`minos-app`) |
+| Lanceur | `MinosLauncher` puis `McpCommandLine` (`minos-cli`), qui lit `--tools`, puis résout la route par `META-INF/services` puis `McpLaunchRouteProvider` (`minos-app`) |
 | Routeur | `McpBackendRouter` (`minos-app`) : valide `MINOS_HOME`, lit la configuration par `McpBackendConfigurationStore.loadOrMigrate` |
 | Application | `MinosApplication.open(home)` (composée par `minos-bootstrap`) ; `ProjectQueryService.findSymbols` |
-| Serveur MCP | `MinosMcpServer.run(application)`, `MinosMcpTools`, `MinosApplicationMcpBackend` (`minos-mcp`) |
+| Serveur MCP | `MinosMcpServer.run(application, profile)`, `McpToolProfile`, `MinosMcpTools`, `MinosApplicationMcpBackend` (`minos-mcp`) |
 | Stockage | `CodeKnowledgeSnapshotStore.loadActiveReadView` (`minos-storage`) |
 
 L'application reste ouverte pendant toute la session et n'est fermée qu'une fois, au retour du serveur.
+
+Sans `--tools`, ou avec `all`, le serveur publie tout le catalogue ; avec `core`, il publie la liste réduite de
+`McpToolProfile`. Un choix refusé n'ouvre ni `MINOS_HOME` ni Docker.
 
 ## 2. Variante : backend Docker
 
@@ -63,12 +67,16 @@ sequenceDiagram
     Client->>R: minos mcp
     R->>R: lit runtime/backend.properties
     Note over R: backend = DOCKER
-    R->>T: run(configuration)
+    R->>T: run(configuration, outils)
     T->>D: docker version (sonde)
     D-->>T: version du démon
     T->>D: docker inspect (conteneur démarré ?)
     D-->>T: true
-    T->>D: docker exec -i
+    opt --tools core
+        T->>D: docker inspect (identifiant et étiquette io.minos.mcp.tools)
+        D-->>T: identifiant et all,core, sinon refus (code 1)
+    end
+    T->>D: docker exec -i, avec --tools core et l'identifiant s'il est choisi
     D->>C: MinosMcpServer
     C-->>Client: session MCP relayée
 ```
@@ -76,5 +84,5 @@ sequenceDiagram
 | Participant | Classes (module) |
 |---|---|
 | Routeur | `McpBackendRouter` (`minos-app`) |
-| Transport Docker | `DockerMcpTransport` (`minos-app`) : sonde `docker version`, `docker inspect --format {{.State.Running}}`, puis `docker exec -i` ; délais bornés |
+| Transport Docker | `DockerMcpTransport` (`minos-app`) : sonde `docker version`, `docker inspect --format {{.State.Running}}`, identifiant et étiquette `io.minos.mcp.tools` si la liste réduite est demandée, puis `docker exec -i` ; délais bornés |
 | Conteneur | `MinosMcpServer` exécuté dans l'image du backend Docker |

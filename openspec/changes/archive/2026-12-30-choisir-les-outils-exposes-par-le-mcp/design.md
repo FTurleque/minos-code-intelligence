@@ -8,20 +8,22 @@ Motivation : `proposal.md`. Le mécanisme est simple ; ce qui demande du soin es
 
 ## État vérifié au HEAD
 
-Relu au commit `010973bbd`.
+Relu au commit `7099ce05b`, avant l'implémentation : les lignes citées sont celles de ce commit.
 
 | Fait | Preuve |
 |---|---|
-| 36 outils, dans une liste écrite en une méthode | `minos-mcp/src/main/java/com/minos/mcp/MinosMcpTools.java:60`, `specifications()` |
+| 37 outils, dans une liste écrite en une méthode | `minos-mcp/src/main/java/com/minos/mcp/MinosMcpTools.java:121`, `specifications()` |
 | Le catalogue d'une session est fixé à la construction, `listChanged` faux | `minos-mcp/src/main/java/com/minos/mcp/MinosMcpServer.java`, `run(MinosApplication)` |
 | `main` du serveur ignore ses arguments ; c'est l'entrée du conteneur | `MinosMcpServer.java:35-37` ; `docker/Dockerfile.mcp:49`, `docker/Dockerfile.mcp.release:72` |
 | `minos mcp` n'est reconnu qu'avec un seul argument | `minos-cli/src/main/java/com/minos/cli/MinosLauncher.java:113` |
 | La route passe par une interface sans paramètre d'outils | `minos-cli/src/main/java/com/minos/cli/McpLaunchRoute.java`, `run(Path)` |
 | `docker exec` lance le serveur sans argument | `minos-app/src/main/java/com/minos/app/DockerMcpTransport.java:77-79` |
 | `explorer serve` montre comment analyser une option avant d'ouvrir le home | `minos-cli/src/main/java/com/minos/cli/ExplorerCommandLine.java` |
-| L'installeur ne reconnaît que l'argument unique `mcp` ; sinon il préserve l'entrée et avertit | `scripts/install/configure-mcp-clients.ps1:359-376`, `:458-460`, `:503-505` |
+| Installeur, clients JSON (Copilot JetBrains, Claude Desktop) : seul l'argument unique `mcp` est reconnu ; sinon l'entrée est conservée avec un avertissement, à l'installation et à la désinstallation | `scripts/install/configure-mcp-clients.ps1:359-383`, `:458-462`, `:503-507` |
+| Installeur, Codex Desktop : un bloc marqué différent est réécrit avec `args = ["mcp"]` ; à la désinstallation, un bloc modifié est conservé | `scripts/install/configure-codex-mcp.ps1:208-238`, `:263-265` |
+| Installeur, clients en ligne de commande (Copilot CLI, Claude Code, Codex CLI) : les arguments ne sont pas comparés ; l'entrée est conservée à l'installation et supprimée à la désinstallation si MINOS l'a créée | `scripts/install/configure-mcp-clients.ps1:680-689`, `:819-830` ; `scripts/install/configure-codex-mcp.ps1:285-290`, `:318-321` |
 
-Mesure du 28 décembre 2026, réponse `tools/list` en octets : complet 32 940 ; `core` 16 281 ; équipe 1 589 (5 outils) ; observations d'exécution 2 834 (3) ; sémantique 1 360 (2). En tokens, seulement une estimation : environ 8 000 pour le catalogue complet, à 4 octets par token.
+Mesure du 30 décembre 2026, réponse `tools/list` en octets, sans la fin de ligne : complet 34 112 ; `core` 16 341 ; équipe 1 592 (5 outils) ; observations d'exécution 2 834 (3) ; sémantique 1 360 (2) ; recherche dans les documents 1 172 (1). En tokens, seulement une estimation : environ 8 500 pour le catalogue complet, à 4 octets par token.
 
 `core` : `minos_projects`, `minos_snapshot_freshness`, `minos_find_symbols`, `minos_find_usages`, `minos_find_callers`, `minos_find_callees`, `minos_find_implementations`, `minos_symbol_context`, `minos_source`, `minos_hybrid_search`, `minos_hybrid_context`, `minos_related_tests`, `minos_change_impact`, `minos_impact`, `minos_architecture`.
 
@@ -31,8 +33,8 @@ Non vérifié : comportement réel dans un conteneur ; effet de `core` sur la r�
 
 | Écart | Source A | Source B | Suite proposée |
 |---|---|---|---|
-| Une classe de 634 lignes porte tout le catalogue | AUD-ARC-21 | `MinosMcpTools.java` | Groupe 1 |
-| Une entrée à trois arguments n'est plus gérée par l'installeur | besoin d'un `core` configuré | `configure-mcp-clients.ps1:369-376` | Documenté ; l'installeur ne change pas (D6) |
+| Une classe de 646 lignes porte tout le catalogue | AUD-ARC-21 | `MinosMcpTools.java` | Groupe 1 |
+| Une entrée à trois arguments est conservée, réécrite ou supprimée par l'installeur, selon le client | besoin d'un `core` configuré | les trois lignes « Installeur » ci-dessus | Documenté par client ; l'installeur ne change pas (D6) |
 
 ## Exigences couvertes
 
@@ -70,7 +72,7 @@ Non applicable : le choix est fixé au lancement et ne change pas pendant la ses
 
 ## Contrats d'interface
 
-`minos mcp [--tools <all|core>]`. Aide : `minos mcp --help`, sans ouvrir le home. Codes : 0 fin de session ; 1 échec ou conteneur trop ancien ; 2 usage. Configuration d'un client : `args = ["mcp", "--tools", "core"]`. Protocole MCP inchangé. Contrats exécutables : golden `mcp-all-tools` inchangé, golden `mcp-core-tools` ajouté.
+`minos mcp [--tools <all|core>]`. Aide : `minos mcp --help`, sans ouvrir le home. Codes : 0 fin de session ; 1 échec ou conteneur trop ancien ; 2 usage. Configuration d'un client : `args = ["mcp", "--tools", "core"]`. Protocole MCP inchangé. Contrats exécutables : golden `mcp-all-tools` inchangé ; golden `mcp-tools-list` ajouté avant le découpage, car `mcp-all-tools` ne garde ni les descriptions ni les schémas ; golden `mcp-core-tools` ajouté.
 
 ## Persistance et intégrité
 
@@ -172,11 +174,11 @@ sequenceDiagram
       S-->>K: tools/list, quinze outils
     else backend Docker
       R->>D: run(configuration, CORE)
-      D->>D: lire l'étiquette du conteneur
+      D->>D: lire l'identifiant et l'étiquette du conteneur
       alt étiquette absente
         D-->>K: code 1, recréer le conteneur
       else présente
-        D->>S: docker exec, arguments --tools core
+        D->>S: docker exec sur l'identifiant, arguments --tools core
         S-->>K: tools/list, quinze outils
       end
     end
@@ -288,15 +290,15 @@ La taille de `core` s'écrit en lettres dans les documents durables : le gate de
 
 ### D5 — Une étiquette d'image, pas une version
 
-[Proposition] L'étiquette `io.minos.mcp.tools` est ajoutée aux images `docker/Dockerfile.mcp` et `docker/Dockerfile.mcp.release`, et lue par `docker inspect`, déjà appelé avant chaque session. Écarté : comparer des numéros de version, faux pour une image de développement ; laisser faire et documenter, qui publierait le catalogue complet à qui a demandé l'inverse.
+[Proposition] L'étiquette `io.minos.mcp.tools` est ajoutée aux images `docker/Dockerfile.mcp` et `docker/Dockerfile.mcp.release`, et lue par `docker inspect`, déjà appelé avant chaque session. Pour `core`, le même appel rend l'identifiant du conteneur, et `docker exec` vise cet identifiant : le conteneur vérifié est celui qui sert, même si son nom change de titulaire. La réponse doit être une seule ligne, 64 chiffres hexadécimaux puis l'étiquette ; toute autre forme est refusée. Pour `all`, les commandes ne changent pas. Écarté : comparer des numéros de version, faux pour une image de développement ; laisser faire et documenter, qui publierait le catalogue complet à qui a demandé l'inverse.
 
 ### D6 — L'installeur ne propose pas `core`
 
-[Proposition] Tant que la mesure manque. Une entrée modifiée à la main est préservée par l'installeur mais n'est plus mise à jour ni retirée : la page `docs/user/mcp.md` le dit.
+[Proposition] Tant que la mesure manque. Le sort d'une entrée modifiée à la main dépend du client. JSON : conservée, ni mise à jour ni retirée. Codex Desktop : réécrite à l'installation, donc choix perdu, et conservée à la désinstallation. Clients en ligne de commande : conservée à l'installation, supprimée à la désinstallation. La page `docs/user/mcp.md` le dit, avec ce qu'il faut refaire pour Codex Desktop.
 
 ### D7 — Découper par famille
 
-[Proposition] `MinosMcpTools` garde `TOOL_COUNT`, l'ordre, la fabrique d'outils, les refus et les bornes ; les déclarations et leurs lecteurs d'arguments vont dans une classe par famille (projet et recherche, relations, architecture et impact, analyses avancées, Git, équipe et exécution). Gates qui lisent le fichier : `scripts/docs/product-facts.py:281`, `scripts/quality/check-hosted-control-plane-consistency.py:18`, `scripts/quality/check-runtime-dynamic-consistency.py:16`, `scripts/remediation/check-p0-p2.py:195`, `scripts/remediation/check-post-mne.py:101` ; scopes JaCoCo `m19-m20-mcp-catalogue` et `mcp-mapping` de `scripts/quality/check-jacoco.py`. Chaque gate lit ensuite l'ensemble des fichiers du catalogue : une interdiction ne doit pas perdre une famille. DATA-0034 cite l'une d'elles par le nom de la classe : sa puce nomme l'ensemble des fichiers du catalogue.
+[Proposition] `MinosMcpTools` garde `TOOL_COUNT`, l'ordre, la fabrique d'outils, les refus et les bornes ; les déclarations et leurs lecteurs d'arguments vont dans une classe par famille : `McpProjectTools`, `McpSymbolTools`, `McpGitTools`, `McpAnalysisTools`, `McpRetrievalTools`, `McpTeamAndRuntimeTools`. Chaque famille est une suite d'outils voisins dans l'ordre publié : les mettre bout à bout redonne cet ordre à l'octet. Les lecteurs communs sont dans `McpToolArguments`. Gates qui lisaient le fichier : `scripts/docs/product-facts.py:57`, `scripts/quality/check-hosted-control-plane-consistency.py:18`, `scripts/quality/check-runtime-dynamic-consistency.py:16`, `scripts/remediation/check-p0-p2.py:195`, `scripts/remediation/check-post-mne.py:101` ; scopes JaCoCo `m19-m20-mcp-catalogue` et `mcp-mapping` de `scripts/quality/check-jacoco.py`. La liste des fichiers est écrite une fois, dans `scripts/quality/mcp_catalogue.py`, et elle est fermée : un fichier du paquet qui déclare un outil sans y figurer fait échouer les gates. Chaque interdiction est vérifiée fichier par fichier. `check-post-mne.py` garde sa lecture de `MinosMcpTools` seul : ses trois exigences portent sur le budget de sortie, resté dans cette classe ; les chercher dans tout le catalogue les affaiblirait. DATA-0034 cite l'une d'elles par le nom de la classe : sa puce nomme l'ensemble des fichiers du catalogue.
 
 ## Qualification des capacités
 
@@ -312,21 +314,28 @@ Choix en natif : qualifié par tests. En Docker : partielle, prouvée par un tra
 
 ## Vérification
 
-`./mvnw -B -ntp -pl minos-mcp,minos-cli,minos-app -am test`, golden inchangé, `run_gates.py` complet.
+Tests ciblés des modules `minos-mcp`, `minos-cli` et `minos-app`, golden inchangé, gates. La suite entière et la série complète des gates sont lancées sur le résultat intégré de la campagne.
 
 ## Documentation durable à mettre à jour
 
 `docs/architecture/diagrams/capacites/surfaces-publiques.md` (six vues), `docs/user/mcp.md`, `docs/user/cli.md`, `docs/user/docker-runtime.md`, `docs/developer/public-surfaces.md`, `docs/architecture/diagrams/seq-mcp-startup.md`, `docs/user/release-notes/unreleased.md`, `ROADMAP.md`, et la puce de DATA-0034.
 
+Bilan : tous faits, avec `docs/architecture/arc42/06-vue-execution.md`, qui répète la séquence de démarrage. Restes : `STATUS.md` et la ligne AUD-ARC-21 du suivi d'audit, que le pilote met à jour à la clôture de la campagne, et le rattachement des exigences dans le dossier, à l'archivage.
+
 ## Traçabilité
 
 | Exigence | Scénario | Conception | Tâche | Test ou preuve |
 |---|---|---|---|---|
-| Le lancement du MCP choisit les outils exposés | trois scénarios | D1, D3, séquence | 2.1 à 2.3, 3.1 | À écrire : session réelle, transport Docker simulé |
-| Sans choix, le catalogue MCP complet est inchangé | un scénario | D2 | 1.2, 2.2 | Golden existant ; test des deux lancements à écrire |
-| Un choix d'outils MCP inconnu est refusé avant toute ouverture | deux scénarios | D4, activité | 2.1, 2.2 | À écrire |
-| Un catalogue MCP réduit contient tout outil que ses textes nomment | deux scénarios | D1, domaine | 2.1, 2.2 | À écrire |
-| Un conteneur qui ignore le choix d'outils MCP est refusé | deux scénarios | D5, déploiement | 3.1 à 3.3 | À écrire ; essai réel après la fusion |
+| Le lancement du MCP choisit les outils exposés | Catalogue réduit | D1, D3, séquence | 2.1, 2.2 | `McpToolChoiceCharacterizationTest#theReducedCatalogueIsUnchangedAndKeepsTheEntriesOfTheCompleteOne`, golden `mcp-core-tools` |
+| ci-dessus | Outil non exposé | D3 | 2.3 | `MinosMcpServerToolChoiceTest#aToolThatIsNotExposedIsRefusedWithoutCallingTheBackend`, `McpToolChoiceCharacterizationTest#aToolOutsideTheReducedCatalogueIsUnknownToTheSession` |
+| ci-dessus | Backend Docker | D5, séquence | 3.1, 3.2 | `McpBackendRouterTest#theReducedCatalogueIsHandedToAContainerThatDeclaresIt` (transport simulé), `McpToolSelectionParityTest` ; essai réel après la fusion |
+| Sans choix, le catalogue MCP complet est inchangé | Lancement sans option | D2 | 1.2, 2.2 | `McpToolChoiceCharacterizationTest#withoutTheOptionTheCompleteCatalogueIsUnchanged`, golden `mcp-tools-list` |
+| Un choix d'outils MCP inconnu est refusé avant toute ouverture | Valeur inconnue | D4, activité | 2.1, 2.2 | `McpCommandLineTest#aRefusedCommandLeavesTheStandardOutputEmptyAndCreatesNoHome`, `McpCommandLineTest#aUsageErrorNamesTheAcceptedValuesAndNeverResolvesTheRoute` |
+| ci-dessus | Serveur lancé directement | D4 | 2.1, 2.2 | `MinosMcpServerToolChoiceTest#theServerStartedWithAnInvalidChoiceExitsWithTheUsageCodeAndAnEmptyOutput` |
+| Un catalogue MCP réduit contient tout outil que ses textes nomment | Descriptions et schémas | D1, domaine | 2.1, 2.2 | `McpToolProfileTest#theDescriptionsTheSchemasAndTheInstructionsOnlyNameExposedTools` |
+| ci-dessus | Symbole introuvable | D1 | 2.1, 2.2 | `McpToolProfileTest#theMessagesOnlyNameExposedTools`, `MinosMcpQualifiedNameTest#anUnknownNameIsRefusedWithoutItsValue` |
+| Un conteneur qui ignore le choix d'outils MCP est refusé | Conteneur ancien avec core | D5, déploiement | 3.1 à 3.3 | `McpBackendRouterTest#aContainerThatDoesNotDeclareTheReducedCatalogueIsRefusedAndNoSessionOpens`, `DockerMcpToolChoiceLabelContractTest` ; essai réel après la fusion |
+| ci-dessus | Conteneur ancien sans option | D5 | 3.1, 3.2 | `McpBackendRouterTest#theCompleteCatalogueAsksNothingMoreOfAContainer` ; essai réel après la fusion |
 
 ## Questions ouvertes
 

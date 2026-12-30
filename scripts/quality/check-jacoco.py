@@ -10,6 +10,7 @@ from pathlib import Path
 import xml.etree.ElementTree as ET
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 gate_cli = importlib.import_module("gate_cli")
+mcp_catalogue = importlib.import_module("mcp_catalogue")
 SCOPES = {
     # AUD-TST-01: the whole product, floored per system. com/minos/app/ is left out by name: the aggregate report does
     # not carry minos-app's own tests (m29-backend-routing reads minos-app's report instead). Measured on the
@@ -221,7 +222,11 @@ SCOPES = {
             "com/minos/api/DocumentSearchApi", "com/minos/api/LocalDocumentSearchApi",
         ), "line": 0.65, "branch": 0.45,
     },
-    "m19-m20-mcp-catalogue": {"prefixes": ("com/minos/mcp/MinosMcpTools",), "line": 0.50, "branch": 0.30},
+    # The catalogue is split by family: the scope follows the closed list of its files.
+    "m19-m20-mcp-catalogue": {
+        "prefixes": tuple(f"com/minos/mcp/{Path(source).stem}" for source in mcp_catalogue.FILES),
+        "line": 0.50, "branch": 0.30,
+    },
     "m24-polyglot-provider-platform": {
         "prefixes": (
             "com/minos/orchestration/ProviderConformanceKit", "com/minos/orchestration/ProviderOperationalProfile",

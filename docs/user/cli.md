@@ -660,10 +660,13 @@ Le JSON versionné est écrit sur stdout. NEXUS reste propriétaire du ranking g
 Le launcher accepte :
 
 ```text
-minos mcp
+minos mcp [--tools <all|core>]
 ```
 
 La session MCP STDIO reste read-only et appelle les services applicatifs partagés.
+
+- **`--tools`.** `all`, la valeur par défaut, publie tout le catalogue ; `core` publie une liste réduite de quinze outils. La casse de la valeur ne compte pas : `CORE` vaut `core`. Ce choix ne protège rien : voir [Publier moins d'outils](mcp.md#publier-moins-doutils).
+- **Codes de sortie.** 0 à la fin de la session ; 1 en cas d'échec, ou si le conteneur Docker ne connaît pas le choix ; 2 pour un usage refusé, sans ouvrir `MINOS_HOME`.
 
 Le catalogue courant contient **37 tools read-only**, notamment :
 

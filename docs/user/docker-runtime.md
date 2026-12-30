@@ -57,6 +57,12 @@ La qualification de release (`scripts/ci/qualify-docker-release.sh`) construit l
 
 Le lanceur de développement (`docker/scripts/prod-mcp.ps1`) construit une seule image, celle de `docker/Dockerfile.mcp` (JRE et jar) : c'est déjà une image de requête, qu'il déclare sous les deux variables.
 
+### Choisir les outils MCP du conteneur
+
+`minos mcp --tools core` transmet le choix au serveur du conteneur (voir [Publier moins d'outils](mcp.md#publier-moins-doutils)). Les images portent pour cela l'étiquette `io.minos.mcp.tools`, qui donne les choix admis : `all,core`.
+
+Un conteneur créé depuis une image antérieure n'a pas cette étiquette. Son serveur ignorerait le choix et publierait tout le catalogue. MINOS refuse donc `--tools core` avec le code 1 et demande de recréer le conteneur depuis une image à jour. Sans l'option, ou avec `all`, ce conteneur reste utilisable.
+
 ## Projets exposés au runtime Docker
 
 Le runtime Docker ne monte **aucune racine des projets**. `/workspace/projects` ne contient qu'un montage en lecture seule par projet que vous avez exposé, le même dans `minos-mcp` et dans `minos-admin`. Un dossier que vous n'avez pas exposé n'est visible d'aucun conteneur, y compris `minos-admin`, qui a une sortie réseau. Sans projet exposé, le serveur MCP démarre et `/workspace/projects` est vide.

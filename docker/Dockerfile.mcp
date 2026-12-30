@@ -25,11 +25,14 @@ ARG MINOS_VERSION=dev
 ARG MINOS_GIT_COMMIT=unknown
 ARG MINOS_BUILD_TIMESTAMP=unknown
 
+# io.minos.mcp.tools lists the values of --tools that the server of this image accepts: `minos mcp --tools core`
+# refuses a container that does not declare its choice.
 LABEL org.opencontainers.image.title="MINOS Code Intelligence MCP" \
       org.opencontainers.image.version="${MINOS_VERSION}" \
       org.opencontainers.image.revision="${MINOS_GIT_COMMIT}" \
       org.opencontainers.image.created="${MINOS_BUILD_TIMESTAMP}" \
-      org.opencontainers.image.source="https://github.com/FTurleque/minos-code-intelligence"
+      org.opencontainers.image.source="https://github.com/FTurleque/minos-code-intelligence" \
+      io.minos.mcp.tools="all,core"
 
 WORKDIR /opt/minos
 COPY minos-code-intelligence-*-all.jar /opt/minos/minos.jar

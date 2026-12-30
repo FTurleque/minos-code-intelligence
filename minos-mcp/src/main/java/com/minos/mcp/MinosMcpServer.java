@@ -2,9 +2,11 @@ package com.minos.mcp;
 
 import com.minos.application.MinosApplication;
 import com.minos.application.MinosHome;
+import com.minos.diagnostics.UsageException;
 import com.minos.runtime.MinosVersion;
 import io.modelcontextprotocol.json.McpJsonDefaults;
 import io.modelcontextprotocol.server.McpServer;
+import io.modelcontextprotocol.server.McpServerFeatures.SyncToolSpecification;
 import io.modelcontextprotocol.server.McpSyncServer;
 import io.modelcontextprotocol.server.transport.StdioServerTransportProvider;
 import io.modelcontextprotocol.spec.McpSchema.ServerCapabilities;
@@ -13,12 +15,13 @@ import java.io.FilterInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Properties;
 import java.util.concurrent.CountDownLatch;
 
-/** Serveur MCP local MINOS en transport STDIO. */
+/** The local MINOS MCP server on the STDIO transport. */
 public final class MinosMcpServer {
 
     public static final String SERVER_NAME = "minos-code-intelligence";
@@ -30,11 +33,23 @@ public final class MinosMcpServer {
                     + "result is bounded. An empty list returned with limitations is not proof of absence.";
     private static final System.Logger LOGGER = System.getLogger(MinosMcpServer.class.getName());
 
+    /** Same value as the usage error of the CLI, which this module cannot name. */
+    private static final int USAGE_ERROR = 2;
+
     private MinosMcpServer() { }
 
+    /** The entry point of the container: {@code --tools <all|core>}, or no argument for the complete catalogue. */
     public static void main(String[] arguments) {
+        McpToolProfile profile;
         try {
-            run(resolveHome(System.getenv(), System.getProperties()));
+            profile = McpToolProfile.fromArguments(arguments);
+        } catch (UsageException refused) {
+            LOGGER.log(System.Logger.Level.ERROR, McpToolProfile.USAGE);
+            System.exit(USAGE_ERROR);
+            return;
+        }
+        try {
+            run(resolveHome(System.getenv(), System.getProperties()), profile);
         } catch (InterruptedException exception) {
             Thread.currentThread().interrupt();
         } catch (Exception exception) {
@@ -46,17 +61,31 @@ public final class MinosMcpServer {
 
     /** Compatibility entry point for a resolved MINOS home; this method owns the opened application. */
     public static void run(Path home) throws Exception {
+        run(home, McpToolProfile.ALL);
+    }
+
+    private static void run(Path home, McpToolProfile profile) throws Exception {
         try (MinosApplication application = MinosApplication.open(Objects.requireNonNull(home, "home"))) {
-            run(application);
+            run(application, profile);
         }
     }
 
     /** Launches one MCP STDIO session on an already-composed application without taking its ownership. */
     public static void run(MinosApplication application) throws Exception {
+        run(application, McpToolProfile.ALL);
+    }
+
+    /** Same session, limited to the tools that {@code profile} exposes. */
+    public static void run(MinosApplication application, McpToolProfile profile) throws Exception {
         MinosApplication app = Objects.requireNonNull(application, "application");
         EofAwareInputStream stdin = new EofAwareInputStream(System.in);
-        StdioServerTransportProvider transport = new StdioServerTransportProvider(
-                McpJsonDefaults.getMapper(), stdin, System.out);
+        serve(stdin, new StdioServerTransportProvider(McpJsonDefaults.getMapper(), stdin, System.out),
+                MinosMcpApplicationTools.specifications(app), profile);
+    }
+
+    /** Serves the exposed part of {@code catalogue} until {@code stdin} ends; the SDK refuses any other tool. */
+    static void serve(EofAwareInputStream stdin, StdioServerTransportProvider transport,
+                      List<SyncToolSpecification> catalogue, McpToolProfile profile) throws InterruptedException {
         McpSyncServer server = McpServer.sync(transport)
                 .serverInfo(SERVER_NAME, SERVER_VERSION)
                 .instructions(INSTRUCTIONS)
@@ -64,7 +93,7 @@ public final class MinosMcpServer {
                 // The SDK's own input validator echoes every unknown property name unbounded, in the client response
                 // and in its WARN log; MinosMcpTools enforces the published schema itself and bounds that name.
                 .validateToolInputs(false)
-                .tools(MinosMcpApplicationTools.specifications(app))
+                .tools(profile.select(catalogue))
                 .build();
         try {
             stdin.awaitEnd();

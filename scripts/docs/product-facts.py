@@ -54,7 +54,6 @@ INTERNAL_SETTINGS = {
 CLI_SOURCE = "minos-cli/src/main/java/com/minos/cli/MinosCli.java"
 IDE_SOURCE = "minos-cli/src/main/java/com/minos/cli/command/IdeIntelligenceCommand.java"
 EXIT_CODES_SOURCE = "minos-cli/src/main/java/com/minos/cli/support/CliExitCodes.java"
-MCP_SOURCE = "minos-mcp/src/main/java/com/minos/mcp/MinosMcpTools.java"
 CLI_GUIDE = "docs/user/cli.md"
 SURFACES_GUIDE = "docs/developer/public-surfaces.md"
 # The documents whose numbers of tools must be current: a closed list of files and directories, then what it leaves out.
@@ -78,6 +77,7 @@ def load_script(relative: str):
 
 
 markdown = load_script("scripts/docs/check-capability-dossiers.py")
+mcp_catalogue = load_script("scripts/quality/mcp_catalogue.py")
 
 
 def read(relative: str, root: Path = ROOT) -> str:
@@ -398,6 +398,11 @@ def mcp_tool_names(source: str) -> list[str]:
     return names
 
 
+def mcp_source(root: Path) -> str:
+    """The text of every file of the MCP catalogue, the families in the published order."""
+    return mcp_catalogue.joined(mcp_catalogue.sources(lambda relative: read(relative, root), root))
+
+
 def ide_operations(source: str) -> list[str]:
     """The operations that the help of `ide` lists: the lines under `Operations:`, up to an empty line or the end."""
     usage = require(r'private static final String USAGE = """(.*?)"""', source, "help of ide", re.S)
@@ -484,7 +489,7 @@ def check_public_reference(root: Path) -> None:
     commands = cli_commands(read(CLI_SOURCE, root))
     commands += [f"ide {operation}" for operation in ide_operations(read(IDE_SOURCE, root))]
     failures = guide_failures(read(CLI_GUIDE, root), commands)
-    failures += tool_number_failures(root, len(mcp_tool_names(read(MCP_SOURCE, root))))
+    failures += tool_number_failures(root, len(mcp_tool_names(mcp_source(root))))
     failures += exit_code_failures(read(SURFACES_GUIDE, root), read(EXIT_CODES_SOURCE, root))
     if failures:
         raise RuntimeError("public reference: " + "\n - ".join(["the pages and the sources differ", *failures]))
@@ -500,7 +505,7 @@ def render() -> str:
 
     version = require(r"<revision>([^<]+)</revision>", pom, "product version")
     api_version = require(r'CONTRACT_VERSION\s*=\s*"([^"]+)"', api, "API contract version")
-    tool_names = mcp_tool_names(read(MCP_SOURCE))
+    tool_names = mcp_tool_names(mcp_source(ROOT))
     commands = cli_commands(read(CLI_SOURCE))
     provider_values = provider_facts(providers)
     symbol_formats = enum_values(symbol_formats_source, "SymbolOutputFormat")

@@ -135,6 +135,21 @@ Un appelant qui traitait `INVALID_REQUEST` comme « corrigez votre requête » p
   reste refusé ; c'est le cas courant du serveur MCP en Docker, qui a son propre compte.
 - La sortie de `minos git-activity` et l'API Java ne changent pas.
 
+## MCP : choisir les outils publiés
+
+- `minos mcp --tools core` publie une liste réduite de quinze outils au lieu de tout le catalogue. Sans l'option, ou avec
+  `--tools all`, rien ne change : même liste, mêmes descriptions, mêmes schémas. Voir
+  [Publier moins d'outils](../mcp.md#publier-moins-doutils).
+- Ce choix raccourcit le catalogue. Ce n'est pas une protection, et son effet sur les réponses d'un assistant n'est pas
+  mesuré.
+- Avec Docker, `--tools core` demande un conteneur créé depuis une image de cette version. Un conteneur plus ancien est
+  refusé avec le code 1 ; sans l'option, il reste utilisable.
+- Un argument inconnu de `minos mcp` donne le code 2, sans ouvrir `MINOS_HOME`. Le serveur lancé directement, comme dans le
+  conteneur, refuse de même un argument inconnu, qu'il ignorait.
+- L'installeur Windows ne connaît pas `--tools`. Il conserve en général une entrée modifiée, mais réécrit celle de Codex
+  Desktop : y remettre le choix après chaque installation. Le détail par client est dans
+  [Publier moins d'outils](../mcp.md#publier-moins-doutils).
+
 ## Activité Git : adresse du dépôt distant
 
 - `originRemote` est rendu pour une URL `https`, `http`, `ssh` ou `git` à hôte et chemin, ou une forme SCP `hôte:chemin`,

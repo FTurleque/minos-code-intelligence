@@ -2,6 +2,7 @@ package com.minos.app;
 
 import com.minos.application.MinosApplicationComposers;
 
+import com.minos.cli.McpToolSelection;
 import com.minos.cli.support.CliExitCodes;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -10,16 +11,27 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /** Docker STDIO transport used only after the Docker backend has been selected explicitly. */
 final class DockerMcpTransport {
 
     private static final int MAX_PROBE_OUTPUT_BYTES = 64 * 1024;
     private static final int PROBE_READ_BUFFER_BYTES = 4096;
+    /**
+     * Reads the container identifier and the image label that lists the accepted tool choices; no quote, so that no
+     * shell rule applies to it.
+     */
+    private static final String ACCEPTED_TOOLS_FORMAT = "{{.Id}} {{index .Config.Labels `io.minos.mcp.tools`}}";
+    /** The probe also carries the error stream of docker: anything more than this one line is refused. */
+    private static final Pattern ACCEPTED_TOOLS = Pattern.compile("([0-9a-f]{64}) (.+)");
 
     interface ProcessExecutor {
         ProcessResult probe(List<String> command, Duration timeout) throws IOException, InterruptedException;
@@ -50,7 +62,7 @@ final class DockerMcpTransport {
         this.dockerExecutableResolver = Objects.requireNonNull(dockerExecutableResolver, "dockerExecutableResolver");
     }
 
-    int run(McpBackendConfiguration configuration) throws IOException, InterruptedException {
+    int run(McpBackendConfiguration configuration, McpToolSelection tools) throws IOException, InterruptedException {
         Objects.requireNonNull(configuration, "configuration");
         if (configuration.backend() != McpBackend.DOCKER) {
             throw new IllegalArgumentException("Docker MCP transport requires backend=docker");
@@ -74,13 +86,38 @@ final class DockerMcpTransport {
                     + containerName + diagnosticSuffix(container.output()));
         }
 
-        int exitCode = processes.attach(dockerCommand(
-                docker, "exec", "-i", containerName,
+        boolean complete = tools == McpToolSelection.ALL;
+        String target = complete ? containerName
+                : requireAcceptedTools(docker, containerName, configuration.dockerProbeTimeout(), tools);
+        List<String> session = new ArrayList<>(List.of("exec", "-i", target,
                 "java", "-cp", "/opt/minos/minos.jar", "com.minos.mcp.MinosMcpServer"));
+        if (!complete) {
+            session.addAll(List.of("--tools", tools.value()));
+        }
+        int exitCode = processes.attach(dockerCommand(docker, session.toArray(String[]::new)));
         if (exitCode != 0 && exitCode != 130) {
             throw new IOException("Docker MCP STDIO session failed with exit code " + exitCode);
         }
         return exitCode == 130 ? CliExitCodes.SUCCESS : exitCode;
+    }
+
+    /**
+     * An older server ignores its arguments and would publish the complete catalogue to a client that asked for less:
+     * the image has to declare the choice, or the session is refused.
+     *
+     * @return the identifier of the container that declares the choice: its name may be given to another one meanwhile
+     */
+    private String requireAcceptedTools(Path docker, String containerName, Duration timeout, McpToolSelection tools)
+            throws IOException, InterruptedException {
+        ProcessResult label = processes.probe(
+                dockerCommand(docker, "inspect", "--format", ACCEPTED_TOOLS_FORMAT, containerName), timeout);
+        Matcher declared = ACCEPTED_TOOLS.matcher(label.output());
+        if (label.exitCode() != 0 || !declared.matches()
+                || Arrays.stream(declared.group(2).split(",")).map(String::trim).noneMatch(tools.value()::equals)) {
+            throw new IOException("container " + containerName + " cannot expose the reduced tool list of --tools "
+                    + tools.value() + ": recreate the container from a current MINOS image");
+        }
+        return declared.group(1);
     }
 
     /** ADR 0042: host command lookup and invocation through the composition root (real host). */

@@ -201,10 +201,10 @@ sequenceDiagram
 
 | Participant | Classes (module) |
 |---|---|
-| Lanceur | `MinosLauncher` (`minos-cli`), qui résout la route par `META-INF/services` puis `McpLaunchRouteProvider` (`minos-app`) |
+| Lanceur | `MinosLauncher` puis `McpCommandLine` (`minos-cli`), qui lit `--tools`, puis résout la route par `META-INF/services` puis `McpLaunchRouteProvider` (`minos-app`) |
 | Routeur | `McpBackendRouter` (`minos-app`) : valide `MINOS_HOME`, lit la configuration par `McpBackendConfigurationStore.loadOrMigrate` |
 | Application | `MinosApplication.open(home)` (composée par `minos-bootstrap`) ; `ProjectQueryService.findSymbols` |
-| Serveur MCP | `MinosMcpServer.run(application)`, `MinosMcpTools`, `MinosApplicationMcpBackend` (`minos-mcp`) |
+| Serveur MCP | `MinosMcpServer.run(application, profile)`, `McpToolProfile`, `MinosMcpTools`, `MinosApplicationMcpBackend` (`minos-mcp`) |
 | Stockage | `CodeKnowledgeSnapshotStore.loadActiveReadView` (`minos-storage`) |
 
 L'application reste ouverte pendant toute la session et n'est fermée qu'une fois, au retour du serveur.
@@ -241,5 +241,5 @@ sequenceDiagram
 | Participant | Classes (module) |
 |---|---|
 | Routeur | `McpBackendRouter` (`minos-app`) |
-| Transport Docker | `DockerMcpTransport` (`minos-app`) : sonde `docker version`, `docker inspect --format {{.State.Running}}`, puis `docker exec -i` ; délais bornés |
+| Transport Docker | `DockerMcpTransport` (`minos-app`) : sonde `docker version`, `docker inspect --format {{.State.Running}}`, identifiant et étiquette `io.minos.mcp.tools` si la liste réduite est demandée, puis `docker exec -i` ; délais bornés |
 | Conteneur | `MinosMcpServer` exécuté dans l'image du backend Docker |

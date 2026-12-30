@@ -238,6 +238,14 @@ renderer JSON déterministe
 
 Catalogue courant : **37 tools**.
 
+### Choix des outils publiés
+
+`minos mcp --tools <all|core>` fixe le catalogue d'une session à son lancement ; sans l'option, tout est publié. `McpCommandLine` (`minos-cli`) lit le choix avant d'ouvrir quoi que ce soit et le passe à la route par `McpToolSelection`. `McpToolProfile` (`minos-mcp`) porte la liste de `core` ; `MinosMcpServer` filtre les tools construits, et le SDK refuse ensuite tout nom absent. `McpToolSelectionParityTest` tient les deux énumérations égales, car `minos-cli` ne dépend pas de `minos-mcp`.
+
+`core` est un contrat public de quinze outils. Il contient tout tool que ses descriptions, ses schémas, ses messages ou les instructions du serveur nomment : `McpToolProfileTest` échoue sinon. Avec Docker, `DockerMcpTransport` exige l'étiquette d'image `io.minos.mcp.tools` avant de transmettre `core`, car un serveur ancien ignore ses arguments. Le choix raccourcit le catalogue ; il ne limite aucun accès.
+
+`MinosMcpTools` garde le nombre d'outils, leur ordre et les refus ; une classe par famille déclare les siens. La liste des fichiers du catalogue lue par les gates est dans `scripts/quality/mcp_catalogue.py` : une nouvelle famille s'y ajoute.
+
 ### Liste des projets
 
 `minos_projects` rend l’inventaire d’état du registre (`ProjectInspectionService.statusInventory`) : même isolement des entrées illisibles que `project list`, sans découverte des dépôts. Schéma sans argument, borne fixe de 1000 lignes (`MinosApplicationMcpBackend.MAX_LISTED_PROJECTS`), racine réduite à son nom. Un registre impossible à lister est une erreur nommée, tracée sous sa référence (`McpClientFailure.RegistryUnreadable`).
@@ -246,11 +254,11 @@ Le message d’une référence de projet inconnue ou ambiguë reste celui de `Pr
 
 ### Textes publiés par le serveur MCP
 
-Les descriptions de `MinosMcpTools` et les instructions de `MinosMcpServer` sont des constantes en anglais, sans numéro de jalon. Un tool dont le schéma publie `symbolId` nomme `minos_find_symbols` dans sa description. `MinosMcpToolsTest` lit le catalogue construit et le vérifie ; `MinosMcpServerIntegrationTest` vérifie les instructions sur une session réelle.
+Les descriptions du catalogue et les instructions de `MinosMcpServer` sont des constantes en anglais, sans numéro de jalon. Un tool dont le schéma publie `symbolId` nomme `minos_find_symbols` dans sa description. `MinosMcpToolsTest` lit le catalogue construit et le vérifie ; `MinosMcpServerIntegrationTest` vérifie les instructions sur une session réelle.
 
 ### Désignation d’un symbole
 
-Les dix tools dont le schéma publie `symbolId` publient aussi `qualifiedName`. `MinosMcpTools` lit exactement un des deux, valide les autres arguments, puis demande l’identifiant à `MinosMcpBackend.symbolIdOf` : les requêtes du backend ne portent qu’un `symbolId`. `ProjectQueryService.localSymbolIds` rend les identifiants des symboles non externes qui portent ce nom exact ; `MinosApplicationMcpBackend` refuse zéro ou plusieurs candidats par une `UsageException` à texte fixe, qui donne leur nombre et jamais le nom reçu. La résolution et l’opération lisent chacune le snapshot actif : si une indexation s’intercale, le tool répond comme pour un identifiant inconnu.
+Les dix tools dont le schéma publie `symbolId` publient aussi `qualifiedName`. `McpToolArguments` lit exactement un des deux, valide les autres arguments, puis demande l’identifiant à `MinosMcpBackend.symbolIdOf` : les requêtes du backend ne portent qu’un `symbolId`. `ProjectQueryService.localSymbolIds` rend les identifiants des symboles non externes qui portent ce nom exact ; `MinosApplicationMcpBackend` refuse zéro ou plusieurs candidats par une `UsageException` à texte fixe, qui donne leur nombre et jamais le nom reçu. La résolution et l’opération lisent chacune le snapshot actif : si une indexation s’intercale, le tool répond comme pour un identifiant inconnu.
 
 ### Lecture d’une source
 

@@ -2,7 +2,7 @@
 
 ## Why
 
-La feuille de route garde l'idée « Profils d'outils MCP : ne montrer à l'assistant que les outils utiles », sous condition d'une « mesure sur des tâches réelles » (`docs/project/governance/ROADMAP.md`, « Idées de fonctionnalités » ; étude d'octobre, tâches U6-01 à U6-03). [Existant vérifié] Le serveur publie 36 outils à chaque session. Mesurée au HEAD, la réponse `tools/list` pèse 32 940 octets, que beaucoup de clients placent dans le contexte de l'assistant à chaque session.
+La feuille de route garde l'idée « Profils d'outils MCP : ne montrer à l'assistant que les outils utiles », sous condition d'une « mesure sur des tâches réelles » (`docs/project/governance/ROADMAP.md`, « Idées de fonctionnalités » ; étude d'octobre, tâches U6-01 à U6-03). [Existant vérifié] Le serveur publie 37 outils à chaque session. Mesurée au commit `7099ce05b`, la réponse `tools/list` pèse 34 112 octets, que beaucoup de clients placent dans le contexte de l'assistant à chaque session.
 
 Le constat AUD-ARC-21 (information) note par ailleurs que le catalogue tient dans une seule classe et demande de la découper par famille au prochain travail sur les outils.
 
@@ -41,7 +41,7 @@ Aucune.
 | Affirmation | Statut | Source |
 |---|---|---|
 | Une évolution de surface est additive | Exigence | ARCH-0016 |
-| `tools/list` : 32 940 octets pour 36 outils, 16 281 pour les 15 de `core` | Existant vérifié, mesuré le 28 décembre 2026 | design |
+| `tools/list` : 34 112 octets pour 37 outils, 16 341 pour les 15 de `core` | Existant vérifié, mesuré le 30 décembre 2026 | goldens `mcp-tools-list` et `mcp-core-tools` |
 | Le gain pour l'assistant | Question | mesure U6-03, `NOT_RUN` sans budget du propriétaire |
 | Deux valeurs, `all` par défaut | Proposition | design, D1 et D2 |
 
@@ -52,7 +52,7 @@ Aucune.
 - **ADR** : aucun nouveau ; une puce de DATA-0034 clarifiée, décision inchangée ; ARCH-0016 et ARCH-0017 respectés, ARCH-0042 pour l'entrée `ServiceLoader`.
 - **Coût d'inversion** : une option publique et le sens du mot `core`.
 - **Gates** : cinq scripts lisent le texte de `MinosMcpTools.java` et deux scopes JaCoCo le couvrent (liste dans le design).
-- **Plateformes** : Windows et Linux. L'installeur Windows ne reconnaît comme sienne qu'une entrée à l'argument unique `mcp` : une entrée modifiée est préservée, donc plus tenue à jour ni retirée. À documenter.
+- **Plateformes** : Windows et Linux. L'installeur Windows ne connaît pas `--tools` : selon le client, une entrée modifiée est conservée sans être gérée, réécrite sans le choix (Codex Desktop), ou conservée puis supprimée à la désinstallation. À documenter.
 - **Documentation durable** : dossier `surfaces-publiques.md`, `docs/user/mcp.md`, `docs/user/cli.md`, `docs/developer/public-surfaces.md`, notes de version, ligne de la feuille de route.
 
 ### Dépendances et ordre

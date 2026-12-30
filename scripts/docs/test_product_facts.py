@@ -266,6 +266,8 @@ class PublicReferenceTest(unittest.TestCase):
     CLI = "minos-cli/src/main/java/com/minos/cli/MinosCli.java"
     IDE = "minos-cli/src/main/java/com/minos/cli/command/IdeIntelligenceCommand.java"
     CODES = "minos-cli/src/main/java/com/minos/cli/support/CliExitCodes.java"
+    FIRST_FAMILY = "minos-mcp/src/main/java/com/minos/mcp/McpProjectTools.java"
+    LAST_FAMILY = "minos-mcp/src/main/java/com/minos/mcp/McpTeamAndRuntimeTools.java"
     COMMANDS = """Usage: minos <command> [arguments]
 
 Code intelligence:
@@ -300,8 +302,11 @@ Voir aussi `hybrid status` et `minos ide semantic-search <project> <query>`.
         self.write(self.CLI, source(self.COMMANDS))
         self.write(self.IDE, source(self.IDE_HELP))
         self.write(self.CODES, "public static final int SUCCESS = 0;\npublic static final int FAILURE = 1;\n")
-        self.write("minos-mcp/src/main/java/com/minos/mcp/MinosMcpTools.java",
-                   'static final int TOOL_COUNT = 3; tool("a"); tool("b"); tool("c");\n')
+        for source_file in facts.mcp_catalogue.FILES:
+            self.write(source_file, "final class Empty { }\n")
+        self.write(facts.mcp_catalogue.TOOLS, "static final int TOOL_COUNT = 3;\n")
+        self.write(self.FIRST_FAMILY, 'tool("a"); tool("b");\n')
+        self.write(self.LAST_FAMILY, 'tool("c");\n')
         self.write(self.GUIDE, self.SHOWN)
         self.write(self.SURFACES, self.LISTED)
         for name in ("README.md", "docs/developer/README.md", "docs/architecture/README.md",
@@ -371,6 +376,32 @@ Voir aussi `hybrid status` et `minos ide semantic-search <project> <query>`.
                                     "docs/developer/generated/product-facts.md")
                 self.write("docs/developer/mcp.md", f"# MCP\n\nIl expose {text.replace('2', '3')}.\n")
                 self.assert_accepted()
+
+    def test_the_tools_are_read_in_every_family_and_in_their_published_order(self):
+        self.assertEqual(["a", "b", "c"], facts.mcp_tool_names(facts.mcp_source(self.root)))
+        self.write(self.LAST_FAMILY, "final class Empty { }\n")
+        self.assert_refused("MCP TOOL_COUNT=3 but 2 tool specifications were derived")
+
+    def test_a_catalogue_file_that_is_not_listed_is_refused(self):
+        for name, text in (("McpNewTools.java", "final class McpNewTools { }\n"),
+                           ("Helper.java", 'tool("minos_hidden", "", "", args -> "");\n'),
+                           ("Helper.java", "List<McpToolDefinition> more;\n"),
+                           ("nested/Helper.java", "SyncToolSpecification.builder();\n"),
+                           ("Helper.java", "more.add(new SyncToolSpecification(described, call));\n"),
+                           ("Helper.java", "more.add(new McpServerFeatures.SyncToolSpecification(described, call));\n"),
+                           ("Helper.java", 'tool(HIDDEN, "", "", args -> "");\n'),
+                           ("Helper.java", 'McpToolNames.tool(\n    Names.HIDDEN, "", "", args -> "");\n')):
+            with self.subTest(name=name, text=text):
+                path = f"minos-mcp/src/main/java/com/minos/mcp/{name}"
+                self.write(path, text)
+                self.assert_refused(path, "is not in FILES")
+                (self.root / path).unlink()
+        self.write("minos-mcp/src/main/java/com/minos/mcp/MinosMcpApplicationTools.java", "final class Other { }\n")
+        self.assert_accepted()
+
+    def test_a_listed_catalogue_file_that_is_absent_is_refused(self):
+        (self.root / self.FIRST_FAMILY).unlink()
+        self.assert_refused(f"missing {self.FIRST_FAMILY}")
 
     def test_digits_that_belong_to_a_name_are_not_a_number_of_tools(self):
         self.write("docs/user/team.md", "Five M27 tools are read-only.\n")
@@ -470,6 +501,17 @@ class RepositoryTest(unittest.TestCase):
         code, output = self.check_with("docs/developer/public-surfaces.md", "\n3 partial result", "")
         self.assertEqual(2, code)
         self.assertIn("docs/developer/public-surfaces.md does not list the exit code 3", output)
+
+    def test_a_real_catalogue_file_removed_from_the_list_is_refused_by_name(self):
+        for removed in facts.mcp_catalogue.FILES:
+            if removed == facts.mcp_catalogue.TOOLS:
+                continue
+            with self.subTest(removed=removed):
+                files = tuple(name for name in facts.mcp_catalogue.FILES if name != removed)
+                with mock.patch.object(facts.mcp_catalogue, "FILES", files):
+                    code, output = self.check()
+                self.assertEqual(2, code)
+                self.assertIn(f"{removed} declares tools but is not in FILES", output)
 
     def test_the_catalogue_is_not_rendered_when_a_real_setting_is_undocumented(self):
         internal = {name: reason for name, reason in facts.INTERNAL_SETTINGS.items() if name != "minos.tools.platform"}

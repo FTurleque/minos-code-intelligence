@@ -32,6 +32,52 @@ La CLI et le MCP lisent ainsi le même registre et le même snapshot actif.
 
 `minos.cmd mcp` reste valide pour un lancement manuel, mais les clients MCP sont configurés avec `app\minos.exe` afin d'éviter les différences de lancement des wrappers `.cmd` sous Windows.
 
+## Publier moins d'outils
+
+Par défaut, une session publie tout le catalogue. L'option `--tools` choisit la liste au lancement, pour toute la session :
+
+| Commande | Outils publiés |
+|---|---|
+| `minos mcp` ou `minos mcp --tools all` | le catalogue complet |
+| `minos mcp --tools core` | une liste réduite de quinze outils |
+
+La liste réduite couvre un parcours : trouver, comprendre, lire, mesurer un impact.
+
+- **Projet** : `minos_projects`, `minos_snapshot_freshness`, `minos_architecture`.
+- **Code** : `minos_find_symbols`, `minos_symbol_context`, `minos_source`.
+- **Relations** : `minos_find_usages`, `minos_find_callers`, `minos_find_callees`, `minos_find_implementations`.
+- **Recherche** : `minos_hybrid_search`, `minos_hybrid_context`.
+- **Impact** : `minos_impact`, `minos_change_impact`, `minos_related_tests`.
+
+Un outil publié par les deux choix a le même schéma, la même description et la même réponse. Appeler un outil hors de la liste donne l'erreur d'un outil inconnu.
+
+Dans la configuration d'un client :
+
+```json
+{
+  "args": ["mcp", "--tools", "core"]
+}
+```
+
+À savoir avant de choisir `core` :
+
+- **Ce n'est pas une protection.** Le choix raccourcit le catalogue ; il ne limite aucun accès. Le client peut toujours lancer une session complète.
+- **Aucun gain n'est démontré.** La réponse `tools/list` est environ deux fois plus courte, mais l'effet sur les réponses d'un assistant n'a pas été mesuré. MINOS ne recommande donc pas ce choix.
+- **L'installeur Windows ne connaît pas `--tools`.** Ce qu'il fait d'une entrée modifiée dépend du client (voir le tableau plus bas).
+- **Avec Docker, le conteneur doit connaître l'option.** Sinon `minos mcp --tools core` s'arrête avec le code 1 et demande de recréer le conteneur (voir [Runtime Docker](docker-runtime.md#choisir-les-outils-mcp-du-conteneur)).
+
+Une valeur inconnue, absente ou répétée donne le code 2 et la liste des valeurs admises, sans ouvrir `MINOS_HOME`.
+
+Si `--tools` a été ajouté à une entrée créée par l'installeur Windows :
+
+| Client | À l'installation ou à la mise à jour | À la désinstallation |
+|---|---|---|
+| Copilot JetBrains, Claude Desktop | L'entrée est conservée, sans être mise à jour. | L'entrée reste : la supprimer à la main. |
+| Codex Desktop | Le bloc marqué est réécrit avec `args = ["mcp"]` : **le choix est perdu**. | Le bloc modifié reste : le supprimer à la main. |
+| Copilot CLI, Claude Code, Codex CLI | L'entrée est conservée, avec son choix. | L'entrée est supprimée. |
+
+Pour Codex Desktop, remettre `args = ["mcp", "--tools", "core"]` dans `config.toml` après chaque installation ou mise à jour où sa case est cochée.
+
 ## Runtime Java embarqué sous Windows
 
 L'installation Windows embarque son propre runtime Java : le serveur MCP n'a besoin d'aucun JDK sur le poste. Ce runtime ne contient que les modules nécessaires au JAR livré, dont la liste est dans :
@@ -169,7 +215,7 @@ Ils appliquent les règles suivantes :
 - l'état des intégrations créées est enregistré ;
 - la réinstallation compatible est idempotente ;
 - la désinstallation retire uniquement les entrées correspondant encore à la configuration gérée ; pour Codex, le bloc borné par `# BEGIN MINOS MANAGED MCP SERVER` et `# END MINOS MANAGED MCP SERVER` est retiré même si l'état d'intégration a disparu, et une section `[mcp_servers.minos]` sans ces marqueurs n'est jamais touchée ;
-- si une entrée gérée a été modifiée manuellement, elle est conservée ;
+- si une entrée gérée a été modifiée manuellement, elle est conservée, sauf à l'installation le bloc marqué de Codex Desktop, qui est réécrit ; pour l'ajout de `--tools`, voir [Publier moins d'outils](#publier-moins-doutils) ;
 - les chemins des CLI sont mémorisés afin qu'un changement ultérieur du `PATH` ne rende pas automatiquement le cleanup impossible.
 
 État et journal :

@@ -18,10 +18,9 @@
     "minos-storage": "en"
   },
   "outOfLanguageMaximum": {
-    "minos-app": 1,
     "minos-application": 45,
     "minos-bootstrap": 4,
-    "minos-cli": 11,
+    "minos-cli": 10,
     "minos-domain": 20,
     "minos-engine": 50,
     "minos-intellij": 1,

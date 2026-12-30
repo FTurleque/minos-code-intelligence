@@ -291,7 +291,7 @@ Ce que l'application ne fait pas encore. Une idée retenue devient une étape.
 | Idée | Intérêt | Condition de départ | Origine |
 |---|---|---|---|
 | Mise à jour quand les fichiers changent | Un index à jour sans y penser | Mesure du coût | [Projet](../research/minos-evolution-2026-10/ROADMAP.md) |
-| Profils d'outils MCP | Ne montrer à l'assistant que les outils utiles | Mesure sur des tâches réelles | [Projet](../research/minos-evolution-2026-10/ROADMAP.md) |
+| Mesurer la liste réduite d'outils MCP | Savoir si `minos mcp --tools core` aide un assistant ; rien n'est recommandé d'ici là | Budget de modèle pour la mesure U6-03, `NOT_RUN` | [Projet](../research/minos-evolution-2026-10/ROADMAP.md) |
 
 **Origine** : « Projet » vient d'un document du dépôt ; « Proposition » est une suggestion de l'assistant, que le propriétaire n'a pas encore examinée.
 

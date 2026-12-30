@@ -10,7 +10,7 @@ V6 relue sur la base `784b14440` (2026-12-26) ; V7 relue, V24 ajoutée sur la ba
 V22 relue sur la base `2ec445117` (2026-12-29) ; V25 ajoutée sur la base `390d33e8a` (2026-12-29) ; V26
 ajoutée sur la base `78edbddd5` (2026-12-29) ; V27 et V28 ajoutées sur la base `0ab7d78b9` (2026-12-30) ; V29
 ajoutée sur la base `9b4427e94` (2026-12-30) ; V30 à V32 ajoutées sur la base `05b47f394` (2026-12-30) ; V6 relue et V33 ajoutée sur la base `9a8253ac2`
-(2026-12-30).
+(2026-12-30) ; V6 et V16 relues, V34 à V39 ajoutées sur la base `7099ce05b` (2026-12-30).
 
 ## Objet et périmètre
 
@@ -24,15 +24,15 @@ plugin IntelliJ via la CLI). Hors périmètre : le contenu fonctionnel de chaque
 
 | Vue | Où, ou pourquoi non applicable |
 |---|---|
-| Composants | V1, V11 (liste des projets), V14 (textes publiés par le MCP), V16 (symbole désigné par son nom), V18 (lecture d'une source), V21 (fraîcheur du snapshot), V27 (réglages et leur documentation) |
-| Séquence nominale et refus | V2 (MCP), V7 (CLI), V8 (API Java), V12 (liste des projets), V15 (textes publiés par le MCP), V19 (lecture d'une source), V22 (fraîcheur du snapshot), V24 (`doctor`, stockage indisponible), V25 (mémoire d'une lecture de source), V26 (mot de passe PostgreSQL indisponible), V29 (aide générale) |
-| Activité ou décision | V3, V10, V17 (symbole désigné par son nom), V20 (lecture d'une source), V28 (réglages et leur documentation), V30 (appariement de deux snapshots) |
-| Domaine | V9 (contrat Java), V31 (comparaison de deux snapshots) |
+| Composants | V1, V11 (liste des projets), V14 (textes publiés par le MCP), V16 (symbole désigné par son nom), V18 (lecture d'une source), V21 (fraîcheur du snapshot), V27 (réglages et leur documentation), V34 (choix des outils MCP) |
+| Séquence nominale et refus | V2 (MCP), V7 (CLI), V8 (API Java), V12 (liste des projets), V15 (textes publiés par le MCP), V19 (lecture d'une source), V22 (fraîcheur du snapshot), V24 (`doctor`, stockage indisponible), V25 (mémoire d'une lecture de source), V26 (mot de passe PostgreSQL indisponible), V29 (aide générale), V35 (choix des outils MCP) |
+| Activité ou décision | V3, V10, V17 (symbole désigné par son nom), V20 (lecture d'une source), V28 (réglages et leur documentation), V30 (appariement de deux snapshots), V36 (choix des outils MCP) |
+| Domaine | V9 (contrat Java), V31 (comparaison de deux snapshots), V37 (choix des outils MCP) |
 | États | V23 (fraîcheur du snapshot : états constatés, non gérés) ; pour le reste, une requête ne laisse aucun état propre à la surface |
 | Persistance | Non applicable : les surfaces ne possèdent aucun magasin ; le journal privé relève de [journalisation](journalisation.md) |
 | Packages | Couvert par [`docs/architecture/diagrams/module-dependencies.md`](../module-dependencies.md) (une surface par module) |
-| Cas d'utilisation | V4 (CLI), V5 (API Java), V6 (MCP), V13 (projet inconnu), V32 (comparaison de deux snapshots), V33 (recherche dans les documents) |
-| Déploiement | Couvert par [`docs/architecture/diagrams/deployment-native.md`](../deployment-native.md) |
+| Cas d'utilisation | V4 (CLI), V5 (API Java), V6 (MCP), V13 (projet inconnu), V32 (comparaison de deux snapshots), V33 (recherche dans les documents), V38 (choix des outils MCP) |
+| Déploiement | V39 (choix des outils MCP avec Docker) ; pour le reste, [`docs/architecture/diagrams/deployment-native.md`](../deployment-native.md) |
 | Contexte externe | Couvert par [`docs/architecture/diagrams/c4-context.md`](../c4-context.md) |
 
 ### Par où passent une requête et ses erreurs, d'une surface à l'autre ?
@@ -246,7 +246,8 @@ flowchart LR
   O --> T
 ```
 
-Le catalogue est déclaré par `minos-mcp/src/main/java/com/minos/mcp/MinosMcpTools.java` ; le diagramme omet
+Le catalogue est assemblé par `minos-mcp/src/main/java/com/minos/mcp/MinosMcpTools.java` ; une classe par famille déclare
+ses outils. C'est le catalogue par défaut ; V34 à V39 décrivent la liste réduite. Le diagramme omet
 `minos_find_implementations`, `minos_related_tests`, `minos_semantic_index_status` et les deux outils
 d'espaces de travail. Aucun outil n'indexe ni ne modifie : la mutation passe par la CLI ou l'API Java.
 `minos_index_status` rend l'état des runtimes comme non inspecté et ne lance pas la découverte du dépôt, ce que
@@ -606,7 +607,7 @@ flowchart LR
 ```
 
 Les requêtes du backend ne portent qu'un identifiant : rien ne change en aval de la résolution
-(`minos-mcp/src/main/java/com/minos/mcp/MinosMcpTools.java#symbolDesignation`,
+(`minos-mcp/src/main/java/com/minos/mcp/McpToolArguments.java#symbolDesignation`,
 `minos-mcp/src/main/java/com/minos/mcp/MinosApplicationMcpBackend.java#symbolIdOf`,
 `minos-application/src/main/java/com/minos/application/ProjectQueryService.java#localSymbolIds`). Le schéma ne porte pas
 la règle : les deux propriétés sont facultatives et leur description la dit
@@ -1160,6 +1161,178 @@ La portée est toujours demandée, jamais devinée ; les trois surfaces appellen
 fichiers que `minos_source` refuse ; celui qui gère le projet décide lesquels. Les contrôles d'admission sont dans
 [recherche-semantique](recherche-semantique.md).
 
+### Quelle partie lit le choix des outils MCP, et laquelle l'applique ?
+
+Type : flowchart (vue de composants, non UML) · Portée : existant vérifié · Exigences : « Le lancement du MCP choisit
+les outils exposés », « Un choix d'outils MCP inconnu est refusé avant toute ouverture »
+
+```mermaid
+flowchart LR
+  subgraph cli["minos-cli"]
+    launcher["MinosLauncher"]
+    line["McpCommandLine : lit --tools"]
+    route["McpLaunchRoute"]
+  end
+  subgraph app["minos-app"]
+    router["McpBackendRouter"]
+    docker["DockerMcpTransport"]
+  end
+  subgraph mcp["minos-mcp"]
+    server["MinosMcpServer"]
+    profile["McpToolProfile : applique la liste"]
+    tools["MinosMcpTools : ordre et refus"]
+    fam["Six classes, une par famille d'outils"]
+  end
+  launcher --> line --> route
+  router -. "implémente, par ServiceLoader" .-> route
+  router --> server
+  router --> docker
+  docker -. "docker exec" .-> server
+  server --> profile
+  server --> tools --> fam
+```
+
+`minos-cli` ne dépend pas de `minos-mcp` : un test de l'assemblage tient les deux énumérations égales. Le filtre passe
+avant la création du serveur
+(`minos-mcp/src/main/java/com/minos/mcp/MinosMcpServer.java#serve`) ; le SDK refuse ensuite tout autre outil.
+
+### Que se passe-t-il entre `minos mcp --tools core` et la liste publiée ?
+
+Type : sequenceDiagram (UML, séquence) · Portée : existant vérifié ; côté Docker, transport simulé · Exigences : « Le
+lancement du MCP choisit les outils exposés », « Un conteneur qui ignore le choix d'outils MCP est refusé »
+
+```mermaid
+sequenceDiagram
+  actor K as Client MCP
+  participant L as McpCommandLine
+  participant R as McpBackendRouter
+  participant D as DockerMcpTransport
+  participant S as MinosMcpServer
+  K->>L: minos mcp --tools core
+  alt choix refusé
+    L-->>K: code 2, sortie standard vide
+  else choix admis
+    L->>R: run(home, CORE)
+    alt backend natif
+      R->>S: run(application, CORE)
+      S-->>K: tools/list, quinze outils
+    else backend Docker
+      R->>D: run(configuration, CORE)
+      D->>D: lire l'identifiant et l'étiquette du conteneur
+      alt étiquette absente
+        D-->>K: code 1, recréer le conteneur
+      else étiquette présente
+        D->>S: docker exec sur l'identifiant, arguments --tools core
+        S-->>K: tools/list, quinze outils
+      end
+    end
+  end
+```
+
+Le texte reçu n'est jamais transmis au conteneur : seule la valeur de l'énumération l'est. Pour `core`, la session s'ouvre
+sur l'identifiant lu avec l'étiquette : le conteneur vérifié est celui qui sert
+(`minos-app/src/main/java/com/minos/app/DockerMcpTransport.java#requireAcceptedTools`).
+
+### Comment le choix devient-il un catalogue ou un refus ?
+
+Type : flowchart (activité, adaptation UML) · Portée : existant vérifié · Exigences : « Sans choix, le catalogue MCP
+complet est inchangé », « Un choix d'outils MCP inconnu est refusé avant toute ouverture », « Un conteneur qui ignore le
+choix d'outils MCP est refusé »
+
+```mermaid
+flowchart TD
+  a["arguments après mcp"] --> b{"aucun ?"}
+  b -- oui --> all["catalogue complet"]
+  b -- non --> c{"exactement --tools et une valeur admise ?"}
+  c -- non --> x["code 2, home non ouvert"]
+  c -- "all" --> all
+  c -- "core" --> d{"backend Docker ?"}
+  d -- non --> core["catalogue réduit"]
+  d -- oui --> e{"l'image déclare core ?"}
+  e -- oui --> core
+  e -- non --> y["code 1, aucune session"]
+```
+
+Pour le catalogue complet, l'étiquette n'est pas lue : un conteneur ancien répond comme avant.
+
+### Quels types portent le choix des outils MCP ?
+
+Type : classDiagram (UML, classes) · Portée : existant vérifié · Exigences : « Le lancement du MCP choisit les outils
+exposés », « Un catalogue MCP réduit contient tout outil que ses textes nomment »
+
+```mermaid
+classDiagram
+  class McpLaunchRoute {
+    <<interface>>
+    +run(Path home, McpToolSelection tools) int
+  }
+  class McpToolSelection {
+    <<enumeration>>
+    ALL
+    CORE
+    +value() String
+  }
+  class McpToolProfile {
+    <<enumeration>>
+    ALL
+    CORE
+    +exposes(String toolName) boolean
+    +value() String
+  }
+  class MinosMcpTools {
+    +int TOOL_COUNT
+    +specifications() List
+  }
+  McpLaunchRoute ..> McpToolSelection
+  McpToolSelection .. McpToolProfile : mêmes noms, test de minos-app
+  McpToolProfile ..> MinosMcpTools : retient une partie du catalogue
+```
+
+Invariant : la liste réduite contient tout outil que ses descriptions, ses schémas, ses messages ou les instructions du
+serveur nomment (`minos-mcp/src/main/java/com/minos/mcp/McpToolProfile.java#exposes`).
+
+### Que choisit la personne qui configure un client MCP ?
+
+Type : flowchart (cas d'utilisation, adaptation UML) · Portée : existant vérifié · Exigences : « Le lancement du MCP
+choisit les outils exposés », « Sans choix, le catalogue MCP complet est inchangé »
+
+```mermaid
+flowchart LR
+  u(["Utilisateur"])
+  a(["Assistant IA"])
+  subgraph mcp["MINOS MCP"]
+    complet(["Publier le catalogue complet"])
+    reduit(["Publier la liste réduite"])
+    appel(["Appeler un outil publié"])
+  end
+  u -->|"par défaut"| complet
+  u -->|"--tools core"| reduit
+  a --> appel
+```
+
+La liste réduite allège le catalogue. Elle ne protège rien, et aucun effet sur la réussite d'un assistant n'est mesuré.
+
+### Où l'étiquette du conteneur est-elle posée et lue ?
+
+Type : flowchart (déploiement, adaptation UML) · Portée : existant vérifié par contrat sur les Dockerfiles ; essai sur une
+image construite non fait · Exigence : « Un conteneur qui ignore le choix d'outils MCP est refusé »
+
+```mermaid
+flowchart LR
+  subgraph poste["Poste"]
+    cli["minos mcp"]
+    subgraph moteur["Docker"]
+      new["Conteneur d'une image récente<br/>étiquette io.minos.mcp.tools = all,core"]
+      old["Conteneur d'une image antérieure<br/>sans étiquette"]
+    end
+  end
+  cli -- "docker inspect, puis docker exec" --> new
+  cli -- "docker inspect, refus si core" --> old
+```
+
+L'étiquette est écrite dans `docker/Dockerfile.mcp` et sur les étapes `query` et `admin` de
+`docker/Dockerfile.mcp.release`.
+
 ## Traçabilité
 
 | Exigence | Scénarios couverts | Vue | Preuves | Statut |
@@ -1225,6 +1398,11 @@ fichiers que `minos_source` refuse ; celui qui gère le projet décide lesquels.
 | Un snapshot qui n'est pas conservé est refusé explicitement | tous | V32 | `minos-application/src/test/java/com/minos/application/SnapshotComparisonServiceTest.java#anUnknownSnapshotIsRefusedWithTheRetainedOnes`, `minos-application/src/test/java/com/minos/application/SnapshotComparisonServiceTest.java#aProjectIndexedOnceHasNothingToCompare`, `minos-application/src/test/java/com/minos/application/SnapshotComparisonServiceTest.java#aSnapshotDeletedSinceItWasListedIsRefusedWithWhatIsLeft`, `minos-cli/src/test/java/com/minos/cli/command/CompareCommandTest.java#everyRefusalExitsWithOneAndPrintsNoReport` | couverte |
 | Une recherche dans la documentation et la configuration est offerte sur demande | 4/4 | V6, V33 | `minos-app/src/test/java/com/minos/app/application/DocumentSearchSurfacesTest.java#theThreeSurfacesReturnTheSameSections`, `minos-mcp/src/test/java/com/minos/mcp/MinosMcpSearchDocumentsTest.java#aMissingOrUnknownScopeIsAnArgumentErrorThatNamesBoth`, `minos-cli/src/test/java/com/minos/cli/command/IdeIntelligenceCommandTest.java#theScopeOfADocumentSearchIsRequiredAndNamed`, `minos-mcp/src/test/java/com/minos/mcp/MinosMcpSearchDocumentsTest.java#noOtherSearchReturnsAPage`, `minos-mcp/src/test/java/com/minos/mcp/MinosMcpSearchDocumentsTest.java#nothingIsWrittenInTheHomeNorInTheProject` | couverte |
 | Le MCP ne lit que les fichiers connus du snapshot actif | scénario ajouté : page trouvée par la recherche dans la documentation | V19, V20 | `minos-mcp/src/test/java/com/minos/mcp/MinosMcpSearchDocumentsTest.java#aPageFoundHereIsStillRefusedByTheSourceTool` | couverte |
+| Le lancement du MCP choisit les outils exposés | 3/3 (backend Docker : transport simulé et contrat d'image) | V34, V35, V37, V38 | `minos-app/src/test/java/com/minos/characterization/McpToolChoiceCharacterizationTest.java#theReducedCatalogueIsUnchangedAndKeepsTheEntriesOfTheCompleteOne`, `minos-app/src/test/java/com/minos/characterization/McpToolChoiceCharacterizationTest.java#aToolOutsideTheReducedCatalogueIsUnknownToTheSession`, `minos-mcp/src/test/java/com/minos/mcp/MinosMcpServerToolChoiceTest.java#aToolThatIsNotExposedIsRefusedWithoutCallingTheBackend`, `minos-app/src/test/java/com/minos/app/McpBackendRouterTest.java#theReducedCatalogueIsHandedToAContainerThatDeclaresIt`, `minos-app/src/test/java/com/minos/app/McpToolSelectionParityTest.java#theChoicesOfTheCommandLineAreTheProfilesOfTheServer` | partielle |
+| Sans choix, le catalogue MCP complet est inchangé | 1/1 | V36, V38 | `minos-app/src/test/java/com/minos/characterization/McpToolChoiceCharacterizationTest.java#withoutTheOptionTheCompleteCatalogueIsUnchanged`, `minos-app/src/test/resources/characterization/mcp-tools-list.golden` | couverte |
+| Un choix d'outils MCP inconnu est refusé avant toute ouverture | 2/2 | V34, V36 | `minos-cli/src/test/java/com/minos/cli/McpCommandLineTest.java#aRefusedCommandLeavesTheStandardOutputEmptyAndCreatesNoHome`, `minos-cli/src/test/java/com/minos/cli/McpCommandLineTest.java#aUsageErrorNamesTheAcceptedValuesAndNeverResolvesTheRoute`, `minos-mcp/src/test/java/com/minos/mcp/MinosMcpServerToolChoiceTest.java#theServerStartedWithAnInvalidChoiceExitsWithTheUsageCodeAndAnEmptyOutput` | couverte |
+| Un catalogue MCP réduit contient tout outil que ses textes nomment | 2/2 | V37 | `minos-mcp/src/test/java/com/minos/mcp/McpToolProfileTest.java#theDescriptionsTheSchemasAndTheInstructionsOnlyNameExposedTools`, `minos-mcp/src/test/java/com/minos/mcp/McpToolProfileTest.java#theMessagesOnlyNameExposedTools` | couverte |
+| Un conteneur qui ignore le choix d'outils MCP est refusé | 2/2 par transport simulé ; essai sur une image réelle non fait | V35, V36, V39 | `minos-app/src/test/java/com/minos/app/McpBackendRouterTest.java#aContainerThatDoesNotDeclareTheReducedCatalogueIsRefusedAndNoSessionOpens`, `minos-app/src/test/java/com/minos/app/McpBackendRouterTest.java#anAnswerThatIsNotOneIdentifierAndItsLabelIsRefused`, `minos-app/src/test/java/com/minos/app/McpBackendRouterTest.java#theCompleteCatalogueAsksNothingMoreOfAContainer`, `minos-app/src/test/java/com/minos/packaging/DockerMcpToolChoiceLabelContractTest.java#everyImageThatStartsTheServerDeclaresTheAcceptedChoices` | partielle |
 
 ## Écarts
 

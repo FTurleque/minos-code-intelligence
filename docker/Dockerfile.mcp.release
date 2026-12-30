@@ -59,14 +59,16 @@ RUN chmod 0444 /opt/minos/minos.jar \
 # io.minos.image.plane tells the two images of one release apart: the lifecycle script reuses an
 # existing image only when this label is the expected one, and refuses to start the query plane on
 # anything else. io.minos.providers.prepared is "false": this image must never pass for the
-# provider-complete one.
+# provider-complete one. io.minos.mcp.tools, here and on the admin image, lists the values of --tools
+# that the server accepts: `minos mcp --tools core` refuses a container that does not declare its choice.
 LABEL org.opencontainers.image.title="MINOS Code Intelligence MCP query plane" \
       org.opencontainers.image.version="${MINOS_VERSION}" \
       org.opencontainers.image.revision="${MINOS_GIT_COMMIT}" \
       org.opencontainers.image.created="${MINOS_BUILD_TIMESTAMP}" \
       org.opencontainers.image.source="https://github.com/FTurleque/minos-code-intelligence" \
       io.minos.image.plane="query" \
-      io.minos.providers.prepared="false"
+      io.minos.providers.prepared="false" \
+      io.minos.mcp.tools="all,core"
 
 USER 10001:10001
 ENTRYPOINT ["java", "-cp", "/opt/minos/minos.jar", "com.minos.mcp.MinosMcpServer"]
@@ -386,7 +388,8 @@ LABEL org.opencontainers.image.title="MINOS Code Intelligence MCP" \
       org.opencontainers.image.created="${MINOS_BUILD_TIMESTAMP}" \
       org.opencontainers.image.source="https://github.com/FTurleque/minos-code-intelligence" \
       io.minos.image.plane="admin" \
-      io.minos.providers.prepared="true"
+      io.minos.providers.prepared="true" \
+      io.minos.mcp.tools="all,core"
 
 WORKDIR /opt/minos
 COPY minos.jar /opt/minos/minos.jar

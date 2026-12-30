@@ -36,7 +36,7 @@ blocs Mermaid de la section, et le même gate refuse un nombre différent.
 | [recherche-semantique.md](recherche-semantique.md) | `recherche-semantique` | 17 | composants, séquence, activité, classes, états, persistance, contexte |
 | [socle-d-execution.md](socle-d-execution.md) | `socle-d-execution` | 5 | composants, activité, déploiement |
 | [stockage-prive-et-secrets.md](stockage-prive-et-secrets.md) | `stockage-prive-et-secrets` | 9 | composants, séquence, activité, classes, packages, contexte |
-| [surfaces-publiques.md](surfaces-publiques.md) | `surfaces-publiques` | 33 | composants, séquence, activité, classes, états, cas d'utilisation |
+| [surfaces-publiques.md](surfaces-publiques.md) | `surfaces-publiques` | 39 | composants, séquence, activité, classes, états, cas d'utilisation, déploiement |
 | [tests-lies-et-impact.md](tests-lies-et-impact.md) | `tests-lies-et-impact` | 12 | composants, séquence, activité, classes |
 
 L'avancement et les décisions attendues sont suivis dans

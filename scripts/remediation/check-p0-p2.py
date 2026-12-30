@@ -8,6 +8,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "scripts" / "quality"))
+import mcp_catalogue  # noqa: E402 - after its directory is added to the path
 
 
 def read(relative: str) -> str:
@@ -192,7 +194,8 @@ def main() -> int:
         file_snapshots = read(
             "minos-storage/src/main/java/com/minos/storage/local/store/FileSymbolSnapshotStore.java"
         )
-        mcp_tools = read("minos-mcp/src/main/java/com/minos/mcp/MinosMcpTools.java")
+        mcp_sources = mcp_catalogue.sources(read, ROOT)
+        mcp_tools = mcp_sources[mcp_catalogue.TOOLS]
         mcp_server = read("minos-mcp/src/main/java/com/minos/mcp/MinosMcpServer.java")
         intellij_settings = read(
             "minos-intellij/src/main/java/com/minos/intellij/settings/MinosSettingsState.java"
@@ -313,7 +316,8 @@ def main() -> int:
         require("FileSymbolSnapshotStore.java", file_snapshots, "buildLock.unlock()")
         forbid("FileSymbolSnapshotStore.java", file_snapshots, "synchronized (buildLock(")
         require("MinosMcpTools.java", mcp_tools, "error: MINOS tool execution failed")
-        forbid("MinosMcpTools.java", mcp_tools, "effective.getMessage()")
+        for relative, source in mcp_sources.items():
+            forbid(relative, source, "effective.getMessage()")
         forbid("MinosMcpServer.java", mcp_server,
                '"error: MINOS MCP bootstrap failed: "')
 

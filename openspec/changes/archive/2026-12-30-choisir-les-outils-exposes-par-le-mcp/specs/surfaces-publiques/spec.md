@@ -1,12 +1,13 @@
 ## ADDED Requirements
 
 ### Requirement: Le lancement du MCP choisit les outils exposés
-`minos mcp` SHALL accepter l'option `--tools` avec la valeur `all` ou `core`. Avec `core`, le serveur SHALL publier exactement la liste réduite documentée, et un appel à un outil hors de cette liste SHALL être refusé comme un outil inconnu. Un outil publié par les deux choix SHALL avoir le même schéma, la même description et la même réponse. Le choix SHALL valoir pour toute la session.
+`minos mcp` SHALL accepter l'option `--tools` avec la valeur `all` ou `core`, sans tenir compte de la casse. Avec `core`, le serveur SHALL publier exactement la liste réduite documentée, et un appel à un outil hors de cette liste SHALL être refusé comme un outil inconnu. Un outil publié par les deux choix SHALL avoir le même schéma, la même description et la même réponse. Le choix SHALL valoir pour toute la session.
 
 #### Scenario: Catalogue réduit
 - **GIVEN** un serveur lancé par `minos mcp --tools core` sur un `MINOS_HOME` de test
 - **WHEN** un client liste les outils
 - **THEN** il reçoit les quinze outils documentés de `core`, dont `minos_projects`, chacun identique à son entrée du catalogue complet
+- **AND** `--tools CORE` donne la même liste
 
 #### Scenario: Outil non exposé
 - **GIVEN** la même session
