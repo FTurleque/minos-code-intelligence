@@ -263,15 +263,15 @@ class CheckTwinScriptFunctionsTest(unittest.TestCase):
     def test_the_real_repository_is_accepted(self):
         failures, entries, compared, scripts = gate.check(REAL_ROOT)
         self.assertEqual([], failures)
-        self.assertEqual(17, entries)
-        self.assertEqual(43, compared)
+        self.assertEqual(18, entries)
+        self.assertEqual(47, compared)
         self.assertGreaterEqual(scripts, 39)
 
     def test_the_command_line_reports_the_counts(self):
         result = subprocess.run([sys.executable, str(_MODULE_PATH), "--root", str(REAL_ROOT)],
                                 capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(0, result.returncode, result.stderr)
-        self.assertIn("entries=17, copies compared=43", result.stdout)
+        self.assertIn("entries=18, copies compared=47", result.stdout)
 
 
 if __name__ == "__main__":

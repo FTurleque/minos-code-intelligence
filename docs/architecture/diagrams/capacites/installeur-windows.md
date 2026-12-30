@@ -3,7 +3,8 @@
 Spec de référence : [openspec/specs/installeur-windows/spec.md](../../../../openspec/specs/installeur-windows/spec.md)
 · Relevé au commit `3b516b1e` (2026-11-03) ; vues complétées et relues au commit `1a8223318`
 (2026-12-23) ;
-citations de ligne relues et converties en membres au commit `f46b6014f` (2026-12-24).
+citations de ligne relues et converties en membres au commit `f46b6014f` (2026-12-24) ; vue V9 et deux exigences
+ajoutées sur la base `245520876` (2026-12-30).
 
 ## Objet et périmètre
 
@@ -11,7 +12,8 @@ citations de ligne relues et converties en membres au commit `f46b6014f` (2026-1
 une progression honnête de chaque étape de configuration, sans secret ni texte libre, et le désinstalleur retire
 l'instance Docker, l'intégration Codex et le menu Démarrer sans perdre de données hors purge, en journalisant et
 en annonçant tout échec. Acteurs : l'utilisateur qui installe ou désinstalle ; les scripts PowerShell de
-configuration. Hors périmètre : le contenu de la page Docker.
+configuration. Il conserve les
+réglages ajoutés à `config/minos.properties`. Hors périmètre : le contenu de la page Docker.
 
 ## Vues
 
@@ -19,7 +21,7 @@ configuration. Hors périmètre : le contenu de la page Docker.
 |---|---|
 | Composants | V3 |
 | Séquence nominale et refus | V2, V5 |
-| Activité ou décision | V1, V6, V7, V8 |
+| Activité ou décision | V1, V6, V7, V8, V9 |
 | Domaine | Non applicable : du Pascal Script et du PowerShell ; le seul enregistrement propre, `TSetupStepRow`, est décrit sous V4 |
 | États | V4 |
 | Persistance | Non applicable : aucun schéma ; le registre Windows et les fichiers d'état des intégrations sont dans V1, V3 et V6 |
@@ -294,6 +296,31 @@ flowchart TD
 Le setup vérifie ensuite que l'état porte le mode choisi. Le mode se lit par
 `scripts/install/configure-codex-mcp.ps1#Get-StateMode`, qui accepte un état sans mode.
 
+### Quel stockage et quelles lignes écrit un passage de l'installeur ?
+
+Type : flowchart (activité, adaptation UML) · Portée : existant vérifié · Exigences : « Le stockage ne change que par un choix explicite », « L'installeur conserve les réglages qu'il ne gère pas »
+
+```mermaid
+flowchart TD
+  A["passage sur un minos.properties"] --> L{"fichier lisible par MINOS ?"}
+  L -->|"non"| R["refus, fichier inchangé"]
+  L -->|"oui, ou absent"| C{"stockage choisi ?"}
+  C -->|"oui"| E["clés de stockage remplacées"]
+  C -->|"non"| D{"base gérée par Docker ?"}
+  D -->|"dossier natif, oui"| N["local"]
+  D -->|"dossier Docker, oui"| K["services gérés reconduits"]
+  D -->|"dossier Docker, base non gérée"| R
+  D -->|"sinon"| G["stockage enregistré, ou local sans fichier"]
+  E --> W["écrire les clés gérées puis les lignes conservées"]
+  N --> W
+  K --> W
+  G --> W
+```
+
+Les lignes que l'écrivain ne gère pas ne passent par aucune de ces branches : elles sont recopiées par
+`scripts/install/configure-runtime-settings.ps1#Get-PreservedPropertiesLines` et ses copies. L'installeur ne transmet un
+stockage que depuis une page affichée (`packaging/windows/minos-installer.iss.template#StorageChosen`).
+
 ## Traçabilité
 
 | Exigence | Scénarios couverts | Vue | Preuves | Statut |
@@ -313,6 +340,8 @@ Le setup vérifie ensuite que l'état porte le mode choisi. Le mode se lit par
 | Une seule case Codex est présentée comme déjà configurée | 6/6 ; la page n'est contrôlée que sur le texte du gabarit, jamais dans un installeur lancé | V7 | `scripts/install/verify-mcp-client-preflight.ps1#AlreadyManaged should be`, `scripts/install/verify-installer-template.ps1#ReserveCodexRow` | partielle |
 | Configurer Codex Desktop enregistre son mode | 3/3 | V8 | `scripts/install/verify-codex-mcp-integration.ps1#did not record the toml mode`, `scripts/install/verify-codex-mcp-integration.ps1#A compatible Codex block with a state of` | couverte |
 | Un nom de serveur MCP personnalisé vaut pour toute la configuration | 3/3 | — | `scripts/install/verify-codex-mcp-integration.ps1#Unexpected Codex tables for the server name`, `scripts/install/verify-mcp-client-backend-routing.ps1#under a custom server name` | couverte |
+| L'installeur conserve les réglages qu'il ne gère pas | 4/4 | V9 | `scripts/install/test_runtime_settings_storage.py#test_the_settings_added_by_hand_survive_two_passes`, `scripts/install/test_runtime_settings_storage.py#test_an_absent_or_empty_file_gives_local_storage`, `scripts/install/test_runtime_settings_storage.py#test_the_managed_services_writer_keeps_the_hand_settings`, `scripts/install/test_runtime_settings_storage.py#test_a_file_that_is_not_utf8_is_refused_and_left_as_it_is` | couverte |
+| Le stockage ne change que par un choix explicite | 7/7 ; l'installeur n'est contrôlé que sur son texte | V9 | `scripts/install/test_runtime_settings_storage.py#test_without_an_explicit_choice_the_storage_is_kept`, `scripts/install/test_runtime_settings_storage.py#test_an_explicit_local_choice_removes_the_postgresql_keys_only`, `scripts/install/test_runtime_settings_storage.py#test_the_managed_docker_database_is_never_kept_in_the_native_home`, `scripts/install/test_runtime_settings_storage.py#test_the_docker_configuration_keeps_the_managed_storage_and_the_hand_settings`, `scripts/install/test_runtime_settings_storage.py#test_the_docker_configuration_refuses_to_replace_an_unmanaged_database`, `scripts/install/test_runtime_settings_storage.py#test_a_failed_docker_configuration_restores_the_settings`, `scripts/install/verify-installer-template.ps1#StorageChosen` | partielle |
 
 Exécution : les tests Java tournent dans les jobs `Verify` de `pr-ci.yml` ; ceux qui lancent les vérificateurs
 PowerShell portent `@EnabledOnOs(WINDOWS)` et ne s'exécutent que sur le job Windows. `test_setup_progress.py`

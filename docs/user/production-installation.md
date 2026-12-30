@@ -287,7 +287,7 @@ Pour une base PostgreSQL **externe non-loopback**, l'URL JDBC doit utiliser `ssl
 
 Il n'existe pas de fallback silencieux PostgreSQL→local.
 
-Pour changer ces réglages après l'installation, à la main : [Configurer MINOS](configuration.md#stockage). Chaque passage de l'installateur, mise à jour comprise, **remplace** `config\minos.properties` : copier ce fichier avant de relancer le setup.
+Pour changer ces réglages après l'installation, à la main : [Configurer MINOS](configuration.md#stockage). Un passage de l'installateur, mise à jour comprise, conserve les réglages qu'il ne gère pas et ne change le stockage que sur un choix à la page « Stockage » ([détail](configuration.md#le-fichier-configminosproperties)).
 
 L'historique d'import SCIP (`MINOS_HOME/cli-index-history/<projet>.properties`) reste un fichier de `MINOS_HOME` quel que soit le backend : il n'est pas écrit en base. C'est une preuve secondaire, l'instantané actif fait foi ; un historique absent ou perdu se reconstruit au prochain `import-scip`.
 
@@ -515,7 +515,7 @@ Télécharger le nouveau setup, vérifier son SHA-256, puis le lancer directemen
 
 L'upgrade préserve :
 
-- `MINOS_HOME` et ce qu'il contient (index, snapshots, logs, état runtime), **sauf** `config\minos.properties`, remplacé par les choix faits dans l'assistant, et le fichier de mot de passe PostgreSQL, réécrit quand l'assistant configure un serveur externe : [copier le fichier avant](configuration.md#le-fichier-configminosproperties) ;
+- `MINOS_HOME` et ce qu'il contient (index, snapshots, logs, état runtime), **sauf** les clés de stockage et de recherche sémantique de `config\minos.properties`, réécrites d'après l'assistant, et le fichier de mot de passe PostgreSQL, réécrit quand l'assistant configure un serveur externe ([détail](configuration.md#le-fichier-configminosproperties)) ;
 - backend MCP reconnu (`backend.properties`, jamais touché par le moteur §11.2) ;
 - le dernier choix de stockage et de recherche sémantique fait dans l'assistant, présélectionné ; l'URL, l'utilisateur, le mot de passe et le schéma PostgreSQL, comme le modèle Ollama, sont à ressaisir ;
 - ownership des intégrations MCP clientes (`%LOCALAPPDATA%\MINOS\mcp-client-integrations.json`) ;

@@ -517,3 +517,13 @@ d'import » de [API Java, « Ruptures »](../java-api.md#ruptures).
 - `minos-mcp` et `minos-explorer` de `compose-mcp.connected.yaml` ne démarraient pas avec le stockage local et un dossier de
   données neuf (`read-only file system` sur `postgresql-snapshot-scratch`). `minos-data-bootstrap` crée maintenant ce point
   de montage. Relancer l'installateur, ou `prod-mcp-release.ps1 -Action Validate`, sur une installation concernée.
+
+## Windows : la mise à jour conserve les réglages ajoutés à la main
+
+- L'installateur ne remplace plus tout `config\minos.properties` : il réécrit ses clés de stockage et de recherche
+  sémantique et garde les autres lignes.
+- Le stockage ne change que sur un choix à la page « Stockage » de l'installation avancée. En mode Standard ou silencieux,
+  un PostgreSQL déjà choisi reste en place.
+- Les scripts `configure-runtime-settings.ps1`, `switch-mcp-backend.ps1` et `configure-docker-mcp.ps1` sans
+  `-StorageBackend` gardent le stockage enregistré au lieu d'écrire `local`. `configure-docker-mcp.ps1` refuse alors un
+  dossier Docker sur une base PostgreSQL que MINOS ne gère pas.

@@ -20,8 +20,8 @@ param(
     [ValidatePattern('^[A-Za-z0-9][A-Za-z0-9_.-]+$')]
     [string] $DockerComposeProject = 'minos-mcp-prod',
 
-    [ValidateSet('local', 'postgresql')]
-    [string] $StorageBackend = 'local',
+    [ValidateSet('', 'local', 'postgresql')]
+    [string] $StorageBackend = '',
 
     [ValidateSet('disabled', 'local-hash', 'ollama')]
     [string] $SemanticProvider = 'disabled',
@@ -92,6 +92,41 @@ function Get-PropertiesLineValue([string[]] $Lines, [string] $Key) {
     return $Value
 }
 
+function Get-PreservedPropertiesLines([string] $Path, [string[]] $ManagedKeys) {
+    # What an update must keep of an existing minos.properties: every line that sets no key of the installer, as
+    # written (comments included). The keys are read as java.util.Properties reads them. A file MINOS could not
+    # read (not UTF-8, over 256 KiB) is refused here rather than rewritten.
+    if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) { return , @() }
+    if ((Get-Item -LiteralPath $Path -Force).Length -gt 262144) { throw 'minos.properties exceeds 256 KiB.' }
+    $Utf8 = [System.Text.UTF8Encoding]::new($false, $true)
+    $Physical = @($Utf8.GetString([System.IO.File]::ReadAllBytes($Path)).TrimStart([char]0xFEFF) -split "\r\n|\n|\r")
+    $Kept = New-Object System.Collections.Generic.List[string]
+    $Index = 0
+    while ($Index -lt $Physical.Count) {
+        $Block = @($Physical[$Index])
+        $Joined = $Physical[$Index] -replace '^[ \t\f]+', ''
+        $Index++
+        if ($Joined -eq '' -or $Joined -match '^[#!]') {
+            if ($Joined -notlike '# MINOS runtime configuration managed by*') { $Kept.Add($Block[0]) }
+            continue
+        }
+        while ($Joined -match '(?<!\\)(?:\\\\)*\\$' -and $Index -lt $Physical.Count) {
+            $Block += $Physical[$Index]
+            $Joined = $Joined.Substring(0, $Joined.Length - 1) + ($Physical[$Index] -replace '^[ \t\f]+', '')
+            $Index++
+        }
+        $Name = [regex]::Match($Joined, '^(?:\\.|[^\\=: \t\f])*').Value
+        $Name = [regex]::Replace($Name, '\\u([0-9A-Fa-f]{4})|\\(.)', {
+            param($Escape)
+            if ($Escape.Groups[1].Success) { return [string][char][Convert]::ToInt32($Escape.Groups[1].Value, 16) }
+            return $Escape.Groups[2].Value
+        })
+        if ($ManagedKeys -cnotcontains $Name) { foreach ($Line in $Block) { $Kept.Add($Line) } }
+    }
+    while ($Kept.Count -gt 0 -and $Kept[$Kept.Count - 1].Trim() -eq '') { $Kept.RemoveAt($Kept.Count - 1) }
+    return , $Kept.ToArray()
+}
+
 $InstallRoot = [System.IO.Path]::GetFullPath($InstallRoot)
 $LocalAppData = [Environment]::GetFolderPath('LocalApplicationData')
 if ([string]::IsNullOrWhiteSpace($DockerInstallRoot)) { $DockerInstallRoot = Join-Path $LocalAppData 'MINOS\docker' }
@@ -105,6 +140,8 @@ $LogPath = [System.IO.Path]::GetFullPath($LogPath)
 New-Item -ItemType Directory -Force -Path (Split-Path -Parent $LogPath) | Out-Null
 
 $TranscriptStarted = $false
+# The settings found before this run, put back when it fails: the base workflow neutralises them on the way.
+$PreviousSettings = $null
 try {
     try { Start-Transcript -LiteralPath $LogPath -Append | Out-Null; $TranscriptStarted = $true } catch { }
 
@@ -199,12 +236,32 @@ try {
             'again, then expose each project with prod-mcp-release.ps1 -Action AddProject -ProjectPath <folder>.')
         return
     }
+    $Preserved = Get-PreservedPropertiesLines -Path $BaseProperties -ManagedKeys @('minos.storage.backend',
+        'minos.postgres.managed', 'minos.postgres.url', 'minos.postgres.user', 'minos.postgres.passwordFile',
+        'minos.postgres.schema', 'minos.semantic.provider', 'minos.semantic.model', 'minos.semantic.dimensions',
+        'minos.semantic.endpoint')
+    if ([string]::IsNullOrWhiteSpace($StorageBackend)) {
+        # No explicit choice: the storage recorded for this runtime is kept, never returned to local.
+        $StorageBackend = 'local'
+        if ($PreviousPostgresql) {
+            if ((Get-PropertiesLineValue (Get-Content -LiteralPath $BaseProperties) 'minos.postgres.managed') -ne 'true') {
+                Fail-Or-Warn ('This MINOS Docker runtime uses a PostgreSQL database that MINOS does not manage, and no ' +
+                    'storage was chosen: nothing was changed. Run this configuration again with -StorageBackend local ' +
+                    'or -StorageBackend postgresql (managed database).')
+                return
+            }
+            $StorageBackend = 'postgresql'
+        }
+    }
     New-Item -ItemType Directory -Force -Path (Split-Path -Parent $BaseProperties) | Out-Null
-    @(
+    if (Test-Path -LiteralPath $BaseProperties -PathType Leaf) {
+        $PreviousSettings = [System.IO.File]::ReadAllBytes($BaseProperties)
+    }
+    [System.IO.File]::WriteAllLines($BaseProperties, [string[]](@(
         '# MINOS runtime configuration managed by the Windows installer',
         'minos.storage.backend=local',
         "minos.semantic.provider=$BaseSemanticProvider"
-    ) | Set-Content -LiteralPath $BaseProperties -Encoding ascii
+    ) + $Preserved), [System.Text.UTF8Encoding]::new($false))
 
     Write-SetupProgress -Step 'docker-image' -State 'running'
     $InstallParameters = @{
@@ -259,6 +316,7 @@ configuredAt=$([DateTime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ'))
         Invoke-DockerWorkflow -Action Start
     }
 
+    $PreviousSettings = $null
     Write-Host 'MINOS Docker MCP setup SUCCESS' -ForegroundColor Green
     Write-Host 'Projects : none mounted until exposed with prod-mcp-release.ps1 -Action AddProject -ProjectPath <folder>'
     Write-Host "Storage  : $StorageBackend"
@@ -271,5 +329,6 @@ catch {
     Write-Warning "See $LogPath"
 }
 finally {
+    if ($null -ne $PreviousSettings) { [System.IO.File]::WriteAllBytes($BaseProperties, $PreviousSettings) }
     if ($TranscriptStarted) { try { Stop-Transcript | Out-Null } catch { } }
 }

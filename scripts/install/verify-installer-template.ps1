@@ -135,6 +135,14 @@ Require 'Result := False;' 'Installer Docker prerequisite failure does not block
 Require 'aucun fallback silencieux' 'Installer does not explain fail-closed backend selection.'
 Require 'MessagesFile: "compiler:Languages\French.isl"' 'Installer runs with the English Inno Setup messages next to French pages.'
 Require "'Cause : ' + ReadRuntimeSettingsFailure('ConfigureRuntimeSettings')" 'Installer does not show the cause of a configure-runtime-settings.ps1 failure.'
+# An update never returns the storage to local without a choice: the storage is passed only from a page the user saw,
+# and that page preselects what the native settings record.
+Require 'Result := AdvancedSetupSelected() and not WizardSilent();' 'Installer passes a storage that no user chose.'
+Require "if StorageChosen() then Result := ' -StorageBackend ' + EffectiveStorageBackend();" 'Installer does not limit the storage argument to an explicit choice.'
+Require "if StorageChosen() then RevertedStorage := ' -StorageBackend local';" 'Installer resets the storage to local after a failed switch without a choice.'
+Require 'if RecordedStorageIsPostgreSql(' 'Installer does not preselect the storage recorded in minos.properties.'
+Forbid "'`" -StorageBackend '" 'Installer passes the storage unconditionally.'
+Forbid "'-StorageBackend local -SemanticProvider" 'Installer resets the storage unconditionally.'
 Forbid 'configuration du MCP Docker sera ignoree' 'Installer must not silently ignore an explicitly selected Docker backend.'
 Forbid 'configuration du MCP Docker sera ignor' 'Installer must not silently ignore an explicitly selected Docker backend.'
 Forbid 'ConfigureDockerMcp;' 'Installer still owns a non-transactional direct Docker configuration path.'

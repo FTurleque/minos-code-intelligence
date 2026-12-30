@@ -66,7 +66,10 @@ TWINS = (
     ("Assert-FileRestrictedToCurrentUser", (_DOCKER_SERVICES, _RUNTIME_SETTINGS, _DOCKER_LIFECYCLE)),
     ("Write-PrivateSecretFile", (_DOCKER_SERVICES, _RUNTIME_SETTINGS, _DOCKER_LIFECYCLE)),
     # Early refusal of a single-root runtime stored in PostgreSQL, checked by both entry points of an Install.
-    ("Get-PropertiesLineValue", ("docker/scripts/configure-docker-mcp.ps1", _DOCKER_LIFECYCLE)),
+    # The native home reads its recorded storage with it too.
+    ("Get-PropertiesLineValue", ("docker/scripts/configure-docker-mcp.ps1", _DOCKER_LIFECYCLE, _RUNTIME_SETTINGS)),
+    # The settings added by hand to minos.properties, kept by every writer of the installation.
+    ("Get-PreservedPropertiesLines", ("docker/scripts/configure-docker-mcp.ps1", _DOCKER_SERVICES, _RUNTIME_SETTINGS)),
     # Ceiling overrides kept across a restart of the Docker MCP runtime.
     ("Test-CeilingOverride", ("docker/scripts/mcp-lifecycle.ps1", "docker/scripts/prod-mcp.ps1")),
     ("Get-PreservedCeilingOverrides", ("docker/scripts/mcp-lifecycle.ps1", "docker/scripts/prod-mcp.ps1")),

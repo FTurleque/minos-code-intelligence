@@ -29,7 +29,7 @@ blocs Mermaid de la section, et le même gate refuse un nombre différent.
 | [garde-fous-d-agent.md](garde-fous-d-agent.md) | `garde-fous-d-agent` | 6 | composants, activité, états, contexte |
 | [indexation-java-via-wsl.md](indexation-java-via-wsl.md) | `indexation-java-via-wsl` | 6 | composants, séquence, activité, classes, états, déploiement |
 | [installation-des-providers.md](installation-des-providers.md) | `installation-des-providers` | 6 | composants, séquence, activité, états, contexte |
-| [installeur-windows.md](installeur-windows.md) | `installeur-windows` | 8 | composants, séquence, activité, états, contexte |
+| [installeur-windows.md](installeur-windows.md) | `installeur-windows` | 9 | composants, séquence, activité, états, contexte |
 | [journalisation.md](journalisation.md) | `journalisation` | 6 | composants, séquence, activité, états, persistance |
 | [persistance-snapshots.md](persistance-snapshots.md) | `persistance-snapshots` | 18 | composants, séquence, activité, classes, états, persistance, packages |
 | [program-graph-et-architecture.md](program-graph-et-architecture.md) | `program-graph-et-architecture` | 17 | composants, séquence, activité, classes, cas d'utilisation |

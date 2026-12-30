@@ -120,13 +120,52 @@ function Write-EnvironmentFile([string] $Path, [System.Collections.IDictionary] 
     [System.IO.File]::WriteAllLines($Path, $Lines, [System.Text.UTF8Encoding]::new($false))
 }
 
+function Get-PreservedPropertiesLines([string] $Path, [string[]] $ManagedKeys) {
+    # What an update must keep of an existing minos.properties: every line that sets no key of the installer, as
+    # written (comments included). The keys are read as java.util.Properties reads them. A file MINOS could not
+    # read (not UTF-8, over 256 KiB) is refused here rather than rewritten.
+    if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) { return , @() }
+    if ((Get-Item -LiteralPath $Path -Force).Length -gt 262144) { throw 'minos.properties exceeds 256 KiB.' }
+    $Utf8 = [System.Text.UTF8Encoding]::new($false, $true)
+    $Physical = @($Utf8.GetString([System.IO.File]::ReadAllBytes($Path)).TrimStart([char]0xFEFF) -split "\r\n|\n|\r")
+    $Kept = New-Object System.Collections.Generic.List[string]
+    $Index = 0
+    while ($Index -lt $Physical.Count) {
+        $Block = @($Physical[$Index])
+        $Joined = $Physical[$Index] -replace '^[ \t\f]+', ''
+        $Index++
+        if ($Joined -eq '' -or $Joined -match '^[#!]') {
+            if ($Joined -notlike '# MINOS runtime configuration managed by*') { $Kept.Add($Block[0]) }
+            continue
+        }
+        while ($Joined -match '(?<!\\)(?:\\\\)*\\$' -and $Index -lt $Physical.Count) {
+            $Block += $Physical[$Index]
+            $Joined = $Joined.Substring(0, $Joined.Length - 1) + ($Physical[$Index] -replace '^[ \t\f]+', '')
+            $Index++
+        }
+        $Name = [regex]::Match($Joined, '^(?:\\.|[^\\=: \t\f])*').Value
+        $Name = [regex]::Replace($Name, '\\u([0-9A-Fa-f]{4})|\\(.)', {
+            param($Escape)
+            if ($Escape.Groups[1].Success) { return [string][char][Convert]::ToInt32($Escape.Groups[1].Value, 16) }
+            return $Escape.Groups[2].Value
+        })
+        if ($ManagedKeys -cnotcontains $Name) { foreach ($Line in $Block) { $Kept.Add($Line) } }
+    }
+    while ($Kept.Count -gt 0 -and $Kept[$Kept.Count - 1].Trim() -eq '') { $Kept.RemoveAt($Kept.Count - 1) }
+    return , $Kept.ToArray()
+}
+
 function Write-MinosProperties([string] $Path, [System.Collections.IDictionary] $Values) {
+    $Preserved = Get-PreservedPropertiesLines -Path $Path -ManagedKeys @('minos.storage.backend', 'minos.postgres.managed',
+        'minos.postgres.url', 'minos.postgres.user', 'minos.postgres.passwordFile', 'minos.postgres.schema',
+        'minos.semantic.provider', 'minos.semantic.model', 'minos.semantic.dimensions', 'minos.semantic.endpoint')
     New-Item -ItemType Directory -Force -Path (Split-Path -Parent $Path) | Out-Null
     $Lines = @('# MINOS runtime configuration managed by the Windows installer')
     foreach ($Key in $Values.Keys) {
         $Value = ([string]$Values[$Key]).Replace('\', '\\')
         $Lines += "$Key=$Value"
     }
+    $Lines += $Preserved
     [System.IO.File]::WriteAllLines($Path, $Lines, [System.Text.UTF8Encoding]::new($false))
 }
 

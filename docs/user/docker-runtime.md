@@ -305,7 +305,7 @@ Une configuration native qui désigne un PostgreSQL géré sans URL de connexion
 error: MINOS bootstrap failed: managed PostgreSQL storage is reachable only from the MINOS Docker runtime (MINOS_RUNTIME_LOCATION=docker) and this launcher has no PostgreSQL connection settings; ...
 ```
 
-MINOS ne bascule pas de lui-même sur le stockage local. Remède : relancer l'installateur MINOS (il réécrit la configuration native), ou remplacer `minos.storage.backend=postgresql` par `minos.storage.backend=local` et retirer `minos.postgres.managed` dans `config\minos.properties` du dossier natif.
+MINOS ne bascule pas de lui-même sur le stockage local. Remède : relancer l'installateur MINOS (il remet le stockage natif à `local` quand le fichier désigne la base gérée), ou remplacer `minos.storage.backend=postgresql` par `minos.storage.backend=local` et retirer `minos.postgres.managed` dans `config\minos.properties` du dossier natif.
 
 `minos doctor` rend son rapport même quand le stockage ne s'ouvre pas : il affiche `storage: UNAVAILABLE` et un code de cause. Un PostgreSQL configuré mais injoignable, un mot de passe refusé ou une base absente ont chacun le leur : [Le stockage ne s'ouvre pas](troubleshooting.md#le-stockage-ne-souvre-pas).
 

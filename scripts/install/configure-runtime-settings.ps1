@@ -12,8 +12,9 @@ param(
     [ValidatePattern('^[A-Za-z][A-Za-z0-9_-]{0,63}$')]
     [string] $McpServerName = 'minos',
 
-    [ValidateSet('local', 'postgresql')]
-    [string] $StorageBackend = 'local',
+    # Empty: the user chose nothing, the storage recorded in minos.properties is kept (local without one).
+    [ValidateSet('', 'local', 'postgresql')]
+    [string] $StorageBackend = '',
 
     [string] $PostgresUrl = '',
     [string] $PostgresUser = '',
@@ -74,13 +75,63 @@ function Require-Identifier([string] $Value, [string] $Name) {
     }
 }
 
-function Write-Properties([string] $Path, [System.Collections.IDictionary] $Values) {
+function Get-PreservedPropertiesLines([string] $Path, [string[]] $ManagedKeys) {
+    # What an update must keep of an existing minos.properties: every line that sets no key of the installer, as
+    # written (comments included). The keys are read as java.util.Properties reads them. A file MINOS could not
+    # read (not UTF-8, over 256 KiB) is refused here rather than rewritten.
+    if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) { return , @() }
+    if ((Get-Item -LiteralPath $Path -Force).Length -gt 262144) { throw 'minos.properties exceeds 256 KiB.' }
+    $Utf8 = [System.Text.UTF8Encoding]::new($false, $true)
+    $Physical = @($Utf8.GetString([System.IO.File]::ReadAllBytes($Path)).TrimStart([char]0xFEFF) -split "\r\n|\n|\r")
+    $Kept = New-Object System.Collections.Generic.List[string]
+    $Index = 0
+    while ($Index -lt $Physical.Count) {
+        $Block = @($Physical[$Index])
+        $Joined = $Physical[$Index] -replace '^[ \t\f]+', ''
+        $Index++
+        if ($Joined -eq '' -or $Joined -match '^[#!]') {
+            if ($Joined -notlike '# MINOS runtime configuration managed by*') { $Kept.Add($Block[0]) }
+            continue
+        }
+        while ($Joined -match '(?<!\\)(?:\\\\)*\\$' -and $Index -lt $Physical.Count) {
+            $Block += $Physical[$Index]
+            $Joined = $Joined.Substring(0, $Joined.Length - 1) + ($Physical[$Index] -replace '^[ \t\f]+', '')
+            $Index++
+        }
+        $Name = [regex]::Match($Joined, '^(?:\\.|[^\\=: \t\f])*').Value
+        $Name = [regex]::Replace($Name, '\\u([0-9A-Fa-f]{4})|\\(.)', {
+            param($Escape)
+            if ($Escape.Groups[1].Success) { return [string][char][Convert]::ToInt32($Escape.Groups[1].Value, 16) }
+            return $Escape.Groups[2].Value
+        })
+        if ($ManagedKeys -cnotcontains $Name) { foreach ($Line in $Block) { $Kept.Add($Line) } }
+    }
+    while ($Kept.Count -gt 0 -and $Kept[$Kept.Count - 1].Trim() -eq '') { $Kept.RemoveAt($Kept.Count - 1) }
+    return , $Kept.ToArray()
+}
+
+function Get-PropertiesLineValue([string[]] $Lines, [string] $Key) {
+    $Pattern = '^[ \t\f]*' + [regex]::Escape($Key) + '(?:[ \t\f]*[=:][ \t\f]*|[ \t\f]+|$)(.*)$'
+    $Value = ''
+    $Continued = $false
+    foreach ($Line in $Lines) {
+        $IsContinuation = $Continued
+        $IsComment = -not $IsContinuation -and $Line -match '^[ \t\f]*[#!]'
+        $Continued = -not $IsComment -and $Line -match '(?<!\\)(?:\\\\)*\\$'
+        if (-not $IsContinuation -and $Line -cmatch $Pattern) { $Value = $Matches[1].Trim() }
+    }
+    return $Value
+}
+
+function Write-Properties([string] $Path, [System.Collections.IDictionary] $Values, [string[]] $ManagedKeys) {
+    $Preserved = Get-PreservedPropertiesLines -Path $Path -ManagedKeys $ManagedKeys
     New-Item -ItemType Directory -Force -Path (Split-Path -Parent $Path) | Out-Null
     $Lines = @('# MINOS runtime configuration managed by installer')
     foreach ($Key in $Values.Keys) {
         $Value = ([string]$Values[$Key]).Replace('\', '\\')
         $Lines += "$Key=$Value"
     }
+    $Lines += $Preserved
     [System.IO.File]::WriteAllLines($Path, $Lines, [System.Text.UTF8Encoding]::new($false))
 }
 
@@ -259,6 +310,28 @@ if ([string]::IsNullOrWhiteSpace($InstallerStatePath)) {
 $InstallerStatePath = [System.IO.Path]::GetFullPath($InstallerStatePath)
 New-Item -ItemType Directory -Force -Path $DataRoot | Out-Null
 
+$ConfigurationPath = Join-Path $DataRoot 'config\minos.properties'
+$StorageKeys = @('minos.storage.backend', 'minos.postgres.managed', 'minos.postgres.url', 'minos.postgres.user',
+    'minos.postgres.passwordFile', 'minos.postgres.schema')
+$ManagedKeys = @('minos.semantic.provider', 'minos.semantic.model', 'minos.semantic.dimensions', 'minos.semantic.endpoint')
+if ($PSBoundParameters.ContainsKey('SemanticTimeoutSeconds')) { $ManagedKeys += 'minos.semantic.timeoutSeconds' }
+$ExistingLines = [string[]]@()
+if (Test-Path -LiteralPath $ConfigurationPath -PathType Leaf) {
+    # Read first, and refused here if MINOS could not read it: nothing is written for such a file.
+    $null = Get-PreservedPropertiesLines -Path $ConfigurationPath -ManagedKeys @()
+    $ExistingLines = [string[]]@(Get-Content -LiteralPath $ConfigurationPath -Encoding UTF8)
+}
+$KeptStorage = ''
+if ($StorageBackend -eq '') {
+    $KeptStorage = Get-PropertiesLineValue $ExistingLines 'minos.storage.backend'
+    # The database managed by Docker answers on the Docker network only: it never stays in the native home.
+    if ((Get-PropertiesLineValue $ExistingLines 'minos.postgres.managed') -eq 'true' -or
+            (Get-PropertiesLineValue $ExistingLines 'minos.postgres.url') -match '//minos-postgres\\?[:/]') {
+        $KeptStorage = ''
+    }
+}
+if ($KeptStorage -eq '') { $ManagedKeys += $StorageKeys }
+
 # Seed backend.properties before any AI client can invoke minos.exe mcp and trigger
 # McpBackendConfigurationStore.loadOrMigrate(), which would create a native default.
 # switch-mcp-backend.ps1 unconditionally overwrites this seed with the committed backend.
@@ -274,10 +347,11 @@ if (-not (Test-Path -LiteralPath $SeedBackendFile -PathType Leaf)) {
         [System.Text.UTF8Encoding]::new($false))
 }
 
-$Configuration = [ordered]@{
-    'minos.storage.backend' = $StorageBackend
-    'minos.semantic.provider' = $SemanticProvider
-}
+$Configuration = [ordered]@{}
+# A kept storage stays as written, among the preserved lines.
+$RecordedStorage = if ($KeptStorage -ne '') { $KeptStorage.ToLowerInvariant() } elseif ($StorageBackend -ne '') { $StorageBackend } else { 'local' }
+if ($KeptStorage -eq '') { $Configuration['minos.storage.backend'] = if ($StorageBackend -ne '') { $StorageBackend } else { 'local' } }
+$Configuration['minos.semantic.provider'] = $SemanticProvider
 $SecretPath = $null
 
 if ($StorageBackend -eq 'postgresql') {
@@ -321,11 +395,13 @@ if ($SemanticProvider -eq 'ollama') {
     $Configuration['minos.semantic.model'] = $SemanticModel
     $Configuration['minos.semantic.dimensions'] = [string]$SemanticDimensions
     $Configuration['minos.semantic.endpoint'] = $SemanticEndpoint
-    $Configuration['minos.semantic.timeoutSeconds'] = [string]$SemanticTimeoutSeconds
+    if ($ManagedKeys -contains 'minos.semantic.timeoutSeconds' -or
+            (Get-PropertiesLineValue $ExistingLines 'minos.semantic.timeoutSeconds') -eq '') {
+        $Configuration['minos.semantic.timeoutSeconds'] = [string]$SemanticTimeoutSeconds
+    }
 }
 
-$ConfigurationPath = Join-Path $DataRoot 'config\minos.properties'
-Write-Properties -Path $ConfigurationPath -Values $Configuration
+Write-Properties -Path $ConfigurationPath -Values $Configuration -ManagedKeys $ManagedKeys
 
 $State = [ordered]@{
     formatVersion = 1
@@ -335,7 +411,7 @@ $State = [ordered]@{
     dockerDataRoot = if (-not [string]::IsNullOrWhiteSpace($DockerDataRoot)) { [System.IO.Path]::GetFullPath($DockerDataRoot) } else { $null }
     mcpServerName = $McpServerName
     mcpBackend = $McpBackend
-    storageBackend = $StorageBackend
+    storageBackend = $RecordedStorage
     managedDockerPostgres = $ManagedDockerPostgres.IsPresent
     provisionOllamaModel = $ProvisionOllamaModel.IsPresent
     postgres = [ordered]@{
@@ -361,5 +437,5 @@ Write-Host "Mode     : $SetupMode"
 Write-Host "Data     : $DataRoot"
 if (-not [string]::IsNullOrWhiteSpace($DockerDataRoot)) { Write-Host "Docker   : $DockerDataRoot" }
 Write-Host "MCP      : $McpBackend / $McpServerName"
-Write-Host "Storage  : $StorageBackend$(if ($ManagedDockerPostgres.IsPresent) { ' (managed Docker)' })"
+Write-Host "Storage  : $RecordedStorage$(if ($ManagedDockerPostgres.IsPresent) { ' (managed Docker)' })"
 Write-Host "Semantic : $SemanticProvider$(if ($ProvisionOllamaModel.IsPresent) { ' (provision model)' })"
