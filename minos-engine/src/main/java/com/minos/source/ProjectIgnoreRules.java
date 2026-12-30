@@ -468,7 +468,7 @@ public final class ProjectIgnoreRules {
             try {
                 return pattern.matcher(path).matches();
             } finally {
-                if (walkBudget != null) walkBudget.spend(STEPS_PER_MATCH + MATCH_STEP_BUDGET - path.remaining);
+                if (walkBudget != null) walkBudget.spend((long) STEPS_PER_MATCH + MATCH_STEP_BUDGET - path.remaining);
             }
         }
     }

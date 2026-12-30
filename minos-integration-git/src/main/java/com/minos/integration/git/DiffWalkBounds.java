@@ -53,6 +53,10 @@ final class DiffWalkBounds extends TreeFilter {
         this.maxChanges = first.maxChanges;
         this.maxCost = first.maxCost;
         this.openTrees = null;
+        // A second walk spends its own budget from the start.
+        this.cost = 0;
+        this.changesLeftOut = 0;
+        this.exhausted = false;
     }
 
     /** The bounds of a second walk over the trees this one walked to the end: their weight is known to fit. */

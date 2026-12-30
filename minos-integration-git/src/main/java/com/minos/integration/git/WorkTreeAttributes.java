@@ -44,7 +44,14 @@ final class WorkTreeAttributes implements AttributesNodeProvider {
     private static final int CHARACTERS_PER_STEP = 8;
 
     /** How many patterns of a file have a given number of costly wildcards, and what applying every rule adds. */
-    private record Weight(int[] patternsByWildcards, long attributes) {
+    private static final class Weight {
+        private final int[] patternsByWildcards;
+        private final long attributes;
+
+        private Weight(int[] patternsByWildcards, long attributes) {
+            this.patternsByWildcards = patternsByWildcards;
+            this.attributes = attributes;
+        }
     }
 
     private final Repository repository;
@@ -74,8 +81,8 @@ final class WorkTreeAttributes implements AttributesNodeProvider {
     void countUse(AttributesNode node) throws IOException {
         Weight weight = weights.get(node);
         if (weight == null) return;
-        long cost = weight.attributes();
-        int[] patterns = weight.patternsByWildcards();
+        long cost = weight.attributes;
+        int[] patterns = weight.patternsByWildcards;
         for (int wildcards = 0; wildcards < patterns.length; wildcards++) {
             if (patterns[wildcards] > 0) limits.countAttributes(patterns[wildcards] * matchingCost(wildcards));
         }
