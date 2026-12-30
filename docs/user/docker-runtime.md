@@ -53,7 +53,7 @@ L'image de requête porte le nom de l'image d'administration suivi de `-query` (
 
 Le conteneur persistant `minos-mcp` **n'utilise jamais l'image d'administration**. Si le fichier compose du runtime demande l'image de requête alors que `MINOS_QUERY_IMAGE` est absente ou vide du `.env`, `Start`, `Validate` et `Admin` échouent avant tout appel à Docker, avec la commande de réparation ; `Start` et `Validate` refusent aussi une `MINOS_QUERY_IMAGE` qui ne désigne pas une image de requête. `Stop` et `Uninstall` restent possibles.
 
-La qualification de release (`scripts/ci/qualify-docker-release.sh`) construit les deux cibles et prouve le **contenu** de l'image de requête : `gcc`, `cc`, `cargo`, `rustc`, `go`, `dotnet`, `pip3`, `npm`, `node` et `javac` y sont cherchés et doivent être absents (les mêmes commandes doivent être trouvées dans l'image d'administration), puis le serveur MCP de cette image répond à la poignée de main et à une requête de symboles sur un index importé.
+La qualification de release (`scripts/ci/qualify-docker-release.sh`) construit les deux cibles et prouve le **contenu** de l'image de requête : `gcc`, `cc`, `cargo`, `rustc`, `go`, `dotnet`, `pip3`, `npm`, `node` et `javac` y sont cherchés et doivent être absents (les mêmes commandes doivent être trouvées dans l'image d'administration), puis le serveur MCP de cette image répond à la poignée de main et à une requête de symboles sur un index importé. Elle démarre enfin le service optionnel [`minos-explorer`](#service-optionnel-minos-explorer) sur un index PostgreSQL ; ce service reste non qualifié.
 
 Le lanceur de développement (`docker/scripts/prod-mcp.ps1`) construit une seule image, celle de `docker/Dockerfile.mcp` (JRE et jar) : c'est déjà une image de requête, qu'il déclare sous les deux variables.
 
@@ -467,6 +467,11 @@ Limites connues, à lire avant usage :
   `MINOS_HOME` vide : démarrage, port publié sur `127.0.0.1`, `401` sans jeton, `403` pour un hôte ou une
   origine étrangers, connexion refusée par une adresse non locale de l'hôte. Non relevé : données réelles,
   PostgreSQL géré, hôte Linux. Aucune action des scripts d'installation ne démarre ce service.
+- **Un outil de qualification existe.** `scripts/ci/qualify-docker-explorer.sh` démarre ce service avec le
+  PostgreSQL géré et un index `local-hash` d'un petit projet, lit la page et l'API, puis contrôle l'emplacement de
+  l'index et la configuration que Docker applique (port, montages, droits, journal). Le service reste **non
+  qualifié** : il ne le sera qu'après une exécution réussie sous Linux et une décision du propriétaire. Cet outil ne
+  juge ni la pertinence des résultats, ni Ollama, ni la sortie réseau du conteneur.
 - **Sortie réseau non coupée.** `minos-explorer-ingress` n'est pas un réseau interne : contrairement à
   `minos-mcp`, ce conteneur a une route sortante (constaté : une connexion sortante aboutit, y compris sans
   masquerading d'adresse sur Docker Desktop).

@@ -456,6 +456,16 @@ Le tableau ne liste pas tous les scopes ; `SCOPES`, dans `scripts/quality/check-
 
 Le seuil API publique reste supérieur au baseline historique 30/20 tout en restant soutenu par la couverture mesurée. Une baisse de seuil exige une justification documentée dans la PR. Une hausse doit être soutenue par des tests qui prouvent un comportement utile, pas par du code artificiellement exercé pour augmenter un compteur.
 
+## Qualification du service Docker de l'explorateur
+
+`scripts/ci/qualify-docker-release.sh` remet les deux images qu'il vient de construire à `scripts/ci/qualify-docker-explorer.sh`, qui démarre le service `minos-explorer` du vrai `docker/compose-mcp.connected.yaml` avec le PostgreSQL géré et un index `local-hash` de la fixture TypeScript. Un seul contrôle refusé fait échouer la qualification de l'image. **Le service reste non qualifié** : l'écrire revient au propriétaire (ARCH-0082).
+
+- **Jugement** : `scripts/ci/docker_explorer_checks.py` juge les réponses HTTP, l'emplacement de l'index, la rafale de refus, les descriptions `docker inspect` et l'absence de secret dans les preuves. Il n'appelle jamais Docker ; un champ absent est un refus. `python scripts/ci/test_docker_explorer_checks.py` prouve chaque refus sur une description fautive en un seul point.
+- **Déroulement** : `python scripts/ci/test_qualify_docker_explorer.py` lance le vrai script avec un faux `docker` qui tient un inventaire : après un échec, un `SIGINT` ou un `SIGTERM`, les ressources de l'exécution ont disparu, celles des autres et les images reçues sont intactes. Les cas de signaux sont sautés sous Windows.
+- **Preuves** : `explorer-checks.json`, `explorer-inspect.json` réduit aux champs jugés et `explorer.log` au jeton retiré, dans `target/qualification/docker-release/` ; `postgres.log` s'y ajoute après un échec. Un fichier qui contiendrait le jeton ou le mot de passe fait échouer la qualification et est supprimé.
+- **À la main**, sous Linux avec Docker : `bash scripts/ci/qualify-docker-explorer.sh <image admin> <image requête> <dossier de preuves>`. Les deux images existent déjà et ne sont jamais supprimées. `MINOS_EXPLORER_QUALIFICATION_PREFIX` change le début du nom des ressources, à retrouver à la main après un `SIGKILL`, qui ne se rattrape pas.
+- **Ce que cela ne prouve pas** : la pertinence, Ollama, la sortie réseau du conteneur, Docker Desktop, la rotation effective du journal.
+
 ## Preuves fonctionnelles séparées
 
 Une ligne couverte ne prouve pas un contrat fonctionnel. JaCoCo reste complémentaire des preuves suivantes :

@@ -86,7 +86,8 @@ Statut : **EN PRÉPARATION** — ces notes rejoignent le fichier `<version>.md` 
 - Elle est refusée en mode équipe, et sur un poste dont le backend est Docker.
 - **Ce qui n'est pas qualifié** : le parcours complet dans un navigateur n'a pas encore été validé, ni l'usage avec un
   PostgreSQL externe. Le runtime Docker connecté déclare un service optionnel `minos-explorer`, arrêté par défaut, qui n'est
-  qualifié ni avec des données réelles, ni avec le PostgreSQL géré, ni sur un hôte Linux.
+  qualifié ni avec des données réelles, ni avec le PostgreSQL géré, ni sur un hôte Linux. La qualification de l'image de
+  release sait maintenant le démarrer sur un index PostgreSQL et contrôler son exposition ; il reste **non qualifié**.
 
 ## Carte 2D de l'index sémantique
 

@@ -39,6 +39,16 @@ jobs:
           ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 0
 
+      # AUD-DEP-13: the PostgreSQL image of the explorer qualification (the pinned default of MINOS_POSTGRES_IMAGE) is
+      # read before the Docker Hub login, so no code of the repository runs while the token is on disk.
+      - name: Read the PostgreSQL image of the connected Compose file
+        id: postgres-image
+        shell: bash
+        run: |
+          set -euo pipefail
+          image="$(bash scripts/dev/start-test-postgres.sh --print-image)"
+          echo "image=${image}" >> "$GITHUB_OUTPUT"
+
       # Docker Hub limits anonymous pulls per runner address (429 toomanyrequests on 2026-10-09 stopped base images,
       # pgvector for the PostgreSQL tests, and the Docker qualifications). With the repository secrets
       # DOCKERHUB_USERNAME and DOCKERHUB_TOKEN (a read-only access token), the base images are pulled authenticated;
@@ -55,8 +65,12 @@ jobs:
       # then the credentials leave the runner before any script of the repository runs (check-workflow-pins.py).
       - name: Pull the pinned base images, then log out of Docker Hub
         shell: bash
+        env:
+          POSTGRES_IMAGE: ${{ steps.postgres-image.outputs.image }}
         run: |
           set -euo pipefail
+          test -n "$POSTGRES_IMAGE"
+          docker pull --quiet "$POSTGRES_IMAGE"
           sed -nE 's/^FROM[[:space:]]+(--platform=[^[:space:]]+[[:space:]]+)?([^[:space:]]+@sha256:[0-9a-f]{64}).*$/\2/p' \
             docker/Dockerfile.mcp.release | sort -u | xargs -r -n 1 docker pull --quiet
           docker logout

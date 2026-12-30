@@ -46,7 +46,13 @@ IMAGE="minos-code-intelligence:docker-release-ci-$SHORT_HEAD"
 QUERY_IMAGE="$IMAGE-query"
 MCP_CONTAINER=""
 DATA_VOLUME=""
+EXPLORER_PID=""
 cleanup() {
+  if [[ -n "$EXPLORER_PID" ]]; then
+    # It removes its own containers, volumes and networks: the images it uses must outlive it.
+    kill -TERM "$EXPLORER_PID" 2>/dev/null || true
+    wait "$EXPLORER_PID" || true
+  fi
   if [[ -n "$MCP_CONTAINER" ]]; then
     docker rm --force "$MCP_CONTAINER" >/dev/null 2>&1 || true
   fi
@@ -420,6 +426,15 @@ MCP_CONTAINER=""
 docker volume rm --force "$DATA_VOLUME" >/dev/null
 DATA_VOLUME=""
 
+# AUD-SEC-02: the optional minos-explorer service, started from the shipped Compose file on a PostgreSQL index.
+# In the background, so that a signal received here reaches it at once (cleanup).
+EXPLORER_STARTED="$(date +%s)"
+bash scripts/ci/qualify-docker-explorer.sh "$IMAGE" "$QUERY_IMAGE" "$QUALIFICATION_ROOT" &
+EXPLORER_PID=$!
+wait "$EXPLORER_PID"
+EXPLORER_PID=""
+EXPLORER_SECONDS="$(( $(date +%s) - EXPLORER_STARTED ))"
+
 cat > "$QUALIFICATION_ROOT/qualification.json" <<EOF
 {
   "formatVersion": 1,
@@ -430,6 +445,8 @@ cat > "$QUALIFICATION_ROOT/qualification.json" <<EOF
   "queryImageBytes": $QUERY_IMAGE_BYTES,
   "imageBuildSeconds": $ADMIN_BUILD_SECONDS,
   "queryImageBuildSeconds": $QUERY_BUILD_SECONDS,
+  "explorer": "PASS",
+  "explorerSeconds": $EXPLORER_SECONDS,
   "result": "PASS"
 }
 EOF

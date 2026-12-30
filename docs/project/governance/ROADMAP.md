@@ -186,12 +186,13 @@ Les étapes livrées sont repliées : un clic sur leur titre les ouvre.
 - Explorateur local en lecture seule et carte 2D, parcourue sous Windows dans Chrome.
 - pgAdmin en option pour la base PostgreSQL du runtime Docker.
 - Banc de mesure écrit pour Windows et Linux, et capable de lire un index existant ; seul relevé des routes consigné par ce changement : réduit, sous Windows (mesures partielles antérieures : écarts E11 et E13 du dossier `exploration-semantique`) ; aucun relevé complet, aucun sous Linux, aucun sur un index réel.
+- Outil de qualification du service Docker de l'explorateur, sur un index PostgreSQL.
 
 **Reste**
 
 - [ ] Parcours de l'explorateur par le propriétaire
 - [ ] Parcours et mesures sous Linux, sur un index réel et sur PostgreSQL
-- [ ] Qualification du service Docker de l'explorateur
+- [ ] Qualification du service Docker de l'explorateur : exécution verte sous Linux, relevé sous Docker Desktop, puis décision du propriétaire
 
 **Terminée quand** : les parcours et les mesures sont consignés sur les deux systèmes.
 

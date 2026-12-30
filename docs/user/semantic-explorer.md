@@ -15,7 +15,7 @@ reste en STDIO.
 |---|---|
 | Liste, détail, voisins, recherche — installation native, stockage local | Livré, testé automatiquement sous Windows et Linux ; démarrage vérifié depuis la distribution Windows empaquetée ; **parcours dans un navigateur à valider par le propriétaire** |
 | Idem — installation native, PostgreSQL externe | Lectures testées contre PostgreSQL/pgvector ; parcours complet non qualifié |
-| Service `minos-explorer` du runtime Docker connecté | Démarrage, publication du port et contrôles d'accès relevés sur Docker Desktop (Windows) avec un `MINOS_HOME` vide ; **non qualifié avec des données réelles, PostgreSQL géré ni un hôte Linux** |
+| Service `minos-explorer` du runtime Docker connecté | Démarrage, publication du port et contrôles d'accès relevés sur Docker Desktop (Windows) avec un `MINOS_HOME` vide ; **non qualifié avec des données réelles, PostgreSQL géré ni un hôte Linux** ; un outil de qualification existe |
 | Runtime Docker hors ligne (`compose-mcp.prod.yaml`) | Non supporté : aucun service d'exploration |
 | Poste natif dont le backend MCP est Docker | Refusé par la commande, qui renvoie vers le service Docker |
 | Mode équipe (`MINOS_HOSTED_MODE=enabled`) | Refusé : la surface n'a pas d'autorisation par projet ; une valeur autre que `enabled` ou `disabled` est refusée comme erreur d'usage |
@@ -221,7 +221,7 @@ la surface refuse de démarrer si un autre processus tient déjà ce port sur `:
 Le fichier Compose du runtime connecté déclare un service optionnel `minos-explorer` (profil `explorer`) :
 image de requête, données montées en lecture seule, port publié sur `127.0.0.1` de l'hôte seulement. Voir
 [Runtime Docker](docker-runtime.md#service-optionnel-minos-explorer). Ce service n'est pas encore qualifié sur
-une installation réelle. Il lit `MINOS_HOME` en lecture seule : une projection y serait préparée par le service
+une installation réelle ; l'outil qui le qualifiera sur un index PostgreSQL existe. Il lit `MINOS_HOME` en lecture seule : une projection y serait préparée par le service
 d'administration `minos-admin`, seul à écrire les données ; ce parcours n'a pas été exercé.
 
 ## Dépannage

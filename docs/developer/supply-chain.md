@@ -239,7 +239,7 @@ Jobs concernés : `Verify (ubuntu-24.04)` de `pr-ci.yml`, `docker-release-valida
 
 **Durée de la connexion (AUD-DEP-13).** Un job connecté tire ce dont il a besoin puis exécute `docker logout` dans la première étape `run:` qui suit la connexion, avant tout plugin Maven, test ou script de qualification :
 
-- `docker-release-validation.yml` tire les `FROM` épinglés de `docker/Dockerfile.mcp.release` ;
+- `docker-release-validation.yml` tire les `FROM` épinglés de `docker/Dockerfile.mcp.release` et l'image PostgreSQL de la qualification de l'explorateur, lue avant la connexion par `bash scripts/dev/start-test-postgres.sh --print-image` ;
 - `pr-ci.yml` `verify` (Linux) et `code-audit.yml` `mutation` tirent l'image PostgreSQL de test, lue avant la connexion par `bash scripts/dev/start-test-postgres.sh --print-image` (le défaut épinglé de `MINOS_POSTGRES_IMAGE`), puis démarrent le conteneur après la déconnexion, avec un mot de passe généré par le job et masqué. Aucun test ne démarre de conteneur ni ne parle au démon Docker : Testcontainers et docker-java ne font pas partie des dépendances.
 
 Restent connectés, nommément et avec leur raison dans `DOCKER_LOGIN_KEPT` de `scripts/quality/check-workflow-pins.py` :

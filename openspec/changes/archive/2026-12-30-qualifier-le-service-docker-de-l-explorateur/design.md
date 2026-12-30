@@ -44,7 +44,8 @@ Objectif : prouver le service tel qu'il est livré. Non-objectif : changer le fi
 
 - `scripts/ci/qualify-docker-explorer.sh` (nouveau) : prépare, démarre, appelle, nettoie. Reçoit les deux images déjà construites.
 - `scripts/ci/docker_explorer_checks.py` (nouveau, bibliothèque standard) : juge les réponses HTTP, les descriptions `docker inspect` et les preuves. Aucun appel à Docker.
-- `scripts/ci/qualify-docker-release.sh` : appelle le premier après la requête MCP, avant l'écriture de `qualification.json`.
+- `scripts/ci/qualify-docker-release.sh` : appelle le premier après la requête MCP, avant l'écriture de `qualification.json`. Un signal qu'il reçoit est transmis, et les images ne sont supprimées qu'ensuite.
+- `scripts/ci/test_qualify_docker_explorer.py` (nouveau) : le déroulement et le nettoyage du script, avec un faux `docker`.
 
 ## Modèle de domaine et invariants
 
@@ -56,7 +57,7 @@ Non applicable : aucun type du produit.
 2. `minos-data-bootstrap`, puis, par un conteneur ponctuel au compte `10001`, le mot de passe dans `secrets/postgres.password` et `config/minos.properties` avec les clés de l'installeur : `minos.storage.backend=postgresql`, `minos.semantic.provider=local-hash`, `minos.postgres.managed=true`, `minos.postgres.url=jdbc:postgresql://minos-postgres:5432/minos`, `minos.postgres.user=minos`, `minos.postgres.passwordFile=secrets/postgres.password`, `minos.postgres.schema=minos`. Enfin `minos-postgres`, jusqu'à l'état sain.
 3. Par `docker compose run --rm --volume <fixture>:/workspace/projects/typescript-modules:ro minos-admin` : `project add`, `import-scip`, `ide semantic-index-sync`. Ce montage ponctuel n'est ajouté ni au fichier Compose ni à `minos-explorer`.
 4. `minos-explorer` ; attente bornée de la ligne d'adresse, lecture du jeton en mémoire.
-5. Lectures, index dans PostgreSQL (D6), refus, rafale, configuration, contrôle des preuves.
+5. Lectures, refus, rafale, configuration, comparaison du total avec PostgreSQL (D6), contrôle des preuves. L'emplacement de l'index est relevé dès la fin de l'étape 3 : voir « Exécution relevée ».
 6. Nettoyage à toute sortie du script, `SIGINT` et `SIGTERM` compris. Un `SIGKILL` ne se rattrape pas : les noms propres à l'exécution permettent alors un nettoyage à la main.
 
 ## États et transitions
@@ -80,6 +81,8 @@ Le nom du projet Compose porte le commit et l'identifiant du processus : deux ex
 - Le jeton et le mot de passe passent par l'entrée standard ou l'environnement du processus Python, jamais par un argument (D5).
 - Le mot de passe est créé dans le dossier de données par un conteneur au compte `10001`, avec des droits privés, comme l'exige le produit.
 - Le conteneur garde une route sortante : limite acceptée, non contrôlée ici.
+- Ne sont pas contrôlés non plus, faute d'exigence : un montage en lecture seule de plus, le profil seccomp, l'espace de processus (`PidMode`) et les périphériques (`Devices`) du conteneur.
+- Le retrait du jeton dépend de la ligne d'adresse du journal : si elle en a disparu (rotation), une copie isolée du jeton n'est pas reconnue. Le jeton ne vit que le temps du conteneur.
 
 ## Erreurs et reprise
 
@@ -135,12 +138,14 @@ Type : flowchart (activité, adaptation UML) · Portée : cible · Exigences : d
 
 ```mermaid
 flowchart TB
-  a["PostgreSQL sain, index local-hash construit"] --> b["minos-explorer démarré"]
+  a["PostgreSQL sain, index local-hash demandé"] --> l{"documents lisibles dans PostgreSQL, aucun index local ?"}
+  l -->|"non"| ko
+  l -->|"oui"| b["minos-explorer démarré"]
   b --> c{"adresse lue avant la limite ?"}
   c -->|"non"| ko["échec nommé, journaux sans jeton"]
   c -->|"oui"| d{"page, liste non vide, détail, voisins, recherche ?"}
   d -->|"non"| ko
-  d -->|"oui"| p{"documents dans PostgreSQL, aucun index local ?"}
+  d -->|"oui"| p{"total de l'explorateur égal au compte de PostgreSQL ?"}
   p -->|"non"| ko
   p -->|"oui"| e{"401 sans jeton, 403 pour un hôte étranger, rafale résumée ?"}
   e -->|"non"| ko
@@ -204,7 +209,7 @@ flowchart LR
 
 ### D6 — Prouver où est l'index
 
-[Décision de conception] Une configuration perdue donnerait un index local et des lectures toutes réussies. La qualification compte donc les lignes de `semantic_documents` du schéma `minos` par `psql` dans le conteneur `minos-postgres`, et relève les fichiers de `semantic-index/` du dossier de données. `docker_explorer_checks.py` compare ces valeurs au total de l'explorateur ; une valeur absente ou illisible est un échec.
+[Décision de conception] Une configuration perdue donnerait un index local et des lectures toutes réussies. La qualification compte donc les lignes de `semantic_documents` du schéma `minos` par `psql` dans le conteneur `minos-postgres`, et relève les fichiers de `semantic-index/` du dossier de données. `docker_explorer_checks.py` compare ces valeurs au total de l'explorateur ; une valeur absente ou illisible est un échec. Les deux relevés précèdent le démarrage de l'explorateur, qui n'écrit rien : un index resté local arrête la qualification avec ce motif, avant un démarrage que Docker refuserait pour une autre raison.
 
 ## Qualification des capacités
 
@@ -222,6 +227,26 @@ Ce changement livre l'outil de qualification et garde le service **non qualifié
 
 `python scripts/ci/test_docker_explorer_checks.py -v` ; `./mvnw -B -ntp -pl minos-app -am test "-Dtest=M29Docker*" "-Dsurefire.failIfNoSpecifiedTests=false"` ; exécution du script sous WSL avec Docker si possible. Le workflow est vérifié après la fusion.
 
+### Exécution relevée le 2026-12-30
+
+**Sous WSL avec Docker : non exécuté.** L'intégration de Docker Desktop n'est pas active dans la distribution Ubuntu du poste : il n'y a pas de `/var/run/docker.sock`. L'activer change un réglage du poste.
+
+**Sous Git Bash avec Docker Desktop (29.10.2, Compose v5.8.1)**, sans changer le script :
+
+| Essai | Résultat |
+|---|---|
+| Script du dépôt | code 0, 19 contrôles réussis, 32 à 40 s ; 42 documents dans PostgreSQL et dans l'explorateur ; preuves relues, ni jeton, ni mot de passe, ni chemin du poste |
+| Sans `ide semantic-index-sync` | échec : `read.documents: the list of documents is empty (total: 0)` |
+| `config/minos.properties` sans `minos.storage.backend` | échec : `storage.postgresql: the index is not in PostgreSQL: the data directory has 2 file(s) of a local semantic index` |
+| Copie du Compose aux données inscriptibles, sans `cap_drop` ni journal borné | échec, les trois contrôles nommés |
+| `SIGTERM` pendant trois étapes | code 143 ; aucun conteneur, volume, réseau ni dossier de l'exécution |
+
+Les images d'essai viennent des images 1.3.0 locales, dont le jar est remplacé par celui de ce commit : la 1.3.0 n'a pas la commande `explorer`. Aucune image n'a été téléchargée. Ces essais ne prouvent ni un hôte Linux, ni les droits réels du compte `10001` sur le dossier du runner.
+
+**Signaux sous Linux** : `scripts/ci/test_qualify_docker_explorer.py`, exécuté sous WSL, envoie `SIGINT` puis `SIGTERM` au vrai script pendant quatre étapes, avec un faux `docker` qui tient l'inventaire. Rien de l'exécution ne reste ; les images reçues et les ressources des autres sont intactes.
+
+**Sans configuration PostgreSQL, l'explorateur ne démarre pas** sur un dossier de données neuf : le point de montage `postgresql-snapshot-scratch` n'existe pas. L'emplacement de l'index est donc relevé avant ce démarrage, pour que l'échec nomme sa cause.
+
 ## Documentation durable à mettre à jour
 
 - `docs/user/docker-runtime.md`, limites du service ; `docs/user/semantic-explorer.md`, matrice et renvoi au runtime Docker ; `docs/developer/quality-gates.md`.
@@ -232,10 +257,10 @@ Ce changement livre l'outil de qualification et garde le service **non qualifié
 
 | Exigence (capacité › titre) | Scénario | Conception ou diagramme | Tâche | Test ou preuve |
 |---|---|---|---|---|
-| distribution-docker › La qualification de l'image de release éprouve l'explorateur sur un index PostgreSQL | les six scénarios | D1, D2, D3, D6, activité | 1.1, 1.2, 2.1, 2.2, 2.4 | à remplir (3.2) |
-| distribution-docker › La qualification de l'explorateur échoue sur une exposition élargie | Configuration livrée ; Rafale de requêtes refusées | D4, déploiement | 2.2 | à remplir (3.2) |
-| même exigence | Port publié sur toutes les interfaces ; Durcissement retiré | D4 | 1.1, 1.2 | à remplir (3.2) |
-| distribution-docker › Le jeton de l'explorateur n'apparaît pas dans les preuves de qualification | les deux scénarios | D5 | 1.1, 1.2, 2.2 | à remplir (3.2) |
+| distribution-docker › La qualification de l'image de release éprouve l'explorateur sur un index PostgreSQL | les six scénarios | D1, D2, D3, D6, activité | 1.1, 1.2, 2.1, 2.2, 2.4 | `test_docker_explorer_checks.py` : `CommandTest`, `ReadsTest`, `StorageTest` ; `M29DockerReleaseCiGateContractTest` ; exécution relevée ; dans la CI : après la fusion |
+| distribution-docker › La qualification de l'explorateur échoue sur une exposition élargie | Configuration livrée ; Rafale de requêtes refusées | D4, déploiement | 2.2 | `ExposureTest.test_the_shipped_configuration_passes`, `BurstTest` ; exécution relevée ; dans la CI : après la fusion |
+| même exigence | Port publié sur toutes les interfaces ; Durcissement retiré | D4 | 1.1, 1.2 | `ExposureTest`, un test par écart et `test_an_absent_field_is_a_refusal` |
+| distribution-docker › Le jeton de l'explorateur n'apparaît pas dans les preuves de qualification | les deux scénarios | D5 | 1.1, 1.2, 2.2 | `SecretsTest`, `CommandTest.test_a_secret_already_in_the_evidence_fails_and_its_file_is_removed`, `test_qualify_docker_explorer.py` ; exécution relevée |
 
 ## Questions ouvertes
 
