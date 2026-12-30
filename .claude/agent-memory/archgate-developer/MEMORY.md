@@ -1,6 +1,6 @@
 Mémoire partagée et versionnée : leçons durables seulement, types `feedback` et `reference`. Jamais de type `project` ou `user` ni d'état de chantier (numéros de PR, sprints, « reste à faire ») : il va dans le `SUIVI.md` de l'audit en cours ou dans OpenSpec. Gate : `scripts/quality/check-agent-memory.py`.
 
-- [Fusion de PR sans suppression anticipée](feedback_fusion_pr.md) — vérifier MERGED avant de supprimer la branche ; auto-merge interdit ; accord par PR ; série et BEHIND
+- [Fusion de PR sans suppression anticipée](feedback_fusion_pr.md) — vérifier MERGED avant de supprimer la branche ; auto-merge sur accord seulement ; accord par PR ; série et BEHIND
 - [Archiver dès la fusion](feedback_archivage_openspec.md) — archivage et SUIVI sans attendre la demande ; lire SUIVI avant de spécifier ; `openspec list` vide après mise à jour
 - [PR empilées sans CI](reference_pr_empilees_sans_ci.md) — base ≠ main = aucun check ; re-cibler puis fermer et rouvrir ; Gitleaks lit toutes les branches
 - [Pannes de CI sans lien avec la PR](reference_ci_pannes_externes.md) — 429/404/503 de miroirs, JDK Ubuntu épinglé, avis OSV nouveau, `UNSTABLE`

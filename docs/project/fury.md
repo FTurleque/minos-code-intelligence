@@ -58,3 +58,8 @@ Le conteneur `minos-test-postgres` et le port 55432 sont uniques sur le poste, e
 - `docs/project/audits/*/SUIVI.md`, `STATUS.md` et `ROADMAP.md` : n'y écrire que ce que les tâches du change demandent.
 - Un identifiant de 40 caractères hexadécimaux écrit en dur dans un test peut arrêter Gitleaks : le calculer.
 - Dépôt public : aucun détail d'une faille non corrigée, aucun chemin du poste.
+- Sous Git Bash, `python -` avec un heredoc vide ou sans script ouvre l'interpréteur et ne rend pas la main.
+- Le moteur n'ouvre qu'un change à la fois par verrou : un change qui attend son verrou ne s'accepte qu'après celui qui le tient.
+- Un dossier de capacité : les lignes de traçabilité d'une exigence n'entrent qu'à l'archivage ; une preuve rangée sous `openspec/changes/<change>/` change de chemin à ce moment.
+- Une copie d'un change déjà archivé reste sur les branches parties d'un autre change : à l'intégration, garder la version de la branche de campagne.
+- Fichiers protégés (workflows, hooks) : l'agent écrit les blocs exacts dans le scratchpad et les prouve sur une copie ; le pilote les pose par l'outil d'édition.
