@@ -83,7 +83,7 @@
         -->
         <spotbugs.maven.plugin.version>4.10.5.0</spotbugs.maven.plugin.version>
         <spotbugs.version>4.10.5</spotbugs.version>
-        <pitest.maven.plugin.version>1.31.0</pitest.maven.plugin.version>
+        <pitest.maven.plugin.version>1.31.1</pitest.maven.plugin.version>
         <pitest.junit5.plugin.version>1.2.3</pitest.junit5.plugin.version>
         <!--
           Defaults of the audit settings, so that a direct goal call without a profile (spotbugs:check,
