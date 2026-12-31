@@ -45,7 +45,7 @@ class DockerProjectsRootIgnoredContractTest {
 
         assertFalse(zip.contains("$SwitchParameters['ProjectsRoot']"), "the ZIP install forwards no root");
         assertFalse(zip.contains("$SwitchParameters['ReplaceDockerProjectsRoot']"), "nor a replacement");
-        assertTrue(zip.indexOf("The -ProjectsRoot parameter is ignored") < zip.indexOf("Expand-Archive"),
+        assertTrue(zip.indexOf("The -ProjectsRoot parameter is ignored") < zip.indexOf("ExtractToDirectory"),
                 "the ZIP install warns before extracting the package");
 
         assertTrue(switcher.contains("Write-SwitchLog (\"WARNING ignored=ProjectsRoot "), "the switch log keeps the warning");

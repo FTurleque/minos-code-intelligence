@@ -42,7 +42,7 @@ final class WindowsPowerShellHarness {
             process.destroyForcibly();
             throw new AssertionError("PowerShell harness timed out");
         }
-        String output = Files.readString(outputFile, StandardCharsets.UTF_8);
+        String output = new String(Files.readAllBytes(outputFile), StandardCharsets.UTF_8);
         assertEquals(0, process.exitValue(), "PowerShell harness failed:\n" + output);
         return output;
     }
