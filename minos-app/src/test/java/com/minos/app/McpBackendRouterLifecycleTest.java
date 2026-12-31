@@ -1,6 +1,7 @@
 package com.minos.app;
 
 import com.minos.application.MinosApplication;
+import com.minos.cli.McpToolSelection;
 import com.minos.storage.StorageBackend;
 import com.minos.storage.local.LocalStorageBackend;
 import org.junit.jupiter.api.Test;
@@ -31,9 +32,9 @@ class McpBackendRouterLifecycleTest {
         List<String> events = new ArrayList<>();
         McpBackendRouter.NativeMcpRunner runner = McpBackendRouter.serving(
                 opened -> openWithSpy(opened, events),
-                application -> events.add("served"));
+                (application, tools) -> events.add("served"));
 
-        runner.run(home.resolve("minos-home"));
+        runner.run(home.resolve("minos-home"), McpToolSelection.ALL);
 
         assertEquals(List.of("served", "close"), events,
                 "l'application n'est fermée qu'une fois la session terminée, et une seule fois");
@@ -45,13 +46,13 @@ class McpBackendRouterLifecycleTest {
         IllegalStateException failure = new IllegalStateException("session failed");
         McpBackendRouter.NativeMcpRunner runner = McpBackendRouter.serving(
                 opened -> openWithSpy(opened, events),
-                application -> {
+                (application, tools) -> {
                     events.add("served");
                     throw failure;
                 });
 
         IllegalStateException thrown = assertThrows(IllegalStateException.class,
-                () -> runner.run(home.resolve("minos-home")));
+                () -> runner.run(home.resolve("minos-home"), McpToolSelection.ALL));
 
         assertSame(failure, thrown, "l'échec de la session est propagé tel quel");
         assertEquals(List.of("served", "close"), events);
@@ -65,9 +66,9 @@ class McpBackendRouterLifecycleTest {
                 opened -> {
                     throw failure;
                 },
-                application -> events.add("served"));
+                (application, tools) -> events.add("served"));
 
-        IOException thrown = assertThrows(IOException.class, () -> runner.run(home.resolve("minos-home")));
+        IOException thrown = assertThrows(IOException.class, () -> runner.run(home.resolve("minos-home"), McpToolSelection.ALL));
 
         assertSame(failure, thrown);
         assertEquals(List.of(), events);
@@ -77,14 +78,25 @@ class McpBackendRouterLifecycleTest {
     void theNativeBackendOfTheRouterClosesItsApplicationOnceTheSessionEnds(@TempDir Path home) throws Exception {
         List<String> events = new ArrayList<>();
         McpBackendRouter router = new McpBackendRouter(
-                McpBackendRouter.serving(opened -> openWithSpy(opened, events), application -> events.add("served")),
+                McpBackendRouter.serving(opened -> openWithSpy(opened, events), (application, tools) -> events.add("served")),
                 new DockerMcpTransport(),
                 path -> path);
 
-        int exit = router.run(home);
+        int exit = router.run(home, McpToolSelection.ALL);
 
         assertEquals(0, exit);
         assertEquals(List.of("served", "close"), events);
+    }
+
+    @Test
+    void theNativeSessionIsServedWithTheChosenTools(@TempDir Path home) throws Exception {
+        List<String> events = new ArrayList<>();
+        McpBackendRouter.NativeMcpRunner runner = McpBackendRouter.serving(
+                opened -> openWithSpy(opened, events), (application, tools) -> events.add(tools.name()));
+
+        for (McpToolSelection tools : McpToolSelection.values()) runner.run(home.resolve("minos-home"), tools);
+
+        assertEquals(List.of("ALL", "close", "CORE", "close"), events);
     }
 
     private static MinosApplication openWithSpy(Path home, List<String> events) throws IOException {

@@ -10,21 +10,26 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import literal_gate  # noqa: E402 - after the script directory is added to the path
+import mcp_catalogue  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 BASE = "5db06f2a778b60b318ae6d83ad76928c24672810"
 QUALIFIED_HEAD = "d4bd51ef52cb329ab75b70b32bc22e2b236bd65d"
 MERGE_DEVELOP = "ee22c3b39b9cd891c18cb61188eb8e973fc7e822"
-MCP_TOOLS = "minos-mcp/src/main/java/com/minos/mcp/MinosMcpTools.java"
+MCP_TOOLS = mcp_catalogue.TOOLS
 USER_GUIDE = "docs/user/team-hosted-mode.md"
 
-# Structured rules (counted catalogue, exact tool set, retention in either language): one mutation each.
+# Structured rules (counted catalogue, closed list of its files, exact tool set, retention in either language): one
+# mutation each.
 STRUCTURED_MUTATIONS = {
     "MCP catalogue count": [(MCP_TOOLS, lambda text: re.sub(r"TOOL_COUNT\s*=\s*(\d+)",
                                                             lambda match: f"TOOL_COUNT = {int(match.group(1)) + 1}",
                                                             text))],
-    "MCP team catalogue": [(MCP_TOOLS, lambda text: text.replace('tool("minos_team_audit"',
-                                                                 'tool("minos_team_audit_all"'))],
+    "MCP catalogue files": [(f"{mcp_catalogue.PACKAGE}/MinosMcpBackend.java",
+                             lambda text: text + '\ntool("minos_unlisted", "", "", args -> "");\n',
+                             lambda: ("MinosMcpBackend.java",))],
+    "MCP team catalogue": [(mcp_catalogue.TEAM_AND_RUNTIME, lambda text: text.replace('tool("minos_team_audit"',
+                                                                                      'tool("minos_team_audit_all"'))],
     "retention contract": [(USER_GUIDE, lambda text: re.sub(r"(?i)r[eé]tention", "", text))],
 }
 
@@ -75,7 +80,10 @@ def evaluate() -> str:
     command = read("minos-cli/src/main/java/com/minos/cli/command/TeamCommand.java")
     api = read("minos-api/src/main/java/com/minos/api/MinosTeamApi.java")
     api_impl = read("minos-api/src/main/java/com/minos/api/LocalMinosTeamApi.java")
-    mcp = read(MCP_TOOLS)
+    catalogue = {relative: read(relative) for relative in mcp_catalogue.FILES}
+    unlisted = mcp_catalogue.unlisted(read, literal_gate.root())
+    literal_gate.check("MCP catalogue files", not unlisted, mcp_catalogue.unlisted_message(unlisted))
+    mcp = mcp_catalogue.joined(catalogue)
     backend = read("minos-mcp/src/main/java/com/minos/mcp/MinosApplicationMcpBackend.java")
 
     require("HostedRole.java", role, "OWNER", "ADMIN", "CONTRIBUTOR", "VIEWER", "AUDITOR",
@@ -139,8 +147,9 @@ def evaluate() -> str:
                      "minos_team_members", "minos_team_audit"}
     literal_gate.check("MCP team catalogue", team_tools == expected_team,
                        f"M27 MCP team catalogue is not the exact read-only set: {sorted(team_tools)}")
-    forbid("MinosMcpTools.java", mcp, "bearerToken", "minos_team_bootstrap", "minos_team_create",
-           "minos_team_rotate", "minos_team_retention_apply")
+    for relative, source in catalogue.items():
+        forbid(relative, source, "bearerToken", "minos_team_bootstrap", "minos_team_create",
+               "minos_team_rotate", "minos_team_retention_apply")
     require("MinosApplicationMcpBackend.java", backend, 'System.getenv("MINOS_TEAM_TOKEN")',
             "hosted().tenant(hostedToken())", "hosted().audit(hostedToken(), limit)",
             "MINOS team mode is disabled")

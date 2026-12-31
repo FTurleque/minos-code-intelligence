@@ -12,6 +12,7 @@ import com.minos.domain.Symbol;
 import com.minos.domain.SymbolOccurrence;
 import com.minos.store.CodeKnowledgeSnapshot;
 import com.minos.store.CodeKnowledgeSnapshotStore;
+import com.minos.store.RetainedSnapshot;
 import com.minos.store.SnapshotDescriptor;
 import com.minos.store.SnapshotQueryView;
 import com.minos.store.SnapshotReadView;
@@ -54,6 +55,7 @@ public final class FileSymbolSnapshotStore implements CodeKnowledgeSnapshotStore
     private final ActiveSnapshotRepository activeSnapshotRepository;
     private final SnapshotIntegrityService integrityService;
     private final SnapshotRetentionService retentionService;
+    private final RetainedSnapshotFiles retainedSnapshotFiles;
     private final SnapshotCodec codecV1;
     private final SnapshotLimits limits;
     private final int maxQueryCacheEntries;
@@ -145,6 +147,8 @@ public final class FileSymbolSnapshotStore implements CodeKnowledgeSnapshotStore
         this.activeSnapshotRepository = new ActiveSnapshotRepository(snapshotRepository);
         this.integrityService = new SnapshotIntegrityService();
         this.retentionService = new SnapshotRetentionService(snapshotRepository);
+        this.retainedSnapshotFiles = new RetainedSnapshotFiles(
+                snapshotRepository, activeSnapshotRepository, integrityService, limits, memoryBudget);
         this.limits = limits;
         this.codecV1 = new SnapshotCodecV1(limits);
         this.maxQueryCacheEntries = maxQueryCacheEntries;
@@ -234,6 +238,25 @@ public final class FileSymbolSnapshotStore implements CodeKnowledgeSnapshotStore
     public Optional<String> activeSnapshotId(UUID projectId) throws IOException {
         Objects.requireNonNull(projectId, "projectId");
         return activeSnapshotRepository.read(projectId).map(SnapshotDescriptor::snapshotId);
+    }
+
+    /** Read from the active pointer and the header of the other files: no symbol is decoded. */
+    @Override
+    public List<RetainedSnapshot> retainedSnapshots(UUID projectId) throws IOException {
+        return retainedSnapshotFiles.list(Objects.requireNonNull(projectId, "projectId"));
+    }
+
+    /** The active snapshot is served by the cached view; a historical one never enters the cache. */
+    @Override
+    public <T> Optional<T> readRetained(UUID projectId, String snapshotId, Function<CodeKnowledgeSnapshot, T> reader)
+            throws IOException {
+        requireText(snapshotId, "snapshotId");
+        Objects.requireNonNull(reader, "reader");
+        if (activeSnapshotId(projectId).filter(snapshotId::equals).isPresent()) {
+            Optional<T> active = CodeKnowledgeSnapshotStore.super.readRetained(projectId, snapshotId, reader);
+            if (active.isPresent()) return active;
+        }
+        return retainedSnapshotFiles.read(projectId, snapshotId, reader);
     }
 
     private QueryResolution resolveActiveReadView(UUID projectId) throws IOException {

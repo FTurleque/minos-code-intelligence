@@ -87,12 +87,8 @@ services:
       # private permissions to satisfy PrivateLocalStorage's own checks.
       #
       # The mountpoint itself must already exist on the data bind (runc cannot create one
-      # inside a read-only mount). It is not created here by data-bootstrap: that plane runs as
-      # root with only CHOWN/FOWNER, so without DAC_OVERRIDE it cannot write into the 0700
-      # directory it just chown'd to uid 10001. Instead the ephemeral admin plane -- which runs
-      # as 10001 with the data mount writable, and always precedes this plane in
-      # prod-mcp-release.ps1's Install/Validate -- lets MINOS create it through its own
-      # PrivateLocalStorage invariant, which is also what keeps the permissions correct.
+      # inside a read-only mount). minos-data-bootstrap creates it, owned by uid 10001 and private:
+      # with the local storage nothing else would, and neither this service nor minos-explorer would start.
       #
       # Each JVM copies a whole payload here: the default size holds the largest payload the default view
       # budget admits for each of the 2 JVM the documentation declares (M29DockerQueryImageContractTest).
@@ -243,14 +239,24 @@ services:
   # service: minos-data-bootstrap" on any run after managed PostgreSQL/Ollama was configured.
   minos-data-bootstrap:
     <<: *limits-job
-    # Query image: only sh, chown and chmod.
+    # Query image: only sh, mkdir, chown and chmod.
     image: "${MINOS_QUERY_IMAGE:?MINOS_QUERY_IMAGE is required}"
     entrypoint: [/bin/sh, -c]
     command:
       - |
         set -eu
-        chown 10001:10001 /var/lib/minos
+        # The query plane mounts a tmpfs on this directory of a data root it holds read-only: it must exist here.
+        # Root without DAC_OVERRIDE writes only in a directory it owns: it takes the data root, and always hands it back.
+        trap 'chown 10001:10001 /var/lib/minos' EXIT
+        chown 0:0 /var/lib/minos
         chmod 700 /var/lib/minos
+        if [ -L /var/lib/minos/postgresql-snapshot-scratch ]; then
+          echo "MINOS Docker data root: postgresql-snapshot-scratch is a link, not a directory." >&2
+          exit 1
+        fi
+        mkdir -p /var/lib/minos/postgresql-snapshot-scratch
+        chown 10001:10001 /var/lib/minos/postgresql-snapshot-scratch
+        chmod 700 /var/lib/minos/postgresql-snapshot-scratch
         echo "MINOS Docker data root ownership prepared."
     user: "0:0"
     init: true
@@ -431,7 +437,7 @@ services:
     <<: *limits-ollama
     profiles: [ollama]
     # The ONLY place that names this image (see minos-postgres). Gate: scripts/quality/check-image-pins.py.
-    image: "${MINOS_OLLAMA_IMAGE:-ollama/ollama:0.40.24@sha256:f9a92abdf334d4b28a0f4549ba42b155382ed8cfb154e9a88411daa61fad8c60}"
+    image: "${MINOS_OLLAMA_IMAGE:-ollama/ollama:0.40.26@sha256:668c3d617fb5909328accbb74eb435e2fde5573a6b8227636c6d90fa0abf52b5}"
     # Unprivileged: no root inside the container, no capability, no privilege gain. HOME is the
     # only writable place Ollama needs besides /tmp, and it is the model volume itself.
     user: "10002:10002"

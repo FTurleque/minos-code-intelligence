@@ -2,7 +2,7 @@
 
 > Relu contre le code le 2026-10-07 : le diagramme d'[arc42 § 6.1](../arc42/06-vue-execution.md) date d'août et
 > cite des classes qui n'existent plus. Les noms exacts des classes et des appels sont dans le tableau sous chaque
-> diagramme, pour garder les diagrammes lisibles. Le bail de projet, la reprise d'un run interrompu (ADR-0039) et la
+> diagramme, pour garder les diagrammes lisibles. Le bail de projet, la reprise d'un run interrompu (BE-0039) et la
 > synchronisation sémantique ne sont pas détaillés ; si aucun fichier n'a changé, la commande répond `NO_CHANGES`
 > sans lancer de provider.
 
@@ -48,9 +48,9 @@ sequenceDiagram
 | Provider SCIP | `ProviderRuntimeManager` (port) et `IndexerExecutor` (`IndexingRuntimePorts`), réalisés par `minos-provider-scip` |
 | Stockage | `IndexStateStore`, `SnapshotStager`, `SnapshotPromoter`, `ProjectFingerprintSnapshotStore` (ports d'`minos-engine`, réalisés par `minos-storage`) |
 
-Points à retenir : l'empreinte est prise **avant** la découverte (MINOS-AUD-D06) ; la promotion du snapshot est
-atomique (ADR-0006) ; la baseline d'empreinte n'est promue que si l'espace de travail n'a pas changé pendant le run
-(ADR-0064).
+Points à retenir : l'empreinte est prise **avant** la découverte (spec [`decouverte-et-negociation`](../../../openspec/specs/decouverte-et-negociation/spec.md), « L'empreinte de référence est capturée avant la découverte ») ; la promotion du snapshot est
+atomique (DATA-0006) ; la baseline d'empreinte n'est promue que si l'espace de travail n'a pas changé pendant le run
+(`ProjectIndexingUseCase`).
 
 ## 2. Interroger un symbole
 
@@ -62,7 +62,7 @@ sequenceDiagram
     participant Q as Service de requête
     participant Sto as Stockage
 
-    Dev->>CLI: minos find-symbol projet --name MyClass
+    Dev->>CLI: minos find-symbol projet MyClass
     CLI->>Q: findSymbols(projet, critères)
     Q->>Sto: charge la vue du snapshot actif
     Sto-->>Q: vue de requête
@@ -74,4 +74,4 @@ sequenceDiagram
 |---|---|
 | CLI | `FindSymbolCommand` (`minos-cli`) |
 | Service de requête | `ProjectQueryService.findSymbols` (`minos-application`), qui construit un `SymbolQueryService` |
-| Stockage | `CodeKnowledgeSnapshotStore.loadActiveQueryView` ; sans snapshot actif, la requête échoue (« project has no active symbol snapshot ») |
+| Stockage | `CodeKnowledgeSnapshotStore.loadActiveReadView` ; sans snapshot actif, la requête échoue (« project has no active symbol snapshot ») |

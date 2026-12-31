@@ -8,7 +8,7 @@ import com.minos.application.resolution.ProjectResolver;
  * <p>Every bound here is expressed in UTF-8 bytes, the unit MINOS's deeper domain validation
  * already uses (see {@link ProjectResolver#MAX_REFERENCE_UTF8_BYTES} and its analogues in
  * {@code minos-domain}), and is applied at two independent layers: the JSON Schema {@code
- * maxLength} advertised to MCP clients, and a server-side check in {@link MinosMcpTools} that a
+ * maxLength} advertised to MCP clients, and a server-side check in {@link McpToolArguments} that a
  * malicious or non-compliant client cannot bypass by ignoring the schema. Values are chosen from
  * the real shape of each argument, not picked arbitrarily: identifiers and short structured tokens
  * get tight bounds, free text gets more room, and {@code project} mirrors the existing {@link
@@ -59,7 +59,7 @@ final class McpArgumentBounds {
      * all-ASCII value of exactly that length is legal. That direction is the one that matters for a
      * client -- the schema never rejects a value MINOS would have accepted, so a compliant client
      * loses no capability. The converse does not hold: a schema-valid string of multi-byte
-     * characters can still exceed the byte budget, which is precisely why {@code MinosMcpTools}
+     * characters can still exceed the byte budget, which is precisely why {@code McpToolArguments}
      * re-checks every argument in real UTF-8 bytes and why each property's {@code description}
      * states the byte budget explicitly instead of letting {@code maxLength} imply it.</p>
      *

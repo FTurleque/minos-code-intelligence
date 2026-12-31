@@ -780,7 +780,7 @@ Le mot de passe du serveur PostgreSQL de test des jobs de CI SHALL être génér
 - **THEN** les deux mots de passe transmis diffèrent et aucun n'apparaît dans les arguments de la ligne de commande `docker`
 
 ### Requirement: Le script local démarre le conteneur de test épinglé
-`scripts/dev/start-test-postgres.sh` et `scripts/dev/start-test-postgres.ps1` SHALL démarrer l'image pgvector lue dans sa source unique (défaut de `MINOS_POSTGRES_IMAGE`), liée à `127.0.0.1`, attendre son healthcheck dans un délai borné, puis afficher les propriétés à passer à `mvnw`. Un défaut d'image absent ou non épinglé SHALL faire échouer le script.
+`scripts/dev/start-test-postgres.sh` et `scripts/dev/start-test-postgres.ps1` SHALL démarrer l'image pgvector lue dans sa source unique (défaut de `MINOS_POSTGRES_IMAGE`), liée à `127.0.0.1`, attendre son healthcheck dans un délai borné, puis afficher les propriétés à passer à `mvnw`. Un défaut d'image absent ou non épinglé SHALL faire échouer le script. Un conteneur de test déjà présent SHALL être supprimé avec son volume avant le démarrage.
 
 #### Scenario: Démarrage nominal
 - **GIVEN** un poste avec Docker
@@ -792,6 +792,11 @@ Le mot de passe du serveur PostgreSQL de test des jobs de CI SHALL être génér
 - **GIVEN** un arbre temporaire dont `docker/compose-mcp.connected.yaml` donne à `MINOS_POSTGRES_IMAGE` un défaut sans `@sha256:`
 - **WHEN** l'auto-test du script l'exécute sur cet arbre
 - **THEN** le script échoue avec un code non nul et un message qui nomme `MINOS_POSTGRES_IMAGE`, sans démarrer de conteneur
+
+#### Scenario: Conteneur d'un démarrage précédent
+- **GIVEN** une doublure de `docker` qui enregistre ses arguments
+- **WHEN** `python scripts/dev/test_start_test_postgres.py` lance chaque variante du script sans option
+- **THEN** l'appel `rm -f -v minos-test-postgres` précède l'appel `run`, pour le shell et pour chaque PowerShell présent
 
 ### Requirement: L'arbre de dépendances ne contient ni Testcontainers ni docker-java
 L'arbre de dépendances Maven du réacteur, portée test comprise, SHALL NOT contenir d'artefact `org.testcontainers` ni `com.github.docker-java`.
@@ -945,7 +950,7 @@ Le test qui compare le poids estimé d'une vue de requête au tas qu'elle retien
 - **THEN** elle lève une erreur d'assertion qui nomme l'instabilité
 
 ### Requirement: Un échec d'ouverture PostgreSQL nomme la classe de sa cause
-Un échec d'ouverture du stockage PostgreSQL SHALL porter un code parmi `POSTGRES_UNREACHABLE` (état SQL de classe `08`), `POSTGRES_AUTHENTICATION_REFUSED` (classe `28`), `POSTGRES_DATABASE_NOT_FOUND` (`3D000`), `POSTGRES_PRIVILEGE_REFUSED` (`42501`) et `POSTGRES_OPEN_FAILED` pour tout autre état. Son message public SHALL NOT contenir le message du serveur, l'URL, l'utilisateur ni le mot de passe.
+Un échec d'ouverture du stockage PostgreSQL SHALL porter un code parmi `POSTGRES_UNREACHABLE` (état SQL de classe `08`), `POSTGRES_AUTHENTICATION_REFUSED` (classe `28`), `POSTGRES_DATABASE_NOT_FOUND` (`3D000`), `POSTGRES_PRIVILEGE_REFUSED` (`42501`) et `POSTGRES_OPEN_FAILED` pour tout autre état, ou le code d'un mot de passe indisponible. Son message public SHALL NOT contenir le message du serveur, l'URL, l'utilisateur ni le mot de passe.
 
 #### Scenario: Serveur injoignable
 - **GIVEN** une configuration PostgreSQL qui désigne le port 1 de la boucle locale, où rien n'écoute
@@ -978,6 +983,84 @@ Un échec d'ouverture du stockage PostgreSQL SHALL porter un code parmi `POSTGRE
 - **WHEN** le stockage est ouvert
 - **THEN** l'ouverture échoue avec `POSTGRES_AUTHENTICATION_REFUSED`
 - **AND** le test est compté comme sauté là où aucun serveur n'est fourni
+
+### Requirement: Un mot de passe PostgreSQL indisponible a son propre code
+L'ouverture du stockage PostgreSQL SHALL échouer avec `POSTGRES_CREDENTIAL_FILE_UNAVAILABLE` quand le fichier de mot de passe désigné ne donne aucun mot de passe (absent, vide, illisible, non régulier, trop gros, mal encodé, relatif et hors de `MINOS_HOME`, ou désigné par un chemin invalide), et avec `POSTGRES_CREDENTIAL_MISSING` quand ni valeur ni fichier n'est configuré. Elle SHALL échouer avant toute connexion et SHALL NOT basculer sur un autre stockage.
+
+#### Scenario: Chaque défaut du fichier
+- **GIVEN** des fichiers de mot de passe absent, vide, remplacé par un répertoire, de plus de 64 Kio, mal encodé en UTF-8, un chemin relatif qui sort de `MINOS_HOME`, et une valeur qui n'est pas un chemin
+- **WHEN** la configuration du stockage est résolue avec chacun
+- **THEN** chaque échec porte le code `POSTGRES_CREDENTIAL_FILE_UNAVAILABLE`
+- **AND** ni son message public ni aucune cause chaînée ne contient le chemin absolu ou la valeur qui n'est pas un chemin
+
+#### Scenario: Fichier sans droit de lecture
+- **GIVEN** sous Linux, un fichier de mot de passe que le compte du test ne peut pas lire
+- **WHEN** la configuration du stockage est résolue
+- **THEN** l'échec porte le code `POSTGRES_CREDENTIAL_FILE_UNAVAILABLE`
+- **AND** le test est compté comme sauté si le compte lit tout, comme `root`
+
+#### Scenario: Aucun mot de passe configuré
+- **GIVEN** une configuration PostgreSQL avec URL et utilisateur, sans mot de passe ni fichier
+- **WHEN** le stockage est ouvert
+- **THEN** l'ouverture échoue avec `POSTGRES_CREDENTIAL_MISSING`, sans tentative de connexion
+
+#### Scenario: Fichier lisible
+- **GIVEN** un fichier de mot de passe régulier et non vide, désigné par un chemin absolu puis relatif
+- **WHEN** la configuration du stockage est résolue
+- **THEN** le mot de passe est lu et aucun code n'est rendu
+
+#### Scenario: URL ou utilisateur manquant
+- **GIVEN** une configuration PostgreSQL sans URL, puis sans utilisateur
+- **WHEN** le stockage est ouvert
+- **THEN** l'échec garde le texte qui nomme `MINOS_POSTGRES_URL` ou `MINOS_POSTGRES_USER`, sans code de cause
+
+### Requirement: Les snapshots conservés d'un projet se listent et se lisent par identifiant
+Le port de snapshot SHALL lister les snapshots conservés d'un projet, l'actif d'abord puis les historiques du plus récent au plus ancien, avec leur identifiant et leur date de publication si elle est connue. Il SHALL lire l'un d'eux par son identifiant, avec la même vérification d'intégrité que l'actif. Un identifiant présent plusieurs fois SHALL n'apparaître qu'une fois. Les deux stockages SHALL rendre le même résultat, sauf la date et le rang d'un contenu identique republié, propres à chacun.
+
+#### Scenario: Actif et deux historiques
+- **GIVEN** un projet où les snapshots `s1`, `s2` puis `s3` ont été publiés, avec la rétention par défaut
+- **WHEN** les snapshots conservés sont listés, par le store fichier puis par le store PostgreSQL
+- **THEN** la liste est `s3` (actif), `s2`, `s1` et la lecture de `s1` rend les symboles publiés sous `s1`
+
+#### Scenario: Snapshot historique altéré
+- **GIVEN** un snapshot historique dont la charge utile a été modifiée après sa publication
+- **WHEN** il est lu par son identifiant
+- **THEN** la lecture échoue par une erreur d'E/S explicite, sans rendre de symbole ni de chemin absolu
+- **AND** le snapshot actif reste lisible
+
+#### Scenario: Même identifiant sous deux formats
+- **GIVEN** un stockage fichier où le même contenu a été publié deux fois sous le même identifiant, en V2 puis en V3, et où cet identifiant est devenu historique
+- **WHEN** les snapshots conservés sont listés puis lus
+- **THEN** l'identifiant figure une seule fois et la lecture rend les symboles publiés
+
+#### Scenario: Contenu identique publié de nouveau
+- **GIVEN** un projet où `s1`, `s2`, `s1` à l'identique, puis `s3` ont été publiés
+- **WHEN** les snapshots conservés sont listés
+- **THEN** le stockage fichier rend `s3`, `s1`, `s2` et PostgreSQL rend `s3`, `s2`, `s1`
+
+#### Scenario: Implémentation du port antérieure
+- **GIVEN** une implémentation du port qui ne redéfinit aucune des deux nouvelles lectures
+- **WHEN** les snapshots conservés sont listés
+- **THEN** la liste ne contient que l'actif et la lecture de tout autre identifiant ne rend rien
+
+### Requirement: La lecture d'un snapshot historique n'entre pas dans le cache de vues
+La lecture d'un snapshot historique SHALL réserver son poids estimé, nombres d'entités compris, sur le budget de mémoire des vues avant de construire le snapshot, et le libérer à la fin de la lecture. Elle SHALL NOT mettre son résultat en cache ni y remplacer la vue active du projet. Un poids qui ne tient pas dans le budget SHALL être refusé par le message existant de mémoire insuffisante.
+
+#### Scenario: Vue active toujours servie par le cache
+- **GIVEN** une vue active en cache et un budget qui contient aussi le poids du snapshot historique
+- **WHEN** le snapshot historique est lu, puis la vue active demandée
+- **THEN** les statistiques du cache comptent un succès de plus et aucune nouvelle construction de vue
+
+#### Scenario: Réservation libérée après un échec
+- **GIVEN** un snapshot historique illisible
+- **WHEN** sa lecture échoue
+- **THEN** le poids réservé sur le budget revient à sa valeur d'avant la lecture
+
+#### Scenario: Snapshot plus lourd que le budget
+- **GIVEN** un snapshot historique dont le poids estimé dépasse le budget
+- **WHEN** il est lu
+- **THEN** la lecture échoue par une erreur dont le message commence par « insufficient memory to load this snapshot »
+- **AND** aucun snapshot n'est construit et aucune entité n'est gardée en mémoire
 
 ## Documentation liée
 

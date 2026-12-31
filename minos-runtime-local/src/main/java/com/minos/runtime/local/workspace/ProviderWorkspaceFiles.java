@@ -48,7 +48,7 @@ public final class ProviderWorkspaceFiles {
         ProjectIgnoreRules ignoreRules = ProjectIgnoreRules.load(source);
         SourceBudgetPolicy.Tracker budget = policy.tracker(label);
         int[] reportedUnreadable = new int[1];
-        Files.walkFileTree(source, new SimpleFileVisitor<>() {
+        ProjectIgnoreRules.reportingRefusal(() -> Files.walkFileTree(source, new SimpleFileVisitor<>() {
             @Override
             public FileVisitResult preVisitDirectory(Path directory, BasicFileAttributes attributes)
                     throws IOException {
@@ -90,7 +90,7 @@ public final class ProviderWorkspaceFiles {
                 budget.accountTraversalEntry();
                 return skipUnreadable(source, file, failure, ignoreRules, reportedUnreadable);
             }
-        });
+        }));
     }
 
     /**

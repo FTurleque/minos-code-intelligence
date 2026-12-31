@@ -5,7 +5,7 @@
 > `minos-cli/src/main/java/com/minos/cli/MinosCli.java`,
 > `minos-mcp/src/main/java/com/minos/mcp/MinosMcpServer.java`,
 > `minos-provider-scip/src/main/java/`, `minos-storage/src/main/java/`,
-> `minos-application/src/main/java/`, ADR-0022.
+> `minos-application/src/main/java/`, ARCH-0068.
 
 ---
 
@@ -17,7 +17,7 @@ flowchart TB
     app["<b>minos-app</b><br/>assemblage distribué : lanceur, JAR ombré, routes MCP et explorateur"]
     surfaces["<b>Surfaces</b><br/>minos-cli · minos-mcp · minos-api · minos-explorer"]
     contract["<b>Module de contrat</b><br/>minos-nexus : contrat JSON NEXUS"]
-    bootstrap["<b>minos-bootstrap</b><br/>racine de composition (ADR-0042)"]
+    bootstrap["<b>minos-bootstrap</b><br/>racine de composition (ARCH-0042)"]
     application["<b>minos-application</b><br/>services applicatifs"]
     adapters["<b>Adaptateurs</b><br/>minos-storage (local · PostgreSQL optionnel)<br/>minos-provider-scip · minos-runtime-local · minos-integration-git"]
     engine["<b>minos-engine</b><br/>ports, indexation, requêtes"]
@@ -35,7 +35,7 @@ flowchart TB
     application --> engine
     adapters --> engine
     adapters -->|"entre adaptateurs"| adapters
-    surfaces -.->|"dette déclarée (ADR-0068) : types du moteur"| engine
+    surfaces -.->|"dette déclarée (ARCH-0068) : types du moteur"| engine
     engine --> domain
 ```
 
@@ -58,7 +58,7 @@ La version d'une dépendance tierce se lit dans le `pom.xml` du module qui la d�
 - **Sources** : `minos-domain/src/main/java/com/minos/domain/`, `com/minos/diagnostics/` (`PublicErrorMessages`), `com/minos/program/`, `com/minos/semantic/`.
 
 ### minos-engine
-- **Responsabilité** : définit les ports (interfaces) du moteur et les services provider-indépendants : requêtes, découverte de projet, planification incrémentale et orchestration de l'indexation (cycle de vie, exécution des runs, reprise) — [ADR 0044](../../project/history/adr/0044-un-package-un-module.md).
+- **Responsabilité** : définit les ports (interfaces) du moteur et les services provider-indépendants : requêtes, découverte de projet, planification incrémentale et orchestration de l'indexation (cycle de vie, exécution des runs, reprise) — [ARCH-0068](../adr/ARCH-0068-modules-dependances-et-propriete-des-packages.md).
 - **Types clés** : `CodeKnowledgeReader` (port de lecture), `CodeKnowledgeStore` (port d'écriture et de lecture), `SnapshotReadView` (vue de lecture du snapshot actif), `InMemoryCodeKnowledgeStore` (`com.minos.store`, implémentation interne du port de lecture, nommée par ce seul package — règle A18), `IndexerRegistry`, `IndexerProvider`, `SymbolQueryService`, `RelationshipQueryService`, `DependencyDerivationService`, `RelatedTestDerivationService`, `ProjectDiscoveryService`, `IndexingLifecycleService`, `IndexingRunExecutor`.
 - **Interfaces** : `CodeKnowledgeReader`, `CodeKnowledgeStore`, `CodeKnowledgeSnapshotStore`, `IndexerRegistry`, `IndexerProvider`, `ProjectDiscovery`, `RuntimeObservationStore`, SPI discovery (`BuildSystemDetector`, `LanguageDetector`…), `PlatformAccessControl` (port d'ACL de plateforme du stockage privé `com.minos.io`, découvert par ServiceLoader ; le moteur ne lance aucun processus).
 - **Dépendances** : `minos-domain`.
@@ -69,12 +69,12 @@ La version d'une dépendance tierce se lit dans le `pom.xml` du module qui la d�
 - **Types clés** : `CommandLocator`, `ProcessIndexerExecutor`, `ProviderRuntimeManager`.
 - **Interfaces** : implémente `ProviderRuntimeManager` et les ports de `IndexingRuntimePorts`, définis dans `minos-engine`.
 - **Dépendances** : `minos-domain`, `minos-engine`.
-- **Sources** : `minos-runtime-local/src/main/java/com/minos/runtime/local/` (racine : l'orchestration — `LocalIsolatedIndexWorker`, `StrongProcessOwnershipIndexerExecutor`, `CompositeProviderRuntimeManager` ; sous-packages `process` pour la localisation des commandes, l'environnement et l'exécution des processus, `sandbox` pour les contrats et la sélection du bac à sable, bubblewrap et cgroup sous Linux, AppContainer et Job Object sous Windows, `workspace` pour l'espace de travail du provider, le quota d'écriture et la rétention, `distributed` pour les artefacts distribués, `acl` pour l'unique lanceur d'`icacls` et l'implémentation Windows du port `PlatformAccessControl` du moteur ; les dépendances vont de la racine vers tous, de `sandbox` vers `process`, `workspace` et `acl`, de `process` vers `workspace`, jamais l'inverse). Les ressources restent dans `com/minos/runtime/local/` et se chargent par chemin absolu. Les types de `acl`, `process`, `sandbox` et `workspace` sont publics pour se voir entre sous-packages ou pour `ServiceLoader` ; seuls ceux de la liste `RUNTIME_LOCAL_EXPORTED_TYPES` peuvent être nommés par un autre module, et aucun de `acl` (règle A10 de `check-module-boundaries.py`).
+- **Sources** : `minos-runtime-local/src/main/java/com/minos/runtime/local/` (racine : l'orchestration — `LocalIsolatedIndexWorker`, `StrongProcessOwnershipIndexerExecutor`, `CompositeProviderRuntimeManager` ; sous-packages `process` pour la localisation des commandes, l'environnement et l'exécution des processus, `docker` pour l'environnement du client Docker, `sandbox` pour les contrats et la sélection du bac à sable, bubblewrap et cgroup sous Linux, AppContainer et Job Object sous Windows, `workspace` pour l'espace de travail du provider, le quota d'écriture et la rétention, `distributed` pour les artefacts distribués, `acl` pour l'unique lanceur d'`icacls` et l'implémentation Windows du port `PlatformAccessControl` du moteur ; les dépendances vont de la racine vers tous, de `sandbox` vers `process`, `workspace` et `acl`, de `docker` vers `process`, de `process` vers `workspace`, jamais l'inverse). Les ressources restent dans `com/minos/runtime/local/` et se chargent par chemin absolu. Les types de `acl`, `docker`, `process`, `sandbox` et `workspace` sont publics pour se voir entre sous-packages ou pour `ServiceLoader` ; seuls ceux de la liste `RUNTIME_LOCAL_EXPORTED_TYPES` peuvent être nommés par un autre module, et aucun de `acl` (règle A10 de `check-module-boundaries.py`).
 
 ### minos-storage
-- **Responsabilité** : adaptateurs de stockage ([ADR 0068](../adr/ARCH-0068-modules-dependances-et-propriete-des-packages.md) § 4). Le backend local persiste les snapshots, les vecteurs sémantiques, les observations runtime et le control plane tenant. Le backend PostgreSQL/pgvector, optionnel, remplace l'ensemble de la couche locale, pas seulement le port de snapshot (ADR-0025).
+- **Responsabilité** : adaptateurs de stockage ([ARCH-0068](../adr/ARCH-0068-modules-dependances-et-propriete-des-packages.md) § 4). Le backend local persiste les snapshots, les vecteurs sémantiques, les observations runtime et le control plane tenant. Le backend PostgreSQL/pgvector, optionnel, remplace l'ensemble de la couche locale, pas seulement le port de snapshot.
 - **Types clés** : `LocalStorageBackend`, `FileSymbolSnapshotStore`, `FileSemanticVectorStore`, `FileRuntimeObservationStore`, `FileHostedControlPlaneStore` ; `PostgresStorageBackend`, `PostgresStorageBackendProvider`.
-- **Interfaces** : implémente `StorageBackend`, `CodeKnowledgeStore`, `ProjectRegistry`, `ProjectFingerprintSnapshotStore`, `RuntimeObservationStore`, `IndexStateStore`, `HostedControlPlaneStore`, définies dans `minos-engine`, et `SemanticVectorStore`, défini dans `minos-domain`. Le module ne dépend pas de `minos-application` (un adaptateur n'en dépend jamais, ADR 0042).
+- **Interfaces** : implémente `StorageBackend`, `CodeKnowledgeStore`, `ProjectRegistry`, `ProjectFingerprintSnapshotStore`, `RuntimeObservationStore`, `IndexStateStore`, `HostedControlPlaneStore`, définies dans `minos-engine`, et `SemanticVectorStore`, défini dans `minos-domain`. Le module ne dépend pas de `minos-application` (un adaptateur n'en dépend jamais, ARCH-0042).
 - **Dépendances** : `minos-domain`, `minos-engine`, `org.postgresql:postgresql`, Jackson.
 - **Cloisonnement** : les deux backends sont séparés par des règles de packages, pas par Maven. `com.minos.storage.local` et `com.minos.storage.postgresql` ne se nomment pas l'un l'autre ; ils partagent `com.minos.storage.codec` (le codec des snapshots) et `com.minos.storage.home` (le fichier de correspondance des chemins de `MINOS_HOME`), qui ne nomment aucun backend, ni JDBC. La règle `check_storage_package_isolation` le vérifie sur les sources de production et de test, et `ModuleArchitectureTest` sur le bytecode. Ni `minos-bootstrap` ni `minos-provider-scip` ne nomment le backend PostgreSQL ou son pilote (règles R1 et R2) : la racine de composition le découvre par `ServiceLoader`, son service n'est déclaré que par l'assemblage `minos-app`, et la composition locale ne charge aucune de ses classes (`LocalCompositionLoadsNoPostgresqlClassTest`). Une règle ArchUnit (`ModuleArchitectureTest.onlyThePostgresqlBackendUsesPostgresql`) le vérifie aussi sur le bytecode. Les dépendances JDBC et Jackson sont dans le graphe de tout consommateur du module.
 - **Sources** : `minos-storage/src/main/java/com/minos/storage/codec/`, `minos-storage/src/main/java/com/minos/storage/home/`, `minos-storage/src/main/java/com/minos/storage/local/` (sous-packages `store`, `registry`, `orchestration`, `incremental`) et `minos-storage/src/main/java/com/minos/storage/postgresql/` (racine : le backend et son fournisseur `ServiceLoader` ; sous-packages `support` pour la connexion, la politique d'URL JDBC, les migrations, les codecs et le verrou de mutation, `snapshot` pour les stores de snapshots et d'observations, `project` pour le registre, les états d'index et la rétention, `semantic` pour les requêtes et le store vectoriel ; les dépendances vont vers `support`, jamais l'inverse).
@@ -94,7 +94,7 @@ La version d'une dépendance tierce se lit dans le `pom.xml` du module qui la d�
 - **Sources** : `minos-integration-git/src/main/java/com/minos/integration/git/`.
 
 ### minos-application
-- **Responsabilité** : services applicatifs partagés — architecture (`ArchitectureIntelligenceService`), impact (`ImpactAnalysisService`), recherche de code (`CodeSearchService`), output, workspace, sémantique, runtime dynamique ; ports vers les adaptateurs (ADR 0042). Elle embarque trois familles d'adaptateurs — client d'embeddings appris, analyseur de sources Java, lecteur de sidecar du graphe de programme — que seul `minos-bootstrap` instancie, par les fabriques de `MinosApplicationComposer` ; la règle A19 du garde de frontières en tient la liste fermée ([ARCH-0042](../adr/ARCH-0042-racine-de-composition.md)).
+- **Responsabilité** : services applicatifs partagés — architecture (`ArchitectureIntelligenceService`), impact (`ImpactAnalysisService`), recherche de code (`CodeSearchService`), output, workspace, sémantique, runtime dynamique ; ports vers les adaptateurs (ARCH-0042). Elle embarque trois familles d'adaptateurs — client d'embeddings appris, analyseur de sources Java, lecteur de sidecar du graphe de programme — que seul `minos-bootstrap` instancie, par les fabriques de `MinosApplicationComposer` ; la règle A19 du garde de frontières en tient la liste fermée ([ARCH-0042](../adr/ARCH-0042-racine-de-composition.md)).
 - **Types clés** : `ArchitectureIntelligenceService`, `ImpactAnalysisService`, `CodeSearchService`, `HybridContextBuilder`, `EmbeddingProvider`.
 - **Interfaces** : `EmbeddingProvider`, `ProgramGraphProvider`.
 - **Dépendances** : `minos-domain`, `minos-engine`.
@@ -109,7 +109,7 @@ La version d'une dépendance tierce se lit dans le `pom.xml` du module qui la d�
 ### minos-cli
 - **Responsabilité** : surface CLI stable — dispatcher `MinosCli`, toutes les commandes (project, index, search, find-symbol, architecture, impact, runtime, team…).
 - **Types clés** : `MinosCli`, `MinosCliRunner`, `MinosLauncher` et `DockerRuntimeBootstrap` (points d'entrée de processus, noms stables), SPI `McpLaunchRoute` (route `minos mcp`, fournie par `minos-app`).
-- **Dépendances** : `minos-domain`, `minos-engine`, `minos-application`, `minos-bootstrap` (runtime), `minos-nexus`. Aucun adaptateur : la CLI ouvre l'application par `MinosApplication.open` et n'atteint la racine de composition qu'à l'exécution (ADR 0042).
+- **Dépendances** : `minos-domain`, `minos-engine`, `minos-application`, `minos-bootstrap` (runtime), `minos-nexus`. Aucun adaptateur : la CLI ouvre l'application par `MinosApplication.open` et n'atteint la racine de composition qu'à l'exécution (ARCH-0042).
 - **Sources** : `minos-cli/src/main/java/com/minos/cli/` (racine : les points d'entrée et le SPI ci-dessus, dont les noms qualifiés sont stables ; sous-packages `command` pour les commandes, `operations` pour les opérations d'indexation autonomes et distantes, `support` pour l'analyse d'options, le rendu JSON, l'exécution commune, l'ouverture différée de l'application et les codes de sortie `CliExitCodes` ; les dépendances vont de la racine vers `command`, de `command` vers `operations` et `support`, d'`operations` vers `support`, jamais l'inverse).
 
 ### minos-api
@@ -124,18 +124,18 @@ La version d'une dépendance tierce se lit dans le `pom.xml` du module qui la d�
 - **Sources** : `minos-mcp/src/main/java/com/minos/mcp/`.
 
 ### minos-explorer
-- **Responsabilité** : surface HTTP locale, optionnelle et en lecture seule, d'exploration de l'index sémantique ([ADR 0082](../adr/ARCH-0082-surface-http-locale-optionnelle-de-consultation.md)) ; démarrée par `minos explorer serve`, seul module à porter une écoute HTTP.
+- **Responsabilité** : surface HTTP locale, optionnelle et en lecture seule, d'exploration de l'index sémantique ([ARCH-0082](../adr/ARCH-0082-surface-http-locale-optionnelle-de-consultation.md)) ; démarrée par `minos explorer serve`, seul module à porter une écoute HTTP.
 - **Dépendances** : `minos-application`, `minos-bootstrap` (runtime), `minos-domain`, `minos-engine` (test).
 - **Sources** : `minos-explorer/src/main/java/com/minos/explorer/`.
 
 ### minos-bootstrap
-- **Responsabilité** : racine de composition ([ADR 0042](../adr/ARCH-0042-racine-de-composition.md)) : seul module non adaptateur qui connaît des classes concrètes d'adaptateur ; découvert par `ServiceLoader` derrière `MinosApplication.open(home)` / `Builder.build()`.
+- **Responsabilité** : racine de composition ([ARCH-0042](../adr/ARCH-0042-racine-de-composition.md)) : seul module non adaptateur qui connaît des classes concrètes d'adaptateur ; découvert par `ServiceLoader` derrière `MinosApplication.open(home)` / `Builder.build()`.
 - **Types clés** : `DefaultMinosApplicationComposer`, `StorageBackendSelection`, `LocalRemoteIndexingRuntime`, `LocalWorkerSandboxProbe`.
 - **Dépendances** : `minos-application`, `minos-domain`, `minos-engine`, `minos-integration-git`, `minos-provider-scip`, `minos-runtime-local`, `minos-storage` (voir [`module-dependencies.md`](../diagrams/module-dependencies.md)).
 - **Sources** : `minos-bootstrap/src/main/java/com/minos/bootstrap/`.
 
 ### minos-app
-- **Responsabilité** : assemblage final (shaded JAR), point d'entrée NEXUS (`NexusExportBridgeMain`), routes `minos mcp` (`McpLaunchRouteProvider` → router backend natif/Docker) et `minos explorer serve` (`ExplorerLaunchRouteProvider`, qui câble la politique de lancement de l'explorateur), toutes deux dans `com.minos.app` et fournies à `MinosLauncher` par `META-INF/services` ([ADR 0044](../../project/history/adr/0044-un-package-un-module.md)).
+- **Responsabilité** : assemblage final (shaded JAR), point d'entrée NEXUS (`NexusExportBridgeMain`), routes `minos mcp` (`McpLaunchRouteProvider` → router backend natif/Docker) et `minos explorer serve` (`ExplorerLaunchRouteProvider`, qui câble la politique de lancement de l'explorateur), toutes deux dans `com.minos.app` et fournies à `MinosLauncher` par `META-INF/services` ([ARCH-0068](../adr/ARCH-0068-modules-dependances-et-propriete-des-packages.md)).
 - **Dépendances** : tous les modules.
 - **Sources** : `minos-app/src/main/java/`.
 

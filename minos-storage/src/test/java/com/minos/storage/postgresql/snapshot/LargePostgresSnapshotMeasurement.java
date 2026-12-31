@@ -6,6 +6,7 @@ import com.minos.storage.codec.SnapshotCodecV2;
 import com.minos.storage.codec.SnapshotCodecV3;
 import com.minos.storage.postgresql.PostgresTestSupport;
 import com.minos.store.CodeKnowledgeSnapshot;
+import com.minos.testsupport.SettledHeap;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -120,7 +121,7 @@ class LargePostgresSnapshotMeasurement extends PostgresTestSupport {
                 statement.setObject(1, projectId);
                 long peak = 0L;
                 for (int fetch = 1; fetch <= FETCHES; fetch++) {
-                    long before = settledHeap();
+                    long before = SettledHeap.bytes();
                     resetPeaks();
                     long streamed;
                     try (ResultSet result = statement.executeQuery()) {
@@ -187,14 +188,6 @@ class LargePostgresSnapshotMeasurement extends PostgresTestSupport {
             if (pool.getType() == MemoryType.HEAP) total += pool.getPeakUsage().getUsed();
         }
         return total;
-    }
-
-    private static long settledHeap() {
-        // An explicit collection is a full, synchronous collection unless -XX:+ExplicitGCInvokesConcurrent is set.
-        for (int round = 0; round < 4; round++) {
-            System.gc();
-        }
-        return ManagementFactory.getMemoryMXBean().getHeapMemoryUsage().getUsed();
     }
 
     private static String ratio(long numerator, long denominator) {

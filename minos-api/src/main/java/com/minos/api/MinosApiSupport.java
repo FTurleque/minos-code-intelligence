@@ -10,6 +10,7 @@ import com.minos.application.semantic.SemanticProjectionService;
 import com.minos.application.resolution.ProjectResolver;
 import com.minos.diagnostics.InternalFailureTrace;
 import com.minos.diagnostics.PublicErrorMessages;
+import com.minos.diagnostics.StorageOpenFailure;
 import com.minos.diagnostics.UsageException;
 
 import java.io.IOException;
@@ -144,16 +145,24 @@ final class MinosApiSupport {
             bindFailureReporter(Objects.requireNonNull(home, "home"));
             return opener.open(home);
         } catch (IOException exception) {
+            if (exception instanceof StorageOpenFailure refused && refused.isInvalidSetting()) {
+                throw invalidSetting(refused);
+            }
             throw publicFailure(ErrorCode.IO_FAILURE, bootstrapFailureMessage, exception);
         } catch (IllegalArgumentException exception) {
-            // A configuration value is the usual cause, and it is kept an invalid request; the class stays visible.
-            LOGGER.log(Level.WARNING, diagnosticSummary(ErrorCode.INVALID_REQUEST, exception));
-            throw publicFailure(ErrorCode.INVALID_REQUEST, exception);
+            // A configuration value is the usual cause, and it is kept an invalid request.
+            throw invalidSetting(exception);
         } catch (IllegalStateException exception) {
             throw publicFailure(ErrorCode.UNAVAILABLE, exception);
         } catch (RuntimeException exception) {
             throw publicFailure(ErrorCode.EXECUTION_FAILURE, exception);
         }
+    }
+
+    /** An invalid request is not logged by {@link #publicFailure}: at the opening, the class stays visible. */
+    private static MinosApiException invalidSetting(Exception exception) {
+        LOGGER.log(Level.WARNING, diagnosticSummary(ErrorCode.INVALID_REQUEST, exception));
+        return publicFailure(ErrorCode.INVALID_REQUEST, exception);
     }
 
     static <T> T required(T value, String field) {

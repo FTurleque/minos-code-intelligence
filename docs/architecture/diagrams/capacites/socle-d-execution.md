@@ -3,7 +3,8 @@
 Spec de référence : [openspec/specs/socle-d-execution/spec.md](../../../../openspec/specs/socle-d-execution/spec.md)
 · Relevé au commit `3b516b1e` (2026-11-03) ; vues complétées et relues au commit `1a8223318`
 (2026-12-23) ;
-citations de ligne relues et converties en membres au commit `f46b6014f` (2026-12-24).
+citations de ligne relues et converties en membres au commit `f46b6014f` (2026-12-24) ;
+V2 et V3 complétées par la règle 16 du gate de baseline, relevées sur la base du commit `0c1c8f3e3` (2026-12-29).
 
 ## Objet et périmètre
 
@@ -69,7 +70,8 @@ La baseline Java suit un contrôle parallèle (`scripts/quality/check-toolchain-
 Type : flowchart (adaptation d'un diagramme de composants UML) · Portée : existant vérifié · Exigences : « La version de
 Java est énoncée une seule fois et contrôlée partout », « Chaque wrapper de build exige l'empreinte de sa distribution »,
 « Les versions de Maven écrites dans la documentation courante sont celles du wrapper ou de l'image », « Les versions de
-Gradle écrites dans la documentation courante sont celles du wrapper »
+Gradle écrites dans la documentation courante sont celles du wrapper », « La version majeure de Java écrite dans les pages
+de prérequis est celle de la baseline »
 
 ```mermaid
 flowchart LR
@@ -89,6 +91,7 @@ flowchart LR
     ARG["Dockerfile.mcp.release : ARG de version et d'empreinte"]
     DOC["TOOLCHAIN_POLICY.md, AGENTS.md, openspec/config.yaml"]
     DOCS["STATUS, ROADMAP et pages de MAVEN_DOCUMENTS"]
+    PRE["README.md et pages de prérequis de JAVA_DOCUMENTS"]
   end
   POM --> TB
   MW --> TB
@@ -98,20 +101,23 @@ flowchart LR
   TB -->|"Java"| DF
   TB -->|"Java et fin de support"| DOC
   TB -->|"Maven, Gradle, Temurin"| DOCS
+  TB -->|"majeurs JDK et Java"| PRE
   TM -->|"valeur égale au catalogue"| ARG
 ```
 
 Chaque version a une seule référence ; les autres écritures sont des copies que les gates comparent. La version de Maven
 en a deux, le wrapper et l'`ARG MAVEN_VERSION` de l'image, et un document peut citer l'une ou l'autre
 (`scripts/quality/check-toolchain-baseline.py#check_maven_mentions`). Les étapes du plugin IntelliJ sont reconnues par
-une liste fermée, `PLUGIN_JAVA_STEPS`.
+une liste fermée, `PLUGIN_JAVA_STEPS`. Les pages de prérequis ont leur propre liste, `JAVA_DOCUMENTS` : les règles sur
+Maven, Gradle et Temurin ne les lisent pas, sauf `docs/user/docker-runtime.md`, qui est dans les deux listes.
 
 ### Comment le gate de baseline juge-t-il Java, les wrappers et la documentation ?
 
 Type : flowchart (adaptation d'un diagramme d'activité UML) · Portée : existant vérifié · Exigences : « La version de Java
 est énoncée une seule fois et contrôlée partout », « La politique de toolchain nomme la fin de support de chaque
 baseline », « Aucun workflow n'installe une baseline Java précédente », « La somme du wrapper Maven est écrite sous la
-forme que lit mvnw », « Le numéro de Temurin écrit dans la documentation courante est celui de la baseline »
+forme que lit mvnw », « Le numéro de Temurin écrit dans la documentation courante est celui de la baseline »,
+« La version majeure de Java écrite dans les pages de prérequis est celle de la baseline »
 
 ```mermaid
 flowchart TD
@@ -129,13 +135,16 @@ flowchart TD
   W1 -->|"non"| KO
   A --> V{"versions de Maven et de Gradle des documents égales à leur référence ?"}
   V -->|"non, ou document absent"| KO
-  T -->|"oui"| OK["succès : nombre de sites comparés"]
+  T -->|"oui"| P{"pages de prérequis présentes, majeurs JDK et Java égaux ?"}
+  P -->|"non"| KO
+  P -->|"oui"| OK["succès : nombre de sites comparés"]
   W1 -->|"oui"| OK
   V -->|"oui"| OK
 ```
 
 Les branches sont indépendantes et leurs échecs se cumulent (`scripts/quality/check-toolchain-baseline.py#check`). Sans
-baseline Java lisible, les majeurs Temurin ne sont pas comparés : l'échec est déjà acquis. `#mvnw_form_failures` existe
+baseline Java lisible, ni les majeurs Temurin ni ceux des pages de prérequis ne sont comparés : l'échec est déjà acquis.
+Une page de prérequis sans majeur est acceptée (`#check_java_mentions`). `#mvnw_form_failures` existe
 parce que `mvnw` ignore une somme mal écrite au lieu de la refuser. Le verrouillage des dépendances du plugin
 (`#check_plugin_locks`) n'est pas dessiné.
 
@@ -223,6 +232,7 @@ Rust et Node de l'inventaire sont lues sur les binaires copiés, dans la même c
 | Le contrôle d'une archive de l'image porte sur le fichier téléchargé avant tout usage | tous | V4 | `scripts/quality/test_check_tools_manifest.py#test_an_archive_used_by_its_relative_name_before_its_check_is_refused`, `scripts/quality/test_check_tools_manifest.py#test_errexit_turned_off_by_its_long_name_is_refused`, `scripts/quality/test_check_tools_manifest.py#test_a_check_of_a_file_no_curl_writes_is_refused`, `scripts/quality/test_check_tools_manifest.py#test_the_shipped_dockerfile_with_the_node_check_after_tar_is_refused` | couverte |
 | Le numéro de Temurin écrit dans la documentation courante est celui de la baseline | tous | V3 | `scripts/quality/test_check_toolchain_baseline.py#test_a_status_line_on_another_temurin_major_is_refused`, `scripts/quality/test_check_toolchain_baseline.py#test_a_policy_on_another_temurin_major_in_bold_is_refused`, `scripts/quality/test_check_toolchain_baseline.py#test_an_image_reference_on_another_major_is_refused`, `scripts/quality/test_check_toolchain_baseline.py#test_a_copy_of_the_status_on_another_major_is_refused`, `scripts/quality/test_check_toolchain_baseline.py#TemurinMentionTest.test_a_missing_document_is_refused`, `scripts/quality/test_check_toolchain_baseline.py#test_the_same_lines_on_the_baseline_are_accepted`, `scripts/quality/test_check_toolchain_baseline.py#test_temurin_without_a_major_is_ignored`, `scripts/quality/test_check_toolchain_baseline.py#test_a_major_is_read_whatever_the_case`, `scripts/quality/test_check_toolchain_baseline.py#test_a_major_on_the_next_line_is_read_and_named_by_its_own_line`, `scripts/quality/test_check_toolchain_baseline.py#test_the_second_major_of_an_enumeration_is_read`, `scripts/quality/test_check_toolchain_baseline.py#test_an_unrelated_number_after_the_baseline_is_not_read`, `scripts/quality/test_check_toolchain_baseline.py#test_the_repository_writes_no_other_temurin_major`, `scripts/quality/check-toolchain-baseline.py`, `scripts/quality/test_check_toolchain_baseline.py#TemurinMentionTest` | couverte |
 | Aucun motif de shell ne désigne une archive vérifiée de l'image | tous | V4 | `scripts/quality/test_check_tools_manifest.py#test_an_archive_named_through_a_glob_is_refused`, `scripts/quality/test_check_tools_manifest.py#test_a_glob_before_the_check_is_refused`, `scripts/quality/test_check_tools_manifest.py#test_a_quoted_pattern_and_a_test_bracket_are_no_glob` | couverte |
+| La version majeure de Java écrite dans les pages de prérequis est celle de la baseline | 4/4 ; seul le premier majeur d'une énumération est lu | V2, V3 | `scripts/quality/test_check_toolchain_baseline.py#test_a_stale_major_is_refused_and_the_baseline_accepted_in_the_same_writing`, `scripts/quality/test_check_toolchain_baseline.py#test_a_major_on_the_next_line_is_named_by_its_own_line`, `scripts/quality/test_check_toolchain_baseline.py#test_every_page_of_the_list_is_read`, `scripts/quality/test_check_toolchain_baseline.py#test_an_unrelated_writing_is_not_read`, `scripts/quality/test_check_toolchain_baseline.py#test_a_later_version_allowed_after_the_baseline_is_accepted`, `scripts/quality/test_check_toolchain_baseline.py#test_a_missing_page_is_refused`, `scripts/quality/test_check_toolchain_baseline.py#test_a_copy_of_the_installation_page_on_another_major_is_refused`, `scripts/quality/check-toolchain-baseline.py` (dépôt réel) | couverte |
 
 ## Écarts
 

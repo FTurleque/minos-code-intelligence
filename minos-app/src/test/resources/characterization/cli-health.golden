@@ -1,0 +1,127 @@
+$ minos project add <TEMP>/health/shop --name a2-char --format json
+exit: 0
+--- stdout
+{"id":"<uuid-1>","name":"a2-char","rootPath":"<TEMP>/health/shop","rootAvailable":true,"languages":["TYPESCRIPT"],"buildSystems":[],"moduleCount":3,"indexState":"NEVER_INDEXED","activeSnapshotId":null,"lastSuccessfulIndexAt":null,"providerId":null,"providerVersion":null}
+
+--- stderr
+
+$ minos health a2-char
+exit: 1
+--- stdout
+
+--- stderr
+error: health failed: project has no active code knowledge snapshot: <uuid-2>
+
+$ minos import-scip a2-char --file <SCIP> --provider scip-typescript --provider-version 0.4.0 --format json
+exit: 0
+--- stdout
+{"projectId":"<uuid-2>","snapshotId":"scip-7f41649a3cdad442a3235c0a-21576b67e707","providerId":"scip-typescript","providerVersion":"0.4.0","normalizedSymbolCount":19,"occurrenceCount":67,"relationshipCount":6,"relatedTestRelationshipCount":4,"unresolvedOccurrenceCount":23,"unresolvedRelationshipCount":0,"completedAt":"<instant>","commitStatus":"COMMITTED","diagnostic":null}
+
+--- stderr
+
+$ minos health a2-char --days 3650 --format text
+exit: 0
+--- stdout
+project: <uuid-2>
+snapshot: "scip-7f41649a3cdad442a3235c0a-21576b67e707"
+architecture:
+  cycles: 0 observed
+  forbiddenRulesChecked: 0 (no forbidden dependency was given)
+  unassignedDependencies: 0
+  limitations: [OCCURRENCE_REFERENCES_NOT_PROJECTED]
+activity:
+  days: 3650
+  historyTruncated: false
+  filesTruncated: false
+  modules: 3 listed of 3 changed (3 in the project)
+  - "packages/app" activity(FACTUAL): commitTouches=5 changedFiles=3 lastChangedAt=<instant> | centrality(DERIVED): incomingModules=0 outgoingModules=1 incomingDependencies=0
+  - "packages/api" activity(FACTUAL): commitTouches=2 changedFiles=2 lastChangedAt=<instant> | centrality(DERIVED): incomingModules=1 outgoingModules=0 incomingDependencies=4
+  - "" activity(FACTUAL): commitTouches=1 changedFiles=1 lastChangedAt=<instant> | centrality(DERIVED): incomingModules=0 outgoingModules=0 incomingDependencies=0
+  unassigned: commitTouches=3 changedFiles=1
+  limitations: [ACTIVITY_IS_NOT_ARCHITECTURAL_OR_BUSINESS_IMPORTANCE, NO_ORIGIN_REMOTE, REPOSITORY_ABOVE_PROJECT_ROOT, OCCURRENCE_REFERENCES_NOT_PROJECTED]
+freshness: unavailable (NOT_REQUESTED)
+
+--- stderr
+
+$ minos health a2-char --days 3650 --rules <TEMP>/rules.json --freshness --format text
+exit: 0
+--- stdout
+project: <uuid-2>
+snapshot: "scip-7f41649a3cdad442a3235c0a-21576b67e707"
+architecture:
+  cycles: 0 observed
+  forbiddenRulesChecked: 1
+  forbiddenDependencies: 1 observed
+  - "packages/app" -> "packages/api" dependencies=4
+  unassignedDependencies: 0
+  limitations: [OCCURRENCE_REFERENCES_NOT_PROJECTED]
+activity:
+  days: 3650
+  historyTruncated: false
+  filesTruncated: false
+  modules: 3 listed of 3 changed (3 in the project)
+  - "packages/app" activity(FACTUAL): commitTouches=5 changedFiles=3 lastChangedAt=<instant> | centrality(DERIVED): incomingModules=0 outgoingModules=1 incomingDependencies=0
+  - "packages/api" activity(FACTUAL): commitTouches=2 changedFiles=2 lastChangedAt=<instant> | centrality(DERIVED): incomingModules=1 outgoingModules=0 incomingDependencies=4
+  - "" activity(FACTUAL): commitTouches=1 changedFiles=1 lastChangedAt=<instant> | centrality(DERIVED): incomingModules=0 outgoingModules=0 incomingDependencies=0
+  unassigned: commitTouches=3 changedFiles=1
+  limitations: [ACTIVITY_IS_NOT_ARCHITECTURAL_OR_BUSINESS_IMPORTANCE, NO_ORIGIN_REMOTE, REPOSITORY_ABOVE_PROJECT_ROOT, OCCURRENCE_REFERENCES_NOT_PROJECTED]
+freshness: unavailable (NO_FINGERPRINT_BASELINE)
+
+--- stderr
+
+$ minos health a2-char --days 3650 --format json
+exit: 0
+--- stdout
+{"projectId":"<uuid-2>","snapshotId":"scip-7f41649a3cdad442a3235c0a-21576b67e707","architecture":{"available":true,"cycles":[],"forbiddenRulesChecked":0,"forbiddenDependencies":[],"unassignedDependencyCount":0,"limitations":["OCCURRENCE_REFERENCES_NOT_PROJECTED"]},"activity":{"available":true,"days":3650,"historyTruncated":false,"filesTruncated":false,"moduleCount":3,"changedModuleCount":3,"changedModuleCountIsLowerBound":false,"modules":[{"module":"app","relativePath":"packages/app","commitTouches":5,"changedFileCount":3,"lastChangedAt":"<instant>","incomingModuleCount":0,"outgoingModuleCount":1,"incomingDependencyCount":0,"activityNature":"FACTUAL","centralityNature":"DERIVED"},{"module":"api","relativePath":"packages/api","commitTouches":2,"changedFileCount":2,"lastChangedAt":"<instant>","incomingModuleCount":1,"outgoingModuleCount":0,"incomingDependencyCount":4,"activityNature":"FACTUAL","centralityNature":"DERIVED"},{"module":"shop","relativePath":"","commitTouches":1,"changedFileCount":1,"lastChangedAt":"<instant>","incomingModuleCount":0,"outgoingModuleCount":0,"incomingDependencyCount":0,"activityNature":"FACTUAL","centralityNature":"DERIVED"}],"unassigned":{"commitTouches":3,"changedFileCount":1},"limitations":["ACTIVITY_IS_NOT_ARCHITECTURAL_OR_BUSINESS_IMPORTANCE","NO_ORIGIN_REMOTE","REPOSITORY_ABOVE_PROJECT_ROOT","OCCURRENCE_REFERENCES_NOT_PROJECTED"]},"freshness":{"available":false,"reason":"NOT_REQUESTED"}}
+
+--- stderr
+
+$ minos health a2-char --days 3650 --rules <TEMP>/rules.json --freshness --format json
+exit: 0
+--- stdout
+{"projectId":"<uuid-2>","snapshotId":"scip-7f41649a3cdad442a3235c0a-21576b67e707","architecture":{"available":true,"cycles":[],"forbiddenRulesChecked":1,"forbiddenDependencies":[{"modules":["packages/app","packages/api"],"dependencyCount":4,"sampleDependencyIds":["rel:43d320176ac55b07e8c354d919af940f67cea5130dc1be9880e41e2717b903b8","rel:7f6a976892a91b38900320fc15782fd014ea90da625302d00e975e4356218a81","rel:bfc6624ba84a602912f5535796bf83f46cf1ca1a9412b2d4df88847b05d99d60","rel:fa66d7d5818673732c1a4c0ec6ef5ffd9d238fd8ce4194004e64e168549ab406"]}],"unassignedDependencyCount":0,"limitations":["OCCURRENCE_REFERENCES_NOT_PROJECTED"]},"activity":{"available":true,"days":3650,"historyTruncated":false,"filesTruncated":false,"moduleCount":3,"changedModuleCount":3,"changedModuleCountIsLowerBound":false,"modules":[{"module":"app","relativePath":"packages/app","commitTouches":5,"changedFileCount":3,"lastChangedAt":"<instant>","incomingModuleCount":0,"outgoingModuleCount":1,"incomingDependencyCount":0,"activityNature":"FACTUAL","centralityNature":"DERIVED"},{"module":"api","relativePath":"packages/api","commitTouches":2,"changedFileCount":2,"lastChangedAt":"<instant>","incomingModuleCount":1,"outgoingModuleCount":0,"incomingDependencyCount":4,"activityNature":"FACTUAL","centralityNature":"DERIVED"},{"module":"shop","relativePath":"","commitTouches":1,"changedFileCount":1,"lastChangedAt":"<instant>","incomingModuleCount":0,"outgoingModuleCount":0,"incomingDependencyCount":0,"activityNature":"FACTUAL","centralityNature":"DERIVED"}],"unassigned":{"commitTouches":3,"changedFileCount":1},"limitations":["ACTIVITY_IS_NOT_ARCHITECTURAL_OR_BUSINESS_IMPORTANCE","NO_ORIGIN_REMOTE","REPOSITORY_ABOVE_PROJECT_ROOT","OCCURRENCE_REFERENCES_NOT_PROJECTED"]},"freshness":{"available":false,"reason":"NO_FINGERPRINT_BASELINE"}}
+
+--- stderr
+
+$ minos health a2-char --format text
+exit: 0
+--- stdout
+project: <uuid-2>
+snapshot: "scip-7f41649a3cdad442a3235c0a-21576b67e707"
+architecture:
+  cycles: 0 observed
+  forbiddenRulesChecked: 0 (no forbidden dependency was given)
+  unassignedDependencies: 0
+  limitations: [OCCURRENCE_REFERENCES_NOT_PROJECTED]
+activity: unavailable (GIT_ACTIVITY_REFUSED)
+freshness: unavailable (NOT_REQUESTED)
+
+--- stderr
+
+$ minos health a2-char --format json
+exit: 0
+--- stdout
+{"projectId":"<uuid-2>","snapshotId":"scip-7f41649a3cdad442a3235c0a-21576b67e707","architecture":{"available":true,"cycles":[],"forbiddenRulesChecked":0,"forbiddenDependencies":[],"unassignedDependencyCount":0,"limitations":["OCCURRENCE_REFERENCES_NOT_PROJECTED"]},"activity":{"available":false,"reason":"GIT_ACTIVITY_REFUSED"},"freshness":{"available":false,"reason":"NOT_REQUESTED"}}
+
+--- stderr
+
+$ minos health a2-char --days 3651
+exit: 2
+--- stdout
+
+--- stderr
+error: --days must be between 1 and 3650
+Usage: minos health <project> [options]
+
+Shows on one page the cycles between modules, the forbidden dependencies observed, the modules that
+changed the most and, on demand, whether the index is up to date. These are facts side by side: there is
+no score and no verdict, and the exit code is 0 even with a cycle or a broken rule. To fail a build, use
+`minos architecture-check`. A section that cannot be computed says why; the others are still shown.
+
+Options:
+  --rules <file>            Rules file, in the format of `minos architecture-check` (default: none)
+  --freshness               Also compare the files with the index; it reads every file of the project
+  --days <1..3650>          Git history window in days (default: 30)
+  --format <text|json>      Output format (default: text)
+  -h, --help                Show this help
+

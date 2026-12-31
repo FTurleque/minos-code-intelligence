@@ -18,6 +18,7 @@ import org.eclipse.jgit.lib.PersonIdent;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.scip_code.scip.Index;
 
 import javax.crypto.spec.SecretKeySpec;
 import java.io.IOException;
@@ -36,6 +37,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.fail;
 
@@ -250,6 +252,8 @@ class A2SurfaceCharacterizationTest {
             transcript.mcp(specifications, "minos_semantic_search", Map.of("project", PROJECT, "query", "greeting"));
             transcript.mcp(specifications, "minos_hybrid_search", Map.of("project", PROJECT, "query", "greeting"));
             transcript.mcp(specifications, "minos_hybrid_context", Map.of("project", PROJECT, "query", "greeting"));
+            transcript.mcp(specifications, "minos_search_documents",
+                    Map.of("project", PROJECT, "query", "packages", "scope", "configuration"));
             transcript.mcp(specifications, "minos_runtime_sessions", project);
             transcript.mcp(specifications, "minos_runtime_report", project);
             transcript.mcp(specifications, "minos_runtime_symbol", Map.of("project", PROJECT, "symbolId", port));
@@ -442,20 +446,7 @@ class A2SurfaceCharacterizationTest {
         Path home = temp.resolve("home");
         Path repository = Files.createDirectories(temp.resolve("hotspots"));
         Path project = repository.resolve("shop");
-        for (String file : List.of("package.json", "packages/api/package.json", "packages/api/src/greeting-contract.ts",
-                "packages/app/package.json", "packages/app/src/default-greeting-port.ts", SOURCE_FILE)) {
-            write(project.resolve(file), Files.readString(FIXTURE.resolve(file)));
-        }
-        try (Git git = Git.init().setDirectory(repository.toFile()).setInitialBranch("main").call()) {
-            for (int day = 1; day <= 3; day++) {
-                PersonIdent author = new PersonIdent("A2 Characterization", "a2@example.invalid",
-                        java.time.Instant.parse("2026-09-0" + day + "T08:00:00Z"), java.time.ZoneOffset.UTC);
-                write(project.resolve(SOURCE_FILE), "// " + day + "\n");
-                write(repository.resolve("NOTES.md"), day + "\n");
-                git.add().addFilepattern(".").call();
-                git.commit().setMessage("day " + day).setAuthor(author).setCommitter(author).setSign(false).call();
-            }
-        }
+        commitThreeDays(repository, project);
         Transcript transcript = new Transcript(new CharacterizationNormalizer(temp, REPOSITORY));
         transcript.cli(home, "project", "add", project.toString(), "--name", PROJECT, "--format", "json");
         pinProjectIdentity(home);
@@ -474,6 +465,84 @@ class A2SurfaceCharacterizationTest {
         }
         transcript.cli(home, "hotspots", PROJECT, "--days", "3651");
         Golden.assertMatches("cli-hotspots.golden", transcript.text());
+    }
+
+    /** Le projet, sous la racine de son dépôt, et trois commits qui changent chacun un de ses fichiers et un fichier hors de lui. */
+    private static void commitThreeDays(Path repository, Path project) throws Exception {
+        for (String file : List.of("package.json", "packages/api/package.json", "packages/api/src/greeting-contract.ts",
+                "packages/app/package.json", "packages/app/src/default-greeting-port.ts", SOURCE_FILE)) {
+            write(project.resolve(file), Files.readString(FIXTURE.resolve(file)));
+        }
+        try (Git git = Git.init().setDirectory(repository.toFile()).setInitialBranch("main").call()) {
+            for (int day = 1; day <= 3; day++) {
+                PersonIdent author = new PersonIdent("A2 Characterization", "a2@example.invalid",
+                        java.time.Instant.parse("2026-09-0" + day + "T08:00:00Z"), java.time.ZoneOffset.UTC);
+                write(project.resolve(SOURCE_FILE), "// " + day + "\n");
+                write(repository.resolve("NOTES.md"), day + "\n");
+                git.add().addFilepattern(".").call();
+                git.commit().setMessage("day " + day).setAuthor(author).setCommitter(author).setSign(false).call();
+            }
+        }
+    }
+
+    /** Santé d'un projet : jamais indexé, puis indexé sans puis avec règles, fraîcheur demandée et dépôt altéré. */
+    @Test
+    void cliHealthOutputsAreUnchanged(@TempDir Path temp) throws Exception {
+        Path home = temp.resolve("home");
+        Path repository = Files.createDirectories(temp.resolve("health"));
+        Path project = repository.resolve("shop");
+        commitThreeDays(repository, project);
+        String rules = Files.writeString(temp.resolve("rules.json"), "{\"version\":1,\"forbidden\":"
+                + "[{\"from\":\"packages/app\",\"to\":\"packages/api\"}]}").toString();
+        Transcript transcript = new Transcript(new CharacterizationNormalizer(temp, REPOSITORY));
+        transcript.cli(home, "project", "add", project.toString(), "--name", PROJECT, "--format", "json");
+        pinProjectIdentity(home);
+        transcript.cli(home, "health", PROJECT);
+        transcript.cli(home, "import-scip", PROJECT, "--file", SCIP.toString(), "--provider", "scip-typescript",
+                "--provider-version", "0.4.0", "--format", "json");
+        for (String format : List.of("text", "json")) {
+            transcript.cli(home, "health", PROJECT, "--days", "3650", "--format", format);
+            transcript.cli(home, "health", PROJECT, "--days", "3650", "--rules", rules, "--freshness", "--format", format);
+        }
+        Files.writeString(repository.resolve(".git/HEAD"), "");
+        for (String format : List.of("text", "json")) {
+            transcript.cli(home, "health", PROJECT, "--format", format);
+        }
+        transcript.cli(home, "health", PROJECT, "--days", "3651");
+        Golden.assertMatches("cli-health.golden", transcript.text());
+    }
+
+    /** Deux index du même projet : toutes les lignes décalées, puis un ajout, un retrait, un fichier déplacé, une signature changée. */
+    @Test
+    void cliCompareOutputsAreUnchanged(@TempDir Path temp) throws Exception {
+        Path home = temp.resolve("home");
+        Transcript transcript = new Transcript(new CharacterizationNormalizer(temp, REPOSITORY));
+        transcript.cli(home, "project", "add", FIXTURE.toString(), "--name", PROJECT, "--format", "json");
+        pinProjectIdentity(home);
+        transcript.cli(home, "compare", PROJECT);
+        Index former = ComparedIndexes.former(SCIP);
+        importAs(home, temp, "a2-former", former);
+        transcript.cli(home, "compare", PROJECT);
+        importAs(home, temp, "a2-shifted", ComparedIndexes.shifted(former));
+        transcript.cli(home, "compare", PROJECT, "--format", "json");
+        importAs(home, temp, "a2-changed", ComparedIndexes.changed(former));
+        for (String format : List.of("text", "json")) {
+            transcript.cli(home, "compare", PROJECT, "--from", "a2-former", "--format", format);
+        }
+        transcript.cli(home, "compare", PROJECT, "--limit", "1", "--format", "json");
+        transcript.cli(home, "compare", PROJECT, "--from", "a2-unknown", "--format", "json");
+        transcript.cli(home, "compare", PROJECT, "--from", "a2-changed");
+        transcript.cli(home, "compare", PROJECT, "--limit", "0");
+        Golden.assertMatches("cli-compare.golden", transcript.text());
+    }
+
+    private static void importAs(Path home, Path temp, String snapshotId, Index index) throws IOException {
+        Path artifact = temp.resolve(snapshotId + ".scip");
+        Files.write(artifact, index.toByteArray());
+        StringBuilder error = new StringBuilder();
+        assertEquals(0, MinosLauncher.run(home, new String[]{"import-scip", PROJECT, "--file", artifact.toString(),
+                "--provider", "scip-typescript", "--provider-version", "0.4.0", "--snapshot", snapshotId},
+                new StringBuilder(), error), error::toString);
     }
 
     /** V38 — plan de contrôle hébergé (FileHostedControlPlaneStore) : API team, CLI team, MCP team. */

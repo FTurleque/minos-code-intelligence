@@ -50,7 +50,7 @@ MINOS doit donc savoir, avant de lancer un indexeur, ce que celui-ci sait réell
 9. La négociation ne lance aucun processus fournisseur. L'exécution et son cycle de vie relèvent de l'indexation, qui n'exécute qu'un plan déjà négocié et observable.
 10. Les connaissances propres à SCIP (format, lecture de l'artefact, normalisation, catalogue des indexeurs) restent dans `adapter.scip` et sont adaptées vers les contrats du package `orchestration`. Seul le port du cas d'usage `import-scip` y nomme le format qu'il importe : `ScipArtifactImporter`, avec sa requête `ScipSymbolSnapshotRequest` et son rapport `ScipSymbolSnapshotReport`. Ces deux types sont des données pures, sans type Protobuf ni détail du format ([ARCH-0064](../../../architecture/adr/ARCH-0064-coeur-agnostique-du-langage-et-de-l-indexeur.md), [ARCH-0068](../../../architecture/adr/ARCH-0068-modules-dependances-et-propriete-des-packages.md)).
 
-Périmètre : package `orchestration` de `minos-engine` et catalogue SCIP de `minos-provider-scip`. Hors périmètre : l'exécution des indexeurs et la liste des indexeurs livrés ([BE-0065](../../../architecture/adr/BE-0065-providers-scip-polyglottes-livres-dans-le-paquet.md)).
+Périmètre : package `orchestration` de `minos-engine` et catalogue SCIP de `minos-provider-scip`. Hors périmètre : l'exécution des indexeurs et la liste des indexeurs livrés ([BE-0065](BE-0065-providers-scip-polyglottes-livres-dans-le-paquet.md)).
 
 ## Do's and Don'ts
 

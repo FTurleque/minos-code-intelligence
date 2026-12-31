@@ -1,7 +1,7 @@
 # Capacité `recherche-semantique` — dossier durable
 
 Spec de référence : [openspec/specs/recherche-semantique/spec.md](../../../../openspec/specs/recherche-semantique/spec.md)
-· Relevé au commit `3b516b1e` (2026-11-03) ; vues complétées et relues au commit `1a8223318` (2026-12-23) ; vues du signal lexical relevées au commit `9bcd854aa` (2026-12-26) ; vues du contexte hybride relevées au commit `fb2bf267e` (2026-12-26).
+· Relevé au commit `3b516b1e` (2026-11-03) ; vues complétées et relues au commit `1a8223318` (2026-12-23) ; vues du signal lexical relevées au commit `9bcd854aa` (2026-12-26) ; vues du contexte hybride relevées au commit `fb2bf267e` (2026-12-26) ; vue de la mesure du tas ajoutée sur la base du commit `dca88474d` (2026-12-29) ; vues de la recherche dans les documents ajoutées sur la base du commit `c0c0b7432` (2026-12-30).
 
 ## Objet et périmètre
 
@@ -15,13 +15,13 @@ qualité des embeddings du modèle.
 
 | Vue | Où, ou pourquoi non applicable |
 |---|---|
-| Composants | V3, V8, V11 |
-| Séquence nominale et refus | V1, V4, V7, V9 |
-| Activité ou décision | V10, V12 ; les autres décisions (repli structurel, réutilisation d'un vecteur, refus) sont les `alt` de V1, V4 et V7 |
-| Domaine | V5 |
+| Composants | V3, V8, V11, V14 |
+| Séquence nominale et refus | V1, V4, V7, V9, V13, V15 |
+| Activité ou décision | V10, V12, V16 ; les autres décisions (repli structurel, réutilisation d'un vecteur, refus) sont les `alt` de V1, V4 et V7 |
+| Domaine | V5, V17 |
 | États | V2 |
 | Persistance | V6 |
-| Packages | Non applicable : le service tient dans le seul package `com.minos.application.semantic`, ses types dans `com.minos.semantic` |
+| Packages | Non applicable : les services tiennent dans le seul package `com.minos.application.semantic` ; les ports et leurs adaptateurs sont en V3 et V14 |
 | Cas d'utilisation | Non applicable : une seule intention, chercher, servie par quatre surfaces (V3) |
 | Déploiement | Couvert par [deployment-docker-connecte](../application/deployment-docker-connecte.md) : `minos-ollama` et `minos-postgres` ; rien de propre en natif |
 | Contexte externe | V7 : Ollama est le seul système externe interrogé |
@@ -506,6 +506,195 @@ Quand le résultat est le `SYMBOL` et que le `CHUNK` prend sa place, le `SYMBOL`
 mieux classé n'est pas toujours celui qui porte les lignes de source : le signal `GRAPH` ne s'ajoute qu'aux documents
 `SYMBOL` (`minos-application/src/main/java/com/minos/application/semantic/HybridSearchService.java#search`).
 
+### Dans quel ordre le poids d'un corpus hybride est-il comparé au tas ?
+
+Type : sequenceDiagram (UML, séquence) · Portée : existant vérifié (tests) · Exigences : mesure du tas retenu par le
+corpus hybride sans délai fixe
+
+```mermaid
+sequenceDiagram
+  participant T as HybridCorpusWeightTest
+  participant H as SettledHeap
+  participant S as HybridSearchService
+  T->>T: charger le snapshot et l'état de l'index
+  T->>H: mesurer
+  H-->>T: tas avant
+  T->>S: première recherche, construit le corpus
+  T->>H: mesurer
+  alt deux lectures consécutives égales
+    H-->>T: tas après
+    T->>S: corpusCacheStats
+    S-->>T: poids estimé
+    T->>T: poids estimé supérieur ou égal au tas retenu
+  else limite de tours atteinte
+    H-->>T: erreur d'assertion, aucun verdict sur le poids
+  end
+```
+
+La première mesure échoue de la même façon. L'aide est partagée par les tests et les outils qui mesurent un tas retenu
+(`minos-engine/src/test/java/com/minos/testsupport/SettledHeap.java#bytes`) ; la règle est dans
+[testing.md](../../../developer/testing.md), « Mesure de tas ».
+
+### Qui parcourt, qui refuse et qui classe dans les documents ?
+
+Type : flowchart (vue de composants, non UML) · Portée : existant vérifié (tests) · Exigences : recherche dans les documents (voir
+« Exigences »)
+
+```mermaid
+flowchart LR
+  subgraph semantique["minos-application"]
+    service["DocumentSearchService"]
+    sections["DocumentSections"]
+    lexical["LexicalCorpus"]
+    cache["CorpusCache"]
+    hybride["HybridSearchService"]
+  end
+  subgraph moteur["minos-engine"]
+    admission["DocumentAdmission"]
+    regles["ProjectIgnoreRules"]
+    port["ProjectFileListing"]
+    lecteur["ConfinedFileOpener"]
+  end
+  subgraph git["minos-integration-git"]
+    adaptateur["GitProjectFileListing"]
+    reglesgit["GitIgnoreRules"]
+    confiance["TrustedRepositoryOpening"]
+  end
+  service --> admission
+  service --> regles
+  service --> port
+  service --> lecteur
+  service --> sections
+  service --> lexical
+  service --> cache
+  hybride --> cache
+  adaptateur -->|"implémente"| port
+  adaptateur --> confiance
+  adaptateur --> reglesgit
+  adaptateur --> regles
+```
+
+`minos-integration-git/src/main/java/com/minos/integration/git/GitProjectFileListing.java#list` rend les fichiers que ni Git ni
+MINOS n'ignorent ; `minos-application/src/main/java/com/minos/application/semantic/DocumentSearchService.java#search` choisit, lit
+et classe. Les trois surfaces qui l'appellent sont dans
+[surfaces-publiques](surfaces-publiques.md).
+
+### Comment une recherche dans les documents répond-elle, et quand est-elle refusée ?
+
+Type : sequenceDiagram (UML, séquence) · Portée : existant vérifié (tests) · Exigences : recherche dans les documents (voir
+« Exigences »)
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant A as Appelant
+  participant S as DocumentSearchService
+  participant G as ProjectFileListing
+  participant D as DocumentAdmission
+  participant L as Lecture confinée
+  A->>S: projet, requête, portée
+  S->>G: fichiers que ni Git ni MINOS n'ignorent
+  alt dépôt refusé ou règles illisibles
+    G-->>S: échec
+    S-->>A: erreur, aucun fichier ouvert
+  else liste rendue, ou projet hors de Git
+    G-->>S: chemins, tailles, dates
+    S->>D: format et nom
+    D-->>S: admis ou refusé
+    opt identité changée depuis le dernier corpus
+      S->>L: lire les fichiers admis
+      L-->>S: contenus
+      S->>S: découper et construire le corpus
+    end
+    S-->>A: sections classées, compteurs, limitations
+  end
+```
+
+Un refus n'est jamais remplacé par une recherche plus large
+(`minos-integration-git/src/main/java/com/minos/integration/git/GitIgnoreRules.java#ignored`).
+
+### Quels contrôles un document passe-t-il avant d'être ouvert ?
+
+Type : flowchart (activité, adaptation UML) · Portée : existant vérifié (tests) · Exigences : recherche dans les documents (voir
+« Exigences »)
+
+```mermaid
+flowchart TD
+  debut(["Fichier du projet"]) --> git{"Écarté par les règles de Git ?"}
+  git -->|"oui"| ignore(["Écarté, non compté"])
+  git -->|"non, ou hors de Git"| minos{"Écarté par les règles de MINOS ?"}
+  minos -->|"oui"| ignore
+  minos -->|"non"| format{"Format de la portée ?"}
+  format -->|"non"| ignore
+  format -->|"oui"| secret{"Un composant au nom de secret ?"}
+  secret -->|"oui"| refuse(["Écarté et compté"])
+  secret -->|"non"| lien{"Fichier ordinaire, sans lien ?"}
+  lien -->|"non"| ignore
+  lien -->|"oui"| lisible{"16 Mio au plus et UTF-8 ?"}
+  lisible -->|"non"| refuse
+  lisible -->|"oui"| admis(["Découpé et cherché"])
+```
+
+Le nom suffit à refuser
+(`minos-engine/src/main/java/com/minos/source/DocumentAdmission.java#secretNamed`). Une valeur sensible dans un fichier au nom
+ordinaire n'est pas détectée ; chaque réponse le dit.
+
+### Quels types portent la recherche dans les documents ?
+
+Type : classDiagram (UML, classes) · Portée : existant vérifié (tests) · Exigences : recherche dans les documents (voir
+« Exigences »)
+
+```mermaid
+classDiagram
+  class ProjectFileListing {
+    <<interface>>
+    +list(Path projectRoot, ProjectIgnoreRules ignoreRules, SourceBudgetPolicy budget) FileListing
+  }
+  class FileListing {
+    <<record>>
+    +boolean gitRulesApplied
+    +boolean nestedRepositoriesLeftOut
+    +boolean conditionalConfigurationLeftOut
+    +List files
+  }
+  class DocumentScope {
+    <<enumeration>>
+    DOCUMENTATION
+    CONFIGURATION
+  }
+  class DocumentAdmission {
+    +inScope(DocumentScope scope, String relativePath) boolean
+    +secretNamed(String relativePath) boolean
+  }
+  class DocumentHit {
+    <<record>>
+    +String fileId
+    +int startLine
+    +int endLine
+    +String heading
+    +String content
+    +double score
+    +boolean truncated
+  }
+  class CorpusCache {
+    +stats() CorpusCacheStats
+  }
+  class DocumentSearchService {
+    +search(String projectReference, DocumentRequest request) DocumentResponse
+  }
+  class HybridSearchService
+  DocumentSearchService --> ProjectFileListing
+  DocumentSearchService --> CorpusCache
+  HybridSearchService --> CorpusCache
+  DocumentSearchService ..> DocumentAdmission
+  DocumentSearchService ..> DocumentHit
+  ProjectFileListing ..> FileListing
+  DocumentAdmission ..> DocumentScope
+```
+
+Le corpus hybride et ceux des documents vivent dans un seul cache, sous un seul plafond
+(`minos-application/src/main/java/com/minos/application/semantic/CorpusCache.java#keep`).
+
 ## Traçabilité
 
 | Exigence | Scénarios couverts | Vue | Preuves | Statut |
@@ -527,6 +716,13 @@ mieux classé n'est pas toujours celui qui porte les lignes de source : le signa
 | La segmentation ne change pas le signal d'un texte sans identifiant composé | 3/3 | V10 | `minos-bootstrap/src/test/java/com/minos/bootstrap/semantic/HybridSegmentationEquivalenceTest.java#aTextWithoutCompoundIdentifierKeepsItsRankingBitForBit`, `minos-application/src/test/java/com/minos/application/semantic/HybridIdentifierSegmentationTest.java#aWordOfOneCharacterIsNoTerm`, `minos-application/src/test/java/com/minos/application/semantic/HybridIdentifierSegmentationTest.java#accentedWordsAndScriptsWithoutCaseKeepTheirSignal` | couverte |
 | Le contexte hybride ne rend qu'un document par symbole | 8/8 | V11, V12 | `minos-application/src/test/java/com/minos/application/semantic/HybridContextDeduplicationTest.java#theSourceLinesTakeTheRankOfTheSymbolDocument`, `minos-application/src/test/java/com/minos/application/semantic/HybridContextDeduplicationTest.java#theSourceLinesRankedBeyondTheBudgetAreStillReturned`, `minos-application/src/test/java/com/minos/application/semantic/HybridContextDeduplicationTest.java#theSymbolDocumentIsReturnedWhenItsSourceLinesAreNotRanked`, `minos-application/src/test/java/com/minos/application/semantic/HybridContextDeduplicationTest.java#aDeclarationIsReturnedOnceByItsSourceLines`, `minos-application/src/test/java/com/minos/application/semantic/HybridContextDeduplicationTest.java#theBudgetOfTheDocumentLeftOutGoesToTheNextOne`, `minos-application/src/test/java/com/minos/application/semantic/HybridContextDeduplicationTest.java#theDocumentOfAFileIsKeptNextToTheChunkOfItsSymbol`, `minos-application/src/test/java/com/minos/application/semantic/HybridContextDeduplicationTest.java#theHybridSearchStillReturnsBothDocuments`, `minos-application/src/test/java/com/minos/application/semantic/HybridContextDeduplicationTest.java#theSameRequestGivesTheSameContext` | couverte |
 | Une omission de doublon dans le contexte hybride est déclarée | 4/4 | V12 | `minos-application/src/test/java/com/minos/application/semantic/HybridContextDeduplicationTest.java#theSourceLinesRankedBeyondTheBudgetAreStillReturned`, `minos-application/src/test/java/com/minos/application/semantic/HybridContextDeduplicationTest.java#theOmissionFollowsTheLimitationsOfTheRanking`, `minos-application/src/test/java/com/minos/application/semantic/HybridContextDeduplicationTest.java#withoutDuplicateTheContextIsTheOneOfTheRanking`, `minos-application/src/test/java/com/minos/application/semantic/HybridContextDeduplicationTest.java#aDuplicateBeyondTheBudgetIsNotDeclared` | couverte |
+| La mesure du tas retenu par le corpus hybride ne dépend d'aucun délai fixe | 3/3 | V13 | `minos-bootstrap/src/test/java/com/minos/bootstrap/semantic/HybridCorpusWeightTest.java#estimateBoundsTheRetainedHeapForEveryAlphabetAndLineLength`, `minos-engine/src/test/java/com/minos/testsupport/SettledHeapTest.java#aHeapThatNeverSettlesFailsTheMeasure`, `minos-engine/src/test/java/com/minos/testsupport/SettledHeapTest.java#aHeapThatSettlesAtTheLastRoundIsMeasured` | couverte |
+| La recherche dans les documents ne lit qu'une liste fermée de formats | 2/2 | V14, V16 | `minos-engine/src/test/java/com/minos/source/DocumentAdmissionTest.java#anyOtherFileBelongsToNoScope`, `minos-application/src/test/java/com/minos/application/semantic/DocumentSearchServiceTest.java#eachScopeOpensItsFormatsOnly`, `minos-application/src/test/java/com/minos/application/semantic/DocumentSearchServiceTest.java#theSearchCallsNoModelAndReadsNoIndex` | couverte |
+| Un fichier ignoré n'est jamais lu par la recherche dans les documents | 9/9 ; le lien symbolique est éprouvé sous Linux seulement | V14, V15, V16 | `minos-integration-git/src/test/java/com/minos/integration/git/GitProjectFileListingTest.java#theListedFilesAreThoseGitDoesNotIgnore`, `minos-bootstrap/src/test/java/com/minos/bootstrap/semantic/DocumentSearchCompositionTest.java#theComposedSearchLeavesOutWhatGitMinosAndTheNamesSetAside` | couverte |
+| La recherche dans les documents déclare une configuration Git non lue | 1/1 | V17 | `minos-integration-git/src/test/java/com/minos/integration/git/GitProjectFileListingTest.java#aConditionalConfigurationIsDeclared`, `minos-application/src/test/java/com/minos/application/semantic/DocumentSearchServiceTest.java#aProjectOutsideGitSaysSo` | couverte |
+| Un fichier au nom de secret est toujours refusé | 3/3 | V16 | `minos-engine/src/test/java/com/minos/source/DocumentAdmissionTest.java#aSecretNameIsRefusedAsAFileAsADirectoryAndInAnyCase`, `minos-application/src/test/java/com/minos/application/semantic/DocumentSearchServiceTest.java#aSecretNameIsNeverOpenedAndIsCounted` | couverte |
+| Un résultat de recherche dans les documents est situé et déclaré | 4/4 | V15, V17 | `minos-application/src/test/java/com/minos/application/semantic/DocumentSearchServiceTest.java#theFirstResultIsTheSectionThatAnswers`, `minos-application/src/test/java/com/minos/application/semantic/DocumentSearchServiceTest.java#theOrderIsTheScoreThenThePathThenTheLine` | couverte |
+| La recherche dans les documents est bornée | 3/3 | V15, V17 | `minos-application/src/test/java/com/minos/application/semantic/DocumentSearchServiceTest.java#tooManyDocumentsAreAnErrorAndNeverAPartialAnswer`, `minos-application/src/test/java/com/minos/application/semantic/DocumentSearchServiceTest.java#theTwoSearchesShareOneCeilingAndAnswerTheSame` | couverte |
 
 Les tests PostgreSQL se sautent sans serveur de test (`minos-storage/src/test/java/com/minos/storage/postgresql/PostgresTestSupport.java`) :
 `Verify (ubuntu-24.04)` les exécute en mode requis, `Verify (windows-2022)` les saute.

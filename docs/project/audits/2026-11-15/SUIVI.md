@@ -2,9 +2,13 @@
 
 Suivi de la correction des constats de [`findings.md`](findings.md), dans l'ordre de [`sprints.md`](sprints.md). Une ligne par constat ; la preuve d'une fermeture est une commande ou une assertion de test, pas « la CI est verte ».
 
+## État au 2026-12-30
+
+La campagne [`AUDIT-S33-S39`](../../sprints/campaigns/AUDIT-S33-S39.json) a implémenté et archivé les changements qui traitent les 29 constats ouverts hors AUD-SEC-25 et AUD-PERF-19 (sections « Sprint 33 » à « Sprint 39 »). Aucun n'est fermé : la fermeture revient à la prochaine vérification. La CI et la fusion de la campagne restent à relever.
+
 ## État au 2026-12-28
 
-La vérification du 27/12 (commit `7380c26c`, relevé non encore versionné dans `main`) compte 31 constats ouverts. Deux, AUD-SEC-25 et AUD-PERF-19, sont corrigés par la PR #956 ; leur fermeture revient à l'auditeur. Les 29 autres et les évolutions restantes de la [feuille de route](../../governance/ROADMAP.md) sont **spécifiés, non implémentés** : 39 changements OpenSpec créés, et `lire-l-etendue-d-une-declaration` mis à jour (section « Vérification du 27/12 »).
+La vérification du 27/12 ([`versions/2026-12-27/`](versions/2026-12-27/etat.md), commit `7380c26c`) compte 31 constats ouverts. Deux, AUD-SEC-25 et AUD-PERF-19, sont corrigés par la PR #956 ; leur fermeture revient à l'auditeur. Les 29 autres et les évolutions restantes de la [feuille de route](../../governance/ROADMAP.md) sont **spécifiés, non implémentés** : 39 changements OpenSpec créés, et `lire-l-etendue-d-une-declaration` mis à jour (section « Vérification du 27/12 »).
 
 **Échéance.** `reevaluer-les-derogations-osv` est à fusionner avant le 2027-01-14 : les deux dérogations expirent le 2027-01-15.
 
@@ -527,7 +531,7 @@ Six constats Faibles, relus au HEAD `ae1ec65a1` et traités par cinq changements
 - `archgate check --adr GEN-0088` répond « réussi » sans exécuter de règle quand aucun ADR ne diffère de la base ; `--base <commit>` les exécute.
 - Une montée de l'action SonarCloud échoue au gate tant que sa relecture n'est pas écrite.
 
-## Sprint 23 — Reprises de la vérification du 25/12 (archivé le 2026-12-25)
+## Sprint 23 — Reprises de la vérification du 25/12 (fusionné le 2026-12-25, PR #945, et archivé)
 
 Quatre constats Faibles de la vérification figée [`versions/2026-12-25/`](versions/2026-12-25/etat.md), traités dans une seule PR (campagne [`AUDIT-S23-S29`](../../sprints/campaigns/AUDIT-S23-S29.json)). Ils restent « Ouvert » dans `findings.json` : leur fermeture revient au propriétaire ou à l'auditeur.
 
@@ -571,38 +575,90 @@ Quatre constats Faibles, traités par quatre changements dans une seule PR (camp
 - Une zone de `docs/` créée plus tard n'a pas son cas dans l'auto-test des liens tant qu'il n'est pas ajouté.
 - Hors Java, Kotlin, Python et JavaScript, le membre cité par un dossier est cherché comme mot entier. Aucun gate ne dit qu'une preuve prouve sa phrase.
 
+## Sprint 22 — Refus nommés et version des documents sémantiques (fusionné le 2026-12-24 et archivé)
+
+| Changement OpenSpec | Constat | Résultat |
+|---|---|---|
+| `nommer-les-refus-et-versionner-les-documents-semantiques` | aucun cité | Fusionné (PR #939), archivé |
+
+Les reprises de textes et de banc de la campagne sont suivies à part (`corriger-les-ports-annonces-et-le-corpus-du-banc`, PR #941, archivé).
+
+## Sprint 24 — Projets et symboles par le MCP (fusionné le 2026-12-26 et archivé)
+
+| Changement OpenSpec | Constat | Résultat |
+|---|---|---|
+| `lister-les-projets-par-le-mcp`, `decrire-les-outils-mcp-sans-jalon`, `designer-un-symbole-par-son-nom-qualifie` | aucun | Fusionnés (PR #946), archivés |
+
+## Sprint 25 — Source, fraîcheur et activité Git par le MCP (fusionné le 2026-12-26 et archivé)
+
+| Changement OpenSpec | Constat | Résultat |
+|---|---|---|
+| `lire-une-source-indexee-par-le-mcp`, `dire-la-fraicheur-du-snapshot-par-le-mcp`, `rendre-l-activite-git-par-le-mcp` | aucun | Fusionnés (PR #947), archivés |
+
+## Sprint 26 — Diagnostic d'un stockage PostgreSQL indisponible (fusionné le 2026-12-26 et archivé)
+
+| Changement OpenSpec | Constat | Résultat |
+|---|---|---|
+| `diagnostiquer-un-stockage-postgresql-indisponible` | aucun | Fusionné (PR #948), archivé |
+
+## Sprint 28 — Impact, règles d'architecture et activité (fusionné le 2026-12-26 et archivé)
+
+| Changement OpenSpec | Constat | Résultat |
+|---|---|---|
+| `estimer-l-impact-de-fichiers-modifies`, `verifier-des-regles-d-architecture`, `croiser-activite-git-et-centralite` | aucun | Fusionnés (PR #950), archivés |
+
+Les sprints 27 et 29 n'ont pas de tableau : leurs changements sont passés aux sprints 30 et 32.
+
+## Sprint 30 — Recherche hybride par mots (fusionné le 2026-12-27 et archivé)
+
+| Changement OpenSpec | Constat | Résultat |
+|---|---|---|
+| `segmenter-les-identifiants-de-la-recherche-hybride`, `dedupliquer-le-contexte-hybride` | aucun | Fusionnés (PR #951), archivés ; la même pull request porte `rendre-le-code-d-un-symbole-dans-le-contexte-hybride`, archivé |
+
+## Sprint 31 — Lecture sous Windows, adresse Git et index importés (fusionné le 2026-12-27 et archivé)
+
+| Changement OpenSpec | Constat | Résultat |
+|---|---|---|
+| `accelerer-l-ouverture-confinee-sous-windows` | AUD-PERF-19 | Fusionné (PR #956), archivé ; à fermer par l'auditeur |
+| `rendre-seulement-un-remote-reconnu` | AUD-SEC-25 | Fusionné (PR #956), archivé ; à fermer par l'auditeur |
+| `reparer-le-corpus-du-banc-et-le-catalogue-genere`, `attribuer-les-modules-d-un-index-importe` | aucun | Fusionnés (PR #956), archivés |
+
+## Sprint 32 — Lecture d'une déclaration entière (écarté le 2026-12-27)
+
+`lire-l-etendue-d-une-declaration` est écarté, avec 0 tâche faite sur 18 : la mesure a dépassé le seuil fixé (avec l'index sémantique, les noms de types se retrouvaient moins bien, 0,790 contre 0,838). Décision du propriétaire du 2026-12-28 : suspendre, puis reprendre après le nouveau classement des résultats. Le changement reste actif.
+
 ## Vérification du 27/12 — constats restants et évolutions (spécifié le 2026-12-28)
 
-Preuves relues sur `010973bbd`. Aucun changement n'est implémenté. Les numéros de sprint sont ceux de la vérification du 27/12.
+Constats de [`versions/2026-12-27/`](versions/2026-12-27/etat.md), preuves relues sur `010973bbd`. Au 2026-12-28, aucun changement n'était implémenté ; la colonne « Statut » est mise à jour au 2026-12-30. Les numéros de sprint sont ceux de la vérification du 27/12.
 
 ### Constats
 
 | Constat | Sprint | Changement OpenSpec | Statut |
 |---|---|---|---|
 | AUD-SEC-25, AUD-PERF-19 | 31 | aucun | Corrigés par la PR #956, à fermer par l'auditeur |
-| AUD-DEP-23 | 33 | `reevaluer-les-derogations-osv`, puis `signaler-une-derogation-osv-avant-son-echeance` | Spécifié |
-| AUD-SEC-27 | 33 | `borner-l-accord-d-une-campagne-fury` | Spécifié |
-| AUD-SEC-28 | 33 | `confirmer-toute-creation-de-tag` | Spécifié |
-| AUD-TST-26, AUD-TST-27, AUD-TST-28 | 33 | `prouver-les-bornes-et-le-masque-des-sorties` | Spécifié |
-| AUD-TST-29 | 33 | `prouver-la-lecture-du-compte-sous-windows` | Spécifié |
-| AUD-TST-30 | 33 | `borner-la-couverture-des-zones-de-decembre` | Spécifié |
-| AUD-TST-31 | 33 | `borner-l-accord-d-une-campagne-fury` (partie FURY), `eprouver-les-secrets-d-etape-et-le-volume-de-test` (reste) | Spécifié |
-| AUD-SEC-24, AUD-SEC-26 | 34 | `borner-la-memoire-des-lectures-d-un-depot-analyse` | Spécifié |
-| AUD-QUA-36 | 34 | `nommer-un-mot-de-passe-postgresql-indisponible` | Spécifié |
-| AUD-PERF-18 | 34 | `alleger-le-parcours-d-impact` | Spécifié ; réduit le coût, sans plafond de symboles |
-| AUD-DOC-02 | 35 | `decrire-le-choix-exclusif-du-backend-mcp` | Spécifié |
-| AUD-DOC-03, AUD-DOC-04, AUD-DOC-05 | 35 | `reconcilier-l-etat-du-projet-et-le-registre-des-risques` | Spécifié |
-| AUD-DOC-06 | 35 | `controler-la-version-de-java-des-pages-de-prerequis` | Spécifié |
-| AUD-DOC-07 | 35 | `presenter-la-derniere-release-dans-les-pages-d-accueil` | Spécifié |
-| AUD-DOC-12 | 35 | `annoncer-les-commandes-livrees-depuis-la-derniere-release` | Spécifié ; à livrer avant la 1.4.0 |
-| AUD-DOC-13 | 35 | `documenter-les-reglages-de-configuration` | Spécifié |
-| AUD-DOC-14 | 35 | `presenter-la-derniere-release-dans-les-pages-d-accueil` (date), `reconcilier-l-etat-du-projet-et-le-registre-des-risques` (plan) | Spécifié |
-| AUD-DOC-01 | 36 | `relire-arc42-contre-le-code` | Spécifié ; Moyenne, premier des changements d'architecture |
-| AUD-DOC-08, AUD-DOC-09 | 36 | `aligner-la-reference-publique-sur-le-catalogue` | Spécifié |
-| AUD-DOC-10, AUD-DOC-15 | 36 | `citer-les-adr-en-vigueur-dans-l-architecture` | Spécifié |
-| AUD-DOC-11 | 36 | `prouver-les-scenarios-qualite` | Spécifié |
-| AUD-DOC-16 | 36 | `borner-l-accord-d-une-campagne-fury` | Spécifié |
-| AUD-TST-06 (réserve) | – | `stabiliser-les-mesures-de-tas` | Spécifié ; avant la reprise de l'étape 9 |
+| AUD-DEP-23 | 33 | `reevaluer-les-derogations-osv`, puis `signaler-une-derogation-osv-avant-son-echeance` | Implémenté et archivé |
+| AUD-SEC-27 | 33 | `borner-l-accord-d-une-campagne-fury` | Implémenté et archivé |
+| AUD-SEC-28 | 33 | `confirmer-toute-creation-de-tag` | Implémenté et archivé |
+| AUD-TST-26, AUD-TST-27, AUD-TST-28 | 33 | `prouver-les-bornes-et-le-masque-des-sorties` | Implémenté et archivé |
+| AUD-TST-29 | 33 | `prouver-la-lecture-du-compte-sous-windows` | Implémenté et archivé |
+| AUD-TST-30 | 33 | `borner-la-couverture-des-zones-de-decembre` | Implémenté et archivé |
+| AUD-TST-31 | 33 | `borner-l-accord-d-une-campagne-fury` (partie FURY), `eprouver-les-secrets-d-etape-et-le-volume-de-test` (reste) | Implémenté et archivé |
+| AUD-SEC-24, AUD-SEC-26 | 34 | `borner-la-memoire-des-lectures-d-un-depot-analyse` | Implémenté et archivé |
+| AUD-QUA-36 | 34 | `nommer-un-mot-de-passe-postgresql-indisponible` | Implémenté et archivé |
+| AUD-PERF-18 | 34 | `alleger-le-parcours-d-impact` | Implémenté et archivé ; réduit le coût, sans plafond de symboles |
+| AUD-DOC-02 | 35 | `decrire-le-choix-exclusif-du-backend-mcp` | Implémenté et archivé |
+| AUD-DOC-03, AUD-DOC-04, AUD-DOC-05 | 35 | `reconcilier-l-etat-du-projet-et-le-registre-des-risques` | Implémenté et archivé |
+| AUD-DOC-06 | 35 | `controler-la-version-de-java-des-pages-de-prerequis` | Implémenté et archivé |
+| AUD-DOC-07 | 35 | `presenter-la-derniere-release-dans-les-pages-d-accueil` | Implémenté et archivé |
+| AUD-DOC-12 | 35 | `annoncer-les-commandes-livrees-depuis-la-derniere-release` | Implémenté et archivé ; à livrer avec la 1.4.0 |
+| AUD-DOC-13 | 35 | `documenter-les-reglages-de-configuration` | Implémenté et archivé |
+| AUD-DOC-14 | 35 | `presenter-la-derniere-release-dans-les-pages-d-accueil` (date), `reconcilier-l-etat-du-projet-et-le-registre-des-risques` (plan) | Implémenté et archivé |
+| AUD-DOC-01 | 36 | `relire-arc42-contre-le-code` | Implémenté et archivé ; Moyenne |
+| AUD-DOC-08, AUD-DOC-09 | 36 | `aligner-la-reference-publique-sur-le-catalogue` | Implémenté et archivé |
+| AUD-DOC-10, AUD-DOC-15 | 36 | `citer-les-adr-en-vigueur-dans-l-architecture` | Implémenté et archivé |
+| AUD-DOC-11 | 36 | `prouver-les-scenarios-qualite` | Implémenté et archivé |
+| AUD-DOC-16 | 36 | `borner-l-accord-d-une-campagne-fury` | Implémenté et archivé |
+| AUD-TST-06 (réserve) | – | `stabiliser-les-mesures-de-tas` | Implémenté et archivé |
 
 ### Évolutions de la feuille de route
 
@@ -649,6 +705,90 @@ Preuves relues sur `010973bbd`. Aucun changement n'est implémenté. Les numéro
 - Aucun test ni mutation n'a été joué pour cette spécification : les rouges et les verts annoncés dans les tâches restent à obtenir.
 - L'échec du pilote PostgreSQL dans un hôte Java isolé a été reproduit sur un JAR du 10/11, pas sur celui de `010973bbd`.
 - Lu, non reproduit et hors périmètre : un fichier de mot de passe PostgreSQL invalide semble bloquer aussi le stockage local (`StorageBackendConfiguration.java:74-81`).
+
+## Sprint 33 — Bornes et preuves de tests (implémenté et archivé, pull request de la campagne, numéro à compléter après la fusion)
+
+| Changement OpenSpec | Constat | Résultat |
+|---|---|---|
+| `prouver-les-bornes-et-le-masque-des-sorties` | AUD-TST-26, AUD-TST-27, AUD-TST-28 | Implémenté et archivé |
+| `prouver-la-lecture-du-compte-sous-windows` | AUD-TST-29 | Implémenté et archivé |
+| `eprouver-les-secrets-d-etape-et-le-volume-de-test` | AUD-TST-31 (avec le sprint 39) | Implémenté et archivé |
+| `borner-la-couverture-des-zones-de-decembre` | AUD-TST-30 | Implémenté et archivé ; planchers à lire sur les rapports de la CI |
+| `stabiliser-les-mesures-de-tas` | AUD-TST-06 (réserve) | Implémenté et archivé |
+
+## Sprint 34 — Lectures bornées et message d'un secret absent (implémenté et archivé, pull request de la campagne, numéro à compléter après la fusion)
+
+| Changement OpenSpec | Constat | Résultat |
+|---|---|---|
+| `borner-la-memoire-des-lectures-d-un-depot-analyse` | AUD-SEC-24, AUD-SEC-26 | Implémenté et archivé |
+| `nommer-un-mot-de-passe-postgresql-indisponible` | AUD-QUA-36 | Implémenté et archivé |
+| `alleger-le-parcours-d-impact` | AUD-PERF-18 | Implémenté et archivé ; coût réduit, sans plafond de symboles |
+
+`borner-la-lecture-d-un-depot-git`, suite de la campagne sans constat d'audit ni tableau, est implémenté et archivé.
+
+## Sprint 35 — Documentation utilisateur et projet (implémenté et archivé, pull request de la campagne, numéro à compléter après la fusion)
+
+| Changement OpenSpec | Constat | Résultat |
+|---|---|---|
+| `presenter-la-derniere-release-dans-les-pages-d-accueil` | AUD-DOC-07, AUD-DOC-14 (pages d'accueil) | Implémenté et archivé |
+| `controler-la-version-de-java-des-pages-de-prerequis` | AUD-DOC-06 | Implémenté et archivé |
+| `decrire-le-choix-exclusif-du-backend-mcp` | AUD-DOC-02 | Implémenté et archivé |
+| `documenter-les-reglages-de-configuration` | AUD-DOC-13 | Implémenté et archivé ; limite acceptée : le script prouve la présence d'un réglage, pas l'exactitude de son défaut |
+| `documenter-minos-a-cote-du-mcp-d-intellij` | aucun | Implémenté et archivé |
+
+Preuves reportées depuis les designs :
+
+- AUD-DOC-02 : `docs/user/mcp.md`, `docs/user/README.md`, `docs/user/production-installation.md`.
+- AUD-DOC-06 : règle 16 de `scripts/quality/check-toolchain-baseline.py` et `JavaMentionTest`.
+- AUD-DOC-07 et la date d'AUD-DOC-14 : règles de dernière release et de dates de `scripts/docs/check-current-docs.py`.
+- AUD-DOC-13 : `docs/user/configuration.md` et `scripts/docs/product-facts.py`.
+
+`debloquer-la-page-des-clients-ia`, suite de la campagne sans constat d'audit ni tableau, est implémenté et archivé ; non essayé dans un installateur lancé.
+
+## Sprint 36 — Architecture et référence publique (implémenté et archivé, pull request de la campagne, numéro à compléter après la fusion)
+
+| Changement OpenSpec | Constat | Résultat |
+|---|---|---|
+| `relire-arc42-contre-le-code` | AUD-DOC-01 | Implémenté et archivé |
+| `aligner-la-reference-publique-sur-le-catalogue` | AUD-DOC-08, AUD-DOC-09 | Implémenté et archivé ; limites acceptées : la syntaxe du guide se relit contre l'aide, un nombre en toutes lettres n'est pas lu |
+| `prouver-les-scenarios-qualite` | AUD-DOC-11 | Implémenté et archivé |
+
+## Sprint 37 — Stockage, Git SHA-256 et quota disque (implémenté et archivé, pull request de la campagne, numéro à compléter après la fusion)
+
+| Changement OpenSpec | Constat | Résultat |
+|---|---|---|
+| `eprouver-le-jar-distribue-dans-un-hote-java` | aucun | Implémenté et archivé |
+| `garder-les-frontieres-des-e-s-et-de-jgit` | aucun | Implémenté et archivé |
+| `refuser-un-depot-git-au-format-sha-256` | aucun | Implémenté et archivé |
+| `etudier-un-quota-disque-par-job-sous-linux` | aucun | Étude partielle, sous WSL2 seulement, archivée ; DT-13 close sans essai le 2026-12-30 (décision du propriétaire) |
+
+## Sprint 38 — Évolutions de la feuille de route (implémenté et archivé, pull request de la campagne, numéro à compléter après la fusion)
+
+| Changement OpenSpec | Constat | Résultat |
+|---|---|---|
+| `chercher-dans-la-documentation-et-la-configuration` | aucun | Implémenté et archivé ; pertinence non mesurée |
+| `comparer-deux-snapshots-d-un-projet` | aucun | Implémenté et archivé ; éprouvé en TypeScript et Java |
+| `rendre-la-sante-d-un-depot` | aucun | Implémenté et archivé |
+| `choisir-les-outils-exposes-par-le-mcp` | aucun | Implémenté et archivé ; mesure U6-03 `NOT_RUN` |
+| `actualiser-l-index-quand-les-fichiers-changent` | aucun | Mesure publiée et archivée, règle non tenue : aucun code produit |
+
+## Sprint 39 — Dispositif, preuves manquantes et clôtures (implémenté et archivé, pull request de la campagne, numéro à compléter après la fusion)
+
+| Changement OpenSpec | Constat | Résultat |
+|---|---|---|
+| `reevaluer-les-derogations-osv` | AUD-DEP-23 | Implémenté et archivé |
+| `signaler-une-derogation-osv-avant-son-echeance` | AUD-DEP-23 | Implémenté et archivé |
+| `borner-l-accord-d-une-campagne-fury` | AUD-SEC-27, AUD-DOC-16, AUD-TST-31 (partie FURY) | Implémenté et archivé |
+| `confirmer-toute-creation-de-tag` | AUD-SEC-28 | Implémenté et archivé |
+| `citer-les-adr-en-vigueur-dans-l-architecture` | AUD-DOC-10, AUD-DOC-15 | Implémenté et archivé |
+| `conserver-la-preuve-d-installation-hors-ligne` | aucun | Implémenté et archivé ; essai hors ligne à faire par le propriétaire |
+| `mesurer-l-explorateur-sur-un-index-reel-et-sous-linux` | aucun | Implémenté et archivé ; relevés complets à faire par le propriétaire |
+| `qualifier-le-service-docker-de-l-explorateur` | aucun | Implémenté et archivé ; service non qualifié |
+| `annoncer-les-commandes-livrees-depuis-la-derniere-release` | AUD-DOC-12 | Implémenté et archivé ; reste la première pull request de release réelle |
+| `clore-le-chantier-stockage-et-frontieres` | aucun | Implémenté et archivé ; SH-09, SH-10 et SH-12 restent à relever |
+| `reconcilier-l-etat-du-projet-et-le-registre-des-risques` | AUD-DOC-03, AUD-DOC-04, AUD-DOC-05, AUD-DOC-14 (plan) | Implémenté et archivé |
+
+Reste au propriétaire : essai d'installation hors ligne, relevés complets de l'explorateur, qualification du service Docker de l'explorateur et parcours dans un navigateur. Reportés à une campagne suivante : `mesurer-la-pertinence-sur-un-corpus-annote`, `classer-les-resultats-hybrides-par-rang` et `compacter-le-contexte-hybride`.
 
 ## Recouvrements entre changements
 

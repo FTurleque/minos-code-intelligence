@@ -123,7 +123,13 @@ public final class SnapshotFreshnessService {
      * @throws IOException                      when the tree cannot be read
      */
     ChangedFiles changedSince(RegisteredProject project, String snapshotId) throws IOException {
-        Comparison comparison = rememberedOrCompared(project, snapshotId);
+        Comparison comparison;
+        try {
+            comparison = rememberedOrCompared(project, snapshotId);
+        } catch (ProjectTreeUnreadableException unreadable) {
+            // The surfaces of the change impact may name the type of the failure: it stays that of the read.
+            throw unreadable.failure();
+        }
         return switch (comparison.freshness()) {
             case Unknown unknown -> throw new ChangedFilesUnavailableException(unknown.reason().name());
             case Compared compared -> new ChangedFiles(comparison.indexedFiles(), comparison.addedFiles(),
@@ -172,8 +178,18 @@ public final class SnapshotFreshnessService {
         }
         if (baseline.isEmpty()) return unknown(UnknownReason.NO_FINGERPRINT_BASELINE);
         if (!Files.isDirectory(project.rootPath())) return unknown(UnknownReason.PROJECT_ROOT_UNAVAILABLE);
-        return compared(snapshotId, fingerprintService.compare(
-                baseline.get().fingerprint(), treeCapture.capture(project.rootPath())));
+        return compared(snapshotId,
+                fingerprintService.compare(baseline.get().fingerprint(), captured(project.rootPath())));
+    }
+
+    private ProjectFingerprint captured(Path projectRoot) throws IOException {
+        try {
+            return treeCapture.capture(projectRoot);
+        } catch (IOException failure) {
+            // An interrupted read says nothing about the files.
+            if (Thread.currentThread().isInterrupted()) throw failure;
+            throw new ProjectTreeUnreadableException(failure);
+        }
     }
 
     /** The active reference can be the one of an older snapshot: only the reference of {@code snapshotId} counts. */

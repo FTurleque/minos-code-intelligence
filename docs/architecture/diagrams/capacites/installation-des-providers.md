@@ -8,7 +8,7 @@ citations de ligne relues et converties en membres au commit `f46b6014f` (2026-1
 ## Objet et périmètre
 
 [Exigence] MINOS installe lui-même les outils de provider SCIP (scip-java et son classpath, Coursier, toolchains)
-depuis un catalogue qui épingle versions et empreintes SHA-256 (ADR 0065), vérifie chaque artefact avant usage,
+depuis un catalogue qui épingle versions et empreintes SHA-256 (BE-0091), vérifie chaque artefact avant usage,
 ne transmet jamais l'environnement complet ni un secret aux commandes d'installation, publie l'installation par
 déplacement atomique, et ne déclare scip-java prêt que si son exécution est qualifiée (bac à sable Windows, Maven
 hors ligne sous Linux). Acteurs : l'utilisateur (`minos tools install`, `minos doctor`), la CI. Hors périmètre :
@@ -154,7 +154,7 @@ Le forçage est lu dans le verrou qui sert ensuite à la vérification : forçag
 de construction (`scripts/release/build-embedded-tools.py`) suit le même déroulé ; avec `--update-classpath-lock`, il
 écrit le verrou au lieu de le comparer, après avoir contrôlé que chaque module forcé est résolu à sa version. Le repli
 du lanceur Windows et le lanceur de l'image Docker résolvent sans forçage. La règle est décrite par
-`docs/architecture/adr/BE-0065-providers-scip-polyglottes-livres-dans-le-paquet.md`.
+`docs/architecture/adr/BE-0091-providers-scip-polyglottes-livres-dans-le-paquet.md`.
 
 ### Quels composants installent un outil et décident de sa disponibilité ?
 

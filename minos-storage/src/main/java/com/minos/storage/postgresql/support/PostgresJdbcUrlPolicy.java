@@ -1,5 +1,7 @@
 package com.minos.storage.postgresql.support;
 
+import com.minos.diagnostics.PublicErrorMessages;
+
 import java.io.IOException;
 import java.net.URI;
 import java.net.URISyntaxException;
@@ -10,6 +12,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 /** Validates the PostgreSQL JDBC endpoint before credentials are ever handed to the driver. */
 final class PostgresJdbcUrlPolicy {
@@ -19,25 +22,32 @@ final class PostgresJdbcUrlPolicy {
     static final Set<String> ALLOWED_SSL_MODES = Set.of(
             "disable", "allow", "prefer", "require", "verify-ca", "verify-full");
 
+    private static final Pattern PLAIN_NAME = Pattern.compile("[A-Za-z][A-Za-z0-9_]*");
+
+    /** One parameter of the URL: its decoded value, and the name a refusal may give. */
+    private record Parameter(String value, String publicName) { }
+
     private PostgresJdbcUrlPolicy() {
     }
 
     static void validate(String value, boolean managed) throws IOException {
         URI uri = parseJdbcUri(value);
         validateJdbcUriShape(uri);
-        Map<String, String> query = queryParameters(uri.getRawQuery());
+        Map<String, Parameter> query = queryParameters(uri.getRawQuery());
         validateJdbcParameters(query);
-        validateJdbcHostPolicy(uri.getHost(), query.get(SSL_MODE_PARAMETER), managed);
+        validateJdbcHostPolicy(uri.getHost(), sslMode(query), managed);
     }
 
     private static URI parseJdbcUri(String value) throws IOException {
         if (!value.startsWith("jdbc:postgresql://")) {
-            throw new IOException("MINOS_POSTGRES_URL must use jdbc:postgresql://");
+            // The prefix is not quoted: the public message policy withholds a text that holds a JDBC URL.
+            throw new IOException("MINOS_POSTGRES_URL must start with the JDBC prefix of PostgreSQL");
         }
         try {
             return new URI(value.substring("jdbc:".length()));
         } catch (URISyntaxException exception) {
-            throw new IOException("MINOS_POSTGRES_URL is invalid", exception);
+            // A fixed text without a cause: a refusal never repeats the address.
+            throw new IOException("MINOS_POSTGRES_URL is invalid");
         }
     }
 
@@ -57,16 +67,31 @@ final class PostgresJdbcUrlPolicy {
         }
     }
 
-    private static void validateJdbcParameters(Map<String, String> query) throws IOException {
-        for (String key : query.keySet()) {
-            if (!ALLOWED_URL_PARAMETERS.contains(key)) {
-                throw new IOException("MINOS_POSTGRES_URL contains unsupported parameter: " + key);
+    private static void validateJdbcParameters(Map<String, Parameter> query) throws IOException {
+        for (Map.Entry<String, Parameter> parameter : query.entrySet()) {
+            if (!ALLOWED_URL_PARAMETERS.contains(parameter.getKey())) {
+                throw new IOException("MINOS_POSTGRES_URL contains unsupported parameter: "
+                        + parameter.getValue().publicName());
             }
         }
-        String sslMode = query.get(SSL_MODE_PARAMETER);
+        String sslMode = sslMode(query);
         if (sslMode != null && driverSslMode(sslMode).isEmpty()) {
             throw new IOException("MINOS_POSTGRES_URL contains an unsupported sslmode");
         }
+    }
+
+    private static String sslMode(Map<String, Parameter> query) {
+        Parameter parameter = query.get(SSL_MODE_PARAMETER);
+        return parameter == null ? null : parameter.value();
+    }
+
+    /**
+     * The name a refusal gives: only a plain name followed by {@code =} is certain to be one. A name that looks like a
+     * secret is withheld too, or the public message policy would withhold the whole refusal.
+     */
+    private static String publicName(String key, boolean hasValue) {
+        return hasValue && PLAIN_NAME.matcher(key).matches() && !PublicErrorMessages.looksSensitive(key)
+                ? key : "(name withheld)";
     }
 
     /**
@@ -92,8 +117,8 @@ final class PostgresJdbcUrlPolicy {
         }
     }
 
-    private static Map<String, String> queryParameters(String rawQuery) throws IOException {
-        Map<String, String> values = new LinkedHashMap<>();
+    private static Map<String, Parameter> queryParameters(String rawQuery) throws IOException {
+        Map<String, Parameter> values = new LinkedHashMap<>();
         if (rawQuery == null || rawQuery.isBlank()) return values;
         for (String pair : rawQuery.split("&", -1)) {
             if (pair.isEmpty()) {
@@ -112,8 +137,9 @@ final class PostgresJdbcUrlPolicy {
                 if (key.isEmpty()) {
                     throw new IOException("MINOS_POSTGRES_URL contains an empty query parameter name");
                 }
-                if (values.putIfAbsent(key, decoded) != null) {
-                    throw new IOException("MINOS_POSTGRES_URL contains duplicate parameter: " + key);
+                String publicName = publicName(key, separator >= 0);
+                if (values.putIfAbsent(key, new Parameter(decoded, publicName)) != null) {
+                    throw new IOException("MINOS_POSTGRES_URL contains duplicate parameter: " + publicName);
                 }
             } catch (IllegalArgumentException exception) {
                 throw new IOException("MINOS_POSTGRES_URL contains invalid query encoding", exception);

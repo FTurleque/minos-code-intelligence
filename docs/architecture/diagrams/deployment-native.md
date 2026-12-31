@@ -1,11 +1,11 @@
 # Diagramme — Déploiement : backend natif
 
-> Relu contre le code le 2026-10-07. Il remplace les éléments périmés du diagramme d'[arc42 § 7.2](../arc42/07-vue-deploiement.md) :
-> `BackendRouter` (la classe est `McpBackendRouter`), « fichiers binaires v2 » (les snapshots sont écrits en v3, v1
-> et v2 restent lisibles : ADR-0046) et l'absence de `minos-bootstrap`. Le backend Docker est décrit dans la
+> Relu contre le code le 2026-12-29. La voie WSL2 de l'indexation Java sous Windows est détaillée dans
+> [arc42 § 7.3 bis](../arc42/07-vue-deploiement.md). Les snapshots sont écrits en v3,
+> v1 et v2 restent lisibles (DATA-0085). Le backend Docker est décrit dans la
 > [variante de seq-mcp-startup.md](seq-mcp-startup.md#2-variante--backend-docker).
 > Sources : `McpBackendRouter`, `McpBackendConfigurationStore`, `MinosApplication.open`, `minos-bootstrap`,
-> `ManagedScipProviderRuntimeManager` (outils sous `MINOS_HOME/tools`), ADR-0017, ADR-0021, ADR-0027, ADR-0037.
+> `LocalStorageBackend`, `WslIndexWorker`, `ManagedScipProviderRuntimeManager` (outils sous `MINOS_HOME/tools`), ARCH-0017, ARCH-0027, ARCH-0069.
 
 ```mermaid
 flowchart TB
@@ -23,7 +23,8 @@ flowchart TB
             app["MinosApplication<br/>moteur, stockage local"]
         end
         home[("MINOS_HOME<br/>backend.properties, stores, tools")]
-        indexers["Indexeurs scip-java,<br/>scip-typescript<br/>(sous-processus)"]
+        indexers["Indexeurs SCIP<br/>(sous-processus confinés)"]
+        wsl["Distribution WSL2<br/>scip-java, depuis Windows"]
         sources[("Sources du projet")]
     end
 
@@ -37,15 +38,18 @@ flowchart TB
     router -.->|"lit"| home
     app --> home
     app -->|"lance"| indexers
+    app -.->|"index --via-wsl"| wsl
     indexers -->|"lisent"| sources
+    wsl -.->|"lit"| sources
 ```
 
 | Élément | Réalisation |
 |---|---|
 | Processus JVM minos | `minos-app` (JAR ombré ou `minos.exe`) ; `MinosLauncher` vient de `minos-cli`, `McpBackendRouter` de `minos-app`, le serveur MCP de `minos-mcp` |
 | MinosApplication | composée par `minos-bootstrap` (ServiceLoader) ; moteur de `minos-engine`, stockage de `minos-storage` (backend local) |
-| MINOS_HOME | répertoires privés : `runtime/backend.properties`, `projects`, `indexing`, `runs`, `locks`, `workspaces`, `hosted-control-plane`, `tools` |
-| Indexeurs | providers gérés sous `MINOS_HOME/tools`, lancés par `minos-runtime-local` et `minos-provider-scip` |
+| MINOS_HOME | répertoires privés, dont `config`, `runtime/backend.properties`, `registry` (projets et workspaces), `symbol-snapshots`, `staged-snapshots`, `index-state`, `fingerprint-snapshots`, `semantic-index`, `runtime-observations`, `runs`, `locks`, `wsl-exchange`, `hosted-control-plane`, `tools` |
+| Indexeurs | providers du [catalogue généré](../../developer/generated/product-facts.md#providers-qualifiés), lancés par `minos-runtime-local` et `minos-provider-scip` ; outils sous `MINOS_HOME/tools`, sauf ceux que l'opérateur fournit |
+| Distribution WSL2 | sous Windows, scip-java est bloqué en natif et ne tourne que là ([SEC-0074](../adr/SEC-0074-java-non-indexable-depuis-windows-voie-wsl2.md)) ; sous Linux, c'est un sous-processus comme les autres |
 
 Éléments optionnels non dessinés : backend de stockage PostgreSQL / pgvector (`minos-storage`, `com.minos.storage.postgresql`, câblé par
 `minos-bootstrap`), couche sémantique (`disabled | local-hash | ollama`), plan de contrôle tenant.

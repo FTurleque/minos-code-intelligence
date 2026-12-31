@@ -1,5 +1,7 @@
 # Section 12 — Glossaire
 
+> Relu contre le code le 2026-12-29, commit 37522a32f.
+
 ---
 
 ## Termes métier
@@ -8,7 +10,7 @@
 |-------|-----------|
 | **Code Intelligence** | Ensemble des capacités permettant de naviguer, comprendre et analyser du code source : définitions, références, implémentations, callers/callees, impact, architecture |
 | **Snapshot** | Image point-in-temps des faits de code indexés (symboles, relations) pour un projet, promue atomiquement |
-| **Capacité (IndexerCapability)** | Fonctionnalité déclarée explicitement par un provider : `DEFINITIONS`, `REFERENCES`, `IMPLEMENTATIONS`, `CALL_RELATIONSHIPS`, etc. |
+| **Capacité (IndexerCapability)** | Fonctionnalité déclarée explicitement par un provider : `SYMBOLS`, `REFERENCES`, `IMPLEMENTATION_RELATIONS`, `CALL_RELATIONS`, etc. |
 | **Provider** | Composant qui implémente le port `IndexerProvider` pour un outil d'indexation donné (ex : SCIP Java) |
 | **Fact** | Donnée structurée et traçable (symbole, relation) issue d'un provider d'indexation |
 | **Impact** | Estimation conservative de l'ensemble des symboles potentiellement affectés par la modification d'un symbole donné |
@@ -22,16 +24,16 @@
 | Terme | Définition |
 |-------|-----------|
 | **SCIP** | Source Code Intelligence Protocol — protocole Protobuf agnostique du langage pour représenter les résultats d'indexation sémantique (symboles, occurrences, relations) |
-| **Glean** | Fact store open-source de Meta pour la Code Intelligence ; optionnel derrière le port `CodeKnowledgeStore` (ADR-0003) |
+| **Glean** | Fact store open-source de Meta pour la Code Intelligence ; envisagé derrière le port `CodeKnowledgeStore` (DATA-0085), aucun adaptateur n'est livré |
 | **MCP** | Model Context Protocol — protocole JSON-RPC 2.0 STDIO permettant aux agents IA de consommer MINOS comme fournisseur de contexte |
 | **NEXUS** | Orchestrateur externe consommant l'export JSON de snapshot normalisé MINOS |
 | **Shaded JAR** | JAR autonome contenant MINOS et toutes ses dépendances (produit par `maven-shade-plugin` dans `minos-app`) |
-| **CodeKnowledgeReader** | Port de lecture du moteur : les lectures de la connaissance du code dont ont besoin les cas d'usage de requête, sans écriture (ADR-0056) |
+| **CodeKnowledgeReader** | Port de lecture du moteur : les lectures de la connaissance du code dont ont besoin les cas d'usage de requête, sans écriture (ARCH-0056) |
 | **CodeKnowledgeStore** | Port du moteur qui étend `CodeKnowledgeReader` avec la voie d'écriture de l'ingestion, provider-indépendant |
 | **SnapshotReadView** | Vue de lecture du snapshot actif, construite une fois et mise en cache par le store, permettant des requêtes sans I/O par `CodeKnowledgeReader` |
 | **SnapshotQueryView** | Vue du snapshot actif qui expose l'index mémoire ; dépréciée depuis 1.3.0 au profit de `SnapshotReadView`, conservée sans retrait programmé |
-| **Evidence** | Type du domaine portant la provenance d'un fait (provider, type de preuve, confiance) |
-| **ResolutionStatus** | État de résolution d'un symbole ou d'une relation (RESOLVED, UNRESOLVED, PARTIAL…) |
+| **Evidence** | Type du domaine portant une preuve d'une relation : type de preuve, description, extrémités, emplacement et poids facultatifs. Le provider est porté par `Origin` |
+| **ResolutionStatus** | État de résolution d'un symbole ou d'une relation (`RESOLVED`, `PARTIALLY_RESOLVED`, `UNRESOLVED`, `HEURISTIC`) |
 | **ProgramGraph** | Graphe de programme capability-honest : nœuds et arêtes typés, avec capacités et limitations déclarées |
 | **EmbeddingProvider** | Port SPI pour les providers de vecteurs sémantiques (optionnel) |
 | **HMAC-SHA-256** | Algorithme de signature utilisé pour les tokens bearer `mht1` et la chaîne d'audit tenant |

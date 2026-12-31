@@ -137,7 +137,8 @@ Changer de version de Java coûte une PR et une requalification sous Linux, Wind
   - règle 7 : `TOOLCHAIN_POLICY.md` énonce `N` et la date de fin de support, `AGENTS.md` et `openspec/config.yaml` énoncent `N` ;
   - règle 13 : les wrappers Maven et Gradle portent une empreinte SHA-256 et une adresse `https` sous l'hôte attendu, et le wrapper Maven reste en `distributionType=only-script` ;
   - règle 14 : une version de Maven écrite dans un document de la liste `MAVEN_DOCUMENTS` est celle du wrapper ou celle de l'image ;
-  - règle 15 : un majeur de Temurin écrit dans ces mêmes documents vaut `N`.
+  - règle 15 : un majeur de Temurin écrit dans ces mêmes documents vaut `N` ;
+  - règle 16 : un majeur écrit après « JDK » ou « Java » dans la liste fermée des pages de prérequis vaut `N`.
 - Compilation : `maven.compiler.release` à 21 refuse toute construction de langage ou API postérieure.
 - Maven Enforcer (`pom.xml`) : `requireJavaVersion` `[21,22)` et `requireMavenVersion` `[3.9,4.0)`.
 - `GEN-0077-socle-d-execution-java-21-et-maven.rules.ts`, lancée par `archgate check`, hors CI :

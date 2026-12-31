@@ -1,7 +1,7 @@
 # Section 6 — Vue d'exécution
 
 > Preuves : `MinosCliRunner`, `LocalAutonomousIndexOperations`, `ProjectIndexingUseCase`, `RemoteIndexingUseCase`, `ProviderPlatformService`, `IndexingLifecycleService`, `DoctorCommand`,
-> `McpBackendRouter`, `DockerMcpTransport`, `MinosMcpServer`, ADR-0006, ADR-0064, ADR-0037, ADR-0039.
+> `McpBackendRouter`, `DockerMcpTransport`, `MinosMcpServer`, DATA-0006, SEC-0070, ARCH-0064 (points 9 à 12 et 16), ARCH-0069, BE-0039.
 
 Relu contre le code le 2026-10-07 : les noms exacts des classes sont dans les tableaux sous chaque diagramme, et les mêmes diagrammes sont dans [`diagrams/`](../diagrams/README.md), qui fait foi en cas d'écart.
 
@@ -54,9 +54,9 @@ sequenceDiagram
 | Provider SCIP | `ProviderRuntimeManager` (port) et `IndexerExecutor` (`IndexingRuntimePorts`), réalisés par `minos-provider-scip` |
 | Stockage | `IndexStateStore`, `SnapshotStager`, `SnapshotPromoter`, `ProjectFingerprintSnapshotStore` (ports d'`minos-engine`, réalisés par `minos-storage`) |
 
-Points à retenir : l'empreinte est prise **avant** la découverte (MINOS-AUD-D06) ; la promotion du snapshot est
-atomique (ADR-0006) ; la baseline d'empreinte n'est promue que si l'espace de travail n'a pas changé pendant le run
-(ADR-0064).
+Points à retenir : l'empreinte est prise **avant** la découverte (spec [`decouverte-et-negociation`](../../../openspec/specs/decouverte-et-negociation/spec.md), « L'empreinte de référence est capturée avant la découverte ») ; la promotion du snapshot est
+atomique (DATA-0006) ; la baseline d'empreinte n'est promue que si l'espace de travail n'a pas changé pendant le run
+(`ProjectIndexingUseCase`).
 
 ### 2. Interroger un symbole
 
@@ -68,7 +68,7 @@ sequenceDiagram
     participant Q as Service de requête
     participant Sto as Stockage
 
-    Dev->>CLI: minos find-symbol projet --name MyClass
+    Dev->>CLI: minos find-symbol projet MyClass
     CLI->>Q: findSymbols(projet, critères)
     Q->>Sto: charge la vue du snapshot actif
     Sto-->>Q: vue de requête
@@ -80,7 +80,7 @@ sequenceDiagram
 |---|---|
 | CLI | `FindSymbolCommand` (`minos-cli`) |
 | Service de requête | `ProjectQueryService.findSymbols` (`minos-application`), qui construit un `SymbolQueryService` |
-| Stockage | `CodeKnowledgeSnapshotStore.loadActiveQueryView` ; sans snapshot actif, la requête échoue (« project has no active symbol snapshot ») |
+| Stockage | `CodeKnowledgeSnapshotStore.loadActiveReadView` ; sans snapshot actif, la requête échoue (« project has no active symbol snapshot ») |
 
 ---
 
@@ -157,7 +157,7 @@ sequenceDiagram
 | Provider SCIP | `ManagedScipProviderRuntimeManager.inspect` et `install` |
 
 Le rapport de `doctor` contient aussi les commandes trouvées, le stockage privé et l'état du sandbox des workers
-(`workerSandbox`, ADR-0041). La CLI les obtient par `HostDiagnosticsService` (`minos-application`), qui interroge
+(`workerSandbox`, SEC-0070). La CLI les obtient par `HostDiagnosticsService` (`minos-application`), qui interroge
 la sonde des sandboxes et le localisateur de commandes de la racine de composition, et lit la confidentialité des
 emplacements de `MINOS_HOME` sans rien écrire. Sous Windows seulement, la section `wslJava` donne l'état des
 prérequis de la voie WSL2 de l'indexation Java : `HostDiagnosticsService.wslJava()` interroge le port
@@ -201,11 +201,11 @@ sequenceDiagram
 
 | Participant | Classes (module) |
 |---|---|
-| Lanceur | `MinosLauncher` (`minos-cli`), qui résout la route par `META-INF/services` puis `McpLaunchRouteProvider` (`minos-app`) |
+| Lanceur | `MinosLauncher` puis `McpCommandLine` (`minos-cli`), qui lit `--tools`, puis résout la route par `META-INF/services` puis `McpLaunchRouteProvider` (`minos-app`) |
 | Routeur | `McpBackendRouter` (`minos-app`) : valide `MINOS_HOME`, lit la configuration par `McpBackendConfigurationStore.loadOrMigrate` |
 | Application | `MinosApplication.open(home)` (composée par `minos-bootstrap`) ; `ProjectQueryService.findSymbols` |
-| Serveur MCP | `MinosMcpServer.run(application)`, `MinosMcpTools`, `MinosApplicationMcpBackend` (`minos-mcp`) |
-| Stockage | `CodeKnowledgeSnapshotStore.loadActiveQueryView` (`minos-storage`) |
+| Serveur MCP | `MinosMcpServer.run(application, profile)`, `McpToolProfile`, `MinosMcpTools`, `MinosApplicationMcpBackend` (`minos-mcp`) |
+| Stockage | `CodeKnowledgeSnapshotStore.loadActiveReadView` (`minos-storage`) |
 
 L'application reste ouverte pendant toute la session et n'est fermée qu'une fois, au retour du serveur.
 
@@ -241,5 +241,5 @@ sequenceDiagram
 | Participant | Classes (module) |
 |---|---|
 | Routeur | `McpBackendRouter` (`minos-app`) |
-| Transport Docker | `DockerMcpTransport` (`minos-app`) : sonde `docker version`, `docker inspect --format {{.State.Running}}`, puis `docker exec -i` ; délais bornés |
+| Transport Docker | `DockerMcpTransport` (`minos-app`) : sonde `docker version`, `docker inspect --format {{.State.Running}}`, identifiant et étiquette `io.minos.mcp.tools` si la liste réduite est demandée, puis `docker exec -i` ; délais bornés |
 | Conteneur | `MinosMcpServer` exécuté dans l'image du backend Docker |

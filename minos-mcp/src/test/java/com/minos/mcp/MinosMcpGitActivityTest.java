@@ -6,6 +6,7 @@ import com.minos.domain.git.ActivityQuery;
 import com.minos.domain.git.ActivityReport;
 import com.minos.domain.git.CommitActivity;
 import com.minos.domain.git.RepositoryView;
+import com.minos.domain.git.UnsupportedObjectFormatException;
 import com.minos.git.GitIntelligence;
 import com.minos.testsupport.LogCapture;
 import io.modelcontextprotocol.spec.McpSchema.CallToolResult;
@@ -33,7 +34,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class MinosMcpGitActivityTest {
 
     private static final String TOOL = "minos_git_activity";
-    private static final String REFUSAL = "error: the Git activity of this project cannot be read: its root is absent or "
+    static final String REFUSAL = "error: the Git activity of this project cannot be read: its root is absent or "
             + "unreadable, it is in no Git repository, or MINOS cannot confirm that the repository belongs to the "
             + "account it runs as (ref ";
 
@@ -143,6 +144,24 @@ class MinosMcpGitActivityTest {
                 assertEquals(1, log.warnings().size());
                 assertTrue(log.warnings().getFirst().contains(reference), log.warnings().toString());
                 assertFalse(log.warnings().getFirst().contains(failure.getMessage()), log.warnings().toString());
+            }
+        }
+    }
+
+    /** The client gets the whole cause: there is nothing left to trace in the log. */
+    @Test
+    void anUnsupportedObjectFormatIsSaidWithoutAReference() {
+        for (Exception failure : List.of(
+                UnsupportedObjectFormatException.sha256(), UnsupportedObjectFormatException.unknown())) {
+            git.failure = failure;
+            try (LogCapture log = new LogCapture(MinosMcpTools.class)) {
+                CallToolResult result = call(Map.of());
+
+                assertTrue(McpToolCalls.isError(result));
+                assertEquals("error: the Git activity of this project cannot be read: the object format of its "
+                                + "repository is not supported; only SHA-1 repositories are read, not SHA-256 ones",
+                        McpToolCalls.text(result));
+                assertEquals(List.of(), log.warnings());
             }
         }
     }

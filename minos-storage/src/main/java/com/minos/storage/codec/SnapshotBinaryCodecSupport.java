@@ -163,8 +163,9 @@ final class SnapshotBinaryCodecSupport {
 
     static CodeKnowledgeSnapshot readVerifiedKnowledgeSnapshotV3(
             InputStream source, String expectedSha256, long maxPersistedBytes) throws IOException {
-        return readVerifiedKnowledgeSnapshot(
-                source, expectedSha256, SnapshotStringEncoding.UTF8, FORMAT_VERSION_V3, maxPersistedBytes);
+        return readVerified(source, expectedSha256, SnapshotIntegrityService.ACTIVE_SNAPSHOT_LABEL, maxPersistedBytes,
+                input -> readKnowledgeSnapshotBody(
+                        new SnapshotInput(input, SnapshotStringEncoding.UTF8), FORMAT_VERSION_V3));
     }
 
     /** Decodes and authenticates a V2 knowledge snapshot file in a single pass over its bytes. */
@@ -178,8 +179,15 @@ final class SnapshotBinaryCodecSupport {
 
     static CodeKnowledgeSnapshot readVerifiedKnowledgeSnapshotV2(
             InputStream source, String expectedSha256, long maxPersistedBytes) throws IOException {
-        return readVerifiedKnowledgeSnapshot(
-                source, expectedSha256, SnapshotStringEncoding.UTF16_CHARS, FORMAT_VERSION_V2, maxPersistedBytes);
+        return readVerified(source, expectedSha256, SnapshotIntegrityService.ACTIVE_SNAPSHOT_LABEL, maxPersistedBytes,
+                input -> readKnowledgeSnapshotBody(
+                        new SnapshotInput(input, SnapshotStringEncoding.UTF16_CHARS), FORMAT_VERSION_V2));
+    }
+
+    /** What one pass over the bytes of a payload makes of them. */
+    @FunctionalInterface
+    interface BodyReader<T> {
+        T read(DataInputStream input) throws IOException;
     }
 
     /**
@@ -189,18 +197,17 @@ final class SnapshotBinaryCodecSupport {
      * checksum mismatch it is, whatever the decoder made of it. A decoding failure of authentic content is
      * rethrown unchanged.
      */
-    private static CodeKnowledgeSnapshot readVerifiedKnowledgeSnapshot(
-            InputStream source, String expectedSha256, SnapshotStringEncoding encoding, int version,
-            long maxPersistedBytes) throws IOException {
+    static <T> T readVerified(InputStream source, String expectedSha256, String label, long maxPersistedBytes,
+                              BodyReader<T> body) throws IOException {
         MessageDigest digest = Sha256.newDigest();
         try (BoundedInputStream boundedInput = new BoundedInputStream(
                      new DigestInputStream(source, digest), maxPersistedBytes, KNOWLEDGE_SNAPSHOT_LABEL);
              DataInputStream input = new DataInputStream(new BufferedInputStream(boundedInput))) {
-            CodeKnowledgeSnapshot decoded = null;
+            T decoded = null;
             IOException invalid = null;
             RuntimeException defect = null;
             try {
-                decoded = readKnowledgeSnapshotBody(new SnapshotInput(input, encoding), version);
+                decoded = body.read(input);
             } catch (EOFException exception) {
                 invalid = new IOException("truncated knowledge snapshot", exception);
             } catch (IOException exception) {
@@ -209,7 +216,7 @@ final class SnapshotBinaryCodecSupport {
                 defect = exception;
             }
             input.transferTo(OutputStream.nullOutputStream());
-            SnapshotIntegrityService.requireChecksum(HEX.formatHex(digest.digest()), expectedSha256);
+            SnapshotIntegrityService.requireChecksum(HEX.formatHex(digest.digest()), expectedSha256, label);
             if (invalid != null) throw invalid;
             if (defect != null) throw defect;
             return decoded;
@@ -374,6 +381,14 @@ final class SnapshotBinaryCodecSupport {
         }
     }
 
+    static SnapshotStringEncoding stringEncoding(int formatVersion) throws IOException {
+        return switch (formatVersion) {
+            case FORMAT_VERSION_V1, FORMAT_VERSION_V2 -> SnapshotStringEncoding.UTF16_CHARS;
+            case FORMAT_VERSION_V3 -> SnapshotStringEncoding.UTF8;
+            default -> throw new IOException("unsupported knowledge snapshot format version: " + formatVersion);
+        };
+    }
+
     private static CodeKnowledgeSnapshot readKnowledgeSnapshotBody(SnapshotInput input, int version) throws IOException {
         requireHeader(input, version, KNOWLEDGE_SNAPSHOT_LABEL);
         UUID projectId = new UUID(input.readLong(), input.readLong());
@@ -409,7 +424,7 @@ final class SnapshotBinaryCodecSupport {
         }
     }
 
-    private static void requireSnapshotFileSize(Path file, long maxPersistedBytes) throws IOException {
+    static void requireSnapshotFileSize(Path file, long maxPersistedBytes) throws IOException {
         long size = Files.size(file);
         if (size < 1L || size > maxPersistedBytes) {
             throw new IOException("snapshot payload exceeds persisted byte limit: " + size
@@ -417,7 +432,7 @@ final class SnapshotBinaryCodecSupport {
         }
     }
 
-    private static void requireHeader(SnapshotInput input, int expectedVersion, String name) throws IOException {
+    static void requireHeader(SnapshotInput input, int expectedVersion, String name) throws IOException {
         int version = SnapshotBinaryPrimitives.readHeaderVersion(input.stream(), SNAPSHOT_MAGIC, name);
         if (version != expectedVersion) {
             throw new IOException("unsupported " + name + " version: " + version);

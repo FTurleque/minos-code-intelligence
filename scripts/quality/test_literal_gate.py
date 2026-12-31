@@ -197,6 +197,18 @@ class VacuousGateTest(DriverTestCase):
         mutations = {"format version": [("fixture/meta.properties", lambda text: text)]}
         self.assert_refused(evaluate, "changes nothing", mutations=mutations)
 
+    def test_a_declared_mutation_refused_without_the_expected_fragment_is_reported(self):
+        def evaluate():
+            meta = lg.read("fixture/meta.properties")
+            lg.check("format version", "formatVersion=1" in meta, "fixture formatVersion must be 1")
+            return "OK"
+
+        def mutations(fragment):
+            return {"format version": [("fixture/meta.properties", lambda text: text.replace("=1", "=2"),
+                                        lambda: ("formatVersion", fragment))]}
+        self.assert_passes(evaluate, mutations("must be 1"), refused=2)
+        self.assert_refused(evaluate, "does not name ['line 1']", mutations=mutations("line 1"))
+
     def test_a_declared_mutation_for_a_rule_the_gate_never_checks_is_reported(self):
         def evaluate():
             text = lg.read("src/Service.java")

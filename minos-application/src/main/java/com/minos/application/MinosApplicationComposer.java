@@ -3,6 +3,7 @@ package com.minos.application;
 import com.minos.application.semantic.EmbeddingProvider;
 import com.minos.domain.registry.ProjectPathMapping;
 import com.minos.git.GitIntelligence;
+import com.minos.git.ProjectFileListing;
 import com.minos.hosted.HostedControlPlaneStore;
 import com.minos.hosted.HostedTenantKeyProvider;
 import com.minos.incremental.ProjectFingerprintSnapshotStore;
@@ -70,6 +71,9 @@ public interface MinosApplicationComposer {
 
     /** Factual Git intelligence. */
     GitIntelligence gitIntelligence();
+
+    /** Files of a project that neither the rules of Git nor those of MINOS set aside. */
+    ProjectFileListing projectFileListing();
 
     /** Explicit SCIP import ({@code import-scip}). */
     ScipArtifactImporter scipArtifactImporter();

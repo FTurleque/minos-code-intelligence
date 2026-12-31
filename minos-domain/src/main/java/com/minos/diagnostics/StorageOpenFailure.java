@@ -29,4 +29,12 @@ public final class StorageOpenFailure extends IOException {
     public StorageOpenCause openCause() {
         return openCause;
     }
+
+    /**
+     * Whether a configured value is wrong in itself, whatever the state of the host: the failure was built on an
+     * {@link IllegalArgumentException}. A caller that tells invalid requests from I/O failures reads it.
+     */
+    public boolean isInvalidSetting() {
+        return getCause() instanceof IllegalArgumentException;
+    }
 }

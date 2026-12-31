@@ -18,12 +18,11 @@
     "minos-storage": "en"
   },
   "outOfLanguageMaximum": {
-    "minos-app": 1,
     "minos-application": 45,
-    "minos-bootstrap": 4,
-    "minos-cli": 11,
+    "minos-bootstrap": 3,
+    "minos-cli": 10,
     "minos-domain": 20,
-    "minos-engine": 50,
+    "minos-engine": 49,
     "minos-intellij": 1,
     "minos-provider-scip": 10,
     "minos-runtime-local": 2
@@ -35,7 +34,7 @@
     "minos-bootstrap": 1,
     "minos-cli": 8,
     "minos-domain": 3,
-    "minos-engine": 18,
+    "minos-engine": 17,
     "minos-integration-git": 1,
     "minos-intellij": 2,
     "minos-nexus": 2,

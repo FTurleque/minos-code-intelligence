@@ -91,8 +91,8 @@ class NewFileOwnerTest {
 
         IOException failure = assertThrows(IOException.class, () -> service.inspect(repository));
 
-        assertTrue(failure.getMessage().contains("another-account"), failure.getMessage());
-        assertTrue(failure.getMessage().contains(Files.getOwner(repository.resolve(".git")).getName()),
+        assertTrue(failure.getMessage().contains("not owned by the account running this process"), failure.getMessage());
+        assertFalse(failure.getMessage().contains(Files.getOwner(repository.resolve(".git")).getName()),
                 failure.getMessage());
     }
 

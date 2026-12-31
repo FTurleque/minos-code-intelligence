@@ -6,6 +6,10 @@ name: Embedded tools advisory watch
 # It is deliberately not started by pull_request and is not a required check: an advisory published during the
 # week must not fail an unrelated pull request. An alert is handled by a qualified change of the catalogue or by
 # a dated waiver (docs/developer/supply-chain.md).
+#
+# AUD-DEP-23. The same run watches the OSV waivers of the dependency scan (osv-scanner.toml): it fails when one expires
+# in 21 days or less, or when its advisory no longer hits a package locked next to it. Without it, the first to learn
+# of an expiry is the author of an unrelated pull request that the scan blocks.
 on:
   schedule:
     # Monday 05:17 UTC: before the working week, away from the top of the hour.
@@ -37,5 +41,14 @@ jobs:
 
       # Exit code 1: a component is affected or out of support, or a table or a waiver is wrong.
       # Exit code 2: the advisory service or the support schedule could not be read; there is no verdict.
+      # Each watch has its own share of the ten minutes of the job: a slow one must not take the time of the other.
       - name: Query the advisories and the support schedules of the catalogue
+        timeout-minutes: 4
         run: python scripts/quality/check-embedded-tools-advisories.py
+
+      # Also runs when the step above failed: an alert on the catalogue must not hide the one on a waiver.
+      # Exit code 1: a waiver is malformed, close to its expiry or useless. Exit code 2: OSV could not be read.
+      - name: Watch the expiry and the usefulness of the OSV waivers
+        if: ${{ !cancelled() }}
+        timeout-minutes: 4
+        run: python scripts/quality/check-osv-waivers.py --watch

@@ -84,7 +84,7 @@ flowchart TB
 | `com.minos.cli` | exposition CLI stable, points d'entrée `MinosLauncher` et `DockerRuntimeBootstrap` ; sous-packages `command`, `operations`, `support` |
 | `com.minos.app` | route `minos mcp` de l'assemblage final : router backend natif/Docker (`minos-app`) |
 | `com.minos.mcp` | exposition MCP STDIO read-only |
-| `com.minos.git` | port Git du moteur (`GitIntelligence`) |
+| `com.minos.git` | ports Git du moteur (`GitIntelligence`, `ProjectFileListing`) |
 | `com.minos.integration.git` | faits Git via JGit (adaptateur `minos-integration-git`) |
 | `com.minos.workspace` | intelligence cross-repository |
 | `com.minos.nexus` | projections versionnées vers NEXUS (`minos-nexus`) |

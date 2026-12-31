@@ -4,6 +4,7 @@ Chaque dossier est l'état figé de l'audit à une date : rapport du jour, const
 
 | Date | Commit vérifié | Restent à traiter | Dossier |
 |---|---|---:|---|
+| 27/12/2026 | `7380c26c` | 31 sur 150 | [`2026-12-27/`](2026-12-27/README.md) |
 | 25/12/2026 | `641f638a` | 4 sur 119 | [`2026-12-25/`](2026-12-25/README.md) |
 | 23/12/2026 (soir) | `1b44da71` | 4 sur 115 | [`2026-12-23-soir/`](2026-12-23-soir/README.md) |
 | 23/12/2026 | `d9a8508e` | 10 sur 111 | [`2026-12-23/`](2026-12-23/README.md) |

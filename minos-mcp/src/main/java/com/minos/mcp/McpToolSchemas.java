@@ -1,6 +1,7 @@
 package com.minos.mcp;
 
 import com.minos.application.GitActivityLimits;
+import com.minos.application.semantic.DocumentSearchService;
 import com.minos.impact.ChangeImpactRequest;
 
 /** JSON Schema catalogue for the public MINOS MCP tools. */
@@ -150,6 +151,14 @@ final class McpToolSchemas {
                         "\"maxTokens\":{\"type\":\"integer\",\"minimum\":128,\"maximum\":65536}," +
                         "\"maxTokensPerDocument\":{\"type\":\"integer\",\"minimum\":32,\"maximum\":65536}",
                 "\"project\",\"query\"");
+    }
+
+    static String documentSearchSchema() {
+        return objectSchema(
+                projectProperty() + "," + queryProperty() + "," +
+                        "\"scope\":{\"type\":\"string\",\"enum\":[\"documentation\",\"configuration\"]}," +
+                        integerProperty("limit", DocumentSearchService.MAX_RESULTS),
+                "\"project\",\"query\",\"scope\"");
     }
 
     static String runtimeSessionsSchema() {

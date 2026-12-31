@@ -48,6 +48,37 @@ class IdeIntelligenceCommandTest {
         rules.check(command("ide hybrid-context", "ide hybrid-context p Q")
                 .integerAnyRange("--max-documents", 2).integerAnyRange("--max-tokens", 1000)
                 .integerAnyRange("--max-tokens-per-document", 50).choice("--format", "json"));
+        rules.check(command("ide document-search", "ide document-search p Q --scope documentation")
+                .integerAnyRange("--limit", 5).choice("--format", "json"));
+    }
+
+    @Test
+    void theDocumentSearchReturnsThePageThatAnswers() throws Exception {
+        Path root = java.nio.file.Files.createDirectories(home.resolve("project/docs")).getParent();
+        java.nio.file.Files.writeString(root.resolve("docs/guide.md"), "# Installation\nposer le marteau\n");
+        MinosApplication application = MinosApplication.builder(home.resolve("app")).build();
+        MinosCliRunner.run(application, new String[]{"project", "add", root.toString(), "--name", "demo"}, output, error);
+        output.setLength(0);
+
+        int code = MinosCliRunner.run(application, new String[]{"ide", "document-search", "demo", "marteau",
+                "--scope", "documentation", "--limit", "3"}, output, error);
+
+        assertEquals(0, code, error.toString());
+        assertTrue(output.toString().startsWith("{\"contractVersion\":\"1\",\"mode\":\"DOCUMENT_SEARCH\","), output.toString());
+        assertTrue(output.toString().contains("\"fileId\":\"docs/guide.md\",\"startLine\":1,\"endLine\":2,"
+                + "\"heading\":\"Installation\""), output.toString());
+    }
+
+    @Test
+    void theScopeOfADocumentSearchIsRequiredAndNamed() throws IOException {
+        for (String[] scope : new String[][]{{}, {"--scope", "all"}}) {
+            String[] base = {"ide", "document-search", "p", "q"};
+            String[] invocation = java.util.stream.Stream.concat(
+                    java.util.Arrays.stream(base), java.util.Arrays.stream(scope)).toArray(String[]::new);
+
+            assertEquals(2, run(invocation), error.toString());
+            assertTrue(error.toString().startsWith("error: scope must be documentation or configuration\n"), error.toString());
+        }
     }
 
     private final StringBuilder output = new StringBuilder();
@@ -69,6 +100,7 @@ class IdeIntelligenceCommandTest {
                 {"ide", "security-paths", "unknown-project"},
                 {"ide", "semantic-search", "unknown-project", "query"},
                 {"ide", "hybrid-context", "unknown-project", "query"},
+                {"ide", "document-search", "unknown-project", "query", "--scope", "documentation"},
         };
         for (String[] invocation : invocations) {
             int code = run(invocation);
@@ -168,6 +200,7 @@ class IdeIntelligenceCommandTest {
                 {"ide", "semantic-search", "p", "q", "--minimum-score", "2"},
                 {"ide", "hybrid-search", "p", "q", "--minimum-score", "-0.5"},
                 {"ide", "hybrid-context", "p", "q", "--max-tokens", "10"},
+                {"ide", "document-search", "p", "q", "--scope", "documentation", "--limit", "101"},
                 {"ide", "semantic-search", "p", "q", "--format", "text"},
         };
         for (String[] invocation : invocations) {

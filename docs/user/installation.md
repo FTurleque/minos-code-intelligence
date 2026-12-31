@@ -5,7 +5,7 @@ Ce document décrit le parcours **développeur/mainteneur**. Pour utiliser MINOS
 ## Prérequis
 
 ```text
-JDK     24.x uniquement
+JDK     21.x uniquement
 Maven   3, à partir de 3.9, via Maven Wrapper
 Git
 Python  3.x pour plusieurs gates/release helpers
@@ -79,19 +79,19 @@ Entrée directe équivalente :
 java -cp $minos com.minos.mcp.MinosMcpServer
 ```
 
-Attention : un succès avec le JDK complet de développement ne prouve pas que le runtime `jpackage` Windows est complet. Depuis 1.0.1, la qualification Windows teste explicitement le MCP dans le runtime packagé.
+Attention : un succès avec le JDK complet de développement ne prouve pas que le runtime `jpackage` Windows est complet. La qualification Windows teste explicitement le MCP dans le runtime packagé.
 
 ## Construire une distribution Windows
 
 Le script bas niveau est :
 
 ```powershell
-.\scripts\release\build-windows-distribution.ps1 -Version 1.1.0
+.\scripts\release\build-windows-distribution.ps1 -Version '<version>'
 ```
 
 Il :
 
-- construit le reactor avec `-Drevision=1.1.0` ;
+- construit le reactor avec `-Drevision=<version>` ;
 - analyse le fat JAR via le `jdeps.exe` du JDK 21 ;
 - génère l'image `jpackage` avec les modules requis ;
 - vérifie les modules du runtime créé ;
@@ -103,10 +103,10 @@ Il :
 
 ## Construire le setup local à vérifier avant release
 
-Pour la maintenance 1.1.0, utiliser de préférence :
+Pour vérifier une version avant sa publication, utiliser de préférence :
 
 ```powershell
-.\scripts\release\build-local-windows-candidate.ps1 -Version 1.1.0
+.\scripts\release\build-local-windows-candidate.ps1 -Version '<version>'
 ```
 
 Ce runner est prévu pour la validation locale avant publication. Il :
@@ -124,7 +124,7 @@ Ce runner est prévu pour la validation locale avant publication. Il :
 Sortie principale :
 
 ```text
-target\dist\MINOS-1.1.0-windows-x64-setup.exe
+target\dist\MINOS-<version>-windows-x64-setup.exe
 ```
 
 La prochaine étape est humaine : lancer ce setup, vérifier le Wizard/détection MCP et tester un client réel avant toute publication.

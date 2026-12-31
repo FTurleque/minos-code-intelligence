@@ -2,7 +2,8 @@
 
 Spec de référence : [openspec/specs/distribution-docker/spec.md](../../../../openspec/specs/distribution-docker/spec.md)
 · Relevé au commit `50ec096c` (2026-11-05) ; vues complétées et relues au commit `1a8223318` (2026-12-23) ;
-citations de ligne relues et converties en membres au commit `f46b6014f` (2026-12-24).
+citations de ligne relues et converties en membres au commit `f46b6014f` (2026-12-24) ; guides utilisateur relus
+contre l'installeur au commit `a0c71aeaf` (2026-12-29) ; qualification de l'explorateur ajoutée le 2026-12-30.
 
 ## Objet et périmètre
 
@@ -21,9 +22,9 @@ PostgreSQL géré, où la migration est refusée.
 
 | Vue | Où, ou pourquoi non applicable |
 |---|---|
-| Composants | V2 (images par service), V7 (parties de l'application) |
+| Composants | V2 (images par service), V7 (parties de l'application), V14 (qualification de l'explorateur) |
 | Séquence nominale et refus | V1 (`Start`) |
-| Activité ou décision | V5 (journaux), V6 (zone de travail), V9 (`AddProject`), V11 (versions PostgreSQL), V13 (moment du refus d'une racine unique PostgreSQL) |
+| Activité ou décision | V5 (journaux), V6 (zone de travail), V9 (`AddProject`), V11 (versions PostgreSQL), V13 (moment du refus d'une racine unique PostgreSQL), V15 (échecs de la qualification de l'explorateur) |
 | Domaine | V12 (table des montages) |
 | États | V10 (correspondance des chemins enregistrée) |
 | Persistance | Non applicable : la capacité n'ajoute aucune table ; la correspondance est un fichier unique `project-paths.properties` (V10) et les volumes sont dans V8 |
@@ -275,6 +276,8 @@ flowchart LR
   mcp -->|"lecture seule"| tools
   exp -->|"lecture seule"| tools
   adm -->|"lecture seule"| tools
+  exp -->|"lit l'index"| pg
+  adm -->|"importe et indexe"| pg
   pg --- pgvol
   oll --- ollvol
 ```
@@ -285,7 +288,9 @@ Seuls `minos-explorer` et `minos-pgadmin` publient un port, sur la boucle locale
 réseau interne (`docker/compose-mcp.connected.yaml#networks: [minos-runtime]`). Les services
 d'amorçage (`minos-bootstrap`, `minos-data-bootstrap`, `minos-tools-bootstrap`, `minos-provider-probe`,
 `minos-ollama-bootstrap`), omis ici, ont `network_mode: none`. Dans la pile de base (`docker/compose-mcp.prod.yaml#network_mode: none`),
-`minos-mcp` n'a aucun réseau. Vue lue dans les fichiers compose, aucun conteneur lancé.
+`minos-mcp` n'a aucun réseau. Vue lue dans les fichiers compose. La qualification de l'explorateur (V14) relève sur les
+conteneurs démarrés le port, les montages et les droits de `minos-explorer`, et l'absence de port publié par `minos-postgres` ;
+elle ne contrôle pas la route sortante que `minos-explorer-ingress` laisse à l'explorateur.
 
 ### Quelles étapes et quels refus précèdent l'exposition d'un projet ?
 
@@ -447,6 +452,59 @@ et le stockage par la même fonction `Get-PropertiesLineValue` : séparateur `=`
 entier égal à 1 (`1`, `01`, `+1`). Une clé ou une valeur échappée, ou continuée sur la ligne suivante, n'est pas décodée.
 Le second refus est celui de `Invoke-ProjectMountMigration`.
 
+### Quel fichier fait quoi dans la qualification de l'explorateur ?
+
+Type : flowchart (vue de composants, adaptation UML) · Portée : existant vérifié, première exécution dans la CI à venir ·
+Exigences : « La qualification de l'image de release éprouve l'explorateur sur un index PostgreSQL »
+
+```mermaid
+flowchart LR
+  workflow["docker-release-validation.yml"] --> release["qualify-docker-release.sh"]
+  release -->|"images construites"| explorer["qualify-docker-explorer.sh"]
+  explorer --> compose["compose-mcp.connected.yaml"]
+  explorer -->|"observations"| checks["docker_explorer_checks.py"]
+  checks --> preuves["target/qualification/docker-release"]
+  tests["test_docker_explorer_checks.py"] --> checks
+  deroulement["test_qualify_docker_explorer.py, faux docker"] --> explorer
+  contrat["M29DockerReleaseCiGateContractTest"] -. "vérifie l'appel" .-> release
+```
+
+Le script démarre, observe et nettoie ; le module Python juge et n'appelle jamais Docker. Les images appartiennent au
+script appelant : le script de l'explorateur ne les supprime jamais.
+
+### Qu'est-ce qui fait échouer la qualification de l'explorateur ?
+
+Type : flowchart (diagramme d'activité, adaptation UML) · Portée : existant vérifié, première exécution dans la CI à venir ·
+Exigences : « La qualification de l'image de release éprouve l'explorateur sur un index PostgreSQL », « La qualification de
+l'explorateur échoue sur une exposition élargie », « Le jeton de l'explorateur n'apparaît pas dans les preuves de
+qualification »
+
+```mermaid
+flowchart TB
+  a["PostgreSQL sain, fixture importée, index local-hash demandé"] --> l{"documents lisibles dans PostgreSQL, aucun index local ?"}
+  l -->|"non"| ko["échec nommé, journaux sans secret"]
+  l -->|"oui"| b["minos-explorer démarré"]
+  b --> c{"adresse lue avant la limite ?"}
+  c -->|"non"| ko
+  c -->|"oui"| o["lectures, refus, rafale, docker inspect"]
+  o --> d{"page, liste non vide, détail, voisins, recherche ?"}
+  d -->|"non"| ko
+  d -->|"oui"| p{"total de l'explorateur égal au compte de PostgreSQL ?"}
+  p -->|"non"| ko
+  p -->|"oui"| e{"401 sans jeton, 403 pour un hôte étranger, rafale résumée ?"}
+  e -->|"non"| ko
+  e -->|"oui"| f{"configuration Docker conforme ?"}
+  f -->|"non"| ko
+  f -->|"oui"| g{"preuves sans jeton ni mot de passe ?"}
+  g -->|"non"| ko
+  g -->|"oui"| ok["explorer : PASS"]
+  ko --> n["nettoyage"]
+  ok --> n
+```
+
+Les observations sont jugées ensemble : un échec nomme chaque contrôle refusé, pas seulement le premier. Le nettoyage a
+lieu aussi après `SIGINT` et `SIGTERM` ; une ressource qui reste fait échouer la qualification.
+
 ## Traçabilité
 
 | Exigence | Scénarios couverts | Vue | Preuves | Statut |
@@ -476,6 +534,10 @@ Le second refus est celui de `Invoke-ProjectMountMigration`.
 | Le journal des services Docker publiés sur la boucle locale est borné | tous (rotation effective sur un conteneur non observée) | V5 | `scripts/quality/test_check_compose_limits.py#test_the_real_repository_is_bounded_and_wired`, `scripts/quality/test_check_compose_limits.py#test_a_published_service_without_logging_is_refused_by_name`, `scripts/quality/test_check_compose_limits.py#test_a_max_size_without_a_max_file_is_refused_naming_the_key`, `scripts/quality/test_check_compose_limits.py#test_a_driver_other_than_json_file_without_a_size_is_refused` | couverte |
 | Un écart de collation ou d'extension du PostgreSQL géré est signalé | tous, par une doublure de `docker` ; requête jouée aussi sur un conteneur de test à versions altérées, hors de la CI | V11 | `scripts/install/test_mcp_lifecycle_pgadmin.py#VersionCheckTests.test_a_stale_collation_is_reported_with_both_versions_and_the_section`, `scripts/install/test_mcp_lifecycle_pgadmin.py#VersionCheckTests.test_a_stale_vector_extension_is_reported_with_both_versions`, `scripts/install/test_mcp_lifecycle_pgadmin.py#VersionCheckTests.test_equal_versions_print_no_version_warning`, `scripts/install/test_mcp_lifecycle_pgadmin.py#VersionCheckTests.test_a_failed_read_is_said_without_its_message_and_does_not_fail_the_action`, `scripts/install/test_mcp_lifecycle_pgadmin.py#VersionCheckTests.test_without_a_managed_postgresql_no_query_is_sent` | couverte |
 | Le retrait d'un montage nomme les projets encore inscrits | 3/3 (aucun Docker réel) | V3, V12 | `minos-cli/src/test/java/com/minos/cli/DockerRuntimeBootstrapTest.java#removingAMountNamesTheProjectsStillRegisteredUnderIt`, `minos-cli/src/test/java/com/minos/cli/DockerRuntimeBootstrapTest.java#anUnreadableRegistryIsReportedWithoutAPathAndTheMountStaysRemoved`, `minos-cli/src/test/java/com/minos/cli/DockerRuntimeBootstrapTest.java#projectsStoredInPostgresqlAreReportedAsNotListed`, `minos-application/src/test/java/com/minos/application/ProjectPathMappingServiceTest.java#removingAMountNamesTheProjectsUnderIt`, `minos-application/src/test/java/com/minos/application/ProjectPathMappingServiceTest.java#aRemovalStandsWhenTheProjectsCannotBeListed`, `minos-storage/src/test/java/com/minos/storage/local/registry/ProjectMountMigrationTest.java#aTableListsTheProjectsOfItsMountsAndThoseNoMountExposes` | couverte |
+| Le guide utilisateur décrit un seul backend MCP actif et aucune racine des projets | 3/3, par `git grep` et relecture (aucun test automatique ; écran d'un installeur construit non vérifié) | — | `docs/user/mcp.md`, `docs/user/production-installation.md`, `docs/user/README.md`, `docs/user/docker-runtime.md`, comparés à `packaging/windows/minos-installer.iss.template#McpModePage` et `packaging/windows/minos-installer.iss.template#ShouldSkipPage` | partielle |
+| La qualification de l'image de release éprouve l'explorateur sur un index PostgreSQL | tous, par les contrôles purs ; script exécuté une fois sous Docker Desktop, exécution dans la CI à venir | V8, V14, V15 | `scripts/ci/test_docker_explorer_checks.py#CommandTest.test_a_conforming_service_passes_and_keeps_clean_evidence`, `scripts/ci/test_docker_explorer_checks.py#StorageTest.test_an_index_in_postgresql_passes`, `scripts/ci/test_docker_explorer_checks.py#StorageTest.test_an_index_elsewhere_is_refused`, `scripts/ci/test_docker_explorer_checks.py#ReadsTest.test_the_detail_keeps_its_content_and_announces_the_missing_source`, `scripts/ci/test_docker_explorer_checks.py#CommandTest.test_an_empty_index_fails_and_is_named`, `scripts/ci/test_docker_explorer_checks.py#ReadsTest.test_an_accepted_call_is_refused`, `minos-app/src/test/java/com/minos/packaging/M29DockerReleaseCiGateContractTest.java#theQualificationProvesTheExplorerServiceOfTheShippedComposeFile` | partielle |
+| La qualification de l'explorateur échoue sur une exposition élargie | tous, par les contrôles purs ; configuration livrée et rafale relevées une fois sous Docker Desktop, exécution dans la CI à venir | V8, V15 | `scripts/ci/test_docker_explorer_checks.py#ExposureTest.test_the_shipped_configuration_passes`, `scripts/ci/test_docker_explorer_checks.py#ExposureTest.test_a_port_bound_elsewhere_than_the_loopback_is_refused`, `scripts/ci/test_docker_explorer_checks.py#ExposureTest.test_writable_data_is_refused`, `scripts/ci/test_docker_explorer_checks.py#ExposureTest.test_a_writable_root_is_refused`, `scripts/ci/test_docker_explorer_checks.py#ExposureTest.test_capabilities_are_refused`, `scripts/ci/test_docker_explorer_checks.py#ExposureTest.test_new_privileges_are_refused`, `scripts/ci/test_docker_explorer_checks.py#ExposureTest.test_an_unbounded_journal_is_refused`, `scripts/ci/test_docker_explorer_checks.py#ExposureTest.test_a_published_postgresql_port_is_refused`, `scripts/ci/test_docker_explorer_checks.py#ExposureTest.test_an_absent_field_is_a_refusal`, `scripts/ci/test_docker_explorer_checks.py#BurstTest.test_a_burst_that_is_served_or_written_is_refused` | partielle |
+| Le jeton de l'explorateur n'apparaît pas dans les preuves de qualification | tous | V15 | `scripts/ci/test_docker_explorer_checks.py#SecretsTest.test_the_kept_journal_carries_a_mark_instead_of_the_token`, `scripts/ci/test_docker_explorer_checks.py#SecretsTest.test_a_secret_left_in_a_file_is_refused_without_repeating_it`, `scripts/ci/test_docker_explorer_checks.py#CommandTest.test_a_secret_already_in_the_evidence_fails_and_its_file_is_removed`, `scripts/ci/test_qualify_docker_explorer.py#QualificationTest.test_the_secrets_are_neither_arguments_nor_output_nor_evidence` | couverte |
 
 ## Écarts
 

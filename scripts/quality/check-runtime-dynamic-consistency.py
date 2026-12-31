@@ -10,14 +10,18 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import literal_gate  # noqa: E402 - after the script directory is added to the path
+import mcp_catalogue  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 BASE = "e37cf39fcf4f7e417c618fa0b16590100c1e0b91"
-MCP_TOOLS = "minos-mcp/src/main/java/com/minos/mcp/MinosMcpTools.java"
+MCP_TOOLS = mcp_catalogue.TOOLS
 
-# Structured rule (a counted catalogue): one mutation makes it false.
+# Structured rules (a counted catalogue, the closed list of its files): one mutation makes each of them false.
 STRUCTURED_MUTATIONS = {
     "MCP catalogue size": [(MCP_TOOLS, lambda text: re.sub(r"TOOL_COUNT\s*=\s*\d+", "TOOL_COUNT = 25", text))],
+    "MCP catalogue files": [(f"{mcp_catalogue.PACKAGE}/MinosMcpBackend.java",
+                             lambda text: text + '\ntool("minos_unlisted", "", "", args -> "");\n',
+                             lambda: ("MinosMcpBackend.java",))],
 }
 
 
@@ -56,7 +60,10 @@ def evaluate() -> str:
     app = read("minos-application/src/main/java/com/minos/application/MinosApplication.java")
     app_assembler = read("minos-application/src/main/java/com/minos/application/MinosApplicationAssembler.java")
     local_storage = read("minos-storage/src/main/java/com/minos/storage/local/LocalStorageBackend.java")
-    mcp = read(MCP_TOOLS)
+    catalogue = {relative: read(relative) for relative in mcp_catalogue.FILES}
+    unlisted = mcp_catalogue.unlisted(read, literal_gate.root())
+    literal_gate.check("MCP catalogue files", not unlisted, mcp_catalogue.unlisted_message(unlisted))
+    mcp = mcp_catalogue.joined(catalogue)
     mcp_schemas = read("minos-mcp/src/main/java/com/minos/mcp/McpToolSchemas.java")
     backend = read("minos-mcp/src/main/java/com/minos/mcp/MinosApplicationMcpBackend.java")
     e2e = read("scripts/m26/run-runtime-e2e.py")
@@ -111,13 +118,14 @@ def evaluate() -> str:
     tool_count_match = re.search(r"TOOL_COUNT\s*=\s*(\d+)", mcp)
     literal_gate.check("MCP catalogue size", bool(tool_count_match) and int(tool_count_match.group(1)) >= 26,
                        "MinosMcpTools.java: M26 requires its 26-tool catalogue or an additive superset")
-    require_facts("MinosMcpTools.java", mcp,
+    require_facts("MCP catalogue", mcp,
                   "minos_runtime_sessions", "minos_runtime_report", "minos_runtime_symbol",
                   "sessionId")
     require_facts("McpToolSchemas.java", mcp_schemas,
                   "runtimeSessionsSchema", "runtimeReportSchema", "runtimeSymbolSchema",
                   "additionalProperties")
-    forbid("MinosMcpTools.java", mcp, "minos_runtime_import")
+    for relative, source in catalogue.items():
+        forbid(relative, source, "minos_runtime_import")
     require_facts("MinosApplicationMcpBackend.java", backend,
                   "runtimeIntelligenceService().listSessions", "runtimeIntelligenceService().report",
                   "runtimeIntelligenceService().symbolReport")

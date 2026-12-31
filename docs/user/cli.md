@@ -118,13 +118,13 @@ resumableRuns: NOT_INSPECTED (storage unavailable)
 verdict: ACTION_REQUIRED
 ```
 
-En JSON, `storage` vaut `{"state":"AVAILABLE"}` ou `{"state":"UNAVAILABLE","cause":"<code>"}`. La clé `notInspected`, présente seulement dans le second cas, liste les sections non inspectées ; `providers` est alors une liste vide, qui ne signifie pas « aucun provider ». Le code est l'un des cinq codes `POSTGRES_*`, ou `STORAGE_OPEN_FAILED` pour un échec sans code : son message est alors écrit sur stderr (`warning: storage could not be opened: …`). Causes et remèdes : [Le stockage ne s'ouvre pas](troubleshooting.md#le-stockage-ne-souvre-pas).
+En JSON, `storage` vaut `{"state":"AVAILABLE"}` ou `{"state":"UNAVAILABLE","cause":"<code>"}`. La clé `notInspected`, présente seulement dans le second cas, liste les sections non inspectées ; `providers` est alors une liste vide, qui ne signifie pas « aucun provider ». Le code est l'un des codes `POSTGRES_*`, ou `STORAGE_OPEN_FAILED` pour un échec sans code : son message est alors écrit sur stderr (`warning: storage could not be opened: …`). Causes et remèdes : [Le stockage ne s'ouvre pas](troubleshooting.md#le-stockage-ne-souvre-pas).
 
 Les autres commandes qui ouvrent le stockage sortent en code 1, sans rien écrire sur stdout, sur une ligne qui renvoie à `doctor` : ``error: MINOS bootstrap failed: <message>; run `minos doctor` ``.
 
 Le verdict de `doctor` (`READY` ou `ACTION_REQUIRED`, code 0 ou 1), stockage ouvert, est le même que celui de `minos tools verify` : un provider requis qui n'est ni `READY` ni `UNSUPPORTED_BY_BACKEND` bloque ; `UNSUPPORTED_BY_BACKEND` (capacité volontairement absente du backend sélectionné, par exemple le plan Docker) est affiché tel quel, jamais présenté comme `READY`, mais ne rend pas l'installation « action requise » ([disposition des sandboxes](../developer/remote-worker-sandbox-disposition.md)).
 
-Depuis la maintenance 1.0.1, le runtime Windows packagé est également contrôlé lors de la construction par `jdeps`, `java --list-modules` et un vrai handshake MCP. Le fait que `doctor` ou `--version` fonctionne ne remplace donc pas les gates spécifiques du binaire de release.
+Le runtime Windows packagé est aussi contrôlé à la construction par `jdeps`, `java --list-modules` et un vrai handshake MCP. Le fait que `doctor` ou `--version` fonctionne ne remplace donc pas les gates spécifiques du binaire de release.
 
 ### `tools`
 
@@ -135,7 +135,7 @@ minos.cmd tools install scip-typescript
 minos.cmd tools install scip-python
 ```
 
-Dans la distribution Windows complète, `scip-java` et `scip-typescript` sont embarqués : `tools list`, `tools verify`, `doctor` et `index` les amorcent sous `MINOS_HOME\tools` sans réseau, après vérification de leur SHA-256, et `tools install` d'un outil livré ne télécharge rien de nouveau (il réutilise la charge embarquée si elle est saine ; des versions plus récentes viennent avec un MINOS plus récent). Pour les autres providers, ou avec le ZIP lite, `tools install` télécharge le provider et ses dépendances (artefacts épinglés, SHA-256 vérifié) et nécessite un accès réseau ; `MINOS_TOOLS_OFFLINE=1` interdit tout téléchargement. Sous Windows natif, `tools install scip-java` est refusé (code 1) avant tout téléchargement : un projet Java s'indexe par `minos index <projet> --via-wsl` ([§2 ter](production-installation.md#2-ter-indexer-un-projet-java-depuis-windows-par-wsl2)). Un diagnostic `tools origin: <composant>=embedded|downloaded` dit d'où vient chaque outil, et un diagnostic `machine prerequisite (not shipped by MINOS): …` nomme une dépendance externe manquante (JDK du projet, Git Bash, Go…) : MINOS embarque ses indexeurs, jamais la toolchain du projet analysé. Voir [l'installation de production](production-installation.md), §2 bis.
+Dans la distribution Windows complète, `scip-java` et `scip-typescript` sont embarqués : `tools list`, `tools verify`, `doctor` et `index` les amorcent sous `MINOS_HOME\tools` sans réseau, après vérification de leur SHA-256, et `tools install` d'un outil livré ne télécharge rien de nouveau (il réutilise la charge embarquée si elle est saine ; des versions plus récentes viennent avec un MINOS plus récent). Pour les autres providers, ou avec le ZIP lite, `tools install` télécharge le provider et ses dépendances (artefacts épinglés, SHA-256 vérifié) et nécessite un accès réseau ; `MINOS_TOOLS_OFFLINE=1` interdit le téléchargement des artefacts épinglés ; il ne couvre pas les résolutions faites par npm, Coursier et `go install`. Sous Windows natif, `tools install scip-java` est refusé (code 1) avant tout téléchargement : un projet Java s'indexe par `minos index <projet> --via-wsl` ([§2 ter](production-installation.md#2-ter-indexer-un-projet-java-depuis-windows-par-wsl2)). Un diagnostic `tools origin: <composant>=embedded|downloaded` dit d'où vient chaque outil, et un diagnostic `machine prerequisite (not shipped by MINOS): …` nomme une dépendance externe manquante (JDK du projet, Git Bash, Go…) : MINOS embarque ses indexeurs, jamais la toolchain du projet analysé. Voir [l'installation de production](production-installation.md), §2 bis.
 
 Les providers installables restent sous `MINOS_HOME\tools` lorsque le contrat du provider le prévoit.
 
@@ -345,7 +345,7 @@ architecture-check <project> --rules <file> [--format <text|json>]
 
 `architecture-check` compare le graphe de modules du snapshot actif aux règles du fichier désigné par `--rules` : dépendances interdites et absence de cycle. Le format du fichier, le rapport et le sens du verdict sont décrits dans [Vérifier des règles d'architecture](architecture-graph.md#vérifier-des-règles-darchitecture).
 
-Clés du JSON : `projectId`, `snapshotId`, `rulesChecked`, `violations` (`type`, `modules`, `dependencyCount`, `sampleDependencyIds`), `unassignedDependencyCount`, `limitations`, `verdict` (`VIOLATIONS` ou `NO_VIOLATION_OBSERVED`).
+Clés du JSON : `projectId`, `snapshotId`, `rulesChecked`, `violations` (`type`, `modules`, `dependencyCount`, `sampleDependencyIds`), `unassignedDependencyCount`, `limitations`, `verdict` (`VIOLATIONS` ou `NO_VIOLATION_OBSERVED`). `dependencyCount` compte toutes les dépendances d'une violation ; `sampleDependencyIds` en nomme cinq au plus.
 
 Codes de sortie : `0` sans violation observée ; `1` avec au moins une violation, le rapport étant alors sur la sortie standard, ou en cas d'échec, sortie standard vide ; `2` sans `--rules`. Aucune violation observée ne prouve pas la conformité. `architecture` ne juge rien et garde son code `0`.
 
@@ -361,7 +361,29 @@ Défauts : 30 jours, 500 commits, 500 fichiers, comme `git-activity`.
 
 Clés du JSON : `projectId`, `snapshotId`, `query` (`since`, `maxCommits`, `maxFiles`), `historyTruncated`, `filesTruncated`, `modules` (`module`, `relativePath`, `commitTouches`, `changedFileCount`, `lastChangedAt`, `incomingModuleCount`, `outgoingModuleCount`, `incomingDependencyCount`, `activityNature`, `centralityNature`), `unassigned` (`commitTouches`, `changedFileCount`), `limitations`. `lastChangedAt` est `null` pour un module sans changement dans la fenêtre.
 
-Codes de sortie : `0` avec le rapport ; `1` pour un projet inconnu, sans snapshot actif ou hors d'un dépôt Git lisible ; `2` pour une erreur d'usage. Aucun nom ni adresse d'auteur n'est rendu, et aucune option ne les demande.
+Codes de sortie : `0` avec le rapport ; `1` pour un projet inconnu, sans snapshot actif ou hors d'un dépôt Git lisible, par exemple au [format SHA-256](#activité-git) ; `2` pour une erreur d'usage. Aucun nom ni adresse d'auteur n'est rendu, et aucune option ne les demande.
+
+## Santé d'un dépôt
+
+```text
+health <project> [--rules <file>] [--freshness] [--days <1..3650>] [--format <text|json>]
+```
+
+`health` réunit sur une page les cycles entre modules, les dépendances interdites observées, les dix modules les plus modifiés au plus et, avec `--freshness`, l'écart entre les fichiers et l'index. Ce sont des faits côte à côte, sans note ni verdict. La lecture du rapport et les raisons d'une section indisponible sont décrites dans [Lire la santé d'un dépôt](architecture-graph.md#lire-la-santé-dun-dépôt).
+
+- **`--rules`.** Même fichier que `architecture-check`. Les cycles sont cherchés sans lui.
+- **`--freshness`.** Lit tous les fichiers du projet, comme [`minos_snapshot_freshness`](mcp.md) : de quelques secondes à quelques dizaines de secondes sous Windows sur quelques milliers de fichiers.
+- **`--days`.** 30 jours par défaut ; au plus 500 commits et 500 fichiers sont lus.
+
+Clés du JSON : `projectId`, `snapshotId`, puis `architecture`, `activity` et `freshness`. Chaque section porte `available` ; à `false`, elle n'a que `reason` ; à `true`, ses champs et `limitations`.
+
+| Section | Champs |
+|---|---|
+| `architecture` | `cycles` et `forbiddenDependencies` (`modules`, `dependencyCount`, `sampleDependencyIds`), `forbiddenRulesChecked`, `unassignedDependencyCount` |
+| `activity` | `days`, `historyTruncated`, `filesTruncated`, `moduleCount`, `changedModuleCount`, `changedModuleCountIsLowerBound`, `modules` et `unassigned` (mêmes clés que `hotspots`) |
+| `freshness` | `snapshotId`, `stale`, `addedCount`, `modifiedCount`, `removedCount` |
+
+Codes de sortie : `0` dès que le rapport est rendu, même avec un cycle, une règle non tenue ou une section indisponible ; `1` pour un projet inconnu, sans snapshot actif, un fichier de règles invalide ou un stockage illisible ; `2` pour une erreur d'usage. Pour faire échouer une CI, employer [`architecture-check`](#règles-darchitecture). Pour vérifier l'installation de MINOS et non un projet, employer `doctor`.
 
 ## Impact
 
@@ -397,6 +419,44 @@ minos.cmd change-impact my-project --files $files --format json
 Sous Windows, `minos.cmd` hérite de la limite de 8 191 caractères par ligne de `cmd.exe` : au-delà, passer la liste par le tool MCP `minos_change_impact`.
 
 Codes de sortie : `0`, même quand rien n'a changé ; `2` pour une liste vide, plus de 500 fichiers ou une valeur hors borne. Un snapshot sans empreinte de référence (artefact importé, ou fichier modifié pendant l'indexation) ne permet pas de savoir ce qui a changé : sans `--files`, la commande sort en `1` et demande la liste.
+
+## Comparer deux index
+
+```text
+compare <project> [--from <snapshot>] [--limit <1..1000>] [--format <text|json>]
+```
+
+`compare` montre ce qui a changé entre un ancien index du projet et l'index actif : les symboles ajoutés, retirés, passés dans un autre fichier (`moved`) ou dont la signature a changé, et les fichiers modifiés. La commande ne relance aucune indexation et n'écrit rien.
+
+```powershell
+minos.cmd compare my-project
+minos.cmd compare my-project --from <snapshot> --format json
+```
+
+- **Quel ancien index.** MINOS garde l'index actif et les deux précédents. Sans `--from`, la commande prend le plus récent des deux. Chaque nouvelle indexation ou importation qui change l'index efface le plus ancien : après trois d'entre elles, l'index actif d'aujourd'hui n'est plus conservé. Pour connaître les identifiants, donner un `--from` inconnu : le refus les nomme.
+- **Le même index publié de nouveau.** Revenir à un code déjà indexé peut redonner un index conservé, à l'identique. Le stockage local le date alors de sa dernière publication ; PostgreSQL garde la date de la première. Le « plus récent » pris par défaut peut donc différer entre les deux : `--from` lève le doute.
+- **Un ancien index illisible.** La commande s'arrête avec le code `1` et nomme le fichier en cause, même si un autre index est demandé ; elle ne l'ignore pas. L'index actif reste utilisable par les autres commandes.
+- **Quand deux symboles sont le même.** Ils ont le même genre, le même nom qualifié, la même signature, le même fichier et le même nom. Un symbole qui a seulement changé de ligne n'est donc pas une différence. Un symbole qui a changé à la fois de fichier et de signature est rendu retiré puis ajouté : la commande ne devine pas.
+- **Deux erreurs possibles.** En TypeScript, le nom qualifié ne contient pas le fichier : deux symboles homonymes sans lien, l'un retiré, l'autre ajouté dans un autre fichier, sont rendus comme un déplacement (`moved`). En Java, le nom qualifié contient le package : une classe qui change de package est rendue retirée puis ajoutée.
+- **Signature inconnue.** Quand l'ancien index ne donnait pas la signature, le symbole est rendu dans `signatureChanged` avec `previousSignature` à `null`.
+- **Les nombres sont complets.** `--limit` (100 par défaut) coupe chaque liste, jamais son nombre ; `truncated` le dit.
+
+Ce que la commande ne dit pas figure dans `limitations` :
+
+| Limitation | Sens |
+|---|---|
+| `SYMBOL_BODIES_NOT_COMPARED` | Toujours présente : une méthode dont seul le corps a changé n'est dans aucune liste ; son fichier figure parmi les modifiés. |
+| `RELATIONSHIPS_NOT_COMPARED` | Toujours présente : les appels, usages et héritages ne sont pas comparés. |
+| `SYMBOLS_WITHOUT_QUALIFIED_NAME_NOT_COMPARED` | Des symboles sans nom qualifié, comme les variables locales, sont écartés ; `uncomparableSymbolCount` les compte. |
+| `AMBIGUOUS_KEYS_NOT_PAIRED` | Des symboles que rien ne distingue, comme des surcharges sans signature, sont en nombre différent dans les deux index ; `ambiguousKeyCount` compte ces groupes, qui ne sont dans aucune liste. |
+| `INDEXER_DIFFERS` | Les deux index ne viennent pas du même indexeur ou de la même version : des différences peuvent venir de lui et non du code. Quand aucun des deux index ne donne la version, un changement de version ne se voit pas. |
+| `FILE_FINGERPRINT_UNAVAILABLE` | Les fichiers n'ont pas pu être comparés ; `files` donne la raison et aucun nombre. C'est le cas d'un index importé, ou d'un projet modifié pendant son indexation. |
+
+Clés du JSON : `projectId`, `from` et `to` (`snapshotId`, `publishedAt`), `comparedSymbolCount`, `added`, `removed`, `moved`, `signatureChanged` (chacun `count` et `items`), `ambiguousKeyCount`, `uncomparableSymbolCount`, `files` (`available`, puis `added`, `modified` et `removed`, ou `reason`), `truncated`, `limitations`. Une entrée porte `kind`, `qualifiedName`, `signature` et `file`, plus `previousFile` ou `previousSignature`. `comparedSymbolCount` et `uncomparableSymbolCount` additionnent les deux index ; zéro symbole comparé veut dire que rien n'a été comparé, pas que rien n'a changé. Les dépendances externes ne sont ni comparées ni comptées.
+
+Codes de sortie : `0` avec le rapport, même quand des différences existent ; `1` quand l'index demandé n'est pas conservé, est l'index actif, ou quand aucun index antérieur n'existe ; `2` pour une erreur d'usage.
+
+La comparaison est éprouvée sur des index TypeScript et Java. Python, C#, Go, Rust, C et C++ ne sont **pas qualifiés** : leurs noms ou signatures peuvent donner de fausses différences ou beaucoup de groupes ambigus.
 
 ## ProgramGraph et intelligence avancée
 
@@ -434,6 +494,19 @@ $env:MINOS_SEMANTIC_ENDPOINT='http://127.0.0.1:11434/api/embed'
 
 Voir `docs/developer/semantic-retrieval-2.md` pour les limitations et gates.
 
+### `semantic status` et `hybrid status`
+
+```text
+semantic status <project> [--format <text|json>]
+hybrid status <project> [--format <text|json>]
+```
+
+`semantic status` rend l'état de l'index sémantique du projet : `READY`, `STALE` (l'index ne décrit plus le snapshot actif, le
+modèle ou la version des documents), `MISSING`, `NO_ACTIVE_SNAPSHOT` ou `DISABLED`. `hybrid status` dit avec quels signaux la
+recherche hybride répondrait : `READY_WITH_SEMANTIC`, `READY_STRUCTURED_FALLBACK` (sans signal sémantique) ou
+`NO_ACTIVE_SNAPSHOT`. Les deux portent leurs `limitations`, ne synchronisent rien et sortent en `0` quel que soit l'état
+rendu.
+
 ### `semantic projection`
 
 ```bash
@@ -463,13 +536,57 @@ refuse de démarrer en mode équipe et sur un poste dont le backend est Docker. 
 demandé, `1` port indisponible, `2` erreur d'usage ou démarrage refusé. Détail :
 [Explorer l'index sémantique](semantic-explorer.md).
 
+## Protocole IDE
+
+```text
+ide handshake [--format <text|json>]
+ide program-graph <project> [--max-nodes N] [--max-edges N]
+ide impact-v2 <project> <symbolId> [--max-depth N] [--max-results N]
+ide security-paths <project> [--source-node <nodeId>] [--max-depth N] [--max-results N]
+ide semantic-index-status <project>
+ide semantic-index-sync <project>
+ide semantic-search <project> <query> [--limit N] [--minimum-score SCORE]
+ide hybrid-search <project> <query> [--limit N] [--minimum-score SCORE]
+ide hybrid-context <project> <query> [--max-documents N] [--max-tokens N] [--max-tokens-per-document N]
+ide document-search <project> <query> --scope documentation|configuration [--limit N]
+```
+
+Ces opérations servent aux clients IDE, dont le [plugin IntelliJ](intellij-plugin.md). `ide handshake` rend la version du
+protocole et les capacités offertes, en JSON par défaut. Les neuf autres ne rendent que du JSON : elles acceptent
+`--format json` et refusent `--format text` (code 2). `ide semantic-index-sync` est la seule qui écrit : elle construit ou met à
+jour l'index sémantique du projet.
+
+`ide document-search` cherche des mots dans les fichiers Markdown (`documentation`) ou les fichiers YAML, JSON, TOML, XML et
+properties (`configuration`) du projet, lus sur le disque. `--scope` est obligatoire ; `--limit` va de 1 à 100, 10 par défaut.
+Un fichier ignoré par Git ou par `.minosignore`, ou dont le nom est celui d'un secret, n'est jamais cherché. Une valeur sensible
+dans un fichier au nom ordinaire n'est pas détectée. Résultat, limites et refus :
+[Serveur MCP](mcp.md#recherche-dans-la-documentation-et-la-configuration).
+
 ## Activité Git
 
 ```powershell
 minos.cmd git-activity <projet> [--days 30] [--max-commits 500] [--max-files 500] [--zone-depth 2] [--include-author-emails] [--format text|json]
 ```
 
-Activité factuelle du dépôt du projet (commits, fichiers, zones). En JSON, chaque commit porte `authorName` et `authorEmail` : **l'adresse e-mail est masquée par défaut** (`"authorEmail":"[masked]"`) et n'est rendue qu'avec `--include-author-emails`. Le masquage ne change pas le décompte des auteurs distincts d'un fichier (`uniqueAuthorCount`). Dans la section `repository`, `workTree` est le chemin absolu du dépôt (la CLI est locale) ; `originRemote` n'est rendu que pour une adresse réseau reconnue : une URL `https`, `http`, `ssh` ou `git` à hôte et chemin, ou une forme SCP `utilisateur@hôte:chemin`, sans identifiants, requête, fragment, suffixe `.git` ni barre finale. L'hôte et le chemin s'écrivent en lettres et chiffres ASCII, avec `-`, `.`, `_` (hors hôte d'une URL) et, pour le chemin, `~`, `+`, `/` et des échappements comme `%20`. Toute autre valeur (chemin local, partage UNC, autre schéma, adresse IPv6, caractère accentué, plus de 2 048 caractères…) est rendue `null`, avec la limitation `ORIGIN_REMOTE_NOT_DISCLOSED`. C'est aussi le cas en `ssh`, en `git` et en forme SCP quand l'hôte désigne la machine elle-même (`localhost`, `127.0.0.1`…) ; en `http` et `https`, une forge locale reste rendue. Une forme SCP dont l'hôte est dans une liste fermée de noms (`git`, `file`, `smb`…) est tue. Deux limites : le nom propre de la machine n'est pas reconnu, et un secret écrit dans un segment ordinaire du chemin est indiscernable d'un nom, donc rendu ; seuls les identifiants placés devant l'hôte sont retirés.
+Activité factuelle du dépôt du projet (commits, fichiers, zones). En JSON, chaque commit porte `authorName` et `authorEmail` : **l'adresse e-mail est masquée par défaut** (`"authorEmail":"[masked]"`) et n'est rendue qu'avec `--include-author-emails`. Le masquage ne change pas le décompte des auteurs distincts d'un fichier (`uniqueAuthorCount`). Un sujet de plus de 1 024 caractères est coupé entre deux mots, un nom de plus de 256 est coupé, une adresse demandée de plus de 256 est rendue `[masked]` ; le sujet et le nom peuvent aussi être rendus vides. `limitations` contient alors `COMMIT_TEXT_TRUNCATED`. Un commit mal formé, à l'auteur ou à la date illisibles, est signalé par `COMMIT_IDENTITY_UNREADABLE`. Dans la section `repository`, `workTree` est le chemin absolu du dépôt (la CLI est locale) ; `originRemote` n'est rendu que pour une adresse réseau reconnue : une URL `https`, `http`, `ssh` ou `git` à hôte et chemin, ou une forme SCP `utilisateur@hôte:chemin`, sans identifiants, requête, fragment, suffixe `.git` ni barre finale. L'hôte et le chemin s'écrivent en lettres et chiffres ASCII, avec `-`, `.`, `_` (hors hôte d'une URL) et, pour le chemin, `~`, `+`, `/` et des échappements comme `%20`. Toute autre valeur (chemin local, partage UNC, autre schéma, adresse IPv6, caractère accentué, plus de 2 048 caractères…) est rendue `null`, avec la limitation `ORIGIN_REMOTE_NOT_DISCLOSED`. C'est aussi le cas en `ssh`, en `git` et en forme SCP quand l'hôte désigne la machine elle-même (`localhost`, `127.0.0.1`…) ; en `http` et `https`, une forge locale reste rendue. Une forme SCP dont l'hôte est dans une liste fermée de noms (`git`, `file`, `smb`…) est tue. Deux limites : le nom propre de la machine n'est pas reconnu, et un secret écrit dans un segment ordinaire du chemin est indiscernable d'un nom, donc rendu ; seuls les identifiants placés devant l'hôte sont retirés.
+
+**Dépôts SHA-256.** MINOS lit l'historique des dépôts Git au format d'objets SHA-1, celui que Git emploie par défaut. Un dépôt créé avec `git init --object-format=sha256` est refusé, avec le code 1 et sans résultat partiel, par `git-activity` comme par `hotspots` :
+
+```text
+error: git-activity failed: The Git repository uses the SHA-256 object format; only SHA-1 repositories are read
+```
+
+`git rev-parse --show-object-format` donne le format d'un dépôt. L'indexation du projet n'est pas concernée : elle ne lit pas l'historique Git.
+
+**Dépôt présent mais inutilisable.** Quand une entrée `.git` existe, dans le projet ou au-dessus, mais que MINOS ne peut pas s'en servir (droits refusés, `HEAD` altéré, fichier `.git` cassé), les deux commandes échouent avec le code 1. Elles ne disent un projet hors de tout dépôt Git que si aucune entrée `.git` n'existe :
+
+```text
+error: git-activity failed: The Git repository of the project cannot be used: its .git entry is unreadable, damaged or not supported
+```
+
+Si un dépôt valide se trouve au-dessus de l'entrée inutilisable, c'est lui qui est lu, avec la limite `REPOSITORY_ABOVE_PROJECT_ROOT`. Quand les droits de l'entrée sont refusés, la commande échoue sans chercher au-dessus.
+
+**Limites de lecture.** Un dépôt dont la configuration dépasse 1 Mio, 64 inclusions, 256 filtres ou 8 192 octets par ligne est refusé, comme un dépôt qui désigne un emplacement réseau étranger au projet (`gitdir`, `core.worktree`, objets empruntés). Sont aussi refusés un dépôt au format de références `reftable`, que MINOS ne lit pas, et un dépôt dont un fichier interne n'est pas un fichier ordinaire ; un fichier dédupliqué par Windows Server est dans ce cas. Quand comparer le dossier de travail au dernier commit demande plus que ce que MINOS s'autorise à lire, `clean` vaut `false` et `limitations` contient `WORK_TREE_STATUS_NOT_ESTABLISHED` : l'état est alors inconnu, pas forcément modifié. `SUBMODULES_NOT_ANALYSED` signale un dépôt qui déclare des sous-modules : `clean` ne tient pas compte de leur contenu.
 
 ## Remote & Distributed Indexing
 
@@ -480,7 +597,7 @@ minos.cmd remote materialize https://github.com/acme/project --ref main `
   --commit 0123456789abcdef0123456789abcdef01234567 --format json
 ```
 
-L'indexation remote exige le commit exact et conserve provenance/bundle vérifié.
+L'indexation remote exige le commit exact, un SHA-1 complet de 40 caractères, et conserve provenance/bundle vérifié. Un commit SHA-256 (64 caractères) est refusé avant tout accès réseau.
 
 La disposition sécurité est :
 
@@ -490,7 +607,7 @@ DENY  → réseau bloqué dans une sandbox OS qualifiée
 backend natif/process-only → refusé dans les deux modes
 ```
 
-Linux utilise bubblewrap/namespaces et une frontière de job cgroup v2 (`memory.max`, `pids.max`, `cpu.max`, `cgroup.kill`); Windows utilise AppContainer + Job Object. L’absence de primitive qualifiée provoque un échec avant l’exécution du provider distant.
+Linux utilise bubblewrap/namespaces et une frontière de job cgroup v2 (`memory.max`, `memory.swap.max` à zéro, sans lequel l’hôte est refusé, `pids.max`, `cpu.max`, `cgroup.kill`); Windows utilise AppContainer + Job Object. L’absence de primitive qualifiée provoque un échec avant l’exécution du provider distant.
 
 État actuel : ces deux backends déclarent leur quota d'écriture disque `SUPERVISED_HARD_KILL` (supervisé par MINOS, non appliqué par l'OS) et sont donc rétrogradés en `UNTRUSTED_CODE_UNSUPPORTED` — **par décision** ([ADR 0041](../project/history/adr/0041-indexation-distante-de-code-non-fiable.md)), pas comme un défaut en attente. `remote index` échoue sur tous les OS, en `ALLOW` comme en `DENY`, sans contournement ; il refuse avant toute matérialisation avec un message `remote index failed: …` (exit 1) propre à la cause : le backend écarté et les dimensions manquantes (`REJECTED_BY_DECISION`), ou le prérequis manquant quand aucun backend OS n'est découvert (`NO_OS_BACKEND_AVAILABLE`) ; `doctor` expose la même cause. Le bloc ci-dessus décrit le contrat cible. Voir [`remote-indexing.md`](remote-indexing.md) et le constat A1 de [`../project/audits/archive/2026-09/AUDIT-2026-09.md`](../project/audits/archive/2026-09/AUDIT-2026-09.md).
 
@@ -545,12 +662,15 @@ Le JSON versionné est écrit sur stdout. NEXUS reste propriétaire du ranking g
 Le launcher accepte :
 
 ```text
-minos mcp
+minos mcp [--tools <all|core>]
 ```
 
 La session MCP STDIO reste read-only et appelle les services applicatifs partagés.
 
-Le catalogue courant contient **36 tools read-only**, notamment :
+- **`--tools`.** `all`, la valeur par défaut, publie tout le catalogue ; `core` publie une liste réduite de quinze outils. La casse de la valeur ne compte pas : `CORE` vaut `core`. Ce choix ne protège rien : voir [Publier moins d'outils](mcp.md#publier-moins-doutils).
+- **Codes de sortie.** 0 à la fin de la session ; 1 en cas d'échec, ou si le conteneur Docker ne connaît pas le choix ; 2 pour un usage refusé, sans ouvrir `MINOS_HOME`.
+
+Le catalogue courant contient **37 tools read-only**, notamment :
 
 ```text
 minos_projects
@@ -565,6 +685,7 @@ minos_semantic_index_status
 minos_semantic_search
 minos_hybrid_search
 minos_hybrid_context
+minos_search_documents
 minos_runtime_sessions
 minos_runtime_report
 minos_runtime_symbol
@@ -582,7 +703,7 @@ Le catalogue exact est généré dans [`product-facts.md`](../developer/generate
 Le binaire `app\minos.exe mcp` de la distribution Windows est désormais directement exercé par les gates de packaging. Une build locale du candidat peut être générée avec :
 
 ```powershell
-.\scripts\release\build-local-windows-candidate.ps1 -Version 1.1.0
+.\scripts\release\build-local-windows-candidate.ps1 -Version '<version>'
 ```
 
 Ce runner ne crée aucun tag, ne publie aucune release et ne déclenche aucun GitHub Actions.

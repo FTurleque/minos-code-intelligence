@@ -18,6 +18,7 @@ La documentation est rangée en trois espaces, un par lecteur, plus le dossier d
 |---|---|
 | installer MINOS sous Windows | [Installation PROD Windows](user/production-installation.md) |
 | installer depuis les sources | [Installation](user/installation.md) |
+| régler le stockage, la recherche sémantique ou la mémoire | [Configurer MINOS](user/configuration.md) |
 | indexer un projet sans préparer d'index | [Indexation autonome](user/autonomous-indexing.md) |
 | trouver une commande | [Référence CLI](user/cli.md) |
 | connecter un client MCP | [MCP](user/mcp.md) |
@@ -54,7 +55,7 @@ La documentation est rangée en trois espaces, un par lecteur, plus le dossier d
 | connaître l'état livré et la progression | [État opérationnel](project/governance/STATUS.md) · [Roadmap](project/governance/ROADMAP.md) |
 | lire le plan d'un jalon ou d'un chantier | [Plans d'exécution](project/roadmap/) |
 | lire un audit | [Audits](project/audits/README.md) |
-| études et expériences | [Études](project/research/) |
+| études et expériences | [Études](project/research/) · [quota disque par job sous Linux](project/research/QUOTA_DISQUE_PAR_JOB_LINUX.md) |
 | consulter un relevé historique (C0, M0 → M13, validations) | [Historique](project/history/README.md) |
 
 Les plans, audits et relevés historiques sont datés : ils ne sont pas réécrits pour leur faire revendiquer un résultat postérieur. Les pages de `user/` et `developer/` décrivent la baseline courante.

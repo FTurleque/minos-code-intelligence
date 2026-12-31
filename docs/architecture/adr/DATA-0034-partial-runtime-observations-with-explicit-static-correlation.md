@@ -95,7 +95,7 @@ Les sessions vivent à part : les supprimer ne touche aucun snapshot. Retirer la
 
 - `scripts/quality/check-runtime-dynamic-consistency.py`, exécuté par `scripts/remediation/check-post-mne.py` (job `invariants`) :
   - il interdit à `RuntimeIntelligenceService` toute publication (`.publish(`) et tout usage de `ProviderCapability` ou de `ProjectDiscoveryService` ;
-  - il interdit `minos_runtime_import` dans `MinosMcpTools` ;
+  - il interdit `minos_runtime_import` dans tous les fichiers du catalogue MCP ;
   - il exige que cet ADR, le suivi du jalon M26 et les guides citent `minos-runtime-observation-v1` et `OBSERVED_PARTIAL`, et que cet ADR cite `NOT_OBSERVED_IN_SELECTED_PARTIAL_SESSIONS`.
 - `RuntimeObservationModelTest` (`minos-engine`), `RuntimeIntelligenceServiceTest` (`minos-application`) et `FileRuntimeObservationStoreTest` (`minos-storage`) : refus d'une session non partielle ou mal alignée, corrélation, immuabilité et capacité du magasin.
 

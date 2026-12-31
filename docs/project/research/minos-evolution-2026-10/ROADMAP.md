@@ -19,7 +19,7 @@ Une tâche = une unité de revue, normalement une PR. Scinder une tâche dépass
 | U4 | embeddings CPU optionnels | U0 puis U1/U2 finaux | go/no-go |
 | U5 | fraîcheur et actualisation | U2 diagnostic | G4/G5 |
 | U6 | ergonomie MCP et Claude | U3 et U5 diagnostic | mesure tâches agents |
-| U7 | bridge IntelliJ optionnel | U0/U6 profils | go/no-go G6 |
+| U7 | bridge IntelliJ optionnel | U0/U6 profils | retiré le 28 décembre 2026 (voir la note du lot U7) |
 | U8 | intégration et livraison | socle qualifié, options retenues | G7 |
 
 U1/U2/U5 peuvent être travaillés séparément après leurs prérequis mais touchent des contrats communs : un responsable doit arbitrer les DTO/cache keys avant leurs merges. Ceci décrit des dépendances de développement futures, pas une consigne de lancer plusieurs agents.
@@ -274,6 +274,8 @@ Les seuils G0–G7 sont définis dans EVALUATION.md. Tous les nouveaux profils r
 - **Vérification :** 3 répétitions/tâche si budget disponible ; sinon NOT_RUN documenté.
 
 ### U7-01 — Spiker la valeur de l'intelligence IntelliJ
+
+> **Lot U7 retiré le 28 décembre 2026** par le propriétaire : aucune des tâches U7-01 à U7-05 n'est à faire. IntelliJ IDEA fournit son propre serveur MCP, qu'un assistant peut appeler à côté de celui de MINOS ; un pont ajouterait au plugin une dépendance envers l'analyse de l'IDE, contraire à l'esprit de ARCH-0027. Usage documenté : [Utiliser MINOS à côté du serveur MCP d'IntelliJ](../../../user/intellij-plugin.md#utiliser-minos-à-côté-du-serveur-mcp-dintellij).
 
 - **État :** TODO. **Priorité :** P2. **Charge :** 2–3 j. **Dépendances :** U0-04,U6-01.
 - **Points d'entrée :** minos-intellij MinosProjectService ; prototype isolé.

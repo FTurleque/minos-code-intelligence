@@ -6,6 +6,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.List;
+import java.util.Locale;
 
 public final class PostgresSchemaMigrator {
     /** The migration steps in order: the step at index {@code n} brings the schema to version {@code n + 1}. */
@@ -14,6 +15,7 @@ public final class PostgresSchemaMigrator {
             PostgresSchemaMigrator::applyV4, PostgresSchemaMigrator::applyV5, PostgresSchemaMigrator::applyV6,
             PostgresSchemaMigrator::applyV7);
     static final int CURRENT_VERSION = STEPS.size();
+    private static final String INSUFFICIENT_PRIVILEGE = "42501";
 
     private final PostgresConnectionFactory connections;
 
@@ -53,9 +55,13 @@ public final class PostgresSchemaMigrator {
                         schemaSetting.execute();
                     }
                     statement.execute("CREATE EXTENSION IF NOT EXISTS vector");
+                    // CREATE SCHEMA asks for the CREATE right on the database even when the schema exists: it is
+                    // issued only for a missing one, so that a user who owns a prepared schema needs no such right.
                     statement.execute("DO $minos$ DECLARE target_schema text := "
                             + "current_setting('minos.migration_schema', true); "
-                            + "BEGIN EXECUTE format('CREATE SCHEMA IF NOT EXISTS %I', target_schema); END $minos$");
+                            + "BEGIN IF NOT EXISTS (SELECT 1 FROM pg_namespace WHERE nspname = target_schema) THEN "
+                            + "EXECUTE format('CREATE SCHEMA IF NOT EXISTS %I', target_schema); END IF; END $minos$");
+                    requireConfiguredSchema(statement, schema);
                     statement.execute("CREATE TABLE IF NOT EXISTS schema_version (version integer PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())");
                     int version = currentVersion(statement);
                     if (version > CURRENT_VERSION) {
@@ -67,6 +73,20 @@ public final class PostgresSchemaMigrator {
             });
         } catch (SQLException exception) {
             throw PostgresOpenFailures.of(exception);
+        }
+    }
+
+    /**
+     * Every statement below names its tables without a schema: PostgreSQL has to resolve them in the configured one,
+     * which it leaves out of the search path of a user without the USAGE right on it. A name with capitals is outside
+     * this rule: PostgreSQL reads it in lower case in the search path.
+     */
+    private static void requireConfiguredSchema(Statement statement, String schema) throws SQLException {
+        if (!schema.equals(schema.toLowerCase(Locale.ROOT))) return;
+        try (ResultSet result = statement.executeQuery("SELECT current_schema()")) {
+            if (!result.next() || !schema.equals(result.getString(1))) {
+                throw new SQLException("the user may not use the configured PostgreSQL schema", INSUFFICIENT_PRIVILEGE);
+            }
         }
     }
 

@@ -32,7 +32,8 @@ public final class SemanticDocumentFactory {
     public static final int DOCUMENT_VERSION = 1;
 
     private static final int SYMBOL_MAX_TOKENS = 768;
-    private static final int CHUNK_MAX_TOKENS = 768;
+    /** The bound of an excerpt, for the search in the documents too. */
+    static final int CHUNK_MAX_TOKENS = 768;
     private static final int FILE_MAX_TOKENS = 2_048;
     private static final String HASH_SEPARATOR = "\u001f";
 

@@ -1363,7 +1363,11 @@ class SecretWithRepositoryCodeTest(TreeTest):
                       '"x # ${{ secrets.SONAR_TOKEN }}"', "|\n            # ${{ secrets.SONAR_TOKEN }}",
                       ">-\n            ${{ github.job ||\n            secrets.SONAR_TOKEN }}",
                       '\n            "${{ secrets.SONAR_TOKEN }}"', '"${{ \\x73ecrets.SONAR_TOKEN }}"',
-                      '"\\u0024{{ secrets.SONAR_TOKEN }}"', "*token", "&token x"):
+                      '"\\u0024{{ secrets.SONAR_TOKEN }}"', "*token", "&token x",
+                      # each recognized by one rule only: a tag, a comment before the value, an expression left open
+                      "!!binary x", "\n            # note\n            *token",
+                      '\n            # note\n            "${{ \\x73ecrets.SONAR_TOKEN }}"',
+                      '"${{ secrets.SONAR_TOKEN"'):
             for mapping in ("env", "with"):
                 with self.subTest(mapping=mapping, value=value):
                     step = self.secret_step(f"        {mapping}:\n          FIRST: a\n          T: {value}\n")

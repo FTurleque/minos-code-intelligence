@@ -56,7 +56,7 @@ def check_remote_repository_sources() -> None:
 
     require_facts("RemoteRepositoryCachePolicy.java", cache_policy, "8", "10L * 1024L * 1024L * 1024L")
     require_facts("JGitRemoteRepositoryMaterializer.java", materializer,
-                  "remote-cache", "BoundedFileLease", "expectedCommit", "isClean", "DurableAtomicFile.moveDirectory", "deleteCacheTree",
+                  "remote-cache", "BoundedFileLease", "expectedCommit", "WorkTreeState.CLEAN", "DurableAtomicFile.moveDirectory", "deleteCacheTree",
                   "new JGitRemoteGitClient", "new CloneBudget")
     require_facts("JGitRemoteGitClient.java", git_client,
                   "setCloneSubmodules(false)", "setDepth(1)", "credentials.clear",
@@ -87,16 +87,19 @@ def check_single_repository_opening() -> None:
 
     The trusted opening checks the owner and sets every filter driver aside (SEC-0083). Every other main source of
     the module is read, so a file added later is covered; the opening itself is the one exemption, and it must
-    still build the repository and expose both policies.
+    still build the repository and expose both policies. The state of a work tree comes from WorkTreeState, which
+    has limits, and never from the status of JGit.
     """
     require_facts("TrustedRepositoryOpening.java", read(OPENING_FILE),
                   "new FileRepositoryBuilder", "openContaining", "openExact", "FilterPolicy.EVERY_DRIVER",
                   "useJGitBuiltin")
     base = "minos-integration-git/src/main/java/com/minos/integration/git/"
     require_facts("GitIntelligenceService.java", read(base + "GitIntelligenceService.java"), "opening.openContaining",
-                  "setIgnoreSubmodules(IgnoreSubmoduleMode.ALL)", "SUBMODULES_NOT_ANALYSED")
+                  "WorkTreeState.of(repository)", "SUBMODULES_NOT_ANALYSED")
     require_facts("JGitRemoteRepositoryMaterializer.java", read(base + "JGitRemoteRepositoryMaterializer.java"),
-                  "opening.openExact", "setIgnoreSubmodules(IgnoreSubmoduleMode.ALL)")
+                  "opening.openExact", "WorkTreeState.of(repository)")
+    require_facts("WorkTreeState.java", read(base + "WorkTreeState.java"), "IndexFileLimits.check(",
+                  "BoundedWorkTreeIterator.of(", "FileMode.GITLINK")
     require_facts("JGitRemoteGitClient.java", read(base + "JGitRemoteGitClient.java"),
                   "setNoCheckout(true)", "opening.openExact")
     for path in sorted((ROOT / GIT_MAIN_SOURCES).rglob("*.java")):
@@ -108,6 +111,9 @@ def check_single_repository_opening() -> None:
                 literal_gate.forbid_pattern(
                     relative, text, pattern,
                     f"{relative}: a repository is opened outside the trusted opening: {witness}", witness)
+            literal_gate.forbid_pattern(
+                relative, text, r"\.\s*status\s*\(\s*\)|\bIndexDiff\b",
+                f"{relative}: the state of a work tree is read outside WorkTreeState and its limits", ".status()")
 
 
 def check_distributed_worker_sources() -> None:

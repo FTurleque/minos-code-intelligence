@@ -5,6 +5,7 @@ import com.minos.domain.Symbol;
 import com.minos.domain.SymbolOccurrence;
 import com.minos.query.SymbolQueryService;
 import com.minos.store.InMemoryCodeKnowledgeStore;
+import com.minos.testsupport.SettledHeap;
 import org.scip_code.scip.Document;
 import org.scip_code.scip.Index;
 
@@ -94,8 +95,7 @@ public final class InMemoryBackendBenchmark {
 
         index = null;
         explicitFileIds = null;
-        forceGarbageCollection();
-        long retainedHeapAfterIngestionBytes = usedHeapBytes();
+        long retainedHeapAfterIngestionBytes = SettledHeap.bytes();
 
         SymbolQueryService queryService = new SymbolQueryService(store);
         List<QueryTarget> targets = queryNames.stream()
@@ -103,7 +103,7 @@ public final class InMemoryBackendBenchmark {
                 .toList();
 
         warmUp(queryService, projectId, targets, warmupIterations);
-        forceGarbageCollection();
+        SettledHeap.bytes(); // only collects: the peaks restart from the settled heap
         resetPeakHeapUsage();
 
         List<Long> allFindSymbolSamples = new ArrayList<>();
@@ -324,23 +324,10 @@ public final class InMemoryBackendBenchmark {
                 .sum();
     }
 
-    private static long usedHeapBytes() {
-        return heapPools().stream()
-                .mapToLong(pool -> Math.max(0, pool.getUsage().getUsed()))
-                .sum();
-    }
-
     private static List<MemoryPoolMXBean> heapPools() {
         return ManagementFactory.getMemoryPoolMXBeans().stream()
                 .filter(pool -> pool.getType() == MemoryType.HEAP)
                 .toList();
-    }
-
-    private static void forceGarbageCollection() throws InterruptedException {
-        for (int attempt = 0; attempt < 3; attempt++) {
-            System.gc();
-            Thread.sleep(20);
-        }
     }
 
     private static String requiredProperty(String propertyName) {

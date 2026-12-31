@@ -14,6 +14,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -49,6 +50,19 @@ GENERATED = (
     "docs/developer/generated/product-facts.md",
 )
 ADR = "docs/architecture/adr/ARCH-9999-exemple.md"
+UNUSUAL = (
+    "docs/project/sprints/campaigns/x.json::$DATA",
+    "docs/project/sprints/campaigns/x.json.",
+    "docs/project/sprints/campaigns/x.json ",
+    ".git::$INDEX_ALLOCATION/config",
+    ".git./config",
+    ".claude/settings.json.",
+    ".claude/settings.json::$DATA",
+    ".claude/hooks./x.py",
+    ".claude/hooks /x.py",
+    "src/A.java:flux",
+    "src/.../A.java",
+)
 
 
 def write(base: Path, relative: str, text: str = "contenu\n") -> Path:
@@ -98,6 +112,80 @@ class GuardPathsTest(HookCase):
         for base in (self.root, self.tree):
             for relative in (".CLAUDE/Hooks/Guard_Bash.py", ".Claude/Settings.JSON", ".claude/settings.local.JSON"):
                 self.expect("ask", relative, base)
+
+    def test_a_git_folder_or_file_asks_at_any_level_whatever_its_case(self) -> None:
+        nested = ("depot/.git/config", "depot/.GIT/config", "depot/.git", "depot/GIT~1/config", "docs/architecture/adr/.git/config",
+                  "docs/project/audits/2026-01-01/versions/2026-01-05/.git/config")
+        for base, own in ((self.root, (".git/fury/x.json", ".git/config", ".git/hooks/pre-commit", ".GIT/config")),
+                          (self.tree, (".git", ".GIT"))):
+            for relative in (*own, *nested):
+                self.expect("ask", relative, base)
+        self.assertIn("Dossier Git", self.judge(self.root / ".git/config")[1])
+
+    def test_a_path_that_is_not_the_one_of_an_ordinary_file_is_denied(self) -> None:
+        for base in (self.root, self.tree):
+            for relative in UNUSUAL:
+                self.expect("deny", relative, base)
+        self.assertEqual("deny", self.judge("docs/x.md.", cwd=self.tree)[0])
+        self.assertIn("fichier ordinaire du dépôt", self.judge(self.tree / "docs/x.md.")[1])
+
+    def test_an_ordinary_path_is_not_mistaken_for_another_one(self) -> None:
+        for relative in ("docs/../src/A.java", "./src/A.java", ".editorconfig", "src/a.b.c", "docs/un nom.md"):
+            self.expect("passe", str(self.tree) + "/" + relative, self.tree)
+        self.expect("passe", "note.txt.", self.base / "hors-depot")
+
+    def test_a_git_folder_outside_the_repository_asks_too(self) -> None:
+        for relative in (".git/config", ".GIT/hooks/pre-commit", ".git./config", ".git::$INDEX_ALLOCATION/config"):
+            self.expect("ask", relative, self.base / "autre")
+        for relative in ("notes.txt", ".gitignore", "autre.git/config"):
+            self.expect("passe", relative, self.base / "autre")
+        self.assertNotIn(self.base.name, self.judge(self.base / "autre/.git/config")[1])
+
+    def test_a_session_started_in_a_tree_keeps_the_git_folder_of_the_main_folder(self) -> None:
+        main, self.root = self.root, self.tree
+        for relative in (".git/config", ".git/fury/x.json", ".git/hooks/pre-commit"):
+            self.expect("ask", relative, main)
+        self.expect("ask", ".git", self.tree)
+        self.expect("ask", "LICENSE", self.tree)
+
+    def test_a_session_started_in_a_tree_judges_the_files_of_the_main_folder_too(self) -> None:
+        main, self.root = self.root, self.tree
+        write(main, ".claude/worktrees/autre/.git", "gitdir: ailleurs\n")
+        for base in (main, self.tree, main / ".claude/worktrees/autre"):
+            write(base, "LICENSE")
+            for decision, relative in (("ask", "LICENSE"), ("ask", ".claude/settings.json"), ("ask", ".claude/hooks/x.py"),
+                                       ("deny", "target/x"), ("deny", "docs/x.md."), ("passe", "src/A.java")):
+                self.expect(decision, relative, base)
+        self.expect("passe", "LICENSE", self.base / "hors-depot")
+
+    def test_a_tree_outside_the_main_folder_is_judged_with_it(self) -> None:
+        main, self.root = self.root, self.base / "ailleurs"
+        write(self.root, ".git", f"gitdir: {main / '.git/worktrees/ailleurs'}\n")
+        for base in (main, self.root):
+            self.expect("ask", "LICENSE", base)
+            self.expect("passe", "src/A.java", base)
+
+    def test_a_tree_whose_main_folder_is_unknown_is_judged_alone(self) -> None:
+        self.root = self.base / "seul"
+        for content in ("gitdir: ailleurs\n", "gitdir: ../depot/.git/modules/seul\n", "illisible\n", ""):
+            with self.subTest(content=content):
+                write(self.root, ".git", content)
+                self.expect("ask", "LICENSE", self.root)
+                self.expect("passe", "LICENSE", self.base / "depot")
+
+    @unittest.skipUnless(os.name == "nt", "chemins de Windows")
+    def test_an_absolute_windows_path_is_judged_like_any_other(self) -> None:
+        for prefix in ("\\\\?\\", "\\\\.\\", "//?/"):
+            for base in (self.root, self.tree):
+                for decision, relative in (("ask", ".git/config" if base == self.root else ".git"), ("ask", "LICENSE"),
+                                           ("deny", "target/x"), ("deny", "docs/x.md."), ("passe", "src/A.java")):
+                    with self.subTest(prefix=prefix, base=base.name, relative=relative):
+                        self.assertEqual(decision, self.judge(prefix + str(base / relative))[0])
+
+    def test_a_name_that_only_starts_or_ends_like_the_git_folder_passes(self) -> None:
+        for base in (self.root, self.tree):
+            for relative in (".gitignore", ".gitattributes", "depot/.gitignore", ".github/CODEOWNERS", "depot.git/config"):
+                self.expect("passe", relative, base)
 
     def test_generated_files_are_denied_in_the_main_folder_and_in_a_tree(self) -> None:
         for base in (self.root, self.tree):
@@ -175,18 +263,115 @@ class GuardPathsTest(HookCase):
         self.assertEqual("ask", self.judge(self.tree / "openspec/specs/a.ipynb", field="notebook_path")[0])
 
 
+class GuardPathsInternalErrorTest(HookCase):
+    """guard_paths.py asks instead of letting a write through when it cannot judge it."""
+
+    def guard(self, stdin: str, hooks: Path = HOOKS) -> dict:
+        done = subprocess.run(
+            [sys.executable, str(hooks / "guard_paths.py")], input=stdin, capture_output=True, text=True,
+            encoding="utf-8", env=environment(CLAUDE_PROJECT_DIR=str(self.root)), cwd=self.root, check=False)
+        self.assertEqual(0, done.returncode, done.stderr)
+        return json.loads(done.stdout)["hookSpecificOutput"] if done.stdout.strip() else {}
+
+    def event(self, file_path: str) -> str:
+        return json.dumps({"tool_name": "Write", "cwd": str(self.root),
+                           "tool_input": {"file_path": file_path, "content": "x"}})
+
+    def asks(self, output: dict) -> str:
+        self.assertEqual("ask", output.get("permissionDecision"), output)
+        reason = output["permissionDecisionReason"]
+        self.assertIn("guard_paths.py", reason)
+        self.assertNotIn(str(self.base), reason)
+        return reason
+
+    def test_an_event_that_cannot_be_read_asks(self) -> None:
+        for stdin in ("", "pas du JSON", "[]", "null", '{"tool_input": "texte"}'):
+            with self.subTest(stdin=stdin):
+                self.asks(self.guard(stdin))
+
+    def test_an_exception_while_judging_asks(self) -> None:
+        event = {"tool_name": "MultiEdit", "cwd": str(self.root),
+                 "tool_input": {"file_path": "src/A.java", "edits": 5}}
+        self.assertIn("TypeError", self.asks(self.guard(json.dumps(event))))
+
+    def test_a_module_that_cannot_be_imported_asks(self) -> None:
+        for broken in ("_common.py", "_campaign.py"):
+            with self.subTest(broken=broken):
+                copy = self.base / f"hooks-{broken}"
+                copy.mkdir()
+                for source in HOOKS.glob("*.py"):
+                    write(copy, source.name, source.read_text(encoding="utf-8"))
+                write(copy, broken, "def inachevee(:\n")
+                self.assertIn("SyntaxError", self.asks(self.guard(self.event("src/A.java"), copy)))
+
+    def test_an_ordinary_write_and_an_event_without_a_path_still_pass(self) -> None:
+        self.assertEqual({}, self.guard(self.event(str(self.root / "src" / "A.java"))))
+        self.assertEqual({}, self.guard("{}"))
+
+
+@unittest.skipUnless(os.name == "nt", "chemins de Windows")
+class SameFileTest(HookCase):
+    """Un fichier du dépôt garde sa règle, quelle que soit l'écriture de son chemin."""
+
+    def share(self, base: Path, host: str = "localhost") -> Path:
+        path = Path(f"//{host}/" + str(base).replace(":", "$", 1))
+        if not path.is_dir():
+            self.skipTest("partage administratif absent")
+        return path
+
+    def decision(self, path: Path | str) -> str:
+        event = {"tool_name": "Write", "tool_input": {"file_path": str(path), "content": "x"}, "cwd": str(self.root)}
+        return self.run_hook("guard_paths.py", event).get("permissionDecision", "passe")
+
+    def test_a_file_of_the_repository_keeps_its_rule(self) -> None:
+        for host in ("localhost", "127.0.0.1", os.environ["COMPUTERNAME"]):
+            for base in (self.root, self.tree):
+                share = self.share(base, host)
+                for decision, relative in (("ask", ".git/config" if base == self.root else ".git"), ("ask", "LICENSE"),
+                                           ("ask", ".claude/settings.json"), ("ask", ".claude/hooks/x.py"),
+                                           ("deny", "target/x"), ("deny", "docs/x.md."), ("passe", "src/A.java")):
+                    with self.subTest(base=base.name, relative=relative):
+                        self.assertEqual(decision, self.decision(str(share) + "/" + relative))
+
+    def test_the_long_form_of_the_path_keeps_its_rule(self) -> None:
+        share = str(self.share(self.root))
+        self.assertEqual("ask", self.decision("\\\\?\\UNC\\" + share[2:] + "\\LICENSE"))
+
+    def test_a_file_outside_the_repository_still_passes(self) -> None:
+        self.assertEqual("passe", self.decision(self.share(self.base) / "autre/LICENSE"))
+        self.assertEqual("ask", self.decision(self.share(self.base) / "autre/.git/config"))
+
+    def test_an_accepted_manifest_is_recorded(self) -> None:
+        relative = CampaignTest.MANIFEST
+        tree = self.root / ".claude/worktrees/fury-x"
+        write(tree, ".git", "gitdir: ailleurs\n")
+        write(tree, ADR)
+        write(tree, relative, json.dumps({"campaign": "x", "approved": True, "authorized_files": [ADR]}))
+        self.assertEqual("ask", self.decision(self.share(tree) / ADR))
+        self.run_hook("post_edit.py", {"tool_input": {"file_path": str(self.share(tree) / relative)}, "cwd": str(self.root)})
+        self.assertEqual("passe", self.decision(self.share(tree) / ADR))
+
+    def test_another_machine_is_judged_without_waiting_for_it(self) -> None:
+        start = time.monotonic()
+        self.assertEqual("passe", self.decision("//192.0.2.1/partage/a/b/LICENSE"))
+        self.assertEqual("ask", self.decision("//192.0.2.1/partage/a/.git/config"))
+        self.assertLess(time.monotonic() - start, 15)
+
+
 class CampaignTest(HookCase):
     """Une campagne FURY approuvée ouvre les ADR qu'elle liste, et rien d'autre."""
 
     MANIFEST = "docs/project/sprints/campaigns/x.json"
     ARCHIVED = "docs/project/history/adr/mise-en-oeuvre/DATA-0001-exemple.md"
+    RECORD = "docs/project/history/releve.md"  # protected, and not a decision
 
-    def campaign_tree(self, name: str = "fury-x", confirmed: bool = True, **changes: object) -> Path:
+    def campaign_tree(self, name: str = "fury-x", confirmed: bool = True, folder: str = ".claude/worktrees",
+                      **changes: object) -> Path:
         """L'arbre d'une campagne et son manifeste, dont l'écriture a été acceptée si `confirmed`."""
-        tree = self.root / ".claude" / "worktrees" / name
+        tree = self.root / folder / name
         write(tree, ".git", "gitdir: ailleurs\n")
         plan = {"campaign": "x", "approved": True,
-                "authorized_files": [ADR, self.ARCHIVED, "LICENSE", ".claude/settings.json"], **changes}
+                "authorized_files": [ADR, self.ARCHIVED, self.RECORD, "LICENSE", ".claude/settings.json"], **changes}
         write(tree, self.MANIFEST, json.dumps(plan))
         for relative in (ADR, self.ARCHIVED, "docs/architecture/adr/ARCH-9998-autre.md"):
             write(tree, relative)
@@ -194,7 +379,7 @@ class CampaignTest(HookCase):
             self.run_hook("post_edit.py", {"tool_input": {"file_path": str(tree / self.MANIFEST)}, "cwd": str(self.root)})
         return tree
 
-    def decision(self, path: Path, **tool_input: str) -> tuple[str, str]:
+    def decision(self, path: Path, **tool_input: object) -> tuple[str, str]:
         event = {"tool_name": "Edit", "tool_input": {"file_path": str(path), **(tool_input or {"content": "x"})},
                  "cwd": str(self.root)}
         out = self.run_hook("guard_paths.py", event)
@@ -210,7 +395,7 @@ class CampaignTest(HookCase):
     def test_anything_else_still_asks(self) -> None:
         tree = self.campaign_tree()
         write(self.root, ADR)
-        for path in (tree / "docs/architecture/adr/ARCH-9998-autre.md", tree / "LICENSE",
+        for path in (tree / "docs/architecture/adr/ARCH-9998-autre.md", tree / self.RECORD, tree / "LICENSE",
                      tree / ".claude/settings.json", self.root / ADR):
             with self.subTest(path=path.name):
                 self.assertEqual("ask", self.decision(path)[0])
@@ -230,7 +415,78 @@ class CampaignTest(HookCase):
         self.assertIn(ADR, reason)
         self.campaign_tree()
         self.assertEqual("passe", self.decision(manifest, old_string='"campaign"', new_string='"note": 1, "campaign"')[0])
-        self.assertEqual("ask", self.decision(manifest, old_string="absent", new_string="x")[0])
+        self.assertEqual("deny", self.decision(manifest, old_string="absent", new_string="x")[0])
+
+    def test_every_form_of_edit_that_opens_a_decision_names_it(self) -> None:
+        # The first occurrence of the replaced text, or the first edit alone, opens nothing.
+        approve, name = {"old_string": "false", "new_string": "true"}, {"old_string": '"CIBLE"', "new_string": f'"{ADR}"'}
+        for label, plan, tool_input in (
+                ("simple", {"approved": False, "authorized_files": [ADR]}, approve),
+                ("remplacement global", {"authorized_files": ["note CIBLE", "CIBLE"]},
+                 {"old_string": "CIBLE", "new_string": ADR, "replace_all": True}),
+                ("multiple", {"approved": False, "authorized_files": ["CIBLE"]}, {"edits": [approve, name]})):
+            with self.subTest(edition=label):
+                tree = self.campaign_tree(confirmed=False, **plan)
+                decision, reason = self.decision(tree / self.MANIFEST, **tool_input)
+                self.assertEqual("ask", decision)
+                self.assertIn(ADR, reason)
+
+    def test_an_edit_whose_result_cannot_be_read_is_denied(self) -> None:
+        manifest = self.campaign_tree() / self.MANIFEST
+        decision, reason = self.decision(manifest.with_name("absent.json"), old_string="", new_string="{}")
+        self.assertEqual("deny", decision)
+        self.assertIn("réécrire le fichier entier", reason)
+        absent = {"old_string": "absent", "new_string": "x"}
+        present = {"old_string": "campaign", "new_string": "x"}
+        for label, content, tool_input in (
+                ("texte introuvable", manifest.read_bytes(), absent),
+                ("seconde édition introuvable", manifest.read_bytes(), {"edits": [present, absent]}),
+                ("pas de l'UTF-8", '{"campaign": "é"}'.encode("latin-1"), present)):
+            with self.subTest(manifeste=label):
+                manifest.write_bytes(content)
+                decision, reason = self.decision(manifest, **tool_input)
+                self.assertEqual("deny", decision)
+                self.assertIn(self.MANIFEST, reason)
+                self.assertIn("réécrire le fichier entier", reason)
+
+    def test_an_unreadable_manifest_rewritten_in_full_is_judged_on_its_content(self) -> None:
+        manifest = self.campaign_tree(confirmed=False) / self.MANIFEST
+        content = manifest.read_text(encoding="utf-8")
+        manifest.write_bytes('{"campaign": "é"}'.encode("latin-1"))
+        decision, reason = self.decision(manifest, content=content)
+        self.assertEqual("ask", decision)
+        self.assertIn(ADR, reason)
+
+    def test_a_confirmed_decision_asks_again_without_the_plan_that_opens_it(self) -> None:
+        for changes in ({"approved": False}, {"approved": 1}, {"approved": "true"}, {"authorized_files": [self.ARCHIVED]},
+                        {"campaign": "y"}):
+            with self.subTest(changes=changes):
+                self.assertEqual("passe", self.decision(self.campaign_tree() / ADR)[0])
+                self.assertEqual("ask", self.decision(self.campaign_tree(confirmed=False, **changes) / ADR)[0])
+        tree = self.campaign_tree()
+        self.assertEqual("passe", self.decision(tree / ADR)[0])
+        (tree / self.MANIFEST).unlink()
+        self.assertEqual("ask", self.decision(tree / ADR)[0])
+
+    def test_a_manifest_written_by_an_unusual_path_confirms_nothing(self) -> None:
+        for suffix in ("::$DATA", ".", " "):
+            with self.subTest(suffix=suffix):
+                tree = self.campaign_tree(confirmed=False)
+                self.run_hook("post_edit.py", {"tool_input": {"file_path": str(tree / self.MANIFEST) + suffix},
+                                               "cwd": str(self.root)})
+                self.assertFalse((self.root / ".git/fury/x.json").exists())
+                self.assertEqual("ask", self.decision(tree / ADR)[0])
+
+    def test_a_confirmed_name_under_a_git_folder_still_asks(self) -> None:
+        name = "docs/architecture/adr/.git/ARCH-9997-exemple.md"
+        tree = self.campaign_tree(authorized_files=[name])
+        self.assertEqual("ask", self.decision(tree / name)[0])
+
+    def test_a_tree_of_the_right_name_elsewhere_opens_nothing(self) -> None:
+        self.assertEqual("passe", self.decision(self.campaign_tree() / ADR)[0])
+        for folder in (".", ".claude", ".claude/worktrees/autre"):
+            with self.subTest(folder=folder):
+                self.assertEqual("ask", self.decision(self.campaign_tree(confirmed=False, folder=folder) / ADR)[0])
 
     def test_a_manifest_written_by_the_shell_opens_nothing(self) -> None:
         tree = self.campaign_tree(confirmed=False)

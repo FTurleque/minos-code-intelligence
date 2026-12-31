@@ -5,6 +5,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.ToLongFunction;
 
@@ -17,6 +18,8 @@ import java.util.function.ToLongFunction;
 final class LexicalCorpus {
 
     private static final double PHRASE_BONUS = 0.25;
+    /** A term of the vocabulary beyond its characters: its node and its share of the table. */
+    private static final long TERM_BYTES = 128L;
 
     private final String[] texts;
     /** Each distinct term of the corpus, by itself: the term kept carries its identifier. */
@@ -33,14 +36,25 @@ final class LexicalCorpus {
     }
 
     static LexicalCorpus of(List<String> contents) {
+        return within(contents, Long.MAX_VALUE).orElseThrow();
+    }
+
+    /**
+     * The corpus of {@code contents}, or empty as soon as its construction would hold about {@code maximumBytes}:
+     * contents made of distinct words cost many times their own size.
+     */
+    static Optional<LexicalCorpus> within(List<String> contents, long maximumBytes) {
+        long textBytes = 0L;
         String[] texts = new String[contents.size()];
         Builder builder = new Builder(contents.size());
         LexicalTextReader reader = new LexicalTextReader(builder);
         for (int document = 0; document < texts.length; document++) {
             texts[document] = reader.read(contents.get(document));
             builder.endDocument();
+            textBytes += (long) texts[document].length() * Character.BYTES;
+            if (textBytes > maximumBytes - builder.heldBytes()) return Optional.empty();
         }
-        return builder.build(texts);
+        return Optional.of(builder.build(texts));
     }
 
     /** Gives an identifier to each new term, and keeps once per document those it receives. */
@@ -52,6 +66,7 @@ final class LexicalCorpus {
         private int[] termIds = new int[1_024];
         private int size;
         private int document;
+        private long vocabularyBytes;
 
         Builder(int documents) {
             this.ends = new int[documents];
@@ -64,6 +79,7 @@ final class LexicalCorpus {
             if (known == null) {
                 known = read.copy(vocabulary.size());
                 vocabulary.put(known, known);
+                vocabularyBytes += TERM_BYTES + (long) (end - start) * Character.BYTES;
             } else if (known.lastDocument == document) {
                 return;
             }
@@ -74,6 +90,11 @@ final class LexicalCorpus {
 
         void endDocument() {
             ends[document++] = size;
+        }
+
+        /** What is held now: a term of a document costs an identifier here, then two more while they are sorted. */
+        long heldBytes() {
+            return vocabularyBytes + 3L * size * Integer.BYTES;
         }
 
         /** Turns the terms of each document into the documents of each term, by counting. */
@@ -136,7 +157,7 @@ final class LexicalCorpus {
     long weight(ToLongFunction<String> textWeight) {
         long weight = 128L + ((long) documents.length + offsets.length) * Integer.BYTES;
         for (String text : texts) weight += Long.BYTES + textWeight.applyAsLong(text);
-        for (Term term : vocabulary.keySet()) weight += 128L + (long) term.end * Character.BYTES;
+        for (Term term : vocabulary.keySet()) weight += TERM_BYTES + (long) term.end * Character.BYTES;
         return weight;
     }
 
