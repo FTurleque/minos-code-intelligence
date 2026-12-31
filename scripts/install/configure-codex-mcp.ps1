@@ -120,6 +120,15 @@ function Read-State {
     catch { Fail-Or-Warn "Codex MCP state is invalid: $($_.Exception.Message)"; return $null }
 }
 
+# Mode recorded in the state, '' when there is no state or it names none (strict mode refuses to read
+# a missing property).
+function Get-StateMode([object] $State) {
+    if ($null -eq $State) { return '' }
+    $Property = $State.PSObject.Properties['mode']
+    if ($null -eq $Property) { return '' }
+    return [string]$Property.Value
+}
+
 function Write-State([object] $State) {
     New-Item -ItemType Directory -Force -Path (Split-Path -Parent $StatePath) | Out-Null
     [System.IO.File]::WriteAllText(
@@ -198,7 +207,8 @@ function Install-Toml {
 
     if (-not [string]::IsNullOrWhiteSpace($CurrentManaged)) {
         if ((Text-Hash $CurrentManaged) -eq (Text-Hash $Expected)) {
-            if ($null -eq $State) {
+            # Missing state, or one that names another mode: adopt the block, the setup verifies this mode.
+            if ((Get-StateMode $State) -cne 'toml') {
                 Write-State ([pscustomobject][ordered]@{ mode='toml'; ownership='preexisting'; configPath=$ConfigPath; blockHash=(Text-Hash $Expected); command=$MinosExe; dataRoot=$DataRoot })
             }
             Write-Log "KEEP client=codex mode=toml reason=already-compatible"
@@ -210,7 +220,7 @@ function Install-Toml {
         # must not strand an old MINOS block forever: back up the complete config,
         # replace only the explicitly managed block and establish fresh ownership.
         Backup-File $ConfigPath | Out-Null
-        $RepairReason = if ($null -eq $State) { 'missing-state' } elseif ([string]$State.mode -ne 'toml') { 'mode-mismatch' } elseif ([string]$State.blockHash -ne (Text-Hash $CurrentManaged)) { 'hash-mismatch' } else { 'upgrade' }
+        $RepairReason = if ($null -eq $State) { 'missing-state' } elseif ((Get-StateMode $State) -cne 'toml') { 'mode-mismatch' } elseif ([string]$State.blockHash -ne (Text-Hash $CurrentManaged)) { 'hash-mismatch' } else { 'upgrade' }
         Write-Log "REPAIR client=codex mode=toml reason=$RepairReason path='$ConfigPath'"
         $Text = [regex]::Replace($Text, '(?ms)^\s*' + [regex]::Escape($BeginMarker) + '.*?' + [regex]::Escape($EndMarker) + '\s*', '')
     } elseif ($Text -match '(?m)^\s*\[mcp_servers\.minos\]\s*$') {
@@ -258,6 +268,20 @@ function Uninstall-Toml([object] $State) {
     Remove-Item -LiteralPath $StatePath -Force -ErrorAction SilentlyContinue
 }
 
+# The state does not say which entry it tracks. The marked block is removed as without a state file,
+# unless the recorded hash shows that the user changed it; a Codex CLI entry can only be reported.
+function Uninstall-UnknownMode([object] $State) {
+    $Current = if (Test-Path -LiteralPath $ConfigPath -PathType Leaf) {
+        Get-ManagedBlock ([System.IO.File]::ReadAllText($ConfigPath, [System.Text.Encoding]::UTF8))
+    } else { '' }
+    $RecordedHash = $State.PSObject.Properties['blockHash']
+    if (-not [string]::IsNullOrWhiteSpace($Current) -and $null -ne $RecordedHash -and (Text-Hash $Current) -ne [string]$RecordedHash.Value) {
+        Fail-Or-Warn 'Codex MINOS block was modified after installation; preserving the current user configuration.'
+        return
+    }
+    Remove-ManagedTomlBlock -Path $ConfigPath -Reason 'unknown-mode'
+    Fail-Or-Warn "Unknown Codex MCP integration mode '$(Get-StateMode $State)'; a MINOS entry added by Codex CLI, if any, was preserved."
+}
 function Test-CliMatches([object] $Probe) {
     if ($Probe.ExitCode -ne 0) { return $false }
     $Text = ([string]$Probe.Output).Replace('\\', '\')
@@ -316,9 +340,9 @@ try {
     } else {
         $State = Read-State
         if ($null -eq $State) { Remove-ManagedTomlBlock -Path $ConfigPath -Reason 'missing-state' }
-        elseif ([string]$State.mode -eq 'cli') { Uninstall-Cli $State; Remove-ManagedTomlBlock -Path $ConfigPath -Reason 'cli-mode-leftover' }
-        elseif ([string]$State.mode -eq 'toml') { Uninstall-Toml $State }
-        else { Fail-Or-Warn "Unknown Codex MCP integration mode '$($State.mode)'." }
+        elseif ((Get-StateMode $State) -eq 'cli') { Uninstall-Cli $State; Remove-ManagedTomlBlock -Path $ConfigPath -Reason 'cli-mode-leftover' }
+        elseif ((Get-StateMode $State) -eq 'toml') { Uninstall-Toml $State }
+        else { Uninstall-UnknownMode $State }
     }
     Write-Log "END client=codex action=$Action status=success"
 }

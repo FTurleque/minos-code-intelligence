@@ -1,5 +1,6 @@
 package com.minos.output;
 
+import com.minos.application.semantic.DocumentSearchService;
 import com.minos.application.semantic.HybridContextBuilder;
 import com.minos.application.semantic.HybridSearchService;
 import com.minos.application.semantic.SemanticIndexService;
@@ -81,6 +82,35 @@ public final class SemanticAnalysisResultRenderer {
         }).toList());
         map.put("limitations", value.limitations());
         return DeterministicJson.render(map);
+    }
+
+    /** The answer of the search in the documents, the same for the CLI and the MCP. */
+    public static String renderDocumentSearch(DocumentSearchService.DocumentResponse value) {
+        return DeterministicJson.render(documentSearch(value));
+    }
+
+    public static Map<String, Object> documentSearch(DocumentSearchService.DocumentResponse value) {
+        Map<String, Object> map = new LinkedHashMap<>();
+        map.put("contractVersion", "1");
+        map.put("mode", "DOCUMENT_SEARCH");
+        map.put("projectId", value.projectId());
+        map.put("scope", value.scope());
+        map.put("filesSearched", value.filesSearched());
+        map.put("secretNamedFilesSkipped", value.secretNamedFilesSkipped());
+        map.put("unreadableFilesSkipped", value.unreadableFilesSkipped());
+        map.put("hits", value.hits().stream().map(hit -> {
+            Map<String, Object> item = new LinkedHashMap<>();
+            item.put("fileId", hit.fileId());
+            item.put("startLine", hit.startLine());
+            item.put("endLine", hit.endLine());
+            item.put("heading", hit.heading());
+            item.put("content", hit.content());
+            item.put("score", hit.score());
+            item.put("truncated", hit.truncated());
+            return item;
+        }).toList());
+        map.put("limitations", value.limitations());
+        return map;
     }
 
     private static Map<String, Object> hybridHit(HybridSearchService.HybridHit hit) {

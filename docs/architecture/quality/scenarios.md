@@ -2,7 +2,8 @@
 
 > Référence : [Section 10 — Exigences qualité](../arc42/10-exigences-qualite.md)
 
-Ce fichier liste les scénarios qualité en format tabulaire condensé pour les revues.
+Ce fichier liste les scénarios qualité en format tabulaire condensé pour les revues. « Non automatisé » veut dire que rien
+ne vérifie le seuil. `scripts/docs/check-capability-dossiers.py` contrôle les preuves citées et l'accord avec la section 10.
 
 ---
 
@@ -10,13 +11,13 @@ Ce fichier liste les scénarios qualité en format tabulaire condensé pour les 
 
 | Réf | Qualité | Stimulus | Seuil | Vérification |
 |-----|---------|---------|-------|-------------|
-| QS-1 | Exactitude | Relation `CALLS` retournée par provider | 0 relation sans `Evidence` | Test unitaire `RelationshipNormalizerTest` |
-| QS-2 | Confidentialité | Requête `find-symbol` en mode natif | 0 connexion réseau sortante | Test d'intégration M14 + capture réseau |
-| QS-3 | Extensibilité | Nouveau provider Python | 0 fichier modifié dans `minos-domain`/`minos-engine` | Diff git + compilation Maven |
-| QS-4 | Stabilité surfaces | Script CLI M14 sur distribution M29 | 0 breaking change | Tests Failsafe `minos-app` replay M14 |
-| QS-5 | Performance | 20 requêtes `find-symbol` successives | p50 ≤ 5 ms | Benchmark E1-in-memory-repeat |
-| QS-6 | Résilience | Snapshot tronqué au démarrage | 0 crash JVM ; exit 1 avec message | Test `SnapshotIntegrityServiceTest` |
-| QS-7 | Maintenabilité | Dépendance interdite `engine → cli` ajoutée | Échec de compilation Maven | Reactor Maven + CI |
+| QS-1 | Exactitude | Relation entre deux symboles dans un document SCIP | 0 relation issue d'un drapeau SCIP sans `Evidence` ; 0 relation dérivée ou heuristique acceptée sans | `minos-provider-scip/src/test/java/com/minos/adapter/scip/ingestion/ScipIngestionAdapterTest.java#normalizesEveryScipRelationshipFlagAsASeparateFactualRelation` et `minos-domain/src/test/java/com/minos/domain/CoreDomainInvariantTest.java#nonFactualRelationshipRequiresConfidenceAndEvidence` ; le refus d'une relation heuristique n'est pas éprouvé |
+| QS-2 | Confidentialité | Requête `find-symbol` en mode natif | 0 connexion réseau sortante | Non automatisé : aucune capture réseau n'est faite, ni en local ni en CI |
+| QS-3 | Extensibilité | Un nouvel `IndexerProvider` SCIP pour un langage de plus | 0 fichier modifié dans `minos-domain`/`minos-engine` | Non automatisé : se relit sur le diff de la pull request qui ajoute le provider |
+| QS-4 | Stabilité surfaces | Script qui lit le JSON de `find-symbol` et `architecture` | 0 écart avec la référence versionnée | `minos-app/src/test/java/com/minos/characterization/A2SurfaceCharacterizationTest.java#cliJsonOutputsAreUnchanged` ; aucun rejeu sur une ancienne distribution |
+| QS-5 | Performance | 20 requêtes `find-symbol` successives sur un snapshot déjà en mémoire | p50 ≤ 5 ms, p95 ≤ 10 ms | Non automatisé : aucun contrôle ne rejoue cette latence, et la mesure ponctuelle date d'avant la mise en cache de la vue du snapshot |
+| QS-6 | Résilience | Snapshot actif tronqué | 0 vue servie depuis un fichier tronqué | `minos-storage/src/test/java/com/minos/storage/local/store/FileSymbolSnapshotStoreIntegrityTest.java#aTruncatedSnapshotIsAChecksumMismatch` ; le code de sortie de `minos mcp` n'est pas prouvé |
+| QS-7 | Maintenabilité | Une classe de `minos-nexus` utilise une classe de `minos-engine`, visible par transitivité | 0 utilisation non permise | `minos-app/src/test/java/com/minos/app/architecture/ModuleArchitectureTest.java#everyModuleOnlyUsesItsAllowedModules` |
 
 ---
 

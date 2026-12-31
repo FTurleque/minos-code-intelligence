@@ -825,7 +825,7 @@ Un `qualifiedName` qui ne désigne aucun symbole non externe du snapshot actif, 
 - **THEN** le symbole du projet est résolu, ce qui prouve que le filtre des externes ne refuse pas tout
 
 ### Requirement: Le MCP rend une plage bornée d'une source du snapshot actif
-L'outil `minos_source` SHALL rendre les lignes `startLine` à `endLine` du fichier `fileId` d'un projet, sous le budget `maxTokens` (256 à 32768, défaut 4000). Sans plage, il SHALL partir de la ligne 1. La réponse SHALL porter `startLine`, `endLine`, `truncated`, `estimatedTokens`, `totalFileLines` et `content`. Un contenu qui dépasse le budget SHALL être coupé et `truncated` SHALL valoir vrai.
+L'outil `minos_source` SHALL rendre les lignes `startLine` à `endLine` du fichier `fileId` d'un projet, sous le budget `maxTokens` (256 à 32768, défaut 4000). Sans plage, il SHALL partir de la ligne 1. La réponse SHALL porter `startLine`, `endLine`, `truncated`, `estimatedTokens`, `totalFileLines` et `content`. Un contenu qui dépasse le budget SHALL être coupé et `truncated` SHALL valoir vrai. `fullFile` SHALL valoir vrai seulement quand tout le fichier est rendu.
 
 #### Scenario: Plage demandée
 - **GIVEN** un projet indexé dont le fichier `src/greeting.ts` a 14 lignes
@@ -851,8 +851,14 @@ L'outil `minos_source` SHALL rendre les lignes `startLine` à `endLine` du fichi
 - **WHEN** `minos_source` est appelé avec `maxTokens` à 255, puis à 32769
 - **THEN** chaque réponse est une erreur d'argument, et les valeurs 256 et 32768 sont acceptées
 
+#### Scenario: Ligne unique plus longue que le budget
+- **GIVEN** un fichier indexé d'une seule ligne, dont le contenu dépasse 256 tokens estimés
+- **WHEN** `minos_source` est appelé avec `maxTokens` à 256
+- **THEN** `startLine` et `endLine` valent 1, `truncated` vaut vrai et `fullFile` vaut faux
+- **AND** le même fichier ramené sous le budget est rendu avec `truncated` à faux et `fullFile` à vrai
+
 ### Requirement: Le MCP ne lit que les fichiers connus du snapshot actif
-`minos_source` SHALL refuser tout `fileId` qui ne porte aucun symbole dans le snapshot actif du projet, que le fichier existe ou non sous la racine. Le refus SHALL être une erreur d'argument au texte fixe, identique dans les deux cas, sans le `fileId` reçu ni chemin absolu, et SHALL NOT ouvrir le fichier. Un projet sans snapshot actif SHALL être refusé de la même façon.
+`minos_source` SHALL refuser tout `fileId` qui ne porte aucun symbole dans le snapshot actif du projet, que le fichier existe ou non sous la racine. Le refus SHALL être une erreur d'argument au texte fixe, identique dans les deux cas, sans le `fileId` reçu ni chemin absolu, et SHALL NOT ouvrir le fichier. Un projet sans snapshot actif SHALL être refusé de la même façon. `minos_search_documents` suit ses propres règles d'admission et n'élargit pas celle-ci.
 
 #### Scenario: Fichier présent mais non indexé
 - **GIVEN** un projet indexé dont la racine contient un fichier `.env` qui ne porte aucun symbole
@@ -890,6 +896,11 @@ L'outil `minos_source` SHALL rendre les lignes `startLine` à `endLine` du fichi
 - **WHEN** `minos_source` est appelé avec son `fileId`
 - **THEN** la réponse est la même erreur fixe et ne contient aucun octet de `.env`
 
+#### Scenario: Page trouvée par la recherche dans la documentation
+- **GIVEN** un fichier `docs/guide.md` sans symbole, rendu par `minos_search_documents`
+- **WHEN** `minos_source` est appelé avec son `fileId`
+- **THEN** la réponse est la même erreur fixe
+
 ### Requirement: Une source rendue par le MCP déclare qu'elle vient du disque
 Toute réponse réussie de `minos_source` SHALL porter la limitation `SOURCE_READ_FROM_DISK_NOT_FROM_INDEXED_STATE` et l'identifiant du snapshot actif dans `snapshotId`. L'outil SHALL NOT présenter le contenu comme celui de l'état indexé.
 
@@ -904,7 +915,7 @@ Toute réponse réussie de `minos_source` SHALL porter la limitation `SOURCE_REA
 - **THEN** `content` est le contenu du disque et la même limitation est présente
 
 ### Requirement: Le MCP dit si les sources ont changé depuis l'indexation
-L'outil `minos_snapshot_freshness` SHALL rendre `state` à `FRESH` quand l'empreinte courante de l'arbre égale celle de la dernière indexation, à `STALE` sinon, avec `addedCount`, `modifiedCount`, `removedCount`, `buildDefinitionChanged`, `snapshotId` et au plus `limit` chemins relatifs dans `changedFiles` (1 à 1000, défaut 100). Sans référence d'empreinte lisible, sans snapshot actif ou sans racine disponible, `state` SHALL valoir `UNKNOWN` avec une raison.
+L'outil `minos_snapshot_freshness` SHALL rendre `state` à `FRESH` quand l'empreinte des fichiers de l'arbre égale celle de la dernière indexation, à `STALE` sinon, avec `addedCount`, `modifiedCount`, `removedCount`, `buildDefinitionChanged`, `snapshotId` et au plus `limit` chemins relatifs dans `changedFiles` (1 à 1000, défaut 100). Sans référence d'empreinte lisible, sans snapshot actif ou sans racine disponible, `state` SHALL valoir `UNKNOWN` avec une raison.
 
 #### Scenario: Arbre inchangé
 - **GIVEN** un projet indexé dont aucun fichier n'a changé
@@ -936,6 +947,17 @@ L'outil `minos_snapshot_freshness` SHALL rendre `state` à `FRESH` quand l'empre
 - **GIVEN** un projet dont la racine est connue du test
 - **WHEN** `minos_snapshot_freshness` rend des fichiers modifiés
 - **THEN** aucun chemin rendu n'est absolu et la réponse ne contient pas le chemin de la racine
+
+#### Scenario: Liste coupée au maximum de l'outil
+- **GIVEN** un projet indexé auquel 1000 fichiers ont été ajoutés, puis un de plus
+- **WHEN** la fraîcheur est lue dans chaque état avec `limit` à 1000
+- **THEN** le premier état rend 1000 chemins et `truncated` à faux
+- **AND** le second rend 1000 chemins, `addedCount` à 1001 et `truncated` à vrai
+
+#### Scenario: Empreinte de build différente sans fichier changé
+- **GIVEN** une référence dont les fichiers sont ceux de l'arbre, mais dont l'empreinte de build a été calculée par une autre version de MINOS
+- **WHEN** la fraîcheur est lue
+- **THEN** `state` vaut `FRESH` et `buildDefinitionChanged` vaut faux
 
 ### Requirement: La lecture de fraîcheur n'écrit rien et n'interroge aucun provider
 `minos_snapshot_freshness` SHALL NOT écrire dans `MINOS_HOME`, prendre un bail d'indexation, négocier un provider, inspecter un runtime ni lancer de processus. Il SHALL répondre pendant une indexation, avec l'état du snapshot actif.
@@ -1026,6 +1048,315 @@ Une commande de la CLI autre que `doctor` dont l'ouverture du stockage échoue S
 - **GIVEN** la même configuration injoignable
 - **WHEN** `minos project list --help`, puis `minos project list --inconnu` sont exécutés
 - **THEN** l'aide est rendue avec le code 0 et l'erreur d'usage avec le code 2, sans ouverture du stockage
+
+### Requirement: La mémoire d'une lecture de source suit sa taille et non son nombre de lignes
+La lecture d'un extrait ou d'une plage d'une source SHALL NOT créer d'objet par ligne du fichier. Tout fichier admis par la limite de taille SHALL être lu, quel que soit son nombre de lignes. Les numéros de ligne, le contenu, `truncated` et les totaux rendus SHALL rester ceux d'une lecture ligne à ligne, pour les fins de ligne `\n`, `\r\n` et `\r`.
+
+#### Scenario: Fichier à la taille maximale fait de lignes courtes
+- **GIVEN** un fichier de 16 Mio fait de lignes très courtes, et une JVM fille dont le tas ne suffirait pas à un objet par ligne
+- **WHEN** une plage de sa fin est lue dans cette JVM
+- **THEN** la plage est rendue avec ses numéros de ligne et le total exact de lignes
+
+#### Scenario: Fichier au-delà de la taille maximale
+- **GIVEN** un fichier de 16 Mio plus un octet
+- **WHEN** une plage est lue
+- **THEN** la lecture est refusée comme avant ce changement
+
+#### Scenario: Fins de ligne et cas limites
+- **GIVEN** un même texte écrit avec `\n`, `\r\n`, `\r`, puis un mélange des trois, avec et sans fin de ligne finale, ainsi qu'un fichier vide et un fichier d'une seule fin de ligne
+- **WHEN** chaque plage et chaque extrait possible est lu
+- **THEN** le résultat est égal à celui d'une lecture de référence par `BufferedReader.readLine`, champ par champ
+
+#### Scenario: Caractères hors ASCII et séquences invalides
+- **GIVEN** un fichier qui contient des caractères de deux, trois et quatre octets et une séquence UTF-8 invalide
+- **WHEN** un extrait est lu
+- **THEN** le contenu, `estimatedTokens` et `totalFileTokens` sont ceux de la lecture de référence
+
+### Requirement: Un refus de configuration PostgreSQL reste lisible en sortie publique
+Un refus de la configuration PostgreSQL SHALL atteindre `minos doctor` et la ligne d'échec des autres commandes sous un code de cause ou un texte qui nomme le réglage en cause ou la règle non respectée, et SHALL NOT s'y réduire au nom d'une classe d'exception. Il SHALL NOT contenir la valeur du mot de passe, le chemin du fichier qui le porte ni l'URL. Le nom d'un paramètre d'URL refusé SHALL être retenu, sans masquer le reste, s'il ressemble à un secret ou n'est pas un nom simple suivi de `=`.
+
+#### Scenario: Fichier de mot de passe absent, par doctor
+- **GIVEN** un `MINOS_HOME` configuré pour PostgreSQL dont le fichier de mot de passe désigné n'existe pas
+- **WHEN** `minos doctor` est exécuté en texte, puis en JSON
+- **THEN** la cause rendue vaut `POSTGRES_CREDENTIAL_FILE_UNAVAILABLE`, le verdict `ACTION_REQUIRED` et le code de sortie 1
+- **AND** aucune sortie ne contient `IOException`, ni le chemin de ce fichier
+
+#### Scenario: Autre commande
+- **GIVEN** la même configuration, puis une configuration sans aucun mot de passe
+- **WHEN** `minos project list` est exécuté sur chacune
+- **THEN** la sortie d'erreur contient `MINOS bootstrap failed` et respectivement `POSTGRES_CREDENTIAL_FILE_UNAVAILABLE` et `POSTGRES_CREDENTIAL_MISSING`, et la sortie standard est vide
+
+#### Scenario: URL sans le préfixe attendu
+- **GIVEN** une URL PostgreSQL qui commence par `postgresql://`
+- **WHEN** `minos doctor` est exécuté
+- **THEN** la sortie d'erreur nomme `MINOS_POSTGRES_URL` et le défaut de préfixe, sans recopier l'URL
+
+#### Scenario: Serveur externe sans vérification TLS
+- **GIVEN** une URL PostgreSQL qui désigne un serveur externe sans `sslmode=verify-full`
+- **WHEN** `minos doctor` est exécuté
+- **THEN** la sortie d'erreur contient `sslmode=verify-full` et ne contient ni l'URL ni le nom du serveur
+
+#### Scenario: Paramètre d'URL au nom sensible
+- **GIVEN** une URL PostgreSQL qui porte un paramètre `password`, puis une autre qui porte le paramètre `inconnu`
+- **WHEN** `minos doctor` est exécuté sur chacune
+- **THEN** la sortie d'erreur nomme `MINOS_POSTGRES_URL` et un paramètre refusé dans les deux cas
+- **AND** elle ne donne ni le nom ni la valeur du premier, et donne le nom du second
+
+#### Scenario: Paramètre d'URL sans la forme d'un nom
+- **GIVEN** des URL PostgreSQL dont la requête porte un segment sans `=`, puis un nom qui contient `%`, `-` ou `.`, ou qui commence par un chiffre
+- **WHEN** la politique d'URL les examine
+- **THEN** chaque refus nomme `MINOS_POSTGRES_URL` et un paramètre refusé, et porte `(name withheld)` à la place du segment
+
+### Requirement: Chaque réglage de configuration lu par MINOS est documenté
+`docs/user/configuration.md` SHALL nommer chaque propriété `minos.*` et chaque variable `MINOS_*` déclarée dans le code principal du reactor, sauf une liste fermée de noms internes, chacun avec sa raison. Le nom de fichier `minos.properties` n'est pas un réglage. La page SHALL NOT nommer un réglage que le code ne déclare pas. `product-facts.py --check` SHALL échouer sinon, en nommant le réglage, et sur une exception devenue inutile.
+
+#### Scenario: Réglage non documenté
+- **GIVEN** l'auto-test du générateur, avec une source Java qui déclare `minos.exemple.delai` et `MINOS_EXEMPLE_DELAI`, absents de la page et de la liste fermée
+- **WHEN** `python scripts/docs/test_product_facts.py` est exécuté
+- **THEN** les deux noms sont refusés, chacun avec le fichier qui le déclare
+
+#### Scenario: Propriété écrite hors d'une constante
+- **GIVEN** le même auto-test, avec une source qui passe `"minos.passe"` à une méthode, sans constante
+- **WHEN** l'auto-test est exécuté
+- **THEN** `minos.passe` est refusé, avec le fichier qui le déclare
+- **AND** le littéral `"minos.properties"` n'est pas lu comme un réglage
+
+#### Scenario: Jeton déclaré dans un ensemble
+- **GIVEN** le même auto-test, avec une source qui déclare `Set.of("MINOS_EXEMPLE_TOKEN", "EXEMPLE_TOKEN")`
+- **WHEN** l'auto-test est exécuté
+- **THEN** `MINOS_EXEMPLE_TOKEN` est refusé s'il n'est pas documenté, et accepté s'il l'est
+- **AND** un littéral `"MINOS_EXEMPLE_REFUSED"`, code de diagnostic, n'est pas lu comme un réglage
+
+#### Scenario: Famille de variables
+- **GIVEN** le même auto-test, avec une page qui écrit `MINOS_TEAM_KEY_<…>` et `MINOS_REMOTE_TOKEN_<…>`, et des sources qui déclarent `MINOS_TEAM_KEY_` et `MINOS_REMOTE_TOKEN`
+- **WHEN** l'auto-test est exécuté
+- **THEN** les deux écritures sont acceptées, et `MINOS_INCONNU_<…>` est refusé
+
+#### Scenario: Réglage documenté que le code ne déclare plus
+- **GIVEN** le même auto-test, avec une page qui nomme `MINOS_ANCIEN`, absent des sources
+- **WHEN** l'auto-test est exécuté
+- **THEN** le nom est refusé, message nommant la page
+
+#### Scenario: Exception inutile
+- **GIVEN** le même auto-test, avec une exception dont le nom n'est plus déclaré, puis une exception aussi documentée
+- **WHEN** l'auto-test est exécuté
+- **THEN** chaque cas est refusé
+
+#### Scenario: Page absente ou relevé vide
+- **GIVEN** le même auto-test, sans la page, puis avec des sources où le relevé ne trouve aucun nom
+- **WHEN** l'auto-test est exécuté
+- **THEN** chaque cas est refusé, jamais accepté par défaut
+
+#### Scenario: Dépôt après correction
+- **GIVEN** le dépôt avec `docs/user/configuration.md`
+- **WHEN** `python scripts/docs/product-facts.py --check` est exécuté
+- **THEN** il se termine avec le code 0
+
+### Requirement: La documentation dit d'où chaque réglage est lu
+Pour chaque réglage, `docs/user/configuration.md` SHALL donner la propriété JVM et la variable d'environnement quand elles existent, dire si `config/minos.properties` est lu, le défaut et les valeurs admises. Elle SHALL écrire l'ordre propriété, variable, fichier. Pour un secret, elle SHALL recommander le fichier et nommer les cas refusés. Ce contenu est vérifié par relecture contre le code.
+
+#### Scenario: Réglage que le fichier ne porte pas
+- **GIVEN** `minos.storage.viewHeapPercent`, lu dans une propriété JVM ou une variable, jamais dans le fichier
+- **WHEN** un exploitant lit sa ligne
+- **THEN** elle dit que `config/minos.properties` n'est pas lu, le défaut 50 et la plage 10 à 80
+
+#### Scenario: Mot de passe PostgreSQL
+- **GIVEN** un exploitant qui configure un PostgreSQL externe à la main
+- **WHEN** il lit la section PostgreSQL
+- **THEN** il y trouve l'URL, l'utilisateur, le fichier de mot de passe et sa limite de 64 Kio, l'interdiction d'identifiants dans l'URL et l'exigence `sslmode=verify-full` hors bouclage
+
+#### Scenario: Page trouvée depuis le guide
+- **GIVEN** `docs/user/README.md` et `docs/user/troubleshooting.md`
+- **WHEN** un exploitant cherche comment configurer MINOS
+- **THEN** les deux renvoient à `docs/user/configuration.md`
+
+### Requirement: L'aide générale nomme chaque commande publique acceptée
+`minos --help` SHALL porter une ligne pour chaque commande publique que la CLI accepte, y compris celles que le lanceur traite avant la table des commandes et la projection sémantique. Un nom contenu dans un autre nom ou dans une description SHALL NOT compter comme sa ligne. Une commande interne SHALL NOT y figurer.
+
+#### Scenario: Commandes traitées par le lanceur
+- **GIVEN** une installation de MINOS
+- **WHEN** `minos --help` est exécuté
+- **THEN** la sortie porte une ligne `mcp`, une ligne `explorer serve` et une ligne `semantic projection`, et le code est 0
+- **AND** `MINOS_HOME` n'est pas ouvert
+
+#### Scenario: Commande acceptée sans ligne propre
+- **GIVEN** une aide de test où la ligne `index` est retirée alors que `index-status` reste
+- **WHEN** la vérification de l'aide lit cette copie
+- **THEN** elle nomme `index` comme commande absente
+
+#### Scenario: Ligne sans commande
+- **GIVEN** une aide de test qui annonce une commande que la CLI n'accepte pas
+- **WHEN** la même vérification lit cette copie
+- **THEN** elle nomme cette ligne
+
+#### Scenario: Commande interne
+- **GIVEN** la commande interne du worker WSL2, acceptée par le lanceur
+- **WHEN** `minos --help` est exécuté
+- **THEN** la sortie ne la nomme pas
+
+### Requirement: minos compare rend les différences entre un snapshot conservé et l'actif
+`minos compare <projet>` SHALL comparer le snapshot nommé par `--from`, ou à défaut l'historique le plus récent, au snapshot actif. Il SHALL rendre les deux identifiants, le nombre de symboles ajoutés, retirés, changés de fichier et à signature changée, et leur liste coupée à `--limit`, sans couper les nombres. Des différences SHALL NOT changer le code de sortie, qui vaut 0.
+
+#### Scenario: Différences entre deux indexations
+- **GIVEN** un projet réindexé après l'ajout d'une méthode, le retrait d'une classe et le changement des paramètres d'une autre méthode
+- **WHEN** `minos compare <projet> --format json` est exécuté
+- **THEN** la méthode ajoutée, la classe retirée et la signature changée figurent chacune dans leur liste, et la commande sort avec le code 0
+
+#### Scenario: Symbole déplacé dans un autre fichier
+- **GIVEN** une classe au même nom qualifié et à la même signature, dont le fichier a changé
+- **WHEN** la comparaison est exécutée
+- **THEN** elle figure parmi les symboles changés de fichier, avec les deux chemins relatifs, et ni parmi les ajoutés ni parmi les retirés
+
+#### Scenario: Liste coupée
+- **GIVEN** une comparaison de trois symboles ajoutés
+- **WHEN** elle est exécutée avec `--limit 2`
+- **THEN** deux entrées sont listées, le nombre d'ajouts vaut 3 et `truncated` vaut vrai
+
+#### Scenario: Limite hors bornes
+- **WHEN** `minos compare <projet> --limit 0` est exécuté
+- **THEN** la commande sort avec le code 2, avant toute ouverture de `MINOS_HOME`
+
+### Requirement: Un symbole déplacé de ligne n'est pas une différence
+La comparaison SHALL apparier les symboles du projet par genre, nom qualifié, signature, fichier et nom, jamais par leur identifiant ni par leur position. Une clé portée par un nombre différent de symboles dans les deux snapshots SHALL être comptée comme ambiguë et SHALL NOT être appariée ni rendue comme ajout ou retrait.
+
+#### Scenario: Toutes les lignes décalées
+- **GIVEN** deux snapshots du même projet TypeScript, dont les positions du second sont toutes décalées d'une ligne et dont les identifiants de symbole diffèrent
+- **WHEN** ils sont comparés
+- **THEN** aucun symbole n'est ajouté, retiré, changé de fichier ni à signature changée
+- **AND** le nombre de symboles comparés est supérieur à zéro
+
+#### Scenario: Doublons en nombre différent
+- **GIVEN** une clé portée par deux symboles dans le premier snapshot et par trois dans le second
+- **WHEN** ils sont comparés
+- **THEN** cette clé est comptée parmi les ambiguës et ne figure dans aucune liste de différences
+
+### Requirement: Une comparaison de snapshots déclare ce qu'elle ne peut pas dire
+Le rapport SHALL porter des limitations : corps modifié non détecté et relations non comparées, toujours ; symboles sans nom qualifié écartés, clés ambiguës, indexeur ou version différents, empreinte de fichiers absente, quand le cas se présente. Les symboles écartés SHALL être comptés. Sans les deux empreintes, la liste des fichiers changés SHALL être déclarée indisponible, jamais vide.
+
+#### Scenario: Corps de méthode modifié
+- **GIVEN** deux indexations autonomes entre lesquelles seul le corps d'une méthode a changé
+- **WHEN** elles sont comparées
+- **THEN** aucun symbole ne diffère, le fichier figure parmi les modifiés et les limitations disent que le corps n'est pas comparé
+
+#### Scenario: Snapshot importé sans empreinte
+- **GIVEN** un snapshot historique publié par `minos import-scip`, sans empreinte de fichiers
+- **WHEN** il est comparé à l'actif
+- **THEN** la partie des fichiers est rendue indisponible avec sa raison et la comparaison des symboles est rendue
+
+#### Scenario: Variables locales
+- **GIVEN** un snapshot qui contient des variables locales sans nom qualifié
+- **WHEN** il est comparé
+- **THEN** elles sont comptées comme non comparables et n'apparaissent dans aucune liste
+
+### Requirement: Un snapshot qui n'est pas conservé est refusé explicitement
+`minos compare` SHALL sortir avec le code 1 quand le snapshot demandé n'est pas conservé, a disparu pendant la lecture, est l'actif lui-même, ou quand aucun historique n'existe. Le message SHALL nommer la raison et les identifiants conservés, sans chemin absolu, et SHALL NOT rendre de comparaison partielle.
+
+#### Scenario: Identifiant inconnu
+- **GIVEN** un projet dont les snapshots conservés sont `s2` et `s3`
+- **WHEN** `minos compare <projet> --from s1` est exécuté
+- **THEN** la commande sort avec le code 1 et son message nomme `s2` et `s3`
+- **AND** la sortie standard est vide
+
+#### Scenario: Projet indexé une seule fois
+- **GIVEN** un projet qui n'a que son snapshot actif
+- **WHEN** `minos compare <projet>` est exécuté
+- **THEN** la commande sort avec le code 1 et dit qu'aucun snapshot antérieur n'est conservé
+
+#### Scenario: Snapshot effacé par la rétention pendant la lecture
+- **GIVEN** un snapshot historique présent dans la liste puis effacé avant sa lecture
+- **WHEN** la comparaison le lit
+- **THEN** la commande sort avec le code 1 et le refus dit que le snapshot n'est plus conservé
+
+### Requirement: Une recherche dans la documentation et la configuration est offerte sur demande
+Le MCP SHALL offrir l'outil en lecture seule `minos_search_documents`, avec les arguments obligatoires `project`, `query` et `scope`, et `limit` de 1 à 100, 10 par défaut. La CLI SHALL offrir `minos ide document-search`, et l'API Java une interface distincte. Les trois SHALL rendre les mêmes résultats. Aucun autre outil ni aucune autre recherche SHALL rendre de contenu de cette portée.
+
+#### Scenario: Mêmes résultats sur trois surfaces
+- **GIVEN** un projet dont `docs/guide.md` répond à une requête
+- **WHEN** la requête est faite au MCP, à la CLI et à l'API Java avec la portée `documentation`
+- **THEN** les fichiers, les lignes, les scores et les limitations sont identiques
+
+#### Scenario: Portée absente ou inconnue
+- **GIVEN** un projet enregistré
+- **WHEN** l'outil est appelé sans `scope`, puis avec `scope` à `all`
+- **THEN** chaque appel est refusé comme erreur d'argument, avec les deux valeurs admises, sans lecture de fichier
+
+#### Scenario: Recherche de code inchangée
+- **GIVEN** un projet dont seule la page `docs/guide.md` contient un mot
+- **WHEN** ce mot est cherché par `minos_search_code`, `minos_hybrid_search` et `minos_hybrid_context`
+- **THEN** aucun résultat ne porte `docs/guide.md`
+
+#### Scenario: Aucune écriture
+- **GIVEN** un répertoire de données que le serveur ne peut pas écrire
+- **WHEN** `minos_search_documents` est appelé
+- **THEN** il répond, et aucun fichier n'est créé dans le projet ni dans ce répertoire
+
+### Requirement: Le lancement du MCP choisit les outils exposés
+`minos mcp` SHALL accepter l'option `--tools` avec la valeur `all` ou `core`, sans tenir compte de la casse. Avec `core`, le serveur SHALL publier exactement la liste réduite documentée, et un appel à un outil hors de cette liste SHALL être refusé comme un outil inconnu. Un outil publié par les deux choix SHALL avoir le même schéma, la même description et la même réponse. Le choix SHALL valoir pour toute la session.
+
+#### Scenario: Catalogue réduit
+- **GIVEN** un serveur lancé par `minos mcp --tools core` sur un `MINOS_HOME` de test
+- **WHEN** un client liste les outils
+- **THEN** il reçoit les quinze outils documentés de `core`, dont `minos_projects`, chacun identique à son entrée du catalogue complet
+- **AND** `--tools CORE` donne la même liste
+
+#### Scenario: Outil non exposé
+- **GIVEN** la même session
+- **WHEN** le client appelle `minos_team_audit`
+- **THEN** l'appel est refusé comme outil inconnu et le backend n'est pas interrogé
+- **AND** un appel à `minos_projects` dans la même session réussit
+
+#### Scenario: Backend Docker
+- **GIVEN** le backend Docker et un conteneur qui déclare prendre en charge le choix
+- **WHEN** `minos mcp --tools core` est lancé
+- **THEN** le choix est transmis au serveur du conteneur, qui publie la même liste réduite
+
+### Requirement: Sans choix, le catalogue MCP complet est inchangé
+Sans l'option `--tools`, `minos mcp` et le serveur du conteneur SHALL publier le catalogue complet, identique à celui de `--tools all`. Un client déjà configuré avec le seul argument `mcp` SHALL NOT voir de différence.
+
+#### Scenario: Lancement sans option
+- **GIVEN** le golden du catalogue MCP complet
+- **WHEN** le serveur est lancé par `minos mcp`, puis par `minos mcp --tools all`
+- **THEN** les deux listes sont égales au golden
+
+### Requirement: Un choix d'outils MCP inconnu est refusé avant toute ouverture
+Une valeur inconnue, absente ou répétée de `--tools`, ou un autre argument de `minos mcp`, SHALL faire sortir la commande avec le code 2, avant toute ouverture de `MINOS_HOME` et tout lancement de Docker. Le message SHALL être écrit sur la sortie d'erreur et nommer les valeurs admises. La sortie standard SHALL rester vide.
+
+#### Scenario: Valeur inconnue
+- **GIVEN** un `MINOS_HOME` qui n'existe pas
+- **WHEN** `minos mcp --tools minimal` est exécuté
+- **THEN** la commande sort avec le code 2, nomme `all` et `core` sur la sortie d'erreur et laisse la sortie standard vide
+- **AND** `MINOS_HOME` n'est pas créé
+
+#### Scenario: Serveur lancé directement
+- **GIVEN** le point d'entrée du serveur utilisé dans le conteneur
+- **WHEN** il reçoit une valeur inconnue
+- **THEN** il sort avec le code 2 sans écrire sur la sortie standard
+
+### Requirement: Un catalogue MCP réduit contient tout outil que ses textes nomment
+Tout outil nommé par une description, un schéma ou un message d'erreur d'un outil de `core`, ou par les instructions du serveur, SHALL figurer dans `core`. Un ajout qui rompt cette règle SHALL faire échouer un test.
+
+#### Scenario: Descriptions et schémas
+- **GIVEN** le catalogue `core`
+- **WHEN** le test relève chaque nom d'outil cité dans les descriptions, les schémas et les instructions
+- **THEN** au moins un nom est relevé et chacun figure dans la liste réduite
+
+#### Scenario: Symbole introuvable
+- **GIVEN** une session `core`
+- **WHEN** un outil est appelé avec un nom qualifié absent
+- **THEN** le message renvoie à `minos_find_symbols`, qui figure dans la liste réduite
+
+### Requirement: Un conteneur qui ignore le choix d'outils MCP est refusé
+Avec le backend Docker et `--tools core`, MINOS SHALL vérifier que le conteneur déclare prendre en charge ce choix. Sinon il SHALL refuser de lancer la session, avec le code 1 et un message qui dit de recréer le conteneur, et SHALL NOT publier le catalogue complet à la place. Sans l'option, ou avec `all`, un conteneur ancien SHALL rester utilisable.
+
+#### Scenario: Conteneur ancien avec core
+- **GIVEN** un conteneur en marche dont l'image ne déclare pas le choix d'outils
+- **WHEN** `minos mcp --tools core` est lancé
+- **THEN** la commande sort avec le code 1, son message dit de recréer le conteneur et aucune session n'est ouverte
+
+#### Scenario: Conteneur ancien sans option
+- **GIVEN** le même conteneur
+- **WHEN** `minos mcp` est lancé
+- **THEN** la session s'ouvre comme avant ce changement
 
 ## Documentation liée
 

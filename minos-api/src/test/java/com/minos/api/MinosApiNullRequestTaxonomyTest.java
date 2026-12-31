@@ -87,6 +87,14 @@ class MinosApiNullRequestTaxonomyTest {
     }
 
     @Test
+    void theDocumentSearchClassifiesEveryNullRequestArgumentAsAnInvalidRequest() {
+        DocumentSearchApi api = new LocalDocumentSearchApi(application);
+
+        assertInvalidRequest(() -> api.searchDocuments(null, DocumentSearchApi.DocumentQuery.of("mot", "documentation")));
+        assertInvalidRequest(() -> api.searchDocuments("demo", null));
+    }
+
+    @Test
     void theAdvancedFacadeClassifiesEveryNullRequestArgumentAsAnInvalidRequest() {
         AdvancedCodeIntelligenceApi api = new LocalAdvancedCodeIntelligenceApi(application);
 
@@ -122,6 +130,10 @@ class MinosApiNullRequestTaxonomyTest {
                 () -> new MinosApi.IndexImportRequest(null, null, null, null));
         assertThrows(IllegalArgumentException.class,
                 () -> new MinosApi.ImpactQuery(null, 1, 1));
+        assertThrows(IllegalArgumentException.class,
+                () -> DocumentSearchApi.DocumentQuery.of(null, "documentation"));
+        assertThrows(IllegalArgumentException.class,
+                () -> DocumentSearchApi.DocumentQuery.of("mot", null));
         assertThrows(IllegalArgumentException.class,
                 () -> new MinosApi.IndexImportOutcomeDto(null, MinosApi.ImportCommitStatus.COMMITTED, null));
     }

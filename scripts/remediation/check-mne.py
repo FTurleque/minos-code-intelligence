@@ -51,6 +51,7 @@ def main() -> int:
         multi_api = read("minos-api/src/main/java/com/minos/api/LocalMinosMultiRepositoryApi.java")
         nexus = read("minos-application/src/main/java/com/minos/application/export/KnowledgeExportUseCase.java")
         hybrid = read("minos-application/src/main/java/com/minos/application/semantic/HybridSearchService.java")
+        corpus_cache = read("minos-application/src/main/java/com/minos/application/semantic/CorpusCache.java")
         token = read("minos-application/src/main/java/com/minos/context/TokenEstimator.java")
         polyglot = read("minos-provider-scip/src/main/java/com/minos/adapter/scip/runtime/install/ManagedPolyglotScipRuntimeManager.java")
         windows = read("minos-runtime-local/src/main/java/com/minos/runtime/local/sandbox/WindowsAppContainerWorkerSandboxBackend.java")
@@ -130,7 +131,8 @@ def main() -> int:
                 "MAX_SYMBOL_SELECTION_WEIGHT_BYTES", "MAX_RELATION_SELECTION_WEIGHT_BYTES",
                 "ToLongFunction<T>", "relationshipWeight")
         require("HybridSearchService.java", hybrid,
-                "activeSemanticIndex.builtAtEpochMilli()", "corpusIdentity", "identity().equals(corpusIdentity)")
+                "activeSemanticIndex.builtAtEpochMilli()", "corpusIdentity", "corpusCache.find(")
+        require("CorpusCache.java", corpus_cache, "kept.identity().equals(identity)")
         require("TokenEstimator.java", token,
                 "boundaryWithinUtf8Bytes", "utf8Bytes(int codePoint)")
         forbid("TokenEstimator.java", token, "getBytes(StandardCharsets.UTF_8)", "while (low < high)")

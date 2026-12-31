@@ -1,16 +1,20 @@
 package com.minos.storage;
 
+import com.minos.diagnostics.StorageOpenCause;
+import com.minos.diagnostics.StorageOpenFailure;
 import com.minos.testsupport.TestSymbolicLinks;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Properties;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -248,11 +252,11 @@ class StorageBackendConfigurationTest {
         Properties file = postgresPasswordFile(home.relativize(outside).toString());
         MinosRuntimeSettings settings = MinosRuntimeSettings.testing(home, file, Map.of(), new Properties());
 
-        IOException failure = assertThrows(IOException.class, () -> StorageBackendConfiguration.resolve(settings));
+        String detail = passwordFileRefusal(settings).getCause().getMessage();
 
-        assertTrue(failure.getMessage().contains("must stay inside MINOS_HOME"));
-        assertTrue(failure.getMessage().endsWith(": outside.password"), failure.getMessage());
-        assertFalse(failure.getMessage().contains(parent.toString()), failure.getMessage());
+        assertTrue(detail.contains("must stay inside MINOS_HOME"), detail);
+        assertTrue(detail.endsWith(": outside.password"), detail);
+        assertFalse(detail.contains(parent.toString()), detail);
     }
 
     @Test
@@ -267,11 +271,11 @@ class StorageBackendConfigurationTest {
         Properties file = postgresPasswordFile("secrets/postgres.password");
         MinosRuntimeSettings settings = MinosRuntimeSettings.testing(home, file, Map.of(), new Properties());
 
-        IOException failure = assertThrows(IOException.class, () -> StorageBackendConfiguration.resolve(settings));
+        String detail = passwordFileRefusal(settings).getCause().getMessage();
 
-        assertTrue(failure.getMessage().contains("escapes MINOS_HOME through a symbolic link"));
-        assertTrue(failure.getMessage().endsWith(": postgres.password"), failure.getMessage());
-        assertFalse(failure.getMessage().contains(home.toString()), failure.getMessage());
+        assertTrue(detail.contains("escapes MINOS_HOME through a symbolic link"), detail);
+        assertTrue(detail.endsWith(": postgres.password"), detail);
+        assertFalse(detail.contains(home.toString()), detail);
     }
 
     @Test
@@ -299,6 +303,65 @@ class StorageBackendConfigurationTest {
         StorageBackendConfiguration value = StorageBackendConfiguration.resolve(settings);
 
         assertEquals("mounted-secret", value.postgresPassword());
+    }
+
+    /** The code is the same for every defect: the operator corrects them at the same place. */
+    @Test
+    void everyDefectOfThePasswordFileHasTheSameCodeAndAPublicMessageWithoutTheFile() throws IOException {
+        Path parent = Files.createTempDirectory("minos-password-file-defects-");
+        Path home = Files.createDirectories(parent.resolve("home"));
+        Path files = Files.createDirectories(home.resolve("files"));
+        Files.writeString(files.resolve("empty"), " \n");
+        Files.createDirectories(files.resolve("directory"));
+        Files.writeString(files.resolve("oversized"), "x".repeat(64 * 1024 + 1));
+        Files.write(files.resolve("malformed"), new byte[]{'f', 'i', 'x', (byte) 0xc3, (byte) 0x28});
+        Files.writeString(parent.resolve("outside"), "fixture-value\n");
+        Map<String, String> defects = new LinkedHashMap<>();
+        for (String name : new String[]{"absent", "empty", "directory", "oversized", "malformed"}) {
+            defects.put("relative " + name, "files/" + name);
+            defects.put("absolute " + name, files.resolve(name).toAbsolutePath().toString());
+        }
+        defects.put("relative path that leaves MINOS_HOME", "../outside");
+        defects.put("value that is not a path", "files/not\0a-path");
+
+        defects.forEach((defect, path) -> {
+            StorageOpenFailure failure = passwordFileRefusal(MinosRuntimeSettings.testing(
+                    home, postgresPasswordFile(path), Map.of(), new Properties()));
+
+            assertEquals("unable to initialize MINOS PostgreSQL backend (POSTGRES_CREDENTIAL_FILE_UNAVAILABLE)",
+                    failure.getMessage(), defect);
+            assertNotNull(failure.getCause(), defect);
+            for (Throwable cause = failure.getCause(); cause != null; cause = cause.getCause()) {
+                String text = String.valueOf(cause.getMessage());
+                assertFalse(text.contains(parent.toString()) || text.contains("a-path"), defect + " is named by " + cause);
+            }
+        });
+    }
+
+    @Test
+    void onlyAPasswordFileThatIsNotAPathIsAnInvalidSetting() throws IOException {
+        Path home = Files.createTempDirectory("minos-password-file-setting-");
+
+        Throwable notAPath = passwordFileRefusal(MinosRuntimeSettings.testing(
+                home, postgresPasswordFile("files/not\0a-path"), Map.of(), new Properties())).getCause();
+        Throwable absent = passwordFileRefusal(MinosRuntimeSettings.testing(
+                home, postgresPasswordFile("files/absent"), Map.of(), new Properties())).getCause();
+
+        assertEquals(IllegalArgumentException.class, notAPath.getClass());
+        assertEquals("configured MINOS secret file is not a valid path", notAPath.getMessage());
+        assertFalse(absent instanceof IllegalArgumentException, "the setting is valid, the file is not there");
+    }
+
+    @Test
+    void aDirectPasswordPrevailsOverAnUnusablePasswordFile() throws IOException {
+        Path home = Files.createTempDirectory("minos-password-precedence-");
+        Properties file = postgresPasswordFile("files/absent");
+        file.setProperty(StorageBackendConfiguration.POSTGRES_PASSWORD_PROPERTY, "fixture-value");
+
+        StorageBackendConfiguration value = StorageBackendConfiguration.resolve(
+                MinosRuntimeSettings.testing(home, file, Map.of(), new Properties()));
+
+        assertEquals("fixture-value", value.postgresPassword());
     }
 
     @Test
@@ -355,6 +418,13 @@ class StorageBackendConfigurationTest {
         properties.setProperty(StorageBackendConfiguration.POSTGRES_SCHEMA_PROPERTY, "minos;drop schema public");
         assertThrows(IllegalArgumentException.class, () -> StorageBackendConfiguration.resolve(
                 Path.of("target/test-minos-home"), Map.of(), properties));
+    }
+
+    private static StorageOpenFailure passwordFileRefusal(MinosRuntimeSettings settings) {
+        StorageOpenFailure failure = assertThrows(StorageOpenFailure.class,
+                () -> StorageBackendConfiguration.resolve(settings));
+        assertEquals(StorageOpenCause.POSTGRES_CREDENTIAL_FILE_UNAVAILABLE, failure.openCause());
+        return failure;
     }
 
     private static Properties postgresPasswordFile(String path) {

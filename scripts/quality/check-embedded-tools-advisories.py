@@ -37,22 +37,25 @@ from __future__ import annotations
 import argparse
 import contextlib
 import datetime
+import http.client
 import io
 import json
 import re
 import shutil
 import sys
 import tempfile
-import time
 import unittest
 import urllib.error
-import urllib.request
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import gate_cli  # noqa: E402 - après l'ajout du dossier du script au chemin
+import osv_client  # noqa: E402 - same reason
+from osv_client import (OSV_BATCH, Fetch, Query, ServiceUnavailable, fetch_json,  # noqa: E402 - same reason
+                        query_advisories)
 
 DEFAULT_ROOT = Path(__file__).resolve().parents[2]
 LABEL = "EMBEDDED TOOLS ADVISORY WATCH"
@@ -60,15 +63,8 @@ CATALOGUE = "minos-provider-scip/src/main/resources/com/minos/adapter/scip/runti
 WAIVERS = "scripts/quality/embedded-tools-advisory-waivers.json"
 CATALOGUE_KINDS = ("providers", "artifacts", "assembled")
 
-OSV_BATCH = "https://api.osv.dev/v1/querybatch"
 OSV_PAGE = "https://osv.dev/vulnerability/"
-OSV_BATCH_SIZE = 500
-OSV_MAX_PAGES = 20
 NODE_SCHEDULE = "https://raw.githubusercontent.com/nodejs/Release/main/schedule.json"
-USER_AGENT = "minos-embedded-tools-advisory-watch"
-TIMEOUT_SECONDS = 30
-ATTEMPTS = 3
-RETRY_PAUSE_SECONDS = 2
 END_OF_SUPPORT = "end-of-support"
 
 JAR_NAME = re.compile(r"^(?P<artifact>.+?)-(?P<version>\d.*)\.jar$")
@@ -169,12 +165,6 @@ SUPPORT_SCHEDULES: dict[str, tuple[str, str, Callable[[str], str]]] = {
     "nodejs": (NODE_SCHEDULE, "Node.js", lambda major: f"v{major}"),
 }
 
-Fetch = Callable[[str, "dict | None"], object]
-
-
-class ServiceUnavailable(Exception):
-    """An advisory or schedule service could not be read: there is no verdict."""
-
 
 @dataclass(frozen=True)
 class Subject:
@@ -190,13 +180,6 @@ class Subject:
         return f"{self.identifier} {self.version}{platforms}"
 
 
-@dataclass(frozen=True)
-class Query:
-    ecosystem: str
-    name: str
-    version: str
-
-
 @dataclass
 class Outcome:
     failures: list[str] = field(default_factory=list)
@@ -206,23 +189,6 @@ class Outcome:
     uncovered: list[str] = field(default_factory=list)
     entries: int = 0
     queries: int = 0
-
-
-def fetch_json(url: str, payload: dict | None = None) -> object:
-    """GET (or POST ``payload`` as JSON) and parse the JSON answer; ServiceUnavailable after ATTEMPTS failures."""
-    data = None if payload is None else json.dumps(payload).encode("utf-8")
-    request = urllib.request.Request(url, data=data, headers={
-        "Accept": "application/json", "Content-Type": "application/json", "User-Agent": USER_AGENT})
-    last: Exception | None = None
-    for attempt in range(ATTEMPTS):
-        try:
-            with urllib.request.urlopen(request, timeout=TIMEOUT_SECONDS) as response:  # noqa: S310 - https constants
-                return json.loads(response.read().decode("utf-8"))
-        except (urllib.error.URLError, OSError, ValueError) as error:
-            last = error
-            if attempt + 1 < ATTEMPTS:
-                time.sleep(RETRY_PAUSE_SECONDS)
-    raise ServiceUnavailable(f"{url}: {type(last).__name__}: {last}")
 
 
 def read_json(root: Path, relative: str) -> tuple[object, str | None]:
@@ -302,41 +268,6 @@ def classpath_queries(root: Path, subject: Subject) -> tuple[list[Query], list[s
     failures += [f"CLASSPATH_GROUPS: '{artifact}' is no longer a jar of {relative}: remove the entry"
                  for artifact in sorted(set(CLASSPATH_GROUPS) - seen)]
     return queries, failures
-
-
-def query_advisories(queries: list[Query], fetch: Fetch) -> dict[Query, list[str]]:
-    """The advisory identifiers OSV knows for each query (all pages); ServiceUnavailable on any unusable answer."""
-    found: dict[Query, list[str]] = {query: [] for query in queries}
-    pending: list[tuple[Query, str | None]] = [(query, None) for query in queries]
-    for _ in range(OSV_MAX_PAGES):
-        if not pending:
-            return found
-        following: list[tuple[Query, str | None]] = []
-        for start in range(0, len(pending), OSV_BATCH_SIZE):
-            chunk = pending[start:start + OSV_BATCH_SIZE]
-            body = {"queries": [
-                {"package": {"ecosystem": query.ecosystem, "name": query.name}, "version": query.version,
-                 **({"page_token": token} if token else {})}
-                for query, token in chunk]}
-            answer = fetch(OSV_BATCH, body)
-            results = answer.get("results") if isinstance(answer, dict) else None
-            if not isinstance(results, list) or len(results) != len(chunk):
-                raise ServiceUnavailable(f"{OSV_BATCH}: the answer does not hold one result per query "
-                                         f"({len(chunk)} asked)")
-            for (query, _), result in zip(chunk, results):
-                vulnerabilities = result.get("vulns", []) if isinstance(result, dict) else None
-                if not isinstance(vulnerabilities, list):
-                    raise ServiceUnavailable(f"{OSV_BATCH}: unreadable result for {query.ecosystem} {query.name}")
-                for vulnerability in vulnerabilities:
-                    identifier = vulnerability.get("id") if isinstance(vulnerability, dict) else None
-                    if not isinstance(identifier, str) or not identifier:
-                        raise ServiceUnavailable(f"{OSV_BATCH}: an advisory without an identifier for "
-                                                 f"{query.ecosystem} {query.name}")
-                    found[query].append(identifier)
-                if result.get("next_page_token"):
-                    following.append((query, result["next_page_token"]))
-        pending = following
-    raise ServiceUnavailable(f"{OSV_BATCH}: more than {OSV_MAX_PAGES} pages of results, the answer is not complete")
 
 
 def support_finding(subject: Subject, runtime: str, schedule: dict, today: datetime.date) -> tuple[str | None, str | None]:
@@ -729,11 +660,20 @@ class AdvisoryWatchTest(unittest.TestCase):
     def test_the_real_reader_turns_a_connection_failure_into_an_unavailable_service(self):
         def refuse(request, timeout):
             raise urllib.error.URLError("simulated refusal")
-        original, pause = urllib.request.urlopen, time.sleep
-        urllib.request.urlopen, time.sleep = refuse, lambda seconds: None
-        self.addCleanup(lambda: (setattr(urllib.request, "urlopen", original), setattr(time, "sleep", pause)))
-        with self.assertRaises(ServiceUnavailable):
+        with (mock.patch.object(osv_client, "urlopen", refuse), mock.patch.object(osv_client.time, "sleep"),
+              self.assertRaises(ServiceUnavailable)):
             fetch_json(OSV_BATCH, {"queries": []})
+
+    def test_an_answer_cut_short_ends_the_watch_without_a_verdict(self):
+        answer = mock.MagicMock()
+        answer.__enter__.return_value.read.side_effect = http.client.IncompleteRead(b"{")
+        output, errors = io.StringIO(), io.StringIO()
+        with (mock.patch.object(osv_client, "urlopen", lambda request, timeout: answer),
+              mock.patch.object(osv_client.time, "sleep"),
+              contextlib.redirect_stdout(output), contextlib.redirect_stderr(errors)):
+            self.assertEqual(2, run(self.root, fetch_json, TODAY))
+        self.assertIn(f"{LABEL} UNAVAILABLE", errors.getvalue())
+        self.assertEqual("", output.getvalue())
 
     def test_an_answer_that_does_not_match_the_queries_is_not_read_as_no_advisory(self):
         for answer in ({"results": []}, {"results": "nothing"}, {}, [], {"results": [{"vulns": [{"no": "id"}]}] * 7}):

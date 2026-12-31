@@ -2,14 +2,14 @@
 
 > **État courant : M29 est terminé et intégré.** Les références S3/S4/S5 ci-dessous sont des checkpoints historiques de qualification, pas l'état produit actuel. Le runtime Docker fait partie du routage `native|docker` décrit par [`STATUS.md`](../project/governance/STATUS.md). Les claims de sécurité et de supply-chain restent capability-honest : MINOS ne revendique pas une reproductibilité bit-à-bit du bootstrap Coursier `scip-java` tant que son graphe transitif n'est pas verrouillé par un lockfile possédé par le dépôt.
 
-M29 sépare volontairement le runtime Docker en plusieurs plans afin que l'administration et l'indexation puissent écrire l'état MINOS et les artefacts de build sans rendre le serveur MCP mutable.
+M29 sépare volontairement le runtime Docker en plusieurs plans afin que l'administration puisse écrire l'état MINOS sans rendre le serveur MCP mutable. Aucun de ces plans n'indexe : l'indexation par provider se fait sur l'hôte natif.
 
 ## Plans d'exécution
 
 | Plan | Service Compose | Durée | État MINOS | Provider tools | Projets | Réseau |
 |---|---|---:|---|---|---|---|
-| MCP query | `minos-mcp` | persistant | read-only | read-only | read-only | `none` |
-| Administration | `minos-admin` | éphémère | read-write | read-only | read-only | egress (outils, dépendances) |
+| MCP query | `minos-mcp` | persistant | read-only | read-only | read-only | `none` (pile connectée : `minos-runtime`, interne) |
+| Administration | `minos-admin` | éphémère | read-write | read-only | read-only | sortie permise ; aucun provider n'y est lancé |
 | Bootstrap mapping | `minos-bootstrap` | éphémère | read-write | non requis | non requis | `none` |
 | Bootstrap providers | `minos-tools-bootstrap` | éphémère | non requis | initialise le volume géré | non requis | `none` |
 | Probe providers | `minos-provider-probe` | éphémère | non requis | read-only | non requis | `none` |
@@ -24,7 +24,7 @@ bounded tmpfs
 MINOS_RUNTIME_LOCATION=docker
 ```
 
-Le serveur MCP persistant, les bootstraps et le probe provider gardent `network_mode: none`. Le plan admin est éphémère et dispose d'une sortie réseau ; cette exception ne sert jamais à installer implicitement les providers MINOS. **Il ne lance aucun provider** : faute de sandbox OS réalisable dans le conteneur, chaque provider y est rapporté `UNSUPPORTED_BY_BACKEND` et `minos index` y est refusé (`provider runtime is not ready`), de même que `remote index` ; aucun code de projet n'y est compilé ni exécuté. L'indexation par provider se fait sur l'hôte natif ; le plan Docker administre et sert l'index construit (voir [disposition des sandboxes](../developer/remote-worker-sandbox-disposition.md)).
+Les bootstraps et le probe provider gardent `network_mode: none`, comme le serveur MCP persistant de la pile de base ; dans la pile connectée, `minos-mcp` rejoint le seul réseau interne `minos-runtime`, sans sortie vers l'extérieur. Le plan admin est éphémère et dispose d'une sortie réseau ; cette exception ne sert jamais à installer implicitement les providers MINOS. **Il ne lance aucun provider** : faute de sandbox OS réalisable dans le conteneur, chaque provider y est rapporté `UNSUPPORTED_BY_BACKEND` et `minos index` y est refusé (`provider runtime is not ready`), de même que `remote index` ; aucun code de projet n'y est compilé ni exécuté. L'indexation par provider se fait sur l'hôte natif ; le plan Docker administre et sert l'index construit (voir [disposition des sandboxes](../developer/remote-worker-sandbox-disposition.md)).
 
 Le plan admin n'obtient jamais le droit de modifier le code source. Il écrit état métier, caches et staging uniquement sous `/var/lib/minos`.
 
@@ -53,13 +53,21 @@ L'image de requête porte le nom de l'image d'administration suivi de `-query` (
 
 Le conteneur persistant `minos-mcp` **n'utilise jamais l'image d'administration**. Si le fichier compose du runtime demande l'image de requête alors que `MINOS_QUERY_IMAGE` est absente ou vide du `.env`, `Start`, `Validate` et `Admin` échouent avant tout appel à Docker, avec la commande de réparation ; `Start` et `Validate` refusent aussi une `MINOS_QUERY_IMAGE` qui ne désigne pas une image de requête. `Stop` et `Uninstall` restent possibles.
 
-La qualification de release (`scripts/ci/qualify-docker-release.sh`) construit les deux cibles et prouve le **contenu** de l'image de requête : `gcc`, `cc`, `cargo`, `rustc`, `go`, `dotnet`, `pip3`, `npm`, `node` et `javac` y sont cherchés et doivent être absents (les mêmes commandes doivent être trouvées dans l'image d'administration), puis le serveur MCP de cette image répond à la poignée de main et à une requête de symboles sur un index importé.
+La qualification de release (`scripts/ci/qualify-docker-release.sh`) construit les deux cibles et prouve le **contenu** de l'image de requête : `gcc`, `cc`, `cargo`, `rustc`, `go`, `dotnet`, `pip3`, `npm`, `node` et `javac` y sont cherchés et doivent être absents (les mêmes commandes doivent être trouvées dans l'image d'administration), puis le serveur MCP de cette image répond à la poignée de main et à une requête de symboles sur un index importé. Elle démarre enfin le service optionnel [`minos-explorer`](#service-optionnel-minos-explorer) sur un index PostgreSQL ; ce service reste non qualifié.
 
 Le lanceur de développement (`docker/scripts/prod-mcp.ps1`) construit une seule image, celle de `docker/Dockerfile.mcp` (JRE et jar) : c'est déjà une image de requête, qu'il déclare sous les deux variables.
+
+### Choisir les outils MCP du conteneur
+
+`minos mcp --tools core` transmet le choix au serveur du conteneur (voir [Publier moins d'outils](mcp.md#publier-moins-doutils)). Les images portent pour cela l'étiquette `io.minos.mcp.tools`, qui donne les choix admis : `all,core`.
+
+Un conteneur créé depuis une image antérieure n'a pas cette étiquette. Son serveur ignorerait le choix et publierait tout le catalogue. MINOS refuse donc `--tools core` avec le code 1 et demande de recréer le conteneur depuis une image à jour. Sans l'option, ou avec `all`, ce conteneur reste utilisable.
 
 ## Projets exposés au runtime Docker
 
 Le runtime Docker ne monte **aucune racine des projets**. `/workspace/projects` ne contient qu'un montage en lecture seule par projet que vous avez exposé, le même dans `minos-mcp` et dans `minos-admin`. Un dossier que vous n'avez pas exposé n'est visible d'aucun conteneur, y compris `minos-admin`, qui a une sortie réseau. Sans projet exposé, le serveur MCP démarre et `/workspace/projects` est vide.
+
+**Recherche dans les documents.** Le conteneur ne voit pas la configuration Git de l'hôte. `minos_search_documents` y applique les `.gitignore` et le `.git/info/exclude` du dépôt exposé, mais pas le fichier d'exclusion de votre compte (`core.excludesFile`, `~/.config/git/ignore`) : reporter ces règles dans le `.minosignore` du projet. Un dossier exposé sans l'entrée `.git` de son dépôt est traité comme hors de Git, et la réponse porte `GIT_IGNORE_RULES_NOT_APPLICABLE`. Voir [Serveur MCP](mcp.md#recherche-dans-la-documentation-et-la-configuration).
 
 Les commandes ci-dessous sont celles de `docker\scripts\prod-mcp-release.ps1` du dossier d'installation (Windows PowerShell 5.1 ou PowerShell 7).
 
@@ -174,7 +182,7 @@ minos tools verify --all
 La construction provider-complete applique désormais les invariants suivants :
 
 - images de base Docker épinglées par digest OCI ;
-- paquets Ubuntu résolus depuis l'archive datée `20261213T000000Z`, et non depuis les miroirs mouvants `archive/security` ;
+- paquets Ubuntu résolus depuis l'archive datée `20261217T000000Z`, et non depuis les miroirs mouvants `archive/security` ;
 - Maven 3.9.16 vérifié par le SHA-256 possédé par le dépôt (`MAVEN_ZIP_SHA256` de `docker/Dockerfile.mcp.release`), distinct du checksum du Maven Wrapper du dépôt (`.mvn/wrapper/maven-wrapper.properties`), qui porte sa propre version de Maven ;
 - Node vérifié par une empreinte SHA-256 épinglée dans `embedded-tools.json` (la description unique des outils, voir `docs/developer/quality-gates.md`) ;
 - launcher Coursier, `scip-clang` et `rust-analyzer` vérifiés par SHA-256 attendu ;
@@ -275,7 +283,6 @@ Exemple d'installation :
   -Jar '.\target\minos-code-intelligence-1.4.0-SNAPSHOT-all.jar' `
   -Version '1.4.0-SNAPSHOT' `
   -Commit (git rev-parse HEAD) `
-  -ProjectsRoot 'N:\workspace-dev' `
   -SemanticProvider local-hash
 ```
 
@@ -298,7 +305,7 @@ Une configuration native qui désigne un PostgreSQL géré sans URL de connexion
 error: MINOS bootstrap failed: managed PostgreSQL storage is reachable only from the MINOS Docker runtime (MINOS_RUNTIME_LOCATION=docker) and this launcher has no PostgreSQL connection settings; ...
 ```
 
-MINOS ne bascule pas de lui-même sur le stockage local. Remède : relancer l'installateur MINOS (il réécrit la configuration native), ou remplacer `minos.storage.backend=postgresql` par `minos.storage.backend=local` et retirer `minos.postgres.managed` dans `config\minos.properties` du dossier natif.
+MINOS ne bascule pas de lui-même sur le stockage local. Remède : relancer l'installateur MINOS (il remet le stockage natif à `local` quand le fichier désigne la base gérée), ou remplacer `minos.storage.backend=postgresql` par `minos.storage.backend=local` et retirer `minos.postgres.managed` dans `config\minos.properties` du dossier natif.
 
 `minos doctor` rend son rapport même quand le stockage ne s'ouvre pas : il affiche `storage: UNAVAILABLE` et un code de cause. Un PostgreSQL configuré mais injoignable, un mot de passe refusé ou une base absente ont chacun le leur : [Le stockage ne s'ouvre pas](troubleshooting.md#le-stockage-ne-souvre-pas).
 
@@ -460,6 +467,11 @@ Limites connues, à lire avant usage :
   `MINOS_HOME` vide : démarrage, port publié sur `127.0.0.1`, `401` sans jeton, `403` pour un hôte ou une
   origine étrangers, connexion refusée par une adresse non locale de l'hôte. Non relevé : données réelles,
   PostgreSQL géré, hôte Linux. Aucune action des scripts d'installation ne démarre ce service.
+- **Un outil de qualification existe.** `scripts/ci/qualify-docker-explorer.sh` démarre ce service avec le
+  PostgreSQL géré et un index `local-hash` d'un petit projet, lit la page et l'API, puis contrôle l'emplacement de
+  l'index et la configuration que Docker applique (port, montages, droits, journal). Le service reste **non
+  qualifié** : il ne le sera qu'après une exécution réussie sous Linux et une décision du propriétaire. Cet outil ne
+  juge ni la pertinence des résultats, ni Ollama, ni la sortie réseau du conteneur.
 - **Sortie réseau non coupée.** `minos-explorer-ingress` n'est pas un réseau interne : contrairement à
   `minos-mcp`, ce conteneur a une route sortante (constaté : une connexion sortante aboutit, y compris sans
   masquerading d'adresse sur Docker Desktop).
@@ -489,7 +501,7 @@ Le serveur MCP garde en cache la vue de requête du snapshot actif : elle retien
 
 Avec le stockage PostgreSQL (installation connectée), chaque JVM copie la charge utile entière d'un snapshot dans une zone de travail en mémoire (`tmpfs` `postgresql-snapshot-scratch` de `minos-mcp` et de `minos-explorer`) avant de la décoder. Sa taille se règle par `MINOS_MCP_SCRATCH_SIZE` (défaut `384m`, même unité que `MINOS_MCP_MEM_LIMIT`), reportée par une mise à jour comme les plafonds ; elle est dimensionnée pour 2 JVM simultanées : sous le budget par défaut, une JVM n'admet pas de charge utile PostgreSQL au-delà d'environ 173 Mio (la réservation compte 310 % de la charge utile pendant son rapatriement), soit 347 Mio pour deux, et deux tas pleins plus la zone tiennent sous 3 Gio (calculé, non mesuré). `minos-explorer` n'a qu'une JVM mais garde la même taille. Le `tmpfs` compte dans la mémoire du conteneur : en relevant `MINOS_MCP_MEM_LIMIT` ou `MINOS_MCP_HEAP_PERCENT` pour de plus gros snapshots, relever aussi `MINOS_MCP_SCRATCH_SIZE`. Une zone trop petite pour une charge utile fait échouer la lecture par `insufficient scratch space to load this snapshot: …`, qui donne la taille de la charge utile et l'espace disponible, au lieu d'une erreur de système de fichiers.
 
-Les caches applicatifs de chaque JVM (corpus de la recherche hybride, graphes de programme, index sémantique local, carte 2D) sont plafonnés par une part de son tas, 13 % au total. Sous le tas par défaut, le corpus d'un gros dépôt n'est pas gardé (pour un dépôt de la taille de MINOS, chaque requête hybride reconstruit son corpus en 10 à 12 s) et une carte 2D de plus d'environ 65 000 points est refusée (état `ECHOUEE`, raison `PROJECTION_TOO_LARGE`) ; relever `MINOS_MCP_MEM_LIMIT` relève ces plafonds. Une recherche sur un index sémantique local plus lourd que son cache le relit en entier à chaque requête.
+Les caches applicatifs de chaque JVM (corpus de la recherche hybride, graphes de programme, index sémantique local, carte 2D) sont plafonnés par une part de son tas, 13 % au total. Sous le tas par défaut, le corpus d'un gros dépôt n'est pas gardé (pour un dépôt de la taille de MINOS, chaque requête hybride reconstruit son corpus en 10 à 12 s) et une carte 2D de plus d'environ 65 000 points est refusée (état `ECHOUEE`, raison `PROJECTION_TOO_LARGE`) ; relever `MINOS_MCP_MEM_LIMIT` relève ces plafonds. Une recherche sur un index sémantique local plus lourd que son cache le relit en entier à chaque requête. `minos_search_documents` partage la part du corpus hybride : avec le réglage par défaut, les documents d'un gros dépôt n'y tiennent pas et sont relus à chaque recherche, et ceux d'un dépôt plus petit peuvent en chasser le corpus hybride. Relever `MINOS_MCP_MEM_LIMIT` corrige les deux.
 
 ### Mesures et marges
 

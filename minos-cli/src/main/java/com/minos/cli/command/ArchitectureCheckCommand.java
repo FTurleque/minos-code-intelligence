@@ -2,7 +2,6 @@ package com.minos.cli.command;
 
 import com.minos.architecture.ArchitectureCheckReport;
 import com.minos.architecture.ArchitectureCheckReport.Verdict;
-import com.minos.architecture.ArchitectureRulesException;
 import com.minos.architecture.ArchitectureRulesReader;
 import com.minos.architecture.ProjectArchitectureCheckQuery;
 import com.minos.cli.support.CliCommandSupport;
@@ -12,7 +11,6 @@ import com.minos.output.ArchitectureCheckResultRenderer;
 import com.minos.output.SymbolOutputFormat;
 
 import java.io.IOException;
-import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.Objects;
 
@@ -47,7 +45,7 @@ public final class ArchitectureCheckCommand {
 
     public int run(String[] arguments, Appendable output, Appendable error) throws IOException {
         return CliCommandSupport.run(arguments, output, error, USAGE, Options::parse,
-                (options, failure) -> NAME + " failed: " + message(failure),
+                (options, failure) -> NAME + " failed: " + RulesOption.failureMessage(failure),
                 options -> {
                     // The rules are read first: a malformed file never opens the storage.
                     ArchitectureCheckReport report =
@@ -59,12 +57,6 @@ public final class ArchitectureCheckCommand {
 
     public static String usage() {
         return USAGE;
-    }
-
-    private static String message(Exception failure) {
-        return failure instanceof ArchitectureRulesException refused
-                ? CliCommandSupport.publicDiagnostic(refused.publicMessage())
-                : CliCommandSupport.failureMessage(failure);
     }
 
     private record Options(String project, Path rules, SymbolOutputFormat format) {
@@ -79,19 +71,7 @@ public final class ArchitectureCheckCommand {
             if (rules == null) {
                 throw new IllegalArgumentException("missing required option --rules");
             }
-            return new Options(project, path(rules), options.format());
-        }
-
-        /** The message of {@link InvalidPathException} repeats the value: a path never reaches an error line. */
-        private static Path path(String value) {
-            try {
-                if (!value.isBlank()) {
-                    return Path.of(value);
-                }
-            } catch (InvalidPathException invalid) {
-                // Refused below, without the value.
-            }
-            throw new IllegalArgumentException("--rules is not a file path");
+            return new Options(project, RulesOption.path(rules), options.format());
         }
     }
 }

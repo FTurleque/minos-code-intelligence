@@ -65,6 +65,23 @@ class PostgresConnectionFactoryPoolTest extends PostgresTestSupport {
         }
     }
 
+    /** The driver is called directly, not through {@code DriverManager}: the session has the same settings. */
+    @Test
+    void aSessionOfTheProductionDriverHasTheTimeoutTheSchemaAndTheNameOfMinos() throws Exception {
+        connections.withConnection(connection -> {
+            assertEquals(120_000, connection.getNetworkTimeout(), "the socket timeout, in milliseconds");
+            try (PreparedStatement settings = connection.prepareStatement(
+                    "SELECT current_schema(), current_setting('search_path'), current_setting('application_name')");
+                 ResultSet result = settings.executeQuery()) {
+                assertTrue(result.next());
+                assertEquals("minos", result.getString(1));
+                assertEquals("minos,public", result.getString(2));
+                assertEquals("MINOS", result.getString(3));
+            }
+            return null;
+        });
+    }
+
     @Test
     void successiveCallsOnAWarmPoolSendNoValidationRoundTripToTheServer() throws Exception {
         AtomicInteger validations = new AtomicInteger();

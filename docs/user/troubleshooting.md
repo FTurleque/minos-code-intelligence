@@ -294,7 +294,7 @@ Un `.gitignore` ou un `.minosignore` enregistré avec un BOM UTF-8 (Windows Powe
 
 ## Windows : `minos.properties` ou un fichier de secret enregistré avec un BOM
 
-Windows PowerShell 5.1 (`Out-File -Encoding utf8`) et d'anciens éditeurs enregistrent un fichier UTF-8 avec un BOM (octets `EF BB BF`) en tête. MINOS le retire, **une seule fois**, à la lecture de `config/minos.properties`, des autres fichiers de propriétés que MINOS lit (registre, état d'index…) et des fichiers de secret lus par `MinosRuntimeSettings` (par exemple le fichier de mot de passe PostgreSQL désigné par `minos.postgres.passwordFile`) : la première propriété est lue sous son vrai nom et le secret ne contient pas le BOM. Un fichier qui commence par **deux** BOM est refusé avec le message `starts with a repeated UTF-8 byte order mark` : réenregistrez-le en UTF-8 sans BOM. Un BOM ailleurs qu'en tête reste une donnée. Un fichier UTF-16 (autre encodage proposé par ces outils) n'est pas du UTF-8 valide et reste refusé.
+Windows PowerShell 5.1 (`Out-File -Encoding utf8`) et d'anciens éditeurs enregistrent un fichier UTF-8 avec un BOM (octets `EF BB BF`) en tête. MINOS le retire, **une seule fois**, à la lecture de `config/minos.properties`, des autres fichiers de propriétés que MINOS lit (registre, état d'index…) et des fichiers de secret lus par `MinosRuntimeSettings` (par exemple le fichier de mot de passe PostgreSQL désigné par `minos.postgres.passwordFile`) : la première propriété est lue sous son vrai nom et le secret ne contient pas le BOM. Un fichier qui commence par **deux** BOM est refusé avec le message `starts with a repeated UTF-8 byte order mark`, ou avec le code `POSTGRES_CREDENTIAL_FILE_UNAVAILABLE` pour le fichier de mot de passe : réenregistrez-le en UTF-8 sans BOM. Un BOM ailleurs qu'en tête reste une donnée. Un fichier UTF-16 (autre encodage proposé par ces outils) n'est pas du UTF-8 valide et reste refusé.
 
 ## `MINOS runtime configuration must be a regular non-symlink file: minos.properties`
 
@@ -459,16 +459,18 @@ Remède : utiliser la recherche sémantique par le backend Docker, ou, pour un u
 
 Symptôme : une commande sort en code 1 sur ``error: MINOS bootstrap failed: unable to initialize MINOS PostgreSQL backend (<code>); run `minos doctor` ``, et `minos doctor` affiche `storage: UNAVAILABLE (<code>)`.
 
-Le code nomme la famille de la cause. Ni l'hôte, ni l'utilisateur, ni le message du serveur ne sont affichés. MINOS n'écrit rien et ne bascule pas sur le stockage local : corriger la cause, puis relancer la commande.
+Le code nomme la famille de la cause. Ni l'hôte, ni l'utilisateur, ni le message du serveur ne sont affichés. MINOS n'écrit rien et ne bascule pas sur le stockage local : corriger la cause, puis relancer la commande. Les réglages, leurs défauts et l'ordre dans lequel MINOS les lit : [Configurer MINOS](configuration.md#stockage).
 
 | Code | Cause | Vérifier |
 |---|---|---|
-| `POSTGRES_UNREACHABLE` | aucune connexion n'aboutit, ou elle est perdue pendant l'ouverture | le serveur est démarré ; l'hôte et le port de `minos.postgres.url` ; le pare-feu ; le certificat, pour un serveur externe (`sslmode=verify-full`) |
+| `POSTGRES_UNREACHABLE` | aucune connexion n'aboutit, ou elle est perdue pendant l'ouverture | le serveur est démarré ; l'hôte et le port de `minos.postgres.url` ; le pare-feu ; le certificat, pour un serveur externe (`sslmode=verify-full`) : le certificat racine doit être à l'emplacement donné dans [Configurer MINOS](configuration.md#postgresql) |
 | `POSTGRES_AUTHENTICATION_REFUSED` | le serveur refuse l'utilisateur ou son mot de passe | `minos.postgres.user` ; le contenu du fichier désigné par `minos.postgres.passwordFile` ; les règles d'accès du serveur |
 | `POSTGRES_DATABASE_NOT_FOUND` | la base demandée n'existe pas sur le serveur | le nom de la base à la fin de `minos.postgres.url` ; créer la base si elle manque |
-| `POSTGRES_PRIVILEGE_REFUSED` | l'utilisateur est connecté, mais il lui manque un droit | le droit de créer le schéma de MINOS et l'extension `vector` dans la base, ou leur création par un administrateur |
+| `POSTGRES_PRIVILEGE_REFUSED` | l'utilisateur est connecté, mais il lui manque un droit | le droit `CREATE` sur la base si le schéma n'existe pas, sinon les droits `USAGE` et `CREATE` sur le schéma (le plus simple est d'en être propriétaire) ; l'extension `vector`, qu'un administrateur peut créer à l'avance |
+| `POSTGRES_CREDENTIAL_FILE_UNAVAILABLE` | un fichier de mot de passe est désigné, mais il ne donne aucun mot de passe ; aucune connexion n'est tentée | le fichier désigné par `minos.postgres.passwordFile` (ou `MINOS_POSTGRES_PASSWORD_FILE`) : chemin valide, fichier présent, non vide, fichier régulier de 64 Kio au plus, lisible par le compte qui lance MINOS, en UTF-8, et dans `MINOS_HOME` si son chemin est relatif. Si le stockage choisi est local, retirer ce réglage : le fichier est lu quand même |
+| `POSTGRES_CREDENTIAL_MISSING` | ni mot de passe ni fichier de mot de passe n'est configuré ; aucune connexion n'est tentée | `minos.postgres.passwordFile` (ou `MINOS_POSTGRES_PASSWORD_FILE`), à régler sur un fichier qui contient le mot de passe |
 | `POSTGRES_OPEN_FAILED` | toute autre cause, dont une extension `vector` que le serveur ne peut pas installer | les journaux du serveur PostgreSQL ; le [journal privé des échecs internes](diagnostic-d-un-echec-interne.md), en relançant une autre commande que `doctor` |
-| `STORAGE_OPEN_FAILED` | échec sans code : configuration refusée, schéma plus récent que MINOS, étape de migration en échec | le message que `doctor` écrit sur stderr après `warning: storage could not be opened:` |
+| `STORAGE_OPEN_FAILED` | échec sans code : autre refus de configuration (URL, utilisateur, schéma…), schéma plus récent que MINOS, étape de migration en échec | le message que `doctor` écrit sur stderr après `warning: storage could not be opened:` ; pour une configuration refusée, il nomme le réglage ou la règle non respectée. L'URL doit commencer par `jdbc:postgresql://` et n'admet que le paramètre `sslmode` ; un paramètre refusé est signalé par `(name withheld)` quand son nom ressemble à un secret ou n'a pas la forme `nom=valeur` |
 
 ## La commande native refuse un PostgreSQL géré par Docker
 
@@ -476,7 +478,7 @@ Symptôme : toute commande `minos` native sort en code 1 sur `error: MINOS boots
 
 Cause : le `MINOS_HOME` natif sélectionne un PostgreSQL géré par Docker sans paramètre de connexion (configuration écrite par l'installeur 1.3.0 avec le backend MCP Docker et PostgreSQL). Ce PostgreSQL n'est joignable que depuis le runtime Docker ; MINOS refuse plutôt que de basculer en silence sur un autre stockage.
 
-Remède : relancer l'installateur MINOS, qui écrit `minos.storage.backend=local` dans le dossier natif ; ou, à la main, remplacer `minos.storage.backend=postgresql` par `minos.storage.backend=local` et retirer `minos.postgres.managed` dans `config\minos.properties` du dossier natif. Les projets et index du runtime Docker s'administrent par `minos-admin`. Détail : [Deux `MINOS_HOME` : natif et Docker](docker-runtime.md#deux-minos_home--natif-et-docker).
+Remède : relancer l'installateur MINOS, qui écrit `minos.storage.backend=local` dans le dossier natif quand le fichier porte `minos.postgres.managed=true` ou l'hôte `minos-postgres`, ou après un choix à la page « Stockage » ; ou, à la main, remplacer `minos.storage.backend=postgresql` par `minos.storage.backend=local` et retirer `minos.postgres.managed` dans `config\minos.properties` du dossier natif. Les projets et index du runtime Docker s'administrent par `minos-admin`. Détail : [Deux `MINOS_HOME` : natif et Docker](docker-runtime.md#deux-minos_home--natif-et-docker).
 
 ## `impact` retourne des limitations
 
@@ -492,11 +494,12 @@ minos.cmd doctor
 minos.cmd mcp
 ```
 
-Dans une configuration MCP, utiliser le launcher directement :
+Ces commandes servent au diagnostic. Dans la configuration d'un client MCP, désigner l'exécutable embarqué, pas `minos.cmd` ([Utiliser MINOS via MCP](mcp.md#mode-recommandé--runtime-natif-windows)) :
 
 ```text
-command = <installation>\minos.cmd
+command = <installation>\app\minos.exe
 args    = mcp
+env     = MINOS_HOME=C:\Users\<user>\AppData\Local\MINOS\data
 ```
 
 Le processus MCP utilise stdout pour le protocole ; ne pas insérer de wrapper qui écrit du texte arbitraire sur stdout.

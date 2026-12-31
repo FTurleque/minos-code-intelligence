@@ -7,7 +7,8 @@ generated dependency document also shows the execution edges created by META-INF
 
 This script holds the POM rules (A2 dependency policy, hexagonal families, hidden internal dependencies) and runs
 every rule. The other rules live next to it: module_boundary_policy (module-boundaries.json), module_boundary_sources
-(Java source reading), module_boundary_adapters (A2 sources, A10, A19, A20 and storage isolation),
+(Java source reading), module_boundary_adapters (A2 sources, A10, A19, A20, storage and I/O primitive isolation,
+JGit ownership),
 module_boundary_ratchets (A11 to A14, A16, A18), module_boundary_facade (A11, the MinosApplication facade),
 module_boundary_packages (A3, A7, A8, A15) and module_boundary_documents (A9, A17 and the generated
 dependency document).
@@ -26,10 +27,12 @@ from gate_runner import run_gate
 from module_boundary_policy import (
     ADAPTER_MODULES, ALLOWED_DEPENDENCIES, APPLICATION_MODULE, ARTIFACT_TO_MODULE, ASSEMBLY_MODULE, BOOTSTRAP_MODULE,
     CONTRACT_MODULES, CONTRACT_MODULE_DEPENDENCIES, CONTRACT_TO_BOOTSTRAP_SCOPES, ENGINE_MODULE, MODULES, NS, ROOT,
-    SURFACE_MODULES, SURFACE_TO_BOOTSTRAP_SCOPES, TEST_ONLY_DEPENDENCIES, fail, repository_group_id)
+    SURFACE_MODULES, SURFACE_TO_BOOTSTRAP_SCOPES, TEST_ONLY_DEPENDENCIES, fail, parse_pom,
+    repository_group_id)
 from module_boundary_adapters import (
-    check_assembly_classes, check_embedded_adapters, check_postgresql_backend_isolation, check_runtime_local_exports,
-    check_source_boundaries, check_storage_package_isolation)
+    check_assembly_classes, check_embedded_adapters, check_io_primitive_isolation, check_jgit_ownership,
+    check_postgresql_backend_isolation, check_runtime_local_exports, check_source_boundaries,
+    check_storage_package_isolation)
 from module_boundary_facade import check_minos_application_accessors
 from module_boundary_ratchets import (
     ADAPTER_COUPLING_REASONS, ADAPTER_TYPES_NAMED_BY_ADAPTER, ENGINE_TYPES_NAMED_BY_SURFACE,
@@ -42,13 +45,6 @@ from module_boundary_packages import (
 from module_boundary_documents import (
     check_architecture_documentation, check_architecture_test_policy, check_or_write_dependency_document,
     runtime_service_edges)
-
-
-def parse_pom(module: str, root: Path = ROOT) -> ET.Element:
-    pom = root / module / "pom.xml"
-    if not pom.is_file():
-        fail(f"{module}: missing pom.xml")
-    return ET.parse(pom).getroot()
 
 
 # Plugins that add another directory to the compiled sources (E02): forbidden in every <build>, profiles included.
@@ -364,6 +360,8 @@ def run_rules(write_doc: bool) -> dict:
     assembly_classes = check_assembly_classes()
     api_users, embedded_adapters = check_embedded_adapters()
     storage_packages = check_storage_package_isolation()
+    io_primitives = check_io_primitive_isolation()
+    jgit_sources = check_jgit_ownership()
     package_roots = check_package_roots()
     service_loaders = check_service_loader_class_loaders()
     snapshot_view_users = check_snapshot_read_port()
@@ -424,12 +422,14 @@ def print_ratchet_report(results: dict) -> None:
 
 
 def print_rule_report(results: dict) -> None:
-    """Prints the assembly, embedded adapter, storage, package root, service and snapshot rule lines."""
-    (postgresql_blind, assembly_classes, api_users, embedded_adapters, storage_packages, package_roots,
-     service_loaders, snapshot_view_users, unreferenced, runtime_edges) = (
+    """Prints the assembly, embedded adapter, storage, I/O primitive, JGit, package root, service and
+    snapshot rule lines."""
+    (postgresql_blind, assembly_classes, api_users, embedded_adapters, storage_packages, io_primitives,
+     jgit_sources, package_roots, service_loaders, snapshot_view_users, unreferenced, runtime_edges) = (
         results[name] for name in (
             "postgresql_blind", "assembly_classes", "api_users", "embedded_adapters", "storage_packages",
-            "package_roots", "service_loaders", "snapshot_view_users", "unreferenced", "runtime_edges"))
+            "io_primitives", "jgit_sources", "package_roots", "service_loaders",
+            "snapshot_view_users", "unreferenced", "runtime_edges"))
     print(f"A20 assembly classes: {assembly_classes} production class(es) of minos-app listed in ASSEMBLY_CLASSES "
           f"with their role, none other")
     print(f"A19 embedded adapters: {api_users} file(s) of minos-application listed in INFRASTRUCTURE_API_USERS "
@@ -440,6 +440,10 @@ def print_rule_report(results: dict) -> None:
     print(f"Storage packages: {storage_packages} rules over production and test sources, the two backends name "
           "each other nowhere, the codec and the path mapping name neither backend nor JDBC, no other module "
           "declares a package below com.minos.storage")
+    print(f"I/O primitives: {io_primitives} production sources of com.minos.io name no MINOS type outside the package "
+          "and IO_PRIMITIVE_ALLOWED_TYPES")
+    print(f"JGit ownership: declared by no other POM and named by no other production source than those of "
+          f"minos-integration-git ({jgit_sources} sources name it)")
     print(f"A14 package roots: {package_roots} roots over {len(MODULES)} modules, no new root")
     print(f"AUD-ARC-11 execution edges by service: "
           + (", ".join(f"{a} -> {b}" for a, b in runtime_edges) or "none") + " (documented)")

@@ -6,10 +6,12 @@ import com.minos.domain.SymbolOccurrence;
 
 import java.io.IOException;
 import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Function;
 
-/** Persistence-neutral active code-knowledge snapshot contract. */
+/** Persistence-neutral code-knowledge snapshot contract: the active snapshot, and the ones retention still keeps. */
 public interface CodeKnowledgeSnapshotStore {
 
     SymbolSnapshot publish(UUID projectId, String snapshotId, Collection<Symbol> symbols) throws IOException;
@@ -53,5 +55,30 @@ public interface CodeKnowledgeSnapshotStore {
      */
     default Optional<String> activeSnapshotId(UUID projectId) throws IOException {
         return loadActiveKnowledge(projectId).map(CodeKnowledgeSnapshot::snapshotId);
+    }
+
+    /**
+     * The snapshots of the project that can still be read: the active one first, then the historical ones from the
+     * most recent to the oldest, each identifier once. The default knows the active one only.
+     *
+     * <p>No lease is taken, so a listed snapshot can be deleted by retention before it is read.</p>
+     */
+    default List<RetainedSnapshot> retainedSnapshots(UUID projectId) throws IOException {
+        return activeSnapshotId(projectId)
+                .map(snapshotId -> List.of(new RetainedSnapshot(snapshotId, Optional.empty(), true)))
+                .orElseGet(List::of);
+    }
+
+    /**
+     * Applies {@code reader} to a retained snapshot, checked as the active one is, and returns what it returns, which
+     * must not be null; empty when the snapshot is not retained, or no longer. A store that bounds the memory of its
+     * views holds the weight of a historical snapshot only while {@code reader} runs, and never caches it: the reader
+     * must not keep the snapshot. The default reads the active snapshot only.
+     */
+    default <T> Optional<T> readRetained(UUID projectId, String snapshotId, Function<CodeKnowledgeSnapshot, T> reader)
+            throws IOException {
+        Optional<CodeKnowledgeSnapshot> active =
+                loadActiveKnowledge(projectId).filter(snapshot -> snapshot.snapshotId().equals(snapshotId));
+        return active.isEmpty() ? Optional.empty() : Optional.of(reader.apply(active.orElseThrow()));
     }
 }

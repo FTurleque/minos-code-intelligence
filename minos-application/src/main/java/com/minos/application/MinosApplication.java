@@ -6,6 +6,8 @@ import com.minos.application.indexing.IndexingResumeChoice;
 import com.minos.application.indexing.ProjectIndexingUseCase;
 import com.minos.application.remote.RemoteIndexingUseCase;
 import com.minos.application.resolution.ProjectResolver;
+import com.minos.application.semantic.CorpusCache;
+import com.minos.application.semantic.DocumentSearchService;
 import com.minos.application.semantic.EmbeddingProvider;
 import com.minos.application.semantic.HybridContextBuilder;
 import com.minos.application.semantic.HybridSearchService;
@@ -100,6 +102,7 @@ public final class MinosApplication implements AutoCloseable {
     private final MinosApplicationComposer compositionRoot;
     private final IndexImportHistoryStore indexImportHistoryStore;
     private SemanticProjectionService semanticProjectionService;
+    private DocumentSearchService documentSearchService;
     private ProjectIndexingUseCase projectIndexing;
     private RemoteIndexingUseCase remoteIndexing;
     private KnowledgeExportUseCase knowledgeExport;
@@ -148,7 +151,9 @@ public final class MinosApplication implements AutoCloseable {
             SnapshotFreshnessService snapshotFreshnessService,
             ProjectChangeImpactQuery changeImpactQuery,
             ProjectArchitectureCheckQuery architectureCheckQuery,
-            ProjectHotspotQuery hotspotQuery
+            ProjectHotspotQuery hotspotQuery,
+            SnapshotComparisonQuery snapshotComparisonQuery,
+            ProjectHealthQuery healthQuery
     ) {
     }
 
@@ -158,7 +163,8 @@ public final class MinosApplication implements AutoCloseable {
             SemanticSearchService semanticSearchService,
             HybridSearchService hybridSearchService,
             HybridContextBuilder hybridContextBuilder,
-            SemanticCorpusQueryService semanticCorpusQueryService
+            SemanticCorpusQueryService semanticCorpusQueryService,
+            CorpusCache corpusCache
     ) {
     }
 
@@ -222,8 +228,9 @@ public final class MinosApplication implements AutoCloseable {
         SemanticIndexService semanticIndexService = new SemanticIndexService(
                 resolver, snapshotStore, semanticVectorStore, semanticProvider);
         SemanticSearchService semanticSearchService = new SemanticSearchService(semanticIndexService);
+        CorpusCache corpusCache = new CorpusCache();
         HybridSearchService hybridSearchService = new HybridSearchService(
-                resolver, snapshotStore, semanticIndexService, semanticSearchService);
+                resolver, snapshotStore, semanticIndexService, semanticSearchService, corpusCache);
         HybridContextBuilder hybridContextBuilder = new HybridContextBuilder(hybridSearchService);
         WorkspaceIntelligenceService workspaceIntelligence = new WorkspaceIntelligenceService(projectRegistry, snapshotStore);
         RuntimeIntelligenceService runtimeIntelligenceService = new RuntimeIntelligenceService(
@@ -235,11 +242,15 @@ public final class MinosApplication implements AutoCloseable {
         this.queries = new Queries(projectInspectionService, projectQueryService, architectureQuery, impactQuery,
                 programGraphService, advancedImpactService, securityAnalysisService, workspaceIntelligence,
                 runtimeIntelligenceService, snapshotFreshnessService, changeImpactQuery, architectureQuery,
-                new ProjectHotspotService(architectureQuery, gitQuery()));
+                new ProjectHotspotService(architectureQuery, gitQuery()),
+                new SnapshotComparisonService(projectRegistry, snapshotStore, fingerprintStore, fingerprintService),
+                new ProjectHealthService(architectureQuery, gitQuery(),
+                        project -> snapshotFreshnessService.freshness(project, 1), snapshotStore::activeSnapshotId,
+                        Clock.systemUTC()));
         this.semantic = new Semantic(
                 semanticIndexService, semanticSearchService, hybridSearchService, hybridContextBuilder,
                 new SemanticCorpusQueryService(projectRegistry, resolver, snapshotStore, semanticIndexService,
-                        semanticSearchService, hybridSearchService));
+                        semanticSearchService, hybridSearchService), corpusCache);
         this.teamControlPlane = Objects.requireNonNull(hostedControlPlaneService, "hostedControlPlaneService")
                 .map(TeamControlPlane::new);
         this.compositionRoot = Objects.requireNonNull(compositionRoot, "compositionRoot");
@@ -341,8 +352,10 @@ public final class MinosApplication implements AutoCloseable {
     public ProjectArchitectureQuery architectureQuery() { return queries.architectureQuery(); }
     public ProjectArchitectureCheckQuery architectureCheckQuery() { return queries.architectureCheckQuery(); }
     public ProjectHotspotQuery hotspotQuery() { return queries.hotspotQuery(); }
+    public ProjectHealthQuery healthQuery() { return queries.healthQuery(); }
     public ProjectImpactQuery impactQuery() { return queries.impactQuery(); }
     public ProjectChangeImpactQuery changeImpactQuery() { return queries.changeImpactQuery(); }
+    public SnapshotComparisonQuery snapshotComparisonQuery() { return queries.snapshotComparisonQuery(); }
     public ProgramGraphService programGraphService() { return queries.programGraphService(); }
     public AdvancedImpactService advancedImpactService() { return queries.advancedImpactService(); }
     public SecurityAnalysisService securityAnalysisService() { return queries.securityAnalysisService(); }
@@ -368,6 +381,18 @@ public final class MinosApplication implements AutoCloseable {
                     compositionRoot.semanticProjectionStore(home));
         }
         return semanticProjectionService;
+    }
+
+    /**
+     * Search in the documentation or the configuration files of a project, apart from every code search. Built on first
+     * use, from the file listing the composition root provides; it shares the corpus cache of the hybrid search.
+     */
+    public synchronized DocumentSearchService documentSearchService() {
+        if (documentSearchService == null) {
+            documentSearchService = new DocumentSearchService(new ProjectResolver(stores.projectRegistry()),
+                    compositionRoot.projectFileListing(), semantic.corpusCache());
+        }
+        return documentSearchService;
     }
 
     // Use cases, built on first request from the collaborators of this application (ADR 0042): nothing is created

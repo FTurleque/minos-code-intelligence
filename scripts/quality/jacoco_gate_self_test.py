@@ -324,7 +324,70 @@ def run_self_test(gate: ModuleType) -> int:
            [f"m25-remote-distributed-indexing: {budget} line floor 0.10 is below the minimum 0.75",
             f"m25-remote-distributed-indexing: {budget} branch floor 0.10 is below the minimum 0.70"])
 
+    # 32-35. the zones delivered since 25 December 2026 (AUD-TST-30): a copy of the real table deprived of one of their
+    #     scopes, or of the class floor of the reader of architecture rules, is refused by name.
+    for zone in ("snapshot-change-analysis", "architecture-rules", "git-activity-rendering"):
+        expect(f"table deprived of {zone} is refused",
+               gate.missing_zone_declarations({name: config for name, config in gate.SCOPES.items() if name != zone}),
+               [f"{zone}: scope not declared"])
+
+    def without_class(scope: str, clazz: str, *, keep_prefix: bool) -> dict:
+        config = gate.SCOPES.get(scope, {})
+        return {**gate.SCOPES, scope: {
+            **config,
+            "prefixes": tuple(prefix for prefix in config.get("prefixes", ()) if keep_prefix or prefix != clazz),
+            "prefixMinimums": {name: floor for name, floor in config.get("prefixMinimums", {}).items() if name != clazz}}}
+
+    reader = "com/minos/architecture/ArchitectureRulesReader"
+    expect("removed floor of the architecture rules reader is refused",
+           gate.missing_zone_declarations(without_class("architecture-rules", reader, keep_prefix=True)),
+           [f"architecture-rules: {reader} has no class floor"])
+
+    # 36-47. the classes that mask an identity or read the account of the process keep their class floor (AUD-TST-30):
+    #     for each of them, a copy without the floor, without the class, or with both counters lowered is refused by name.
+    m25 = "m25-remote-distributed-indexing"
+    mask = "com/minos/output/IdentityMask"
+    for scope, clazz, line_minimum, branch_minimum in (
+            ("git-activity-rendering", mask, "0.90", "0.85"),
+            (m25, "com/minos/integration/git/NetworkRemote", "0.90", "0.88"),
+            (m25, "com/minos/integration/git/NewFileOwner", "0.85", "0.45"),
+            (m25, "com/minos/integration/git/ProcessAccount", "0.58", "0.65")):
+        unfloored = without_class(scope, clazz, keep_prefix=True)
+        expect(f"removed floor of {clazz} is refused", gate.trust_boundary_floor_problems(unfloored),
+               [f"{scope}: {clazz} has no class floor"])
+        expect(f"{clazz} removed from its scope is refused",
+               gate.trust_boundary_floor_problems(without_class(scope, clazz, keep_prefix=False)),
+               [f"{scope}: {clazz} not declared in prefixes", f"{scope}: {clazz} has no class floor"])
+        low = {"line": 0.10, "branch": 0.10}
+        expect(f"lowered floors of {clazz} are refused",
+               gate.trust_boundary_floor_problems({**unfloored, scope: {
+                   **unfloored[scope], "prefixMinimums": {**unfloored[scope]["prefixMinimums"], clazz: low}}}),
+               [f"{scope}: {clazz} line floor 0.10 is below the minimum {line_minimum}",
+                f"{scope}: {clazz} branch floor 0.10 is below the minimum {branch_minimum}"])
+
+    # 48. an identity mask under its class floor fails the gate although its scope, the one of the real table, passes.
+    rendering = gate.SCOPES.get("git-activity-rendering", {"prefixes": (mask,), "line": 0.0, "branch": 0.0})
+    mask_floor = rendering.get("prefixMinimums", {}).get(mask, {"line": 0.0, "branch": 0.0})
+    mask_xml = """<?xml version="1.0" encoding="UTF-8"?>
+<report name="self-test-identity-mask">
+  <class name="com/minos/output/GitActivityRenderer">
+    <counter type="LINE" covered="1980" missed="0"/>
+    <counter type="BRANCH" covered="1980" missed="0"/>
+  </class>
+  <class name="com/minos/output/IdentityMask">
+    <counter type="LINE" covered="15" missed="5"/>
+    <counter type="BRANCH" covered="15" missed="5"/>
+  </class>
+</report>
+"""
+    code, failed = run({"git-activity-rendering": rendering}, xml=mask_xml)
+    expect("eroded identity mask: exit", code, 1)
+    expect("eroded identity mask: failures", failed, ["git-activity-rendering"])
+    expect("eroded identity mask: only the class is named", reported,
+           [f"git-activity-rendering: prefix {mask} line=0.750 (min {mask_floor['line']:.3f}), "
+            f"branch=0.750 (min {mask_floor['branch']:.3f})"])
+
     if gate_cli.report_failure_list("MINOS JACOCO GATE SELF-TEST", failures):
         return 1
-    print("MINOS JACOCO GATE SELF-TEST SUCCESS (31 scenarios)")
+    print("MINOS JACOCO GATE SELF-TEST SUCCESS (48 scenarios)")
     return 0

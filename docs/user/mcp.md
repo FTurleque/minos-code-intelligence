@@ -1,6 +1,6 @@
 # Utiliser MINOS via MCP
 
-MINOS expose un serveur **Model Context Protocol local via STDIO**. Les **36 tools** restent read-only.
+MINOS expose un serveur **Model Context Protocol local via STDIO**. Les **37 tools** restent read-only.
 
 Les trois tools runtime `minos_runtime_sessions`, `minos_runtime_report` et `minos_runtime_symbol` consultent uniquement les sessions runtime déjà importées. Le MCP ne peut ni importer une trace, ni muter le snapshot statique, ni promouvoir une capability provider.
 
@@ -32,51 +32,67 @@ La CLI et le MCP lisent ainsi le même registre et le même snapshot actif.
 
 `minos.cmd mcp` reste valide pour un lancement manuel, mais les clients MCP sont configurés avec `app\minos.exe` afin d'éviter les différences de lancement des wrappers `.cmd` sous Windows.
 
-## Correctif runtime Windows 1.0.1
+## Publier moins d'outils
 
-La release 1.0.0 Windows pouvait réussir :
+Par défaut, une session publie tout le catalogue. L'option `--tools` choisit la liste au lancement, pour toute la session :
 
-```text
-minos --version
+| Commande | Outils publiés |
+|---|---|
+| `minos mcp` ou `minos mcp --tools all` | le catalogue complet |
+| `minos mcp --tools core` | une liste réduite de quinze outils |
+
+La liste réduite couvre un parcours : trouver, comprendre, lire, mesurer un impact.
+
+- **Projet** : `minos_projects`, `minos_snapshot_freshness`, `minos_architecture`.
+- **Code** : `minos_find_symbols`, `minos_symbol_context`, `minos_source`.
+- **Relations** : `minos_find_usages`, `minos_find_callers`, `minos_find_callees`, `minos_find_implementations`.
+- **Recherche** : `minos_hybrid_search`, `minos_hybrid_context`.
+- **Impact** : `minos_impact`, `minos_change_impact`, `minos_related_tests`.
+
+Un outil publié par les deux choix a le même schéma, la même description et la même réponse. Appeler un outil hors de la liste donne l'erreur d'un outil inconnu.
+
+Dans la configuration d'un client :
+
+```json
+{
+  "args": ["mcp", "--tools", "core"]
+}
 ```
 
-puis échouer au bootstrap MCP avec :
+À savoir avant de choisir `core` :
 
-```text
-java.lang.NoClassDefFoundError: org/w3c/dom/Node
-```
+- **Ce n'est pas une protection.** Le choix raccourcit le catalogue ; il ne limite aucun accès. Le client peut toujours lancer une session complète.
+- **Aucun gain n'est démontré.** La réponse `tools/list` est environ deux fois plus courte, mais l'effet sur les réponses d'un assistant n'a pas été mesuré. MINOS ne recommande donc pas ce choix.
+- **L'installeur Windows ne connaît pas `--tools`.** Ce qu'il fait d'une entrée modifiée dépend du client (voir le tableau plus bas).
+- **Avec Docker, le conteneur doit connaître l'option.** Sinon `minos mcp --tools core` s'arrête avec le code 1 et demande de recréer le conteneur (voir [Runtime Docker](docker-runtime.md#choisir-les-outils-mcp-du-conteneur)).
 
-`org.w3c.dom.Node` est fourni par le module JDK `java.xml`. L'image `jpackage` 1.0.0 avait été créée avec une liste de modules trop étroite.
+Une valeur inconnue, absente ou répétée donne le code 2 et la liste des valeurs admises, sans ouvrir `MINOS_HOME`.
 
-À partir du candidat 1.0.1, le packaging suit :
+Si `--tools` a été ajouté à une entrée créée par l'installeur Windows :
 
-```text
-fat JAR exact
-→ JDK 21 jdeps --print-module-deps
-→ modules racines calculés
-→ jpackage --add-modules <liste calculée>
-→ runtime/bin/java --list-modules
-→ contrôle des modules + assertion java.xml
-→ handshake MCP réel
-```
+| Client | À l'installation ou à la mise à jour | À la désinstallation |
+|---|---|---|
+| Copilot JetBrains, Claude Desktop | L'entrée est conservée, sans être mise à jour. | L'entrée reste : la supprimer à la main. |
+| Codex Desktop | Le bloc marqué est réécrit avec `args = ["mcp"]` : **le choix est perdu**. | Le bloc modifié reste : le supprimer à la main. |
+| Copilot CLI, Claude Code, Codex CLI | L'entrée est conservée, avec son choix. | L'entrée est supprimée. |
 
-Le runtime livré matérialise aussi sa liste dans :
+Pour Codex Desktop, remettre `args = ["mcp", "--tools", "core"]` dans `config.toml` après chaque installation ou mise à jour où sa case est cochée.
+
+## Runtime Java embarqué sous Windows
+
+L'installation Windows embarque son propre runtime Java : le serveur MCP n'a besoin d'aucun JDK sur le poste. Ce runtime ne contient que les modules nécessaires au JAR livré, dont la liste est dans :
 
 ```text
 <installation>\RUNTIME-MODULES.txt
 ```
 
-Le gate de release ne se contente plus de `--version`. Il lance le binaire packagé et exige :
+Une commande simple comme `minos --version` peut réussir alors qu'un module manque au serveur MCP. Avant publication, un vrai échange MCP (`initialize`, puis `tools/list`) est donc exercé sur la distribution ZIP complète installée et sur une installation setup isolée ; le ZIP lite n'est contrôlé que par `minos --version`.
+
+Si le serveur MCP s'arrête sur l'erreur suivante, le module `java.xml` manque au runtime. C'est le défaut de la release 1.0.0 : installer la dernière release.
 
 ```text
-initialize
-→ notifications/initialized
-→ tools/list
-→ minos_search_code présent
-→ minos_impact présent
+java.lang.NoClassDefFoundError: org/w3c/dom/Node
 ```
-
-Ce handshake est exercé sur la distribution ZIP installée et sur une installation setup isolée.
 
 ## Activer la couche sémantique
 
@@ -106,63 +122,71 @@ Pour un client MCP, ajouter la même variable à son environnement :
 
 Le MCP reste read-only : il peut consulter/rechercher l'index, mais ne déclenche jamais un ré-embedding. La création/synchronisation passe par l'indexation locale ou par l'API Java explicite.
 
-## Configuration automatique depuis `setup.exe` — 1.0.1
+## Configuration automatique depuis `setup.exe`
 
-Le setup ne commence plus par les clients IA. Après le choix du dossier et les tâches Windows, il présente d'abord :
+Après le choix du dossier, des tâches Windows et du type d'installation, le setup affiche l'écran **Mode MCP** (en installation Avancée, les pages des données et du nom du serveur passent avant). Il propose trois options, dont une seule peut être choisie :
 
 ```text
 Mode MCP
 
-☑ MCP natif local — recommandé, sans Docker
-☐ MCP Docker — optionnel, isolation par conteneur
+( ) MCP natif Windows — recommandé
+( ) MCP Docker — isolation renforcée
+( ) Ne pas configurer maintenant
 ```
 
-Le mode natif est sélectionné par défaut et fonctionne sans Docker. Les deux modes peuvent être activés simultanément.
+**Un seul backend est actif à la fois.** Le natif est présélectionné, sauf si une installation précédente utilise Docker : Docker l'est alors. Changer de backend remplace le précédent, sans changer la configuration des clients IA.
 
-Lorsque le mode natif est sélectionné, le setup affiche ensuite :
+| Choix | Suite de l'installation |
+|---|---|
+| MCP natif Windows | page **Clients IA** ; fonctionne sans Docker |
+| MCP Docker | page **Clients IA**, puis page **MCP Docker MINOS** ; Docker Desktop doit être installé et démarré, sinon le setup s'arrête sur cette page sans basculer vers le natif |
+| Ne pas configurer maintenant | ni page **Clients IA**, ni page Docker ; le setup ne change pas de backend |
+
+Dans les trois cas, `minos.exe` est installé et peut être configuré à la main plus tard. Tant qu'aucun backend n'a été enregistré, `minos.exe mcp` utilise le natif.
+
+Avec Docker, `minos mcp` lance le client `docker` avec un environnement choisi : les variables usuelles du système, le proxy et les réglages d'accès au démon (`DOCKER_HOST`, `DOCKER_CONTEXT`, `DOCKER_CONFIG`, TLS, version d'API, agent SSH). Si votre installation dépend d'une autre variable, faites ce réglage dans la configuration de Docker (contexte Docker ou fichier `config.json`).
+
+### Clients IA
+
+La page **Clients IA** est la même pour le natif et pour Docker :
 
 ```text
-Intégrations MCP natives
-Connecter le MCP natif MINOS à vos clients IA détectés
+[ ] GitHub Copilot — JetBrains / IntelliJ
+[ ] GitHub Copilot CLI
+[ ] Claude CLI / Claude Code
+[ ] Claude Desktop
+[ ] OpenAI Codex CLI
+[ ] OpenAI Codex Desktop
 ```
 
-Clients couverts :
+Codex CLI et Codex Desktop partagent la même intégration MINOS : le setup refuse de cocher les deux.
 
-```text
-☐ GitHub Copilot — JetBrains / IntelliJ
-☐ GitHub Copilot CLI
-☐ Claude Code
-☐ Claude Desktop
-☐ OpenAI Codex
-```
-
-Docker n'est requis pour **aucune** de ces intégrations.
-
-Toutes utilisent :
+Tous les clients utilisent le même point d'entrée, quel que soit le backend :
 
 ```text
 <installation>\app\minos.exe mcp
 MINOS_HOME=%LOCALAPPDATA%\MINOS\data
 ```
 
-Si le mode natif est décoché, la page d'intégration des clients IA est ignorée. Le binaire MCP natif reste installé et peut être configuré manuellement plus tard.
+`minos.exe mcp` dirige ensuite la session vers le backend actif.
 
-Si le mode Docker est sélectionné, une page séparée présente le runtime Docker. Elle ne demande **aucune racine des projets** : le runtime ne monte que les projets exposés un par un, après l'installation, par `docker\scripts\prod-mcp-release.ps1 -Action AddProject -ProjectPath <dossier>` (voir [Projets exposés au runtime Docker](docker-runtime.md#projets-exposés-au-runtime-docker)). Chaque projet exposé est monté en lecture seule dans `minos-mcp` et dans `minos-admin`, qui accède au réseau. `/DOCKERPROJECTSROOT`, `install-windows.ps1 -ProjectsRoot` et `switch-mcp-backend.ps1 -ProjectsRoot` sont ignorés avec un avertissement dans le journal.
+### Page MCP Docker MINOS
+
+Cette page demande le dossier des données Docker et le nom de l'instance. En installation Standard, le dossier des données reste `%LOCALAPPDATA%\MINOS\docker-data` : le choisir demande l'installation Avancée. Elle ne demande **aucune racine des projets** : le runtime ne monte que les projets exposés un par un, après l'installation, par `docker\scripts\prod-mcp-release.ps1 -Action AddProject -ProjectPath <dossier>` (voir [Projets exposés au runtime Docker](docker-runtime.md#projets-exposés-au-runtime-docker)). Chaque projet exposé est monté en lecture seule dans `minos-mcp` et dans `minos-admin`, qui accède au réseau. `/DOCKERPROJECTSROOT`, `install-windows.ps1 -ProjectsRoot` et `switch-mcp-backend.ps1 -ProjectsRoot` sont ignorés avec un avertissement dans le journal.
 
 ### Préflight
 
-Les cases ne sont plus de simples tâches Inno statiques.
-
-Le préflight :
+Avant d'afficher la page **Clients IA**, le préflight :
 
 - détecte GitHub Copilot JetBrains / IntelliJ ;
 - refuse un chemin `copilot` identifié comme launcher/shim VS Code avant même le capability probe ;
 - vérifie la capability MCP d'un vrai Copilot CLI ;
 - vérifie la capability MCP de Claude Code ;
 - détecte Claude Desktop ;
-- sélectionne explicitement Codex CLI ou Codex Desktop/config utilisateur ;
+- détecte séparément Codex CLI et Codex Desktop ;
 - désactive un client indisponible et affiche la raison ;
-- laisse toutes les cases disponibles décochées par défaut.
+- laisse décochée la case d'un client disponible ; celle d'un client déjà configuré par MINOS pour cette même installation est cochée et verrouillée ;
+- désactive l'autre case Codex quand Codex CLI ou Codex Desktop est déjà configuré par MINOS.
 
 Exemple :
 
@@ -193,7 +217,7 @@ Ils appliquent les règles suivantes :
 - l'état des intégrations créées est enregistré ;
 - la réinstallation compatible est idempotente ;
 - la désinstallation retire uniquement les entrées correspondant encore à la configuration gérée ; pour Codex, le bloc borné par `# BEGIN MINOS MANAGED MCP SERVER` et `# END MINOS MANAGED MCP SERVER` est retiré même si l'état d'intégration a disparu, et une section `[mcp_servers.minos]` sans ces marqueurs n'est jamais touchée ;
-- si une entrée gérée a été modifiée manuellement, elle est conservée ;
+- si une entrée gérée a été modifiée manuellement, elle est conservée, sauf à l'installation le bloc marqué de Codex Desktop, qui est réécrit ; pour l'ajout de `--tools`, voir [Publier moins d'outils](#publier-moins-doutils) ;
 - les chemins des CLI sont mémorisés afin qu'un changement ultérieur du `PATH` ne rende pas automatiquement le cleanup impossible.
 
 État et journal :
@@ -235,11 +259,13 @@ Dans Copilot Chat, passer en mode **Agent** puis ouvrir la liste des tools MCP. 
 
 Configuration manuelle équivalente : dans Copilot Chat → Agent → outils → **Add MCP Tools / Configure your MCP server**, ajouter le serveur ci-dessus dans le `mcp.json` ouvert par le plugin.
 
+IntelliJ IDEA a aussi son propre serveur MCP, qui peut modifier des fichiers et lancer des commandes : voir [Utiliser MINOS à côté du serveur MCP d'IntelliJ](intellij-plugin.md#utiliser-minos-à-côté-du-serveur-mcp-dintellij).
+
 ## GitHub Copilot CLI
 
 La simple présence de `copilot` dans le `PATH` n'est plus une preuve suffisante.
 
-Le setup 1.0.1 :
+Le setup :
 
 1. résout le chemin de la commande ;
 2. rejette les launchers/shims VS Code connus ;
@@ -334,11 +360,11 @@ Quitter complètement Claude Desktop puis le relancer après installation pour r
 
 ## OpenAI Codex
 
-Le candidat 1.0.1 distingue deux modes.
+Le setup propose deux cases, **OpenAI Codex CLI** et **OpenAI Codex Desktop**, dont une seule peut être cochée.
 
 ### Codex CLI
 
-Lorsque `codex mcp --help` prouve la surface MCP attendue, le setup utilise le CLI.
+La case n'est disponible que si `codex mcp --help` prouve la surface MCP attendue. Le setup passe alors par le CLI.
 
 Conceptuellement :
 
@@ -360,7 +386,7 @@ codex mcp list
 
 ### Codex Desktop / configuration utilisateur
 
-Lorsque le préflight choisit `desktop`, MINOS gère un bloc marqué dans :
+Lorsque la case Codex Desktop est cochée, MINOS gère un bloc marqué dans :
 
 ```text
 %USERPROFILE%\.codex\config.toml
@@ -380,7 +406,27 @@ MINOS_HOME = "C:\\Users\\<user>\\AppData\\Local\\MINOS\\data"
 
 Un bloc `[mcp_servers.minos]` existant mais non géré par MINOS n'est jamais écrasé.
 
-Le mode détecté par le préflight (`cli` ou `desktop`) est propagé au configurateur afin que le comportement ne change pas silencieusement entre la page Wizard et l'écriture effective.
+Le mode de la case cochée (`cli` ou `desktop`) est transmis au configurateur : ce qui est écrit correspond au choix fait dans le setup.
+
+### Passer d'un Codex à l'autre
+
+Le setup ne change pas de mode tant qu'un Codex est configuré : l'autre case reste désactivée. Retirer d'abord l'intégration Codex, puis relancer l'installeur et cocher l'autre case.
+
+**Nom de serveur MCP ou `MINOS_HOME` personnalisé** : ne pas lancer la commande ci-dessous, qui ne connaît que les valeurs par défaut. Utiliser `uninstall-mcp-clients.ps1` (voir [Configuration portable / manuelle](#configuration-portable--manuelle)), qui relit ces deux réglages. Il retire les intégrations de **tous** les clients gérés : recocher dans l'installeur chacun de ceux à garder. Si la commande ci-dessous a déjà été lancée avec un nom personnalisé, l'entrée ajoutée par Codex CLI n'est plus suivie : la retirer par `codex mcp remove <nom>`.
+
+**Codex Desktop configuré sous un nom personnalisé par MINOS 1.3.0 ou une version antérieure** : son `MINOS_HOME` est écrit sous un autre nom de serveur dans `config.toml`, et une mise à jour ne le corrige pas. Lancer `uninstall-mcp-clients.ps1` de la nouvelle version, puis l'installeur, et recocher les clients à garder.
+
+Avec les valeurs par défaut :
+
+```powershell
+$Minos = "$env:LOCALAPPDATA\Programs\MINOS"
+
+& "$Minos\integration\configure-codex-mcp.ps1" `
+  -InstallRoot $Minos `
+  -Action Uninstall
+```
+
+Une entrée Codex CLI que MINOS a trouvée déjà en place n'est pas retirée. La supprimer par `codex mcp remove <nom>` avant de cocher Codex Desktop.
 
 ## Configuration portable / manuelle
 
@@ -442,7 +488,7 @@ java -cp .\target\minos-code-intelligence-1.4.0-SNAPSHOT-all.jar `
   com.minos.mcp.MinosMcpServer
 ```
 
-Attention : un succès avec le JDK complet du checkout ne suffit pas à qualifier l'image `jpackage` Windows. Le runner local de candidat 1.0.1 exerce le binaire packagé.
+Attention : un succès avec le JDK complet du checkout ne suffit pas à qualifier l'image `jpackage` Windows. `scripts\release\build-local-windows-candidate.ps1` exerce le binaire packagé.
 
 ## Catalogue des tools
 
@@ -476,6 +522,7 @@ Attention : un succès avec le JDK complet du checkout ne suffit pas à qualifie
 | `minos_semantic_search` | recherche vectorielle par intention, résultats `HEURISTIC` |
 | `minos_hybrid_search` | ranking lexical + graphe + sémantique avec signaux séparés |
 | `minos_hybrid_context` | contexte tiré des documents classés par la recherche hybride, borné par documents et tokens |
+| `minos_search_documents` | recherche par mots dans la documentation ou la configuration, lue sur le disque (voir « Recherche dans la documentation et la configuration ») |
 | `minos_runtime_sessions` | sessions runtime déjà importées |
 | `minos_runtime_report` | rapport d'observations partielles d'une session, ou des sessions du snapshot actif sans `sessionId` : ratio de symboles observés, nombre de lignes couvertes, chemins chauds, appels |
 | `minos_runtime_symbol` | observations partielles liées à un symbole (`symbolId`) |
@@ -540,7 +587,7 @@ Limite : un symbole pour lequel le provider ne produit pas de nom qualifié ne s
 
 - **Contenu du disque.** Le contenu est celui du fichier au moment de l'appel, pas celui de l'indexation : les lignes peuvent avoir bougé depuis `snapshotId`. La limitation `SOURCE_READ_FROM_DISK_NOT_FROM_INDEXED_STATE` accompagne chaque réponse, même si le fichier n'a pas changé.
 - **Budget.** Un contenu trop long est coupé, parfois au milieu d'une ligne : `truncated` vaut `true` et `endLine` est la dernière ligne rendue, peut-être incomplète. Reprendre à cette ligne. Une ligne plus longue que le budget maximal ne se lit pas en entier.
-- **Fins de ligne.** `content` sépare les lignes par `\n`, sans fin de ligne finale, quelle que soit la forme du fichier. `fullFile` vaut `true` quand toutes les lignes sont rendues.
+- **Fins de ligne.** `content` sépare les lignes par `\n`, sans fin de ligne finale, quelle que soit la forme du fichier. `fullFile` vaut `true` quand tout le fichier est rendu, sans coupe.
 - **Plage refusée.** `error: endLine must not be before startLine`, ou `error: startLine is after the last line of the file: 14`.
 
 Le tool ne lit qu'un fichier qui porte **au moins un symbole dans le snapshot actif**. Tout autre fichier reçoit la même réponse, qu'il existe ou non, et n'est pas ouvert :
@@ -612,7 +659,7 @@ Quand le snapshot actif n'a pas d'empreinte utilisable, l'appel sans `files` éc
 error: the files changed since the index cannot be determined: NO_FINGERPRINT_BASELINE; name the changed files in the files argument
 ```
 
-**Lire l'activité Git.** `minos_git_activity` lit l'historique du dépôt Git qui contient le projet. Il compte des changements : un fichier souvent modifié n'est pas pour autant important.
+**Lire l'activité Git.** `minos_git_activity` lit l'historique du dépôt Git qui contient le projet. Il compte des changements : un fichier souvent modifié n'est pas pour autant important. Avec la limite `WORK_TREE_STATUS_NOT_ESTABLISHED`, `clean` vaut `false` parce que l'état du dossier de travail n'a pas pu être établi. Avec `SUBMODULES_NOT_ANALYSED`, le dépôt déclare des sous-modules et `clean` ne tient pas compte de leur contenu.
 
 | Argument | Valeur |
 |---|---|
@@ -630,12 +677,12 @@ C'est le JSON de `minos git-activity`, sans l'identité des auteurs :
 
 - **Dépôt entier.** L'historique est celui du dépôt qui contient le projet, même quand sa racine est au-dessus de celle du projet (limitation `REPOSITORY_ABOVE_PROJECT_ROOT`), et les fichiers exclus de l'indexation y figurent par leur chemin.
 - **Aucune identité d'auteur.** Ni nom ni adresse e-mail, et aucun argument ne les fait rendre ; `uniqueAuthorCount` garde le nombre d'auteurs distincts d'un fichier. Le chemin du dépôt sur le disque n'est pas rendu non plus.
-- **Sujet du commit seulement.** `message` est le premier paragraphe du message, sur une ligne ; le reste, où se trouvent d'ordinaire les lignes `Co-authored-by:` et `Signed-off-by:`, n'est pas lu. Si une ligne de ce genre est dans le sujet (`…-by:`, `Cc:`, `From:`, `Author:`, `Committer:`), le sujet est coupé à cet endroit et finit par `[masked]`.
-- **Adresses masquées.** Un mot du sujet, du nom de la branche ou de l'adresse du remote qui contient une adresse e-mail est remplacé par `[masked]`. Une référence de version comme `lodash@4.17.21` est gardée ; une référence comme `outil@latest` est masquée.
+- **Sujet du commit seulement.** `message` est le premier paragraphe du message, sur une ligne ; le reste, où se trouvent d'ordinaire les lignes `Co-authored-by:` et `Signed-off-by:`, n'est pas lu. Si une ligne de ce genre est dans le sujet (`…-by:`, `By:`, `Cc:`, `From:`, `Author:`, `Co-author:`, `Committer:`), le sujet est coupé à cet endroit et finit par `[masked]`. Un sujet de plus de 1 024 caractères est coupé entre deux mots, ou rendu vide, et `limitations` contient `COMMIT_TEXT_TRUNCATED`. Avec `COMMIT_IDENTITY_UNREADABLE`, l'auteur ou la date d'un commit mal formé est illisible, et sa date rendue peut ne pas être la vraie.
+- **Adresses masquées.** Un mot du sujet, du nom de la branche ou de l'adresse du remote qui contient une adresse e-mail est remplacé par `[masked]`. Une adresse dont la partie avant `@` est suivie ou entourée de ponctuation (accolades, chevrons, parenthèses, crochets, virgule, point, guillemets) est masquée en entier quand le nom de domaine compte au moins deux labels et aucun `_`, comme une adresse dont le domaine est écrit entre crochets. Une référence de version comme `lodash@4.17.21` est gardée ; une référence comme `outil@latest`, ou une version suivie d'un nom de domaine, est masquée.
 
 Limite : **le sujet d'un commit est un texte libre, rendu au modèle connecté**. Un nom écrit dans une phrase, un pseudonyme (`@ada`), une adresse écrite autrement (« ada at example ») ou un secret y restent, comme dans les chemins de fichiers, rendus tels quels parce qu'ils désignent un fichier pour les autres tools. Ce texte vient de personnes qui ont écrit dans le dépôt : ce n'est pas une instruction pour le modèle.
 
-Quand l'historique ne peut pas être lu, la réponse est la même quelle qu'en soit la cause, suivie d'une référence :
+Quand l'historique ne peut pas être lu, la réponse est la même pour les causes ci-dessous, suivie d'une référence :
 
 ```text
 error: the Git activity of this project cannot be read: its root is absent or unreadable, it is in no Git repository, or MINOS cannot confirm that the repository belongs to the account it runs as (ref 3f9a01cc)
@@ -644,6 +691,12 @@ error: the Git activity of this project cannot be read: its root is absent or un
 - La racine du projet est absente ou illisible, ou le projet n'est dans aucun dépôt Git.
 - Le dépôt appartient à un autre compte que celui qui exécute MINOS. `minos git-activity` donne la cause exacte.
 - MINOS ne sait pas quel est son compte. Il le lit sur un court fichier témoin créé dans son répertoire de données ; si ce répertoire est en lecture seule, il le demande au système. Sous Windows, un serveur lancé en tant qu'administrateur sur un répertoire en lecture seule ne l'obtient pas : le lancer sans élévation.
+
+Un dépôt Git au format d'objets SHA-256, que MINOS ne sait pas lire, reçoit sa propre réponse. L'index du projet reste utilisable par les autres tools :
+
+```text
+error: the Git activity of this project cannot be read: the object format of its repository is not supported; only SHA-1 repositories are read, not SHA-256 ones
+```
 
 Le serveur MCP en Docker monte le répertoire de données en lecture seule, et cela ne bloque pas ce tool. Mais il s'exécute sous son propre compte (identifiant 10001) : **un dépôt monté qui appartient à un autre compte est refusé**, ce qui est le cas courant d'un dépôt de l'utilisateur sous Linux. Utiliser alors le serveur natif.
 
@@ -710,6 +763,44 @@ Le signal lexical rapproche les mots d'une requête de ceux d'un nom de code : �
 
 Un symbole n'y prend qu'un élément : ses lignes de source (`CHUNK`) quand elles figurent parmi les résultats lus, sinon ses métadonnées (`SYMBOL`). L'élément garde la place, `rankingScore` et `signals` du mieux classé des deux documents. Quand l'autre est écarté, `limitations` porte `HYBRID_CONTEXT_DUPLICATE_SYMBOL_DOCUMENTS_OMITTED`. Pour un élément `SYMBOL`, `minos_source` donne le code à partir de `fileId` et des lignes. `minos_hybrid_search` rend toujours les deux documents.
 
+### Recherche dans la documentation et la configuration
+
+`minos_search_documents` cherche des mots dans les fichiers de documentation ou de configuration d'un projet. Les autres recherches ne portent que sur le code : elles ne rendent jamais ces fichiers.
+
+| Argument | Valeur |
+|---|---|
+| `project` | référence de projet, comme pour les autres tools |
+| `query` | les mots à chercher |
+| `scope` | obligatoire : `documentation` (`.md`, `.markdown`) ou `configuration` (`.yaml`, `.yml`, `.json`, `.toml`, `.xml`, `.properties`) ; les deux ne se cherchent pas ensemble |
+| `limit` | facultatif, de 1 à 100, 10 par défaut |
+
+```json
+{"contractVersion":"1","mode":"DOCUMENT_SEARCH","projectId":"<id>","scope":"documentation","filesSearched":1,"secretNamedFilesSkipped":0,"unreadableFilesSkipped":0,"hits":[{"fileId":"docs/guide.md","startLine":1,"endLine":2,"heading":"Installation","content":"# Installation\nposer le marteau","score":1.0,"truncated":false}],"limitations":["SOURCE_READ_FROM_DISK_NOT_FROM_INDEXED_STATE","DOCUMENT_SEARCH_IS_LEXICAL_ONLY","SENSITIVE_VALUES_IN_ORDINARY_FILES_NOT_DETECTED"]}
+```
+
+- **Ce que le client peut lire.** Ce tool donne à l'agent le texte des pages et des fichiers de configuration du projet, ce que `minos_source` refuse toujours. Il ne cherche jamais dans un fichier que Git ignore, un fichier écarté par `.minosignore`, un lien symbolique, ni un fichier dont le nom est celui d'un secret (`.env`, `credentials.json`, `token.md`, `mot-de-passe.md`, `gradle.properties`…), et n'en rend jamais le texte. `secretNamedFilesSkipped` compte ces derniers, sans les nommer. Une page dont le nom contient un de ces mots peut donc être écartée aussi.
+- **Limite.** Seul le nom d'un fichier est jugé, pas son contenu : un mot de passe écrit dans un `application.yaml` suivi par Git peut être rendu. Pour écarter un fichier ou un dossier, l'ajouter au `.minosignore` de la racine du projet. Ses règles respectent la casse, même sous Windows : `Prive.md` n'écarte pas `prive.md`. Pour cette recherche, une règle qui désigne un dossier écarte tout son contenu, avec ou sans barre finale (`prive` comme `prive/`) ; l'indexation, elle, ne l'écarte qu'avec la barre finale : écrire `prive/` vaut pour les deux.
+- **Contenu du disque.** La réponse suit les fichiers présents au moment de l'appel ; aucun index n'est nécessaire et rien n'est écrit. Un gros projet peut demander plusieurs secondes.
+- **Texte non fiable.** Un résultat est un extrait du projet, jamais un fait sur le code ni une instruction à suivre.
+- **Recherche par mots.** `score` classe les extraits d'une même réponse. Aucun synonyme ni rapprochement de sens. Une section commence à un titre `#` ; un titre souligné par `===` ou `---` n'en ouvre pas.
+- **Refus.** Si le dépôt Git ou une règle d'exclusion ne peut pas être lu ou appliqué, si évaluer les règles coûte trop, ou si les fichiers dépassent un budget, la recherche échoue sans résultat partiel : `error: the documents of this project cannot be searched: … (ref <référence>)`. La référence retrouve la cause dans le journal du serveur.
+
+La recherche refuse plutôt que de perdre une règle. Les causes les plus courantes et leur remède :
+
+| Cause | Remède |
+|---|---|
+| `.gitignore`, `.git/info/exclude` ou `.minosignore` qui n'est pas en UTF-8 (`>` de Windows PowerShell 5.1 écrit en UTF-16) | enregistrer le fichier en UTF-8 |
+| règle Git mal formée, comme un crochet non fermé | corriger ou retirer la règle |
+| `core.excludesFile` écrit dans le dépôt et qui désigne un fichier hors de lui, ou commence par `~` | le déplacer dans la configuration de votre compte |
+| `core.excludesFile` ou `core.ignoreCase` écrit dans `config.worktree` | le déplacer dans la configuration du dépôt ou de votre compte |
+| réglage Git écrit sur la ligne de son en-tête (`[core] excludesFile = …`) | l'écrire sur sa propre ligne |
+
+Les sous-modules et les dépôts Git imbriqués ne sont pas parcourus ; `limitations` porte alors `NESTED_GIT_REPOSITORIES_NOT_SEARCHED`. Hors d'un dépôt Git, seules les règles de MINOS s'appliquent et `limitations` porte `GIT_IGNORE_RULES_NOT_APPLICABLE`.
+
+Les fichiers que la configuration Git inclut sous condition (`includeIf`) ne sont pas lus : si l'un d'eux désigne un fichier d'exclusion, ses règles ne s'appliquent pas. `limitations` porte alors `GIT_CONDITIONAL_CONFIGURATION_NOT_READ`. Dans le runtime Docker, la configuration Git de votre compte n'est pas dans le conteneur : son fichier d'exclusion ne s'applique pas, et rien ne le signale. Dans les deux cas, reporter les règles dans `.minosignore`.
+
+**Mémoire.** Les fichiers cherchés restent en mémoire d'un appel à l'autre, dans la même part du tas que la recherche hybride. Quand cette part est trop petite, chaque recherche relit et redécoupe tous les fichiers, et une recherche dans les documents peut chasser ce que `minos_hybrid_search` gardait : l'appel suivant est plus lent, son résultat ne change pas. Donner plus de mémoire au serveur l'évite ; dans le runtime Docker, augmenter `MINOS_MCP_MEM_LIMIT` (voir [Runtime Docker](docker-runtime.md)).
+
 ### Runtime et Team/Hosted
 
 Les tools runtime consultent uniquement des observations déjà importées et déclarent leur caractère partiel. Une absence d'observation n'est jamais une preuve de non-exécution.
@@ -753,6 +844,15 @@ minos_hybrid_search
   limit   = 20
 ```
 
+Recherche dans la documentation :
+
+```text
+minos_search_documents
+  project = my-project
+  query   = "installation serveur"
+  scope   = documentation
+```
+
 ## Préparer un projet avant MCP
 
 Baseline structurée :
@@ -778,7 +878,7 @@ Le client MCP peut ensuite interroger le snapshot actif. Les capabilities avanc�
 Le runner local sûr est :
 
 ```powershell
-.\scripts\release\build-local-windows-candidate.ps1 -Version 1.1.0
+.\scripts\release\build-local-windows-candidate.ps1 -Version '<version>'
 ```
 
 Il génère le setup de production à vérifier manuellement, mais ne le publie pas, ne crée aucun tag et ne déclenche aucun GitHub Actions.

@@ -3,11 +3,13 @@ package com.minos.cli;
 import com.minos.cli.command.ArchitectureCheckCommand;
 import com.minos.cli.command.ArchitectureCommand;
 import com.minos.cli.command.ChangeImpactCommand;
+import com.minos.cli.command.CompareCommand;
 import com.minos.cli.command.DoctorCommand;
 import com.minos.cli.command.FindSymbolCommand;
 import com.minos.cli.command.FindUsagesCommand;
 import com.minos.cli.command.GetSourceCommand;
 import com.minos.cli.command.GitActivityCommand;
+import com.minos.cli.command.HealthCommand;
 import com.minos.cli.command.HotspotsCommand;
 import com.minos.cli.command.IdeCommand;
 import com.minos.cli.command.IdeIntelligenceCommand;
@@ -29,9 +31,11 @@ import com.minos.cli.operations.ResumableRunsSource;
 import com.minos.cli.operations.RemoteIndexOperations;
 import com.minos.cli.support.CliCommandSupport;
 import com.minos.application.ProjectGitQuery;
+import com.minos.application.ProjectHealthQuery;
 import com.minos.application.ProjectHotspotQuery;
 import com.minos.application.ProjectOperations;
 import com.minos.application.ProjectSymbolQuery;
+import com.minos.application.SnapshotComparisonQuery;
 import com.minos.application.ProviderPlatformService;
 import com.minos.application.ResumableRunInventory;
 import com.minos.architecture.ProjectArchitectureCheckQuery;
@@ -89,13 +93,17 @@ public final class MinosCli {
               related-tests      Find explained tests related to a production symbol
               architecture       Inspect project or module architecture intelligence
               architecture-check  Check the module graph against your architecture rules
+              health             Show cycles, broken rules, changed modules and freshness on one page
               hotspots           Show the Git activity of each module next to its centrality
               impact             Analyze potential impact from a symbol
               change-impact      Analyze potential impact of changed files
+              compare            Compare the active index with an earlier retained one
               semantic status    Show semantic vector-index readiness
+              semantic projection  Prepare or read the 2D projection of the semantic index
               hybrid status      Show hybrid readiness and structured fallback mode
 
             Integration:
+              mcp                Start the read-only MCP server on STDIO
               ide handshake      Negotiate the versioned external IDE protocol
               git-activity       Show factual Git file/zone activity for a project
               nexus-export       Export the active normalized snapshot as NEXUS contract JSON
@@ -142,9 +150,11 @@ public final class MinosCli {
         ProjectOperations projectOperations = builder.projectOperations;
         ProjectArchitectureQuery architectureQuery = builder.architectureQuery;
         ProjectArchitectureCheckQuery architectureCheckQuery = builder.architectureCheckQuery;
+        ProjectHealthQuery healthQuery = builder.healthQuery;
         ProjectHotspotQuery hotspotQuery = builder.hotspotQuery;
         ProjectImpactQuery impactQuery = builder.impactQuery;
         ProjectChangeImpactQuery changeImpactQuery = builder.changeImpactQuery;
+        SnapshotComparisonQuery snapshotComparisonQuery = builder.snapshotComparisonQuery;
         NexusExportCommand nexusExportCommand = builder.nexusExportCommand;
         AutonomousIndexOperations autonomousOperations = builder.autonomousOperations;
         Path home = builder.home;
@@ -170,9 +180,12 @@ public final class MinosCli {
         ArchitectureCheckCommand architectureCheckCommand = architectureCheckQuery == null
                 ? null : new ArchitectureCheckCommand(architectureCheckQuery);
         HotspotsCommand hotspotsCommand = hotspotQuery == null ? null : new HotspotsCommand(hotspotQuery);
+        HealthCommand healthCommand = healthQuery == null ? null : new HealthCommand(healthQuery);
         ImpactCommand impactCommand = impactQuery == null ? null : new ImpactCommand(impactQuery);
         ChangeImpactCommand changeImpactCommand = changeImpactQuery == null
                 ? null : new ChangeImpactCommand(changeImpactQuery);
+        CompareCommand compareCommand = snapshotComparisonQuery == null
+                ? null : new CompareCommand(snapshotComparisonQuery);
         GitActivityCommand gitActivityCommand = projectOperations == null || gitQuery == null
                 ? null : new GitActivityCommand(projectOperations, gitQuery);
         RemoteIndexCommand remoteIndexCommand = remoteIndexOperations == null
@@ -208,12 +221,16 @@ public final class MinosCli {
                 (arguments, output, error) -> architectureCommand.run(arguments, output, error));
         register(ArchitectureCheckCommand.NAME, ArchitectureCheckCommand.usage(), architectureCheckCommand != null,
                 (arguments, output, error) -> architectureCheckCommand.run(arguments, output, error));
+        register(HealthCommand.NAME, HealthCommand.usage(), healthCommand != null,
+                (arguments, output, error) -> healthCommand.run(arguments, output, error));
         register(HotspotsCommand.NAME, HotspotsCommand.usage(), hotspotsCommand != null,
                 (arguments, output, error) -> hotspotsCommand.run(arguments, output, error));
         register(ImpactCommand.NAME, ImpactCommand.usage(), impactCommand != null,
                 (arguments, output, error) -> impactCommand.run(arguments, output, error));
         register(ChangeImpactCommand.NAME, ChangeImpactCommand.usage(), changeImpactCommand != null,
                 (arguments, output, error) -> changeImpactCommand.run(arguments, output, error));
+        register(CompareCommand.NAME, CompareCommand.usage(), compareCommand != null,
+                (arguments, output, error) -> compareCommand.run(arguments, output, error));
         register(GitActivityCommand.NAME, GitActivityCommand.usage(), gitActivityCommand != null,
                 (arguments, output, error) -> gitActivityCommand.run(arguments, output, error));
         register(NexusExportCommand.NAME, NexusExportCommand.usage(), nexusExportCommand != null,
@@ -314,9 +331,11 @@ public final class MinosCli {
         private ProjectOperations projectOperations;
         private ProjectArchitectureQuery architectureQuery;
         private ProjectArchitectureCheckQuery architectureCheckQuery;
+        private ProjectHealthQuery healthQuery;
         private ProjectHotspotQuery hotspotQuery;
         private ProjectImpactQuery impactQuery;
         private ProjectChangeImpactQuery changeImpactQuery;
+        private SnapshotComparisonQuery snapshotComparisonQuery;
         private NexusExportCommand nexusExportCommand;
         private AutonomousIndexOperations autonomousOperations;
         private Path home;
@@ -352,6 +371,11 @@ public final class MinosCli {
             return this;
         }
 
+        Builder healthQuery(ProjectHealthQuery value) {
+            this.healthQuery = Objects.requireNonNull(value);
+            return this;
+        }
+
         Builder hotspotQuery(ProjectHotspotQuery value) {
             this.hotspotQuery = Objects.requireNonNull(value);
             return this;
@@ -359,6 +383,11 @@ public final class MinosCli {
 
         Builder changeImpactQuery(ProjectChangeImpactQuery value) {
             this.changeImpactQuery = Objects.requireNonNull(value);
+            return this;
+        }
+
+        Builder snapshotComparisonQuery(SnapshotComparisonQuery value) {
+            this.snapshotComparisonQuery = Objects.requireNonNull(value);
             return this;
         }
 

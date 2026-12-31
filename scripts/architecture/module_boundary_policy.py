@@ -240,3 +240,11 @@ def repository_group_id(root: Path = ROOT) -> str:
     if not group or "${" in group:
         fail("root pom.xml declares no literal <groupId>: the internal groupId cannot be read")
     return group
+
+
+def parse_pom(module: str, root: Path = ROOT) -> ET.Element:
+    """The root element of the POM of one module; "." is the root POM of the reactor."""
+    pom = root / module / "pom.xml"
+    if not pom.is_file():
+        fail(f"{module}: missing pom.xml")
+    return ET.parse(pom).getroot()

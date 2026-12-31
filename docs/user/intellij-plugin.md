@@ -7,7 +7,7 @@ M21-S6 étend la surface M18 avec Program Graph, Impact v2, chemins sécurité e
 ## Prérequis
 
 1. installer MINOS normalement ;
-2. vérifier `minos.cmd doctor` sous Windows ou `minos doctor` sous Linux/macOS ;
+2. vérifier `minos.cmd doctor` sous Windows ou `minos doctor` sous Linux (macOS n'est pas qualifié : la CI ne teste que Windows et Linux, voir [Ownership OS des commandes CLI](#ownership-os-des-commandes-cli)) ;
 3. disposer d'un projet local ouvrable par IntelliJ ;
 4. installer le ZIP du plugin produit par le build MINOS.
 
@@ -432,3 +432,31 @@ GitHub Copilot + MCP MINOS
 ```
 
 Le plugin MINOS ne nécessite ni Copilot, ni Claude, ni Codex, ni aucun LLM.
+
+## Utiliser MINOS à côté du serveur MCP d'IntelliJ
+
+IntelliJ IDEA fournit son propre serveur MCP. Un assistant peut être connecté aux deux serveurs à la fois : ils sont indépendants, et MINOS ne lit ni ne pilote celui de l'IDE.
+
+| | Serveur MCP de MINOS | Serveur MCP d'IntelliJ IDEA |
+|---|---|---|
+| Où il s'exécute | processus local, sans IDE ouvert | dans l'IDE, sur les projets qui y sont ouverts |
+| Ce qu'il interroge | surtout l'index conservé par `minos index`, qui peut être périmé | le projet ouvert dans l'IDE |
+| Ce qu'il apporte | symboles, usages, architecture, impact, tests liés, avec des `limitations` déclarées | problèmes d'un fichier, informations sur un symbole, modules et dépendances ; hiérarchie d'appels en 2026.3 |
+| Ce qu'il peut changer | rien : lecture seule | fichiers (création, modification, renommage), commandes de terminal, configurations d'exécution, construction, débogueur, requêtes SQL sur une base de données |
+
+### Lequel choisir
+
+- **MINOS** : comprendre un projet sans ouvrir l'IDE, situer un symbole dans l'architecture, estimer un impact, trouver les tests liés.
+- **IntelliJ** : travailler sur le projet ouvert, par exemple lire les problèmes d'un fichier, le construire ou le déboguer.
+
+Après une modification faite par l'IDE ou par l'assistant, l'index de MINOS ne suit pas tout seul. `minos_snapshot_freshness` dit s'il est à jour ; `minos index` le met à jour (voir [Savoir si l'index est à jour](mcp.md#catalogue-des-tools)).
+
+### Activer le serveur d'IntelliJ avec prudence
+
+Le plugin MCP de l'IDE est intégré et actif par défaut, mais son serveur s'active dans les réglages : `Settings | Tools | MCP Server` en 2026.1, `Settings | AI | MCP Server` en 2026.3. MINOS ne l'active pas et ne le configure pas.
+
+- **N'activer que les outils utiles.** Ils s'activent un par un dans l'IDE.
+- **Garder la confirmation.** Le réglage « brave mode » laisse l'assistant lancer des commandes de terminal et des configurations d'exécution sans confirmation : ne pas l'activer.
+- **Ne pas étendre la lecture seule de MINOS à l'autre serveur.** Elle ne limite pas ce que l'assistant peut faire par l'IDE.
+
+Ces informations décrivent les versions 2026.1 et 2026.3 d'après la documentation de JetBrains, consultée le 29 décembre 2026 ; MINOS n'a pas été essayé à côté de ce serveur. Les outils changent d'une version à l'autre : la [page officielle](https://www.jetbrains.com/help/idea/mcp-server.html) fait foi.

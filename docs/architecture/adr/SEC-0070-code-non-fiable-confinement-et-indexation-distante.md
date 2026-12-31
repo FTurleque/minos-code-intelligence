@@ -192,7 +192,7 @@ La décision ne migre aucune donnée persistée : le cache des sources distantes
 
 ### Risks
 
-- Un index SCIP ne prouve ni flux de contrôle, ni def-use, ni flux de données, ni capacité de sécurité. [ARCH-0064](ARCH-0064-coeur-agnostique-du-langage-et-de-l-indexeur.md), [BE-0065](BE-0065-providers-scip-polyglottes-livres-dans-le-paquet.md) et [ARCH-0072](ARCH-0072-graphe-de-programme-honnete-sur-ses-capacites.md) s'appliquent à tout artefact distant accepté.
+- Un index SCIP ne prouve ni flux de contrôle, ni def-use, ni flux de données, ni capacité de sécurité. [ARCH-0064](ARCH-0064-coeur-agnostique-du-langage-et-de-l-indexeur.md), [BE-0091](BE-0091-providers-scip-polyglottes-livres-dans-le-paquet.md) et [ARCH-0072](ARCH-0072-graphe-de-programme-honnete-sur-ses-capacites.md) s'appliquent à tout artefact distant accepté.
 - Un chemin inscriptible ajouté hors des racines supervisées échapperait au budget d'écriture. Toute nouvelle racine se déclare dans la supervision.
 
 ### Réversibilité

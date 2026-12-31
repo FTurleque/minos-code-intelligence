@@ -788,6 +788,104 @@ class JavaBaselineTest(unittest.TestCase):
         self.assertGreaterEqual(compared, 22)
 
 
+# Written out, not read from the gate: a page that leaves the list of rule 16 must fail here.
+PREREQUISITE_PAGES = ("README.md", "docs/user/installation.md", "docs/user/production-installation.md",
+                      "docs/user/troubleshooting.md", "docs/user/docker-runtime.md", "docs/user/mcp.md",
+                      "docs/developer/README.md", "docs/developer/testing.md",
+                      "docs/developer/runtime-dynamic-intelligence.md", "docs/developer/semantic-hybrid-intelligence.md")
+INSTALLATION = "docs/user/installation.md"
+
+
+class JavaMentionTest(unittest.TestCase):
+    """Rule 16: a Java major written in a page that gives a prerequisite is the Java baseline of the product."""
+
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.root = Path(directory.name)
+        self.write(gate.POM, pom("21", "[21,22)"))
+        for relative in PREREQUISITE_PAGES:
+            self.write(relative, "# Page\n\nThe build needs the Java baseline of the root POM.\n")
+        self.unwritten = gate.check(self.root)[2]
+
+    def write(self, relative: str, content: str) -> None:
+        path = self.root / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content, encoding="utf-8")
+
+    def mentions(self) -> tuple[list[str], int]:
+        """(what the whole gate says of the Java majors of the pages, number of majors it found in agreement)."""
+        failures, _versions, compared = gate.check(self.root)
+        return [failure for failure in failures if " states Java " in failure], compared - self.unwritten
+
+    @staticmethod
+    def expected(relative: str, line: int, stated: str = "24") -> str:
+        return f"{relative}:{line} states Java {stated}; the POM compiles for 21: write Java 21"
+
+    def assert_major(self, written: str, line: int = 1) -> None:
+        """``written`` holds one ``{}``: refused at ``line`` with 24, accepted and counted with 21."""
+        with self.subTest(written=written):
+            self.write(INSTALLATION, written.format("24") + "\n")
+            self.assertEqual(([self.expected(INSTALLATION, line)], 0), self.mentions())
+            self.write(INSTALLATION, written.format("21") + "\n")
+            self.assertEqual(([], 1), self.mentions(), "the accepted form is read, not ignored")
+
+    def test_a_stale_major_is_refused_and_the_baseline_accepted_in_the_same_writing(self):
+        for written in ("JDK     {}.x uniquement", "Java {}", "Java **{}**", "java {}", "JDK `{}`", "**JDK** {}",
+                        "_Java_ {}", "un JDK {}.0.1 ;", "(Java {})"):
+            self.assert_major(written)
+
+    def test_a_major_on_the_next_line_is_named_by_its_own_line(self):
+        for written in ("Le build exige Java\n{} partout", "> un JDK\n> `{}`"):
+            self.assert_major(written, line=2)
+
+    def test_every_page_of_the_list_is_read(self):
+        for relative in PREREQUISITE_PAGES:
+            with self.subTest(page=relative):
+                page = (self.root / relative).read_text(encoding="utf-8")
+                self.write(relative, page + "Java 24\n")
+                self.assertEqual(([self.expected(relative, 4)], 0), self.mentions())
+                self.write(relative, page)
+
+    def test_an_unrelated_writing_is_not_read(self):
+        for written in ("Java `[21,22)`", "API Java v1", "JavaScript 24", "scip-java            0.13.2", "Java, 24 heures",
+                        "openjdk 24", "/usr/lib/jvm/java-24-openjdk-amd64", "1. Installer Java\n2. Construire", "Java\n\n24",
+                        "Java 24 mois", "Java 24/12/2026", "Java 100"):
+            with self.subTest(written=written):
+                self.write(INSTALLATION, written + "\n")
+                self.assertEqual(([], 0), self.mentions())
+
+    def test_a_later_version_allowed_after_the_baseline_is_accepted(self):
+        self.write(INSTALLATION, "un Java 21 ou plus récent\n")
+        self.assertEqual(([], 1), self.mentions())
+
+    def test_the_second_major_of_an_enumeration_is_a_declared_limit(self):
+        self.write(INSTALLATION, "Java 21 ou 25\n")
+        self.assertEqual(([], 1), self.mentions())
+
+    def test_a_page_outside_the_closed_list_is_not_read(self):
+        self.write("docs/developer/quality-gates.md", "Java 24\n")
+        self.assertEqual(([], 0), self.mentions())
+
+    def test_a_missing_page_is_refused(self):
+        for relative in PREREQUISITE_PAGES:
+            with self.subTest(page=relative):
+                page = self.root / relative
+                content = page.read_text(encoding="utf-8")
+                page.unlink()
+                self.assertIn(f"{relative} is missing: the Java majors it states cannot be checked", gate.check(self.root)[0])
+                self.write(relative, content)
+
+    def test_a_copy_of_the_installation_page_on_another_major_is_refused(self):
+        text = (REPOSITORY / INSTALLATION).read_text(encoding="utf-8")
+        self.assertIn("JDK     21.x uniquement\n", text)
+        self.write(INSTALLATION, text)
+        self.assertEqual([], self.mentions()[0])
+        self.write(INSTALLATION, text.replace("JDK     21.x uniquement\n", "JDK     24.x uniquement\n", 1))
+        line = text[:text.index("JDK     21.x uniquement\n")].count("\n") + 1
+        self.assertEqual([self.expected(INSTALLATION, line)], self.mentions()[0])
+
+
 PLUGIN_BUILD = """buildscript {
     dependencyLocking {
         lockMode = LockMode.STRICT

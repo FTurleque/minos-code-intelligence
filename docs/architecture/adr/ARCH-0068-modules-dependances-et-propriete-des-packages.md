@@ -213,6 +213,7 @@ Séparer de nouveau les backends ou déplacer un package ne touche aucune donné
 - `scripts/architecture/check-module-boundaries.py` et ses auto-tests `scripts/architecture/test_check_module_boundaries*.py` (job `invariants`). [`quality-gates.md`](../../developer/quality-gates.md) décrit chaque règle :
   - dépendances : A2 (POM, portées, familles, sources), A10 (types exportés de `minos-runtime-local`), A11 (types du moteur nommés par une surface ou un module de contrat), A13 (couples d'adaptateurs), A17 (politique lue sans copie) ;
   - packages : A3 (un seul module), A7 (modules du reactor), A8 (aucun cycle), A14 (racines), A15 (types publics nommés) ;
+  - primitives d'entrée-sortie du moteur (`com.minos.io` ne nomme aucun type MINOS hors du package et d'une liste fermée) et JGit (déclaré par le POM de `minos-integration-git` seul, nommé en production par ce seul module) ;
   - A9 (`05-vue-blocs.md` égal au code), A12 (aucun lancement de processus), A16 (chargeur explicite), isolation des packages de stockage et du backend PostgreSQL, mise à jour de `module-dependencies.md`, mesure du code concret du moteur.
 - Dans les listes d'A8 et d'A10 à A15, une entrée morte fait aussi échouer le garde.
 - `ModuleArchitectureTest` (`minos-app`, jobs `Verify`) vérifie sur le bytecode la propriété des packages, les familles de modules, les surfaces sans arête entre elles, les dépendances déclarées (`everyModuleOnlyUsesItsAllowedModules`), les types du moteur listés (`surfacesUseOnlyListedEngineTypes`, appels chaînés compris) et l'isolation des backends de stockage.
@@ -221,7 +222,6 @@ Séparer de nouveau les backends ou déplacer un package ne touche aucune donné
 
 ### Manual Enforcement
 
-- `minos-integration-git` reste le seul module qui déclare JGit : aucun contrôle automatique ne le vérifie.
 - Un module nouveau protège un invariant réel.
 - Toute arête et toute ligne ajoutées à la politique ou à une liste fermée citent une raison qui tient.
 - `minos-storage` ne contient ni classe de production dans `com.minos.storage`, ni second bootstrap, et le mode local s'utilise sans PostgreSQL.

@@ -15,6 +15,8 @@ M25 ajoute deux frontières provider-neutral : une source Git distante immuable 
 
 User info, port non standard, query, fragment, segment `..`, SHA court et ref Git dangereuse sont rejetés avant tout accès réseau.
 
+Un commit de 64 caractères hexadécimaux est un identifiant SHA-256 : il est refusé au même endroit, par un message qui le dit. L'ouverture du dépôt matérialisé contrôle aussi le format d'objets, en seconde barrière (voir [`multi-repo-git.md`](multi-repo-git.md#dépôt-trouvé--remontée-propriétaire-format-filtres)).
+
 ## Cache de source et lifecycle durable
 
 `JGitRemoteRepositoryMaterializer` utilise `MINOS_HOME/remote-cache` :

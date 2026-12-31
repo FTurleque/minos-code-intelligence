@@ -1,8 +1,10 @@
 package com.minos.app;
 
 import com.minos.application.MinosApplication;
+import com.minos.cli.McpToolSelection;
 import com.minos.cli.support.CliExitCodes;
 import com.minos.io.PrivateLocalStorage;
+import com.minos.mcp.McpToolProfile;
 import com.minos.mcp.MinosMcpServer;
 
 import java.io.IOException;
@@ -13,7 +15,7 @@ import java.util.Objects;
 final class McpBackendRouter {
 
     interface NativeMcpRunner {
-        void run(Path home) throws Exception;
+        void run(Path home, McpToolSelection tools) throws Exception;
     }
 
     @FunctionalInterface
@@ -30,7 +32,7 @@ final class McpBackendRouter {
     /** Serves one MCP session on an already-opened application; returns when the session ends. */
     @FunctionalInterface
     interface ServerRunner {
-        void serve(MinosApplication application) throws Exception;
+        void serve(MinosApplication application, McpToolProfile tools) throws Exception;
     }
 
     private final NativeMcpRunner nativeRunner;
@@ -48,11 +50,16 @@ final class McpBackendRouter {
      * exactly once when the session returns or fails.
      */
     static NativeMcpRunner serving(ApplicationOpener opener, ServerRunner server) {
-        return home -> {
+        return (home, tools) -> {
             try (MinosApplication application = opener.open(home)) {
-                server.serve(application);
+                server.serve(application, profile(tools));
             }
         };
+    }
+
+    /** The list behind the choice of the command line; both enumerations have the same names. */
+    static McpToolProfile profile(McpToolSelection tools) {
+        return McpToolProfile.valueOf(tools.name());
     }
 
     McpBackendRouter(NativeMcpRunner nativeRunner, DockerMcpTransport dockerTransport) {
@@ -69,15 +76,16 @@ final class McpBackendRouter {
         this.homeValidator = Objects.requireNonNull(homeValidator, "homeValidator");
     }
 
-    int run(Path home) throws Exception {
+    int run(Path home, McpToolSelection tools) throws Exception {
+        Objects.requireNonNull(tools, "tools");
         Path validatedHome = homeValidator.validate(Objects.requireNonNull(home, "home"));
         McpBackendConfiguration configuration = new McpBackendConfigurationStore(validatedHome).loadOrMigrate();
         return switch (configuration.backend()) {
             case NATIVE -> {
-                nativeRunner.run(validatedHome);
+                nativeRunner.run(validatedHome, tools);
                 yield CliExitCodes.SUCCESS;
             }
-            case DOCKER -> dockerTransport.run(configuration);
+            case DOCKER -> dockerTransport.run(configuration, tools);
         };
     }
 }

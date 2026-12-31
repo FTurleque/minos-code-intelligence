@@ -5,8 +5,10 @@ import org.junit.jupiter.api.Test;
 import java.io.IOException;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class StorageOpenFailureTest {
 
@@ -23,6 +25,17 @@ class StorageOpenFailureTest {
             assertSame(code, failure.openCause());
             assertSame(server, failure.getCause());
         }
+    }
+
+    @Test
+    void onlyAFailureBuiltOnAnIllegalArgumentIsAnInvalidSetting() {
+        StorageOpenCause code = StorageOpenCause.POSTGRES_CREDENTIAL_FILE_UNAVAILABLE;
+        IllegalArgumentException setting = new IllegalArgumentException("not a valid path");
+
+        assertTrue(new StorageOpenFailure(code, setting).isInvalidSetting());
+        assertFalse(new StorageOpenFailure(code, new IOException("absent")).isInvalidSetting());
+        assertFalse(new StorageOpenFailure(code, new IOException("wrapped", setting)).isInvalidSetting());
+        assertFalse(new StorageOpenFailure(code, null).isInvalidSetting());
     }
 
     @Test

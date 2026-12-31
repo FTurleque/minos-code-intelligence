@@ -33,7 +33,8 @@ $Text = $Text.Replace("'minos'", "'$McpServerName'")
 
 if ($CodexScript) {
     $Text = $Text.Replace('[mcp_servers.minos]', "[mcp_servers.$McpServerName]")
-    $Text = $Text.Replace('mcp_servers\\.minos', 'mcp_servers\\.' + [regex]::Escape($McpServerName))
+    $Text = $Text.Replace('[mcp_servers.minos.env]', "[mcp_servers.$McpServerName.env]")
+    $Text = $Text.Replace('mcp_servers\.minos', 'mcp_servers\.' + [regex]::Escape($McpServerName))
 }
 
 $Temporary = Join-Path ([System.IO.Path]::GetTempPath()) (

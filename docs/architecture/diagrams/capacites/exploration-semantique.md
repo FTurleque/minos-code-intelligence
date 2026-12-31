@@ -16,9 +16,9 @@ WebGL, vue 3D. Décision : ARCH-0082.
 
 | Vue | Où, ou pourquoi non applicable |
 |---|---|
-| Composants | V3 |
+| Composants | V3, V11 |
 | Séquence nominale et refus | V1, V5, V7 |
-| Activité ou décision | V2, V10 |
+| Activité ou décision | V2, V10, V12 |
 | Domaine | V9 |
 | États | V6, V8 |
 | Persistance | V9 pour la projection, un fichier par projet ; l'index lu est décrit dans [recherche-semantique](recherche-semantique.md) |
@@ -389,6 +389,67 @@ Les douze codes sont ceux de `minos-explorer/src/main/java/com/minos/explorer/Ex
 `PROJECTION_POINTS` en `GET` et `SEARCH` en `POST`
 (`minos-explorer/src/main/java/com/minos/explorer/ExplorerApi.java#answer`).
 
+### Qui lit l'index réel mesuré par le banc, et qui peut y écrire ?
+
+Type : flowchart (vue de composants, non UML) · Portée : existant vérifié en stockage local, non éprouvé sous PostgreSQL ·
+Exigences : « Le banc sémantique mesure un index existant sans le modifier » ()
+
+```mermaid
+flowchart LR
+  subgraph banc["Banc sémantique"]
+    lanceur["run-semantic-benchmark.ps1"]
+    harnais["SemanticExplorerBenchmark"]
+  end
+  subgraph produit["Sémantique et explorateur"]
+    serveur["ExplorerServer, ExplorerApi"]
+    corpus["SemanticCorpusQueryService"]
+    projection["SemanticProjectionService"]
+  end
+  subgraph donnees["MINOS_HOME donné par l'opérateur"]
+    index[("index : fichiers ou PostgreSQL")]
+    cache[("semantic-projections")]
+  end
+  lanceur --> harnais
+  harnais -->|"requêtes HTTP"| serveur
+  serveur --> corpus
+  corpus -->|"lit"| index
+  serveur -->|"lit l'état et les points"| projection
+  harnais -->|"prepare, sur demande explicite"| projection
+  projection -->|"écrit sur prepare seulement"| cache
+  harnais -->|"mesures sans nom ni chemin"| sortie["result.tsv, hors du dépôt"]
+  lanceur --> resume["summary.json, environment.txt"]
+```
+
+Le banc est un outil de développement : `SemanticExplorerBenchmark` est une classe des sources de test, absente du produit
+livré. Ouvrir un `MINOS_HOME` d'une version antérieure le migre, comme toute commande de MINOS.
+
+### Quand une mesure du banc est-elle faite, refusée ou interdite ?
+
+Type : flowchart (organigramme de décision, non UML) · Portée : existant vérifié · Exigences : « Le banc de scalabilité produit une
+référence pour la projection et les routes de l'explorateur », puis, « Le banc sémantique mesure un
+index existant sans le modifier » et « Le résultat d'un index existant ne nomme ni projet ni chemin »
+
+```mermaid
+flowchart TB
+  a["lancement sous Windows ou Linux"] --> b{"sortie dans le dépôt ?"}
+  b -->|"oui"| x1["arrêt, rien n'est écrit"]
+  b -->|"non"| c{"index existant demandé ?"}
+  c -->|"non"| d["jeux synthétiques de semantic.json"]
+  c -->|"oui"| e{"jeu synthétique demandé aussi ?"}
+  e -->|"oui"| x2["erreur d'usage, code 2"]
+  e -->|"non"| f{"projet trouvé et index READY ?"}
+  f -->|"non"| x3["REFUSED par section, code 1"]
+  f -->|"oui"| g{"préparation demandée ?"}
+  g -->|"non"| h["REFUSED pour la préparation, attendu"]
+  g -->|"oui"| i["préparation mesurée"]
+  h --> r["routes mesurées"]
+  i --> r
+  d --> r
+```
+
+Un dossier qui n'est pas un `MINOS_HOME` est refusé avant d'être ouvert. Sous Linux, ce parcours n'est prouvé que par le test du
+lanceur, avec un faux Maven et un faux `java` ; aucune mesure n'y a été relevée (écart E9).
+
 ## Traçabilité
 
 | Exigence | Scénarios couverts | Vue | Preuves | Statut |
@@ -441,6 +502,9 @@ Les douze codes sont ceux de `minos-explorer/src/main/java/com/minos/explorer/Ex
 | Chaque refus de lancement de l'explorateur a un seul texte | 2/3 (« Une seule définition » : recherche manuelle, aucun test ni gate) | V2 | `minos-explorer/src/main/java/com/minos/explorer/ExplorerLaunchPolicy.java#TEAM_MODE_REFUSED`, `minos-app/src/test/java/com/minos/app/ExplorerLaunchRouteProviderTest.java#aHomeInTeamModeIsRefusedBeforeAnythingIsOpened`, `minos-explorer/src/test/java/com/minos/explorer/ExplorerSessionTest.java#theSurfaceRefusesToStartWhenTheTeamModeIsEnabledAndOpensNoPort`, `minos-app/src/test/java/com/minos/app/ExplorerLaunchRouteProviderTest.java#theDockerBackendIsRefusedFirstWithoutReadingTheTeamMode`, `minos-explorer/src/test/java/com/minos/explorer/ExplorerLaunchPolicyTest.java#theDockerBackendIsDecidedFirstWithoutReadingTheTeamMode` | partielle |
 | Un document n'est décrit par les symboles de son fichier qu'une fois par requête et sans table gardée | 3/3 | — | `minos-application/src/test/java/com/minos/application/semantic/SemanticCorpusQueryServiceTest.java#aPageReadsTheSymbolsOfAFileOncePerFileDocumentAndNeverForAResolvedSymbolOrChunk`, `minos-application/src/test/java/com/minos/application/semantic/SemanticCorpusQueryServiceTest.java#aChunkWhoseSymbolIsMissingIsDescribedByTheSymbolOfSmallestKeyOfItsFile`, `minos-application/src/test/java/com/minos/application/semantic/SemanticCorpusQueryServiceTest.java#anEvictedViewIsNoLongerReachableFromTheService` | couverte |
 | Le temps d'une page de documents est mesurable sur des fichiers à nombreux symboles | 2/2 | — | `minos-application/src/test/java/com/minos/application/semantic/SemanticCorpusPageMeasurementTest.java#measureTheSlowestFilteredPageAndAFullWalk` (à la demande, `-Dminos.explorer.page.measure=true` ; sauté sinon) | couverte |
+| Le banc de scalabilité produit une référence pour la projection et les routes de l'explorateur | 5/6 : lancement sous Windows (5.1 et 7), sortie dans le dépôt refusée, deux exécutions comparables et banc absent du build prouvés ; mesure sur le stockage local prouvée par un relevé réduit du plus petit jeu ; lancement sous Linux : par la CI seulement (job des invariants), et sans mesure | V12 | `scripts/dev/test_run_semantic_benchmark.py`, `minos-explorer/src/test/java/com/minos/explorer/SemanticExplorerBenchmarkSmokeTest.java#twoRunsWithTheSameSeedGiveTheSameDocumentsPassesAndVectorsRead`, `minos-explorer/src/test/java/com/minos/explorer/SemanticExplorerBenchmarkSmokeTest.java#aTinyLocalIndexEmitsEveryExpectedMeasureWithAValue`, `openspec/changes/archive/2026-12-30-mesurer-l-explorateur-sur-un-index-reel-et-sous-linux/releves-windows.md` | partielle |
+| Le banc sémantique mesure un index existant sans le modifier | 6/6, en stockage local | V11, V12 | `minos-explorer/src/test/java/com/minos/explorer/SemanticExplorerBenchmarkSmokeTest.java#anExistingIndexIsMeasuredOnEveryRouteAndItsHomeIsUnchangedByteForByte`, `minos-explorer/src/test/java/com/minos/explorer/SemanticExplorerBenchmarkSmokeTest.java#anExistingIndexWithoutProjectionSaysItIsAbsentAndCountsNoPoint`, `minos-explorer/src/test/java/com/minos/explorer/SemanticExplorerBenchmarkSmokeTest.java#aPreparationNotAskedForIsRefusedWithItsOptionAndDoesNotChangeTheExitCode`, `minos-explorer/src/test/java/com/minos/explorer/SemanticExplorerBenchmarkSmokeTest.java#aPreparationAskedForIsMeasuredAndPublishedThenServedAndLeftAloneByTheNextRun`, `minos-explorer/src/test/java/com/minos/explorer/SemanticExplorerBenchmarkSmokeTest.java#anExistingIndexThatIsNotReadyIsRefusedForEverySectionWithItsState`, `minos-explorer/src/test/java/com/minos/explorer/SemanticExplorerBenchmarkSmokeTest.java#contradictoryArgumentsOnAnExistingIndexAreAUsageErrorBeforeAnyMeasure` | couverte |
+| Le résultat d'un index existant ne nomme ni projet ni chemin | 2/2 | V12 | `minos-explorer/src/test/java/com/minos/explorer/SemanticExplorerBenchmarkSmokeTest.java#anExistingIndexIsMeasuredOnEveryRouteAndItsHomeIsUnchangedByteForByte`, `minos-explorer/src/test/java/com/minos/explorer/SemanticExplorerBenchmarkSmokeTest.java#anUnknownProjectIsRefusedWithoutItsReference`, `minos-explorer/src/test/java/com/minos/explorer/SemanticExplorerBenchmarkSmokeTest.java#aRouteRefusedOnAnExistingIndexGivesTheAnswerOfTheSurfaceOnly`, `scripts/dev/test_run_semantic_benchmark.py` (synthèse et environnement écrits par le lanceur) | couverte |
 
 ## Écarts
 
@@ -449,15 +513,15 @@ Les douze codes sont ceux de `minos-explorer/src/main/java/com/minos/explorer/Ex
 | E1 | Le scénario « Aucune écoute sans la commande » n'est prouvé que structurellement (aucun autre code n'atteint la surface ni n'ouvre d'écoute) ; aucun test n'observe les ports d'un processus CLI ou MCP | `minos-app/src/test/java/com/minos/app/architecture/ModuleArchitectureTest.java` | [Proposition] Test de processus qui relève les ports à l'écoute |
 | E3 | En runtime Docker, la surface écoute sur l'interface du conteneur et le réseau d'entrée n'est pas interne (route sortante) | `docker/compose-mcp.connected.yaml` | Accepté par le propriétaire le 2026-11-13 (ARCH-0082, « Écarts constatés ») |
 | E4 | « Même classement que la CLI » est prouvé contre `SemanticSearchService`, que la commande appelle, pas contre la sortie de `semantic-search` | `minos-application/src/test/java/com/minos/application/semantic/SemanticCorpusQueryServiceTest.java` | [Proposition] Test de bout en bout CLI contre HTTP |
-| E5 | Le parcours dans un navigateur réel n'est pas automatisé | — | Parcours manuel du propriétaire (tâche 5.6) |
+| E5 | Le parcours dans un navigateur réel n'est pas automatisé. Sous Windows, six états restent à parcourir (provider indisponible, index obsolète, snapshot changé en cours, index absent, aucun document, message d'arrêt) ; sous Linux, les 24 états et la carte | `docs/project/governance/STATUS.md` | Parcours manuels du propriétaire, consignés dans un relevé daté par système |
 | E6 | Une préparation en cours ou en échec n'est pas un état rendu par une lecture (la conception commune prévoyait `EN_PREPARATION` et `ECHOUEE` après échec) | `minos-application/src/main/java/com/minos/application/semantic/SemanticProjectionService.java` | Aucune : une lecture n'écrit rien et ne sonde aucun verrou ; l'échec est rendu par le code de sortie de la commande |
 | E7 | « Préparation interrompue » est prouvé par une préparation fermée sans publication et par la publication atomique, pas par l'arrêt brutal d'un processus pendant l'écriture | `minos-storage/src/test/java/com/minos/storage/local/store/FileSemanticProjectionStoreTest.java` | [Proposition] Test de processus fils tué pendant la publication |
 | E8 | Les points sont rendus en JSON paginé, pas en binaire ; la couleur par module ou langage et la date de préparation ne sont pas proposées | `minos-explorer/src/main/java/com/minos/explorer/ExplorerApi.java` | Décision mesurée (tâche 7.1 du changement de projection) |
-| E9 | La carte n'est parcourue que dans Chrome sous Windows ; les mesures portent sur des corpus synthétiques `local-hash` sous Windows | `openspec/changes/archive/2026-11-14-projeter-l-index-semantique-en-2d/parcours-navigateur-6.7.md`, `openspec/changes/archive/2026-11-14-projeter-l-index-semantique-en-2d/mesures-6.8.md` | [Proposition] Parcours et mesures sous Linux, sur un index réel et sur PostgreSQL |
-| E10 | Le banc sémantique (`benchmarks/scalability/run-semantic-benchmark.ps1`, harnais `SemanticExplorerBenchmark`) mesure des jeux synthétiques `local-hash` écrits directement dans le magasin ; au-delà de 32 768 documents à 768 dimensions, ses jeux dépassent le budget de construction de la synchronisation (mention `beyond-build-budget`) et ne décrivent pas un index que l'utilisateur peut obtenir | `minos-explorer/src/test/java/com/minos/explorer/SemanticExplorerBenchmark.java`, `minos-application/src/main/java/com/minos/application/semantic/SemanticIndexBudget.java` | Contrôle facultatif sur corpus réel (décision D2 du changement `mesurer-la-projection-et-l-explorateur-au-banc`) |
+| E9 | La carte n'est parcourue que dans Chrome sous Windows ; les mesures portent sur des corpus synthétiques `local-hash` sous Windows. Le lanceur du banc est écrit aussi pour Linux et mesure un index existant ; aucun relevé n'a été fait sous Linux, sur un index réel, ni sur un index PostgreSQL existant, où l'absence d'écriture n'est pas prouvée | `benchmarks/scalability/README.md`, `openspec/changes/archive/2026-11-14-projeter-l-index-semantique-en-2d/parcours-navigateur-6.7.md`, `openspec/changes/archive/2026-11-14-projeter-l-index-semantique-en-2d/mesures-6.8.md` | Relevés du propriétaire : jeux locaux puis PostgreSQL sous Linux ; index réel en stockage local puis sous PostgreSQL, `snapshot_id`, `built_at` et `document_count` de `semantic_index_meta` comparés avant et après |
+| E10 | Le banc sémantique (`benchmarks/scalability/run-semantic-benchmark.ps1`, harnais `SemanticExplorerBenchmark`) mesure des jeux synthétiques `local-hash` écrits directement dans le magasin ; au-delà de 32 768 documents à 768 dimensions, ses jeux dépassent le budget de construction de la synchronisation (mention `beyond-build-budget`) et ne décrivent pas un index que l'utilisateur peut obtenir. Il mesure aussi un index construit par la synchronisation (`-ExistingHome`, `-ExistingProject`). Seul relevé des routes consigné par ce changement : réduit et provisoire, sous Windows et en stockage local ; des mesures partielles antérieures figurent en E11 et E13 ; aucun relevé complet, aucun sous Linux, aucun sur un index réel | `minos-explorer/src/test/java/com/minos/explorer/SemanticExplorerBenchmark.java`, `minos-application/src/main/java/com/minos/application/semantic/SemanticIndexBudget.java` | Relevés du propriétaire sous Windows : jeux complets de `semantic.json`, en stockage local et sur le PostgreSQL de test, deux exécutions chacun, durée totale notée |
 | E11 | En stockage local, la liste, le détail, les voisins et la recherche sémantique ne décodent plus l'index entier quand le cache ne peut pas le tenir : la liste et le détail parcourent le fichier, le classement se fait en deux parcours sans rien retenir. Un index que le cache tient garde le chemin chargé pour les voisins et la recherche, et sert le détail depuis le cache s'il y est déjà ; son premier détail, avant tout chargement, est un parcours du fichier. Mesure sur un index constructible à contenu de 2 000 caractères : liste 764 → 11 ms (p50), détail 687 → 47 ms, voisins 1,37 → 0,66 s ; sur l'index que le cache tient, détail 8 → 37 ms avant le premier chargement. Mesures bruitées, jeux synthétiques `local-hash` ; le jeu de 100 000 documents n'est plus refusé et `expectRefusal` est retiré de `semantic.json` | `minos-storage/src/main/java/com/minos/storage/local/store/FileSemanticVectorStore.java`, `minos-storage/src/test/java/com/minos/storage/local/store/FileSemanticVectorStoreWalkedReadsTest.java`, `benchmarks/scalability/semantic.json` | Index d'offsets en mémoire pour le détail, seulement si le propriétaire le juge utile sur la mesure (question ouverte du changement `paginer-l-index-semantique-local-sans-le-charger`) |
-| E12 | Le dessin de la carte parcourt tous les points affichés (une passe par nature) ; seule la recherche du point désigné est bornée par la grille. Les durées de recherche ont été relevées sous Node sur des jeux synthétiques (100 000 à 1 000 000 de points) ; le parcours dans un navigateur sur une projection préparée reste à faire | `minos-explorer/src/main/resources/com/minos/explorer/web/map.js`, `minos-explorer/src/test/js/map-bench.mjs` | [Proposition] Parcours manuel de la carte avec le relevé de l'outil de performance du navigateur (tâche 4.2 du changement `rendre-le-survol-de-la-carte-independant-du-nombre-de-points`) |
-| E13 | La préparation copie l'échantillon en mémoire quand il tient dans le budget : au budget par défaut (256 Mio) c'est le cas de tout index que la synchronisation construit, et la mémoire de travail rapportée passe de 25-54 Mo à 102-155 Mo sur les jeux mesurés ; sous un budget abaissé qui ne contient pas la matrice, le parcours en flux est conservé et annoncé (`strategy`, `limitations`). Mesure sur ce poste (jeux synthétiques `local-hash`, une exécution, bruitée) : préparation locale 25 000 documents à 768 dimensions 20,8 → 3,2 s, 98 304 à 256 dimensions 28,6 → 4,7 s (à 64 Mio, flux : 31,1 s) ; PostgreSQL 25 000 à 768 dimensions 163,5 → 10,2 s (après le retrait du comptage par page). Les 40 itérations sont toutes faites sur ces jeux : la tolérance de `PrincipalAxes` n'est jamais atteinte | `minos-application/src/main/java/com/minos/application/semantic/ProjectionPreparation.java`, `minos-application/src/test/java/com/minos/application/semantic/SemanticProjectionServiceTest.java`, `minos-application/src/test/java/com/minos/application/semantic/ProjectionPreparationTest.java` | Convergence de l'itération : hors périmètre ; mesure sur un index réel construit par la synchronisation : manuelle |
+| E12 | Le dessin de la carte parcourt tous les points affichés (une passe par nature) ; seule la recherche du point désigné est bornée par la grille. Les durées de recherche ont été relevées sous Node sur des jeux synthétiques (100 000 à 1 000 000 de points) ; le parcours dans un navigateur sur une projection préparée reste à faire | `minos-explorer/src/main/resources/com/minos/explorer/web/map.js`, `minos-explorer/src/test/js/map-bench.mjs` | Parcours manuel du propriétaire, sous Windows puis sous Linux, avec le relevé de l'outil de performance du navigateur (tâche 4.2 du changement `rendre-le-survol-de-la-carte-independant-du-nombre-de-points`) |
+| E13 | La préparation copie l'échantillon en mémoire quand il tient dans le budget : au budget par défaut (256 Mio) c'est le cas de tout index que la synchronisation construit, et la mémoire de travail rapportée passe de 25-54 Mo à 102-155 Mo sur les jeux mesurés ; sous un budget abaissé qui ne contient pas la matrice, le parcours en flux est conservé et annoncé (`strategy`, `limitations`). Mesure sur ce poste (jeux synthétiques `local-hash`, une exécution, bruitée) : préparation locale 25 000 documents à 768 dimensions 20,8 → 3,2 s, 98 304 à 256 dimensions 28,6 → 4,7 s (à 64 Mio, flux : 31,1 s) ; PostgreSQL 25 000 à 768 dimensions 163,5 → 10,2 s (après le retrait du comptage par page). Les 40 itérations sont toutes faites sur ces jeux : la tolérance de `PrincipalAxes` n'est jamais atteinte | `minos-application/src/main/java/com/minos/application/semantic/ProjectionPreparation.java`, `minos-application/src/test/java/com/minos/application/semantic/SemanticProjectionServiceTest.java`, `minos-application/src/test/java/com/minos/application/semantic/ProjectionPreparationTest.java` | Convergence de l'itération : hors périmètre ; mesure sur un index réel construit par la synchronisation : relevé du propriétaire, par `-ExistingHome` et `-PrepareProjection` |
 
 ## Questions ouvertes
 

@@ -34,6 +34,7 @@ interface MinosMcpBackend {
     String semanticSearch(SemanticSearchRequest request) throws Exception;
     String hybridSearch(HybridSearchRequest request) throws Exception;
     String hybridContext(HybridContextRequest request) throws Exception;
+    String searchDocuments(DocumentSearchRequest request) throws Exception;
     String runtimeSessions(RuntimeSessionsRequest request) throws Exception;
     String runtimeReport(RuntimeReportRequest request) throws Exception;
     String runtimeSymbol(RuntimeSymbolRequest request) throws Exception;
@@ -98,6 +99,10 @@ interface MinosMcpBackend {
     }
 
     record HybridSearchRequest(String project, String query, int limit, double minimumScore) {
+    }
+
+    /** {@code scope} is what the client sent, {@code null} when absent: the application names the accepted ones. */
+    record DocumentSearchRequest(String project, String query, String scope, int limit) {
     }
 
     record HybridContextRequest(

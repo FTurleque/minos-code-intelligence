@@ -4,6 +4,7 @@ import com.minos.storage.codec.QueryViewWeightFixtures;
 import com.minos.store.CodeKnowledgeSnapshot;
 import com.minos.store.IncomingRelationships;
 import com.minos.store.SnapshotReadView;
+import com.minos.testsupport.SettledHeap;
 
 import java.io.IOException;
 import java.lang.management.ManagementFactory;
@@ -70,14 +71,14 @@ public final class LargeSnapshotMeasurement {
         FileSymbolSnapshotStore reader = new FileSymbolSnapshotStore(root);
         print("persisted.bytes", persistedBytes(root.resolve(projectId.toString())));
         print("jvm.maxHeap.bytes", Runtime.getRuntime().maxMemory());
-        long before = settledHeap();
+        long before = SettledHeap.bytes();
         resetPeaks();
         long started = System.nanoTime();
         SnapshotReadView view = reader.loadActiveReadView(projectId).orElseThrow();
         IncomingRelationships edges = view.incomingRelationships();
         long coldMillis = millis(started);
         long peak = peakHeap();
-        long retained = settledHeap() - before;
+        long retained = SettledHeap.bytes() - before;
         FileSymbolSnapshotStore.CacheStats stats = reader.cacheStats();
         print("edges.targets", edges.targetCount());
         print("cold.load.millis", coldMillis);
@@ -125,14 +126,6 @@ public final class LargeSnapshotMeasurement {
             if (pool.getType() == MemoryType.HEAP) total += pool.getPeakUsage().getUsed();
         }
         return total;
-    }
-
-    private static long settledHeap() throws InterruptedException {
-        for (int round = 0; round < 4; round++) {
-            System.gc();
-            Thread.sleep(150L);
-        }
-        return ManagementFactory.getMemoryMXBean().getHeapMemoryUsage().getUsed();
     }
 
     private static long millis(long startedNanos) {

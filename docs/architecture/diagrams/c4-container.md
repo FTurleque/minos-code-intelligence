@@ -3,7 +3,7 @@
 > Vue de niveau 2, volontairement simplifiée : une flèche relie des couches, pas chaque paire de modules. Les
 > arêtes Maven exactes sont dans [module-dependencies.md](module-dependencies.md) (fichier généré, qui fait foi).
 > Détail de chaque module : [arc42 § 5.2](../arc42/05-vue-blocs.md). Preuves : `pom.xml` (14 modules),
-> ADR-0042 (racine de composition dans `minos-bootstrap`), ADR-0044.
+> ARCH-0042 (racine de composition dans `minos-bootstrap`), ARCH-0068.
 
 ```mermaid
 flowchart TB
@@ -11,7 +11,7 @@ flowchart TB
     app["<b>minos-app</b><br/>assemblage distribué : lanceur, JAR ombré, routes MCP et explorateur"]
     surfaces["<b>Surfaces</b><br/>minos-cli · minos-mcp · minos-api · minos-explorer"]
     contract["<b>Module de contrat</b><br/>minos-nexus : contrat JSON NEXUS"]
-    bootstrap["<b>minos-bootstrap</b><br/>racine de composition (ADR-0042)"]
+    bootstrap["<b>minos-bootstrap</b><br/>racine de composition (ARCH-0042)"]
     application["<b>minos-application</b><br/>services applicatifs"]
     adapters["<b>Adaptateurs</b><br/>minos-storage (local · PostgreSQL optionnel)<br/>minos-provider-scip · minos-runtime-local · minos-integration-git"]
     engine["<b>minos-engine</b><br/>ports, indexation, requêtes"]
@@ -29,7 +29,7 @@ flowchart TB
     application --> engine
     adapters --> engine
     adapters -->|"entre adaptateurs"| adapters
-    surfaces -.->|"dette déclarée (ADR-0068) : types du moteur"| engine
+    surfaces -.->|"dette déclarée (ARCH-0068) : types du moteur"| engine
     engine --> domain
 ```
 
@@ -38,4 +38,4 @@ des classes d'adaptateur (hors `minos-app`, assemblage final). Les surfaces ne d
 Aucune surface ne dépend d'une autre surface : `minos-nexus`, qui traduit un résultat applicatif dans le contrat
 JSON NEXUS, est un module de contrat, entre l'application et les surfaces ; seule `minos-cli` en dépend.
 
-Deux familles d'arêtes réelles sont dessinées pour ne pas masquer la dette : la flèche pointillée `surfaces → minos-engine` (les surfaces consomment encore des types du moteur ; l'ADR-0068 la déclare, l'ADR-0042 point 13 vise à la résorber) et la boucle sur « Adaptateurs » (`minos-provider-scip` → `minos-storage` et `minos-runtime-local`). Le détail exact est dans [module-dependencies.md](module-dependencies.md), fichier généré qui fait foi.
+Deux familles d'arêtes réelles sont dessinées pour ne pas masquer la dette : la flèche pointillée `surfaces → minos-engine` (les surfaces consomment encore des types du moteur ; ARCH-0068 la déclare, ARCH-0042 point 13 vise à la résorber) et la boucle sur « Adaptateurs » (`minos-provider-scip` → `minos-storage` et `minos-runtime-local`). Le détail exact est dans [module-dependencies.md](module-dependencies.md), fichier généré qui fait foi.

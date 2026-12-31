@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Fail when the CI wiring that makes MINOS' controls binding has come undone (AUD-DEP-09, AUD-TST-07, AUD-DEP-03).
 
-Four rules, all anchored on the structure of the workflows and never on a sentence (docs/developer/milestone-artifacts.md):
+Rules, all anchored on the structure of the workflows and never on a sentence (docs/developer/milestone-artifacts.md):
 
 1. Every status check listed in .github/required-checks.json resolves to exactly one job, in the workflow the list
    names, and that job can report on a pull request: its workflow starts on ``pull_request`` for every branch the
@@ -21,6 +21,10 @@ Four rules, all anchored on the structure of the workflows and never on a senten
    ``gh release create``) calls ``intellij-plugin-release.yml`` from one of its jobs (AUD-DEP-07): a release created
    with the workflow token triggers no ``release:`` event, so nothing else would attach the plugin. That workflow
    starts on ``workflow_call`` and has no ``release:`` trigger, which would publish the plugin a second time.
+6. A repository that builds with Maven (a root ``pom.xml``) scans the inventory Maven resolves: the ``verify`` job of
+   pr-ci.yml writes it with ``makeAggregateBom`` as ``minos.cdx``, runs check-maven-inventory.py on it, passes it to
+   an ``osv-scanner-action`` step by ``--lockfile=target/sbom/minos.cdx.json``, and declares no
+   ``continue-on-error``. The scanner does not resolve the transitive dependencies of the reactor by itself.
 7. Every gate (``scripts/**/check-*.py``, history excluded) has a self-test (AUD-TST-09): it declares ``--self-test``
    or has a ``test_<name>.py`` twin in its directory. The gates that have none yet are listed, each with its reason,
    in ``GATES_WITHOUT_SELF_TEST``: a closed list that only shrinks, where an entry whose script now has a self-test
@@ -73,6 +77,17 @@ NOT_SHIPPED_DIRECTORIES = frozenset({".git", "target", "build", "node_modules", 
 SCAN_ARGUMENTS = re.compile(r"^(\s+)scan-args\s*:")
 LOCKFILE_ARGUMENT = re.compile(r"^\s*--lockfile=package-lock\.json:(?:\./)?(\S+)\s*$")
 PLUGIN_RELEASE = "intellij-plugin-release.yml"
+VERIFY_JOB = "verify"
+# What the verify job must hold for rule 6: what to look for, and what to say when it is not there.
+MAVEN_INVENTORY_PARTS = (
+    (re.compile(r":makeAggregateBom\b"), "a step that writes it with makeAggregateBom"),
+    (re.compile(r"-DoutputName=minos\.cdx(?=\s|$)"), "the name -DoutputName=minos.cdx"),
+    (re.compile(r"scripts/quality/check-maven-inventory\.py"), "the check scripts/quality/check-maven-inventory.py"),
+    (re.compile(r"^\s*(?:-\s+)?uses:\s*google/osv-scanner-action/osv-scanner-action@"),
+     "an osv-scanner-action step"),
+    (re.compile(r"^\s*--lockfile=target/sbom/minos\.cdx\.json\s*$"),
+     "the scan argument --lockfile=target/sbom/minos.cdx.json"),
+)
 # A step that creates the release: the publication script outside its validation-only mode, or the CLI itself.
 RELEASE_PUBLICATION = re.compile(r"publish-windows-release\.ps1(?!.*-ValidateOnly)|\bgh\s+release\s+create\b")
 _CLOSED_AUDIT_GATE = "remediation gate of a closed audit, to equip with a self-test or to retire (AUD-TST-09, D4)"
@@ -536,6 +551,21 @@ def check_every_gate_has_a_self_test(root: Path, waivers: dict[str, str] | None 
     return failures, equipped, sum(1 for relative in waivers if relative in gates)
 
 
+def check_maven_inventory_is_scanned(root: Path) -> list[str]:
+    """Rule 6: the resolved Maven inventory is written, checked and scanned in the ``verify`` job."""
+    path = root / WORKFLOWS / PR_CI
+    if not (root / "pom.xml").is_file() or not path.is_file():
+        return []
+    job = jobs_of(path.read_text(encoding="utf-8")).get(VERIFY_JOB, {"lines": []})
+    lines = [line for _, line in job["lines"]]
+    label = f"{WORKFLOWS}/{PR_CI}: the resolved Maven inventory is not scanned, job '{VERIFY_JOB}'"
+    failures = [f"{label} lacks {what}" for pattern, what in MAVEN_INVENTORY_PARTS
+                if not any(pattern.search(line) for line in lines)]
+    if any(line.strip().removeprefix("- ").startswith("continue-on-error:") for line in lines):
+        failures.append(f"{label} declares continue-on-error: a finding would not fail the check")
+    return failures
+
+
 def check(root: Path) -> tuple[list[str], int, int, int]:
     failures, resolved = check_required_checks(root)
     wiring_failures, wired = check_self_tests_are_wired(root)
@@ -543,6 +573,7 @@ def check(root: Path) -> tuple[list[str], int, int, int]:
     failures += check_no_ruleset_reading_in_ci(root)
     lockfile_failures, lockfiles = check_shipped_lockfiles_are_scanned(root)
     failures += lockfile_failures
+    failures += check_maven_inventory_is_scanned(root)
     failures += check_releases_publish_the_plugin(root)
     failures += check_called_workflows_get_their_permissions(root)
     failures += check_every_gate_has_a_self_test(root)[0]

@@ -14,11 +14,13 @@ import com.minos.program.ProgramGraphNode;
 import com.minos.program.analysis.AdvancedImpactService;
 import com.minos.program.analysis.ProgramGraphService;
 import com.minos.program.analysis.SecurityAnalysisService;
+import com.minos.application.semantic.DocumentSearchService;
 import com.minos.application.semantic.HybridContextBuilder;
 import com.minos.application.semantic.HybridSearchService;
 import com.minos.semantic.SemanticDocument;
 import com.minos.application.semantic.SemanticIndexService;
 import com.minos.application.semantic.SemanticSearchService;
+import com.minos.output.SemanticAnalysisResultRenderer;
 
 import java.io.IOException;
 import java.util.Map;
@@ -47,6 +49,7 @@ public final class IdeIntelligenceCommand {
               semantic-search <project> <query> [--limit N] [--minimum-score SCORE]
               hybrid-search <project> <query> [--limit N] [--minimum-score SCORE]
               hybrid-context <project> <query> [--max-documents N] [--max-tokens N] [--max-tokens-per-document N]
+              document-search <project> <query> --scope documentation|configuration [--limit N]
             """.stripTrailing();
 
     private static final CliOptions.Spec FORMAT_ONLY = CliOptions.spec().text("--format");
@@ -61,6 +64,9 @@ public final class IdeIntelligenceCommand {
             .integer("--limit").decimal("--minimum-score");
     private static final CliOptions.Spec CONTEXT_OPTIONS = CliOptions.spec().text("--format")
             .integer("--max-documents").integer("--max-tokens").integer("--max-tokens-per-document");
+
+    private static final CliOptions.Spec DOCUMENT_OPTIONS = CliOptions.spec().text("--format", "--scope")
+            .integer("--limit");
 
     private final Supplier<MinosApplication> application;
 
@@ -124,6 +130,7 @@ public final class IdeIntelligenceCommand {
             case "semantic-search" -> semanticSearch(arguments);
             case "hybrid-search" -> hybridSearch(arguments);
             case "hybrid-context" -> hybridContext(arguments);
+            case "document-search" -> documentSearch(arguments);
             default -> throw new IllegalArgumentException("unknown IDE intelligence operation: " + arguments[0]);
         };
     }
@@ -203,6 +210,16 @@ public final class IdeIntelligenceCommand {
                 // The default per-document cap never exceeds the total budget the user chose.
                 options.integer("--max-tokens-per-document", Math.min(defaults.maxTokensPerDocument(), maxTokens)));
         return () -> context(application.get().hybridContextBuilder().build(arguments[1], request));
+    }
+
+    private Invocation documentSearch(String[] arguments) {
+        requirePositions(arguments, 3, "document-search requires <project> <query>");
+        CliOptions options = analyse(DOCUMENT_OPTIONS, arguments, 3);
+        DocumentSearchService.DocumentRequest request = DocumentSearchService.DocumentRequest.of(
+                arguments[2], options.text("--scope"),
+                options.integer("--limit", DocumentSearchService.DEFAULT_RESULTS));
+        return () -> SemanticAnalysisResultRenderer.documentSearch(
+                application.get().documentSearchService().search(arguments[1], request));
     }
 
     private static Map<String, Object> graph(ProgramGraph graph) {

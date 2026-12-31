@@ -427,7 +427,7 @@ La liste des gates tolérés sans auto-test SHALL être déclarée dans `check-c
 - **THEN** le cas constate le code 1 et nomme l'entrée
 
 ### Requirement: Les zones créées après la mesure de référence sont sous un scope nominatif
-Le gate JaCoCo SHALL évaluer un scope nominatif pour le module de l'explorateur sémantique, pour la voie d'indexation WSL2 et pour la projection 2D, chacun avec un plancher de lignes et de branches tiré d'une mesure citée du rapport agrégé de la CI. Il SHALL échouer quand un préfixe de ces scopes ne désigne plus aucune classe du rapport, et SHALL NOT laisser le scope `global` seul juge de ces zones.
+Le gate JaCoCo SHALL évaluer un scope nominatif pour le module de l'explorateur sémantique, pour la voie d'indexation WSL2, pour la projection 2D, pour la fraîcheur et l'impact, pour les règles d'architecture et pour l'activité Git, chacun avec un plancher de lignes et de branches tiré d'une mesure citée du rapport agrégé de la CI. Il SHALL échouer quand un préfixe de ces scopes ne désigne plus aucune classe du rapport, et SHALL NOT laisser le scope `global` seul juge de ces zones.
 
 #### Scenario: Les trois scopes sont évalués
 - **GIVEN** un rapport agrégé produit par `./mvnw -B -ntp verify`
@@ -448,6 +448,21 @@ Le gate JaCoCo SHALL évaluer un scope nominatif pour le module de l'explorateur
 - **GIVEN** une copie de la table des scopes privée de `semantic-projection`
 - **WHEN** `python scripts/quality/check-jacoco.py --self-test` l'évalue
 - **THEN** le cas correspondant de l'auto-test échoue en nommant le scope manquant
+
+#### Scenario: Les zones de décembre 2026 sont évaluées
+- **GIVEN** un rapport agrégé produit par `./mvnw -B -ntp verify`
+- **WHEN** `python scripts/quality/check-jacoco.py` est exécuté
+- **THEN** `jacoco-gate.json` contient `snapshot-change-analysis`, `architecture-rules` et `git-activity-rendering` avec leur mesure et leur plancher pour le système courant
+
+#### Scenario: Une zone de décembre perd son scope
+- **GIVEN** trois copies de la table des scopes, chacune privée d'un de ces trois scopes
+- **WHEN** l'auto-test du gate les évalue
+- **THEN** chaque copie est refusée, message nommant le scope manquant
+
+#### Scenario: Le lecteur de règles perd son plancher
+- **GIVEN** une copie de la table où le lecteur du fichier de règles d'architecture n'a plus de plancher de classe
+- **WHEN** l'auto-test du gate l'évalue
+- **THEN** elle est refusée, message nommant `architecture-rules` et la classe
 
 ### Requirement: La garde de la surface HTTP locale a un plancher de classe
 Dans le scope de l'explorateur, les classes qui décident de servir une requête (contrôle de l'hôte, de l'origine et du jeton, jeton de session, politique d'écoute) SHALL chacune porter un plancher de lignes et de branches. Le gate SHALL échouer quand l'une d'elles passe sous son plancher, même si le scope respecte le sien.
@@ -1199,6 +1214,11 @@ Dans un workflow déclenché par `pull_request`, une étape reçoit un secret d�
 - **WHEN** le même auto-test est exécuté
 - **THEN** le refus de la configuration du scanner et la relecture écrite de l'action sont exigés
 
+#### Scenario: Valeur que le gate ne lit pas
+- **GIVEN** un job qui lance `./mvnw` et dont une autre étape a, dans son `env:` ou son `with:`, une valeur à étiquette YAML (`!!…`), un alias ou un caractère échappé précédé d'une ligne de commentaire, ou une expression entre guillemets jamais fermée qui référence `secrets`
+- **WHEN** le même auto-test est exécuté
+- **THEN** chaque forme est refusée avec le nom de l'étape, et la même étape seule dans son job est acceptée
+
 ### Requirement: L'index des dossiers donne le nombre réel de diagrammes
 `docs/architecture/diagrams/capacites/README.md` SHALL porter une ligne et une seule par dossier de capacité, dont la colonne « Diagrammes » SHALL être égale au nombre de blocs Mermaid sous `## Vues` du dossier. `check-capability-dossiers.py` SHALL échouer sinon, en nommant le dossier, le nombre annoncé et le nombre compté.
 
@@ -1234,6 +1254,306 @@ Dans un workflow déclenché par `pull_request`, une étape reçoit un secret d�
 - **GIVEN** le job des invariants
 - **WHEN** `python scripts/quality/check-ci-wiring.py` est exécuté
 - **THEN** il réussit ; il échoue sur une copie du workflow sans l'étape de cet auto-test
+
+### Requirement: Le retour à une version antérieure est documenté avec ses conditions
+Le guide d'installation SHALL porter une section de retour arrière qui nomme la sauvegarde PostgreSQL, le format des snapshots et l'index sémantique. La section arc42 08 SHALL y renvoyer et SHALL NOT affirmer que reprendre le JAR précédent suffit. `check-current-docs.py` SHALL échouer sinon, en nommant le fichier et l'élément en cause.
+
+#### Scenario: Promesse sans condition
+- **GIVEN** la section arc42 08 où la phrase « revenir au JAR précédent suffit » est remise
+- **WHEN** l'auto-test de `check-current-docs.py` évalue cette copie
+- **THEN** elle est refusée et l'erreur nomme la page
+
+#### Scenario: Renvoi absent
+- **GIVEN** la section arc42 08 sans le lien vers la section de retour arrière du guide
+- **WHEN** le même auto-test évalue cette copie
+- **THEN** elle est refusée
+
+#### Scenario: Donnée oubliée dans la section
+- **GIVEN** un guide dont la section de retour arrière ne nomme plus une des trois données, alors qu'une autre section la nomme encore
+- **WHEN** le même auto-test évalue cette copie, une fois par donnée
+- **THEN** chaque copie est refusée et l'erreur nomme la donnée absente
+
+#### Scenario: Section absente ou en double
+- **GIVEN** un guide sans la section de retour arrière, ou qui la porte deux fois
+- **WHEN** le même auto-test évalue cette copie
+- **THEN** elle est refusée ; l'absence n'est jamais lue comme une réussite
+
+#### Scenario: Dépôt conforme
+- **GIVEN** le guide et la page du dépôt
+- **WHEN** `python scripts/docs/check-current-docs.py` est exécuté
+- **THEN** il réussit
+
+### Requirement: Les sections arc42 relues portent la date de leur relecture
+Les sections arc42 01, 02, 03, 04, 07, 08 et 12 SHALL porter dans leur en-tête la date et le commit de leur dernière relecture contre le code. `check-current-docs.py` SHALL échouer quand cette ligne manque ou n'a pas la forme attendue, en nommant la page. Il SHALL NOT présenter cette date comme une preuve de l'exactitude de la page.
+
+#### Scenario: Ligne absente
+- **GIVEN** une des sept sections sans sa ligne de relecture
+- **WHEN** l'auto-test de `check-current-docs.py` évalue cette copie, une fois par section
+- **THEN** chaque copie est refusée et l'erreur nomme la page
+
+#### Scenario: Date sans commit
+- **GIVEN** une section dont la ligne de relecture ne cite aucun commit
+- **WHEN** le même auto-test évalue cette copie
+- **THEN** elle est refusée
+
+#### Scenario: Limite écrite
+- **GIVEN** `docs/developer/quality-gates.md`
+- **WHEN** on lit la description du contrôle des documents courants
+- **THEN** elle dit que la date ne prouve pas l'exactitude de la page
+
+### Requirement: Un scénario qualité cite une preuve qui existe ou se dit non automatisé
+La vérification de chaque scénario `QS-n` de la section arc42 10 et de `docs/architecture/quality/scenarios.md` SHALL citer au moins une preuve du dépôt par chemin, avec son membre pour un test, ou commencer par « Non automatisé : » suivi d'une raison. `check-capability-dossiers.py` SHALL refuser un fichier ou un membre absent, un nom de test sans chemin et une vérification vide, en nommant la page et le scénario.
+
+#### Scenario: Test cité par son seul nom
+- **GIVEN** une arborescence de test où un scénario a pour vérification « Test unitaire » et le nom d'une classe de test sans chemin
+- **WHEN** `python scripts/docs/test_check_capability_dossiers.py` est exécuté
+- **THEN** le cas constate un refus qui nomme la page et le scénario
+
+#### Scenario: Fichier ou membre absent
+- **GIVEN** un scénario qui cite un fichier absent, puis un scénario qui cite un membre absent d'un fichier existant
+- **WHEN** le même auto-test est exécuté
+- **THEN** chaque cas est refusé et l'erreur cite le chemin ou le membre
+
+#### Scenario: Vérification vide, absente ou sans raison
+- **GIVEN** un scénario sans ligne de vérification, un autre dont la cellule est vide et un autre réduit à « Non automatisé »
+- **WHEN** le même auto-test est exécuté
+- **THEN** chaque cas est refusé
+
+#### Scenario: Limite déclarée
+- **GIVEN** un scénario dont la vérification est « Non automatisé : aucune capture réseau dans la CI »
+- **WHEN** le même auto-test est exécuté
+- **THEN** le cas est accepté
+
+#### Scenario: Dépôt conforme
+- **GIVEN** les deux pages du dépôt
+- **WHEN** `python scripts/docs/check-capability-dossiers.py` est exécuté
+- **THEN** il réussit
+
+### Requirement: Les deux relevés des scénarios qualité listent les mêmes scénarios
+La section arc42 10 et `docs/architecture/quality/scenarios.md` SHALL porter les mêmes identifiants `QS-n`, chacun une seule fois. `check-capability-dossiers.py` SHALL échouer quand un identifiant manque d'un côté, est en double, quand une des deux pages est absente ou quand aucun scénario n'y est lu.
+
+#### Scenario: Scénario présent d'un seul côté
+- **GIVEN** une arborescence de test où un scénario n'est que dans une des deux pages, dans chaque sens
+- **WHEN** l'auto-test du contrôle est exécuté
+- **THEN** chaque cas est refusé et l'erreur nomme l'identifiant et la page qui ne l'a pas
+
+#### Scenario: Identifiant en double
+- **GIVEN** une page qui porte deux fois le même identifiant
+- **WHEN** le même auto-test est exécuté
+- **THEN** le cas est refusé
+
+#### Scenario: Page absente ou sans scénario
+- **GIVEN** une arborescence sans une des deux pages, puis une page dont aucun scénario n'est lisible
+- **WHEN** le même auto-test est exécuté
+- **THEN** chaque cas est refusé ; un ensemble vide n'est jamais une réussite
+
+### Requirement: Les classes qui masquent une identité ou lisent le compte du processus gardent un plancher de couverture minimal
+Le masque d'identité, la grammaire des remotes rendus, la lecture du propriétaire des fichiers neufs et celle du compte du processus SHALL chacun porter un plancher de classe, jugé sur chaque système où leur scope l'est et au moins égal au minimum que le gate déclare pour la classe. Un plancher absent ou inférieur à ce minimum, ou une classe retirée de son scope, MUST faire échouer l'auto-test du gate, message nommant le scope et la classe.
+
+#### Scenario: Table réelle
+- **GIVEN** la table des scopes du dépôt
+- **WHEN** `python scripts/quality/check-jacoco.py --self-test` est exécuté
+- **THEN** il réussit : les quatre classes sont déclarées, avec un plancher de lignes et de branches au moins égal à leur minimum
+
+#### Scenario: Plancher retiré
+- **GIVEN** quatre copies de la table, chacune privée du plancher d'une de ces classes
+- **WHEN** l'auto-test les juge
+- **THEN** chaque copie est refusée, message nommant le scope et la classe sans plancher
+
+#### Scenario: Classe retirée du scope
+- **GIVEN** quatre copies de la table, chacune sans l'une de ces classes, ni dans les préfixes ni dans les planchers
+- **WHEN** l'auto-test les juge
+- **THEN** chaque copie est refusée, message nommant la classe non déclarée
+
+#### Scenario: Plancher abaissé
+- **GIVEN** quatre copies de la table où le plancher d'une de ces classes vaut 0,10 en lignes et en branches
+- **WHEN** l'auto-test les juge
+- **THEN** chaque copie est refusée pour chacun des deux compteurs, message nommant le plancher et le minimum
+
+#### Scenario: Érosion cachée par le scope
+- **GIVEN** un rapport où le scope respecte son plancher et où le masque d'identité est sous le sien
+- **WHEN** `python scripts/quality/check-jacoco.py` le juge
+- **THEN** il se termine avec le code 1 et nomme la classe, sa mesure et son plancher
+
+### Requirement: Le guide de la CLI nomme chaque commande du catalogue et chaque opération ide
+`product-facts.py` SHALL échouer quand `docs/user/cli.md` ne montre pas, dans un bloc de code ou entre accents graves, une commande de l'aide générale ou une opération de l'aide de `ide`. L'erreur SHALL nommer chaque absente. Un nom plus long qui commence par le même mot SHALL NOT compter. Une aide de `ide` sans opération lisible SHALL être un échec.
+
+#### Scenario: Commande absente
+- **GIVEN** un guide de test sans `hybrid status`
+- **WHEN** `python scripts/docs/test_product_facts.py` est exécuté
+- **THEN** le cas constate un refus qui nomme `hybrid status`
+
+#### Scenario: Préfixe d'un autre nom
+- **GIVEN** un guide de test qui montre `index-status` mais pas `index`
+- **WHEN** le même auto-test est exécuté
+- **THEN** le cas constate un refus qui nomme `index`
+
+#### Scenario: Opération ide absente ou illisible
+- **GIVEN** un guide sans `ide program-graph`, puis une source de l'aide de `ide` sans liste d'opérations
+- **WHEN** le même auto-test est exécuté
+- **THEN** chaque cas est refusé
+
+#### Scenario: Guide du dépôt
+- **GIVEN** le guide et les sources du dépôt
+- **WHEN** `python scripts/docs/product-facts.py --check` est exécuté
+- **THEN** il réussit
+
+### Requirement: Un nombre d'outils MCP écrit dans un document courant est celui du catalogue
+`product-facts.py` SHALL échouer quand un document courant écrit un nombre en chiffres, non précédé d'une lettre, suivi de « outils » ou « tools », avec « MCP » ou « read-only » admis entre les deux, et que ce nombre n'est pas celui du catalogue. L'erreur SHALL nommer le fichier, la ligne et le nombre. Les plans datés, l'historique, les ADR et les notes de version numérotées SHALL rester hors de cette lecture.
+
+#### Scenario: Nombre périmé
+- **GIVEN** une page développeur de test qui annonce un outil de moins que le catalogue
+- **WHEN** `python scripts/docs/test_product_facts.py` est exécuté
+- **THEN** le cas constate un refus qui nomme le fichier, la ligne et le nombre
+
+#### Scenario: Numéro collé à une lettre
+- **GIVEN** une page de test qui écrit « Five M27 tools », puis la même page avec « 27 tools »
+- **WHEN** le même auto-test est exécuté
+- **THEN** la première est acceptée, parce que `M27` n'est pas un nombre d'outils, et la seconde est refusée
+
+#### Scenario: Document hors du périmètre
+- **GIVEN** le même texte dans une note de version numérotée, puis dans un plan de `docs/project/roadmap/`
+- **WHEN** le même auto-test est exécuté
+- **THEN** aucun des deux n'est lu, et le même texte dans la note de la version à venir est refusé
+
+#### Scenario: Aucun document lu
+- **GIVEN** un arbre de test sans document courant
+- **WHEN** le même auto-test est exécuté
+- **THEN** le contrôle échoue ; un ensemble vide n'est jamais une réussite
+
+### Requirement: Le guide des surfaces donne les codes de sortie de la CLI
+La liste des codes de sortie de `docs/developer/public-surfaces.md` SHALL porter les mêmes valeurs que les constantes de codes de sortie de la CLI. `product-facts.py` SHALL échouer en nommant toute valeur absente ou en trop, et quand la liste ou les constantes ne sont pas lisibles.
+
+#### Scenario: Code absent
+- **GIVEN** un guide de test qui liste les codes 0, 1 et 2 pour une CLI qui a aussi le code 3
+- **WHEN** `python scripts/docs/test_product_facts.py` est exécuté
+- **THEN** le cas constate un refus qui nomme 3
+
+#### Scenario: Code en trop
+- **GIVEN** un guide de test qui liste un code que la CLI n'a pas
+- **WHEN** le même auto-test est exécuté
+- **THEN** le cas constate un refus qui nomme ce code
+
+#### Scenario: Liste ou constantes illisibles
+- **GIVEN** un guide sans la liste, puis une source sans constante lisible
+- **WHEN** le même auto-test est exécuté
+- **THEN** chaque cas est refusé
+
+### Requirement: Un document d'architecture ne cite un ADR archivé que par exception nommée
+Dans `docs/architecture/`, hors `adr/`, sections arc42 09 et 11 et `SYNTHESE.md`, et dans `.claude/`, un document SHALL NOT citer le numéro d'un ADR archivé ou inconnu, sauf exception nommant le fichier, le numéro et la raison. `check-adr-citations.py` SHALL échouer en nommant le fichier, la ligne et le numéro. Une exception sans citation SHALL être refusée. Le contrôle et son auto-test SHALL s'exécuter dans le job des invariants.
+
+#### Scenario: Citation d'un ADR archivé
+- **GIVEN** un arbre de test où une page d'architecture cite un ADR archivé, sous la forme `ADR NNNN`, `ADR-NNNN` ou avec un préfixe de domaine, puis comme second numéro d'une énumération
+- **WHEN** `python scripts/docs/test_check_adr_citations.py` est exécuté
+- **THEN** chaque cas est refusé et l'erreur nomme le fichier, la ligne et le numéro
+
+#### Scenario: Numéro inconnu
+- **GIVEN** une page qui cite un numéro absent du registre et des archives
+- **WHEN** le même auto-test est exécuté
+- **THEN** le cas est refusé
+
+#### Scenario: Exception
+- **GIVEN** une citation d'archivé déclarée en exception avec sa raison, puis la même exception après retrait de la citation, puis une exception sans raison
+- **WHEN** le même auto-test est exécuté
+- **THEN** le premier cas est accepté et les deux autres sont refusés
+
+#### Scenario: Frontière du périmètre
+- **GIVEN** la même citation dans `docs/architecture/adr/`, dans la section arc42 09, dans une page de `docs/developer/`, puis dans une règle de `.claude/`
+- **WHEN** le même auto-test est exécuté
+- **THEN** seule la dernière est refusée
+
+#### Scenario: Registre ou archives absents
+- **GIVEN** un arbre sans ADR en vigueur, puis sans archive, puis sans aucune page à lire
+- **WHEN** le même auto-test est exécuté
+- **THEN** chaque cas est refusé ; un ensemble vide n'est jamais une réussite
+
+#### Scenario: Contrôle câblé
+- **GIVEN** le job des invariants
+- **WHEN** `python scripts/quality/check-ci-wiring.py` est exécuté
+- **THEN** il réussit ; il échoue sur une copie du workflow sans l'étape de l'auto-test
+
+### Requirement: Un ADR en vigueur se cite par son identifiant complet dans les documents d'architecture
+Dans le même périmètre, la citation d'un ADR en vigueur SHALL porter son identifiant complet, préfixe de domaine compris. `check-adr-citations.py` SHALL refuser un numéro sans préfixe ou avec le préfixe d'un autre domaine, en nommant l'identifiant attendu.
+
+#### Scenario: Numéro sans préfixe
+- **GIVEN** une page de test qui cite un ADR en vigueur sous la forme `ADR-NNNN`, puis dans une énumération
+- **WHEN** `python scripts/docs/test_check_adr_citations.py` est exécuté
+- **THEN** chaque cas est refusé et l'erreur donne l'identifiant attendu
+
+#### Scenario: Mauvais préfixe
+- **GIVEN** une page de test qui cite le numéro d'un ADR en vigueur avec le préfixe d'un autre domaine
+- **WHEN** le même auto-test est exécuté
+- **THEN** le cas est refusé et l'erreur donne l'identifiant attendu
+
+#### Scenario: Identifiant complet
+- **GIVEN** une page qui cite le même ADR par son identifiant, en texte et dans la cible d'un lien
+- **WHEN** le même auto-test est exécuté
+- **THEN** elle est acceptée
+
+#### Scenario: Dépôt conforme
+- **GIVEN** les documents du dépôt
+- **WHEN** `python scripts/docs/check-adr-citations.py` est exécuté
+- **THEN** il réussit et annonce le nombre de citations lues
+
+### Requirement: Le registre des risques ne garde ni statut transitoire ni workflow absent
+Dans `docs/architecture/risks/register.md`, le statut d'un risque actif SHALL NOT contenir « en qualification » ni « en cours ». Un workflow cité, par un nom de fichier `.yml` ou après le mot « workflow », SHALL exister dans `.github/workflows/`, par son fichier ou par son nom. `check-current-docs.py` SHALL échouer sinon, en nommant la ligne et la valeur, et quand le tableau des risques actifs ne se lit pas.
+
+#### Scenario: Statut transitoire
+- **GIVEN** l'auto-test du gate, avec un risque actif au statut « Remédiation en qualification », puis « Traitement en cours »
+- **WHEN** `python scripts/docs/check-current-docs.py --self-test` est exécuté
+- **THEN** chaque cas est refusé, message nommant la ligne et le statut
+
+#### Scenario: Workflow absent
+- **GIVEN** le même auto-test, avec un registre qui cite le workflow `Post-228 Hardening Invariants`, puis le fichier `disparu.yml`
+- **WHEN** l'auto-test est exécuté
+- **THEN** chaque cas est refusé, message nommant la ligne et le workflow
+
+#### Scenario: Tableau illisible
+- **GIVEN** le même auto-test, avec un registre sans tableau des risques actifs
+- **WHEN** l'auto-test est exécuté
+- **THEN** le cas est refusé
+
+#### Scenario: Dépôt après correction
+- **GIVEN** le dépôt, où R-23 et R-24 sont dans les risques résolus et où le registre cite `release-windows.yml`
+- **WHEN** `python scripts/docs/check-current-docs.py` est exécuté
+- **THEN** il se termine avec le code 0
+
+### Requirement: L'état du projet n'est pas daté avant sa section la plus récente
+La date écrite après « mis à jour le » en tête de `docs/project/governance/STATUS.md` SHALL être égale ou postérieure à la date la plus récente des titres `##` du document, écrite `AAAA-MM-JJ` ou `J mois AAAA`. `check-current-docs.py` SHALL échouer sinon, en nommant les deux dates et le titre, et quand la date d'en-tête manque.
+
+#### Scenario: En-tête en retard
+- **GIVEN** l'auto-test du gate, avec un en-tête au 13 octobre 2026 et un titre « Étude du 25 décembre 2026 », puis un titre daté `2026-12-25`
+- **WHEN** `python scripts/docs/check-current-docs.py --self-test` est exécuté
+- **THEN** chaque cas est refusé, message nommant les deux dates et le titre
+
+#### Scenario: En-tête sans date
+- **GIVEN** le même auto-test, avec un en-tête sans « mis à jour le »
+- **WHEN** l'auto-test est exécuté
+- **THEN** le cas est refusé
+
+#### Scenario: Date dans le corps
+- **GIVEN** le dépôt, dont un paragraphe de `STATUS.md` écrit une échéance de 2027
+- **WHEN** `python scripts/docs/check-current-docs.py` est exécuté
+- **THEN** cette date n'est pas comparée
+
+### Requirement: Le suivi d'audit nomme chaque sprint qui a un tableau
+Pour chaque dossier `SPR-<n>` de `docs/project/sprints/`, un `SUIVI.md` de `docs/project/audits/`, archives comprises, SHALL porter une section `## Sprint <n>`. Cette section dit le résultat, la pull request et l'archivage, ou pourquoi le sprint est écarté. `check-current-docs.py` SHALL échouer quand la section manque, en nommant le sprint.
+
+#### Scenario: Sprint sans section
+- **GIVEN** l'auto-test du gate, avec un suivi d'audit dont la section du sprint 30 est retirée
+- **WHEN** `python scripts/docs/check-current-docs.py --self-test` est exécuté
+- **THEN** le cas est refusé, message nommant `SPR-30`
+- **AND** une section « Sprint 3 » ne compte pas pour le sprint 30
+
+#### Scenario: Sprint écarté
+- **GIVEN** le sprint 32, écarté avec 0 tâche faite sur 18
+- **WHEN** un lecteur ouvre le suivi de l'audit
+- **THEN** sa section dit qu'il est écarté, ce que la mesure a montré et la décision du propriétaire
+
+#### Scenario: Dossier d'une autre forme
+- **GIVEN** `docs/project/sprints/AUDIT-S21-S22-SUITES/` et `campaigns/`
+- **WHEN** `python scripts/docs/check-current-docs.py` est exécuté
+- **THEN** aucun des deux n'est exigé par la règle
 
 ## Documentation liée
 

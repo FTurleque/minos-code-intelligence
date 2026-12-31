@@ -105,6 +105,36 @@ class M29DockerReleaseCiGateContractTest {
                 "qualification must compare the notices and licences of the image with those of the shaded JAR");
     }
 
+    /**
+     * AUD-SEC-02 — the release qualification hands the two images it has built to the qualification of the
+     * explorer, before it writes its verdict, and that qualification starts the service of the shipped Compose
+     * file: a {@code docker run} of its own would prove a copy.
+     */
+    @Test
+    void theQualificationProvesTheExplorerServiceOfTheShippedComposeFile() throws Exception {
+        Path root = repoRoot();
+        String qualification = normalizedText(root.resolve("scripts/ci/qualify-docker-release.sh"));
+
+        int queryBuild = qualification.indexOf("--target query");
+        int call = qualification.indexOf(
+                "bash scripts/ci/qualify-docker-explorer.sh \"$IMAGE\" \"$QUERY_IMAGE\" \"$QUALIFICATION_ROOT\"");
+        int verdict = qualification.indexOf("cat > \"$QUALIFICATION_ROOT/qualification.json\"");
+        assertTrue(queryBuild >= 0 && call > queryBuild,
+                "the explorer must be qualified on the query image that has just been built");
+        assertTrue(verdict > call, "the verdict must be written after the qualification of the explorer");
+        assertTrue(qualification.indexOf("\"explorer\": \"PASS\"") > verdict, "the verdict must name the explorer");
+
+        Path script = root.resolve("scripts/ci/qualify-docker-explorer.sh");
+        assertTrue(Files.isRegularFile(script), "the qualification of the explorer must exist");
+        String explorer = normalizedText(script);
+        assertTrue(explorer.contains("CONNECTED_COMPOSE=\"docker/compose-mcp.connected.yaml\"")
+                        && explorer.contains("--file \"$CONNECTED_COMPOSE\""),
+                "the shipped Compose file must be the one that is started");
+        assertTrue(explorer.contains("--profile explorer"), "the service must be started through its own profile");
+        assertTrue(explorer.contains("compose up --detach minos-explorer"), "Compose must start the service");
+        assertFalse(explorer.contains("docker run"), "no hand-written container may stand in for the service");
+    }
+
     private static String normalizedText(Path path) throws IOException {
         return Files.readString(path).replace("\r\n", "\n").replace('\r', '\n');
     }

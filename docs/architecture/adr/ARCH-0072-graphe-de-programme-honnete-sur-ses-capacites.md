@@ -109,7 +109,7 @@ Il ne fait **aucune** attribution implicite du compilateur sur le classpath comp
 
 Le sidecar reste pris en charge et composable. Un analyseur Java plus fort peut remplacer ou compléter ce provider sans changer le contrat `ProgramGraphProvider`.
 
-Périmètre : modèle et SPI du graphe, sa composition, ses analyses, le provider Java avancé de `minos-application`, et les surfaces API, CLI et MCP qui les publient. Hors périmètre : un provider avancé pour TypeScript ou Python ; les profils de capacités des providers d'indexation ([ARCH-0064](ARCH-0064-coeur-agnostique-du-langage-et-de-l-indexeur.md), [BE-0065](BE-0065-providers-scip-polyglottes-livres-dans-le-paquet.md)).
+Périmètre : modèle et SPI du graphe, sa composition, ses analyses, le provider Java avancé de `minos-application`, et les surfaces API, CLI et MCP qui les publient. Hors périmètre : un provider avancé pour TypeScript ou Python ; les profils de capacités des providers d'indexation ([ARCH-0064](ARCH-0064-coeur-agnostique-du-langage-et-de-l-indexeur.md), [BE-0091](BE-0091-providers-scip-polyglottes-livres-dans-le-paquet.md)).
 
 ## Do's and Don'ts
 
@@ -167,7 +167,7 @@ Analyse du 2026-12-22 : les graphes sont reconstructibles, donc changer de modè
 Gates :
 
 - `scripts/quality/check-vertical-decomposition-consistency.py` et `scripts/quality/check-advanced-provider-consistency.py`, lancés par `scripts/remediation/check-post-mne.py` (job `invariants`) : façade `JavaSourceProgramGraphProvider` d'au plus 80 lignes, qui délègue à `JavaProgramGraphEngine` sans `TreeScanner`, `JavacTask`, `MessageDigest` ni `Files.readAllBytes`, composants ciblés du provider Java, `ProgramGraphService` qui n'ajoute pas lui-même `INTERPROCEDURAL_DATA_FLOW`, pipeline déterministe, cache contraint par l'empreinte, portée JaCoCo, tests verticaux API, CLI et MCP, clé de cache de la SPI, limitations (`ADVANCED_PROGRAM_SIDECAR_STALE_SNAPSHOT`, `ADVANCED_PROGRAM_FACTS_PROVIDER_ASSERTED`) et contrôle SHA-256 du sidecar.
-- `scripts/quality/check-java-ast-provider-consistency.py` : constantes du provider Java, documentation et cet ADR. Seuls `scripts/m22/run-final.ps1`, `scripts/m23/run-final.ps1` et `scripts/m24/run-final.ps1` le lancent, aucun workflow.
+- `scripts/quality/check-java-ast-provider-consistency.py` : constantes du provider Java, documentation et cet ADR. Le job `invariants` de `.github/workflows/pr-ci.yml` le lance par son auto-test, qui l'évalue d'abord sur le dépôt, et par `scripts/remediation/check-post-mne.py` ; les scripts `run-final` des jalons M22 à M26 l'appellent aussi.
 
 Tests, par `./mvnw verify` :
 

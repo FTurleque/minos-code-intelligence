@@ -3,7 +3,7 @@
 Spec de référence : [openspec/specs/tests-lies-et-impact/spec.md](../../../../openspec/specs/tests-lies-et-impact/spec.md)
 · Relevé au commit `3b516b1e` (2026-11-03) ; vues complétées et relues au commit `1a8223318` (2026-12-23) ;
 citations de ligne relues et converties en membres au commit `f46b6014f` (2026-12-24) ; vues V7 à V9 relevées au commit
-`e0a1f8854` (2026-12-26).
+`e0a1f8854` (2026-12-26) ; vues V10 à V12 relevées sur le code du changement `alleger-le-parcours-d-impact` (2026-12-30).
 
 ## Objet et périmètre
 
@@ -17,9 +17,9 @@ quand des références ne sont pas projetées. Acteurs : l'utilisateur de la CLI
 
 | Vue | Où, ou pourquoi non applicable |
 |---|---|
-| Composants | V3, V7 (impact de fichiers modifiés) |
-| Séquence nominale et refus | V1 (impact de base), V6 (impact avancé), V8 (impact de fichiers modifiés) |
-| Activité ou décision | V4 (fichier de test), V5 (dérivation d'un test lié), V9 (origine des fichiers modifiés) |
+| Composants | V3, V7 (impact de fichiers modifiés), V10 (parcours commun) |
+| Séquence nominale et refus | V1 (impact de base), V6 (impact avancé), V8 (impact de fichiers modifiés), V11 (construction des chemins) |
+| Activité ou décision | V4 (fichier de test), V5 (dérivation d'un test lié), V9 (origine des fichiers modifiés), V12 (choix d'un candidat) |
 | Domaine | V2 |
 | États | Non applicable : un rapport d'impact et une relation `RELATED_TEST` sont immuables, sans cycle de vie |
 | Persistance | Non applicable : les relations dérivées sont enregistrées avec les autres relations du snapshot, sans table ni format propres |
@@ -359,6 +359,102 @@ n'est ouvert, tous sont listés
 snapshot ne dit pas à quelle déclaration appartient une ligne : tout le fichier est pris, ce que chaque réponse déclare
 (`minos-application/src/main/java/com/minos/impact/ChangeImpactLimitation.java`).
 
+### Qui profite d'un parcours moins coûteux ?
+
+Type : flowchart (vue de composants, adaptation UML) · Portée : existant vérifié · Exigences : « Le chemin d'un symbole
+impacté n'est construit que s'il est rendu »
+
+```mermaid
+flowchart LR
+  subgraph surf["Surfaces et contrats"]
+    cli["minos impact, minos change-impact, minos ide impact-v2"]
+    mcp["minos_impact, minos_impact_v2, minos_change_impact"]
+  end
+  subgraph intel["Intelligence de code : minos-application"]
+    query["LocalProjectImpactQuery"]
+    change["ChangeImpactService"]
+    adv["AdvancedImpactService"]
+    service["ImpactAnalysisService"]
+  end
+  subgraph pers["Persistance : minos-engine"]
+    edges["IncomingRelationships"]
+  end
+  cli --> query
+  cli --> change
+  cli --> adv
+  mcp --> query
+  mcp --> change
+  mcp --> adv
+  adv --> query
+  query --> service
+  change --> service
+  service --> edges
+```
+
+Toutes les voies d'impact passent par le même parcours, d'un symbole
+(`minos-application/src/main/java/com/minos/impact/ImpactAnalysisService.java#analyze`) ou de plusieurs racines
+(`minos-application/src/main/java/com/minos/impact/ImpactAnalysisService.java#analyzeRoots`). L'API Java, omise, suit la voie de
+`LocalProjectImpactQuery`.
+
+### À quel moment un chemin est-il construit ?
+
+Type : sequenceDiagram (UML, séquence) · Portée : existant vérifié · Exigences : « Le chemin d'un symbole
+impacté n'est construit que s'il est rendu »
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor U as Appelant
+  participant Q as LocalProjectImpactQuery
+  participant S as ImpactAnalysisService
+  participant E as IncomingRelationships
+  U->>Q: analyzeImpact(projet, symbole, profondeur, limite)
+  Q->>S: analyze(vue, requête)
+  alt racine inconnue, externe ou générée
+    S-->>Q: UsageException
+    Q-->>U: erreur d'usage, aucun parcours
+  else racine locale
+    loop chaque candidat retiré de la file
+      S->>E: incoming(symbole)
+      E-->>S: relations entrantes
+      S->>S: candidats liés à leur parent, sans chemin
+    end
+    S->>S: rankWithinLimit
+    S->>S: chemin de chaque symbole ou test rendu
+    S-->>Q: ImpactAnalysisReport
+    Q-->>U: ImpactAnalysisReport
+  end
+```
+
+Le chemin naît après la coupe (`minos-application/src/main/java/com/minos/impact/ImpactAnalysisService.java#pathOf`) : la limite de
+résultats borne le nombre de chemins construits, pas le parcours, qui reste complet pour que les limitations soient exactes.
+
+### Que devient un candidat atteint par une relation ?
+
+Type : flowchart (activité, adaptation UML) · Portée : existant vérifié · Exigences : « Le chemin d'un symbole
+impacté n'est construit que s'il est rendu »
+
+```mermaid
+flowchart TD
+  debut(["relation entrante suivie"]) --> lien["Candidat : parent, relation, profondeur, confiance"]
+  lien --> connu{"symbole déjà atteint ?"}
+  connu -->|"non"| garde["Retenu et mis en file"]
+  connu -->|"oui"| prof{"profondeur ou confiance différente ?"}
+  prof -->|"oui, meilleur"| garde
+  prof -->|"oui, moins bon"| rejet(["Écarté, aucun chemin construit"])
+  prof -->|"non"| ids["Comparer les identifiants de relation, de la racine vers la feuille"]
+  ids -->|"meilleur"| garde
+  ids -->|"égal ou moins bon"| rejet
+  garde --> rendu{"rendu dans la limite ?"}
+  rendu -->|"non"| fin(["Aucun chemin construit"])
+  rendu -->|"oui"| chemin(["Chemin reconstruit par les parents"])
+```
+
+La comparaison par identifiants (`minos-application/src/main/java/com/minos/impact/ImpactAnalysisService.java#comparePaths`) ne sert
+qu'entre candidats de même profondeur, 32 au plus. Un candidat n'est développé qu'une fois son
+meilleur chemin connu : son lien vers le parent ne change plus. Un candidat atteint par `RELATED_TEST` passe la même
+comparaison une seconde fois, parmi les seuls chemins de test du symbole : il peut donc être rendu comme test sans être le meilleur chemin.
+
 ## Traçabilité
 
 | Exigence | Scénarios couverts | Vue | Preuves | Statut |
@@ -375,6 +471,7 @@ snapshot ne dit pas à quelle déclaration appartient une ligne : tout le fichie
 | L'impact d'un ensemble de fichiers agrège leurs symboles | 5/5 | V7, V8 | `minos-application/src/test/java/com/minos/impact/ChangeImpactServiceTest.java#theSymbolsOfAChangedFileAreTheRootsAndNeverImpacted`, `minos-app/src/test/java/com/minos/app/impact/ChangeImpactSurfacesTest.java#aChangedFileReachesItsDependentsAndItsTestsButNeverItself`, `minos-application/src/test/java/com/minos/impact/ChangeImpactServiceTest.java#aTestOfTwoChangedFilesIsNamedOnceWithItsStrongestProof`, `minos-application/src/test/java/com/minos/impact/ChangeImpactServiceTest.java#aFileUnknownToTheSnapshotIsListedAndTheOthersAreAnalyzed`, `minos-app/src/test/java/com/minos/app/impact/ChangeImpactSurfacesTest.java#bothSurfacesGiveTheSameAnswer`, `minos-application/src/test/java/com/minos/impact/ChangeImpactServiceTest.java#everyAnswerKeepsTheLimitationsOfTheImpactAndDeclaresItsGranularity` | couverte |
 | Sans liste, l'impact porte sur les fichiers changés depuis l'indexation | 3/3 | V8, V9 | `minos-application/src/test/java/com/minos/application/SnapshotFreshnessServiceTest.java#theChangedFilesTellTheIndexedOnesFromTheAddedOnes`, `minos-app/src/test/java/com/minos/app/impact/ChangeImpactSurfacesTest.java#withoutAListTheCommandAnalyzesTheFilesChangedOnTheDisk`, `minos-application/src/test/java/com/minos/application/SnapshotFreshnessServiceTest.java#anUnchangedTreeHasNoChangedFile`, `minos-application/src/test/java/com/minos/application/SnapshotFreshnessServiceTest.java#theChangesOfASnapshotWithoutAReadableReferenceAreUnavailable`, `minos-app/src/test/java/com/minos/app/impact/ChangeImpactSurfacesTest.java#withoutAReferenceBothSurfacesAskForTheFiles` | couverte |
 | L'impact d'un ensemble de fichiers est borné et déclare sa granularité | 5/5 | V8, V9 | `minos-application/src/test/java/com/minos/impact/ChangeImpactServiceTest.java#fiveHundredFilesAreAcceptedAndOneMoreIsAUsageError`, `minos-cli/src/test/java/com/minos/cli/command/ChangeImpactCommandTest.java#fiveHundredFilesAreAcceptedAndOneMoreIsAUsageError`, `minos-mcp/src/test/java/com/minos/mcp/MinosMcpChangeImpactTest.java#aListOutsideItsBoundsIsAnArgumentError`, `minos-application/src/test/java/com/minos/impact/ChangeImpactServiceTest.java#theRootsBeyondTheBoundAreCutAndDeclared`, `minos-application/src/test/java/com/minos/impact/ChangeImpactServiceTest.java#oneThousandRootsAreNotACut`, `minos-application/src/test/java/com/minos/impact/ChangeImpactServiceTest.java#everyAnswerKeepsTheLimitationsOfTheImpactAndDeclaresItsGranularity`, `minos-application/src/test/java/com/minos/impact/ChangeImpactServiceTest.java#anIdentifierOutsideTheRootMatchesNothing`, `minos-mcp/src/test/java/com/minos/mcp/MinosMcpChangeImpactTest.java#theGivenFilesAreAnalyzed`, `minos-cli/src/test/java/com/minos/cli/command/ChangeImpactCommandTest.java#anotherFailureKeepsItsOwnMessageWithoutAPath` | couverte |
+| Le chemin d'un symbole impacté n'est construit que s'il est rendu | 5/5 (rapports de référence sous Linux : job `Verify`) | V10, V11, V12 | `minos-application/src/test/java/com/minos/impact/ImpactPathConstructionTest.java#aLowResultLimitBuildsOnlyTheRenderedPaths`, `minos-application/src/test/java/com/minos/impact/ImpactPathConstructionTest.java#renderingEveryResultBuildsFewerPathsThanRelationshipsFollowed`, `minos-application/src/test/java/com/minos/impact/ImpactPathConstructionTest.java#severalRootsBuildOnlyTheRenderedPaths`, `minos-application/src/test/java/com/minos/impact/ImpactPathConstructionTest.java#equalPathsAreOrderedByTheirRelationshipIdentifiersFromTheRoot`, `minos-application/src/test/java/com/minos/impact/ImpactPathConstructionTest.java#generatedGraphsAnswerLikeTheTraversalThatBuildsEveryPath`, `minos-application/src/test/java/com/minos/impact/ImpactReferenceReportsTest.java#snapshotPathRendersTheReference` | couverte |
 
 Aucun gate `scripts/**/check-*.py` ne garde cette capacité.
 

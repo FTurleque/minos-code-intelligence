@@ -3,22 +3,23 @@ package com.minos.cli;
 import java.nio.file.Path;
 
 /**
- * Point d'entrée de {@code minos mcp}, fourni par l'assemblage final ({@code minos-app}) et découvert par
- * {@code ServiceLoader} (ADR 0044).
+ * The entry point of {@code minos mcp}, provided by the final assembly ({@code minos-app}) and found by
+ * {@code ServiceLoader} (ARCH-0068).
  *
- * <p>{@link MinosLauncher} vit dans {@code minos-cli}, qui ne peut pas dépendre de {@code minos-mcp} ; la route
- * MCP (serveur natif ou transport Docker) est donc fournie par {@code minos-app} via
- * {@code META-INF/services/com.minos.cli.McpLaunchRoute}. Le lanceur l'appelle avant toute ouverture de
- * {@code MinosApplication}, avec le home MINOS résolu mais non ouvert.</p>
+ * <p>{@link MinosLauncher} lives in {@code minos-cli}, which cannot depend on {@code minos-mcp}: the MCP route (native
+ * server or Docker transport) is registered by {@code minos-app} in
+ * {@code META-INF/services/com.minos.cli.McpLaunchRoute}. The launcher calls it before any {@code MinosApplication} is
+ * opened, with the resolved MINOS home, not opened either.</p>
  */
 public interface McpLaunchRoute {
 
     /**
-     * Exécute {@code minos mcp} pour ce home et rend le code de sortie du processus.
+     * Runs {@code minos mcp} for this home and returns the exit code of the process.
      *
-     * @param home home MINOS résolu, pas encore ouvert
-     * @return code de sortie
-     * @throws Exception toute erreur, rapportée par le lanceur sans chemin
+     * @param home  resolved MINOS home, not opened yet
+     * @param tools tools that the session exposes; a route that cannot honour this choice fails
+     * @return exit code
+     * @throws Exception any failure, reported by the launcher without a path
      */
-    int run(Path home) throws Exception;
+    int run(Path home, McpToolSelection tools) throws Exception;
 }

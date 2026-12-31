@@ -12,7 +12,9 @@ content the fact reads. Then, for each fact, it re-evaluates the gate on an in-m
 the fact is false: a required literal or pattern removed, a forbidden literal or a witness of a forbidden pattern
 inserted, a required file removed, a forbidden file created. The gate must fail and name the fact's label (the
 file, most of the time; for a file fact, its path is enough, with either separator). A structured rule (``check``) has no mutation that can be derived from its arguments: the
-gate declares its mutations in a table, and a rule without one is a failure. Nothing is written to disk.
+gate declares its mutations in a table, and a rule without one is a failure. A declared mutation may add a function
+that returns the fragments its refusal must hold: the page, the line or the value that the message has to name.
+Nothing is written to disk.
 
 The driver fails when the gate fails on the repository, when it asserts no fact, when a fact has no mutation
 (its text is held by no file the gate read, its pattern matches an empty text) and when a mutation is accepted.
@@ -29,7 +31,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 Normalise = Callable[[str], str]
-Mutation = tuple[str, Callable[[str], str]]
+Mutation = (tuple[str, Callable[[str], str]]
+            | tuple[str, Callable[[str], str], Callable[[], tuple[str, ...]]])
 
 # Characters that the presentation normalisations of the gates drop or collapse: a removed literal may be spread
 # over them in the file (``**fail-closed**``, a line break inside a sentence).
@@ -131,6 +134,11 @@ def read(relative: str, missing: str = "missing required file: {path}") -> str:
         raise GateFailure(missing.format(path=relative))
     _STATE.reads[relative] = content
     return content
+
+
+def root() -> Path:
+    """The root of the tree the evaluation reads, for a gate that lists files."""
+    return _STATE.root
 
 
 def exists(relative: str) -> bool:
@@ -326,15 +334,20 @@ def self_test(root: Path, evaluate: Callable[[], str], mutations: dict[str, list
             declared = mutations.get(fact.label, [])
             if not declared:
                 problems.append(f"no mutation for the rule '{fact.label}': declare one in the gate's table")
-            for relative, mutate in declared:
+            for relative, mutate, *names in declared:
                 original = baseline.get(relative, _content(relative))
                 mutated = mutate(original if original is not None else "")
                 if mutated == original:
                     problems.append(f"a mutation of the rule '{fact.label}' changes nothing in {relative}")
                     continue
-                accepted, _failure, _ = _evaluate(root, evaluate, {relative: mutated})
+                accepted, mutated_failure, _ = _evaluate(root, evaluate, {relative: mutated})
+                expected = names[0]() if names else ()
+                unnamed = [fragment for fragment in expected if fragment not in (mutated_failure or "")]
                 if accepted is not None:
                     problems.append(f"mutation accepted: the rule '{fact.label}' holds after {relative} changed")
+                elif unnamed:
+                    problems.append(f"a mutation of the rule '{fact.label}' in {relative} is refused by a failure that "
+                                    f"does not name {unnamed}: {mutated_failure}")
                 else:
                     refused += 1
             continue

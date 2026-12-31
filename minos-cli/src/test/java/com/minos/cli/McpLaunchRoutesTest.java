@@ -75,14 +75,14 @@ class McpLaunchRoutesTest {
 
     public static final class FirstRoute implements McpLaunchRoute {
         @Override
-        public int run(Path home) {
+        public int run(Path home, McpToolSelection tools) {
             return 0;
         }
     }
 
     public static final class SecondRoute implements McpLaunchRoute {
         @Override
-        public int run(Path home) {
+        public int run(Path home, McpToolSelection tools) {
             return 0;
         }
     }

@@ -62,6 +62,9 @@ class LazyWiringGuardTest {
                 + " --rules minos-cli/src/test/resources/architecture-rules/acyclic.json"));
         reads.put("impact", List.of("impact " + PROJECT + " S"));
         reads.put("change-impact", List.of("change-impact " + PROJECT, "change-impact " + PROJECT + " --files a.ts"));
+        reads.put("compare", List.of("compare " + PROJECT, "compare " + PROJECT + " --from s1"));
+        reads.put("health", List.of("health " + PROJECT, "health " + PROJECT + " --freshness"
+                + " --rules minos-cli/src/test/resources/architecture-rules/acyclic.json"));
         reads.put("hotspots", List.of("hotspots " + PROJECT));
         reads.put("git-activity", List.of("git-activity " + PROJECT));
         reads.put("nexus-export", List.of("nexus-export --root " + ROOT));

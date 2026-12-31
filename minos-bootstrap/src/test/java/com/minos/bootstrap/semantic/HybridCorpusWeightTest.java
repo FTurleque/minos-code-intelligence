@@ -12,10 +12,10 @@ import com.minos.domain.SymbolIdentityQuality;
 import com.minos.domain.SymbolKind;
 import com.minos.domain.SymbolLocation;
 import com.minos.registry.RegisteredProject;
+import com.minos.testsupport.SettledHeap;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-import java.lang.management.ManagementFactory;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -69,25 +69,26 @@ class HybridCorpusWeightTest {
 
     private static void measure(Path temp, String label, List<String[]> vocabularies, int wordsPerLine,
                                 List<String> failures) throws Exception {
-        MinosApplication application = MinosApplication.builder(temp.resolve(label).resolve("home")).build();
-        RegisteredProject project = install(application, Files.createDirectories(temp.resolve(label).resolve("project")),
-                vocabularies, wordsPerLine);
-        MinosApplicationTestAccess.snapshotStore(application).loadActiveKnowledge(project.id());
-        application.semanticIndexService().status(project.id().toString());
-        long before = settledHeap();
-        application.hybridSearchService().search(project.id().toString(),
-                new HybridSearchService.HybridRequest("snapshot 漢字 été", 5, 0.0));
-        long retained = settledHeap() - before;
-        long estimate = application.hybridSearchService().corpusCacheStats().weightBytes();
-        String line = String.format(Locale.ROOT, "%s estimate=%d retained=%d ratio=%.2f",
-                label, estimate, retained, estimate / (double) retained);
-        if (Boolean.getBoolean(PRINT_PROPERTY)) {
-            System.out.println("CORPUS-WEIGHT " + line);
-            return;
+        try (MinosApplication application = MinosApplication.builder(temp.resolve(label).resolve("home")).build()) {
+            RegisteredProject project = install(application, Files.createDirectories(temp.resolve(label).resolve("project")),
+                    vocabularies, wordsPerLine);
+            MinosApplicationTestAccess.snapshotStore(application).loadActiveKnowledge(project.id());
+            application.semanticIndexService().status(project.id().toString());
+            long before = SettledHeap.bytes();
+            application.hybridSearchService().search(project.id().toString(),
+                    new HybridSearchService.HybridRequest("snapshot 漢字 été", 5, 0.0));
+            long retained = SettledHeap.bytes() - before;
+            long estimate = application.hybridSearchService().corpusCacheStats().weightBytes();
+            String line = String.format(Locale.ROOT, "%s estimate=%d retained=%d ratio=%.2f",
+                    label, estimate, retained, estimate / (double) retained);
+            if (Boolean.getBoolean(PRINT_PROPERTY)) {
+                System.out.println("CORPUS-WEIGHT " + line);
+                return;
+            }
+            if (estimate < retained) failures.add("estimate below retained heap: " + line);
+            Long base = BASE_ASCII_WEIGHTS.get(label);
+            if (base != null && estimate > base) failures.add("ASCII corpus heavier than at d9ae1005 (" + base + "): " + line);
         }
-        if (estimate < retained) failures.add("estimate below retained heap: " + line);
-        Long base = BASE_ASCII_WEIGHTS.get(label);
-        if (base != null && estimate > base) failures.add("ASCII corpus heavier than at d9ae1005 (" + base + "): " + line);
     }
 
     private static RegisteredProject install(MinosApplication application, Path root, List<String[]> vocabularies,
@@ -122,13 +123,5 @@ class HybridCorpusWeightTest {
         MinosApplicationTestAccess.snapshotStore(application).publish(project.id(), "corpus-weight-snapshot", symbols, List.of(),
                 List.of());
         return project;
-    }
-
-    private static long settledHeap() throws InterruptedException {
-        for (int round = 0; round < 4; round++) {
-            System.gc();
-            Thread.sleep(150L);
-        }
-        return ManagementFactory.getMemoryMXBean().getHeapMemoryUsage().getUsed();
     }
 }

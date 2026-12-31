@@ -3,7 +3,8 @@
 Spec de référence : [openspec/specs/installeur-windows/spec.md](../../../../openspec/specs/installeur-windows/spec.md)
 · Relevé au commit `3b516b1e` (2026-11-03) ; vues complétées et relues au commit `1a8223318`
 (2026-12-23) ;
-citations de ligne relues et converties en membres au commit `f46b6014f` (2026-12-24).
+citations de ligne relues et converties en membres au commit `f46b6014f` (2026-12-24) ; vue V9 et deux exigences
+ajoutées sur la base `245520876` (2026-12-30).
 
 ## Objet et périmètre
 
@@ -11,8 +12,8 @@ citations de ligne relues et converties en membres au commit `f46b6014f` (2026-1
 une progression honnête de chaque étape de configuration, sans secret ni texte libre, et le désinstalleur retire
 l'instance Docker, l'intégration Codex et le menu Démarrer sans perdre de données hors purge, en journalisant et
 en annonçant tout échec. Acteurs : l'utilisateur qui installe ou désinstalle ; les scripts PowerShell de
-configuration. Hors périmètre : le contenu de la page Docker, que le changement actif
-`exposer-seulement-les-projets-inscrits-a-docker` modifie (aucune exigence de cette capacité n'est touchée).
+configuration. Il conserve les
+réglages ajoutés à `config/minos.properties`. Hors périmètre : le contenu de la page Docker.
 
 ## Vues
 
@@ -20,7 +21,7 @@ configuration. Hors périmètre : le contenu de la page Docker, que le changemen
 |---|---|
 | Composants | V3 |
 | Séquence nominale et refus | V2, V5 |
-| Activité ou décision | V1, V6 |
+| Activité ou décision | V1, V6, V7, V8, V9 |
 | Domaine | Non applicable : du Pascal Script et du PowerShell ; le seul enregistrement propre, `TSetupStepRow`, est décrit sous V4 |
 | États | V4 |
 | Persistance | Non applicable : aucun schéma ; le registre Windows et les fichiers d'état des intégrations sont dans V1, V3 et V6 |
@@ -232,7 +233,11 @@ flowchart TD
   B -->|"mode cli"| C["Uninstall-Cli : entrée gérée retirée, entrée préexistante gardée"]
   C --> M
   B -->|"mode toml"| T{"bloc présent, empreinte égale à celle de l'état ?"}
-  B -->|"mode inconnu"| W["avertissement, rien n'est retiré"]
+  B -->|"sans mode connu"| Q{"empreinte enregistrée, différente de celle du bloc ?"}
+  Q -->|"non"| X["avertissement : une entrée Codex CLI peut rester"]
+  Q -->|"oui"| W["avertissement, rien n'est retiré"]
+  X --> M
+  X --> L
   T -->|"bloc absent"| E["fichier d'état supprimé"]
   T -->|"bloc modifié depuis l'installation"| W
   T -->|"empreinte égale"| R["sauvegarde, puis retrait du bloc"]
@@ -243,8 +248,79 @@ flowchart TD
 
 Une section `[mcp_servers.minos]` sans marqueurs n'est jamais touchée. Un bloc géré que l'utilisateur a modifié est gardé
 avec un avertissement (`scripts/install/configure-codex-mcp.ps1#Uninstall-Toml`), cas que la spec ne nomme pas (écart E5).
+Un état sans mode connu passe par `scripts/install/configure-codex-mcp.ps1#Uninstall-UnknownMode`.
 `packaging/windows/minos-installer.iss.template#RemoveMcpClientIntegrations` recopie chaque avertissement dans le journal
 de désinstallation.
+
+### Quelle case Codex est cochée ou désactivée à l'ouverture de la page « Clients IA » ?
+
+Type : flowchart (adaptation d'un diagramme d'activité UML) · Portée : existant vérifié · Exigences : « Une seule case Codex est présentée comme déjà
+configurée »
+
+```mermaid
+flowchart TD
+  A["les deux Codex sont détectés"] --> B{"état Codex géré, pour cette installation ?"}
+  B -->|"non"| N["deux cases décochées et actives"]
+  B -->|"oui"| M{"mode enregistré ?"}
+  M -->|"cli"| C["Codex CLI cochée et verrouillée, Desktop décochée et désactivée"]
+  M -->|"toml"| D["Codex Desktop cochée et verrouillée, CLI décochée et désactivée"]
+  M -->|"absent ou inconnu"| N
+  N --> S{"l'utilisateur coche les deux ?"}
+  S -->|"oui"| R["Suivant refusé, il peut décocher"]
+  S -->|"non"| P["Suivant passe"]
+  R --> S
+  C --> P
+  D --> P
+```
+
+Codex CLI et Codex Desktop partagent une seule intégration MINOS. Le mode vient de `codex-mcp-integration.json`, lu par
+`scripts/install/detect-mcp-clients.ps1#Get-ManagedCodexMode` ; les cases sont posées par
+`packaging/windows/minos-installer.iss.template#SetMcpAvailability`, puis `#ReserveCodexRow`. Le refus de deux cases Codex
+ne concerne ainsi que des cases que l'utilisateur peut décocher.
+
+### Que fait la configuration de Codex Desktop selon le bloc et l'état trouvés ?
+
+Type : flowchart (adaptation d'un diagramme d'activité UML) · Portée : existant vérifié · Exigences : « Configurer Codex Desktop enregistre son mode »
+
+```mermaid
+flowchart TD
+  A["configure-codex-mcp.ps1 -Mode desktop"] --> B{"section MINOS dans config.toml ?"}
+  B -->|"sans marqueurs"| X["refus, config.toml et état inchangés"]
+  B -->|"absente"| W["sauvegarde, bloc écrit, état toml"]
+  B -->|"marquée, périmée"| W
+  B -->|"marquée, conforme"| M{"mode de l'état ?"}
+  M -->|"toml"| K["rien à écrire"]
+  M -->|"état absent, autre mode ou sans mode"| S["état toml seul réécrit"]
+```
+
+Le setup vérifie ensuite que l'état porte le mode choisi. Le mode se lit par
+`scripts/install/configure-codex-mcp.ps1#Get-StateMode`, qui accepte un état sans mode.
+
+### Quel stockage et quelles lignes écrit un passage de l'installeur ?
+
+Type : flowchart (activité, adaptation UML) · Portée : existant vérifié · Exigences : « Le stockage ne change que par un choix explicite », « L'installeur conserve les réglages qu'il ne gère pas »
+
+```mermaid
+flowchart TD
+  A["passage sur un minos.properties"] --> L{"fichier lisible par MINOS ?"}
+  L -->|"non"| R["refus, fichier inchangé"]
+  L -->|"oui, ou absent"| C{"stockage choisi ?"}
+  C -->|"oui"| E["clés de stockage remplacées"]
+  C -->|"non"| D{"base gérée par Docker ?"}
+  D -->|"dossier natif, oui"| N["local"]
+  D -->|"dossier Docker, oui"| K["services gérés reconduits"]
+  D -->|"dossier Docker, base non gérée"| R
+  D -->|"sinon"| G["stockage enregistré, ou local sans fichier"]
+  E --> W["écrire les clés gérées puis les lignes conservées"]
+  N --> W
+  K --> W
+  G --> W
+```
+
+Les lignes que l'écrivain ne gère pas ne passent par aucune de ces branches : elles sont recopiées par
+`scripts/install/configure-runtime-settings.ps1#Get-PreservedPropertiesLines` et ses copies. La configuration Docker garde
+une copie du fichier jusqu'à l'enregistrement (`docker/scripts/configure-docker-mcp.ps1#Restore-SettingsBackup`). L'installeur ne transmet un
+stockage que depuis une page affichée (`packaging/windows/minos-installer.iss.template#StorageChosen`).
 
 ## Traçabilité
 
@@ -253,7 +329,7 @@ de désinstallation.
 | La désinstallation retire le projet Compose de l'instance Docker | 1/2 (le « compose down » testé est celui d'un script que le désinstalleur n'appelle pas) | V2, V3 | `scripts/install/verify-docker-instance-removal.ps1`, `minos-app/src/test/java/com/minos/packaging/UninstallCleanupContractTest.java#removalScriptAndCodexCleanupPassTheirVerifiersUnderWindowsPowerShell`, `minos-app/src/test/java/com/minos/packaging/UninstallCleanupContractTest.java#uninstallerRemovesTheComposeProjectBeforeTheProgramFilesAndTheData` | partielle |
 | Sans purge, aucune donnée Docker n'est supprimée | 1/1 | V2 | `scripts/install/verify-docker-instance-removal.ps1#Removal without purge removed a volume`, `minos-app/src/test/java/com/minos/packaging/UninstallCleanupContractTest.java#removalScriptAndCodexCleanupPassTheirVerifiersUnderWindowsPowerShell` | couverte |
 | Un échec de retrait Docker est journalisé et annoncé | 3/3 ; l'annonce n'est vérifiée que sur le texte du gabarit | V2 | `scripts/install/verify-docker-instance-removal.ps1#A refused volume removal did not log the failure verdict`, `scripts/install/verify-docker-instance-removal.ps1#An unavailable Docker daemon was not logged`, `minos-app/src/test/java/com/minos/packaging/UninstallCleanupContractTest.java`, `scripts/install/verify-installer-template.ps1` | partielle |
-| La désinstallation retire le bloc Codex borné par les marqueurs MINOS | 2/2 | V3, V6 | `scripts/install/verify-codex-mcp-integration.ps1#Codex block bounded by the MINOS markers remained after an uninstall without state file`, `minos-app/src/test/java/com/minos/packaging/UninstallCleanupContractTest.java#removalScriptAndCodexCleanupPassTheirVerifiersUnderWindowsPowerShell` | couverte |
+| La désinstallation retire le bloc Codex borné par les marqueurs MINOS | 5/5 | V3, V6 | `scripts/install/verify-codex-mcp-integration.ps1#Codex block bounded by the MINOS markers remained after an uninstall without state file`, `scripts/install/verify-codex-mcp-integration.ps1#User-modified managed Codex TOML block was overwritten`, `scripts/install/verify-codex-mcp-integration.ps1#Uninstall changed an unmanaged`, `scripts/install/verify-codex-mcp-integration.ps1#left an unexpected Codex configuration`, `minos-app/src/test/java/com/minos/packaging/UninstallCleanupContractTest.java#removalScriptAndCodexCleanupPassTheirVerifiersUnderWindowsPowerShell` | couverte |
 | La purge retire les images MINOS inutilisées | 2/2 | V2 | `scripts/install/verify-docker-instance-removal.ps1#Image removal removed an image another instance still uses`, `minos-app/src/test/java/com/minos/packaging/UninstallCleanupContractTest.java` | couverte |
 | Le dossier vide du menu Démarrer est retiré | 1/1 (contrôle du texte du gabarit, pas du retrait réel) | — | `minos-app/src/test/java/com/minos/packaging/UninstallCleanupContractTest.java#uninstallerRemovesTheComposeProjectBeforeTheProgramFilesAndTheData` | couverte |
 | Une rangée de progression par étape de configuration sélectionnée | 2/3 (« Installeur construit » : manuel uniquement) | V1, V4 | `minos-app/src/test/java/com/minos/packaging/InstallerSetupProgressContractTest.java#stepLabelNamesTheStepAndLeavesTheStateToTheBar`, `minos-app/src/test/java/com/minos/packaging/InstallerSetupProgressContractTest.java#rowsAreCreatedOnlyForSelectedStepsAndNeverInSmokeMode` | partielle |
@@ -262,6 +338,11 @@ de désinstallation.
 | L'état final d'une étape découle du code de sortie | 1/1 (contrôle du texte du gabarit) | V1, V4 | `minos-app/src/test/java/com/minos/packaging/InstallerSetupProgressContractTest.java#finalStateFollowsTheExitCode` | couverte |
 | Un pourcentage n'est affiché que s'il est fourni par l'outil | 1/1 ; « seul Ollama émet un pourcentage » et barre indéterminée non assertés | V4 | `scripts/install/test_setup_progress.py#test_ollama_percent_is_read_only_when_printed` | partielle |
 | La progression ne contient aucun secret et laisse le mode smoke inchangé | 2/2 (le test cité par le scénario ne contrôle que l'ASCII, voir E3) | V5 | `minos-app/src/test/java/com/minos/packaging/InstallerSetupProgressContractTest.java#scriptsEmitOnlyStepsTheInstallerDisplays`, `minos-app/src/test/java/com/minos/packaging/InstallerSetupProgressContractTest.java#rowsAreCreatedOnlyForSelectedStepsAndNeverInSmokeMode` | couverte |
+| Une seule case Codex est présentée comme déjà configurée | 6/6 ; la page n'est contrôlée que sur le texte du gabarit, jamais dans un installeur lancé | V7 | `scripts/install/verify-mcp-client-preflight.ps1#AlreadyManaged should be`, `scripts/install/verify-installer-template.ps1#ReserveCodexRow` | partielle |
+| Configurer Codex Desktop enregistre son mode | 3/3 | V8 | `scripts/install/verify-codex-mcp-integration.ps1#did not record the toml mode`, `scripts/install/verify-codex-mcp-integration.ps1#A compatible Codex block with a state of` | couverte |
+| Un nom de serveur MCP personnalisé vaut pour toute la configuration | 3/3 | — | `scripts/install/verify-codex-mcp-integration.ps1#Unexpected Codex tables for the server name`, `scripts/install/verify-mcp-client-backend-routing.ps1#under a custom server name` | couverte |
+| L'installeur conserve les réglages qu'il ne gère pas | 4/4 | V9 | `scripts/install/test_runtime_settings_storage.py#test_the_settings_added_by_hand_survive_two_passes`, `scripts/install/test_runtime_settings_storage.py#test_an_absent_or_empty_file_gives_local_storage`, `scripts/install/test_runtime_settings_storage.py#test_the_managed_services_writer_keeps_the_hand_settings`, `scripts/install/test_runtime_settings_storage.py#test_a_file_that_is_not_utf8_is_refused_and_left_as_it_is` | couverte |
+| Le stockage ne change que par un choix explicite | 12/12 ; l'installeur n'est contrôlé que sur son texte | V9 | `scripts/install/test_runtime_settings_storage.py#test_without_an_explicit_choice_the_storage_is_kept`, `scripts/install/test_runtime_settings_storage.py#test_an_explicit_local_choice_removes_the_postgresql_keys_only`, `scripts/install/test_runtime_settings_storage.py#test_the_managed_docker_database_is_never_kept_in_the_native_home`, `scripts/install/test_runtime_settings_storage.py#test_the_docker_configuration_keeps_the_managed_storage_and_the_hand_settings`, `scripts/install/test_runtime_settings_storage.py#test_the_docker_configuration_refuses_to_replace_an_unmanaged_database`, `scripts/install/test_runtime_settings_storage.py#test_a_failed_docker_configuration_restores_the_settings`, `scripts/install/verify-installer-template.ps1#StorageChosen`, `scripts/install/test_runtime_settings_storage.py#test_a_password_in_clear_follows_the_storage`, `scripts/install/test_runtime_settings_storage.py#test_the_docker_writers_drop_a_password_in_clear`, `scripts/install/test_runtime_settings_storage.py#test_the_managed_database_keeps_its_user_database_and_schema`, `scripts/install/test_runtime_settings_storage.py#test_a_killed_configuration_is_repaired_by_the_next_one`, `scripts/install/test_runtime_settings_storage.py#test_a_failed_start_after_a_local_choice_keeps_local`, `scripts/install/test_runtime_settings_storage.py#test_the_storage_is_read_as_the_filter_reads_it` | partielle |
 
 Exécution : les tests Java tournent dans les jobs `Verify` de `pr-ci.yml` ; ceux qui lancent les vérificateurs
 PowerShell portent `@EnabledOnOs(WINDOWS)` et ne s'exécutent que sur le job Windows. `test_setup_progress.py`

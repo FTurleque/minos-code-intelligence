@@ -17,9 +17,11 @@ import com.minos.application.LocalProjectGitQuery;
 import com.minos.application.LocalProjectOperations;
 import com.minos.application.LocalProjectSymbolQuery;
 import com.minos.application.ProjectGitQuery;
+import com.minos.application.ProjectHealthQuery;
 import com.minos.application.ProjectHotspotQuery;
 import com.minos.application.ProjectOperations;
 import com.minos.application.ProjectSymbolQuery;
+import com.minos.application.SnapshotComparisonQuery;
 import com.minos.application.MinosApplication;
 import com.minos.application.MinosHome;
 import com.minos.application.ProjectInspectionService;
@@ -32,6 +34,7 @@ import com.minos.nexus.NexusExportService;
 
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Properties;
@@ -45,13 +48,12 @@ public final class MinosCliRunner {
 
     private static final String SEMANTIC_COMMAND = "semantic";
     private static final String HYBRID_COMMAND = "hybrid";
-    private static final String MCP_COMMAND = "mcp";
+    /**
+     * The public commands that {@link MinosLauncher} routes before the route table. Its internal command is not one of
+     * them: it is not public, so the general help does not name it.
+     */
+    static final List<String> LAUNCHER_COMMANDS = List.of(McpCommandLine.NAME, ExplorerCommandLine.NAME);
     private static final String LONG_HELP = "--help";
-    private static final String MCP_USAGE = """
-            Usage: minos mcp
-
-            Starts the MINOS MCP server on standard input/output. It takes no option.
-            """.stripTrailing();
 
     /**
      * The CLI wired on an application that is never opened: building it opens and constructs nothing (every
@@ -121,12 +123,16 @@ public final class MinosCliRunner {
                         application.deferred(MinosApplication::architectureQuery)))
                 .architectureCheckQuery(LazyApplication.lazy(ProjectArchitectureCheckQuery.class,
                         application.deferred(MinosApplication::architectureCheckQuery)))
+                .healthQuery(LazyApplication.lazy(ProjectHealthQuery.class,
+                        application.deferred(MinosApplication::healthQuery)))
                 .hotspotQuery(LazyApplication.lazy(ProjectHotspotQuery.class,
                         application.deferred(MinosApplication::hotspotQuery)))
                 .impactQuery(LazyApplication.lazy(ProjectImpactQuery.class,
                         application.deferred(MinosApplication::impactQuery)))
                 .changeImpactQuery(LazyApplication.lazy(ProjectChangeImpactQuery.class,
                         application.deferred(MinosApplication::changeImpactQuery)))
+                .snapshotComparisonQuery(LazyApplication.lazy(SnapshotComparisonQuery.class,
+                        application.deferred(MinosApplication::snapshotComparisonQuery)))
                 .nexusExportCommand(new NexusExportCommand(
                         projectRoot -> new NexusExportService(application.get()).export(projectRoot)))
                 .autonomousOperations(LazyApplication.lazy(AutonomousIndexOperations.class, autonomousIndex))
@@ -167,8 +173,7 @@ public final class MinosCliRunner {
     }
 
     private static boolean isKnownCommand(String name) {
-        return STATELESS_HELP_CLI.hasCommand(name) || isRetrievalCommand(name) || MCP_COMMAND.equals(name)
-                || ExplorerCommandLine.NAME.equals(name);
+        return STATELESS_HELP_CLI.hasCommand(name) || isRetrievalCommand(name) || LAUNCHER_COMMANDS.contains(name);
     }
 
     static int runStatelessHelp(String[] arguments, Appendable output, Appendable error) throws IOException {
@@ -184,8 +189,8 @@ public final class MinosCliRunner {
             if (SEMANTIC_COMMAND.equals(command)) output.append(SemanticProjectionCommand.USAGE).append('\n');
             return CliExitCodes.SUCCESS;
         }
-        if (MCP_COMMAND.equals(command)) {
-            output.append(MCP_USAGE).append('\n');
+        if (McpCommandLine.NAME.equals(command)) {
+            output.append(McpCommandLine.USAGE).append('\n');
             return CliExitCodes.SUCCESS;
         }
         if (ExplorerCommandLine.NAME.equals(command)) {
@@ -202,8 +207,8 @@ public final class MinosCliRunner {
     }
 
     /**
-     * Names of the commands of the CLI that answer {@code --help} without opening {@code MINOS_HOME}
-     * ({@code mcp}, a launcher command that is not part of the CLI usage, answers it too).
+     * Names of the commands that this runner runs, all of which answer {@code --help} without opening
+     * {@code MINOS_HOME}. The {@link #LAUNCHER_COMMANDS} answer it too; the general help lists both.
      */
     static Set<String> statelessHelpCommands() {
         Set<String> names = new java.util.LinkedHashSet<>(STATELESS_HELP_CLI.commandNames());

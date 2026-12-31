@@ -20,6 +20,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
 import java.lang.reflect.Proxy;
+import java.nio.file.AccessDeniedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -40,7 +41,9 @@ import java.util.stream.IntStream;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -67,6 +70,7 @@ class SnapshotFreshnessServiceTest {
     private IOException baselineFailure;
     /** What the read of the tree returns instead of the files of the project, when set. */
     private ProjectFingerprint syntheticTree;
+    private IOException treeFailure;
 
     @BeforeEach
     void indexAProject() throws IOException {
@@ -124,6 +128,37 @@ class SnapshotFreshnessServiceTest {
         assertEquals(new Compared("snapshot-2", 0, 150, 0, false, all, false), compared(1_000));
         assertEquals(new Compared("snapshot-2", 0, 150, 0, false, all, false), compared(150));
         assertEquals(all.subList(0, 1), compared(1).changedFiles());
+    }
+
+    /** At the largest limit an answer accepts, only the count of the changes tells that paths are missing. */
+    @Test
+    void aListCutAtTheLargestLimitIsDeclared() throws IOException {
+        syntheticTree = indexedFilesAnd(1_000, 20);
+        Compared atTheBound = compared(1_000);
+        assertEquals(1_000, atTheBound.addedCount());
+        assertEquals(1_000, atTheBound.changedFiles().size());
+        assertFalse(atTheBound.truncated());
+
+        syntheticTree = indexedFilesAnd(1_001, 20);
+        Compared beyond = compared(1_000);
+        assertEquals(1_001, beyond.addedCount());
+        assertEquals(1_000, beyond.changedFiles().size());
+        assertTrue(beyond.truncated());
+    }
+
+    /** A reference kept by a version that reads other build descriptors has another build hash for the same files. */
+    @Test
+    void anotherBuildHashWithoutAChangedFileIsFresh() throws IOException {
+        ProjectFingerprint indexed = baseline.orElseThrow().fingerprint();
+        String otherBuild = "b".repeat(64);
+        assertNotEquals(otherBuild, indexed.buildSha256());
+        baseline = Optional.of(new ProjectFingerprintSnapshot(project.id(), "snapshot-1",
+                new ProjectFingerprint(indexed.projectSha256(), otherBuild, indexed.files())));
+
+        Compared freshness = compared(LIMIT);
+
+        assertEquals(new Compared("snapshot-1", 0, 0, 0, false, List.of(), false), freshness);
+        assertFalse(freshness.stale());
     }
 
     @Test
@@ -327,6 +362,44 @@ class SnapshotFreshnessServiceTest {
         assertTrue(changes.complete());
     }
 
+    /** The two reads of one tree fail apart from the storage: the health page only does without its freshness. */
+    @Test
+    void anUnreadableTreeIsToldFromAFailureOfTheStorage() {
+        treeFailure = new AccessDeniedException("src/App.java", null, "cannot be read");
+
+        ProjectTreeUnreadableException unreadable = assertThrows(
+                ProjectTreeUnreadableException.class, () -> service().freshness("demo", LIMIT));
+
+        assertEquals(treeFailure.getMessage(), unreadable.getMessage());
+        assertSame(treeFailure, unreadable.getCause());
+
+        IOException storage = new IOException("storage unreadable");
+        SnapshotFreshnessService broken = service(() -> {
+            throw storage;
+        });
+        assertSame(storage, assertThrows(IOException.class, () -> broken.freshness("demo", LIMIT)));
+    }
+
+    /** The impact of the changes reports the type of a failure whose message is withheld: it must stay the same. */
+    @Test
+    void theChangedFilesFailWithTheFailureOfTheTreeItself() {
+        treeFailure = new AccessDeniedException("src/App.java", null, "cannot be read");
+
+        assertSame(treeFailure, assertThrows(IOException.class, () -> service().changedSince(project, "snapshot-1")));
+    }
+
+    /** An interrupted read says nothing about the files. */
+    @Test
+    void anInterruptedReadOfTheTreeIsNotReportedAsAnUnreadableTree() {
+        treeFailure = new IOException("interrupted");
+        Thread.currentThread().interrupt();
+        try {
+            assertSame(treeFailure, assertThrows(IOException.class, () -> service().freshness("demo", LIMIT)));
+        } finally {
+            assertTrue(Thread.interrupted());
+        }
+    }
+
     /** The added files of a large change never hide the indexed ones, and the cut is declared. */
     @Test
     void theChangedFilesAreBoundedApart() throws IOException {
@@ -345,6 +418,25 @@ class SnapshotFreshnessServiceTest {
         assertEquals(List.of("src/App.java"), beyond.indexed());
         assertEquals(1_000, beyond.added().size());
         assertFalse(beyond.complete());
+    }
+
+    /** The removed files count as much as the modified ones: beyond the bound, the list says that it is cut. */
+    @Test
+    void theRemovedFilesBeyondTheBoundAreDeclared() throws IOException {
+        syntheticTree = baseline.orElseThrow().fingerprint();
+        ProjectFingerprint atTheBound = indexedFilesAnd(1_000, 20);
+        ProjectFingerprint beyond = indexedFilesAnd(1_001, 20);
+
+        baseline = Optional.of(new ProjectFingerprintSnapshot(project.id(), "snapshot-1", atTheBound));
+        ChangedFiles complete = service().changedSince(project, "snapshot-1");
+        assertEquals(1_000, complete.indexed().size());
+        assertTrue(complete.complete());
+
+        baseline = Optional.of(new ProjectFingerprintSnapshot(project.id(), "snapshot-1", beyond));
+        ChangedFiles cut = service().changedSince(project, "snapshot-1");
+        assertEquals(1_000, cut.indexed().size());
+        assertEquals(List.of(), cut.added());
+        assertFalse(cut.complete());
     }
 
     @Test
@@ -410,9 +502,13 @@ class SnapshotFreshnessServiceTest {
     }
 
     private SnapshotFreshnessService service() {
+        return service(() -> Optional.ofNullable(activeSnapshot));
+    }
+
+    private SnapshotFreshnessService service(Answer snapshotId) {
         return new SnapshotFreshnessService(
                 port(ProjectRegistry.class, "listProjects", () -> List.of(project)),
-                port(CodeKnowledgeSnapshotStore.class, "activeSnapshotId", () -> Optional.ofNullable(activeSnapshot)),
+                port(CodeKnowledgeSnapshotStore.class, "activeSnapshotId", snapshotId),
                 port(ProjectFingerprintSnapshotStore.class, "loadActive", () -> {
                     baselineReads.incrementAndGet();
                     if (baselineFailure != null) throw baselineFailure;
@@ -421,6 +517,7 @@ class SnapshotFreshnessServiceTest {
                 fingerprints,
                 projectRoot -> {
                     treeReads.incrementAndGet();
+                    if (treeFailure != null) throw treeFailure;
                     return syntheticTree == null ? fingerprints.capture(projectRoot) : syntheticTree;
                 },
                 nanos::get);
@@ -440,10 +537,15 @@ class SnapshotFreshnessServiceTest {
 
     /** The indexed files and 1000 more, whose paths no file system of the host has to accept. */
     private ProjectFingerprint treeOfLongPaths(int length) {
+        return indexedFilesAnd(1_000, length);
+    }
+
+    /** The indexed files and {@code more} synthetic ones, each path {@code length} characters long. */
+    private ProjectFingerprint indexedFilesAnd(int more, int length) {
         ProjectFingerprint indexed = baseline.orElseThrow().fingerprint();
         String digest = "a".repeat(64);
         List<FileFingerprint> files = new ArrayList<>(indexed.files());
-        IntStream.range(0, 1_000).forEach(index -> files.add(new FileFingerprint(
+        IntStream.range(0, more).forEach(index -> files.add(new FileFingerprint(
                 "z" + "x".repeat(length - 5) + "%04d".formatted(index), 1L, digest)));
         return new ProjectFingerprint(digest, indexed.buildSha256(), files);
     }

@@ -152,7 +152,7 @@ classDiagram
     class MCP {
       <<adapter>>
       STDIO
-      16 read-only tools
+      read-only tools
     }
     class MinosApi {
       <<public interface>>

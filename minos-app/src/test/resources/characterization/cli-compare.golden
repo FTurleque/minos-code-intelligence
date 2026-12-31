@@ -1,0 +1,104 @@
+$ minos project add <FIXTURE> --name a2-char --format json
+exit: 0
+--- stdout
+{"id":"<uuid-1>","name":"a2-char","rootPath":"<REPO>/fixtures/typescript/typescript-modules","rootAvailable":true,"languages":["TYPESCRIPT"],"buildSystems":["NPM"],"moduleCount":3,"indexState":"NEVER_INDEXED","activeSnapshotId":null,"lastSuccessfulIndexAt":null,"providerId":null,"providerVersion":null}
+
+--- stderr
+
+$ minos compare a2-char
+exit: 1
+--- stdout
+
+--- stderr
+error: compare failed: the project has no active snapshot; no snapshot is retained
+
+$ minos compare a2-char
+exit: 1
+--- stdout
+
+--- stderr
+error: compare failed: no earlier snapshot is retained; retained snapshots: a2-former (active)
+
+$ minos compare a2-char --format json
+exit: 0
+--- stdout
+{"projectId":"<uuid-2>","from":{"snapshotId":"a2-former","publishedAt":"<instant>"},"to":{"snapshotId":"a2-shifted","publishedAt":"<instant>"},"comparedSymbolCount":38,"added":{"count":0,"items":[]},"removed":{"count":0,"items":[]},"moved":{"count":0,"items":[]},"signatureChanged":{"count":0,"items":[]},"ambiguousKeyCount":0,"uncomparableSymbolCount":0,"files":{"available":false,"reason":"BOTH_FINGERPRINTS_MISSING"},"truncated":false,"limitations":["SYMBOL_BODIES_NOT_COMPARED","RELATIONSHIPS_NOT_COMPARED","FILE_FINGERPRINT_UNAVAILABLE"]}
+
+--- stderr
+
+$ minos compare a2-char --from a2-former --format text
+exit: 0
+--- stdout
+project: <uuid-2>
+from: "a2-former" publishedAt=<instant>
+to: "a2-changed" publishedAt=<instant> (active)
+comparedSymbols: 38 (both snapshots together)
+added: 1
+- FUNCTION "verifiesEveryOverload" signature=- file="packages/app/test/greeting-service.spec.ts"
+removed: 1
+- FUNCTION "verifiesCrossProjectOverloads" signature=- file="packages/app/test/greeting-service.spec.ts"
+moved: 8
+- TYPE "GreetingBase" signature=- file="packages/api/src/contract/greeting.ts" previousFile="packages/api/src/greeting-contract.ts"
+- METHOD "GreetingBase.greet" signature=- file="packages/api/src/contract/greeting.ts" previousFile="packages/api/src/greeting-contract.ts"
+- OTHER "GreetingBase.greet.name" signature=- file="packages/api/src/contract/greeting.ts" previousFile="packages/api/src/greeting-contract.ts"
+- METHOD "GreetingBase.normalize" signature=- file="packages/api/src/contract/greeting.ts" previousFile="packages/api/src/greeting-contract.ts"
+- OTHER "GreetingBase.normalize.name" signature=- file="packages/api/src/contract/greeting.ts" previousFile="packages/api/src/greeting-contract.ts"
+- TYPE "GreetingPort" signature=- file="packages/api/src/contract/greeting.ts" previousFile="packages/api/src/greeting-contract.ts"
+- METHOD "GreetingPort.greet" signature=- file="packages/api/src/contract/greeting.ts" previousFile="packages/api/src/greeting-contract.ts"
+- OTHER "GreetingPort.greet.name" signature=- file="packages/api/src/contract/greeting.ts" previousFile="packages/api/src/greeting-contract.ts"
+signatureChanged: 1
+- METHOD "DefaultGreetingPort.greet" signature="greet(name: string, polite: boolean): string" file="packages/app/src/default-greeting-port.ts" previousSignature="greet(name: string): string"
+ambiguousKeys: 0
+uncomparableSymbols: 0 (both snapshots together)
+files: unavailable (BOTH_FINGERPRINTS_MISSING)
+truncated: false
+limitations: [SYMBOL_BODIES_NOT_COMPARED, RELATIONSHIPS_NOT_COMPARED, FILE_FINGERPRINT_UNAVAILABLE]
+
+--- stderr
+
+$ minos compare a2-char --from a2-former --format json
+exit: 0
+--- stdout
+{"projectId":"<uuid-2>","from":{"snapshotId":"a2-former","publishedAt":"<instant>"},"to":{"snapshotId":"a2-changed","publishedAt":"<instant>"},"comparedSymbolCount":38,"added":{"count":1,"items":[{"kind":"FUNCTION","qualifiedName":"verifiesEveryOverload","signature":null,"file":"packages/app/test/greeting-service.spec.ts"}]},"removed":{"count":1,"items":[{"kind":"FUNCTION","qualifiedName":"verifiesCrossProjectOverloads","signature":null,"file":"packages/app/test/greeting-service.spec.ts"}]},"moved":{"count":8,"items":[{"kind":"TYPE","qualifiedName":"GreetingBase","signature":null,"file":"packages/api/src/contract/greeting.ts","previousFile":"packages/api/src/greeting-contract.ts"},{"kind":"METHOD","qualifiedName":"GreetingBase.greet","signature":null,"file":"packages/api/src/contract/greeting.ts","previousFile":"packages/api/src/greeting-contract.ts"},{"kind":"OTHER","qualifiedName":"GreetingBase.greet.name","signature":null,"file":"packages/api/src/contract/greeting.ts","previousFile":"packages/api/src/greeting-contract.ts"},{"kind":"METHOD","qualifiedName":"GreetingBase.normalize","signature":null,"file":"packages/api/src/contract/greeting.ts","previousFile":"packages/api/src/greeting-contract.ts"},{"kind":"OTHER","qualifiedName":"GreetingBase.normalize.name","signature":null,"file":"packages/api/src/contract/greeting.ts","previousFile":"packages/api/src/greeting-contract.ts"},{"kind":"TYPE","qualifiedName":"GreetingPort","signature":null,"file":"packages/api/src/contract/greeting.ts","previousFile":"packages/api/src/greeting-contract.ts"},{"kind":"METHOD","qualifiedName":"GreetingPort.greet","signature":null,"file":"packages/api/src/contract/greeting.ts","previousFile":"packages/api/src/greeting-contract.ts"},{"kind":"OTHER","qualifiedName":"GreetingPort.greet.name","signature":null,"file":"packages/api/src/contract/greeting.ts","previousFile":"packages/api/src/greeting-contract.ts"}]},"signatureChanged":{"count":1,"items":[{"kind":"METHOD","qualifiedName":"DefaultGreetingPort.greet","signature":"greet(name: string, polite: boolean): string","file":"packages/app/src/default-greeting-port.ts","previousSignature":"greet(name: string): string"}]},"ambiguousKeyCount":0,"uncomparableSymbolCount":0,"files":{"available":false,"reason":"BOTH_FINGERPRINTS_MISSING"},"truncated":false,"limitations":["SYMBOL_BODIES_NOT_COMPARED","RELATIONSHIPS_NOT_COMPARED","FILE_FINGERPRINT_UNAVAILABLE"]}
+
+--- stderr
+
+$ minos compare a2-char --limit 1 --format json
+exit: 0
+--- stdout
+{"projectId":"<uuid-2>","from":{"snapshotId":"a2-shifted","publishedAt":"<instant>"},"to":{"snapshotId":"a2-changed","publishedAt":"<instant>"},"comparedSymbolCount":38,"added":{"count":1,"items":[{"kind":"FUNCTION","qualifiedName":"verifiesEveryOverload","signature":null,"file":"packages/app/test/greeting-service.spec.ts"}]},"removed":{"count":1,"items":[{"kind":"FUNCTION","qualifiedName":"verifiesCrossProjectOverloads","signature":null,"file":"packages/app/test/greeting-service.spec.ts"}]},"moved":{"count":8,"items":[{"kind":"TYPE","qualifiedName":"GreetingBase","signature":null,"file":"packages/api/src/contract/greeting.ts","previousFile":"packages/api/src/greeting-contract.ts"}]},"signatureChanged":{"count":1,"items":[{"kind":"METHOD","qualifiedName":"DefaultGreetingPort.greet","signature":"greet(name: string, polite: boolean): string","file":"packages/app/src/default-greeting-port.ts","previousSignature":"greet(name: string): string"}]},"ambiguousKeyCount":0,"uncomparableSymbolCount":0,"files":{"available":false,"reason":"BOTH_FINGERPRINTS_MISSING"},"truncated":true,"limitations":["SYMBOL_BODIES_NOT_COMPARED","RELATIONSHIPS_NOT_COMPARED","FILE_FINGERPRINT_UNAVAILABLE"]}
+
+--- stderr
+
+$ minos compare a2-char --from a2-unknown --format json
+exit: 1
+--- stdout
+
+--- stderr
+error: compare failed: snapshot "a2-unknown" is not retained; retained snapshots: a2-changed (active); a2-shifted; a2-former
+
+$ minos compare a2-char --from a2-changed
+exit: 1
+--- stdout
+
+--- stderr
+error: compare failed: snapshot "a2-changed" is the active one; retained snapshots: a2-changed (active); a2-shifted; a2-former
+
+$ minos compare a2-char --limit 0
+exit: 2
+--- stdout
+
+--- stderr
+error: --limit must be between 1 and 1000
+Usage: minos compare <project> [options]
+
+Shows the symbols added, removed, moved to another file or given another signature between an earlier
+index and the active one, and the files that changed. MINOS keeps the active index and the two before it.
+Finding differences is not a failure: the exit code is 0. The body of a method is not compared.
+
+Options:
+  --from <snapshot>         Earlier snapshot to compare (default: the most recent one retained)
+  --limit <1..1000>         Maximum entries of each list; the counts are never cut (default: 100)
+  --format <text|json>      Output format (default: text)
+  -h, --help                Show this help
+

@@ -4,13 +4,18 @@ Date : 2026-10-05. **Décisions acceptées.** L'avancement de chaque tâche est 
 
 ## Reprendre le chantier
 
-1. Partir de la tête à jour de `main`, seule branche d'intégration. Ouvrir une branche d'implémentation distincte.
-2. Lire les ADR [0055](../../history/adr/0055-unifier-les-adaptateurs-de-stockage.md), [0056](../../../architecture/adr/ARCH-0056-ports-de-lecture-des-snapshots.md), [0057](../../history/adr/ARCH-0057-finaliser-les-frontieres-hexagonales.md), puis [TASKS.md](TASKS.md).
-3. Livrées : **SH-02 à SH-07**. Ouvertes : **SH-01, SH-11, SH-12**, et ce qui reste de **SH-08, SH-09, SH-10**.
-4. Traiter les tâches ouvertes selon leurs dépendances. SH-11 accompagne chaque PR ; ce n'est pas une permission de différer les tests à la fin.
-5. Utiliser [START-WITH-CLAUDE.md](START-WITH-CLAUDE.md). Les issues GitHub servent au suivi quotidien ; ce dossier porte le plan versionné. Synchroniser leurs états dans chaque PR.
+Il ne reste pas de code à écrire. État et preuves, critère par critère : [VALIDATION.md](VALIDATION.md).
+
+1. Closes : **SH-01 à SH-08** et **SH-11**. SH-01 l'est sans livrable séparé.
+2. Ouvertes : **SH-09** (run du plugin IntelliJ à relever), **SH-10** (passage sous Linux dans la CI) et **SH-12** (run de la campagne sur les deux systèmes).
+3. Après la fusion : relever ces runs dans `VALIDATION.md`, cocher les cases de [TASKS.md](TASKS.md), puis terminer l'étape 7 de la [feuille de route](../../governance/ROADMAP.md).
+4. Le propriétaire ferme ensuite les issues, avec les textes préparés dans `VALIDATION.md`.
+
+Décisions du chantier : ADR [0055](../../history/adr/0055-unifier-les-adaptateurs-de-stockage.md), [0056](../../../architecture/adr/ARCH-0056-ports-de-lecture-des-snapshots.md) et [0057](../../history/adr/ARCH-0057-finaliser-les-frontieres-hexagonales.md). [START-WITH-CLAUDE.md](START-WITH-CLAUDE.md) est conservé comme document historique.
 
 ## Écart entre main et develop : travaux déjà faits
+
+Constat d'octobre 2026, complété à mesure des livraisons.
 
 L'analyse de conversation portait sur `main@730b760`. L'inspection de préparation utilise `develop@c9a339088f81b6b31c65c7ad12bc718be2a98a7b`. La PR de promotion #322 est ouverte lors de la préparation : les changements develop ne sont pas supposés intégrés à main.
 
@@ -20,11 +25,11 @@ L'analyse de conversation portait sur `main@730b760`. L'inspection de préparati
 | Application sans dépendance Maven vers adaptateurs | Déjà contrôlé | Protéger contre les régressions |
 | Ports de snapshots dans le cœur | Déjà dans minos-engine | SH-04 traite le type concret exposé, pas un déplacement déjà fait |
 | Un package par module | ADR 0044 et checker en place | Maintenir pendant la fusion |
-| Stockage local/PostgreSQL | Deux modules, codec local utilisé par PostgreSQL | SH-02/03 |
+| Stockage local/PostgreSQL | Résolu le 2026-10-27 : un seul module `minos-storage`, codec commun | SH-02/03 |
 | Workflow d'indexation en CLI | Résolu le 2026-10-21 : cas d'usage `ProjectIndexingUseCase` (minos-application), la CLI délègue | SH-05 |
 | Ollama dans application | Résolu le 2026-11-19 : construit par `minos-bootstrap` seul ; l'adaptateur reste dans `minos-application`, sous garde ([ARCH-0087](../../history/adr/ARCH-0087-adaptateurs-embarques-et-facade-reduite.md)) | SH-07 |
-| I/O dans engine | Mécanismes concrets, protections existantes | SH-08, relié à A5 |
-| Chargement SPI contextuel | Résidu signalé ADR 0042 / ARCHI-SUIVI | SH-10, relié à A8 |
+| I/O dans engine | Port d'ACL extrait le 2026-10-25 ; dépendances de `com.minos.io` cartographiées et gardées le 2026-12-30, aucun autre déplacement utile | SH-08, relié à A5 |
+| Chargement SPI contextuel | Résolu le 2026-10-21 : découverte par le chargeur de MINOS ; JAR distribué éprouvé dans un hôte Java le 2026-12-30 | SH-10, relié à A8 |
 
 Le chantier ne clôture aucun audit global.
 
@@ -122,7 +127,7 @@ Vue partielle volontaire : les autres adaptateurs restent câblés par bootstrap
 
 Les commandes de TASKS sont des prescriptions futures, pas des résultats annoncés. Utiliser le wrapper et la toolchain du dépôt ([politique de toolchain](../../../developer/TOOLCHAIN_POLICY.md)), puis la matrice Windows/Linux pour les garanties OS. La qualification PostgreSQL s'exécute avec Docker et `-Dminos.postgresql.tests.required=true` ; ne pas assimiler des tests sautés à un succès PostgreSQL.
 
-Après implémentation, consigner dans `VALIDATION.md` : SHA, environnement, commandes, sorties synthétiques, preuves de compatibilité, écarts et rollback. Aucun rapport d'implémentation n'est créé comme réussi à l'avance. Le rollback d'une PR de déplacement doit préserver les données grâce à l'absence de changement de format. Examiner séparément la compatibilité des coordonnées Maven et des records publics.
+Les preuves, leurs commits, leur environnement, leurs limites et le retour arrière sont consignés dans [VALIDATION.md](VALIDATION.md). Aucun rapport d'implémentation n'est créé comme réussi à l'avance. Le rollback d'une PR de déplacement doit préserver les données grâce à l'absence de changement de format. Examiner séparément la compatibilité des coordonnées Maven et des records publics.
 
 
 ## Suivi GitHub
@@ -131,17 +136,17 @@ Chantier parent : [#334](https://github.com/FTurleque/minos-code-intelligence/is
 
 | Tâche | Issue | État |
 |---|---|---|
-| SH-01 | [#335](https://github.com/FTurleque/minos-code-intelligence/issues/335) | À faire |
+| SH-01 | [#335](https://github.com/FTurleque/minos-code-intelligence/issues/335) | Close sans livrable séparé (2026-11-03), absorbée par SH-02 |
 | SH-02 | [#336](https://github.com/FTurleque/minos-code-intelligence/issues/336) | Fait (2026-10-27, PR #581 et #582) : un seul module `minos-storage`, backends séparés par des règles de packages |
 | SH-03 | [#337](https://github.com/FTurleque/minos-code-intelligence/issues/337) | Fait (2026-10-27, PR #585) : codec dans `com.minos.storage.codec`, mapping de chemins dans `com.minos.storage.home`, backends isolés par des règles strictes |
 | SH-04 | [#338](https://github.com/FTurleque/minos-code-intelligence/issues/338) | Implémenté (2026-10-23) |
 | SH-05 | [#339](https://github.com/FTurleque/minos-code-intelligence/issues/339) | Fait (2026-10-21) |
 | SH-06 | [#340](https://github.com/FTurleque/minos-code-intelligence/issues/340) | Fait (2026-10-28, PR #591) : staging du cycle SCIP par le port `StagingSnapshotStores`, `minos-storage` en portée `test` dans le provider |
 | SH-07 | [#341](https://github.com/FTurleque/minos-code-intelligence/issues/341) | Fait (2026-11-19, PR #785) : construction par `minos-bootstrap` ; adaptateur gardé dans `minos-application` par décision (ARCH-0087 § 1) |
-| SH-08 | [#342](https://github.com/FTurleque/minos-code-intelligence/issues/342) | Port d'ACL de plateforme fait (2026-10-25, PR #564) ; les autres mécanismes d'E/S du moteur ne sont pas traités |
-| SH-09 | [#343](https://github.com/FTurleque/minos-code-intelligence/issues/343) | Export NEXUS fait (2026-10-26, cas d'usage `KnowledgeExportUseCase`, traduction du contrat dans `minos-nexus`) ; les façades des autres capacités ne sont pas traitées |
-| SH-10 | [#344](https://github.com/FTurleque/minos-code-intelligence/issues/344) | Chargeur explicite fait (2026-10-21) ; les tests des services dans le JAR ombré et d'un hôte embarqué restent |
-| SH-11 | [#345](https://github.com/FTurleque/minos-code-intelligence/issues/345) | À faire |
-| SH-12 | [#346](https://github.com/FTurleque/minos-code-intelligence/issues/346) | À faire |
+| SH-08 | [#342](https://github.com/FTurleque/minos-code-intelligence/issues/342) | Fait (2026-12-30) : port d'ACL (PR #564), puis cartographie et garde de `com.minos.io` (`019cb7d6b`) ; issue à fermer |
+| SH-09 | [#343](https://github.com/FTurleque/minos-code-intelligence/issues/343) | En partie : cas d'usage livrés (PR #548, #565, #566, #573, #574, #575), scission de `minos-api` évaluée ; run du plugin IntelliJ à relever |
+| SH-10 | [#344](https://github.com/FTurleque/minos-code-intelligence/issues/344) | En partie : chargeur explicite (2026-10-21) et JAR distribué éprouvé dans un hôte Java (`a6b8f0c23`), sous Windows ; passage sous Linux dans la CI à relever |
+| SH-11 | [#345](https://github.com/FTurleque/minos-code-intelligence/issues/345) | Fait (2026-12-30) : règles livrées avec chaque lot, JGit gardé (`019cb7d6b`) ; issue à fermer |
+| SH-12 | [#346](https://github.com/FTurleque/minos-code-intelligence/issues/346) | En partie, run de la CI à relever |
 
 Ces états suivent ceux de [TASKS.md](TASKS.md) ; les synchroniser avec les issues dans les PR d'implémentation.

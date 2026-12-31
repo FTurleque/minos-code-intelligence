@@ -9,6 +9,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -102,10 +103,33 @@ class ArchitectureRuleCheckerTest {
     /** Two circuits that share a module are one component; two separate components are two violations, in order. */
     @Test
     void eachStronglyConnectedComponentIsOneViolation() {
-        assertEquals(List.of(List.of("a", "b", "c"), List.of("x", "y")), cycles(
-                ModuleGraphFixture.of("y", "x", "c", "b", "a")
-                        .dependency("a", "b").dependency("b", "a").dependency("b", "c").dependency("c", "b")
-                        .dependency("c", "x").dependency("x", "y").dependency("y", "x")));
+        ArchitectureCheckReport report = ModuleGraphFixture.of("y", "x", "c", "b", "a")
+                .dependency("a", "b").dependency("b", "a").dependency("b", "c").dependency("c", "b")
+                .dependency("c", "x").dependency("x", "y").dependency("y", "x").check(ACYCLIC);
+
+        assertEquals(List.of(
+                new ArchitectureViolation(Type.MODULE_CYCLE, List.of("a", "b", "c"), 4,
+                        List.of("rel:a>b#1", "rel:b>a#1", "rel:b>c#1", "rel:c>b#1")),
+                new ArchitectureViolation(Type.MODULE_CYCLE, List.of("x", "y"), 2, List.of("rel:x>y#1", "rel:y>x#1"))),
+                report.violations(), "the dependency from one cycle to the other belongs to none");
+    }
+
+    /** The count is complete, the proofs are not: five at most. */
+    @Test
+    void theProofsOfALongCycleAreBoundedAndItsCountIsNot() {
+        List<String> proofs = List.of("rel:a>b#1", "rel:b>c#1", "rel:c>d#1", "rel:d>e#1");
+
+        ArchitectureViolation five = ModuleGraphFixture.of("a", "b", "c", "d", "e")
+                .dependency("a", "b").dependency("b", "c").dependency("c", "d").dependency("d", "e")
+                .dependency("e", "a").check(ACYCLIC).violations().getFirst();
+        assertEquals(5, five.dependencyCount());
+        assertEquals(Stream.concat(proofs.stream(), Stream.of("rel:e>a#1")).toList(), five.sampleDependencyIds());
+
+        ArchitectureViolation six = ModuleGraphFixture.of("a", "b", "c", "d", "e", "f")
+                .dependency("a", "b").dependency("b", "c").dependency("c", "d").dependency("d", "e")
+                .dependency("e", "f").dependency("f", "a").check(ACYCLIC).violations().getFirst();
+        assertEquals(6, six.dependencyCount());
+        assertEquals(Stream.concat(proofs.stream(), Stream.of("rel:e>f#1")).toList(), six.sampleDependencyIds());
     }
 
     @Test

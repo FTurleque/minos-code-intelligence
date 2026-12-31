@@ -73,10 +73,49 @@ INDEX_HEAD = """# Dossiers
 INDEX_ROW = "| [demo.md](demo.md) | `demo` | 1 | séquence |\n"
 INDEX = INDEX_HEAD + INDEX_ROW
 
+SECTION_PAGE = "docs/architecture/arc42/10-exigences-qualite.md"
+SUMMARY_PAGE = "docs/architecture/quality/scenarios.md"
+PROOF = "`scripts/demo/test_demo.py#test_empty`"
+LIMIT = "Non automatisé : aucune capture réseau dans la CI"
+SECTION = f"""# Section 10
+
+## 10.2 Scénarios qualité
+
+### QS-1 — Entrée vide (usage)
+
+| Champ | Valeur |
+|---|---|
+| Stimulus | Une entrée vide |
+| Méthode de vérification | {PROOF} |
+
+---
+
+### QS-2 — Rien ne sort (usage)
+
+| Champ | Valeur |
+|---|---|
+| Méthode de vérification | {LIMIT} |
+"""
+SUMMARY = f"""# Scénarios
+
+## Synthèse
+
+| Réf | Seuil | Vérification |
+|---|---|---|
+| QS-1 | 0 | {PROOF} |
+| QS-2 | 0 | {LIMIT} |
+
+## Scénarios manquants
+
+| # | Scénario à créer |
+|---|---|
+| SM-1 | x |
+"""
+
 
 class CheckCapabilityDossiersTest(unittest.TestCase):
 
-    def run_gate(self, spec: str = SPEC, dossier: str | None = DOSSIER, extra: dict[str, str] | None = None,
+    def run_gate(self, spec: str = SPEC, dossier: str | None = DOSSIER, extra: dict[str, str | None] | None = None,
                  index: str | None = None, newline: str = "\n") -> list[str]:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -84,11 +123,15 @@ class CheckCapabilityDossiersTest(unittest.TestCase):
                 "openspec/specs/demo/spec.md": spec,
                 "scripts/demo/test_demo.py": "def test_empty():\n    pass\n",
                 "docs/architecture/diagrams/capacites/README.md": index or (INDEX_HEAD if dossier is None else INDEX),
+                SECTION_PAGE: SECTION,
+                SUMMARY_PAGE: SUMMARY,
                 **(extra or {}),
             }
             if dossier is not None:
                 files["docs/architecture/diagrams/capacites/demo.md"] = dossier
             for name, content in files.items():
+                if content is None:  # a file of the accepted tree that the case removes
+                    continue
                 path = root / name
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text(content, encoding="utf-8", newline=newline)
@@ -370,6 +413,147 @@ class CheckCapabilityDossiersTest(unittest.TestCase):
             with self.subTest(newline=newline):
                 self.assertEqual([], self.run_gate(newline=newline))
                 self.assert_index_refused("announces 3 ", "holds 1 ", index=INDEX.replace("| 1 |", "| 3 |"), newline=newline)
+
+    def assert_page_refused(self, page: str, content: str | None, *fragments: str) -> None:
+        """One refusal, which names the page, for the accepted tree whose `page` holds `content` (None: no such page)."""
+        failures = self.run_gate(extra={page: content})
+        self.assertEqual(1, len(failures), failures)
+        for fragment in (page, *fragments):
+            self.assertIn(fragment, failures[0])
+
+    def assert_verification_refused(self, old: str, new: str, *fragments: str) -> None:
+        """The verification `old` replaced by `new` is refused in each page."""
+        for page, content in ((SECTION_PAGE, SECTION), (SUMMARY_PAGE, SUMMARY)):
+            with self.subTest(page=page, verification=new):
+                self.assertIn(old, content)
+                self.assert_page_refused(page, content.replace(old, new), *fragments)
+
+    def test_rule12_refuses_a_test_cited_by_its_name_alone(self) -> None:
+        for name in ("`GhostTest`", "`GhostIT`", "`GhostTest.java`", "`GhostTest#refuses`", "`test_ghost.py`", "GhostTest"):
+            self.assert_verification_refused(PROOF, f"Test unitaire {name}", "`QS-1`", name.strip("`").split("#")[0].split(".")[0])
+        self.assert_verification_refused(PROOF, f"{PROOF} et `GhostTest`", "`QS-1`", "`GhostTest`")
+        self.assert_verification_refused(PROOF, f"{PROOF} et `test-ghost.ps1`", "`QS-1`", "`test-ghost.ps1`")
+        self.assert_verification_refused(LIMIT, f"{LIMIT}, voir `GhostTest`", "`QS-2`", "`GhostTest`")
+
+    def test_rule12_refuses_a_missing_file_or_member(self) -> None:
+        self.assert_verification_refused(PROOF, "`scripts/demo/absent.py`", "`QS-1`", "`scripts/demo/absent.py`")
+        self.assert_verification_refused(PROOF, "`scripts/demo/test_demo.py#test_gone`", "`QS-1`", "`test_gone`, absent from")
+        self.assert_verification_refused(PROOF, f"{PROOF}, `scripts/demo/test_demo.py#test_gone`", "`QS-1`", "`test_gone`")
+        self.assert_verification_refused(LIMIT, f"{LIMIT} ; `scripts/demo/absent.py`", "`QS-2`", "`scripts/demo/absent.py`")
+        self.assert_verification_refused(PROOF, "`scripts/../scripts/demo/test_demo.py#test_empty`", "`QS-1`", "`scripts/../")
+
+    def test_rule12_refuses_a_directory_or_a_test_file_without_its_member(self) -> None:
+        self.assert_verification_refused(PROOF, "`scripts/demo`", "`QS-1`", "`scripts/demo`")
+        for citation in ("`scripts/demo/test_demo.py`", "`scripts/demo/test_demo.py#`", "`scripts/demo/test_demo.py:1`"):
+            self.assert_verification_refused(PROOF, citation, "`QS-1`", "`scripts/demo/test_demo.py` without a member")
+
+    def test_rule12_refuses_a_verification_that_is_absent_empty_or_without_reason(self) -> None:
+        for verification in ("", "Revue du code", "Non automatisé", "Non automatisé :", "Non automatisé : —",
+                             f"Non automatisé, voir {PROOF}", "Revue. Non automatisé : aucune capture réseau"):
+            self.assert_verification_refused(PROOF, verification, "`QS-1`")
+        self.assert_page_refused(SECTION_PAGE, SECTION.replace(f"| Méthode de vérification | {PROOF} |\n", ""), "`QS-1`")
+        self.assert_page_refused(SUMMARY_PAGE, SUMMARY.replace(f" {PROOF} |", ""), "`QS-1`")
+
+    def test_rule12_accepts_a_declared_limit_and_a_proof_that_is_not_a_test(self) -> None:
+        for verification in (LIMIT, f"{LIMIT} ; voir {PROOF}", "`pom.xml`", f"Revue, puis {PROOF}"):
+            with self.subTest(verification=verification):
+                self.assertEqual([], self.run_gate(extra={
+                    "pom.xml": "<project/>\n", SECTION_PAGE: SECTION.replace(PROOF, verification),
+                    SUMMARY_PAGE: SUMMARY.replace(PROOF, verification)}))
+
+    def test_rule12_refuses_a_second_verification(self) -> None:
+        row = f"| Méthode de vérification | {PROOF} |\n"
+        self.assert_page_refused(SECTION_PAGE, SECTION.replace(row, f"{row}| Méthode de vérification | {LIMIT} |\n"),
+                                 "`QS-1`", "2 verifications")
+
+    def test_rule12_says_that_a_test_path_is_not_between_backticks(self) -> None:
+        for path in (PROOF.strip("`"), "`unknown/GhostTest.java#refuses`"):
+            self.assert_verification_refused(PROOF, path, "`QS-1`", f"`{path.strip('`')}`", "between backticks")
+
+    def test_rule12_accepts_an_annotation_a_task_and_a_proof_that_is_the_text_of_a_link(self) -> None:
+        for verification in (f"{PROOF}, `@ParameterizedTest`", f"{PROOF}, tâche `integrationTest`",
+                             "[`scripts/demo/GhostTest.java#refuses`](../../../scripts/demo/GhostTest.java)"):
+            with self.subTest(verification=verification):
+                self.assertEqual([], self.run_gate(extra={
+                    "scripts/demo/GhostTest.java": "class GhostTest { void refuses() { } }\n",
+                    SECTION_PAGE: SECTION.replace(PROOF, verification), SUMMARY_PAGE: SUMMARY.replace(PROOF, verification)}))
+
+    def test_rule12_refuses_a_powershell_test_without_its_member(self) -> None:
+        for citation, expected in (("scripts/demo/test-lease.ps1", 1), ("scripts/demo/test-lease.ps1#Test-Lease", 0)):
+            with self.subTest(citation=citation):
+                failures = self.run_gate(extra={"scripts/demo/test-lease.ps1": "function Test-Lease { }\n",
+                                                SECTION_PAGE: SECTION.replace(PROOF, f"`{citation}`")})
+                self.assertEqual(expected, len(failures), failures)
+                self.assertTrue(all("without a member" in failure for failure in failures), failures)
+
+    def test_the_quality_pages_refuse_a_broken_link(self) -> None:
+        self.assert_verification_refused(LIMIT, f"{LIMIT}, voir [x](nowhere.md)", "broken link `nowhere.md`")
+
+    def test_rules12_and_13_do_not_read_an_html_comment(self) -> None:
+        self.assert_verification_refused(PROOF, f"<!-- {PROOF} -->", "`QS-1`", "has no verification")
+        scenario = SECTION.partition("### QS-2")[2]
+        for closing in ("-->\n", ""):
+            self.assert_page_refused(SECTION_PAGE, SECTION.replace(f"### QS-2{scenario}", f"<!--\n### QS-2{scenario}{closing}"),
+                                     "`QS-2`", "is missing")
+
+    def test_rule12_reads_no_verification_shown_in_a_code_block(self) -> None:
+        row = f"| Méthode de vérification | {PROOF} |\n"
+        self.assert_page_refused(SECTION_PAGE, SECTION.replace(row, f"\n```text\n{row}```\n"), "`QS-1`")
+        after_example = SECTION.replace(f"{row}", f"\n```text\n## Exemple\n### QS-9\n```\n\n{row}")
+        self.assertEqual([], self.run_gate(extra={SECTION_PAGE: after_example}))
+
+    def test_rule13_refuses_a_scenario_of_one_page_only(self) -> None:
+        scenario = SECTION.partition("### QS-2")[2]
+        row = f"| QS-2 | 0 | {LIMIT} |\n"
+        self.assert_page_refused(SECTION_PAGE, SECTION.replace(f"### QS-2{scenario}", ""), "`QS-2`", SUMMARY_PAGE)
+        self.assert_page_refused(SUMMARY_PAGE, SUMMARY.replace(row, ""), "`QS-2`", SECTION_PAGE)
+        self.assert_page_refused(SUMMARY_PAGE, SUMMARY.replace(row, f"\n```text\n{row}```\n"), "`QS-2`")
+        self.assert_page_refused(SECTION_PAGE, SECTION.replace(f"### QS-2{scenario}", f"```text\n### QS-2{scenario}```\n"),
+                                 "`QS-2`")
+
+    def test_rule13_refuses_a_duplicated_identifier(self) -> None:
+        self.assert_page_refused(SECTION_PAGE, SECTION + "\n### QS-2" + SECTION.partition("### QS-2")[2], "`QS-2`", "2 times")
+        row = f"| QS-2 | 0 | {LIMIT} |\n"
+        self.assert_page_refused(SUMMARY_PAGE, SUMMARY.replace(row, row * 2), "`QS-2`", "2 times")
+
+    def test_rule13_refuses_an_identifier_it_cannot_read(self) -> None:
+        row = f"| QS-2 | 0 | {LIMIT} |\n"
+        for name in ("QS-2bis", "QS-02", "QS 2", "QS"):
+            with self.subTest(name=name):
+                self.assert_page_refused(SECTION_PAGE, f"{SECTION}\n### {name} — x\n", "unreadable scenario")
+                self.assert_page_refused(SUMMARY_PAGE, SUMMARY.replace(row, f"{row}| {name} | 0 | {LIMIT} |\n"),
+                                         "unreadable scenario")
+        for heading in ("#### QS-3 — x", "### **QS-3** — x", "### Scénario QS-3 — x", " ### QS-3 — x"):
+            with self.subTest(heading=heading):
+                self.assert_page_refused(SECTION_PAGE, f"{SECTION}\n{heading}\n", "unreadable scenario", "QS-3")
+        self.assert_page_refused(SUMMARY_PAGE, SUMMARY.replace(row, f"{row} | QS-3 | 0 | {LIMIT} |\n"),
+                                 "unreadable scenario", "QS-3")
+
+    def test_rule13_refuses_a_page_that_is_missing_or_without_scenario(self) -> None:
+        for page in (SECTION_PAGE, SUMMARY_PAGE):
+            with self.subTest(page=page):
+                self.assert_page_refused(page, None, "not found")
+                self.assert_page_refused(page, "# Page\n", "no scenario")
+        self.assert_page_refused(SECTION_PAGE, f"````md\n{SECTION}````\n", "no scenario")
+        self.assert_page_refused(SUMMARY_PAGE, f"````md\n{SUMMARY}````\n", "no scenario")
+
+    def test_rules12_and_13_hold_on_the_repository(self) -> None:
+        """The two real pages pass, and each of their proofs is refused once its member is renamed."""
+        root = gate.DEFAULT_ROOT
+        self.assertEqual([], gate.check_quality_scenarios(root))
+        renamed = 0
+        for page, reader in ((SECTION_PAGE, gate.section_scenarios), (SUMMARY_PAGE, gate.summary_scenarios)):
+            for name, verifications in reader(gate.read(root / page)):
+                verification = " ".join(verifications)
+                for path, member in gate.proof_members(verification):
+                    with self.subTest(page=page, scenario=name, member=member):
+                        mutated = verification.replace(f"{path}#{member}", f"{path}#{member}Gone")
+                        self.assertIn(f"`{member}Gone`, absent from", " ".join(gate.verification_problems(root, mutated)))
+                        renamed += 1
+        self.assertGreater(renamed, 0)
+
+    def test_rules12_and_13_read_both_line_endings_alike(self) -> None:
+        self.assertEqual([], self.run_gate(newline="\r\n"))
 
     def test_report_lists_every_capability(self) -> None:
         with tempfile.TemporaryDirectory() as directory:

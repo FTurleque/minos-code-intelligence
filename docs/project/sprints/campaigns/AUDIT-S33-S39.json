@@ -1,0 +1,107 @@
+{
+  "campaign": "AUDIT-S33-S39",
+  "approved": true,
+  "delivery": "merge",
+  "parallel": 3,
+  "follow_ups": true,
+  "authorized_files": [
+    "docs/architecture/adr/ARCH-0042-racine-de-composition.md",
+    "docs/architecture/adr/ARCH-0068-modules-dependances-et-propriete-des-packages.md",
+    "docs/architecture/adr/ARCH-0072-graphe-de-programme-honnete-sur-ses-capacites.md",
+    "docs/architecture/adr/DATA-0034-partial-runtime-observations-with-explicit-static-correlation.md",
+    "docs/architecture/adr/GEN-0077-socle-d-execution-java-21-et-maven.md"
+  ],
+  "decisions": [
+    "2026-12-29 - Accord du propriétaire (« J'approuve le plan ») : modifier les ADR de authorized_files, développer les changes sur la branche locale fury/AUDIT-S33-S39, chacun relu par un second agent, un commit par change, tenir à jour docs/project/fury.md, corriger les défauts constatés et la documentation devenue fausse, archiver, puis un seul push, une seule pull request, auto-correction (Auto-fix) et fusion automatique (auto-merge, méthode merge) dans main une fois la CI verte, corrections de CI, mise à jour de main en local, ménage des branches, worktrees et ressources Docker d'essai créés par la campagne (conteneurs, volumes, réseaux, images), archivage des sessions liées terminées, retrait du dossier principal des copies identiques à la version fusionnée. Ni tag, ni release, ni suppression d'une ressource Docker que la campagne n'a pas créée. Cette réponse remplace, pour cette campagne seulement, la consigne de la mémoire du dépôt qui interdit la fusion automatique.",
+    "2026-12-28 - Recherche : mesurer-la-pertinence-sur-un-corpus-annote, classer-les-resultats-hybrides-par-rang et compacter-le-contexte-hybride sont reportés à une campagne suivante, après relecture du corpus par le propriétaire. lire-l-etendue-d-une-declaration est exclu. Leurs dossiers OpenSpec restent actifs et ne sont pas modifiés.",
+    "2026-12-28 - Confirmations à la fin : le pilote confie en dernier, après tous les autres, les huit changes qui écrivent un workflow ou un hook, même si le moteur les propose plus tôt : reevaluer-les-derogations-osv, signaler-une-derogation-osv-avant-son-echeance, borner-l-accord-d-une-campagne-fury, confirmer-toute-creation-de-tag, citer-les-adr-en-vigueur-dans-l-architecture, conserver-la-preuve-d-installation-hors-ligne, mesurer-l-explorateur-sur-un-index-reel-et-sous-linux, qualifier-le-service-docker-de-l-explorateur. Le propriétaire confirme chaque écriture ; aucune ne passe par le shell pour éviter la demande.",
+    "2026-12-28 - Ordre final : annoncer-les-commandes-livrees-depuis-la-derniere-release et clore-le-chantier-stockage-et-frontieres après tous les changes qui ajoutent une commande, un outil ou un accesseur ; reconcilier-l-etat-du-projet-et-le-registre-des-risques en tout dernier. Un change écarté ne les bloque pas : ils décrivent ce qui est réellement intégré.",
+    "2026-12-28 - Échéance : les dérogations OSV expirent le 2027-01-15, la fusion doit avoir lieu avant le 2027-01-14. Si la campagne n'est pas prête à livrer le 2027-01-10, le pilote suspend les changes non commencés, sauf reevaluer-les-derogations-osv, et livre le reste.",
+    "2026-12-28 - ARCH-0042, point 13 : le constat seul (scission de minos-api évaluée, aucun besoin relevé, option toujours ouverte). Point 12 : cartographie de com.minos.io faite, aucun déplacement utile à ce jour. Point 6 : le pilote PostgreSQL suit la même règle de chargeur. Dans l'ordre eprouver-le-jar, garder-les-frontieres, clore-le-chantier. Aucune décision acceptée ne change.",
+    "2026-12-28 - Autres ADR, sans changer la décision : ARCH-0068, les deux règles de frontières deviennent automatiques (garder-les-frontieres) ; ARCH-0072, la CI et les scripts M22 à M26 lancent le contrôle (citer-les-adr) ; DATA-0034, l'interdiction de minos_runtime_import vaut pour tous les fichiers du catalogue MCP (choisir-les-outils) ; GEN-0077, la règle 16 rejoint les contrôles automatiques (controler-la-version-de-java). Tout autre ADR reste intact, dont ARCH-0082 et DATA-0019.",
+    "2026-12-28 - Vérification d'audit du 27/12 : avant reconcilier-l-etat-du-projet, reprendre origin/main si la pull request 959 y est fusionnée ; sinon fusionner la branche docs/versionner-la-verification-du-27-12 dans la branche de campagne. Ne pas supprimer cette branche ni son worktree : ils appartiennent à une autre session.",
+    "2026-12-29 - actualiser-l-index-quand-les-fichiers-changent : développer seulement si, sous Windows et sous WSL2 par un même mécanisme, aucune modification n'est manquée sans signal sur 200, aucune opération n'est bloquée sur 50, le délai de détection est de 5 s au plus en médiane et 10 s au plus au 95e centile, et la moitié au moins des mises à jour finissent avant la rafale suivante. Sinon : publier la mesure, aucun code produit, archiver avec --skip-specs. Mesurer sans autre build sur le poste.",
+    "2026-12-29 - Réseau autorisé : artefacts pr-validation-Linux-1 et pr-validation-Windows-1 du run 52184076518 de ce dépôt (disponibles jusqu'au 2027-01-10), base d'avis OSV et Maven Central, pages officielles de JetBrains sur leur serveur MCP. Artefacts dans le dossier temporaire de la session. Image Docker osv-scanner v2.7.0 déjà présente.",
+    "2026-12-28 - Sans budget de modèle, la mesure U6-03 de choisir-les-outils-exposes-par-le-mcp reste NOT_RUN. Le service Docker de l'explorateur, l'explorateur sous Linux et l'installation hors ligne restent « non qualifiés » tant que le propriétaire ne les a pas essayés. L'étude du quota disque peut conclure « Partielle » sous WSL2.",
+    "2026-12-28 - stabiliser-les-mesures-de-tas : si la mesure ne se stabilise pas selon la règle du change, l'écarter ; alleger-le-parcours-d-impact, qui en dépend, l'est aussi.",
+    "2026-12-28 - Relecture de sécurité par minos-security-reviewer pour borner-la-memoire, nommer-un-mot-de-passe, refuser-un-depot-git, chercher-dans-la-documentation et qualifier-le-service-docker. Dépôt public : aucun mode d'emploi d'une faille dans une pull request, une note de version ou un change.",
+    "2026-12-28 - Statuts d'audit : chaque change consigne sa ligne dans son design.md ; reconcilier-l-etat-du-projet les reporte une seule fois dans docs/project/audits/2026-11-15/SUIVI.md.",
+    "2026-12-28 - Poste : un seul build Maven à la fois, tous worktrees confondus ; aucun pitest du plugin ; conteneurs minos-mcp-prod* intouchés ; docker/scripts/prod-mcp.ps1 et prod-mcp-release.ps1 jamais lancés. Goldens régénérés par -Dminos.characterization.write=true après relecture de chaque différence.",
+    "2026-12-28 - ADR applicables : ARCH-0016 et ARCH-0017 (surfaces et MCP), ARCH-0042 et ARCH-0068 (composition et modules), ARCH-0056 et DATA-0085 (snapshots), ARCH-0072 (graphe), ARCH-0082 (explorateur), BE-0065 (catalogue d'outils), BE-0089 (recherche), DATA-0019 (faits Git), DATA-0034 (observations d'exécution), GEN-0077 (socle), GEN-0088 (registre), SEC-0070, SEC-0083 (confinement, Git).",
+    "2026-12-28 - À vérifier après la fusion : les sections « À vérifier après la fusion » des tasks.md archivés ; le pilote fait ce qui ne demande pas le propriétaire et rapporte le reste. Restent au propriétaire : essais réels de l'explorateur (Windows, Linux, Docker Desktop) et de l'installation hors ligne, suppression de .git/fury/AUDIT-S31-S32.json, fermeture des issues 334 et 342 à 346.",
+    "2026-12-28 - Ne jamais supprimer les branches fury/AUDIT-S23-S29 et fury/AUDIT-S31-S32-lire-l-etendue-d-une-declaration, ni feat/etendue-hors-types."
+  ],
+  "sprints": [
+    {
+      "id": "SPR-33",
+      "changes": [
+        {"id": "prouver-les-bornes-et-le-masque-des-sorties", "after": [], "locks": ["maven-du-poste", "analyse-git", "surfaces-publiques", "program-graph-et-architecture"]},
+        {"id": "prouver-la-lecture-du-compte-sous-windows", "after": [], "locks": ["maven-du-poste", "analyse-git"]},
+        {"id": "eprouver-les-secrets-d-etape-et-le-volume-de-test", "after": [], "locks": ["postgresql-de-test", "persistance-snapshots", "controles-de-fusion"]},
+        {"id": "borner-la-couverture-des-zones-de-decembre", "after": ["prouver-les-bornes-et-le-masque-des-sorties", "prouver-la-lecture-du-compte-sous-windows"], "locks": ["controles-de-fusion"]},
+        {"id": "stabiliser-les-mesures-de-tas", "after": [], "locks": ["maven-du-poste", "recherche-semantique"]}
+      ]
+    },
+    {
+      "id": "SPR-34",
+      "changes": [
+        {"id": "borner-la-memoire-des-lectures-d-un-depot-analyse", "after": ["prouver-les-bornes-et-le-masque-des-sorties"], "locks": ["maven-du-poste", "analyse-git", "surfaces-publiques"]},
+        {"id": "nommer-un-mot-de-passe-postgresql-indisponible", "after": [], "locks": ["maven-du-poste", "persistance-snapshots", "surfaces-publiques"]},
+        {"id": "alleger-le-parcours-d-impact", "after": ["stabiliser-les-mesures-de-tas"], "locks": ["maven-du-poste", "tests-lies-et-impact"]}
+      ]
+    },
+    {
+      "id": "SPR-35",
+      "changes": [
+        {"id": "presenter-la-derniere-release-dans-les-pages-d-accueil", "after": [], "locks": ["chaine-de-livraison", "pages-utilisateur"]},
+        {"id": "controler-la-version-de-java-des-pages-de-prerequis", "after": ["presenter-la-derniere-release-dans-les-pages-d-accueil"], "locks": ["socle-d-execution", "pages-utilisateur"]},
+        {"id": "decrire-le-choix-exclusif-du-backend-mcp", "after": ["presenter-la-derniere-release-dans-les-pages-d-accueil"], "locks": ["distribution-docker", "pages-utilisateur"]},
+        {"id": "documenter-les-reglages-de-configuration", "after": ["presenter-la-derniere-release-dans-les-pages-d-accueil", "nommer-un-mot-de-passe-postgresql-indisponible"], "locks": ["surfaces-publiques", "pages-utilisateur"]},
+        {"id": "documenter-minos-a-cote-du-mcp-d-intellij", "after": [], "locks": []}
+      ]
+    },
+    {
+      "id": "SPR-36",
+      "changes": [
+        {"id": "aligner-la-reference-publique-sur-le-catalogue", "after": [], "locks": ["maven-du-poste", "surfaces-publiques", "controles-de-fusion"]},
+        {"id": "relire-arc42-contre-le-code", "after": ["presenter-la-derniere-release-dans-les-pages-d-accueil"], "locks": ["arc42", "controles-de-fusion"]},
+        {"id": "prouver-les-scenarios-qualite", "after": ["relire-arc42-contre-le-code"], "locks": ["arc42", "controles-de-fusion"]}
+      ]
+    },
+    {
+      "id": "SPR-37",
+      "changes": [
+        {"id": "eprouver-le-jar-distribue-dans-un-hote-java", "after": [], "locks": ["maven-du-poste", "postgresql-de-test", "frontieres-de-modules", "persistance-snapshots"]},
+        {"id": "garder-les-frontieres-des-e-s-et-de-jgit", "after": ["eprouver-le-jar-distribue-dans-un-hote-java"], "locks": ["frontieres-de-modules"]},
+        {"id": "refuser-un-depot-git-au-format-sha-256", "after": [], "locks": ["maven-du-poste", "analyse-git"]},
+        {"id": "etudier-un-quota-disque-par-job-sous-linux", "after": [], "locks": ["wsl-du-poste"]}
+      ]
+    },
+    {
+      "id": "SPR-38",
+      "changes": [
+        {"id": "chercher-dans-la-documentation-et-la-configuration", "after": ["aligner-la-reference-publique-sur-le-catalogue"], "locks": ["maven-du-poste", "recherche-semantique", "surfaces-publiques", "analyse-git"]},
+        {"id": "comparer-deux-snapshots-d-un-projet", "after": ["aligner-la-reference-publique-sur-le-catalogue"], "locks": ["maven-du-poste", "postgresql-de-test", "persistance-snapshots", "surfaces-publiques"]},
+        {"id": "rendre-la-sante-d-un-depot", "after": ["aligner-la-reference-publique-sur-le-catalogue", "refuser-un-depot-git-au-format-sha-256"], "locks": ["maven-du-poste", "program-graph-et-architecture", "surfaces-publiques"]},
+        {"id": "actualiser-l-index-quand-les-fichiers-changent", "after": ["aligner-la-reference-publique-sur-le-catalogue"], "locks": ["maven-du-poste", "wsl-du-poste", "decouverte-et-negociation", "surfaces-publiques"]},
+        {"id": "choisir-les-outils-exposes-par-le-mcp", "after": ["aligner-la-reference-publique-sur-le-catalogue", "chercher-dans-la-documentation-et-la-configuration", "prouver-les-bornes-et-le-masque-des-sorties"], "locks": ["maven-du-poste", "surfaces-publiques"]}
+      ]
+    },
+    {
+      "id": "SPR-39",
+      "changes": [
+        {"id": "reevaluer-les-derogations-osv", "after": [], "locks": ["audit-qualite-code", "workflows"]},
+        {"id": "signaler-une-derogation-osv-avant-son-echeance", "after": ["reevaluer-les-derogations-osv"], "locks": ["audit-qualite-code", "workflows"]},
+        {"id": "borner-l-accord-d-une-campagne-fury", "after": [], "locks": ["garde-fous-d-agent"]},
+        {"id": "confirmer-toute-creation-de-tag", "after": ["borner-l-accord-d-une-campagne-fury"], "locks": ["garde-fous-d-agent"]},
+        {"id": "citer-les-adr-en-vigueur-dans-l-architecture", "after": ["relire-arc42-contre-le-code", "prouver-les-scenarios-qualite"], "locks": ["arc42", "controles-de-fusion", "workflows"]},
+        {"id": "conserver-la-preuve-d-installation-hors-ligne", "after": ["presenter-la-derniere-release-dans-les-pages-d-accueil", "confirmer-toute-creation-de-tag"], "locks": ["chaine-de-livraison", "workflows"]},
+        {"id": "mesurer-l-explorateur-sur-un-index-reel-et-sous-linux", "after": [], "locks": ["maven-du-poste", "exploration-semantique", "workflows"]},
+        {"id": "qualifier-le-service-docker-de-l-explorateur", "after": ["decrire-le-choix-exclusif-du-backend-mcp"], "locks": ["maven-du-poste", "docker-du-poste", "distribution-docker", "workflows"]},
+        {"id": "annoncer-les-commandes-livrees-depuis-la-derniere-release", "after": ["presenter-la-derniere-release-dans-les-pages-d-accueil", "aligner-la-reference-publique-sur-le-catalogue"], "locks": ["chaine-de-livraison", "pages-utilisateur"]},
+        {"id": "clore-le-chantier-stockage-et-frontieres", "after": ["eprouver-le-jar-distribue-dans-un-hote-java", "garder-les-frontieres-des-e-s-et-de-jgit"], "locks": ["frontieres-de-modules"]},
+        {"id": "reconcilier-l-etat-du-projet-et-le-registre-des-risques", "after": ["presenter-la-derniere-release-dans-les-pages-d-accueil"], "locks": ["controles-de-fusion", "etat-du-projet"]}
+      ]
+    }
+  ]
+}

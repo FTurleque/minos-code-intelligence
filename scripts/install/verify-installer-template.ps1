@@ -79,6 +79,11 @@ Require "GetIniString(Section, 'Available'" 'Installer does not consume prefligh
 Require "'CodexCli'" 'Installer does not consume the explicit Codex CLI preflight section.'
 Require "'CodexDesktop'" 'Installer does not consume the explicit Codex Desktop preflight section.'
 Require 'McpCodexCli.Checked and McpCodexDesktop.Checked' 'Installer does not reject an ambiguous dual Codex selection.'
+# A configured client row is checked and locked: with one Codex row in that state, the other one must be
+# unchecked and disabled right after the preflight, or the dual-selection refusal could never be cleared.
+Require "`nbegin`n  if not ConfiguredRow.Checked then exit;`n  if OtherRow.Enabled or OtherRow.Checked then OtherStatus.Caption := Reason;`n  OtherRow.Checked := False;`n  OtherRow.Enabled := False;`nend;" 'Installer does not uncheck and disable the other Codex row when, and only when, one is already configured.'
+Require "'CodexDesktop');`n  ReserveCodexRow(McpCodexCli, McpCodexDesktop, McpCodexDesktopStatus, " 'Installer does not reserve Codex for the configured CLI row after the preflight.'
+Require "`n  ReserveCodexRow(McpCodexDesktop, McpCodexCli, McpCodexCliStatus, " 'Installer does not reserve Codex for the configured Desktop row after the preflight.'
 Require '-Codex -CodexMode cli' 'Installer does not configure explicit Codex CLI mode.'
 Require '-Codex -CodexMode desktop' 'Installer does not configure explicit Codex Desktop mode.'
 
@@ -130,6 +135,14 @@ Require 'Result := False;' 'Installer Docker prerequisite failure does not block
 Require 'aucun fallback silencieux' 'Installer does not explain fail-closed backend selection.'
 Require 'MessagesFile: "compiler:Languages\French.isl"' 'Installer runs with the English Inno Setup messages next to French pages.'
 Require "'Cause : ' + ReadRuntimeSettingsFailure('ConfigureRuntimeSettings')" 'Installer does not show the cause of a configure-runtime-settings.ps1 failure.'
+# An update never returns the storage to local without a choice: the storage is passed only from a page the user saw,
+# and that page preselects what the native settings record.
+Require 'Result := AdvancedSetupSelected() and not WizardSilent();' 'Installer passes a storage that no user chose.'
+Require "if StorageChosen() then Result := ' -StorageBackend ' + EffectiveStorageBackend();" 'Installer does not limit the storage argument to an explicit choice.'
+Require "if StorageChosen() then RevertedStorage := ' -StorageBackend local';" 'Installer resets the storage to local after a failed switch without a choice.'
+Require 'if RecordedStorageIsPostgreSql(' 'Installer does not preselect the storage recorded in minos.properties.'
+Forbid "'`" -StorageBackend '" 'Installer passes the storage unconditionally.'
+Forbid "'-StorageBackend local -SemanticProvider" 'Installer resets the storage unconditionally.'
 Forbid 'configuration du MCP Docker sera ignoree' 'Installer must not silently ignore an explicitly selected Docker backend.'
 Forbid 'configuration du MCP Docker sera ignor' 'Installer must not silently ignore an explicitly selected Docker backend.'
 Forbid 'ConfigureDockerMcp;' 'Installer still owns a non-transactional direct Docker configuration path.'

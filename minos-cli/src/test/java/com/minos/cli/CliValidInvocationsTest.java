@@ -5,9 +5,12 @@ import com.minos.cli.operations.AutonomousIndexOperations;
 import com.minos.cli.operations.RemoteIndexOperations;
 import com.minos.application.MinosApplication;
 import com.minos.application.ProjectGitQuery;
+import com.minos.application.ProjectHealthQuery;
+import com.minos.application.ProjectHealthQuery.HealthRequest;
 import com.minos.application.ProjectHotspotQuery;
 import com.minos.application.ProjectOperations;
 import com.minos.application.ProjectSymbolQuery;
+import com.minos.application.SnapshotComparisonQuery;
 import com.minos.architecture.ArchitectureRules;
 import com.minos.architecture.ProjectArchitectureCheckQuery;
 import com.minos.architecture.ProjectArchitectureQuery;
@@ -28,6 +31,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -83,9 +87,11 @@ class CliValidInvocationsTest {
                 .projectOperations(projects)
                 .architectureQuery(recorder(ProjectArchitectureQuery.class))
                 .architectureCheckQuery(recorder(ProjectArchitectureCheckQuery.class))
+                .healthQuery(recorder(ProjectHealthQuery.class))
                 .hotspotQuery(recorder(ProjectHotspotQuery.class))
                 .impactQuery(recorder(ProjectImpactQuery.class))
                 .changeImpactQuery(recorder(ProjectChangeImpactQuery.class))
+                .snapshotComparisonQuery(recorder(SnapshotComparisonQuery.class))
                 .autonomousOperations(recorder(AutonomousIndexOperations.class))
                 .remoteIndexOperations(recorder(RemoteIndexOperations.class))
                 .nexusExportCommand(new NexusExportCommand(root -> {
@@ -124,6 +130,19 @@ class CliValidInvocationsTest {
     }
 
     @Test
+    void health() throws Exception {
+        String rules = " --rules minos-cli/src/test/resources/architecture-rules/acyclic.json";
+        for (Map.Entry<String, HealthRequest> invocation : Map.of(
+                "health p", new HealthRequest(new ArchitectureRules(List.of(), false), 30, false),
+                "health p --freshness --days 3650 --format JSON" + rules,
+                new HealthRequest(new ArchitectureRules(List.of(), true), 3650, true)).entrySet()) {
+            calls.clear();
+            assertEquals(1, cli().run(invocation.getKey().split(" "), new StringBuilder(), new StringBuilder()));
+            assertEquals(List.of("health[p, " + invocation.getValue() + "]"), calls);
+        }
+    }
+
+    @Test
     void hotspots() throws Exception {
         for (String invocation : List.of("hotspots p", "hotspots p --format JSON",
                 "hotspots p --days 3650 --max-commits 10000 --max-files 10000")) {
@@ -153,6 +172,13 @@ class CliValidInvocationsTest {
                         + ChangeImpactRequest.ofFiles(List.of("src/a.ts", "./b.ts", "../c.ts"), 2, 5) + "]");
         assertReaches("change-impact p --limit 10000 --depth 32",
                 "analyzeChangeImpact[p, " + ChangeImpactRequest.changedSinceIndex(32, 10_000) + "]");
+    }
+
+    @Test
+    void compare() throws Exception {
+        assertReaches("compare p", "compare[p, Optional.empty, 100]");
+        assertReaches("compare p --from s1 --limit 1 --format json", "compare[p, Optional[s1], 1]");
+        assertReaches("compare p --limit 1000", "compare[p, Optional.empty, 1000]");
     }
 
     @Test
@@ -299,7 +325,8 @@ class CliValidInvocationsTest {
                 "ide semantic-index-sync p --format JSON",
                 "ide semantic-search p -leading-dash --limit 3 --minimum-score 0.5 --format json",
                 "ide hybrid-search p query --limit 3",
-                "ide hybrid-context p query --max-documents 2 --max-tokens 200 --max-tokens-per-document 50");
+                "ide hybrid-context p query --max-documents 2 --max-tokens 200 --max-tokens-per-document 50",
+                "ide document-search p query --scope configuration --limit 3 --format json");
         for (String invocation : accepted) {
             StringBuilder output = new StringBuilder();
             StringBuilder error = new StringBuilder();

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Keep the durable capability dossiers consistent with the OpenSpec reference specs.
+"""Keep the durable capability dossiers consistent with the OpenSpec reference specs, and the quality scenarios proven.
 
 A capability dossier is `docs/architecture/diagrams/capacites/<capability>.md`: the Mermaid views,
 the traceability table and the gaps of the capability `openspec/specs/<capability>/spec.md`
@@ -31,6 +31,14 @@ the traceability table and the gaps of the capability `openspec/specs/<capabilit
 11. The index README.md has exactly one table with the columns `Dossier` and `Diagrammes`, and that table one row per
    dossier, linked as `[name.md](name.md)`. The number of the row is the number of Mermaid blocks under `## Vues`. A
    row that is missing, duplicated, without its dossier or unreadable is refused.
+12. The verification of every quality scenario `QS-n`, in the arc42 section 10 (first row VERIFICATION_ROW
+   under its `### QS-n` heading) and in the table of `docs/architecture/quality/scenarios.md` (columns SUMMARY_COLUMNS),
+   cites at least one file of the repository by its path, or starts with the words of LIMIT and a reason. There is
+   exactly one. Every cited path is a file, never a directory, every cited member one definition as in rule 9, a test
+   file is cited with its member, and the name of a test without its path is refused, even beside a proof.
+13. These two pages exist, each holds at least one scenario, and both hold the same identifiers, each of them once. An
+   identifier that cannot be read is refused: a heading, or a first cell of a table of the summary, where a word starts
+   with `QS` in another form than the expected one. Every relative link of the two pages resolves, as in rule 7.
 
 Rules 4 and 11 count the same blocks: a Mermaid block shown inside another fenced code block is an example, not a
 diagram. The `Vues dessinees` column (accented in the file) of the index is not read.
@@ -46,8 +54,15 @@ method body or an initializer declares is not read, nor are the accessors a Java
 components, so such a name is refused. A file-level name also defined by a class cannot be qualified: rename one. In a
 file of another extension, the member is only searched as a whole word.
 
-What this gate does not prove: that a proof actually tests the requirement, that a cited test runs or
-passes, that a diagram is
+Rules 12 and 13 read only the identifiers, the verifications and the links of the two pages, outside fenced code blocks
+(links excepted) and HTML comments: neither the measure nor the threshold of a scenario, nor the list of missing scenarios.
+The name of a test is a word that starts with a capital letter and ends with `Test`, `Tests` or `IT`, or starts with
+`test_`, or `test-*.ps1`; `@Name` is an annotation. They do not read a scenario whose heading is underlined, a table row
+without its leading pipe, nor a path that names no test and is written without backticks or from a directory that
+REPO_PATH does not know: such a path is not a proof, but its absence is not seen beside a valid one.
+
+What this gate does not prove: that a proof actually tests the requirement or the scenario, that the reason of a
+declared limit is a good one, that a cited test runs or passes, that a diagram is
 semantically right or renders (Mermaid syntax is checked only by its first keyword), nor that a
 capability without a dossier is complete. `--report` prints the coverage of every capability.
 
@@ -59,6 +74,7 @@ import argparse
 import ast
 import re
 import sys
+from collections import Counter
 from dataclasses import dataclass, field
 from functools import lru_cache
 from itertools import takewhile
@@ -70,6 +86,10 @@ DOSSIERS = Path("docs/architecture/diagrams/capacites")
 LINKED_SECTION = "## Documentation liée"
 TRACE_SECTION = "## Traçabilité"
 VIEWS_SECTION = "## Vues"
+QUALITY_SECTION = Path("docs/architecture/arc42/10-exigences-qualite.md")
+QUALITY_SUMMARY = Path("docs/architecture/quality/scenarios.md")
+VERIFICATION_ROW = "Méthode de vérification"
+SUMMARY_COLUMNS = ("Réf", "Vérification")
 STATUSES = ("couverte", "partielle", "manquante", "non vérifiée")
 PROVEN_STATUSES = ("couverte", "partielle")
 MERMAID_KEYWORDS = (
@@ -99,6 +119,15 @@ COUNT = re.compile(r"0|[1-9][0-9]*")
 QUOTE = re.compile(r"(?:\s{0,3}>)*")
 LIST_ITEM = re.compile(r"\s*(?:[-*+]|\d{1,9}[.)])\s+")
 HEADING = re.compile(r"\s{0,3}#{1,6}(?:\s|$)")
+SCENARIO_HEADING = re.compile(r"### (QS-\S*)")
+SCENARIO_WORD = re.compile(r"\bQS")
+SCENARIO_ID = re.compile(r"QS-[1-9][0-9]*")
+LIMIT_WORDS = "Non automatisé"
+LIMIT = re.compile(rf"{LIMIT_WORDS}\s*:.*\w")
+# The name of a test, with the path before it and the extension or the member after it; `@Name` is an annotation.
+TEST_NAME = re.compile(r"(?<![@\w])((?:[\w.$-]+/)*)((?:[A-Z]\w*[a-z0-9](?:Tests?|IT)|test_\w+|test-[\w-]+\.ps1)\b(?:[.#][\w.-]+)*)")
+TEST_FILE = re.compile(r"(?:^test[_-]|(?:Tests?|[a-z0-9]IT)\.|\.test\.)")
+HTML_COMMENT = re.compile(r"<!--.*?(?:-->|\Z)", re.DOTALL)
 
 
 @dataclass
@@ -582,16 +611,16 @@ def cells_of(row: str) -> list[str]:
     return [cell.strip() for cell in row.strip().removeprefix("|").removesuffix("|").split("|")]
 
 
-def index_tables(text: str) -> list[list[tuple[str, str]]]:
-    """The tables of the index that have both INDEX_COLUMNS, each as the (dossier, number) cells of its rows."""
+def tables_with(text: str, names: tuple[str, str]) -> list[list[tuple[str, str]]]:
+    """The tables that have both columns `names`, each as the cells of its rows in these columns."""
     lines = [content for _, _, content in prose_lines(text)]
     tables = []
     for i, line in enumerate(lines[:-1]):
         header, separator = cells_of(line), cells_of(lines[i + 1])
-        if not line.startswith("|") or not all(column in header for column in INDEX_COLUMNS) \
+        if not line.startswith("|") or not all(column in header for column in names) \
                 or not all(re.fullmatch(r":?-+:?", cell) for cell in separator):
             continue
-        columns = [header.index(column) for column in INDEX_COLUMNS]
+        columns = [header.index(column) for column in names]
         rows = [cells_of(row) for row in takewhile(lambda row: row.startswith("|"), lines[i + 2:])]
         tables.append([tuple(row[column] if column < len(row) else "" for column in columns) for row in rows])
     return tables
@@ -599,7 +628,7 @@ def index_tables(text: str) -> list[list[tuple[str, str]]]:
 
 def check_index(text: str, counts: dict[str, int], label: str) -> list[str]:
     """The index has one row per dossier, whose number is `counts[dossier]`; what cannot be read is refused."""
-    tables = index_tables(text)
+    tables = tables_with(text, INDEX_COLUMNS)
     if len(tables) != 1:
         return [f"{label}: exactly one table with the columns {' and '.join(INDEX_COLUMNS)} is expected, found {len(tables)}"]
     failures = []
@@ -684,6 +713,109 @@ def check_spec_link(spec: Spec, spec_path: Path, dossier: Path, label: str) -> l
     return failures
 
 
+# A scenario is its identifier and its verifications: one is expected. An identifier that is not a SCENARIO_ID is refused.
+Scenario = tuple[str, list[str]]
+
+
+def section_scenarios(text: str) -> list[Scenario]:
+    """The scenarios of the arc42 section; a heading that names a `QS` in another form is kept whole, to be refused."""
+    scenarios: list[Scenario] = []
+    prose = [content for _, _, content in prose_lines(text)]
+    for i, line in enumerate(prose):
+        if not HEADING.match(line) or not SCENARIO_WORD.search(line):
+            continue
+        heading = SCENARIO_HEADING.match(line)
+        body = takewhile(lambda row: not HEADING.match(row), prose[i + 1:])
+        rows = [cells_of(row) for row in body if row.startswith("|")]
+        verifications = [" | ".join(row[1:]) for row in rows if row[0] == VERIFICATION_ROW]
+        scenarios.append((heading[1] if heading else line, verifications))
+    return scenarios
+
+
+def summary_scenarios(text: str) -> list[Scenario]:
+    """The scenarios of the summary table; a table row that names a `QS` and is not read is kept whole, to be refused."""
+    scenarios = [(name, [verification]) for table in tables_with(text, SUMMARY_COLUMNS) for name, verification in table]
+    unread = Counter(cells_of(line)[0] for _, _, line in prose_lines(text) if line.lstrip().startswith("|"))
+    unread -= Counter(name for name, _ in scenarios)
+    return scenarios + [(f"| {cell} |", []) for cell in unread.elements() if SCENARIO_WORD.search(cell)]
+
+
+def citation_problem(root: Path, path: str, members: list[str]) -> str | None:
+    """Why a verification may not cite `path` with these members, or None when it may."""
+    file = root / path
+    if ".." in Path(path).parts or not file.is_file():
+        return f"cites `{path}`, not a file of the repository"
+    if not members and TEST_FILE.search(file.name):
+        return f"cites the test file `{path}` without a member"
+    for member in members:
+        problem = member_problem(file.suffix, read(file), member)
+        if problem:
+            return f"cites `{member}`, {problem} `{path}`"
+    return None
+
+
+def test_name_problem(path: str, name: str) -> str:
+    if path:
+        return f"names the test `{path}{name}` by a path that is not read: write it between backticks, from the repository root"
+    return f"names the test `{name}` without its path"
+
+
+def verification_problems(root: Path, verification: str) -> list[str]:
+    """Why the verification of a scenario is neither a set of existing proofs nor a declared limit."""
+    if not verification:
+        return ["has no verification"]
+    paths = list(dict.fromkeys(proof_paths(verification)))
+    members = proof_members(verification)
+    problems = [citation_problem(root, path, [member for owner, member in members if owner == path]) for path in paths]
+    found = [problem for problem in problems if problem]
+    without_paths = CODE.sub(lambda span: "" if proof_paths(span.group()) else span.group(), LINK.sub("]", verification))
+    found += [test_name_problem(*name) for name in dict.fromkeys(TEST_NAME.findall(without_paths))]
+    if verification.startswith(LIMIT_WORDS):
+        found += [] if LIMIT.match(verification) else [f"says `{LIMIT_WORDS}` without a reason after a colon"]
+    elif not paths and not found:
+        found.append(f"cites no proof by its path and does not start with `{LIMIT_WORDS} : `")
+    return found
+
+
+def check_quality_page(root: Path, page: Path, scenarios: list[Scenario]) -> list[str]:
+    label = page.as_posix()
+    failures = []
+    for name, verifications in scenarios:
+        if not SCENARIO_ID.fullmatch(name):
+            failures.append(f"{label}: unreadable scenario `{name}`, expected a heading `### QS-n` in the arc42 section, "
+                            f"a row `| QS-n |` in the summary")
+            continue
+        problems = [f"has {len(verifications)} verifications, one is expected"] if len(verifications) > 1 \
+            else verification_problems(root, "".join(verifications))
+        failures += [f"{label}: scenario `{name}` {problem}" for problem in problems]
+    names = [name for name, _ in scenarios]
+    return failures + [f"{label}: scenario `{name}` is defined {names.count(name)} times"
+                       for name in dict.fromkeys(names) if names.count(name) > 1]
+
+
+def check_quality_scenarios(root: Path) -> list[str]:
+    """The arc42 section and the summary hold the same scenarios, each with a proof or a declared limit."""
+    failures: list[str] = []
+    pages: dict[Path, set[str]] = {}
+    for page, reader in ((QUALITY_SECTION, section_scenarios), (QUALITY_SUMMARY, summary_scenarios)):
+        if not (root / page).is_file():
+            failures.append(f"{page.as_posix()} not found: the quality scenarios cannot be compared")
+            continue
+        text = HTML_COMMENT.sub("", read(root / page))
+        failures += check_links(root / page, text, page.as_posix())
+        scenarios = reader(text)
+        if not scenarios:
+            failures.append(f"{page.as_posix()}: no scenario `QS-n` could be read")
+            continue
+        failures += check_quality_page(root, page, scenarios)
+        pages[page] = {name for name, _ in scenarios if SCENARIO_ID.fullmatch(name)}
+    if len(pages) == 2:
+        for page, other in ((QUALITY_SECTION, QUALITY_SUMMARY), (QUALITY_SUMMARY, QUALITY_SECTION)):
+            failures += [f"{page.as_posix()}: scenario `{name}` of {other.as_posix()} is missing"
+                         for name in sorted(pages[other] - pages[page])]
+    return failures
+
+
 def load_specs(root: Path) -> dict[str, Spec]:
     directory = root / SPECS
     if not directory.is_dir():
@@ -721,6 +853,7 @@ def check(root: Path) -> tuple[list[str], int, int]:
         failures += check_links(dossier, text, label)
         failures += check_members(root, text, label)
         failures += check_line_citations(text, label)
+    failures += check_quality_scenarios(root)
     return failures, len(dossiers), len(specs)
 
 

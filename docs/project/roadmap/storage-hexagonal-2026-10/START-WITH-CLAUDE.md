@@ -1,5 +1,7 @@
 # Démarrer le chantier avec Claude
 
-Copier le texte suivant.
+> **Document historique (2026-12-30), à ne plus utiliser.** Il n'y a plus de code à écrire, seulement des runs de la CI à relever : l'état et les preuves du chantier sont dans [VALIDATION.md](VALIDATION.md).
+
+Texte d'origine, à copier au démarrage du chantier :
 
 > Travaille sur minos-code-intelligence, depuis la tête actuelle de main. Lis les instructions du dépôt, les ADR 0042/0044/0045/0046 puis 0055/0056/0057 et docs/project/roadmap/storage-hexagonal-2026-10/README.md et TASKS.md. La ligne « État » de chaque tâche de TASKS.md dit ce qui reste : ne réimplémente pas ce qui est fait (bootstrap, module minos-storage, codec commun, port de lecture, cas d'usage d'indexation, staging injecté). Fais choisir au propriétaire la tâche ouverte à traiter, une à la fois, selon ses dépendances. Revalide les PR concurrentes et les chemins avant modification : TASKS.md désigne ceux de sa base d'observation. Préserve les formats V1/V2/V3 et leur repli, les golden, la reprise, les verrous, les règles I/O et tous les contrats publics. Ne change pas les capacités MCP ni le classement hybride. Exécute les gardes et les tests ciblés ; précise les tests PostgreSQL ou OS non exécutables. Mets à jour le suivi et les issues avec les preuves, ouvre une PR vers main, sans release. Les décisions conditionnelles nécessitant une rupture ou une nouvelle frontière physique doivent être explicitées avant leur mise en œuvre. Termine ce lot avant d'entamer les suivants.

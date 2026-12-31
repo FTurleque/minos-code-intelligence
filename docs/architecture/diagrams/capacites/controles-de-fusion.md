@@ -3,7 +3,12 @@
 Spec de référence : [openspec/specs/controles-de-fusion/spec.md](../../../../openspec/specs/controles-de-fusion/spec.md)
 · Relevé au commit `64d131e4` (2026-11-04) ; vues complétées et relues au commit `1a8223318`
 (2026-12-23) ;
-citations de ligne relues et converties en membres au commit `f46b6014f` (2026-12-24).
+citations de ligne relues et converties en membres au commit `f46b6014f` (2026-12-24) ;
+vue du contrôle des dossiers complétée et vue des scénarios qualité ajoutée au commit `0f406006e` (2026-12-29) ;
+vue de la table des scopes de couverture ajoutée au commit `dca88474d` (2026-12-29) ;
+V18 et V19 relues, V22 ajoutée sur la base `9b4427e94` (2026-12-30) ;
+V10 complétée et V23 ajoutée sur la base `0c09e773d` (2026-12-30) ;
+V24 et V25 ajoutées sur la base `9f341a80d` (2026-12-30).
 
 ## Objet et périmètre
 
@@ -18,9 +23,9 @@ capacité qu'il protège.
 
 | Vue | Où, ou pourquoi non applicable |
 |---|---|
-| Composants | V2, V11, V14, V18 |
-| Séquence nominale et refus | Non applicable : la capacité est faite de gates et de workflows ; l'activité de chaque famille (V3 à V10, V12, V13, V15 à V17, V19) remplace la séquence, refus compris |
-| Activité ou décision | V1, V3, V4, V5, V6, V7, V8, V9, V10, V12, V13, V15, V16, V17, V19 |
+| Composants | V2, V11, V14, V18, V24 |
+| Séquence nominale et refus | Non applicable : la capacité est faite de gates et de workflows ; l'activité de chaque famille (V3 à V10, V12, V13, V15 à V17, V19 à V23, V25) remplace la séquence, refus compris |
+| Activité ou décision | V1, V3, V4, V5, V6, V7, V8, V9, V10, V12, V13, V15, V16, V17, V19, V20, V21, V22, V23, V25 |
 | Domaine | Non applicable : les gates échangent des listes de messages d'échec ; le seul type partagé, `Fact` de `scripts/quality/literal_gate.py`, est décrit sous V7 |
 | États | Non applicable : un gate rend un verdict en une exécution et ne garde aucun état d'une pull request à l'autre |
 | Persistance | Non applicable : aucun schéma ; les fichiers écrits (`jacoco-gate.json`, preuve de mise à niveau) sont des artefacts d'un run |
@@ -191,7 +196,7 @@ La décision est celle de `scripts/quality/check-jacoco.py#main`, le rapport d'u
 plancher du système celui de `#floor_for`. Un rapport agrégé absent arrête le gate avant tout scope, avec le code 2 ; les
 autres échecs se cumulent. Le job Windows saute `m30-postgresql-pgvector`. Deux contrôles portent sur la
 table elle-même et non sur un rapport : `#missing_zone_declarations` et `#trust_boundary_floor_problems` ne sont appelés
-que par `scripts/quality/jacoco_gate_self_test.py#run_self_test`, donc par le job `invariants`.
+que par `scripts/quality/jacoco_gate_self_test.py#run_self_test`, donc par le job `invariants` ; leur décision est V21.
 
 ### Comment la portée d'une pull request décide-t-elle de la qualification Docker et du plugin ?
 
@@ -369,35 +374,50 @@ Type : flowchart (adaptation d'un diagramme d'activité UML) · Portée : exista
 courants nomment les rulesets déclarés et aucun risque ouvert ne vise une branche retirée », « Les liens relatifs des
 changements archivés mènent à un fichier du dépôt », « Un lien archivé sans cible n'est toléré que par une liste
 nominative », « Les liens et ancres des documents courants mènent à leur cible », « Une preuve de dossier désigne une
-définition unique »
+définition unique » ; ajoutées par le changement `relire-arc42-contre-le-code` : « Le retour à une version antérieure est
+documenté avec ses conditions », « Les sections arc42 relues portent la date de leur relecture » ; par le changement
+`citer-les-adr-en-vigueur-dans-l-architecture` : « Un document d'architecture ne cite un ADR archivé que par exception
+nommée », « Un ADR en vigueur se cite par son identifiant complet dans les documents d'architecture »
 
 ```mermaid
 flowchart TD
   I["job invariants"] --> D["check-current-docs.py"]
   I --> L["check-archived-change-links.py"]
   I --> C["check-capability-dossiers.py"]
+  I --> A["check-adr-citations.py"]
   D --> D1{"rulesets cités déclarés, aucun risque ouvert sur develop ?"}
+  D --> D2{"retour arrière : une section 13 bis, trois données nommées, arc42 08 y renvoie sans promesse ?"}
+  D --> D3{"sept sections arc42 : une ligne de relecture datée, avec un commit ?"}
   L --> L0{"archives présentes ?"}
   L0 -->|"oui"| L1{"cible archivée existante, à la casse près ?"}
   L1 -->|"non"| L2{"entrée motivée de TOLERATED_LINKS ?"}
   L --> L3{"documents courants : cible et ancre existantes ?"}
   C --> C1{"chaque exigence tracée une fois, chaque preuve existante ?"}
   C1 -->|"oui"| C2{"chemin#35;membre : une seule définition ?"}
+  A --> A1{"chaque ADR cité : en vigueur, identifiant complet, ou exception nommée ?"}
   D1 -->|"non"| KO["échec : fichier, ligne ou exigence nommés"]
+  D2 -->|"non"| KO
+  D3 -->|"non"| KO
   L0 -->|"non"| KO
   L2 -->|"non, ou entrée périmée"| KO
   L3 -->|"non"| KO
   C1 -->|"non"| KO
   C2 -->|"absente ou homonyme"| KO
+  A1 -->|"non"| KO
   D1 -->|"oui"| OK["documents conformes"]
+  D2 -->|"oui"| OK
+  D3 -->|"oui"| OK
   L1 -->|"oui"| OK
   L2 -->|"oui"| OK
   L3 -->|"oui"| OK
   C2 -->|"oui"| OK
+  A1 -->|"oui"| OK
 ```
 
-Les trois gates sont indépendants. Les noms de rulesets viennent de `.github/required-checks.json`
-(`scripts/docs/check-current-docs.py#validate_branch_model_documents`). `scripts/docs/check-archived-change-links.py#resolve`
+Les quatre gates sont indépendants ; le dernier est détaillé en V23. Les noms de rulesets viennent de `.github/required-checks.json`
+(`scripts/docs/check-current-docs.py#validate_branch_model_documents`). Le retour arrière est jugé par
+`scripts/docs/check-current-docs.py#validate_rollback_conditions`, la ligne de relecture par
+`scripts/docs/check-current-docs.py#validate_reviewed_pages` : cette date ne prouve pas que la page est exacte. `scripts/docs/check-archived-change-links.py#resolve`
 compare la casse, pour qu'un lien valide sous Windows le soit aussi sous Linux. Une preuve homonyme se cite
 `Classe.membre` (`scripts/docs/check-capability-dossiers.py#member_problem`). Aucun gate ne contrôle les décomptes
 d'auto-test des documents d'état ni les versions écrites dans les vues arc42.
@@ -480,7 +500,9 @@ n'est pas lu. Une zone créée plus tard n'a pas de cas tant qu'il n'est pas ajo
 ### Que lit le contrôle des dossiers dans un dossier ?
 
 Type : flowchart (vue de composants, adaptation UML) · Portée : existant vérifié · Exigences : « Un dossier de capacité
-ne cite aucune ligne de fichier » (ajoutée par le changement `citer-les-preuves-de-dossier-par-membre`)
+ne cite aucune ligne de fichier » (ajoutée par le changement `citer-les-preuves-de-dossier-par-membre`) ; ajoutées par le
+changement `prouver-les-scenarios-qualite` : « Un scénario qualité cite une preuve qui existe ou se dit non automatisé »,
+« Les deux relevés des scénarios qualité listent les mêmes scénarios »
 
 ```mermaid
 flowchart LR
@@ -492,16 +514,23 @@ flowchart LR
       EC["Écarts et autres sections"]
     end
   end
+  subgraph DOC["Documentation"]
+    S10["arc42 10 : Méthode de vérification"]
+    SC["quality/scenarios.md : Vérification"]
+  end
   SRC["Fichiers cités du dépôt"]
   G -->|"statuts, chemins, lignes interdites, membres"| TR
   G -->|"types, blocs Mermaid, lignes interdites, membres"| VU
   G -->|"lignes interdites, membres"| EC
+  G -->|"scénarios et preuves"| S10
+  G -->|"scénarios et preuves"| SC
   G -->|"existence, définitions"| SRC
 ```
 
 Les deux règles qui lisent tout le dossier sont `scripts/docs/check-capability-dossiers.py#check_members` et
 `scripts/docs/check-capability-dossiers.py#check_line_citations`. L'existence d'un chemin cité sans membre n'est
-contrôlée que dans la traçabilité.
+contrôlée que dans la traçabilité. Des deux relevés des scénarios qualité, le gate ne lit que les identifiants et la
+vérification (`scripts/docs/check-capability-dossiers.py#check_quality_scenarios`).
 
 ### Quand une citation de dossier est-elle refusée ?
 
@@ -578,13 +607,24 @@ ne compte pas. La colonne « Vues dessinées » n'est pas lue.
 
 ### Quels fichiers le générateur du catalogue et son auto-test relient-ils ?
 
-Type : flowchart (vue de composants, adaptation UML) · Portée : existant vérifié · Règle : le catalogue généré refuse
-une ligne de commande qu'il ne sait pas lire
+Type : flowchart (vue de composants, adaptation UML) · Portée : existant vérifié · Exigences : « Le catalogue
+généré refuse une ligne de commande qu'il ne sait pas lire » ; ajoutées par le changement
+`aligner-la-reference-publique-sur-le-catalogue` : « Le guide de la CLI nomme chaque commande du catalogue et chaque
+opération ide », « Un nombre d'outils MCP écrit dans un document courant est celui du catalogue », « Le guide des surfaces
+donne les codes de sortie de la CLI »
 
 ```mermaid
 flowchart LR
   subgraph PROD["Produit"]
     AIDE["MinosCli : USAGE"]
+    IDE["IdeIntelligenceCommand : USAGE"]
+    OUTILS["MinosMcpTools : TOOL_COUNT"]
+    CODES["CliExitCodes"]
+  end
+  subgraph DOC["Documentation"]
+    GUIDE["docs/user/cli.md"]
+    SURF["public-surfaces.md"]
+    PAGES["documents courants"]
   end
   subgraph QG["Qualité et gouvernance"]
     GEN["product-facts.py"]
@@ -593,13 +633,21 @@ flowchart LR
     JOB["pr-ci.yml, job invariants"]
   end
   AIDE -->|"commandes"| GEN
+  IDE -->|"opérations"| GEN
+  OUTILS -->|"outils"| GEN
+  CODES -->|"codes de sortie"| GEN
+  GEN -.->|"compare les commandes et opérations montrées"| GUIDE
+  GEN -.->|"compare les codes listés"| SURF
+  GEN -.->|"compare les nombres d'outils"| PAGES
   GEN -->|"génère, compare avec --check"| CAT
   JOB -->|"--check"| GEN
   JOB -->|"exécute"| TEST
   TEST -.->|"aides de test et aide réelle"| GEN
 ```
 
-Le générateur lit aussi les versions, les tools MCP, les providers et les formats, non dessinés ici. Le câblage de
+Le générateur lit aussi les versions, les providers, les formats et les réglages, non dessinés ici. Il ne lit pas le routage de
+la CLI : l'accord entre l'aide et les commandes acceptées est tenu par
+`minos-cli/src/test/java/com/minos/cli/StableCliHelpTest.java#theCommandTableMatchesTheTopLevelUsage`. Le câblage de
 l'auto-test est tenu par `scripts/quality/check-ci-wiring.py#check_self_tests_are_wired`.
 
 ### Que devient chaque ligne de l'aide de la CLI ?
@@ -620,8 +668,178 @@ flowchart TD
   C -->|"non"| KO(["Échec, ligne citée"])
 ```
 
-La décision est celle de `scripts/docs/product-facts.py#cli_commands`. L'aide propre à chaque commande n'est pas lue, ni
-la correspondance entre le catalogue et les commandes que la CLI accepte.
+La décision est celle de `scripts/docs/product-facts.py#cli_commands`. L'aide propre à chaque commande n'est pas lue,
+sauf la liste d'opérations de `ide` (V22).
+
+### Quand un scénario qualité est-il refusé ?
+
+Type : flowchart (adaptation d'un diagramme d'activité UML) · Portée : existant vérifié · Exigences ajoutées par le
+changement `prouver-les-scenarios-qualite` : « Un scénario qualité cite une preuve qui existe ou se dit non automatisé »,
+« Les deux relevés des scénarios qualité listent les mêmes scénarios »
+
+```mermaid
+flowchart TD
+  P(["arc42 10 et quality/scenarios.md"]) --> A{"Présentes, avec au moins un scénario ?"}
+  A -->|"non"| KO(["Refus : page, scénario, citation"])
+  A -->|"oui"| B{"Mêmes identifiants lisibles, chacun une fois ?"}
+  B -->|"non"| KO
+  B -->|"oui"| V{"Une seule vérification, non vide ?"}
+  V -->|"non"| KO
+  V -->|"oui"| N{"Nom de test sans chemin, ou fichier de test sans membre ?"}
+  N -->|"oui"| KO
+  N -->|"non"| C{"Chaque preuve citée existe, membre compris ?"}
+  C -->|"non"| KO
+  C -->|"oui"| L{"Commence par Non automatisé ?"}
+  L -->|"oui"| R{"Raison écrite après deux-points ?"}
+  R -->|"non"| KO
+  R -->|"oui"| OK(["Accepté"])
+  L -->|"non"| D{"Au moins une preuve citée ?"}
+  D -->|"non"| KO
+  D -->|"oui"| OK
+```
+
+La décision est celle de `scripts/docs/check-capability-dossiers.py#verification_problems` pour une vérification, et de
+`#check_quality_scenarios` pour l'accord des deux pages. Le gate cumule ses refus : l'ordre du dessin n'arrête pas la
+lecture. Un titre ou une ligne écrits dans un bloc de code ou un commentaire
+HTML ne comptent pas. Le gate ne juge ni si le test cité prouve le
+scénario, ni si la raison écrite est bonne.
+
+### Quand la table des scopes de couverture est-elle refusée ?
+
+Type : flowchart (adaptation d'un diagramme d'activité UML) · Portée : existant vérifié · Exigences : « Les zones créées
+après la mesure de référence sont sous un scope nominatif », « Les classes de la frontière de confiance des providers ont
+un plancher de branches minimal » ; ajoutée par le changement `borner-la-couverture-des-zones-de-decembre` : « Les classes
+qui masquent une identité ou lisent le compte du processus gardent un plancher de couverture minimal »
+
+```mermaid
+flowchart TB
+  e["entrée de ZONE_SCOPES ou de TRUST_BOUNDARY_MINIMUMS"] --> s{"scope déclaré ?"}
+  s -->|"non"| ko["refus : scope nommé, et la classe s'il y en a une"]
+  s -->|"oui"| c{"classe nommée par l'entrée ?"}
+  c -->|"non"| ok["entrée acceptée"]
+  c -->|"oui"| p{"classe dans les préfixes ?"}
+  p -->|"non"| ko
+  p -->|"oui"| f{"plancher de classe présent ?"}
+  f -->|"non"| ko
+  f -->|"oui"| m{"minimum déclaré et plancher inférieur ?"}
+  m -->|"oui"| ko
+  m -->|"non"| ok
+```
+
+Une entrée de `scripts/quality/check-jacoco.py#ZONE_SCOPES` est jugée par
+`scripts/quality/check-jacoco.py#missing_zone_declarations`, sans minimum ; une entrée de
+`scripts/quality/check-jacoco.py#TRUST_BOUNDARY_MINIMUMS` par
+`scripts/quality/check-jacoco.py#trust_boundary_floor_problems`. Les refus se cumulent : une classe absente des préfixes
+est aussi jugée sur son plancher. Le retrait d'un préfixe sans plancher de classe n'est pas vu : la classe retombe sous
+le scope `global`, et la relecture de la table est le seul contrôle.
+
+### Quand la référence publique est-elle refusée ?
+
+Type : flowchart (adaptation d'un diagramme d'activité UML) · Portée : existant vérifié · Exigences ajoutées par le
+changement `aligner-la-reference-publique-sur-le-catalogue` : « Le guide de la CLI nomme chaque commande du catalogue et
+chaque opération ide », « Un nombre d'outils MCP écrit dans un document courant est celui du catalogue », « Le guide des
+surfaces donne les codes de sortie de la CLI »
+
+```mermaid
+flowchart TD
+  S(["product-facts.py --check"]) --> L{"Aides, codes et catalogue lisibles, documents trouvés ?"}
+  L -->|"non"| KO(["Échec : élément nommé, code 2"])
+  L -->|"oui"| G{"Chaque commande et opération ide montrée dans cli.md ?"}
+  G -->|"non"| E["Écart noté : fichier, valeur, geste à faire"]
+  G -->|"oui"| N{"Chaque nombre d'outils égal au catalogue ?"}
+  E --> N
+  N -->|"non"| E2["Écart noté"]
+  N -->|"oui"| C{"Mêmes codes de sortie des deux côtés ?"}
+  E2 --> C
+  C -->|"non"| E3["Écart noté"]
+  C -->|"oui"| B{"Au moins un écart noté ?"}
+  E3 --> B
+  B -->|"oui"| KO2(["Échec : tous les écarts, code 2"])
+  B -->|"non"| J{"Catalogue généré à jour ?"}
+  J -->|"non"| KO1(["Échec : régénérer, code 1"])
+  J -->|"oui"| OK(["Conforme"])
+```
+
+La décision est celle de `scripts/docs/product-facts.py#check_public_reference`. Les documents courants sont la liste fermée
+`scripts/docs/product-facts.py#CURRENT_DOCUMENTS`. Sans `--check`, les mêmes refus empêchent la régénération. Un nombre écrit
+en toutes lettres et la prose qui entoure une commande ne sont pas lus
+([gates qualité](../../../developer/quality-gates.md#catalogue-généré-product-factspy)).
+
+### Quand une citation d'ADR est-elle refusée ?
+
+Type : flowchart (adaptation d'un diagramme d'activité UML) · Portée : existant vérifié · Exigences ajoutées par le
+changement `citer-les-adr-en-vigueur-dans-l-architecture` : « Un document d'architecture ne cite un ADR archivé que par
+exception nommée », « Un ADR en vigueur se cite par son identifiant complet dans les documents d'architecture »
+
+```mermaid
+flowchart TD
+  D(["Lecture"]) --> V{"Registre, archives, pages et citations non vides, aucun numéro des deux côtés ?"}
+  V -->|"non"| KO(["Refus"])
+  V -->|"oui"| N{"Pour chaque citation : où est le numéro ?"}
+  N -->|"nulle part"| KO1(["Refus : page, ligne, numéro"])
+  N -->|"archives"| X{"Exception pour cette page et ce numéro ?"}
+  X -->|"non"| KO1
+  X -->|"oui"| OK(["Citation acceptée"])
+  N -->|"registre"| P{"Préfixe présent et exact ?"}
+  P -->|"non"| KO2(["Refus : identifiant attendu"])
+  P -->|"oui"| OK
+  OK --> F{"À la fin : une exception sans raison, ou sans citation ?"}
+  F -->|"oui"| KO3(["Refus : exception nommée"])
+  F -->|"non"| S(["Conforme"])
+```
+
+Les pages lues sont celles de `scripts/docs/check-adr-citations.py#pages`, les formes reconnues celles de
+`scripts/docs/check-adr-citations.py#citations`, la décision est dans `scripts/docs/check-adr-citations.py#refusal`. Tous
+les refus d'une exécution sont listés. Le gate ne juge pas si l'ADR cité porte l'affirmation : la relecture le fait
+([gates qualité](../../../developer/quality-gates.md#citations-dadr-check-adr-citationspy)).
+
+### Quel document d'état est comparé à quelle source ?
+
+Type : flowchart (vue de composants, adaptation UML) · Portée : existant vérifié · Exigences ajoutées par le changement
+`reconcilier-l-etat-du-projet-et-le-registre-des-risques` : « Le registre des risques ne garde ni statut transitoire ni workflow absent », « L'état du projet n'est pas daté avant sa section la plus récente », « Le suivi d'audit nomme chaque sprint qui a un tableau »
+
+```mermaid
+flowchart LR
+  CCD["check-current-docs.py"]
+  subgraph etat["Documents d'état"]
+    REG["register.md : risques actifs"]
+    STATUS["STATUS.md : en-tête et titres"]
+    SUIVI["audits/**/SUIVI.md : titres de sprint"]
+  end
+  subgraph sources["Sources comparées"]
+    WF[".github/workflows/"]
+    SPR["docs/project/sprints/SPR-n/"]
+  end
+  CCD --> REG
+  CCD --> STATUS
+  CCD --> SUIVI
+  CCD --> WF
+  CCD --> SPR
+```
+
+L'état du projet est comparé à lui-même : son en-tête contre ses titres.
+
+### Quand un document d'état est-il refusé ?
+
+Type : flowchart (adaptation d'un diagramme d'activité UML) · Portée : existant vérifié · Exigences : les trois mêmes
+
+```mermaid
+flowchart TD
+  S(["evaluate"]) --> R{"Tableau des risques actifs lu, sans statut transitoire ?"}
+  R -->|"non"| KO(["Refus : document, ligne ou titre, valeur"])
+  R -->|"oui"| W{"Chaque workflow cité existe ?"}
+  W -->|"non"| KO
+  W -->|"oui"| D{"En-tête daté, pas avant le titre le plus récent ?"}
+  D -->|"non"| KO
+  D -->|"oui"| P{"Chaque SPR-n a sa section Sprint n ?"}
+  P -->|"non"| KO
+  P -->|"oui"| OK(["Accepté"])
+```
+
+Les décisions sont `scripts/docs/check-current-docs.py#validate_risk_register`,
+`scripts/docs/check-current-docs.py#validate_state_date` et `scripts/docs/check-current-docs.py#validate_sprint_sections`.
+Les trois règles sont indépendantes et leurs refus se cumulent : l'ordre du dessin n'arrête pas la lecture
+([gates qualité](../../../developer/quality-gates.md#documents-détat-check-current-docspy)).
 
 ## Traçabilité
 
@@ -652,7 +870,7 @@ la correspondance entre le catalogue et les commandes que la CLI accepte.
 | Tout gate a un auto-test | tous ; les dix gates du constat par leur `--self-test` (étape « Literal gate self-tests » du job `invariants`) | V1, V3 | `scripts/quality/test_check_ci_wiring.py#test_the_repository_satisfies_the_rule_with_its_closed_list`, `scripts/quality/test_check_ci_wiring.py#test_a_gate_without_a_self_test_outside_the_list_is_refused_by_name`, `scripts/quality/test_check_ci_wiring.py#test_a_gate_with_a_twin_test_is_accepted`, `scripts/quality/test_check_ci_wiring.py#test_archived_gates_are_excluded` | couverte |
 | L'auto-test d'un gate littéral refuse une mutation par fait affirmé | tous ; « dépôt intact » : le pilote compare l'arbre avant et après chaque auto-test | V7 | `scripts/quality/test_literal_gate.py#SoundGateTest`, `scripts/quality/test_literal_gate.py#test_a_rule_that_accepts_the_mutated_copy_is_named_with_its_file_and_literal`, `scripts/quality/test_literal_gate.py#test_a_gate_without_any_fact_fails`, `scripts/quality/test_literal_gate.py#test_a_forbidden_pattern_without_witness_has_no_mutation` | couverte |
 | Les gates sans auto-test sont une liste fermée qui ne peut que diminuer | tous | V3 | `scripts/quality/test_check_ci_wiring.py#test_a_listed_gate_that_now_has_a_self_test_is_refused`, `scripts/quality/test_check_ci_wiring.py#test_a_listed_gate_with_a_twin_test_is_refused_too`, `scripts/quality/test_check_ci_wiring.py#test_an_entry_without_a_script_is_refused` | couverte |
-| Les zones créées après la mesure de référence sont sous un scope nominatif | tous ; « les trois scopes sont évalués » : `JaCoCo explorer-surface: PASS`, `JaCoCo wsl-lane: PASS` et `JaCoCo semantic-projection: PASS` dans les deux jobs `Verify` du run 43731190854 de la PR #739 | V4 | `scripts/quality/check-jacoco.py#ZONE_SCOPES` (scopes `explorer-surface`, `wsl-lane`, `semantic-projection`), `scripts/quality/check-jacoco.py#missing_zone_declarations`, `scripts/quality/jacoco_gate_self_test.py#run_self_test` (cas « real table declares the new zones and their class floors » et « table deprived of a zone scope is refused » de `--self-test`), cas « threshold breach », « dead prefix beside live », « dead package prefix » de `--self-test` | couverte |
+| Les zones créées après la mesure de référence sont sous un scope nominatif | tous ; « les trois scopes sont évalués » : `JaCoCo explorer-surface: PASS`, `JaCoCo wsl-lane: PASS` et `JaCoCo semantic-projection: PASS` dans les deux jobs `Verify` du run 43731190854 de la PR #739 ; zones de décembre 2026 : `snapshot-change-analysis`, `architecture-rules` et `git-activity-rendering` `PASS` sur les rapports agrégés Linux et Windows du run 52184076518, rejoués localement, chacun sur son système | V4, V21 | `scripts/quality/check-jacoco.py#ZONE_SCOPES` (scopes `explorer-surface`, `wsl-lane`, `semantic-projection`, `snapshot-change-analysis`, `architecture-rules`, `git-activity-rendering`), `scripts/quality/check-jacoco.py#missing_zone_declarations`, `scripts/quality/jacoco_gate_self_test.py#run_self_test` (cas « real table declares the new zones and their class floors », « table deprived of a zone scope is refused », « table deprived of … is refused » pour chacune des zones de décembre et « removed floor of the architecture rules reader is refused » de `--self-test`), cas « threshold breach », « dead prefix beside live », « dead package prefix » de `--self-test` | couverte |
 | La garde de la surface HTTP locale a un plancher de classe | tous | V4 | `scripts/quality/check-jacoco.py#SCOPES` (plancher de `RequestGuard`), `scripts/quality/jacoco_gate_self_test.py#run_self_test` (cas « guard class under its floor in a passing scope » et « guard class absent from the report » de `--self-test`) | couverte |
 | Le budget mémoire des vues a un plancher de classe | tous ; « état du dépôt » : le rapport jacoco-gate.json de l'artefact pr-validation-Linux-1 du run 43749092436 (PR #743) porte la mesure et le plancher de `QueryViewMemoryBudget` | V4 | `scripts/quality/check-jacoco.py#SCOPES` (plancher de `QueryViewMemoryBudget`), `scripts/quality/jacoco_gate_self_test.py#run_self_test` (cas « weak live prefix » de `--self-test`) | couverte |
 | Aucun test ne passe à vide derrière un retour anticipé de plateforme | tous ; « test Windows sous Linux » : rapports Surefire de `Verify (ubuntu-24.04)` du run 43744069549 (PR #742), tests Windows de `CommandLocatorTest`, `ManagedPolyglotScipRuntimeManagerTest` et `M24PolyglotProviderTest` comptés sautés | V9 | `scripts/quality/check-test-platform-guards.py` (dépôt réel, puis cas « two-line guard », « local variable from os.name », « no test source » de `--self-test`) | couverte |
@@ -685,7 +903,20 @@ la correspondance entre le catalogue et les commandes que la CLI accepte.
 | L'env d'un conteneur ou d'un service de job suit la règle de l'env de job | tous | V6, V16 | `scripts/quality/test_check_workflow_pins.py#test_the_env_of_a_container_or_of_a_service_is_judged_like_the_env_of_the_job`, `scripts/quality/test_check_workflow_pins.py#test_the_registry_credentials_of_a_container_or_of_a_service_are_accepted`, `scripts/quality/test_check_workflow_pins.py#test_a_container_or_services_the_gate_cannot_read_is_refused` | couverte |
 | Toute référence au contexte secrets compte comme un secret reçu par l'étape | tous | V6 | `scripts/quality/test_check_workflow_pins.py#test_every_form_of_a_reference_counts_as_a_secret_received_by_the_step`, `scripts/quality/test_check_workflow_pins.py#test_a_secret_written_in_the_script_of_a_step_counts`, `scripts/quality/test_check_workflow_pins.py#test_a_step_that_only_names_secrets_receives_none`, `scripts/quality/test_check_workflow_pins.py#test_the_token_is_recognized_in_every_form_of_its_reference` | couverte |
 | L'index des dossiers donne le nombre réel de diagrammes | tous | V17 | `scripts/docs/test_check_capability_dossiers.py#test_rule11_refuses_a_stale_count_and_names_both_numbers`, `scripts/docs/test_check_capability_dossiers.py#test_rule11_refuses_a_dossier_without_a_row`, `scripts/docs/test_check_capability_dossiers.py#test_rule11_refuses_two_rows_for_one_dossier`, `scripts/docs/test_check_capability_dossiers.py#test_rule11_refuses_an_unreadable_number` | couverte |
-| Le catalogue généré refuse une ligne de commande qu'il ne sait pas lire | tous ; que chaque commande acceptée par la CLI figure dans l'aide n'est pas vérifié | V18, V19 | `scripts/docs/test_product_facts.py#test_a_single_space_after_the_name_is_refused_and_cited`, `scripts/docs/test_product_facts.py#test_the_real_help_is_read_and_the_catalogue_is_current`, `scripts/docs/test_product_facts.py#test_the_workflow_without_the_step_of_this_self_test_is_refused` | couverte |
+| Le catalogue généré refuse une ligne de commande qu'il ne sait pas lire | tous | V18, V19 | `scripts/docs/test_product_facts.py#test_a_single_space_after_the_name_is_refused_and_cited`, `scripts/docs/test_product_facts.py#test_the_real_help_is_read_and_the_catalogue_is_current`, `scripts/docs/test_product_facts.py#test_the_workflow_without_the_step_of_this_self_test_is_refused` | couverte |
+| Le retour à une version antérieure est documenté avec ses conditions | tous ; que les conditions écrites sont celles du code relève de la relecture | V10 | `scripts/docs/check-current-docs.py#validate_rollback_conditions` (mutations du guide et de la section arc42 08 rejouées par `--self-test`), `.github/workflows/pr-ci.yml` (gate et auto-test, job `invariants`) | couverte |
+| Les sections arc42 relues portent la date de leur relecture | tous ; « limite écrite » se relit, aucun gate | V10 | `scripts/docs/check-current-docs.py#validate_reviewed_pages` (une mutation par section et cinq formes refusées, rejouées par `--self-test`), `docs/developer/quality-gates.md` | couverte |
+| Un scénario qualité cite une preuve qui existe ou se dit non automatisé | tous ; que le test cité prouve le scénario relève de la relecture | V14, V20 | `scripts/docs/test_check_capability_dossiers.py#test_rule12_refuses_a_test_cited_by_its_name_alone`, `scripts/docs/test_check_capability_dossiers.py#test_rule12_refuses_a_missing_file_or_member`, `scripts/docs/test_check_capability_dossiers.py#test_rule12_refuses_a_verification_that_is_absent_empty_or_without_reason`, `scripts/docs/test_check_capability_dossiers.py#test_rule12_accepts_a_declared_limit_and_a_proof_that_is_not_a_test`, `scripts/docs/test_check_capability_dossiers.py#test_rules12_and_13_hold_on_the_repository` | couverte |
+| Les deux relevés des scénarios qualité listent les mêmes scénarios | tous | V14, V20 | `scripts/docs/test_check_capability_dossiers.py#test_rule13_refuses_a_scenario_of_one_page_only`, `scripts/docs/test_check_capability_dossiers.py#test_rule13_refuses_a_duplicated_identifier`, `scripts/docs/test_check_capability_dossiers.py#test_rule13_refuses_a_page_that_is_missing_or_without_scenario` | couverte |
+| Les classes qui masquent une identité ou lisent le compte du processus gardent un plancher de couverture minimal | tous ; le jugement des deux systèmes est rejoué sur les rapports du run 52184076518, les jobs `Verify` du changement restent à lire | V4, V21 | `scripts/quality/check-jacoco.py#TRUST_BOUNDARY_MINIMUMS`, `scripts/quality/check-jacoco.py#trust_boundary_floor_problems`, `scripts/quality/jacoco_gate_self_test.py#run_self_test` (cas « real table floors the trust-boundary classes », « removed floor of … is refused », « … removed from its scope is refused », « lowered floors of … are refused » pour chacune des quatre classes, et « eroded identity mask » de `--self-test`) | couverte |
+| Le guide de la CLI nomme chaque commande du catalogue et chaque opération ide | tous | V18, V22 | `scripts/docs/test_product_facts.py#test_a_command_absent_from_the_guide_is_refused_with_what_to_write`, `scripts/docs/test_product_facts.py#test_a_longer_name_does_not_show_a_command`, `scripts/docs/test_product_facts.py#test_an_ide_operation_absent_from_the_guide_is_refused`, `scripts/docs/test_product_facts.py#test_an_ide_help_without_a_readable_operation_is_refused`, `scripts/docs/test_product_facts.py#test_the_real_help_is_read_and_the_catalogue_is_current`, `scripts/docs/test_product_facts.py#test_the_check_refuses_the_real_guide_without_a_command_or_an_ide_operation` | couverte |
+| Un nombre d'outils MCP écrit dans un document courant est celui du catalogue | tous ; un nombre en toutes lettres n'est pas lu | V18, V22 | `scripts/docs/test_product_facts.py#test_a_stale_number_of_tools_is_refused_with_its_file_line_and_number`, `scripts/docs/test_product_facts.py#test_digits_that_belong_to_a_name_are_not_a_number_of_tools`, `scripts/docs/test_product_facts.py#test_only_the_current_documents_are_read`, `scripts/docs/test_product_facts.py#test_a_place_without_a_current_document_is_refused`, `scripts/docs/test_product_facts.py#test_the_check_refuses_a_stale_number_of_tools_in_a_real_page` | couverte |
+| Le guide des surfaces donne les codes de sortie de la CLI | tous ; les libellés ne sont pas comparés | V18, V22 | `scripts/docs/test_product_facts.py#test_an_exit_code_absent_from_the_list_is_refused`, `scripts/docs/test_product_facts.py#test_an_exit_code_that_the_cli_does_not_have_is_refused`, `scripts/docs/test_product_facts.py#test_an_unreadable_list_of_exit_codes_is_refused`, `scripts/docs/test_product_facts.py#test_unreadable_exit_code_constants_are_refused`, `scripts/docs/test_product_facts.py#test_the_check_refuses_the_real_list_of_exit_codes_without_the_partial_result` | couverte |
+| Un document d'architecture ne cite un ADR archivé que par exception nommée | tous | V10, V23 | `scripts/docs/test_check_adr_citations.py#test_an_archived_adr_is_refused_in_every_form`, `scripts/docs/test_check_adr_citations.py#test_an_archived_adr_is_refused_later_in_an_enumeration`, `scripts/docs/test_check_adr_citations.py#test_an_unknown_number_is_refused`, `scripts/docs/test_check_adr_citations.py#test_an_archived_adr_is_accepted_by_a_named_exception`, `scripts/docs/test_check_adr_citations.py#test_an_exception_without_citation_is_refused`, `scripts/docs/test_check_adr_citations.py#test_an_exception_without_reason_is_refused`, `scripts/docs/test_check_adr_citations.py#test_only_the_guiding_documents_are_read`, `scripts/docs/test_check_adr_citations.py#test_an_empty_registry_is_refused`, `scripts/docs/test_check_adr_citations.py#test_an_empty_archive_is_refused`, `scripts/docs/test_check_adr_citations.py#test_no_page_is_refused`, `scripts/docs/test_check_adr_citations.py#test_a_directory_of_the_scope_without_page_is_refused`, `scripts/docs/test_check_adr_citations.py#test_a_gate_that_ci_does_not_run_is_refused`, `scripts/quality/check-ci-wiring.py#check_self_tests_are_wired` | couverte |
+| Un ADR en vigueur se cite par son identifiant complet dans les documents d'architecture | tous | V10, V23 | `scripts/docs/test_check_adr_citations.py#test_a_number_without_prefix_is_refused_with_the_expected_identifier`, `scripts/docs/test_check_adr_citations.py#test_the_prefix_of_another_domain_is_refused_with_the_expected_identifier`, `scripts/docs/test_check_adr_citations.py#test_the_full_identifier_is_accepted_in_text_and_in_a_link`, `scripts/docs/check-adr-citations.py#check` | couverte |
+| Le registre des risques ne garde ni statut transitoire ni workflow absent | tous, par les mutations de l'auto-test | V24, V25 | `scripts/docs/check-current-docs.py#validate_risk_register` (auto-test `--self-test`) | couverte |
+| L'état du projet n'est pas daté avant sa section la plus récente | tous, par les mutations de l'auto-test et le dépôt | V24, V25 | `scripts/docs/check-current-docs.py#validate_state_date` (auto-test `--self-test`) | couverte |
+| Le suivi d'audit nomme chaque sprint qui a un tableau | tous, par les mutations de l'auto-test et le dépôt | V24, V25 | `scripts/docs/check-current-docs.py#validate_sprint_sections` (auto-test `--self-test`) | couverte |
 
 `check-jacoco.py` porte son auto-test en option (`--self-test`), exécuté par le job `invariants` ; ses cas sont
 des étiquettes de la fonction `run_self_test` de `scripts/quality/jacoco_gate_self_test.py`, d'où leur nom entre

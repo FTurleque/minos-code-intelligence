@@ -19,12 +19,15 @@ import java.util.Set;
 public final class InstallationProcessEnvironment {
 
     /** Needed by npm, go and Coursier to find their configuration; absent from the provider allowlist off Windows. */
-    private static final Set<String> HOME_KEYS = Set.of("HOME", "USER", "LOGNAME");
+    public static final Set<String> HOME_KEYS = Set.of("HOME", "USER", "LOGNAME");
 
-    /** Proxy, TLS trust and package caches, in the casings the tools read. */
-    private static final Set<String> NETWORK_AND_CACHE_KEYS = Set.of(
+    /** Proxy settings, in the casings the tools read. */
+    public static final Set<String> PROXY_KEYS = Set.of(
             "HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY", "ALL_PROXY",
-            "http_proxy", "https_proxy", "no_proxy", "all_proxy",
+            "http_proxy", "https_proxy", "no_proxy", "all_proxy");
+
+    /** TLS trust and package caches, in the casings the tools read. */
+    private static final Set<String> TRUST_AND_CACHE_KEYS = Set.of(
             "SSL_CERT_FILE", "SSL_CERT_DIR", "NODE_EXTRA_CA_CERTS", "REQUESTS_CA_BUNDLE", "CURL_CA_BUNDLE",
             "XDG_CACHE_HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME",
             "npm_config_cache", "NUGET_PACKAGES", "DOTNET_CLI_HOME");
@@ -52,7 +55,8 @@ public final class InstallationProcessEnvironment {
 
     private static boolean isInstallerKey(String candidate) {
         boolean windows = CommandLocator.isWindows();
-        return matches(NETWORK_AND_CACHE_KEYS, candidate, windows)
+        return matches(PROXY_KEYS, candidate, windows)
+                || matches(TRUST_AND_CACHE_KEYS, candidate, windows)
                 || (!windows && HOME_KEYS.contains(candidate));
     }
 

@@ -1,10 +1,13 @@
 package com.minos.storage;
 
+import com.minos.diagnostics.StorageOpenCause;
+import com.minos.diagnostics.StorageOpenFailure;
 import com.minos.domain.registry.ProjectPathMapping;
 
 import java.io.IOException;
 import java.net.URI;
 import java.net.URISyntaxException;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.Locale;
 import java.util.Map;
@@ -73,12 +76,7 @@ public record StorageBackendConfiguration(
         Objects.requireNonNull(settings, "settings");
         String backend = settings.value(BACKEND_PROPERTY, BACKEND_ENV);
         if (backend == null || backend.isBlank()) backend = "local";
-        String password = settings.secret(
-                POSTGRES_PASSWORD_PROPERTY,
-                POSTGRES_PASSWORD_ENV,
-                POSTGRES_PASSWORD_FILE_PROPERTY,
-                POSTGRES_PASSWORD_FILE_ENV
-        );
+        String password = postgresPassword(settings);
         StorageBackendConfiguration configuration = new StorageBackendConfiguration(
                 backend,
                 settings.home(),
@@ -90,6 +88,27 @@ public record StorageBackendConfiguration(
         );
         requireManagedPostgresqlReachable(configuration, settings);
         return configuration;
+    }
+
+    /**
+     * The configured password, or null when none is. The failure is classified here because the settings reader does
+     * not know which secret it reads; its text, which may give the name of the file, stays in the chained cause. The
+     * refusal of a value that is not a path quotes that value: it is not chained, a fixed text replaces it.
+     */
+    private static String postgresPassword(MinosRuntimeSettings settings) throws StorageOpenFailure {
+        try {
+            return settings.secret(
+                    POSTGRES_PASSWORD_PROPERTY,
+                    POSTGRES_PASSWORD_ENV,
+                    POSTGRES_PASSWORD_FILE_PROPERTY,
+                    POSTGRES_PASSWORD_FILE_ENV
+            );
+        } catch (InvalidPathException notAPath) {
+            throw new StorageOpenFailure(StorageOpenCause.POSTGRES_CREDENTIAL_FILE_UNAVAILABLE,
+                    new IllegalArgumentException("configured MINOS secret file is not a valid path"));
+        } catch (IOException unavailable) {
+            throw new StorageOpenFailure(StorageOpenCause.POSTGRES_CREDENTIAL_FILE_UNAVAILABLE, unavailable);
+        }
     }
 
     /**

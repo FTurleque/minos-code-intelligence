@@ -100,16 +100,24 @@ function Get-ManagedClientIds([string] $Path) {
 }
 
 # codex-mcp-integration.json is a single tracked object, not a clients[] array.
-function Test-CodexManaged([string] $Path) {
-    if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) { return $false }
+# Returns the mode it records ('cli', or 'toml' for Codex Desktop), 'unknown' when
+# a tracked state names none, and '' when Codex is not managed. The installer locks
+# every AlreadyManaged row and refuses two checked Codex rows: at most one Codex
+# surface may be reported, and an unknown mode reports none so the user can choose.
+function Get-ManagedCodexMode([string] $Path) {
+    if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) { return '' }
     try { $Parsed = Get-Content -Raw -LiteralPath $Path | ConvertFrom-Json }
-    catch { return $false }
-    if (-not (Test-TrackedWiringCurrent $Parsed)) { return $false }
-    return -not [string]::IsNullOrWhiteSpace([string]$Parsed.ownership)
+    catch { return '' }
+    if (-not (Test-TrackedWiringCurrent $Parsed)) { return '' }
+    if ([string]::IsNullOrWhiteSpace([string]$Parsed.ownership)) { return '' }
+    $Mode = $Parsed.PSObject.Properties['mode']
+    if ($null -ne $Mode -and @('cli', 'toml') -ccontains [string]$Mode.Value) { return [string]$Mode.Value }
+    return 'unknown'
 }
 
 $ManagedClientIds = Get-ManagedClientIds $StatePath
-$CodexManaged = Test-CodexManaged $CodexStatePath
+$ManagedCodexMode = Get-ManagedCodexMode $CodexStatePath
+$CodexManaged = $ManagedCodexMode -ne ''
 
 function Resolve-CommandPath([string] $Name) {
     $Command = Get-Command $Name -ErrorAction SilentlyContinue | Select-Object -First 1
@@ -360,7 +368,7 @@ if (Test-ClaudeDesktop) {
 $Codex = Resolve-CommandPath 'codex'
 $CodexCliAvailable = -not [string]::IsNullOrWhiteSpace($Codex) -and (Test-Capability $Codex @('mcp', '--help'))
 if ($CodexCliAvailable) {
-    $Results['CodexCli'] = New-Result $true (Ui 'D{e}tect{e} {dash} Codex CLI MCP compatible') 'cli' $CodexManaged
+    $Results['CodexCli'] = New-Result $true (Ui 'D{e}tect{e} {dash} Codex CLI MCP compatible') 'cli' ($ManagedCodexMode -eq 'cli')
 } elseif (-not [string]::IsNullOrWhiteSpace($Codex)) {
     $Results['CodexCli'] = New-Result $false (Ui 'Non disponible {dash} commande codex d{e}tect{e}e mais interface MCP incompatible')
 } else {
@@ -369,7 +377,7 @@ if ($CodexCliAvailable) {
 
 $CodexDesktopAvailable = Test-CodexDesktop
 if ($CodexDesktopAvailable) {
-    $Results['CodexDesktop'] = New-Result $true (Ui 'D{e}tect{e} {dash} configuration Codex Desktop disponible') 'desktop' $CodexManaged
+    $Results['CodexDesktop'] = New-Result $true (Ui 'D{e}tect{e} {dash} configuration Codex Desktop disponible') 'desktop' ($ManagedCodexMode -eq 'toml')
 } else {
     $Results['CodexDesktop'] = New-Result $false (Ui 'Non disponible {dash} Codex Desktop / config utilisateur non d{e}tect{e}')
 }
