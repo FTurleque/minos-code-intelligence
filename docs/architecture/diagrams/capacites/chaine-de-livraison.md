@@ -327,7 +327,7 @@ flowchart LR
 
 La preuve reste sous `target/`, ignoré par Git et supprimé par `clean` : la trace durable est la ligne de `STATUS.md`.
 L'observation du réseau nomme d'autres programmes du poste, elle ne quitte donc pas le dossier jetable. La décision d'origine
-est l'[ADR BE-0065](../../adr/BE-0065-providers-scip-polyglottes-livres-dans-le-paquet.md).
+est l'[ADR BE-0091](../../adr/BE-0091-providers-scip-polyglottes-livres-dans-le-paquet.md).
 
 ### Quel verdict et quel code pour chaque situation de la qualification hors ligne ?
 

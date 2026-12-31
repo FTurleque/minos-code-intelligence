@@ -146,9 +146,9 @@ class LinuxCgroupJobDiagnosticsTest {
 
         boolean qualified = capture(records, () -> LinuxCgroupJob.probe(root));
 
-        assertFalse(qualified, "a plain directory has no cgroup.kill: the probe must fail");
+        assertFalse(qualified, "a plain directory has no cgroup control: the probe must fail");
         assertTrue(records.stream().anyMatch(r -> r.getLevel() == Level.WARNING
-                        && r.getMessage().contains("probe failed") && r.getMessage().contains("cgroup.kill")),
+                        && r.getMessage().contains("probe failed") && r.getMessage().contains("memory.swap.max")),
                 "the probe failure keeps its diagnostic: " + messages(records));
         assertNoAbsolutePath(records, root);
     }

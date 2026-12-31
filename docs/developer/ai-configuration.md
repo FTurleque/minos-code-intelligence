@@ -27,7 +27,7 @@ Ne sont **pas** versionnés : `.claude/settings.local.json` (réglages personnel
 
 ## Hooks
 
-Python 3, bibliothèque standard seule ; ils n'échouent jamais par accident (entrée illisible ou erreur interne = l'action passe), à une exception près, fermée par défaut : un push dont la branche source ne peut pas être établie est refusé. Lancement par `python3`, avec repli sur `python`. Les scripts exécutés sont ceux du dossier principal (`$CLAUDE_PROJECT_DIR`), y compris pour une session dans un arbre de travail.
+Python 3, bibliothèque standard seule ; ils n'échouent jamais par accident (entrée illisible ou erreur interne = l'action passe), à deux exceptions près : un push dont la branche source ne peut pas être établie est refusé, et une erreur interne de `guard_paths.py` (événement illisible, module voisin qui ne s'importe pas, exception) demande confirmation. Lancement par `python3`, avec repli sur `python`. Les scripts exécutés sont ceux du dossier principal (`$CLAUDE_PROJECT_DIR`), y compris pour une session dans un arbre de travail.
 
 | Hook | Événement | Effet |
 |---|---|---|

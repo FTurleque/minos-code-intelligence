@@ -18,7 +18,7 @@ concurrency:
 jobs:
   vulnerability-scan:
     name: Dependency vulnerability gate
-    uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable.yml@d3c1414ded37de590f207572e37a7d180f1d0ef7 # commit sans tag (v2.7.0 + 2 commits), appelle osv-scanner-action v2.7.1
+    uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable.yml@b063649de1d90608953d3544d68935524358a428 # v2.8.1
     with:
       # The scanner recognises an npm lockfile by its file name (package-lock.json). The two lockfiles shipped
       # with the product are prefixed with the name of their tool, so --recursive does not see them: each is
@@ -26,12 +26,12 @@ jobs:
       # when a lockfile under a src/main/resources directory is missing from this list.
       # AUD-DEP-04: minos-intellij/gradle.lockfile (what the plugin ships and tests with) is scanned. The lock of the
       # plugin's build script classpath (buildscript-gradle.lockfile) and gradle/verification-metadata.xml are scanned
-      # too: --experimental-exclude only excludes directories. Jackson and jsoup are raised there by build.gradle.kts;
+      # too: --x-exclude only excludes directories. Jackson and jsoup are raised there by build.gradle.kts;
       # one advisory that declares no fixed version, on undertow-core, is waived there by its identifier until
       # 2027-04-15 (minos-intellij/osv-scanner.toml and its copy in gradle/). The npm lockfiles have no waiver.
       scan-args: |-
         --recursive
-        --experimental-exclude=g:**/fixtures/**
+        --x-exclude=g:**/fixtures/**
         --lockfile=package-lock.json:minos-provider-scip/src/main/resources/com/minos/adapter/scip/runtime/scip-python-package-lock.json
         --lockfile=package-lock.json:minos-provider-scip/src/main/resources/com/minos/adapter/scip/runtime/scip-typescript-package-lock.json
         ./
@@ -158,6 +158,9 @@ jobs:
 
       - name: OSV waivers gate self-test (simulated answers, no network)
         run: python scripts/quality/test_check_osv_waivers.py -v
+
+      - name: Resolved Maven inventory guard self-test
+        run: python scripts/quality/test_check_maven_inventory.py -v
 
       # AUD-DEP-11: the comparison of two builds, on simulated archives (the real double build is reproducible-build.yml).
       - name: Reproducible build comparison self-test
@@ -608,6 +611,28 @@ jobs:
       - name: Targeted JaCoCo gate (Windows, PostgreSQL scope qualified on Linux)
         if: runner.os == 'Windows'
         run: python scripts/quality/check-jacoco.py --skip-scope m30-postgresql-pgvector
+
+      # The scan of the dependency-vulnerability job reads the pom.xml files and does not resolve the transitive
+      # dependencies of the reactor. Maven does: it writes the inventory it resolved, test scope included, after the
+      # build of this job (no second build), and OSV-Scanner reads that file. The guard comes first because the
+      # action reports success when it finds no package. scripts/quality/check-ci-wiring.py (rule 6) holds the wiring.
+      - name: Write the resolved Maven inventory (CycloneDX)
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="$(sed -n 's|.*<cyclonedx\.maven\.plugin\.version>\(.*\)</cyclonedx\.maven\.plugin\.version>.*|\1|p' pom.xml)"
+          test -n "$version"
+          ./mvnw -B -ntp -DschemaVersion=1.6 -DoutputFormat=json -DoutputName=minos.cdx -DoutputDirectory="${PWD}/target/sbom" -DoutputReactorProjects=false -DincludeTestScope=true -DincludeLicenseText=false -Dcyclonedx.skipAttach=true "org.cyclonedx:cyclonedx-maven-plugin:${version}:makeAggregateBom"
+          python scripts/quality/check-maven-inventory.py
+
+      - name: Vulnerability gate on the resolved Maven inventory
+        if: runner.os != 'Windows'
+        uses: google/osv-scanner-action/osv-scanner-action@b063649de1d90608953d3544d68935524358a428 # v2.8.1
+        with:
+          scan-args: |-
+            --no-ignore
+            --lockfile=target/sbom/minos.cdx.json
 
       # The JaCoCo report of every module on this operating system, for the SonarCloud job below. Linux cannot
       # run the AppContainer and Job Object code, Windows cannot run bubblewrap and cgroup: each side covers

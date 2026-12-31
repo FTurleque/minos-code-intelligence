@@ -4,6 +4,7 @@ import com.minos.discovery.ProjectIgnorePolicy;
 import com.minos.io.ConfinedFileOpener;
 import com.minos.io.FileTreeOperations;
 import com.minos.io.Sha256;
+import com.minos.source.ProjectIgnoreRules;
 import com.minos.source.SourceBudgetPolicy;
 
 import java.io.IOException;
@@ -101,7 +102,7 @@ public final class ProjectFingerprintService {
         SourceBudgetPolicy.Tracker budget = sourceBudgetPolicy.tracker("project fingerprint");
         List<FileFingerprint> files = new ArrayList<>();
 
-        Files.walkFileTree(scopeRoot, new SimpleFileVisitor<>() {
+        ProjectIgnoreRules.reportingRefusal(() -> Files.walkFileTree(scopeRoot, new SimpleFileVisitor<>() {
             @Override
             public FileVisitResult preVisitDirectory(Path directory, BasicFileAttributes attributes) throws IOException {
                 budget.accountTraversalEntry();
@@ -138,10 +139,11 @@ public final class ProjectFingerprintService {
                 // MINOS-AUD-D01: a hardened or ignored directory MINOS cannot open contributes nothing; the scope root fails.
                 return ignorePolicy.onUnreadable(scopeRoot, file, failure);
             }
-        });
+        }));
 
         if (!scopeRoot.equals(root)) {
-            files.addAll(ancestorDescriptors(root, scope, ignorePolicy, budget));
+            files.addAll(ProjectIgnoreRules.reportingRefusal(
+                    () -> ancestorDescriptors(root, scope, ignorePolicy, budget)));
         }
 
         files.sort(Comparator.comparing(FileFingerprint::relativePath));

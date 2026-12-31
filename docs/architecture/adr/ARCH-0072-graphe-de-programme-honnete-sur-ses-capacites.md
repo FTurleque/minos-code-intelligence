@@ -109,7 +109,7 @@ Il ne fait **aucune** attribution implicite du compilateur sur le classpath comp
 
 Le sidecar reste pris en charge et composable. Un analyseur Java plus fort peut remplacer ou compléter ce provider sans changer le contrat `ProgramGraphProvider`.
 
-Périmètre : modèle et SPI du graphe, sa composition, ses analyses, le provider Java avancé de `minos-application`, et les surfaces API, CLI et MCP qui les publient. Hors périmètre : un provider avancé pour TypeScript ou Python ; les profils de capacités des providers d'indexation ([ARCH-0064](ARCH-0064-coeur-agnostique-du-langage-et-de-l-indexeur.md), [BE-0065](BE-0065-providers-scip-polyglottes-livres-dans-le-paquet.md)).
+Périmètre : modèle et SPI du graphe, sa composition, ses analyses, le provider Java avancé de `minos-application`, et les surfaces API, CLI et MCP qui les publient. Hors périmètre : un provider avancé pour TypeScript ou Python ; les profils de capacités des providers d'indexation ([ARCH-0064](ARCH-0064-coeur-agnostique-du-langage-et-de-l-indexeur.md), [BE-0091](BE-0091-providers-scip-polyglottes-livres-dans-le-paquet.md)).
 
 ## Do's and Don'ts
 

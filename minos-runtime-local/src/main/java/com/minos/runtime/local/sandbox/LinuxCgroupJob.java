@@ -23,8 +23,8 @@ import java.util.UUID;
  * {@code fork}, {@code setsid} and reparenting. Resource limits are an optional additional policy
  * used by sandboxed workers; ownership-only callers deliberately leave controller limits unchanged.</p>
  *
- * <p>When resource limits are requested, {@code memory.max}, {@code pids.max} and {@code cpu.max}
- * bound the aggregate process tree. Strong ownership requires the kernel {@code cgroup.kill}
+ * <p>When resource limits are requested, {@code memory.max}, {@code memory.swap.max} (zero),
+ * {@code pids.max} and {@code cpu.max} bound the aggregate process tree. Strong ownership requires the kernel {@code cgroup.kill}
  * primitive so MINOS never falls back to signalling raw PIDs that may have been reused.</p>
  *
  * <p>Diagnostics never carry an absolute path: journal entries and failure messages name a cgroup
@@ -42,6 +42,7 @@ public final class LinuxCgroupJob implements AutoCloseable {
     static final long CPU_PERIOD_MICROS = 100_000L;
 
     private static final String KILL_FILE = "cgroup.kill";
+    private static final String SWAP_FILE = "memory.swap.max";
     private static final java.util.regex.Pattern SAFE_JOB_NAME =
             java.util.regex.Pattern.compile("[A-Za-z0-9][A-Za-z0-9._-]{0,95}");
     private static final List<String> REQUIRED_CONTROLLERS = List.of("memory", "pids", "cpu");
@@ -501,19 +502,29 @@ public final class LinuxCgroupJob implements AutoCloseable {
         Files.createDirectory(directory);
         LinuxCgroupJob job = new LinuxCgroupJob(directory);
         try {
-            job.write("memory.max", Long.toString(limits.memoryBytes()));
-            job.writeIfPresent("memory.swap.max", "0");
-            job.write("pids.max", Long.toString(limits.processes()));
-            job.write("cpu.max", limits.cpuMicrosPerPeriod() + " " + CPU_PERIOD_MICROS);
-            job.requireApplied("memory.max", Long.toString(limits.memoryBytes()));
-            job.requireApplied("pids.max", Long.toString(limits.processes()));
-            job.requireApplied("cpu.max", limits.cpuMicrosPerPeriod() + " " + CPU_PERIOD_MICROS);
+            job.applyLimits(limits);
             job.requireKillSwitch();
             return job;
         } catch (IOException | RuntimeException exception) {
             discardUnstartedCgroup(directory, exception);
             throw exception;
         }
+    }
+
+    /** Writes the limits of the job and reads each one back from the kernel: a limit it does not hold is refused. */
+    void applyLimits(Limits limits) throws IOException {
+        write("memory.max", Long.toString(limits.memoryBytes()));
+        // Without swap accounting, memory.max does not bound the job: such a host is refused (SEC-0070).
+        if (!Files.exists(directory.resolve(SWAP_FILE), LinkOption.NOFOLLOW_LINKS)) {
+            throw new IOException("cgroup controller file is missing: " + SWAP_FILE);
+        }
+        write(SWAP_FILE, "0");
+        write("pids.max", Long.toString(limits.processes()));
+        write("cpu.max", limits.cpuMicrosPerPeriod() + " " + CPU_PERIOD_MICROS);
+        requireApplied("memory.max", Long.toString(limits.memoryBytes()));
+        requireApplied(SWAP_FILE, "0");
+        requireApplied("pids.max", Long.toString(limits.processes()));
+        requireApplied("cpu.max", limits.cpuMicrosPerPeriod() + " " + CPU_PERIOD_MICROS);
     }
 
     private static void discardUnstartedCgroup(Path directory, Throwable failure) {
@@ -773,14 +784,6 @@ public final class LinuxCgroupJob implements AutoCloseable {
 
     private void write(String file, String value) throws IOException {
         Files.writeString(directory.resolve(file), value, StandardCharsets.UTF_8);
-    }
-
-    private void writeIfPresent(String file, String value) {
-        try {
-            if (Files.exists(directory.resolve(file), LinkOption.NOFOLLOW_LINKS)) write(file, value);
-        } catch (IOException ignored) {
-            // Swap accounting is optional; memory.max still bounds anonymous memory in limited mode.
-        }
     }
 
     private void requireApplied(String file, String expected) throws IOException {

@@ -287,6 +287,42 @@ begin
   end;
 end;
 
+// The storage recorded in the native minos.properties, so that the storage page shows what a hand edit set.
+function RecordedStorageIsPostgreSql(DataRoot: String): Boolean;
+var
+  Lines: TArrayOfString;
+  Index: Integer;
+  Line: String;
+begin
+  Result := False;
+  if LoadStringsFromFile(AddBackslash(DataRoot) + 'config\minos.properties', Lines) then
+    for Index := 0 to GetArrayLength(Lines) - 1 do
+    begin
+      Line := Lowercase(Trim(Lines[Index]));
+      StringChangeEx(Line, ' ', '', True);
+      if Pos('minos.storage.backend', Line) = 1 then
+        Result := (Line = 'minos.storage.backend=postgresql') or (Line = 'minos.storage.backend:postgresql');
+    end;
+end;
+
+// The storage is chosen only on the page a user saw: never in Standard mode, never in a silent setup.
+function StorageChosen(): Boolean;
+begin
+  Result := AdvancedSetupSelected() and not WizardSilent();
+end;
+
+function StorageParameter(): String;
+begin
+  Result := '';
+  if StorageChosen() then Result := ' -StorageBackend ' + EffectiveStorageBackend();
+end;
+
+function StorageSummary(): String;
+begin
+  if StorageChosen() then Result := EffectiveStorageBackend()
+  else Result := 'inchangé (local sur une première installation)';
+end;
+
 function TrimTrailingBackslash(Value: String): String;
 begin
   Result := Value;
@@ -860,7 +896,8 @@ begin
   RegWriteStringValue(HKCU, InstallerRegistryPath(), 'DockerDataRoot', EffectiveDockerDataRoot());
   RegWriteStringValue(HKCU, InstallerRegistryPath(), 'McpServerName', EffectiveMcpServerName());
   RegWriteStringValue(HKCU, InstallerRegistryPath(), 'McpBackend', EffectiveMcpBackend());
-  RegWriteStringValue(HKCU, InstallerRegistryPath(), 'StorageBackend', EffectiveStorageBackend());
+  if StorageChosen() then
+    RegWriteStringValue(HKCU, InstallerRegistryPath(), 'StorageBackend', EffectiveStorageBackend());
   RegWriteStringValue(HKCU, InstallerRegistryPath(), 'SemanticProvider', EffectiveSemanticProvider());
   RegWriteStringValue(HKCU, InstallerRegistryPath(), 'DockerInstanceName', DockerInstanceEdit.Text);
   // The Docker runtime mounts no projects root: the value saved by earlier installers is removed.
@@ -925,12 +962,12 @@ begin
     '" -SetupMode ' + SetupMode +
     ' -McpBackend ' + EffectiveMcpBackend() +
     ' -McpServerName "' + EffectiveMcpServerName() +
-    '" -StorageBackend ' + EffectiveStorageBackend() +
+    '"' + StorageParameter() +
     ' -SemanticProvider ' + EffectiveSemanticProvider() +
     ' -DockerInstanceName "' + DockerInstanceEdit.Text + '"';
 
   PasswordFile := '';
-  if PostgreSqlSelected() then
+  if StorageChosen() and PostgreSqlSelected() then
   begin
     if DockerMcpSelected() then
       Parameters := Parameters + ' -ManagedDockerPostgres'
@@ -994,18 +1031,21 @@ var
   Parameters: String;
   PowerShell: String;
   SetupMode: String;
+  RevertedStorage: String;
 begin
   if IsSmokeBuild() then exit;
   if not (DockerMcpSelected() and (PostgreSqlSelected() or OllamaSelected())) then exit;
   PowerShell := ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe');
   if AdvancedSetupSelected() then SetupMode := 'advanced' else SetupMode := 'standard';
+  RevertedStorage := '';
+  if StorageChosen() then RevertedStorage := ' -StorageBackend local';
   Parameters := '-NoProfile -ExecutionPolicy Bypass -File "' +
     ExpandConstant('{app}\integration\configure-runtime-settings.ps1') +
     '" -DataRoot "' + EffectiveDataRoot() +
     '" -DockerDataRoot "' + EffectiveDockerDataRoot() +
     '" -SetupMode ' + SetupMode +
     ' -McpBackend native -McpServerName "' + EffectiveMcpServerName() +
-    '" -StorageBackend local -SemanticProvider disabled' +
+    '"' + RevertedStorage + ' -SemanticProvider disabled' +
     ' -DockerInstanceName "' + DockerInstanceEdit.Text + '"' +
     ' -FailureLogPath "' + RuntimeSettingsFailureFile() + '"';
   DeleteFile(RuntimeSettingsFailureFile());
@@ -1102,7 +1142,7 @@ begin
       ' -DockerDataRoot "' + EffectiveDockerDataRoot() +
       '" -DockerContainerName "' + DockerInstanceEdit.Text +
       '" -DockerComposeProject "' + DockerInstanceEdit.Text +
-      '" -StorageBackend ' + EffectiveStorageBackend() +
+      '"' + StorageParameter() +
       ' -SemanticProvider ' + EffectiveSemanticProvider();
     if OllamaSelected() then
     begin
@@ -1279,7 +1319,7 @@ begin
     'Données natives / contrôle : ' + EffectiveDataRoot() + #13#10 +
     'Backend MCP : ' + EffectiveMcpBackend() + #13#10 +
     'Nom serveur MCP : ' + EffectiveMcpServerName() + #13#10 +
-    'Stockage : ' + EffectiveStorageBackend() + #13#10 +
+    'Stockage : ' + StorageSummary() + #13#10 +
     'Recherche sémantique : ' + EffectiveSemanticProvider() + #13#10 +
     'Clients IA : ' + Clients + #13#10 +
     'Composants gérés par MINOS : ' + ManagedComponents;
@@ -1352,6 +1392,7 @@ begin
   StoragePage.Add('Local intégré — recommandé');
   StoragePage.Add('PostgreSQL + pgvector');
   ExistingStorage := Lowercase(ReadInstallerValue('StorageBackend', 'local'));
+  if RecordedStorageIsPostgreSql(ReadInstallerValue('DataRoot', DefaultDataRoot())) then ExistingStorage := 'postgresql';
   StoragePage.Values[0] := ExistingStorage <> 'postgresql';
   StoragePage.Values[1] := ExistingStorage = 'postgresql';
 
@@ -1490,6 +1531,11 @@ begin
   begin
     if (DataRootPage.Values[0] = '') or (not IsAbsoluteWindowsPath(DataRootPage.Values[0])) then
     begin MsgBox('Choisissez un chemin absolu valide pour MINOS_HOME.', mbError, MB_OK); Result := False; exit; end;
+    if RecordedStorageIsPostgreSql(DataRootPage.Values[0]) then
+    begin
+      StoragePage.Values[0] := False;
+      StoragePage.Values[1] := True;
+    end;
   end;
 
   if (CurPageID = McpNamePage.ID) and AdvancedSetupSelected() then

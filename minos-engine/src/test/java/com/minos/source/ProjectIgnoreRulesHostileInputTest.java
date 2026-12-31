@@ -3,6 +3,7 @@ package com.minos.source;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.io.IOException;
 import java.io.InterruptedIOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
@@ -90,20 +91,54 @@ class ProjectIgnoreRulesHostileInputTest {
     void theStrictFormRefusesBeyondABudgetSharedByAllThePaths(@TempDir Path home) throws Exception {
         load(home, "*a*a*a*b\n".repeat(50));
         Path path = Path.of("ab" + "a".repeat(20));
-        ProjectIgnoreRules rules = ProjectIgnoreRules.load(home.resolve("project"));
         ProjectIgnoreRules probe = ProjectIgnoreRules.loadStrictly(home.resolve("project"));
         assertFalse(probe.isIgnored(path, false));
         long steps = probe.walkSteps();
         assertTrue(steps > 50 * 32, "steps " + steps);
 
-        ProjectIgnoreRules strict = ProjectIgnoreRules.loadStrictly(home.resolve("project"), 2 * steps);
-        assertFalse(strict.isIgnored(path, false));
-        assertFalse(strict.isIgnored(path, false));
-        UncheckedIOException refused = assertThrows(UncheckedIOException.class, () -> strict.isIgnored(path, false));
+        assertRefusedOnTheThirdEvaluation(ProjectIgnoreRules.loadStrictly(home.resolve("project"), 2 * steps), path);
+    }
 
+    @Test
+    void theIndexRefusesBeyondABudgetSharedByAllThePaths(@TempDir Path home) throws Exception {
+        load(home, "*a*a*a*b\n".repeat(50));
+        Path path = Path.of("ab" + "a".repeat(20));
+        ProjectIgnoreRules probe = ProjectIgnoreRules.load(home.resolve("project"));
+        assertFalse(probe.isIgnored(path, false));
+        long steps = probe.walkSteps();
+
+        assertRefusedOnTheThirdEvaluation(ProjectIgnoreRules.load(home.resolve("project"), 2 * steps), path);
+    }
+
+    @Test
+    void theRefusalOfAWalkIsHandedOverAsTheFailureItIs(@TempDir Path home) throws Exception {
+        load(home, "*.log\n");
+        ProjectIgnoreRules rules = ProjectIgnoreRules.load(home.resolve("project"), 1L);
+
+        IOException refused = assertThrows(IOException.class, () -> ProjectIgnoreRules.reportingRefusal(
+                () -> rules.isIgnored(Path.of("a.log"), false)));
+
+        assertEquals("The ignore rules of the project cost too much to evaluate; simplify them", refused.getMessage());
+        assertEquals(Boolean.TRUE, ProjectIgnoreRules.reportingRefusal(() -> true));
+    }
+
+    @Test
+    void anInterruptionDoesNotEndAnIndexEvaluation(@TempDir Path home) throws Exception {
+        ProjectIgnoreRules rules = load(home, "*.log\n");
+        Thread.currentThread().interrupt();
+        try {
+            assertTrue(rules.isIgnored(Path.of("a.log"), false));
+        } finally {
+            assertTrue(Thread.interrupted());
+        }
+    }
+
+    private static void assertRefusedOnTheThirdEvaluation(ProjectIgnoreRules rules, Path path) {
+        assertFalse(rules.isIgnored(path, false));
+        assertFalse(rules.isIgnored(path, false));
+        UncheckedIOException refused = assertThrows(UncheckedIOException.class, () -> rules.isIgnored(path, false));
         assertEquals("The ignore rules of the project cost too much to evaluate; simplify them",
                 refused.getCause().getMessage());
-        for (int time = 0; time < 5; time++) assertFalse(rules.isIgnored(path, false), "the index has no such budget");
     }
 
     @Test

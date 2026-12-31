@@ -17,17 +17,17 @@ Without option, on every pull request, no network and no opinion on the date. A 
 No directory name is skipped: a file under ``build`` or ``node_modules``, tracked or not, is read like the others.
 
 With --watch, once a week, the packages of these locks are sent to the OSV API (names and versions, nothing else). A
-waiver fails when it expires in EXPIRY_NOTICE_DAYS days or less, or when OSV returns its exact identifier for no
-package locked in its directory; an alias (a CVE for a GHSA) is not that identifier. A malformed file stops the watch
-before any query.
+waiver fails when it expires in EXPIRY_NOTICE_DAYS days or less, when its expiry is more than MAXIMUM_DAYS days away,
+or when OSV returns its exact identifier for no package locked in its directory; an alias (a CVE for a GHSA) is not
+that identifier. A malformed file stops the watch before any query. No date ever fails a pull request.
 
-Exit codes: 0 nothing to report; 1 a malformed waiver, a close expiry or a useless waiver; 2 the advisory service could
-not be read: the close expiries, known without it, are still shown, and nothing is said of the usefulness. A network
+Exit codes: 0 nothing to report; 1 a malformed waiver, an expiry too close or too far, or a useless waiver; 2 the
+advisory service could not be read: those expiry alerts, known without it, are still shown, and nothing is said of the usefulness. A network
 failure is never "the advisory is gone".
 
 What this does not prove: that a reason is true, or that an advisory without a waiver is absent (that is the scan of
 pr-ci.yml). Nor that the scan uses these files and these locks: this script reads neither its arguments (a ``--config``,
-a wider ``--experimental-exclude``) nor the rules of Git (an ignored lock), and a waiver that only serves a lock it does
+a wider ``--x-exclude``) nor the rules of Git (an ignored lock), and a waiver that only serves a lock it does
 not read would be called useless; the message names the locks that were read. The script changes no file.
 
 Self-test (no network, simulated answers): python scripts/quality/test_check_osv_waivers.py
@@ -57,6 +57,8 @@ EXPIRY_KEYS = ("ignoreUntil", "effectiveUntil")
 ENTRY_KEYS = frozenset({"id", "reason", *EXPIRY_KEYS})
 # Three Monday runs before the expiry.
 EXPIRY_NOTICE_DAYS = 21
+# The longest a waiver may run without being read again.
+MAXIMUM_DAYS = 180
 
 GRADLE_COORDINATE = re.compile(r"^(?P<name>[^:=\s]+:[^:=\s]+):(?P<version>[^:=\s]+)=")
 
@@ -215,8 +217,8 @@ def check(root: Path) -> tuple[list[str], list[WaiverFile]]:
     return failures, files
 
 
-def close_expiries(files: list[WaiverFile], today: datetime.date) -> dict[str, str]:
-    """{waiver: alert} for the waivers that expire in EXPIRY_NOTICE_DAYS days or less, or did; no network."""
+def expiry_alerts(files: list[WaiverFile], today: datetime.date) -> dict[str, str]:
+    """{waiver: alert} for the expiries within EXPIRY_NOTICE_DAYS days (or passed) or beyond MAXIMUM_DAYS; no network."""
     alerts: dict[str, str] = {}
     for file in files:
         for waiver in file.waivers:
@@ -225,6 +227,9 @@ def close_expiries(files: list[WaiverFile], today: datetime.date) -> dict[str, s
                 when = f"expires on {waiver.until}, in {remaining} day(s)" if remaining > 0 else (
                     f"expired on {waiver.until}")
                 alerts[file.name_of(waiver)] = f"{when}: re-evaluate it before the scan blocks the pull requests"
+            elif remaining > MAXIMUM_DAYS:
+                alerts[file.name_of(waiver)] = (f"expires on {waiver.until}, in {remaining} day(s), beyond the "
+                                                f"{MAXIMUM_DAYS} days a waiver may run: write a closer date")
     return alerts
 
 
@@ -252,7 +257,7 @@ def utc_today() -> datetime.date:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
     parser.add_argument("--root", type=Path, default=DEFAULT_ROOT)
-    parser.add_argument("--watch", action="store_true", help="query OSV: close expiries and useless waivers fail")
+    parser.add_argument("--watch", action="store_true", help="query OSV: expiries too close or too far and useless waivers fail")
     arguments = parser.parse_args(argv)
     failures, files = check(arguments.root)
     if gate_cli.report_failures(LABEL, failures):
@@ -261,17 +266,17 @@ def main(argv: list[str] | None = None) -> int:
     alerts: list[str] = []
     if arguments.watch:
         today = utc_today()
-        expiries = close_expiries(files, today)
+        expiries = expiry_alerts(files, today)
         try:
             useless = useless_waivers(files, fetch_json)
         except ServiceUnavailable as error:
             for name, alert in expiries.items():
-                print(f"{LABEL} CLOSE EXPIRY: {name}: {alert}", file=sys.stderr)
+                print(f"{LABEL} EXPIRY: {name}: {alert}", file=sys.stderr)
             print(f"{LABEL} UNAVAILABLE: {error}. No verdict was reached on the usefulness of the waivers.",
                   file=sys.stderr)
             return 2
         alerts = [f"{name}: {found[name]}" for name, _ in waivers for found in (expiries, useless) if name in found]
-        print(f"{LABEL} WATCH (date={today}, notice={EXPIRY_NOTICE_DAYS} days)")
+        print(f"{LABEL} WATCH (date={today}, notice={EXPIRY_NOTICE_DAYS} days, maximum={MAXIMUM_DAYS} days)")
         for name, waiver in waivers:
             print(f"  - {name} until {waiver.until}: {'alert' if name in expiries or name in useless else 'still needed'}")
     else:

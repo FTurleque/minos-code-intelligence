@@ -38,12 +38,12 @@ Seuls les filtres de la configuration du dépôt SHALL être écartés ; les fil
 - **THEN** le comportement est celui d'avant le changement : la configuration de l'utilisateur n'est ni lue autrement ni modifiée
 
 ### Requirement: Le propriétaire du dépôt trouvé est contrôlé avant toute lecture de son contenu
-Le dépôt trouvé, directement ou en remontant, SHALL être analysé seulement si le propriétaire de son répertoire Git est celui que le système attribue aux fichiers que le processus MINOS crée. Sinon l'appel SHALL échouer par une erreur actionnable qui nomme le propriétaire attendu et celui trouvé, sans lire index ni objet, ni lancer de statut ; la configuration MAY être chargée avant. Si le propriétaire ne peut pas être lu, l'appel SHALL échouer (fail-closed) avec un message distinct.
+Le dépôt trouvé SHALL être analysé seulement si le propriétaire de son répertoire Git est celui des fichiers que crée le processus. Sinon l'appel SHALL échouer par une erreur qui dit quoi faire et SHALL NOT nommer aucun compte, sans lire index ni objet, ni lancer de statut ; la configuration MAY être chargée avant. Un propriétaire illisible SHALL échouer avec un message distinct.
 
 #### Scenario: Dépôt parent d'un autre propriétaire
 - **GIVEN** un dépôt parent dont le propriétaire diffère du propriétaire attendu (propriétaire injecté par le seam de test)
 - **WHEN** `inspect` est appelé sur un sous-dossier
-- **THEN** l'appel échoue avec un message contenant les deux propriétaires et aucun statut n'est calculé
+- **THEN** l'appel échoue par un message qui demande de changer le propriétaire, sans aucun nom de compte, et aucun statut n'est calculé
 
 #### Scenario: Propriétaire illisible
 - **GIVEN** un système de fichiers dont la lecture du propriétaire lève une `IOException`
@@ -336,9 +336,9 @@ Quand la racine est absente, qu'aucun dépôt ne la contient ou que le propriét
 - **THEN** la réponse est une erreur qui commence par `error: the Git activity of this project cannot be read`, sans le nom du répertoire
 
 #### Scenario: Dépôt d'un autre compte
-- **GIVEN** une ouverture refusée par un message qui nomme les deux comptes
+- **GIVEN** une ouverture refusée parce que le dépôt appartient à un autre compte
 - **WHEN** `minos_git_activity` est appelé
-- **THEN** la réponse est la même erreur, sans aucun des deux noms, et le journal de l'opérateur porte la même référence sans ce message
+- **THEN** la réponse est la même erreur, sans nom de compte, et le journal de l'opérateur porte la même référence sans ce message
 
 #### Scenario: Échec imprévu
 - **GIVEN** une analyse qui échoue par une exception imprévue
@@ -362,7 +362,7 @@ Quand MINOS ne peut pas créer son fichier témoin, le propriétaire attendu d'u
 #### Scenario: Dépôt d'un autre compte sans fichier témoin
 - **GIVEN** un fichier témoin impossible à créer et un dépôt dont le propriétaire n'est pas le compte du processus
 - **WHEN** le dépôt est analysé
-- **THEN** l'analyse est refusée par le message qui nomme les deux comptes
+- **THEN** l'analyse est refusée par le message du propriétaire différent, qui ne nomme aucun compte
 
 #### Scenario: Compte indéterminable
 - **GIVEN** un fichier témoin impossible à créer et un jeton Windows élevé, sans nom de compte ou au niveau d'intégrité illisible
@@ -852,6 +852,42 @@ La comparaison du dossier de travail au dernier commit SHALL tenir dans des limi
 - **GIVEN** une extraction distante dont l'état n'est pas établi
 - **WHEN** elle est validée
 - **THEN** la matérialisation échoue par un message sans chemin absolu
+
+### Requirement: Le masque reconnaît une adresse ponctuée, à domaine littéral ou versionné
+Le texte rendu par `minos_git_activity` SHALL masquer aussi une adresse dont la partie avant `@` est suivie ou entourée de ponctuation (accolades, chevrons, parenthèses, crochets, virgule, point, guillemets) devant un domaine d'au moins deux labels sans `_`, ou dont le domaine est un littéral entre crochets. Une version suivie d'un nom de domaine SHALL être masquée ; une référence de paquet versionnée SHALL rester rendue.
+
+#### Scenario: Partie locale entre signes
+- **GIVEN** les sujets `cc {ada,grace}@example.invalid` et `thank <ada>@example.invalid`
+- **WHEN** ils sont rendus pour le MCP
+- **THEN** chaque adresse, partie locale comprise, vaut `[masked]`
+
+#### Scenario: Domaine littéral ou versionné
+- **GIVEN** les sujets `from ada@[192.168.10.20]` et `from ada@10.1.2-mail.example.invalid`
+- **WHEN** ils sont rendus
+- **THEN** chacun vaut `from [masked]`
+
+#### Scenario: Références gardées
+- **GIVEN** un sujet avec `kit@2.0.0-beta.1` et `@types/node@20`
+- **WHEN** il est rendu
+- **THEN** il est inchangé
+
+#### Scenario: Annotation après deux-points ou point-virgule
+- **GIVEN** un sujet `fix(core):@annotation.name`
+- **WHEN** il est rendu
+- **THEN** il est inchangé
+
+### Requirement: Une entrée .git non reconnue ne laisse pas la place au dépôt parent
+La recherche du dépôt SHALL s'arrêter à la première entrée `.git`. Quand cette entrée n'est pas reconnue comme un dépôt, la lecture SHALL être refusée par le message d'un dépôt inutilisable ; elle SHALL NOT rendre l'activité d'un dépôt parent ni répondre que le projet n'est pas dans un dépôt Git.
+
+#### Scenario: Entrée non reconnue sous un dépôt
+- **GIVEN** un dépôt parent et un sous-dossier dont `.git` est un répertoire vide, un fichier vide ou un fichier d'une autre forme
+- **WHEN** `inspect` est appelé sur le sous-dossier ou plus bas
+- **THEN** le refus d'un dépôt inutilisable est rendu
+
+#### Scenario: Sous-dossier sans entrée
+- **GIVEN** un sous-dossier d'un dépôt, sans entrée `.git`
+- **WHEN** `inspect` est appelé
+- **THEN** le dépôt parent est rendu avec `REPOSITORY_ABOVE_PROJECT_ROOT`
 
 ## Documentation liée
 

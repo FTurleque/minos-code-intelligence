@@ -50,7 +50,7 @@ final class BoundedProviderSourceProbe {
                 .tracker(boundary);
         boolean[] found = {false};
 
-        Files.walkFileTree(normalizedRoot, EnumSet.noneOf(java.nio.file.FileVisitOption.class), maxDepth,
+        ProjectIgnoreRules.reportingRefusal(() -> Files.walkFileTree(normalizedRoot, EnumSet.noneOf(java.nio.file.FileVisitOption.class), maxDepth,
                 new SimpleFileVisitor<>() {
                     @Override
                     public FileVisitResult preVisitDirectory(Path directory, BasicFileAttributes attributes)
@@ -89,7 +89,7 @@ final class BoundedProviderSourceProbe {
                         budget.accountTraversalEntry();
                         throw exception;
                     }
-                });
+                }));
         return found[0];
     }
 }

@@ -48,7 +48,7 @@ La découverte et les providers se branchent par des SPI, c'est-à-dire des inte
    - l'API Java : `ProviderPlatformApi`, séparée de `MinosApi` v1 ;
    - MCP : un enrichissement en lecture seule des diagnostics de projet et d'index existants. Le catalogue MCP n'est pas élargi uniquement pour les transporter.
 
-Périmètre : découverte et contrats de provider de `minos-engine`, composition des installations de `minos-runtime-local`, surfaces qui publient les profils. Hors périmètre : la qualification et la livraison de chaque provider ([BE-0065](../../../architecture/adr/BE-0065-providers-scip-polyglottes-livres-dans-le-paquet.md)).
+Périmètre : découverte et contrats de provider de `minos-engine`, composition des installations de `minos-runtime-local`, surfaces qui publient les profils. Hors périmètre : la qualification et la livraison de chaque provider ([BE-0065](BE-0065-providers-scip-polyglottes-livres-dans-le-paquet.md)).
 
 ## Do's and Don'ts
 
@@ -116,4 +116,4 @@ Ces tests sont lancés par `mvnw verify`.
 - Exécution du jalon : [`M17_EXECUTION.md`](../../roadmap/M17_EXECUTION.md).
 - Changement OpenSpec : `openspec/changes/archive/2026-10-22-retirer-les-services-sans-appelant-de-production/` (retrait d'`IndexerProviderRegistry`).
 - Preuve du jalon et évolutions du code : [fiche BE-0026](mise-en-oeuvre/BE-0026.md).
-- Décisions liées : [ARCH-0008](ARCH-0008-negocier-indexeurs-par-capacites-explicites.md) (négociation par capacités), [ARCH-0064](../../../architecture/adr/ARCH-0064-coeur-agnostique-du-langage-et-de-l-indexeur.md) (cœur agnostique), [BE-0065](../../../architecture/adr/BE-0065-providers-scip-polyglottes-livres-dans-le-paquet.md) (providers SCIP).
+- Décisions liées : [ARCH-0008](ARCH-0008-negocier-indexeurs-par-capacites-explicites.md) (négociation par capacités), [ARCH-0064](../../../architecture/adr/ARCH-0064-coeur-agnostique-du-langage-et-de-l-indexeur.md) (cœur agnostique), [BE-0065](BE-0065-providers-scip-polyglottes-livres-dans-le-paquet.md) (providers SCIP).

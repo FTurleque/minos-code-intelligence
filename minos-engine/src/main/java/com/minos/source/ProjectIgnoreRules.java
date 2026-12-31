@@ -23,6 +23,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.regex.Pattern;
 
 /**
@@ -48,6 +49,11 @@ public final class ProjectIgnoreRules {
     static final int MATCH_STEP_BUDGET = 100_000;
     /** Steps all the evaluations of a strict instance may spend: a few seconds. */
     static final long WALK_STEP_BUDGET = 500_000_000L;
+    /**
+     * Steps all the evaluations of one instance of {@link #load} may spend. It is larger than the strict one because
+     * discovery evaluates the same paths several times with one instance.
+     */
+    static final long INDEX_STEP_BUDGET = 4 * WALK_STEP_BUDGET;
     /** What the start of one match weighs beside the characters it reads. */
     private static final int STEPS_PER_MATCH = 32;
 
@@ -62,7 +68,7 @@ public final class ProjectIgnoreRules {
     private final int discardedGitRules;
     private final int discardedMinosRules;
     private final AtomicInteger exhaustedEvaluations = new AtomicInteger();
-    /** What all the evaluations of a strict instance may spend together; {@code null} for the index. */
+    /** What all the evaluations of this instance may spend together. */
     private final WalkBudget walkBudget;
 
     private ProjectIgnoreRules(List<IgnoreRule> gitRules, List<IgnoreRule> minosRules, int discardedGitRules,
@@ -81,18 +87,27 @@ public final class ProjectIgnoreRules {
      * version would be worse than a documented gap. A rule that cannot be compiled, or is too
      * large or complex to evaluate safely, is discarded and counted ({@link #discardedRuleCount()}),
      * never allowed to fail the load of the others.
+     *
+     * <p>All the evaluations of one instance share one budget, counted in steps so that the same tree always gives the
+     * same answer: beyond it an evaluation throws an {@link UncheckedIOException}, which the walk that owns the
+     * instance hands to its caller as its cause.</p>
      */
     public static ProjectIgnoreRules load(Path projectRoot) throws IOException {
-        return load(projectRoot, CodingErrorAction.REPLACE, null);
+        return load(projectRoot, INDEX_STEP_BUDGET);
+    }
+
+    /** Test seam: the steps all the evaluations of the instance may spend. */
+    static ProjectIgnoreRules load(Path projectRoot, long maxSteps) throws IOException {
+        return load(projectRoot, CodingErrorAction.REPLACE, new WalkBudget(maxSteps, false));
     }
 
     /**
      * As {@link #load}, for a caller that must not lose a rule: a file that is not text in UTF-8 is a failure, where the
      * other form replaces what it cannot decode and goes on with rules that match nothing.
      *
-     * <p>The instance serves one walk, by one thread. Its evaluations share one budget, counted in steps so that the
-     * same tree always gives the same answer: beyond it, or when the thread is interrupted, an evaluation throws an
-     * {@link UncheckedIOException}. The verdicts are those of the other form.</p>
+     * <p>The instance serves one walk, by one thread. Its budget is smaller than that of {@link #load}, and an
+     * evaluation also throws an {@link UncheckedIOException} when the thread is interrupted. The verdicts are those of
+     * the other form.</p>
      */
     public static ProjectIgnoreRules loadStrictly(Path projectRoot) throws IOException {
         return loadStrictly(projectRoot, WALK_STEP_BUDGET);
@@ -101,7 +116,7 @@ public final class ProjectIgnoreRules {
     /** Test seam: the steps of the whole walk. */
     static ProjectIgnoreRules loadStrictly(Path projectRoot, long maxSteps) throws IOException {
         try {
-            return load(projectRoot, CodingErrorAction.REPORT, new WalkBudget(maxSteps));
+            return load(projectRoot, CodingErrorAction.REPORT, new WalkBudget(maxSteps, true));
         } catch (CharacterCodingException notUtf8) {
             throw new IOException("An ignore file of the project is not in UTF-8; save it in this encoding");
         }
@@ -119,6 +134,24 @@ public final class ProjectIgnoreRules {
                     + " unusable project ignore rule(s); the other rules still apply");
         }
         return new ProjectIgnoreRules(git, minos, discardedGitRules, discarded[0] - discardedGitRules, walkBudget);
+    }
+
+    /** A walk that evaluates rules, or a part of it. */
+    @FunctionalInterface
+    public interface Evaluation<T> {
+        T run() throws IOException;
+    }
+
+    /**
+     * Runs {@code evaluation} and hands the refusal of an instance whose budget is spent over to the caller as the
+     * {@link IOException} it is, with its fixed message.
+     */
+    public static <T> T reportingRefusal(Evaluation<T> evaluation) throws IOException {
+        try {
+            return evaluation.run();
+        } catch (UncheckedIOException refused) {
+            throw refused.getCause();
+        }
     }
 
     /** Rules refused at load (invalid syntax, too long, too many star groups). Counts only, never their text. */
@@ -205,16 +238,16 @@ public final class ProjectIgnoreRules {
         return false;
     }
 
-    /** The steps a strict instance spent so far. */
+    /** The steps this instance spent so far. */
     long walkSteps() {
-        return walkBudget.spent;
+        return walkBudget.spent.get();
     }
 
     private boolean evaluate(List<IgnoreRule> rules, String portablePath, boolean directory) {
         boolean ignored = false;
-        long[] pairs = walkBudget == null ? null : walkBudget.pairsOf(portablePath);
+        long[] pairs = walkBudget.pairsOf(portablePath);
         for (IgnoreRule rule : rules) {
-            if (walkBudget != null && !walkBudget.mayMatch(rule, portablePath, pairs)) continue;
+            if (!walkBudget.mayMatch(rule, portablePath, pairs)) continue;
             if (rule.matches(portablePath, directory, walkBudget)) ignored = !rule.negated();
         }
         return ignored;
@@ -468,7 +501,7 @@ public final class ProjectIgnoreRules {
             try {
                 return pattern.matcher(path).matches();
             } finally {
-                if (walkBudget != null) walkBudget.spend((long) STEPS_PER_MATCH + MATCH_STEP_BUDGET - path.remaining);
+                walkBudget.spend((long) STEPS_PER_MATCH + MATCH_STEP_BUDGET - path.remaining);
             }
         }
     }
@@ -508,11 +541,13 @@ public final class ProjectIgnoreRules {
         private static final long STEPS_BETWEEN_INTERRUPTION_CHECKS = 1L << 16;
 
         private final long limit;
-        private long spent;
-        private long nextCheck;
+        private final boolean interruptible;
+        private final AtomicLong spent = new AtomicLong();
+        private volatile long nextCheck;
 
-        private WalkBudget(long limit) {
+        private WalkBudget(long limit, boolean interruptible) {
             this.limit = limit;
+            this.interruptible = interruptible;
         }
 
         private long[] pairsOf(String portablePath) {
@@ -529,13 +564,13 @@ public final class ProjectIgnoreRules {
         }
 
         private void spend(long steps) {
-            spent += steps;
-            if (spent > limit) {
+            long total = spent.addAndGet(steps);
+            if (total > limit) {
                 throw new UncheckedIOException(new IOException(
                         "The ignore rules of the project cost too much to evaluate; simplify them"));
             }
-            if (spent < nextCheck) return;
-            nextCheck = spent + STEPS_BETWEEN_INTERRUPTION_CHECKS;
+            if (!interruptible || total < nextCheck) return;
+            nextCheck = total + STEPS_BETWEEN_INTERRUPTION_CHECKS;
             if (Thread.currentThread().isInterrupted()) {
                 throw new UncheckedIOException(
                         new InterruptedIOException("The listing of the project files was interrupted"));

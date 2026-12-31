@@ -550,7 +550,7 @@ Un gate statique SHALL refuser un `osv-scanner.toml` versionné qui est illisibl
 - **THEN** il réussit et affiche le nombre de fichiers et de dérogations lus
 
 ### Requirement: La veille planifiée signale une dérogation OSV avant son échéance ou devenue inutile
-La veille hebdomadaire SHALL échouer quand une dérogation d'un `osv-scanner.toml` arrive à échéance dans 21 jours ou moins, ou quand OSV ne rend plus son avis pour aucune version des verrous de son dossier. Sa sortie SHALL nommer le fichier, l'avis et la cause. Un service injoignable SHALL être un échec distinct d'une alerte, jamais lu comme « avis disparu ».
+La veille hebdomadaire SHALL échouer quand une dérogation d'un `osv-scanner.toml` arrive à échéance dans 21 jours ou moins, échoit à plus de 180 jours, ou quand OSV ne rend plus son avis pour aucune version des verrous de son dossier. Sa sortie SHALL nommer le fichier, l'avis et la cause. Un service injoignable SHALL être un échec distinct d'une alerte, jamais lu comme « avis disparu ». Aucune de ces dates SHALL NOT faire échouer une pull request.
 
 #### Scenario: Échéance à la borne
 - **GIVEN** une dérogation dont l'avis est toujours rendu et dont l'échéance est dans exactement 21 jours
@@ -570,7 +570,39 @@ La veille hebdomadaire SHALL échouer quand une dérogation d'un `osv-scanner.to
 #### Scenario: Service injoignable
 - **GIVEN** une interrogation qui échoue
 - **WHEN** le même auto-test est exécuté
-- **THEN** la veille se termine avec le code 2, dit qu'aucun verdict n'est rendu sur l'utilité des dérogations, affiche celles dont l'échéance est proche et ne demande d'en retirer aucune
+- **THEN** la veille se termine avec le code 2, dit qu'aucun verdict n'est rendu sur l'utilité des dérogations, affiche celles dont l'échéance est proche ou à plus de 180 jours et ne demande d'en retirer aucune
+
+#### Scenario: Échéance à 180 jours
+- **GIVEN** une dérogation dont l'avis est toujours rendu et dont l'échéance est dans exactement 180 jours
+- **WHEN** le même auto-test est exécuté
+- **THEN** la veille réussit
+
+#### Scenario: Échéance au-delà de 180 jours
+- **GIVEN** la même dérogation, dont l'échéance est dans 181 jours
+- **WHEN** le même auto-test lance la veille, puis le gate sans le mode veille
+- **THEN** la veille échoue avec le code 1 en nommant le fichier, l'avis et la date
+- **AND** le gate sans le mode veille réussit sans interroger aucun service
+
+### Requirement: Les dépendances Maven résolues sont analysées à chaque pull request
+Sur chaque pull request, le job `verify` SHALL écrire l'inventaire CycloneDX des dépendances résolues par Maven,
+portée de test comprise, et le faire analyser par OSV-Scanner : un avis SHALL faire échouer le job. Un inventaire
+absent, illisible ou sans composant tiers versionné SHALL le faire échouer avant l'analyse. Un workflow qui omet ces
+étapes SHALL être refusé.
+
+#### Scenario: Dépendance transitive vulnérable
+- **GIVEN** un module dont une dépendance transitive porte un avis
+- **WHEN** le job `verify` analyse l'inventaire
+- **THEN** le job échoue
+
+#### Scenario: Inventaire sans rien à juger
+- **GIVEN** un inventaire absent, illisible ou réduit aux modules `com.minos`
+- **WHEN** le garde de l'inventaire s'exécute
+- **THEN** il échoue
+
+#### Scenario: Workflow sans l'analyse
+- **GIVEN** un workflow auquel manque l'écriture, le garde ou l'analyse de l'inventaire
+- **WHEN** `check-ci-wiring.py` s'exécute
+- **THEN** il échoue et nomme la partie manquante
 
 ## Documentation liée
 
