@@ -1,13 +1,13 @@
 # Feuille de route — MINOS
 
-Mise à jour : 30 décembre 2026 · Version publiée : 1.3.0 (10 novembre 2026) · En préparation : 1.4.0
+Mise à jour : 1er janvier 2027 · Version publiée : 1.4.0 (1er janvier 2027)
 
 ## En bref
 
 - **But** : comprendre un dépôt de code sur le poste, sans envoi à l'extérieur, et répondre à un développeur ou à son assistant IA.
-- **Où on en est** : l'application est complète et publiée. Six étapes sur dix sont livrées, et les outils pour assistants IA attendent la version 1.4.0.
-- **Prochaine étape** : fusionner la campagne d'audit en cours, puis publier la 1.4.0.
-- **Ce qui bloque** : rien pour la campagne en cours ; la lecture du corps entier d'une déclaration attend un nouveau classement des résultats.
+- **Où on en est** : l'application est complète et publiée. Six étapes sur dix sont livrées, et la version 1.4.0 apporte les outils pour assistants IA.
+- **Prochaine étape** : faire vérifier les constats d'audit encore ouverts, et essayer l'explorateur sur un index réel.
+- **Ce qui bloque** : la lecture du corps entier d'une déclaration attend un nouveau classement des résultats.
 
 ## Vue d'ensemble
 
@@ -41,12 +41,10 @@ flowchart LR
 
 | Ordre | Action | Qui | Étape |
 |---|---|---|---|
-| 1 | Fusionner la campagne d'audit en cours, avant le 14 janvier 2027 (deux dérogations de sécurité expirent le 15) | Propriétaire | 6 |
-| 2 | Faire vérifier les 31 constats que la dernière vérification laisse ouverts | Assistant | 6 |
-| 3 | Essayer l'installation sans réseau, l'explorateur dans un navigateur et sur un index réel, et son service Docker | Propriétaire | 8 |
-| 4 | Relever les derniers essais automatiques du stockage, après la fusion | Assistant | 7 |
-| 5 | Écrire le brouillon du corpus annoté, puis le relire : préalable au nouveau classement des résultats | Assistant, puis propriétaire | 9 |
-| 6 | Préparer la version 1.4.0 et ses notes | Assistant | 6 et 8 |
+| 1 | Faire vérifier les 31 constats que la dernière vérification laisse ouverts | Assistant | 6 |
+| 2 | Essayer l'explorateur dans un navigateur et sur un index réel, et son service Docker | Propriétaire | 8 |
+| 3 | Relever les derniers essais automatiques du stockage, après la fusion | Assistant | 7 |
+| 4 | Écrire le brouillon du corpus annoté, puis le relire : préalable au nouveau classement des résultats | Assistant, puis propriétaire | 9 |
 
 ## Étapes en détail
 
@@ -265,6 +263,7 @@ Aucune ne bloque une étape.
 
 | Date | Résultat |
 |---|---|
+| 1er janvier 2027 | Version 1.4.0 : outils pour les assistants IA, exploration de l'index, diagnostics |
 | 26 décembre 2026 | Outils pour les assistants IA et recherche améliorée, sur `main` |
 | 10 novembre 2026 | Version 1.3.0 : Java 21, requêtes plus rapides, audit d'octobre corrigé |
 | 31 août 2026 | Version 1.2.0 |

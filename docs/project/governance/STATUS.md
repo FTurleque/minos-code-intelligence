@@ -251,7 +251,7 @@ Reportés à une campagne suivante, non faits : `mesurer-la-pertinence-sur-un-co
 - **#258/#260** : audit du 28 août 2026 — politique sécurité, Dependabot, CODEOWNERS futur, toolchain, couverture, confinement secrets/fingerprints, simplification des qualifications historiques et hardening exact-head intégrés dans la ligne `develop` auditée.
 - **Audit du 10 octobre 2026, sprints 1 à 11** : constats corrigés et intégrés dans `develop` (voir les sections dédiées ci-dessus).
 - Ligne de développement : **1.4.0-SNAPSHOT** (`<revision>` du `pom.xml`).
-- **Installation hors ligne sous Windows** ([ADR BE-0091](../../architecture/adr/BE-0091-providers-scip-polyglottes-livres-dans-le-paquet.md), scip-typescript seulement) : **outil prêt, essai hors ligne à faire**. `scripts/release/qualify-offline-install.ps1` conserve une preuve datée, rattachée au paquet par son SHA-256 ; aucune version n'a encore été essayée réseau coupé. Commande, sur le poste sans réseau : `powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts\release\qualify-offline-install.ps1 -Package <ZIP complet>`, puis `$LASTEXITCODE` ; une interruption par Ctrl+C ne laisse pas de preuve. La version, le SHA-256, la date et le verdict de l'essai se consignent ici.
+- **Installation hors ligne sous Windows** ([ADR BE-0091](../../architecture/adr/BE-0091-providers-scip-polyglottes-livres-dans-le-paquet.md), scip-typescript seulement) : **essayée réseau coupé sur la 1.4.0** (résultat dans la section « Release 1.4.0 »). L'essai a eu lieu dans le Bac à sable Windows, pas sur une machine physique. Commande : `powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts\release\qualify-offline-install.ps1 -Package <ZIP complet>`, puis `$LASTEXITCODE` ; une interruption par Ctrl+C ne laisse pas de preuve.
 - **Exploration de l'index sémantique** (ARCH-0082, changement `explorer-l-index-semantique-dans-un-navigateur`) : module `minos-explorer`, commande `minos explorer serve` (page locale en lecture seule, boucle locale, jeton de session), `SemanticExplorationApi` v1, lectures paginées du port vectoriel sur les deux stockages. Testé automatiquement sous Windows et Linux ; **parcours dans un navigateur partiel** (2026-11-14, Windows, navigateur intégré : 18 états sur 24 conformes ; non parcourus : provider indisponible, index obsolète, snapshot changé en cours, index absent, aucun document, message d'arrêt ; Linux non fait). Service Compose `minos-explorer` déclaré et **non qualifié** (relevé sur Docker Desktop avec un `MINOS_HOME` vide seulement ; sortie réseau du conteneur non coupée) ; son outil de qualification (`scripts/ci/qualify-docker-explorer.sh`) est appelé par `.github/workflows/docker-release-validation.yml` ; une exécution verte sous Linux, le relevé sous Docker Desktop et la décision du propriétaire restent à obtenir. Voir [`docs/user/semantic-explorer.md`](../../user/semantic-explorer.md).
 - **Carte 2D de l'index sémantique** (changement `projeter-l-index-semantique-en-2d`) : commandes `minos semantic projection prepare` et `status`, projection PCA en Java sans dépendance, calculée par la commande seule (lecture des vecteurs par lots sur les deux stockages, budget de mémoire, échantillon reproductible), cache fichier `semantic-projections/` publié atomiquement et lié à l'identité de l'index, deux routes HTTP en lecture, carte Canvas 2D dans la page. Testée automatiquement sous Windows ; Linux et PostgreSQL par la CI. **Qualification partielle** : états parcourus dans Chrome sous Windows le 2026-11-14 (15 lignes sur 15, 42 documents `local-hash`) ; mesures sous Windows sur des corpus synthétiques `local-hash` de 1 000 à 100 000 documents, rendu de 100 000 points dans Chrome compris ; seuils décidés par le propriétaire (préparation en 30 s au plus pour 25 000 documents). Non parcourus ni mesurés : Linux, les autres navigateurs, un index réel, PostgreSQL, un modèle appris ; carte en runtime Docker non supportée. Le lanceur du banc sémantique est écrit pour Windows et Linux (non éprouvé sous Linux) et le banc sait mesurer un index existant sans l'écrire (prouvé en stockage local) ; seul relevé des routes consigné par ce changement : réduit et provisoire, sous Windows, en stockage local ; des mesures partielles antérieures figurent en E11 et E13 du dossier `exploration-semantique` ; aucun relevé complet, aucun sous Linux, aucun sur un index réel. Relevés restant au propriétaire : jeux complets sous Windows et sous Linux, en stockage local et sous PostgreSQL ; un index réel sur les deux stockages ; dans un navigateur, les six états restants, la carte et son survol sous Windows, les 24 états et la carte sous Linux. UMAP, WebGL et 3D : non livrés, sans engagement.
 
@@ -317,6 +317,24 @@ La release **v1.3.0 est PUBLIÉE et immuable**.
 - provenance : GitHub porte une attestation pour chacun des huit artefacts, hors fichiers `.sha256` ; `gh attestation verify` sur un fichier téléchargé n'est pas relevé ici ;
 - les exécutables ne sont pas signés Authenticode (R-28) ;
 - contenu : les sprints 1 à 11 de l'audit du 10 octobre et la résorption de la dette d'architecture figée. L'explorateur de l'index sémantique, la carte 2D, le service pgAdmin et l'audit du 15 novembre sont **postérieurs au tag** : ils ne sont pas dans la 1.3.0.
+
+## Release 1.4.0
+
+La release **MINOS v1.4.0** a été publiée le **1er janvier 2027**.
+
+```text
+v1.4.0 → b916cad3362ce28cfee17509391553cc05a2baca
+```
+
+La release **v1.4.0 est PUBLIÉE et immuable**. Voir la [note de version](../../user/release-notes/1.4.0.md).
+
+- URL : https://github.com/FTurleque/minos-code-intelligence/releases/tag/v1.4.0
+- publication : **16 assets**, soit **8 paires** artefact/checksum : setup Windows, distributions zip complète et lite, SBOM CycloneDX complet et lite, notices tierces complètes et lite, plugin IntelliJ ;
+- workflow de publication : `53082158085` (le job du Plugin Verifier IntelliJ et celui qui exige le plugin sur la release ont réussi) ;
+- qualification de mise à niveau Docker `v1.3.0` → commit publié : `53074953579`, réussie ;
+- provenance : `gh attestation verify` réussi sur le zip complet téléchargé ; les sept autres artefacts n'ont pas été vérifiés ;
+- essai d'installation hors ligne : **PASS** le 2027-01-01 sur le zip complet publié, SHA-256 `b76ce137e2b7a3210324eaecad0415868982f84dae8c2de42763c0c335895081`, dans le Bac à sable Windows avec le réseau désactivé (pas une machine physique neuve), scip-typescript seulement ;
+- les exécutables ne sont pas signés Authenticode (R-28).
 
 ## Répartition autoritative des gates CI
 

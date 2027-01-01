@@ -13,6 +13,7 @@ MINOS 1.0.1                      ✅ publiée le 9 août 2026 / immuable
 MINOS 1.1.0                      ✅ publiée le 27 août 2026 / immuable
 MINOS 1.2.0                      ✅ publiée le 31 août 2026 / immuable
 MINOS 1.3.0                      ✅ publiée le 10 novembre 2026 / immuable
+MINOS 1.4.0                      ✅ publiée le 1er janvier 2027 / immuable
 ligne de développement           1.4.0-SNAPSHOT (<revision> du pom.xml)
 M29 #107                         ✅ CLOSED / PR #108 merged
 M30                              ✅ PR #110 + promotion #111 merged
@@ -22,22 +23,13 @@ correctifs installateur #122–127 ✅ merged / qualifiés
 #98 sandbox OS worker réelle     ✅ CLOSED / primitives Linux + Windows ; code non fiable refusé (fail-closed)
 ```
 
-La dernière release est la **1.3.0**. Elle ramène le socle à Java 21, embarque les indexeurs dans le setup et le zip complet, indexe un projet Java depuis Windows par une distribution WSL2 (`--via-wsl`) et joint le plugin IntelliJ à la release : voir sa note, [`docs/user/release-notes/1.3.0.md`](docs/user/release-notes/1.3.0.md).
+La dernière release est la **1.4.0**. Elle ajoute des outils MCP pour les assistants IA, l'exploration de l'index sémantique et sa carte 2D, de nouvelles commandes de diagnostic (`change-impact`, `architecture-check`, `hotspots`, `health`, `compare`) et un service pgAdmin optionnel : voir sa note, [`docs/user/release-notes/1.4.0.md`](docs/user/release-notes/1.4.0.md), qui dit aussi ce qui n'est que partiellement qualifié.
 
 Le tag, le SHA et les assets de chaque release sont consignés dans [`docs/project/governance/STATUS.md`](docs/project/governance/STATUS.md), qui fait foi pour l'état courant. Voir aussi [`docs/project/governance/ROADMAP.md`](docs/project/governance/ROADMAP.md) et les [notes de version](docs/user/release-notes/).
 
 ### Livré sur `main`, pas encore dans une version publiée
 
-| Capacité | État de qualification |
-|---|---|
-| [Explorateur de l'index sémantique](docs/user/semantic-explorer.md) (`explorer serve`) | Partielle : testé automatiquement sous Windows et Linux, parcours dans un navigateur incomplet ; service Docker non qualifié |
-| [Carte 2D de l'index](docs/user/semantic-explorer.md) (`semantic projection prepare`) | Partielle : parcourue dans Chrome sous Windows seulement, mesurée sur des index synthétiques ; non supportée en Docker |
-| [pgAdmin](docs/user/inspecter-postgresql-avec-pgadmin.md) à côté du PostgreSQL géré | Qualifié sur Docker Desktop sous Windows ; hôte Linux et PostgreSQL externe non supportés |
-| [Impact de fichiers modifiés](docs/user/cli.md#impact-de-fichiers-modifiés) (`change-impact`) | Partielle : surestime, car tous les symboles d'un fichier comptent comme modifiés ; tests liés limités aux conventions reconnues |
-| [Règles d'architecture](docs/user/architecture-graph.md#vérifier-des-règles-darchitecture) (`architecture-check`) | Partielle : juge les dépendances du graphe de modules seulement ; l'absence de violation ne prouve pas la conformité |
-| [Activité et centralité par module](docs/user/architecture-graph.md#rapprocher-activité-et-centralité) (`hotspots`) | Partielle : demande un snapshot qui porte des modules et un dépôt Git lisible ; une liste tronquée est déclarée |
-| [Santé d'un dépôt](docs/user/architecture-graph.md#lire-la-santé-dun-dépôt) (`health`) | Partielle : réunit les faits de `architecture-check`, de `hotspots` et de la fraîcheur, avec leurs limites ; ni note ni verdict ; une section qui manque dit pourquoi |
-| [Comparer deux index](docs/user/cli.md#comparer-deux-index) (`compare`) | Partielle : éprouvée en TypeScript et en Java ; ni les corps de méthode ni les relations ne sont comparés ; seuls l'index actif et les deux précédents sont conservés |
+Aucune capacité : la 1.4.0 contient ce qui était livré sur `main` à sa publication.
 
 ## Capacités principales
 
@@ -194,7 +186,7 @@ La qualification Linux exige en plus un Docker utilisable pour les tests Postgre
 - ADR : [`docs/architecture/adr/README.md`](docs/architecture/adr/README.md)
 - installation Windows : [`docs/user/production-installation.md`](docs/user/production-installation.md)
 - Docker runtime : [`docs/user/docker-runtime.md`](docs/user/docker-runtime.md)
-- dernière release (1.3.0) : [`docs/user/release-notes/1.3.0.md`](docs/user/release-notes/1.3.0.md)
+- dernière release (1.4.0) : [`docs/user/release-notes/1.4.0.md`](docs/user/release-notes/1.4.0.md)
 - notes de version : [`docs/user/release-notes/`](docs/user/release-notes/)
 
 ## Sandbox worker OS
