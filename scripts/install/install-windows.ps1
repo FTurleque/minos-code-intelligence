@@ -98,7 +98,10 @@ $Temporary = Join-Path ([System.IO.Path]::GetTempPath()) ("minos-install-" + [Gu
 New-Item -ItemType Directory -Force -Path $Temporary | Out-Null
 try {
     if ((Get-Item -LiteralPath $ResolvedPackage).Extension -ieq '.zip') {
-        Expand-Archive -LiteralPath $ResolvedPackage -DestinationPath $Temporary -Force
+        # Read by the .NET Framework class: the archive cmdlet belongs to a script module that Windows PowerShell
+        # 5.1 can fail to load (display language without its resources, inherited PowerShell 7 module path).
+        Add-Type -AssemblyName System.IO.Compression.FileSystem
+        [System.IO.Compression.ZipFile]::ExtractToDirectory($ResolvedPackage, $Temporary)
         $Candidates = @(Get-ChildItem -LiteralPath $Temporary -Directory)
         if ($Candidates.Count -ne 1) {
             throw 'MINOS package must contain exactly one distribution root directory.'
