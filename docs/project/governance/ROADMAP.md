@@ -1,11 +1,11 @@
 # Feuille de route — MINOS
 
-Mise à jour : 1er janvier 2027 · Version publiée : 1.4.0 (1er janvier 2027)
+Mise à jour : 2 janvier 2027 · Version publiée : 1.4.0 (1er janvier 2027)
 
 ## En bref
 
 - **But** : comprendre un dépôt de code sur le poste, sans envoi à l'extérieur, et répondre à un développeur ou à son assistant IA.
-- **Où on en est** : l'application est complète et publiée. Six étapes sur dix sont livrées, et la version 1.4.0 apporte les outils pour assistants IA.
+- **Où on en est** : l'application est complète et publiée. Sept étapes sur dix sont livrées, et la version 1.4.0 apporte les outils pour assistants IA.
 - **Prochaine étape** : faire vérifier les constats d'audit encore ouverts, et essayer l'explorateur sur un index réel.
 - **Ce qui bloque** : la lecture du corps entier d'une déclaration attend un nouveau classement des résultats.
 
@@ -19,7 +19,7 @@ Mise à jour : 1er janvier 2027 · Version publiée : 1.4.0 (1er janvier 2027)
 | 4. Production (M21 à M30) | Docker, installateur, PostgreSQL, code étranger confiné | Livré | |
 | 5. Outils pour les assistants IA | Projets, source, fraîcheur et activité Git, lisibles par MCP | Livré | |
 | 6. Corrections de l'audit de novembre | Défauts de sécurité, de tests et de documentation fermés | En cours | 119 / 150 |
-| 7. Stockage et frontières du code | Un seul module de stockage, des couches nettes | En cours | 9 / 12 |
+| 7. Stockage et frontières du code | Un seul module de stockage, des couches nettes | Livré | 12 / 12 |
 | 8. Explorer l'index dans un navigateur | Voir ce que la recherche par le sens a indexé, et sa carte 2D | En cours | |
 | 9. Lire une déclaration entière | Chercher dans le corps d'une méthode, pas seulement dans son nom | Suspendue | 0 / 21 |
 | 10. Dépôts Git au format SHA-256 | Refuser clairement un format que MINOS ne sait pas lire | Livré | |
@@ -29,7 +29,7 @@ L'avancement compte les constats fermés (étape 6), les tâches du plan (7) et 
 ```mermaid
 flowchart LR
     socle["Étapes 1 à 5<br/>Livrées"] --> audit["Étape 6 : corrections de l'audit<br/>En cours"]
-    socle --> stockage["Étape 7 : stockage et frontières<br/>En cours"]
+    socle --> stockage["Étape 7 : stockage et frontières<br/>Livrée"]
     socle --> explorateur["Étape 8 : explorer l'index<br/>En cours"]
     audit --> version["Version 1.4.0"]
     explorateur --> version
@@ -43,8 +43,7 @@ flowchart LR
 |---|---|---|---|
 | 1 | Faire vérifier les 31 constats que la dernière vérification laisse ouverts | Assistant | 6 |
 | 2 | Essayer l'explorateur dans un navigateur et sur un index réel, et son service Docker | Propriétaire | 8 |
-| 3 | Relever les derniers essais automatiques du stockage, après la fusion | Assistant | 7 |
-| 4 | Écrire le brouillon du corpus annoté, puis le relire : préalable au nouveau classement des résultats | Assistant, puis propriétaire | 9 |
+| 3 | Écrire le brouillon du corpus annoté, puis le relire : préalable au nouveau classement des résultats | Assistant, puis propriétaire | 9 |
 
 ## Étapes en détail
 
@@ -151,7 +150,7 @@ Les étapes livrées sont repliées : un clic sur leur titre les ouvre.
 
 **Détail** : [suivi de l'audit](../audits/2026-11-15/SUIVI.md).
 
-### 7. Stockage et frontières du code — En cours
+### 7. Stockage et frontières du code — Livré
 
 **Pourquoi** : changer le stockage ou une surface sans toucher au reste.
 
@@ -162,16 +161,7 @@ Les étapes livrées sont repliées : un clic sur leur titre les ouvre.
 - Adaptateurs construits en un seul endroit.
 - Frontières des entrées-sorties et de la bibliothèque Git gardées par un contrôle automatique (SH-08, SH-11).
 - Carte de départ (SH-01) close sans document séparé : la fusion des modules l'a absorbée.
-
-**Reste**
-
-- [ ] Relever un essai du plugin IntelliJ ; les autres façades sont prouvées (SH-09)
-- [ ] Confirmer sous Linux que MINOS s'ouvre depuis une application Java hôte, déjà prouvé sous Windows (SH-10)
-- [ ] Relever l'essai complet de la campagne sur les deux systèmes (SH-12)
-
-**Terminée quand** : les douze tâches sont faites ou closes par décision, chacune avec sa preuve.
-
-**Dépend de** : la fusion de la campagne qui porte ces derniers changements.
+- Essai du plugin IntelliJ (SH-09), ouverture depuis une application Java hôte sous Linux (SH-10) et essai complet sur les deux systèmes (SH-12).
 
 **Détail** : [plan](../roadmap/storage-hexagonal-2026-10/README.md), [tâches](../roadmap/storage-hexagonal-2026-10/TASKS.md), [preuves](../roadmap/storage-hexagonal-2026-10/VALIDATION.md).
 
@@ -263,6 +253,7 @@ Aucune ne bloque une étape.
 
 | Date | Résultat |
 |---|---|
+| 2 janvier 2027 | Stockage et frontières du code : dernières preuves relevées |
 | 1er janvier 2027 | Version 1.4.0 : outils pour les assistants IA, exploration de l'index, diagnostics |
 | 26 décembre 2026 | Outils pour les assistants IA et recherche améliorée, sur `main` |
 | 10 novembre 2026 | Version 1.3.0 : Java 21, requêtes plus rapides, audit d'octobre corrigé |

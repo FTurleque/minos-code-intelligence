@@ -35,7 +35,14 @@ Conclusions et journaux lus le 2026-12-30.
 
 **Version de départ des mises à niveau Docker.** Les deux runs partent d'un commit de `main`, pas d'une version publiée : la qualification construit les deux images depuis les sources. Les quatre commits contiennent déjà `minos-storage`. **Aucun run ne prouve donc une mise à niveau depuis une version aux deux modules de stockage séparés**, comme la 1.2.0. Le script (`scripts/ci/qualify-docker-upgrade.ps1`) vérifie que les données persistantes et le projet inscrit survivent. Il n'y publie aucun snapshot : l'indexation est refusée dans ce conteneur, par conception.
 
-**Run de la campagne** : à relever après le push, sur les deux systèmes, tests PostgreSQL non sautés sous Linux. SH-12 ne se coche qu'ensuite.
+Runs du commit publié en 1.4.0 (`b916cad33`), journaux lus le 2027-01-02 ; il contient `a6b8f0c23` et `019cb7d6b`.
+
+| Run | Commit | Résultat | Ce que dit le journal | Limite |
+|---|---|---|---|---|
+| `PR Validation` 53074386847, job Linux (Ubuntu 24.04) | `b916cad33` | vert | `-Dminos.postgresql.tests.required=true` ; 50 classes du package `com.minos.storage.postgresql`, 470 tests, **aucun sauté** ; `minos-storage` : 1 230 tests, aucun sauté ; `minos-app` : 25 tests d'intégration sur le JAR, 1 sauté (propre à Windows) | |
+| le même, job Windows (Windows Server 2022) | `b916cad33` | vert | `clean verify` sans PostgreSQL : sur les 470 tests, **253 sont sautés** faute de base ; `minos-app` : 25 tests d'intégration, aucun sauté | PostgreSQL n'est pas qualifié sous Windows par la CI |
+| `Docker A-to-B Upgrade Qualification` 53074953579 | `b916cad33` | vert | mise à niveau de la version 1.3.0 vers ce commit | ne part pas d'une version aux deux modules de stockage séparés |
+| `IntelliJ Plugin Validation` 53218300895, lancé à la main | `3503bd83e` | vert | « IntelliJ 2026.1 / Java 21 » et « Windows process ownership / Java 21 » exécutés et verts | `3503bd83e` ne diffère de `b916cad33` que par des documents |
 
 ## Critères, un par un
 
@@ -124,7 +131,7 @@ Commits `410c72238`, `9b710cbee`, `e287fecfb`, `0d4df8c34`, `3546d7934` et `ee5c
 |---|---|---|
 | Surfaces servies par des cas d'usage, sans backend concret | prouvé | règle A11 (liste fermée, raison écrite par type) et `ModuleArchitectureTest` ; accesseurs dans [`public-surfaces.md`](../../../developer/public-surfaces.md) |
 | Goldens et contrats Java, NEXUS et MCP compatibles | prouvé | aucun golden modifié par ces PR, un golden ajouté (`nexus-export.golden`) ; `MinosApiContractTest`, `NexusExportContractTest`, `MinosMcpSchemaBoundContractTest` |
-| Plugin IntelliJ compatible | non prouvé ici | aucune de ces PR ne touche `minos-intellij`. Côté CLI, `IdeCommandTest` ne tient que la poignée de main, et `IdeIntelligenceCommandTest` couvre une partie des opérations `ide`. Aucun run du plugin n'a été relevé. Il ne comptera que si les jobs « IntelliJ 2026.1 / Java 21 » et « Windows process ownership / Java 21 » y sont exécutés et verts : le check « IntelliJ plugin (gate) » est vert même quand ils sont sautés |
+| Plugin IntelliJ compatible | prouvé | run 53218300895 : les jobs « IntelliJ 2026.1 / Java 21 » et « Windows process ownership / Java 21 » sont exécutés et verts |
 | Scission de `minos-api` évaluée | prouvé | constat écrit dans ARCH-0042, « Écarts constatés », point 13 : aucun besoin relevé, option toujours ouverte |
 
 ### SH-10 — Hôtes Java embarqués
@@ -134,7 +141,7 @@ Commit `a6b8f0c23` (campagne). Résultats locaux : `openspec/changes/archive/202
 | Critère | Verdict | Preuve et limite |
 |---|---|---|
 | Composition et backend déterministes, doublon refusé | prouvé | `StorageBackendSelectionTest`, `MinosApplicationComposersTest`, `StableFileSystemIdentityDiscoveryTest` ; règle A16 |
-| Hôte embarqué et services du JAR : absence, doublon, sélection du backend | en attente de la CI | `ShadedJarEmbeddedHostIT` (7 tests) et `PostgresDriverLoadingTest`, verts sous Windows. Non éprouvés : une session complète sur un serveur PostgreSQL depuis un hôte isolé, OSGi, un serveur d'applications |
+| Hôte embarqué et services du JAR : absence, doublon, sélection du backend | prouvé | `ShadedJarEmbeddedHostIT` (7 tests) et `PostgresDriverLoadingTest`, verts sous Windows et sous Linux (run 53074386847 ; sous Linux, le test propre à Windows est sauté). Non éprouvés : une session complète sur un serveur PostgreSQL depuis un hôte isolé, OSGi, un serveur d'applications |
 
 ### SH-11 — Règles d'architecture
 
@@ -150,7 +157,7 @@ Commit `019cb7d6b` (campagne) pour les deux dernières règles ; les autres ont 
 
 | Critère d'origine | Comment il est jugé | Verdict |
 |---|---|---|
-| Tous les critères reliés à des preuves, aucune qualification PostgreSQL sautée en silence | ce document ; sous Linux, le run 52175955093 n'en saute aucune | en attente de la CI pour les commits de la campagne ; preuve du plugin à relever (SH-09) |
+| Tous les critères reliés à des preuves, aucune qualification PostgreSQL sautée en silence | ce document ; sous Linux, le run 53074386847 n'en saute aucune | prouvé ; plugin : run 53218300895 |
 | Goldens historiques inchangés | lot par lot, sur la PR de chaque lot, et non sur l'état actuel : d'autres changements ont modifié des goldens depuis, volontairement | prouvé : aucune PR citée ci-dessus ne modifie un golden existant |
 | Documentation conforme au code livré, tâches différées distinguées | gates documentaires, `TASKS.md`, ARCH-0042 | prouvé |
 | Une réversion du code garde les données lisibles | par lecture : aucun lot n'a changé un format, voir « Retour arrière » | établi par lecture ; aucune réversion exécutée |
@@ -160,7 +167,7 @@ Reprise, promotion et concurrence : `InterruptedRunRecoveryTest`, `SnapshotCompa
 
 ## Livraison
 
-SH-02 à SH-06 sont dans la version 1.3.0. SH-07 et les changements de la campagne n'y sont pas : ils attendent la prochaine version.
+SH-02 à SH-06 sont dans la version 1.3.0. SH-07 et les changements de la campagne sont dans la version 1.4.0.
 
 ## Retour arrière
 
@@ -173,22 +180,22 @@ SH-02 à SH-06 sont dans la version 1.3.0. SH-07 et les changements de la campag
 | Snapshot local 3 | `a68c560ee`, 2026-09-29, avant le chantier | 1.3.0 |
 | Schéma PostgreSQL 5, offre de reprise | `9858d7ef0`, 2026-10-26 | 1.3.0 |
 | Table des montages Docker, format 2 | `b71b4876d`, 2026-11-01 | 1.3.0 |
-| Schéma PostgreSQL 6, nombre de documents | `21e579c3a`, 2026-11-16 | non publiée |
-| Schéma PostgreSQL 7 et index sémantique local 3 | `1b4ae6f20`, 2026-12-24 | non publiée |
+| Schéma PostgreSQL 6, nombre de documents | `21e579c3a`, 2026-11-16 | 1.4.0 |
+| Schéma PostgreSQL 7 et index sémantique local 3 | `1b4ae6f20`, 2026-12-24 | 1.4.0 |
 
 Le retour sûr repose sur une sauvegarde prise avant la mise à jour : une version plus ancienne refuse une base migrée. Le guide d'installation dit ce que lit chaque version et la marche à suivre : [« Revenir à une version antérieure »](../../../user/production-installation.md#13-bis-revenir-à-une-version-antérieure). Aucun retour complet n'a été exécuté.
 
 ## Clôture des issues
 
-Textes préparés pour le propriétaire, qui seul ferme les issues. Les publier après la fusion de la campagne, une fois son run relevé dans ce document.
+Textes préparés pour le propriétaire, qui seul ferme les issues.
 
 **#342 (SH-08)**
 
 > Port d'ACL extrait (PR #564). Primitives de `com.minos.io` cartographiées, et leurs dépendances gardées par `check-module-boundaries.py` (`IoPrimitiveIsolationRuleTest`). La cartographie ne montre aucun autre déplacement utile à ce jour ; le point 12 d'ARCH-0042 reste ouvert, avec sa condition de réexamen. Preuves : `VALIDATION.md`, SH-08.
 
-**#343 (SH-09)** — à ne fermer qu'après le relevé d'un run du plugin où les jobs « IntelliJ 2026.1 / Java 21 » et « Windows process ownership / Java 21 » sont exécutés et verts, pas seulement le gate :
+**#343 (SH-09)** :
 
-> Les surfaces passent par les cas d'usage de `minos-application` ; les types du moteur encore nommés forment une liste fermée et motivée (règle A11). Scission de `minos-api` évaluée : aucun besoin relevé, l'option reste ouverte (ARCH-0042, point 13). Run du plugin IntelliJ : &lt;numéro à relever&gt;. Preuves : `VALIDATION.md`, SH-09.
+> Les surfaces passent par les cas d'usage de `minos-application` ; les types du moteur encore nommés forment une liste fermée et motivée (règle A11). Scission de `minos-api` évaluée : aucun besoin relevé, l'option reste ouverte (ARCH-0042, point 13). Run du plugin IntelliJ : 53218300895. Preuves : `VALIDATION.md`, SH-09.
 
 **#344 (SH-10)**
 
@@ -198,9 +205,9 @@ Textes préparés pour le propriétaire, qui seul ferme les issues. Les publier 
 
 > Règles de modules, de packages et de types gardées par `check-module-boundaries.py`, chacune avec un contre-exemple rejeté, et revérifiées sur le bytecode par `ModuleArchitectureTest`. JGit n'est déclaré et nommé en production que par `minos-integration-git` (`JgitOwnershipRuleTest`). Checks exigés listés dans `.github/required-checks.json`. Preuves : `VALIDATION.md`, SH-11.
 
-**#346 (SH-12)** — à ne fermer qu'après le relevé du run de la campagne :
+**#346 (SH-12)** :
 
-> Chaque critère du chantier est relié à sa preuve, à sa limite ou à la décision qui l'écarte dans `VALIDATION.md`, avec le retour arrière. Run de la CI sur les deux systèmes : &lt;numéro à relever&gt;.
+> Chaque critère du chantier est relié à sa preuve, à sa limite ou à la décision qui l'écarte dans `VALIDATION.md`, avec le retour arrière. Run de la CI sur les deux systèmes : 53074386847.
 
 **#334 (chantier)** — à fermer en dernier :
 

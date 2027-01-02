@@ -172,7 +172,7 @@ Tests Ollama existants déplacés, tests de bootstrap/provider absent et tests h
 
 ## SH-08 — Séparer progressivement politiques et mécanismes I/O du moteur
 
-- État : fait (2026-12-30) — port d'ACL de plateforme (PR #564, changement archivé `2026-10-25-extraire-le-port-d-acl-de-plateforme`) ; cartographie et garde des dépendances de `com.minos.io` (`019cb7d6b`, changement archivé `2026-12-30-garder-les-frontieres-des-e-s-et-de-jgit`). Passage dans la CI à relever avec SH-12
+- État : fait (2026-12-30) — port d'ACL de plateforme (PR #564, changement archivé `2026-10-25-extraire-le-port-d-acl-de-plateforme`) ; cartographie et garde des dépendances de `com.minos.io` (`019cb7d6b`, changement archivé `2026-12-30-garder-les-frontieres-des-e-s-et-de-jgit`). Passage dans la CI : run 53074386847
 - Priorité : P2
 - Dépendances : SH-01
 - Point d'entrée : `minos-engine/src/main/java/com/minos/io`, `scripts/architecture/check-private-io.py`, `scripts/architecture/private-io-allowlist.json`, `docs/project/audits/archive/2026-09/SEC-SUIVI.md`
@@ -195,7 +195,7 @@ Garde private-io et ses auto-tests ; tests ciblés de primitives sous Windows/Li
 
 ## SH-09 — Clarifier les capacités applicatives et les façades publiques
 
-- État : en partie — cas d'usage des surfaces livrés (PR #548, #565, #566, #573, #574 et #575), scission de `minos-api` évaluée (2026-12-30, ARCH-0042 point 13) ; reste à relever un run du plugin où les jobs « IntelliJ 2026.1 / Java 21 » et « Windows process ownership / Java 21 » sont exécutés et verts (le gate est vert même quand ils sont sautés)
+- État : fait (2027-01-02) — cas d'usage des surfaces livrés (PR #548, #565, #566, #573, #574 et #575), scission de `minos-api` évaluée (ARCH-0042 point 13), plugin éprouvé (run 53218300895)
 - Priorité : P2
 - Dépendances : SH-04, SH-05
 - Point d'entrée : `minos-application/src/main/java`, `minos-api/src/main/java`, `minos-nexus/src/main/java/com/minos/nexus/NexusExportService.java`, `minos-mcp/src/main/java`, `minos-intellij/src/main/java`
@@ -210,7 +210,7 @@ Garde private-io et ses auto-tests ; tests ciblés de primitives sous Windows/Li
 ### Critères d'acceptation
 
 - [x] Les surfaces utilisent les cas d'usage sans lire un backend concret ; responsabilités et dépendances documentées. — Règle A11, `ModuleArchitectureTest`.
-- [ ] Golden, contrat Java/NEXUS/MCP et plugin restent compatibles ; aucune nouvelle capacité revendiquée. — Prouvé pour les goldens, l'API Java, NEXUS et MCP ; **aucun run du plugin n'est relevé**.
+- [x] Golden, contrat Java/NEXUS/MCP et plugin restent compatibles ; aucune nouvelle capacité revendiquée. — Goldens, API Java, NEXUS et MCP : tests de contrat ; plugin : run 53218300895.
 
 ### Vérification
 
@@ -218,7 +218,7 @@ Tests de contrat existants API/NEXUS/MCP/CLI ; compilation et vérification plug
 
 ## SH-10 — Aligner la découverte SPI dans les hôtes Java embarqués
 
-- État : en partie — chargeur explicite fait (2026-10-21, changement archivé `2026-10-22-decouvrir-les-fournisseurs-par-chargeur-explicite`) ; JAR distribué éprouvé dans un hôte Java (`a6b8f0c23`, changement archivé `2026-12-30-eprouver-le-jar-distribue-dans-un-hote-java`), sous Windows seulement : passage sous Linux dans la CI à relever
+- État : fait (2027-01-02) — chargeur explicite (changement archivé `2026-10-22-decouvrir-les-fournisseurs-par-chargeur-explicite`) ; JAR distribué éprouvé dans un hôte Java (`a6b8f0c23`), sous Windows et sous Linux (run 53074386847)
 - Priorité : P2
 - Dépendances : SH-02
 - Point d'entrée : `minos-bootstrap/src/main/java/com/minos/bootstrap/StorageBackendSelection.java`, `minos-application/src/main/java/com/minos/application/MinosApplicationComposers.java`, `minos-engine/src/main/java/com/minos/orchestration/StableFileSystemIdentity.java`, `docs/architecture/adr/ARCH-0042-racine-de-composition.md`
@@ -233,7 +233,7 @@ Tests de contrat existants API/NEXUS/MCP/CLI ; compilation et vérification plug
 ### Critères d'acceptation
 
 - [x] Composer et backend visibles de façon déterministe sous le chargeur supporté ; pas de sélection arbitraire en cas de doublon.
-- [ ] Tests hôte embarqué et SPI packagé couvrent absence, doublon et sélection local/PostgreSQL. — Tests écrits et verts sous Windows ; **passage sous Linux en attente de la CI**. OSGi et serveurs d'applications non éprouvés.
+- [x] Tests hôte embarqué et SPI packagé couvrent absence, doublon et sélection local/PostgreSQL. — Verts sous Windows et sous Linux (run 53074386847). OSGi et serveurs d'applications non éprouvés.
 
 ### Vérification
 
@@ -241,7 +241,7 @@ Tests classloader isolé, packaging shaded et services ; aucune connexion DB né
 
 ## SH-11 — Renforcer les règles d'architecture et intégrer les nouveaux chemins CI
 
-- État : fait (2026-12-30) — règles livrées avec chaque lot ; la dernière, la propriété de JGit, par `019cb7d6b` (changement archivé `2026-12-30-garder-les-frontieres-des-e-s-et-de-jgit`). Passage dans la CI à relever avec SH-12
+- État : fait (2026-12-30) — règles livrées avec chaque lot ; la dernière, la propriété de JGit, par `019cb7d6b` (changement archivé `2026-12-30-garder-les-frontieres-des-e-s-et-de-jgit`). Passage dans la CI : run 53074386847
 - Priorité : P1
 - Dépendances : SH-01
 - Point d'entrée : `scripts/architecture/check-module-boundaries.py`, `scripts/architecture/test_check_module_boundaries.py`, `.github/workflows/pr-ci.yml`, `scripts/quality/check-jacoco.py`, `scripts/docs/product-facts.py`
@@ -265,7 +265,7 @@ Auto-tests Python, garde modules, garde private-io, check-single-execution, chec
 
 ## SH-12 — Qualifier la migration complète et livrer le guide de reprise
 
-- État : en partie, run de la CI à relever — preuves, limites et retour arrière réunis dans [VALIDATION.md](VALIDATION.md) (2026-12-30) ; aucun run ne contient encore les commits `a6b8f0c23` et `019cb7d6b`
+- État : fait (2027-01-02) — preuves, limites et retour arrière réunis dans [VALIDATION.md](VALIDATION.md) ; runs 53074386847, 53074953579 et 53218300895
 - Priorité : P1
 - Dépendances : SH-02, SH-03, SH-04, SH-05, SH-06, SH-07, SH-08, SH-09, SH-10, SH-11
 - Point d'entrée : `docs/architecture/diagrams/module-dependencies.md`, `docs/architecture/arc42`, `docs/developer`, `docs/user`, `docs/project/governance/ROADMAP.md`, `docs/project/governance/STATUS.md`, `docs/project/roadmap/storage-hexagonal-2026-10`
@@ -273,13 +273,13 @@ Auto-tests Python, garde modules, garde private-io, check-single-execution, chec
 ### Actions
 
 - [x] Régénérer le diagramme Maven depuis les POMs réellement modifiés ; actualiser arc42, guide développeur et migration des coordonnées. — Diagramme comparé aux POM par `check-module-boundaries.py` ; coordonnées dans [`java-api.md`](../../../user/java-api.md).
-- [ ] Qualifier local sans DB, PostgreSQL strict, reprise/promotion/concurrence, index sémantique, native/Docker et consommateurs publics selon les zones touchées. — Fait au commit `7380c26c9` ; en attente de la CI pour les commits de la campagne.
-- [ ] Exécuter sous Windows et Linux les scénarios dépendant de l'OS ; consigner SHA, commandes, environnement et limites dans VALIDATION.md. — En attente du même run.
+- [x] Qualifier local sans DB, PostgreSQL strict, reprise/promotion/concurrence, index sémantique, native/Docker et consommateurs publics selon les zones touchées. — Runs 53074386847 et 53074953579.
+- [x] Exécuter sous Windows et Linux les scénarios dépendant de l'OS ; consigner SHA, commandes, environnement et limites dans VALIDATION.md. — Run 53074386847.
 - [x] Mettre à jour tâches/ADR comme implémentés uniquement sur preuves ; conserver les écarts restants nommés. Livrer un prompt de reprise et le plan de rollback. — Retour arrière écrit ; prompt de reprise sans objet, plus rien n'étant à reprendre.
 
 ### Critères d'acceptation
 
-- [ ] Tous les critères des lots sont reliés à des preuves ; aucune qualification PostgreSQL silencieusement sautée. — Restent le run de la campagne et celui du plugin (SH-09).
+- [x] Tous les critères des lots sont reliés à des preuves ; aucune qualification PostgreSQL silencieusement sautée. — `VALIDATION.md` ; PostgreSQL non qualifié sous Windows par la CI.
 - [x] Les golden historiques sont inchangés ; la documentation décrit le code livré et distingue les tâches différées. — Jugé lot par lot : d'autres travaux ont changé des goldens depuis, volontairement.
 - [x] Une réversion du code de refactoring conserve les données lisibles, car aucun format de stockage n'a changé. — Établi par lecture des changements ; aucune réversion exécutée.
 
