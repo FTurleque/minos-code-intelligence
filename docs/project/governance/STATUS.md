@@ -6,7 +6,7 @@ Ce fichier est la synthèse autoritative de l'état produit courant. Les réconc
 
 ## Planification additionnelle — 2026-10-05
 
-Les ADR 0055–0057 ont fixé la direction du [chantier storage/hexagonal](../roadmap/storage-hexagonal-2026-10/README.md). L'état de sa mise en œuvre, preuve par preuve, est dans [`VALIDATION.md`](../roadmap/storage-hexagonal-2026-10/VALIDATION.md) ; restent ouvertes SH-09 (run du plugin IntelliJ), SH-10 (passage sous Linux) et SH-12 (qualification). Ce chantier ne signifie pas la clôture des audits.
+Les ADR 0055–0057 ont fixé la direction du [chantier storage/hexagonal](../roadmap/storage-hexagonal-2026-10/README.md). L'état de sa mise en œuvre, preuve par preuve, est dans [`VALIDATION.md`](../roadmap/storage-hexagonal-2026-10/VALIDATION.md) ; SH-09, SH-10 et SH-12 sont prouvées depuis le 2027-01-02 ; les issues restent à fermer par le propriétaire. Ce chantier ne signifie pas la clôture des audits.
 
 ## Audit 2026-10-10 — sprint 1 (2026-10-10)
 
